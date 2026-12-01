@@ -58,6 +58,9 @@ public final class BladeFxRenderer {
         }
     }
 
+    /** How many echoes the quantum art drew last, and of how many faces (the capture scene). */
+    public static String echoes() { return QuantumBladeFx.lastEchoes(); }
+
     public static void tick(Minecraft mc) {
         if (mc.level == null || mc.player == null) {
             NanoBladeFx.clear();

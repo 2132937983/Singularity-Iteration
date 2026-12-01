@@ -53,8 +53,13 @@ final class QuantumBladeFx {
         SHEATHE = CollabBlade.PATHS_SHEATHE_TICK - CollabBlade.PATHS_OPEN_TICK, CLICK = CollabBlade.PATHS_CLICK_TICK - CollabBlade.PATHS_OPEN_TICK;
     private static final float REAL = 13, SPLINTERS = 18, PULSE = 8;
     private static final int PIXELS = 160, SLOTS = 3, OWN = PathShare.CUTS - 1;
-    /** At most this many faces are drawn for the echoes; a heavy model gets fewer of them. */
-    private static final int MAX_FACES = 14_000;
+    /** At most this many faces are drawn for the echoes; a heavy model gets fewer of them. 0.1.11.245: from 14000,
+     * enough for all eight in the quantum suit (2247 faces each) with the new quantum blade. */
+    private static final int MAX_FACES = 18_000;
+    /** 0.1.11.245: the echoes drawn last (the capture scene logs them: a blade with too many faces would lose some). */
+    private static String lastEchoes = "none";
+
+    static String lastEchoes() { return lastEchoes; }
 
     /** A target, where it was last seen, and its size. */
     private static final class Goal {
@@ -430,6 +435,7 @@ final class QuantumBladeFx {
             ? Mth.rotLerp(partial, user.yBodyRotO, user.yBodyRot) * Mth.DEG_TO_RAD : 0;
         Vec3 wielder = wielder(c, partial);
         int echoes = Mth.clamp(MAX_FACES / c.echo.size(), 2, OWN);
+        lastEchoes = echoes + " echoes of " + c.echo.size() + " faces";
         float cut = glow ? Mth.clamp(1 - Math.abs(age - CUT - 1) / 3, 0, 1) : 0;
         for (Path p : c.paths) {
             if (p.index >= echoes) continue;

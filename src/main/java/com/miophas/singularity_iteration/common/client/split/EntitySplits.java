@@ -256,12 +256,13 @@ public final class EntitySplits {
         return mesh.finish() ? mesh : null;
     }
 
-    /** The faces {@link #record} gives, for effects outside this package: x y z of each corner. */
+    /** The faces {@link #record} gives but for glowing blade parts (they lie over others), for effects outside this package: x y z of each corner. */
     public static List<float[]> outline(Entity e, float partial) {
         SplitMesh mesh = record(Minecraft.getInstance(), e, partial);
         List<float[]> out = new ArrayList<>();
         if (mesh != null)
             for (SplitMesh.Face f : mesh.faces) {
+                if (com.miophas.singularity_iteration.common.client.render.SiRenderTypes.isBladeGlow(f.type())) continue;
                 int n = f.poly().length / SplitClip.STRIDE;
                 float[] p = new float[n * 3];
                 for (int i = 0; i < n; i++) System.arraycopy(f.poly(), i * SplitClip.STRIDE, p, i * 3, 3);

@@ -129,6 +129,27 @@ public final class SiRenderTypes extends RenderType {
             .setWriteMaskState(COLOR_WRITE)
             .createCompositeState(false));
 
+    /**
+     * 0.1.11.245: the glowing parts of a SlashBlade model by their texture (triangles, seen from both sides, added): the
+     * shader of mob eyes, which does not shade them by the direction they face and which shader packs know.
+     */
+    public static final java.util.function.Function<ResourceLocation, RenderType> BLADE_GLOW = net.minecraft.Util.memoize(texture -> {
+        RenderType type = create("mio_icif_blade_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES, 1536, false, false,
+            RenderType.CompositeState.builder()
+                .setShaderState(RENDERTYPE_EYES_SHADER)
+                .setTextureState(new TextureStateShard(texture, false, false))
+                .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                .setCullState(NO_CULL)
+                .setWriteMaskState(COLOR_WRITE)
+                .createCompositeState(false));
+        SiRenderTypes.BLADE_GLOWS.add(type);
+        return type;
+    });
+    private static final java.util.Set<RenderType> BLADE_GLOWS = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    /** True for a render type {@link #BLADE_GLOW} made. */
+    public static boolean isBladeGlow(RenderType type) { return BLADE_GLOWS.contains(type); }
+
     /** Pure white 4x4 RGBA texture used by shader-friendly NEW_ENTITY emissive render types. */
     public static final ResourceLocation WHITE_TEXTURE =
         ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/effect/white.png");

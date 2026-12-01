@@ -4348,6 +4348,8 @@ public final class CaptureDirector {
                 com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
                     new com.miophas.singularity_iteration.common.armory.blade.BladeCore("quantum_blade", 400_000));
                 sp.getInventory().setItem(0, b);
+                if ("six".equals(view)) suitUp(sp);   // 0.1.11.245: the echoes wear the suit too
+                else for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) sp.setItemSlot(slot, ItemStack.EMPTY);
                 sp.getInventory().selected = 0;
                 mobs.forEach(net.minecraft.world.entity.Entity::discard);
                 mobs.clear();
@@ -4394,8 +4396,9 @@ public final class CaptureDirector {
                 if (f == 14) client(0, () -> Singularity_Iteration.LOGGER.info("capture R3 {}: {}", view,
                     com.miophas.singularity_iteration.common.client.split.EntityShatters.status()));
             }
-            client(0, () -> Singularity_Iteration.LOGGER.info("capture R3 {}: slowest frame of the effects {} us", view,
-                com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.slowest() / 1000));
+            client(0, () -> Singularity_Iteration.LOGGER.info("capture R3 {}: slowest frame of the effects {} us, {}", view,
+                com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.slowest() / 1000,
+                com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.echoes()));
             server(14, sp -> {
                 StringBuilder after = new StringBuilder();
                 for (var m : mobs) after.append(m.getType().toShortString()).append(m.isAlive() ? String.format(" %.1f (%.1f, %.1f, %.1f)", m.getHealth(), m.getX(), m.getY(), m.getZ()) : " killed").append("; ");
@@ -4944,6 +4947,126 @@ public final class CaptureDirector {
         if (OUT != null && "sb_perf".equals(System.getProperty("si.capture.scene"))) {
             new File(OUT).mkdirs();
             sceneSbPerf();
+        }
+    }
+
+    /**
+     * Scene "blade_look", 0.1.11.245: a collab blade's look (-Dsi.capture.blade=0..2, the quantum blade by default): sheathed at
+     * the waist with and without EU, close up from three sides, at night, drawn in its slash art (full glow) and a combo (idle
+     * glow), broken (sheathed), in first person, in the hotbar and inventory, and in item frames (with EU, without, broken).
+     */
+    private static void sceneBladeLook() {
+        final int kind = Integer.getInteger("si.capture.blade", 1);
+        final var of = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind];
+        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.hideGui = true; mc.options.fov().set(30); });
+        server(40, sp -> {
+            benchStart(sp);
+            var level = sp.serverLevel();
+            for (int x = -2; x <= 2; x++) for (int y = -60; y <= -57; y++)
+                level.setBlock(new BlockPos(x, y, 12), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+            for (int i = 0; i < 3; i++) {
+                ItemStack b = benchBlade(level, kind, i == 1 ? 0 : of.euMax);
+                if (i == 2) benchBreak(b);
+                var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, new BlockPos(1 - i, -59, 11), Direction.NORTH);
+                frame.setItem(b);
+                level.addFreshEntity(frame);
+            }
+            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+            stand.setInvisible(true);
+            stand.setNoGravity(true);
+            stand.moveTo(0.5, -60, 5, 0, 0);
+            level.addFreshEntity(stand);
+            eye[0] = stand;
+        });
+        String[] states = {"idle", "empty", "night", "broken"};
+        // the camera round the wearer, who looks south: left side, left behind, behind, right, above
+        double[][] from = {{4.2, 0.2, 0.4}, {3.2, 0.5, -2.6}, {-3.8, 0.5, -1.6}, {2.2, 2.6, -1.2}};
+        for (String state : states) {
+            server(10, sp -> {
+                sp.serverLevel().setDayTime("night".equals(state) ? 18000 : 6000);
+                ItemStack b = benchBlade(sp.serverLevel(), kind, "empty".equals(state) ? 0 : of.euMax);
+                if ("broken".equals(state)) benchBreak(b);
+                benchStand(sp, b);
+                look(sp, 0.5, -60, 0.5, 0, 0);
+                sp.getAbilities().flying = false;
+                sp.onUpdateAbilities();
+            });
+            client(5, () -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
+            for (int v = 0; v < from.length; v++) {
+                final double[] at = from[v];
+                server(1, sp -> {
+                    eye[0].moveTo(0.5 + at[0], -60 + at[1] - 0.75, 0.5 + at[2], 0, 0);
+                    eye[0].lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0.5, -59.2, 0.1));
+                    eye[0].setYHeadRot(eye[0].getYRot());
+                });
+                client(8, () -> Minecraft.getInstance().setCameraEntity(Minecraft.getInstance().level.getEntity(eye[0].getId())));
+                shot(6, "blade_look/" + of.folder() + "_" + state + "_" + v);
+            }
+            client(1, () -> Minecraft.getInstance().setCameraEntity(Minecraft.getInstance().player));
+        }
+        // the art, from the left and from the front; then a combo (idle glow). The art takes all the EU: lit to its end, then dark
+        double[][] eyes = {{5.2, 1.6}, {2.0, 5.2}, {2.0, 5.2}};
+        for (int c = 0; c < eyes.length; c++) {
+            final double[] at = eyes[c];
+            final boolean combo = c == 2;
+            final String name = combo ? "combo" : "art" + c;
+            server(10, sp -> {
+                sp.serverLevel().setDayTime(6000);
+                ItemStack b = benchBlade(sp.serverLevel(), kind, combo ? of.euMax : of.saEu);
+                benchStand(sp, b);
+                look(sp, 0.5, -60, 0.5, 0, 0);
+                sp.getAbilities().flying = false;
+                sp.onUpdateAbilities();
+                eye[0].moveTo(0.5 + at[0], -60, 0.5 + at[1], 0, 0);
+                eye[0].lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0.5, -58.8, 0.8));
+                eye[0].setYHeadRot(eye[0].getYRot());
+            });
+            client(10, () -> {
+                Minecraft mc = Minecraft.getInstance();
+                com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.WARP_POST.set(false);   // the screen effect would hide the colours
+                mc.setCameraEntity(mc.level.getEntity(eye[0].getId()));
+            });
+            server(10, sp -> Singularity_Iteration.LOGGER.info("capture look: {} {}", name, combo
+                ? com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, null) : benchArt(sp, null, 1)));
+            for (int f = 0; f < (combo ? 12 : 34); f++) shot(1, String.format("blade_look/%s_%s_%02d", of.folder(), name, f));
+        }
+        client(1, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.WARP_POST.set(true);
+            mc.setCameraEntity(mc.player);
+            mc.options.fov().set(70);
+            mc.options.hideGui = false;
+        });
+        server(1, sp -> {
+            for (int i = 0; i < 3; i++) {
+                ItemStack b = benchBlade(sp.serverLevel(), kind, i == 1 ? 0 : of.euMax);
+                if (i == 2) benchBreak(b);
+                sp.getInventory().setItem(i, b);
+            }
+        });
+        shot(20, "blade_look/" + of.folder() + "_first");
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+        shot(15, "blade_look/" + of.folder() + "_inventory");
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(null); mc.options.hideGui = true; });
+        server(1, sp -> { look(sp, 0.5, -59.9, 9.2, 0, 0); });
+        shot(30, "blade_look/" + of.folder() + "_frames");
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    private static void benchBreak(ItemStack blade) {
+        try {
+            blade.setDamageValue(blade.getMaxDamage() - 1);
+            bladeStateType().getMethod("setBroken", boolean.class).invoke(bladeState(blade), true);
+        } catch (ReflectiveOperationException e) {
+            Singularity_Iteration.LOGGER.error("capture look: the blade cannot be broken", e);
+        }
+    }
+
+    static {
+        if (OUT != null && "blade_look".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneBladeLook();
         }
     }
 

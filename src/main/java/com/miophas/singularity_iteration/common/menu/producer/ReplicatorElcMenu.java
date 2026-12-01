@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.menu.producer;
 
+import com.miophas.singularity_iteration.common.integration.ae2.Ae2Plugin;
 import com.miophas.singularity_iteration.common.network.ReplicatorPackets;
 import com.miophas.singularity_iteration.common.processing.ReplicationQueue;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
@@ -170,6 +171,7 @@ import org.jetbrains.annotations.Nullable;
     private final Player viewer;
     private @Nullable ReplicatorPackets.Queue queue;
     private @Nullable ReplicatorPackets.Patterns patterns;
+    private @Nullable ReplicatorPackets.Network network;
     private boolean watching;
     private int patternTimer, numberTimer;
 
@@ -181,19 +183,30 @@ import org.jetbrains.annotations.Nullable;
 
     public void showQueue(ReplicatorPackets.Queue packet) { queue = packet; }
 
+    /** The AE2 settings as the server sent them; null before that. */
+    public @Nullable ReplicatorPackets.Network network() { return network; }
+
+    public void showNetwork(ReplicatorPackets.Network packet) { network = packet; }
+
     public void showPatterns(ReplicatorPackets.Patterns packet) { patterns = packet; }
 
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
         if (!(blockEntity instanceof mio_icif_replicator_elc replicator) || !(viewer instanceof ServerPlayer player)) return;
-        var now = new ReplicatorPackets.Queue(containerId, replicator.currentItem(), replicator.currentRow(), ReplicatorPackets.rows(replicator.queue(), replicator::priceOf));
+        var now = new ReplicatorPackets.Queue(containerId, replicator.currentItem(), replicator.currentRow(), ReplicatorPackets.rows(replicator.queue(), replicator.network(), replicator::priceOf));
         if (numberTimer > 0) numberTimer--;
         boolean same = now.sameRows(queue);
         if (!same || numberTimer == 0 && !now.sameNumbers(queue)) {
             queue = now;
             numberTimer = NUMBER_TICKS;
             send(player, now);
+        }
+        var settings = new ReplicatorPackets.Network(containerId, Ae2Plugin.replication(), replicator.network().enabled(), replicator.isNetworkOnline(),
+            replicator.network().priority());
+        if (!settings.equals(network)) {
+            network = settings;
+            send(player, settings);
         }
         if (watching && --patternTimer <= 0) sendPatterns(player, replicator, false);
     }
@@ -204,7 +217,7 @@ import org.jetbrains.annotations.Nullable;
         for (ItemStack item : replicator.patterns()) {
             if (list.size() == ReplicatorPackets.MAX_PATTERNS) break;
             double price = replicator.priceOf(item);
-            list.add(new ReplicatorPackets.Pattern(item, price, replicator.copyEu(item, price)));
+            list.add(new ReplicatorPackets.Pattern(item, price, replicator.copyEu(item, price), !replicator.network().excluded(item)));
         }
         if (patterns == null || !patterns.samePatterns(list))
             patterns = new ReplicatorPackets.Patterns(containerId, patterns == null ? 1 : patterns.serial() + 1, List.copyOf(list));
@@ -226,8 +239,7 @@ import org.jetbrains.annotations.Nullable;
                 return true;
             }
             case ReplicatorPackets.Action.ADD -> {
-                if (patterns == null || action.serial() != patterns.serial() || action.target() < 0 || action.target() >= patterns.patterns().size()
-                    || action.value() < 0 || action.value() > ReplicationQueue.MAX_COUNT) return false;
+                if (!names(action) || action.value() < 0 || action.value() > ReplicationQueue.MAX_COUNT) return false;
                 return replicator.addToQueue(patterns.patterns().get(action.target()).item(), action.value());
             }
             case ReplicatorPackets.Action.REMOVE -> { return replicator.removeFromQueue(action.target()); }
@@ -238,8 +250,23 @@ import org.jetbrains.annotations.Nullable;
                 if (start) sendPatterns(player, replicator, true);
                 return true;
             }
+            case ReplicatorPackets.Action.ALLOW -> {
+                return Ae2Plugin.replication() && (action.value() == 0 || action.value() == 1) && replicator.setNetworkEnabled(action.value() == 1);
+            }
+            case ReplicatorPackets.Action.PRIORITY -> { return Ae2Plugin.replication() && replicator.setNetworkPriority(action.value()); }
+            case ReplicatorPackets.Action.OFFER -> {
+                if (!Ae2Plugin.replication() || !names(action) || action.value() != 0 && action.value() != 1
+                    || !replicator.setNetworkExcluded(patterns.patterns().get(action.target()).item(), action.value() == 0)) return false;
+                sendPatterns(player, replicator, false);
+                return true;
+            }
             default -> { return false; }
         }
+    }
+
+    /** Whether the action names a pattern of the list that was sent last. */
+    private boolean names(ReplicatorPackets.Action action) {
+        return patterns != null && action.serial() == patterns.serial() && action.target() >= 0 && action.target() < patterns.patterns().size();
     }
 
     @Override

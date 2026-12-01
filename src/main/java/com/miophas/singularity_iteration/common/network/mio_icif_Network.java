@@ -75,7 +75,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><td>{@code ScannerDetailPacket}</td><td>S2C</td><td>one level of what a UU price is made of, for the open Scanner</td></tr>
  *   <tr><td>{@code ReplicatorPackets.Queue}</td><td>S2C</td><td>the queue of the open Replicator</td></tr>
  *   <tr><td>{@code ReplicatorPackets.Patterns}</td><td>S2C</td><td>the patterns the open Replicator can copy, with their prices</td></tr>
- *   <tr><td>{@code ReplicatorPackets.Action}</td><td>C2S</td><td>pauses the open Replicator or changes its queue</td></tr>
+ *   <tr><td>{@code ReplicatorPackets.Network}</td><td>S2C</td><td>the AE2 settings of the open Replicator (0.1.11.263)</td></tr>
+ *   <tr><td>{@code ReplicatorPackets.Action}</td><td>C2S</td><td>pauses the open Replicator, changes its queue or its AE2 settings</td></tr>
  *   <tr><td>{@code MinerFxPacket}</td><td>S2C</td><td>blocks an advanced miner found and mined, for its effects</td></tr>
  *   <tr><td>{@code AreaPreviewPacket}</td><td>S2C</td><td>work areas of machines for the Area Preview</td></tr>
  *   <tr><td>{@code AreaPreviewRequestPacket}</td><td>C2S</td><td>asks for the work area of the machine of the open menu</td></tr>
@@ -428,6 +429,7 @@ public class mio_icif_Network {
         // The open Replicator (0.1.11.262): S2C queue and patterns, C2S what the player does with them.
         registrar.playToClient(ReplicatorPackets.Queue.TYPE, ReplicatorPackets.Queue.CODEC, ReplicatorPackets.Queue::handle);
         registrar.playToClient(ReplicatorPackets.Patterns.TYPE, ReplicatorPackets.Patterns.CODEC, ReplicatorPackets.Patterns::handle);
+        registrar.playToClient(ReplicatorPackets.Network.TYPE, ReplicatorPackets.Network.CODEC, ReplicatorPackets.Network::handle);
         registrar.playToServer(ReplicatorPackets.Action.TYPE, ReplicatorPackets.Action.CODEC, ReplicatorPackets.Action::handle);
         // Area Preview: S2C work areas, C2S request for the machine of the open menu.
         registrar.playToClient(

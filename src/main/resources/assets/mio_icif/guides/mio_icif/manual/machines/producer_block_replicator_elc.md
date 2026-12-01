@@ -52,6 +52,21 @@ The game measured these values from the block entity of this version.
 - A Blueprint Builder can place an order only when the queue is empty and the machine is not paused. Its order is a row with a mark. If its pattern or price is lost, a waiting order is removed.
 - Old worlds: Single becomes a row of one item, and Loop becomes an endless row. Copies, build orders and paused machines are kept.
 
+## Orders from Applied Energistics 2
+
+This section applies only when AE2 is installed.
+
+- Click AE in the GUI and set AE2 orders to on. Then connect an AE2 cable to the machine. The network needs power and a free channel. While the setting is off, the machine does not connect to cables and uses no channel.
+- AE2 terminals can then order each item that has a pattern and a price. You do not encode patterns. AE2 can also use these items as parts of other crafting jobs. In the AE view, click an item to leave it out.
+- The UU-Matter comes from the ME network, and the crafting plan shows how much is needed. The EU comes from the machine. Overclocker upgrades also work.
+- The priority is -10 by default. Thus AE2 uses ordinary patterns (priority 0) first, and makes copies only when their materials are not sufficient.
+- The machine takes a new AE2 order only when your queue has nothing to make. Copies for AE2 that it has already accepted are finished before your rows. Several machines in one network share a job.
+- AE2 pays whole mB. The machine keeps the remainder apart from your balance, and returns it when it is 1 mB or more. Items that cost less than 1 mB are made in batches of up to 64. Surplus items stay in the network.
+- AE2 uses 1 AE for each 125 mB of UU-Matter when it starts a copy. The network must hold this energy: an EESU needs about 650 AE.
+- If the network is offline or full, the items stay in the output slots. When the network can take them, the machine returns only the items that belong to AE2. If you take these items out, put them into the network to complete the job.
+- If you cancel a job in AE2, AE2 gets back the UU-Matter that it has not sent. The machine finishes the copies that it has accepted. Their price does not change, and they do not need the pattern any more.
+- If a price changes before AE2 has started all copies of a job, the job can stop. Cancel it and place the order again.
+
 ## Copying
 
 - A copy goes in steps: each tick pays 0.1 mB of UU-matter and 512 EU (a replication list can set its own EU per item). The tank need not hold the whole price: with a steady supply the copy finishes, also for items that cost more than the tank holds (64 buckets). It takes the price / 0.1 mB in ticks; one bucket of UU is about 8.3 minutes.

@@ -15,6 +15,8 @@ import org.jetbrains.annotations.Nullable;
 /** 0.1.11.262: what a Replicator is to make, in order: rows of an item and how many (or endless), at most {@link #SIZE}. */
 public final class ReplicationQueue {
     public static final int SIZE = 8, MAX_COUNT = 9999, ENDLESS = 0;
+    /** The most copies of one crafting step of an item network. */
+    public static final int MAX_BATCH = 64;
     /** Why a row is left out for now. */
     public static final int READY = 0, NO_PATTERN = 1, NO_PRICE = 2;
 

@@ -55,6 +55,9 @@ public class mio_icif_resources {
     
 
     public static final DeferredItem<Item> CRYSTAL_MEMORY = ITEMS.register("resource/item_crystal_memory", () -> new mio_icif_memory(new Item.Properties()));
+    /** 0.1.11.263: names a Replicator's pattern to AE2; players never get one. */
+    public static final DeferredItem<ReplicationPatternItem> REPLICATION_PATTERN = ITEMS.register("resource/item_replication_pattern",
+        () -> new ReplicationPatternItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> CRYSTAL_MEMORY_RAW = ITEMS.register("resource/item_crystal_memory_raw", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> DCP_PLATE = ITEMS.register("resource/item_dcp_plate", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> DIAMOND_CUT_BLADE = ITEMS.register("resource/item_diamond_cut_blade", () -> new Item(new Item.Properties().durability(1024)));   // 0.1.11.115: wears in the block cutter

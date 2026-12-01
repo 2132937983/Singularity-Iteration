@@ -3,6 +3,7 @@
     "mio_icif:normal/item_coin",
     "mio_icif:normal/item_debug",
     "mio_icif:normal/item_matter",
+    "mio_icif:resource/item_replication_pattern",
     "mio_icif:cell/item_cell_uumatter",
     "mio_icif:uumatter_bucket",
     "mio_icif:producer/block_infinite_material_interface",

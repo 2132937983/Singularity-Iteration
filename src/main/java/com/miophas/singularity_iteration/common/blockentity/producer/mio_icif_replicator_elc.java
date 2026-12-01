@@ -12,7 +12,10 @@ import com.miophas.singularity_iteration.common.menu.producer.ReplicatorElcMenu;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.processing.IndependentUuBuffer;
+import com.miophas.singularity_iteration.common.item.resource.ReplicationPatternItem;
+import com.miophas.singularity_iteration.common.processing.NetworkCopies;
 import com.miophas.singularity_iteration.common.processing.ReplicationQueue;
+import com.miophas.singularity_iteration.common.processing.ReplicatorNetwork;
 import com.miophas.singularity_iteration.common.processing.UuCopyCost;
 import com.miophas.singularity_iteration.common.processing.StoredPattern;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
@@ -72,7 +75,16 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     private boolean issuesDirty=true;
     /** The mode of an older save that has no item yet; it becomes a row with the first pattern that is found. */
     private WorkMode legacyMode=WorkMode.STOPPED;
-    private static final String QUEUE_KEY="scex_replication_queue";
+    private static final String QUEUE_KEY="scex_replication_queue",NETWORK_KEY="scex_replication_network";
+    /** 0.1.11.263: copies for an item network (AE2), and the connection to it. */
+    private final NetworkCopies network=new NetworkCopies();
+    private @Nullable ReplicatorNetwork link;
+    /** What the connection has saved, until it is made. */
+    private CompoundTag linkData=new CompoundTag();
+    private int linkTimer,returnTimer;
+    private boolean owedDirty=true;
+    /** Stands for the copies of the network where a row is named. */
+    public static final int NETWORK_ROW=-1;
     private boolean changing,selectionDirty=true;
     /** 0.1.10.14: the crystal slot was changed by a player or automation (not by a pattern migration). */
     private boolean patternChanged;
@@ -135,7 +147,8 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     protected long euPerCopy(ItemStack item){return level instanceof ServerLevel s&&!item.isEmpty()?UuQuoteBook.energy(s.getServer(),item):-1;}
     /** 0.1.10.5: EU of one step: 512, or the EU per copy of the list spread over the steps (1 to {@link #MAX_STEP_EU}). */
     private long stepEnergy(){
-        return UuCopyCost.stepEu(price,euPerCopy(selected));
+        long listed=euPerCopy(selected);var job=network.current();
+        return UuCopyCost.stepEu(price,listed>0&&job!=null?listed*job.count():listed);
     }
     /** 0.1.11.261: part of a step that the speed left over (not saved). */
     private double stepCarry;
@@ -151,6 +164,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         var handler=new MachineItemHandler(layout){
             @Override protected void onContentsChanged(int slot){
                 if(slot==MEMORY_SLOT){selectionDirty=true;issuesDirty=true;if(!changing)patternChanged=true;}
+                if(!changing&&isOutput(slot)&&network.owes())clampOwed();
                 mio_icif_replicator_elc.this.onInventoryChanged(slot);
                 ContainerToTank.markUnsaved(mio_icif_replicator_elc.this);
             }
@@ -211,12 +225,24 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
             changing=true;try{com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler,UU_CELL_SLOT,EMPTY_CELL_SLOT,tank,uuFluid());}finally{changing=false;}
         }
         refreshSelection();
+        networkTick();
     }
     private void refreshSelection(){
         long generation=priceGeneration();
         if(generation<0)return;
         convertLegacyMode();
         if(issuesDirty||generation!=quotedGeneration||--issueCooldown<=0)updateIssues();
+        // the network has paid for its copies: they need no pattern any more, and keep their price
+        if(network.current()!=null){
+            patternMissing=false;
+            if(generation!=quotedGeneration){quotedGeneration=generation;stepEu=stepEnergy();}
+            return;
+        }
+        if(!hasPaidCopy()&&network.waiting()!=null){
+            var job=network.start();
+            selected=job.item();selectedRow=NETWORK_ROW;price=job.price();quotedGeneration=generation;stepEu=stepEnergy();
+            patternMissing=false;selectionDirty=false;ContainerToTank.markUnsaved(this);return;
+        }
         if(hasPaidCopy()){
             // 0.1.11.219: a paid copy is never lost. While its pattern is away (the crystal taken out, the pattern storage
             // removed, the inventory spilled by a wrench) it waits and goes on when the pattern is back. 0.1.11.262: also
@@ -273,7 +299,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         return true;
     }
     /** A copy has paid UU or EU (it keeps its item and price until it is output or ended). */
-    private boolean hasPaidCopy(){return !selected.isEmpty()&&(processed>0||paidEu>0||pendingUu>0);}
+    private boolean hasPaidCopy(){return !selected.isEmpty()&&(network.current()!=null||processed>0||paidEu>0||pendingUu>0);}
     /**
      * 0.1.11.219: ends the paid copy without its output. The UU it paid goes back to the balance (the next copy uses it
      * first); the EU of the paid steps is spent.
@@ -344,18 +370,23 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         }
         return empty;
     }
-    private boolean fitsOutput(){return !selected.isEmpty()&&outputFor(selected)>=0;}
+    private boolean fitsOutput(){return !selected.isEmpty()&&(network.current()!=null&&processed<price||outputFor(selected)>=0);}
     @Override protected boolean canWork(){return !changing&&!hasHeldReplicationData()&&!paused&&!selected.isEmpty()&&!patternMissing&&price>0
-        &&quotedGeneration>=0&&quotedGeneration==priceGeneration()&&completed<Long.MAX_VALUE&&fitsOutput();}
+        &&quotedGeneration>=0&&quotedGeneration==priceGeneration()&&completed<Long.MAX_VALUE&&(network.current()!=null||fitsOutput());}
+    /** The UU-matter for the current copy: the network has paid for its own. */
+    private double availableUu(){return network.current()!=null?price-processed:credit.creditBuckets()+tank.getFluidAmount()/1000.0;}
+    private void finishCopy(){if(network.current()!=null)finishNetworkCopies();else commitOutput();}
     @Override protected void tickProduction(){
         isWorking=false;
         if(!serverThread()||!canWork())return;
         changing=true;
         try{
-            if(processed>=price){commitOutput();return;}
+            var job=network.current();
+            if(job!=null)job.tick();
+            if(processed>=price){finishCopy();return;}
             if(pendingUu==0){
                 // 0.1.11.261: whole steps, as many as the speed, the UU and the EU allow, so a copy costs the same at any speed
-                double remaining=price-processed,available=credit.creditBuckets()+tank.getFluidAmount()/1000.0;
+                double remaining=price-processed,available=availableUu();
                 if(available<Math.min(BASE_RATE,remaining)||energyStorage.getAmount()<stepEu)return;
                 double wanted=getSpeed()+stepCarry;
                 int steps=Math.max(1,(int)Math.floor(wanted+1e-9));
@@ -365,18 +396,18 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
                 pendingUu=Math.min(steps*BASE_RATE,remaining);pendingEu=steps*stepEu;
             }
             long due=pendingEu-paidEu;
-            if(credit.creditBuckets()+tank.getFluidAmount()/1000.0<pendingUu||energyStorage.getAmount()<due)return;
+            if(availableUu()<pendingUu||energyStorage.getAmount()<due)return;
             long received=energyStorage.consumeEnergyInternal(due,false);
             if(received<0||received>due){hold("Invalid energy receipt");return;}
             paidEu+=received;ContainerToTank.markUnsaved(this);
             if(paidEu!=pendingEu)return;
-            boolean paid=credit.consume(pendingUu,new IndependentUuBuffer.FluidPort(){
+            boolean paid=job!=null||credit.consume(pendingUu,new IndependentUuBuffer.FluidPort(){
                 public int availableMilliBuckets(){return tank.getFluidAmount();}
                 public int drainMilliBuckets(int requested){return tank.drain(requested,IFluidHandler.FluidAction.EXECUTE).getAmount();}
             });
             if(!paid)return;
             processed=Math.min(price,processed+pendingUu);pendingUu=0;pendingEu=0;paidEu=0;isWorking=true;lastWorkedTick=level.getGameTime();
-            if(processed>=price)commitOutput();
+            if(processed>=price)finishCopy();
             updateProgress();ContainerToTank.markUnsaved(this);
         }finally{changing=false;}
     }
@@ -397,6 +428,116 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     @Override protected void checkInputChanged(){/* Paid work owns its immutable item snapshot. */}
     @Override protected boolean shouldResetProgress(){return false;}
     @Override protected void updateProgress(){progress=price>0?(int)Math.min(10000,Math.max(0,processed/price*10000)):0;maxProgress=10000;}
+    // ---- 0.1.11.263: copies for an item network
+
+    /** The connection, null without one. */
+    public @Nullable ReplicatorNetwork networkLink(){return link;}
+    public NetworkCopies network(){return network;}
+    public boolean isNetworkOnline(){return link!=null&&link.online();}
+    /** The pattern an item is offered with: copies at once, and whole mB for all of them. Null without a price. */
+    public @Nullable ReplicationPatternItem.Pattern networkPattern(ItemStack item){
+        double each=priceOf(item);
+        if(!(each>0))return null;
+        int count=NetworkCopies.batch(item,each);
+        return new ReplicationPatternItem.Pattern(item.copyWithCount(1),count,Math.max(1,NetworkCopies.wholeMb(each*count)));
+    }
+    /**
+     * Whether it takes on more copies: none are waiting, the player's queue has nothing to make, and the current ones (only
+     * ever the network's) are done within a second. So several machines share a job.
+     */
+    public boolean canTakeNetworkCopies(){
+        if(!mayEdit()||!network.enabled()||paused||!canWorkRedstone()||network.waiting()!=null||legacyMode!=WorkMode.STOPPED||issuesDirty&&!queue.isEmpty())return false;
+        for(var row:queue.rows())if(row.issue()==ReplicationQueue.READY||row.issue()==ReplicationQueue.NO_PATTERN&&!neighboursLoaded())return false;
+        if(!hasPaidCopy())return true;
+        var job=network.current();
+        return job!=null&&Math.max(job.ticksLeft(),Math.ceil((price-processed)/BASE_RATE)/getSpeed())<=20;
+    }
+    /** Takes on copies that the network has paid for, when the pattern, the price and the settings still allow it. */
+    public boolean takeNetworkCopies(ReplicationPatternItem.Pattern wanted){
+        if(!canTakeNetworkCopies()||network.excluded(wanted.item())||!hasPatternFor(wanted.item()))return false;
+        var now=networkPattern(wanted.item());
+        if(now==null||now.count()!=wanted.count()||now.mb()!=wanted.mb())return false;
+        network.accept(wanted.item(),wanted.count(),priceOf(wanted.item())*wanted.count(),wanted.mb()/1000.0);
+        selectionDirty=true;ContainerToTank.markUnsaved(this);wakeFromIdleSleep();
+        return true;
+    }
+    /** The copies go into the network, else into the output slots, where they are counted for it. */
+    private void finishNetworkCopies(){
+        var job=network.current();
+        if(job.ticksLeft()>0){isWorking=true;lastWorkedTick=level.getGameTime();return;}
+        ItemStack item=job.item();
+        while(job.undelivered()>0){
+            int sent=link==null?0:link.insert(item,job.undelivered());
+            job.delivered(sent);
+            if(job.undelivered()<=0)break;
+            int slot=outputFor(item);
+            if(slot<0){ContainerToTank.markUnsaved(this);return;}
+            var before=itemHandler.getStackInSlot(slot).copy();
+            int room=Math.min(itemHandler.getSlotLimit(slot),item.getMaxStackSize())-before.getCount(),count=Math.min(room,job.undelivered());
+            if(!itemHandler.scexCommitSlots(new int[]{slot},new ItemStack[]{before},new ItemStack[]{item.copyWithCount(before.getCount()+count)},()->{
+                job.delivered(count);network.owe(item,count);
+            }))return;
+        }
+        completed+=job.count();network.finish();
+        processed=0;selected=ItemStack.EMPTY;selectedRow=0;price=0;selectionDirty=true;returnTimer=0;
+        ContainerToTank.markUnsaved(this);
+        com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(level,worldPosition,"picard_order","replicator_used");
+    }
+    private int present(ItemStack item){
+        int count=0;
+        for(int slot:OUTPUT_SLOTS){var out=itemHandler.getStackInSlot(slot);if(ItemStack.isSameItemSameComponents(out,item))count+=out.getCount();}
+        return count;
+    }
+    private void clampOwed(){network.clampOwed(this::present);}
+    private void networkTick(){
+        if(link==null&&level!=null&&!isRemoved()){
+            link=com.miophas.singularity_iteration.common.integration.ae2.Ae2Plugin.connect(this,linkData);
+            if(link!=null)invalidateCapabilities();
+        }
+        if(link==null)return;
+        if(owedDirty){owedDirty=false;clampOwed();}
+        if(--linkTimer<=0){linkTimer=20;link.update();}
+        if(--returnTimer<=0){returnTimer=10;returnToNetwork();}
+    }
+    /** Gives the network its items from the output slots and the whole mB of its UU-matter. */
+    private void returnToNetwork(){
+        if(!link.online()||!network.owes()&&network.credit()<.001-1e-12)return;
+        changing=true;
+        try{
+            for(ItemStack item:network.owedItems())for(int slot:OUTPUT_SLOTS){
+                var before=itemHandler.getStackInSlot(slot).copy();
+                int count=Math.min(before.getCount(),network.owed(item));
+                if(count<=0||!ItemStack.isSameItemSameComponents(before,item))continue;
+                int sent=link.insert(item,count);
+                if(sent<=0)break;
+                itemHandler.scexCommitSlots(new int[]{slot},new ItemStack[]{before},new ItemStack[]{sent>=before.getCount()?ItemStack.EMPTY:before.copyWithCount(before.getCount()-sent)},
+                    ()->network.owe(item,-sent));
+            }
+            int mb=(int)Math.min(Integer.MAX_VALUE,Math.floor(network.credit()*1000+1e-9));
+            if(mb>0)network.addCredit(-link.insertUu(mb)/1000.0);
+            ContainerToTank.markUnsaved(this);
+        }finally{changing=false;}
+    }
+    private void networkChanged(){linkTimer=0;ContainerToTank.markUnsaved(this);wakeFromIdleSleep();}
+    public boolean setNetworkEnabled(boolean value){
+        if(!mayEdit())return false;
+        network.setEnabled(value);networkChanged();return true;
+    }
+    public boolean setNetworkPriority(int value){
+        if(!mayEdit()||Math.abs((long)value)>NetworkCopies.MAX_PRIORITY)return false;
+        network.setPriority(value);networkChanged();return true;
+    }
+    public boolean setNetworkExcluded(ItemStack item,boolean value){
+        if(!mayEdit()||!network.setExcluded(item,value))return false;
+        networkChanged();return true;
+    }
+    private void unlink(){
+        if(link==null)return;
+        linkData=new CompoundTag();link.save(linkData);link.destroy();link=null;
+    }
+    @Override public void setRemoved(){unlink();super.setRemoved();}
+    @Override public void onChunkUnloaded(){unlink();super.onChunkUnloaded();}
+
     // ---- 0.1.11.262: the queue
     public ReplicationQueue queue(){return queue;}
     /** The row of the current copy, 0 for none. */
@@ -438,7 +579,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         if(value==0){
             if(!paused&&(hasPaidCopy()||!queue.isEmpty())){setPaused(true);return;}
             for(var row:queue.rows())removeFromQueue(row.id());
-            if(hasPaidCopy())abandonCopy();
+            if(hasPaidCopy()&&network.current()==null)abandonCopy();
             return;
         }
         setPaused(false);
@@ -468,7 +609,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         if(selected.isEmpty())return queue.isEmpty()?STATUS_STOPPED:STATUS_NO_PATTERN;
         if(!fitsOutput())return STATUS_OUTPUT_FULL;
         if(processed>=price)return STATUS_READY;
-        if(pendingUu==0&&credit.creditBuckets()+tank.getFluidAmount()/1000.0<Math.min(BASE_RATE,price-processed))return STATUS_NO_UU;
+        if(pendingUu==0&&availableUu()<Math.min(BASE_RATE,price-processed))return STATUS_NO_UU;
         long due=pendingUu==0?stepEu:pendingEu-paidEu;
         if(due>0&&energyStorage.getAmount()<due)return STATUS_NO_ENERGY;
         return STATUS_READY;
@@ -514,7 +655,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         if(item.isEmpty()||!serverThread()||changing||hasHeldReplicationData())return false;
         var order=queue.builderRow();
         if(order!=null)return order.is(item);
-        if(paused||!queue.isEmpty()||legacyMode!=WorkMode.STOPPED||hasPaidCopy()||outputFor(item)<0)return false;
+        if(paused||!queue.isEmpty()||legacyMode!=WorkMode.STOPPED||hasPaidCopy()||network.waiting()!=null||outputFor(item)<0)return false;
         return hasPatternFor(item)&&trustedQuote(item.copyWithCount(1))!=null;
     }
     /** Adds {@code count} copies of {@code item} to the build order (at most 64 open). Returns false if refused. */
@@ -561,11 +702,23 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
             if(legacyMode!=WorkMode.STOPPED)saved.putInt("legacy",legacyMode.ordinal());
             tag.put(QUEUE_KEY,saved);
         }
+        var networkTag=network.save(registries);
+        if(networkTag!=null){
+            // a connection that was never allowed has nothing worth saving
+            if(network.enabled()){
+                var connection=linkData;
+                if(link!=null){connection=new CompoundTag();link.save(connection);}
+                networkTag.put("link",connection.copy());
+            }
+            tag.put(NETWORK_KEY,networkTag);
+        }
     }
     @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){
         super.loadAdditional(tag,registries);held=null;selected=ItemStack.EMPTY;selectedRow=0;paused=false;legacyMode=WorkMode.STOPPED;queue.clear();issuesDirty=true;price=processed=pendingUu=0;paidEu=pendingEu=completed=0;
         tank.setFluid(FluidStack.EMPTY);selectionDirty=true;quotedGeneration=-1;lastTick=Long.MIN_VALUE;
         patternChanged=false;   // loading the inventory is not a player changing the crystal
+        var networkTag=tag.getCompound(NETWORK_KEY);network.load(networkTag,registries);owedDirty=true;
+        linkData=networkTag.getCompound("link").copy();
         boolean current=tag.contains(QUEUE_KEY,Tag.TAG_COMPOUND);
         if(current){
             var saved=tag.getCompound(QUEUE_KEY);
@@ -579,7 +732,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
             order=ItemStack.parseOptional(registries,o.getCompound("item")).copyWithCount(1);
             orderLeft=Math.max(0,Math.min(64,o.getInt("left")));
         }
-        if(!tag.contains(SAVE_KEY,Tag.TAG_COMPOUND)){isWorking=false;return;}   // item/pick-block data or empty: fresh machine
+        if(!tag.contains(SAVE_KEY,Tag.TAG_COMPOUND)){repairNetwork();isWorking=false;return;}   // item/pick-block data or empty: fresh machine
         var own=tag.getCompound(SAVE_KEY);
         var allowed=java.util.Set.of("version","credit","tank","item","price","processed","pending_uu","pending_eu","paid_eu","completed","mode","held");
         boolean schema=allowed.containsAll(own.getAllKeys())&&own.contains("mode",Tag.TAG_INT)
@@ -599,9 +752,22 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
             ||!selected.isEmpty()&&!StoredPattern.valid(selected,price,0)||selected.isEmpty()&&(price!=0||processed!=0||pendingUu!=0||paidEu!=0||pendingEu!=0)){
             held=tag.copy();isWorking=false;return;
         }
+        repairNetwork();
         if(!current)loadOlder(WorkMode.values()[modeId],order,orderLeft);
         if(own.contains("held",Tag.TAG_COMPOUND))com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Replicator at {}: discarding held record {} on load",worldPosition,own.getCompound("held"));
         isWorking=false;updateProgress();
+    }
+    /** The copies for the network and the current copy are saved apart: when they do not fit, the UU-matter stays the network's. */
+    private void repairNetwork(){
+        var job=network.current();
+        if(job!=null&&(selectedRow!=NETWORK_ROW||!ItemStack.isSameItemSameComponents(job.item(),selected)||Double.compare(price,job.price())!=0)){
+            network.addCredit(job.paid());network.drop();job=null;
+            if(selectedRow!=NETWORK_ROW)return;
+            selected=ItemStack.EMPTY;selectedRow=0;price=processed=pendingUu=0;pendingEu=paidEu=0;
+        }else if(job==null&&selectedRow==NETWORK_ROW){
+            network.addCredit(processed);
+            selected=ItemStack.EMPTY;selectedRow=0;price=processed=pendingUu=0;pendingEu=paidEu=0;
+        }
     }
     /**
      * A save of 0.1.11.261 or older: Single becomes a row of one, Loop an endless one, a build order its own row; a copy that

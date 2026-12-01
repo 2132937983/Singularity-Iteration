@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.network;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.menu.producer.ReplicatorElcMenu;
+import com.miophas.singularity_iteration.common.processing.NetworkCopies;
 import com.miophas.singularity_iteration.common.processing.ReplicationQueue;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,24 +28,29 @@ public final class ReplicatorPackets {
 
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, path); }
 
-    /** @param price of one, in buckets; 0 for none */
-    public record Row(int id, ItemStack item, int total, int made, boolean builder, int issue, double price) {
+    /** Whose row it is: the player's, an order of a Blueprint Builder, copies for an item network (0.1.11.263). */
+    public static final int PLAYER = 0, BUILDER = 1, NETWORK = 2;
+
+    /** @param price of one, in buckets; 0 for none. The copies for a network have the ids -1 (current) and -2 (waiting) */
+    public record Row(int id, ItemStack item, int total, int made, int kind, int issue, double price) {
         static final StreamCodec<RegistryFriendlyByteBuf, Row> CODEC = StreamCodec.of((buf, r) -> {
             buf.writeVarInt(r.id);
             ItemStack.STREAM_CODEC.encode(buf, r.item);
             buf.writeVarInt(r.total);
             buf.writeVarInt(r.made);
-            buf.writeBoolean(r.builder);
+            buf.writeByte(r.kind);
             buf.writeByte(r.issue);
             buf.writeDouble(r.price);
-        }, buf -> new Row(buf.readVarInt(), ItemStack.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(),
+        }, buf -> new Row(buf.readVarInt(), ItemStack.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(), buf.readByte(),
             buf.readByte(), buf.readDouble()));
 
+        public boolean builder() { return kind == BUILDER; }
+        public boolean network() { return kind == NETWORK; }
         public boolean endless() { return total == ReplicationQueue.ENDLESS; }
         public int left() { return endless() ? 0 : total - made; }
 
         boolean sameRow(Row o) {
-            return id == o.id && total == o.total && builder == o.builder && issue == o.issue && price == o.price && ItemStack.matches(item, o.item);
+            return id == o.id && total == o.total && kind == o.kind && issue == o.issue && price == o.price && ItemStack.matches(item, o.item);
         }
     }
 
@@ -53,7 +59,7 @@ public final class ReplicatorPackets {
         public static final Type<Queue> TYPE = new Type<>(ReplicatorPackets.id("replicator_queue"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Queue> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, Queue::menu, ItemStack.OPTIONAL_STREAM_CODEC, Queue::current, ByteBufCodecs.VAR_INT, Queue::row,
-            Row.CODEC.apply(ByteBufCodecs.list(ReplicationQueue.SIZE)), Queue::rows, Queue::new);
+            Row.CODEC.apply(ByteBufCodecs.list(ReplicationQueue.SIZE + 2)), Queue::rows, Queue::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -77,10 +83,11 @@ public final class ReplicatorPackets {
         }
     }
 
-    /** @param price in buckets, 0 for none; {@code eu}: of a copy */
-    public record Pattern(ItemStack item, double price, long eu) {
+    /** @param price in buckets, 0 for none; {@code eu}: of a copy; {@code offered}: not left out for the item network */
+    public record Pattern(ItemStack item, double price, long eu, boolean offered) {
         static final StreamCodec<RegistryFriendlyByteBuf, Pattern> CODEC = StreamCodec.composite(
-            ItemStack.STREAM_CODEC, Pattern::item, ByteBufCodecs.DOUBLE, Pattern::price, ByteBufCodecs.VAR_LONG, Pattern::eu, Pattern::new);
+            ItemStack.STREAM_CODEC, Pattern::item, ByteBufCodecs.DOUBLE, Pattern::price, ByteBufCodecs.VAR_LONG, Pattern::eu,
+            ByteBufCodecs.BOOL, Pattern::offered, Pattern::new);
     }
 
     /** @param serial of this list; {@link Action#ADD} names it, so that a late click adds nothing else */
@@ -97,7 +104,7 @@ public final class ReplicatorPackets {
             if (patterns.size() != other.size()) return false;
             for (int i = 0; i < patterns.size(); i++) {
                 Pattern a = patterns.get(i), b = other.get(i);
-                if (a.price != b.price || a.eu != b.eu || !ItemStack.matches(a.item, b.item)) return false;
+                if (a.price != b.price || a.eu != b.eu || a.offered != b.offered || !ItemStack.matches(a.item, b.item)) return false;
             }
             return true;
         }
@@ -109,14 +116,33 @@ public final class ReplicatorPackets {
         }
     }
 
+    /** 0.1.11.263: the AE2 settings; {@code available}: whether there is AE2 at all. */
+    public record Network(int menu, boolean available, boolean enabled, boolean online, int priority) implements CustomPacketPayload {
+        public static final Type<Network> TYPE = new Type<>(ReplicatorPackets.id("replicator_network"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Network> CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Network::menu, ByteBufCodecs.BOOL, Network::available, ByteBufCodecs.BOOL, Network::enabled,
+            ByteBufCodecs.BOOL, Network::online, ByteBufCodecs.VAR_INT, Network::priority, Network::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+
+        public static void handle(Network packet, IPayloadContext context) {
+            context.enqueueWork(() -> {
+                if (context.player().containerMenu instanceof ReplicatorElcMenu menu && menu.containerId == packet.menu) menu.showNetwork(packet);
+            });
+        }
+    }
+
     /** What the player does, client to server. */
     public record Action(int menu, int action, int serial, int target, int value) implements CustomPacketPayload {
         /**
          * PAUSE: value 1 pauses, 0 goes on. ADD: the pattern {@code target} of the list {@code serial}, {@code value} times
          * (0: endless). REMOVE: the row {@code target}. MOVE: that row by {@code value} (-1 up, 1 down). WATCH: value 1 asks
-         * for the patterns and for their changes, 0 ends it.
+         * for the patterns and for their changes, 0 ends it. 0.1.11.263, for the item network: ALLOW: value 1 takes its
+         * orders. PRIORITY: {@code value}. OFFER: value 1 offers the pattern {@code target} of the list {@code serial}, 0 leaves
+         * it out.
          */
-        public static final int PAUSE = 0, ADD = 1, REMOVE = 2, MOVE = 3, WATCH = 4;
+        public static final int PAUSE = 0, ADD = 1, REMOVE = 2, MOVE = 3, WATCH = 4, ALLOW = 5, PRIORITY = 6, OFFER = 7;
         public static final Type<Action> TYPE = new Type<>(ReplicatorPackets.id("replicator_action"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, Action::menu, ByteBufCodecs.VAR_INT, Action::action, ByteBufCodecs.VAR_INT, Action::serial,
@@ -134,12 +160,18 @@ public final class ReplicatorPackets {
     }
 
     /** The rows of a queue for the client; {@code price}: of an item, in buckets. */
-    public static List<Row> rows(ReplicationQueue queue, java.util.function.ToDoubleFunction<ItemStack> price) {
+    public static List<Row> rows(ReplicationQueue queue, NetworkCopies network, java.util.function.ToDoubleFunction<ItemStack> price) {
         List<Row> rows = new ArrayList<>();
+        if (network.current() != null) rows.add(row(-1, network.current()));
+        if (network.waiting() != null) rows.add(row(-2, network.waiting()));
         for (var row : queue.rows()) {
             ItemStack item = row.item();
-            rows.add(new Row(row.id(), item, row.total(), row.made(), row.builder(), row.issue(), price.applyAsDouble(item)));
+            rows.add(new Row(row.id(), item, row.total(), row.made(), row.builder() ? BUILDER : PLAYER, row.issue(), price.applyAsDouble(item)));
         }
         return List.copyOf(rows);
+    }
+
+    private static Row row(int id, NetworkCopies.Job job) {
+        return new Row(id, job.item(), job.count(), 0, NETWORK, ReplicationQueue.READY, job.price() / job.count());
     }
 }

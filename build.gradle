@@ -31,6 +31,8 @@ sourceSets {
     guidemeStub { }
     // Test-only stand-in for Botania's public mana API (compat server run only).
     botaniaStub { }
+    // GameTests that use AE2's classes: a mod of its own, only loaded by the ae2GameTestServer run.
+    ae2GameTest { }
 }
 
 sourceSets.main.resources {
@@ -106,6 +108,7 @@ neoForge {
     addModdingDependenciesTo sourceSets.addonExample
     addModdingDependenciesTo sourceSets.guidemeStub
     addModdingDependenciesTo sourceSets.botaniaStub
+    addModdingDependenciesTo sourceSets.ae2GameTest
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -178,6 +181,9 @@ neoForge {
         }
         si_core_example {
             sourceSet(sourceSets.addonExample)
+        }
+        si_ae2_test {
+            sourceSet(sourceSets.ae2GameTest)
         }
     }
 }
@@ -530,6 +536,28 @@ neoForge.runs.register('benchGameTestServer') {
     if (project.hasProperty('siBenchCable')) systemProperty 'si.bench.cable', project.property('siBenchCable')
     logLevel = org.slf4j.event.Level.INFO
 }
+
+// 0.1.11.263: AE2 orders for the Replicator against the real AE2 jar, without the other mods: ./gradlew runAe2GameTestServer
+configurations { ae2Mods { transitive = false } }
+dependencies {
+    ae2Mods "curse.maven:applied-energistics-2-223794:7027323"
+    ae2GameTestCompileOnly "curse.maven:applied-energistics-2-223794:7027323"
+    ae2GameTestCompileOnly sourceSets.main.output
+    ae2GameTestCompileOnly sourceSets.core.output
+}
+def syncAe2Mods = tasks.register('syncAe2Mods', Sync) {
+    from configurations.ae2Mods
+    from guidemeStubJar
+    into file('build/ae2-gametest/mods')
+}
+neoForge.runs.register('ae2GameTestServer') {
+    type = 'gameTestServer'
+    loadedMods = [neoForge.mods[mod_id], neoForge.mods.si_ae2_test]
+    gameDirectory = file('build/ae2-gametest')
+    systemProperty 'neoforge.enabledGameTestNamespaces', 'si_ae2_test'
+    logLevel = org.slf4j.event.Level.INFO
+}
+tasks.matching { it.name == 'prepareAe2GameTestServerRun' }.configureEach { dependsOn syncAe2Mods }
 
 // GregTech Modern only boots on the client dist in a dev workspace, so its compat tests run
 // in a headless client: CompatTestDirector (dev-only) creates a world and runs /test runall.

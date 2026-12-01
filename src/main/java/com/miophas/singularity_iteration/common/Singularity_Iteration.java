@@ -213,7 +213,7 @@ public class Singularity_Iteration {
         com.miophas.singularity_iteration.common.energy.ChunkLoaderPolicy.install();   // 0.1.10.11
 
         // 初始化 AE2 兼容层
-        com.miophas.singularity_iteration.common.integration.ae2.Ae2Plugin.init();
+        com.miophas.singularity_iteration.common.integration.ae2.Ae2Plugin.init(modEventBus);
 
         // 注册告示牌方块到 BlockEntityType
         modEventBus.addListener(this::onBlockEntityTypeAddBlocks);

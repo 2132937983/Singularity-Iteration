@@ -45,7 +45,7 @@ public enum CollabBlade {
     public static final float NANO_DAMAGE = 1.25F;
     /** The nano cut (R2): length, half width and damage (times the blade's attack) of the normal, just and super cuts. */
     public static final double[] NANO_CUT_LENGTH = {16, 18, 24}, NANO_CUT_HALF_WIDTH = {2.5, 2.8, 3.5};
-    public static final float[] NANO_CUT_DAMAGE = {5, 6, 8};
+    public static final float[] NANO_CUT_DAMAGE = {7, 8.5F, 11.5F};
     /** It marks at most this many; its ticks from the start of the motion: the cut, and the click of the sheath. */
     public static final int NANO_CUT_MAX = 24, NANO_CUT_TICK = 5, NANO_CLICK_TICK = 24;
     /** Quantum: the phantom cut deals this share of the damage the hit dealt, this many ticks later. */
@@ -62,7 +62,7 @@ public enum CollabBlade {
     public static final int PATHS_OPEN_TICK = 2, PATHS_CUT_TICK = 10, PATHS_SHEATHE_TICK = 19, PATHS_CLICK_TICK = 25;
     /** The event horizon (R4): reach of its pull, reach and damage (times the attack) of its burst; normal, just, super. */
     public static final double[] HORIZON_PULL = {8, 9, 11}, HORIZON_BURST = {5, 5.5, 7};
-    public static final float[] HORIZON_DAMAGE = {6, 7.5F, 10};
+    public static final float[] HORIZON_DAMAGE = {8, 9.5F, 13};
     /** How far ahead it opens, and how many it draws in at most. */
     public static final double HORIZON_DISTANCE = 6;
     public static final int HORIZON_MAX = 24;
@@ -75,6 +75,9 @@ public enum CollabBlade {
     public static final int CHARGE_INTERVAL = 20, CHARGE_STEPS = 50;
     /** The suit keeps this share of its capacity. */
     public static final double SUIT_RESERVE = 0.2;
+
+    /** Ticks the motion of the blade's slash art takes: a Wingman waits for its end. */
+    public int artTicks() { return this == SINGULARITY ? 52 : 42; }
 
     public String translationKey() { return "item.mio_icif." + id; }
 

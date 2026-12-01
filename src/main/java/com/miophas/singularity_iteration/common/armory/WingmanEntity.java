@@ -124,6 +124,9 @@ public class WingmanEntity extends Mob {
     private int strafeSign = 1, retreatTicks, artsCooldown, blockedTicks;
     /** Ticks between two Slash Arts of a blade-wielding Wingman. */
     private static final int ARTS_INTERVAL = 200;
+    /** 0.1.11.243: ticks a Wingman waits for the last motion to run out when its art is refused, and then before it tries again. */
+    private static final int ARTS_WAIT = 30, ARTS_RETRY = 40;
+    private int artsWait;
     private boolean secured, protectedReturn;
     // 0.1.9.1 tactics: firing station (re-planned every STATION_TICKS), evasion cooldown
     @Nullable private Vec3 station;
@@ -2223,13 +2226,20 @@ public class WingmanEntity extends Mob {
             if (SlashBladeCombat.slashArts(this, enemy) != null) {
                 slash(SLASH_ARTS);
                 artsCooldown = ARTS_INTERVAL;
-                chain.end(now, 16);
+                artsWait = 0;
+                // 0.1.11.243: a collab blade's art takes no clicks until it is over: stand and see it through
+                var collab = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.of(getMainHandItem());
+                chain.end(now, collab == null ? 16 : collab.artTicks());
+                if (collab != null) return;
                 if (onGround()) groundSkate(WingmanBladeStyle.finisherDriftDir(style, position(), enemy.position(), null,
                     player.position(), mode() == WingmanMode.ESCORT, strafeSign), 0.78, 6);
                 else boost(position().subtract(enemy.position()));
                 strafeSign = -strafeSign;
                 return;
             }
+            if (++artsWait < ARTS_WAIT) { holdAtBlade(enemy, player, false); return; }
+            artsWait = 0;
+            artsCooldown = ARTS_RETRY;
         }
         if (planned == null) plan(enemy, style, now);
         if (planned == null) { engageMelee(enemy, player); return; }   // the bridge went off: a plain sword

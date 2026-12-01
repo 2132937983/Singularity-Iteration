@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.compat.slashblade;
 import com.miophas.singularity_iteration.common.armory.blade.BladeCore;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.armory.blade.BladeResources;
+import com.miophas.singularity_iteration.common.armory.blade.BladeTargets;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,6 +21,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -126,7 +128,7 @@ final class SiBladePassives {
             Vec3 to = target.position().subtract(e.position());
             double d = to.length();
             extra(user, e, damage);
-            if (d < 0.5) continue;
+            if (d < 0.5 || !BladeTargets.movable(e)) continue;
             double s = Math.min(0.9, 0.25 * d) * (1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
             if (s > 0) {
                 e.setDeltaMovement(e.getDeltaMovement().scale(0.3).add(to.scale(s / d)).add(0, 0.08 * s, 0));
@@ -141,7 +143,10 @@ final class SiBladePassives {
     private static void extra(LivingEntity user, LivingEntity target, float damage) {
         int cooldown = target.invulnerableTime;
         target.invulnerableTime = 0;
-        target.hurt(user.damageSources().indirectMagic(user, user), damage);
+        DamageSource source = user.damageSources().indirectMagic(user, user);
+        // the hit it comes from has been weakened by the dragon's body already: not a second time
+        if (target instanceof EnderDragon dragon) dragon.hurt(dragon.head, source, damage);
+        else target.hurt(source, damage);
         target.invulnerableTime = cooldown;
     }
 

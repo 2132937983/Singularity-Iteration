@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.compat.slashblade;
 
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
+import com.miophas.singularity_iteration.common.armory.blade.BladeTargets;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import com.miophas.singularity_iteration.common.armory.blade.CutPlane;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Timeline;
@@ -14,7 +15,6 @@ import java.util.List;
 import mods.flammpfeil.slashblade.ability.StunManager;
 import mods.flammpfeil.slashblade.event.handler.FallHandler;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
-import mods.flammpfeil.slashblade.util.AttackManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -56,6 +56,7 @@ final class SiNanoBlade {
             // clicks do nothing until the blade is sheathed, so the motion is not cut short (frame 37 is just after tick 24)
             .next(ComboState.TimeoutNext.buildFromFrame(37, user -> SiSlashBladeContent.sb("none")))
             .nextOfTimeout(user -> SiSlashBladeContent.sb("none"))
+            .addClickAction(SiSlashBladeServer::pay)
             .addTickAction(t.build())
             .addTickAction(FallHandler::fallDecrease)
             .build();
@@ -68,8 +69,8 @@ final class SiNanoBlade {
             CutPlane.ROLL, CollabBlade.NANO_CUT_LENGTH[i], CollabBlade.NANO_CUT_HALF_WIDTH[i]);
         List<LivingEntity> found = SiSlashBladeContent.targets(user, plane.origin().add(plane.forward().scale(plane.length() / 2)),
             plane.length() / 2 + plane.halfWidth());
-        found.removeIf(e -> !plane.crosses(e.getBoundingBox()) || !user.hasLineOfSight(e));
-        found.sort(Comparator.comparingDouble(e -> e.distanceToSqr(user)));
+        found.removeIf(e -> !BladeTargets.crossed(e, plane) || !user.hasLineOfSight(e));
+        found.sort(Comparator.comparingDouble(e -> BladeTargets.distanceSqr(e, user.position())));
         List<Marked> marked = new ArrayList<>();
         for (LivingEntity e : found) {
             if (marked.size() >= CollabBlade.NANO_CUT_MAX) break;
@@ -97,7 +98,7 @@ final class SiNanoBlade {
         for (Marked m : hit) {
             LivingEntity e = m.entity;
             Vec3 through = e.position().add(0, m.height, 0);
-            AttackManager.doMeleeAttack(user, e, true, true, CollabBlade.NANO_CUT_DAMAGE[variant.ordinal()]);
+            SiSlashBladeContent.strike(user, e, plane.origin(), CollabBlade.NANO_CUT_DAMAGE[variant.ordinal()]);
             int[] one = {e.getId()}, none = {};
             boolean killed = e.isDeadOrDying();
             PacketDistributor.sendToPlayersNear(level, null, through.x, through.y, through.z, 96,

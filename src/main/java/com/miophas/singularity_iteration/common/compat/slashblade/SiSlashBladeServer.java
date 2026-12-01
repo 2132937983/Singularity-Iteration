@@ -34,7 +34,7 @@ import net.neoforged.neoforge.common.NeoForge;
  *   <li>which blade a stack is: SlashBlade's translation key ({@link CollabBlade#resolver});</li>
  *   <li>an FE item energy storage on {@code slashblade:slashblade} for the collab blades: the Armory and FE chargers fill them;</li>
  *   <li>a worn electric suit charges the blades its wearer carries (0.1.11.238);</li>
- *   <li>a slash art is paid ({@link BladeResources#slashArt}); a blade without the EU uses SlashBlade's own art instead
+ *   <li>a slash art is paid when it begins ({@link #pay}); a blade without the EU uses SlashBlade's own art instead
  *       (0.1.11.238), so nothing is refused;</li>
  *   <li>a blade the Armory has fully repaired is no longer broken.</li>
  * </ul>
@@ -105,13 +105,41 @@ final class SiSlashBladeServer {
     static void onSlashArt(SlashBladeEvent.PerformSlashArtEvent event) {
         LivingEntity user = event.getEntityLiving();
         if (user == null || user.level().isClientSide || event.getType() == SlashArts.ArtsType.Fail) return;
+        CollabBlade kind = own(user);
+        if (kind != null && !affordable(user, kind)) event.setComboState(plain(kind).doArts(event.getType(), user));
+    }
+
+    /**
+     * 0.1.11.243 (R5): the combo of a super art. SlashBlade starts super arts without {@link
+     * SlashBladeEvent.PerformSlashArtEvent} ({@code SuperSlashArts}), so a blade without the EU is turned away here.
+     */
+    static ResourceLocation superArt(LivingEntity user, ResourceLocation combo) {
+        CollabBlade kind = user == null ? null : own(user);
+        return kind == null || affordable(user, kind) ? combo : plain(kind).doArts(SlashArts.ArtsType.Super, user);
+    }
+
+    /**
+     * Pays the art that has just begun: the click action of each of our combo states, so every way to start one pays, and
+     * an art that does not start costs nothing (up to 0.1.11.242 super arts were free).
+     */
+    static void pay(LivingEntity user) {
+        if (user.level().isClientSide) return;
+        CollabBlade kind = own(user);
+        if (kind == null) return;
         ItemStack stack = user.getMainHandItem();
-        CollabBlade kind = CollabBlade.of(stack);
-        // a blade whose slash art was changed to another one fires that one for free
-        if (kind == null || !art(kind).equals(event.getSlashBladeState().getSlashArtsKey())) return;
         BladeCore paid = BladeResources.slashArt(CollabBlade.core(stack), kind);
         if (paid != null) CollabBlade.set(stack, paid);
-        else event.setComboState(plain(kind).doArts(event.getType(), user));
+    }
+
+    private static boolean affordable(LivingEntity user, CollabBlade kind) {
+        return BladeResources.affordable(CollabBlade.core(user.getMainHandItem()), kind);
+    }
+
+    /** The collab blade in the hand, if it has its own art: one that was changed to another art fires that for free. */
+    private static CollabBlade own(LivingEntity user) {
+        ItemStack stack = user.getMainHandItem();
+        CollabBlade kind = CollabBlade.of(stack);
+        return kind != null && BladeStateAccess.of(stack).filter(s -> art(kind).equals(s.getSlashArtsKey())).isPresent() ? kind : null;
     }
 
     /** The collab slash art of a blade. */

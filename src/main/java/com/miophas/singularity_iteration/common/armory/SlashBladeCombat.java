@@ -44,7 +44,7 @@ public final class SlashBladeCombat {
     private static volatile int state = UNKNOWN;
 
     private static Class<?> bladeItem;
-    private static MethodHandle stateOf, progressCombo, doChargeAction, fullChargeTicks, setTarget, isBroken, getCommands;
+    private static MethodHandle stateOf, progressCombo, doChargeAction, fullChargeTicks, setTarget, isBroken, getCommands, comboSeq;
     private static Supplier<AttachmentType<?>> inputState;
     @SuppressWarnings("rawtypes")
     private static Class<? extends Enum> commandType;
@@ -127,7 +127,11 @@ public final class SlashBladeCombat {
         }
     }
 
-    /** Releases a fully charged Slash Art at {@code target}. Returns the combo id, or null. */
+    /**
+     * Releases a fully charged Slash Art at {@code target}. Returns the combo id, or null when the art did not begin.
+     * 0.1.11.243: {@code doChargeAction} also returns an id when it refuses (the art's, or {@code none}, while the last
+     * motion has not run out), so the blade's combo is what tells.
+     */
     public static ResourceLocation slashArts(LivingEntity wielder, Entity target) {
         ItemStack blade = wielder.getMainHandItem();
         Object s = isBlade(blade) ? state(blade) : null;
@@ -135,7 +139,8 @@ public final class SlashBladeCombat {
         try {
             setTarget.invoke(s, target);
             int charge = (int) fullChargeTicks.invoke(s, wielder);
-            return (ResourceLocation) doChargeAction.invoke(s, wielder, Math.max(1, charge) + 1);
+            ResourceLocation art = (ResourceLocation) doChargeAction.invoke(s, wielder, Math.max(1, charge) + 1);
+            return art != null && !"none".equals(art.getPath()) && art.equals((ResourceLocation) comboSeq.invoke(s)) ? art : null;
         } catch (Throwable t) {
             fail(t);
             return null;
@@ -169,6 +174,7 @@ public final class SlashBladeCombat {
             doChargeAction = lookup.findVirtual(bladeState, "doChargeAction", MethodType.methodType(ResourceLocation.class, LivingEntity.class, int.class));
             fullChargeTicks = lookup.findVirtual(bladeState, "getFullChargeTicks", MethodType.methodType(int.class, LivingEntity.class));
             setTarget = lookup.findVirtual(bladeState, "setTargetEntityId", MethodType.methodType(void.class, Entity.class));
+            comboSeq = lookup.findVirtual(bladeState, "getComboSeq", MethodType.methodType(ResourceLocation.class));
             isBroken = lookup.findVirtual(bladeState, "isBroken", MethodType.methodType(boolean.class));
             getCommands = lookup.findVirtual(input, "getCommands", MethodType.methodType(EnumSet.class));
             @SuppressWarnings("unchecked")

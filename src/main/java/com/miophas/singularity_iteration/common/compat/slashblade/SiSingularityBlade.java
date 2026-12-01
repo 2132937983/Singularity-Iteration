@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.compat.slashblade;
 
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
+import com.miophas.singularity_iteration.common.armory.blade.BladeTargets;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import com.miophas.singularity_iteration.common.armory.blade.CutPlane;
 import com.miophas.singularity_iteration.common.armory.blade.HorizonMath;
@@ -15,7 +16,6 @@ import java.util.List;
 import mods.flammpfeil.slashblade.ability.StunManager;
 import mods.flammpfeil.slashblade.event.handler.FallHandler;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
-import mods.flammpfeil.slashblade.util.AttackManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -57,6 +57,7 @@ final class SiSingularityBlade {
             // clicks do nothing until the burst (frame 60 is just after tick 39)
             .next(ComboState.TimeoutNext.buildFromFrame(60, user -> SiSlashBladeContent.sb("none")))
             .nextOfTimeout(user -> SiSlashBladeContent.sb("none"))
+            .addClickAction(SiSlashBladeServer::pay)
             .addTickAction(t.build())
             .addTickAction(FallHandler::fallDecrease)
             .build();
@@ -68,8 +69,8 @@ final class SiSingularityBlade {
         Vec3 hole = place(user, level);
         double reach = CollabBlade.HORIZON_PULL[i];
         List<LivingEntity> drawn = SiSlashBladeContent.targets(user, hole, reach);
-        drawn.removeIf(e -> e.distanceToSqr(hole) > reach * reach || !sees(level, hole, e));
-        drawn.sort(Comparator.comparingDouble(e -> e.distanceToSqr(hole)));
+        drawn.removeIf(e -> BladeTargets.distanceSqr(e, hole) > reach * reach || !sees(level, hole, e));
+        drawn.sort(Comparator.comparingDouble(e -> BladeTargets.distanceSqr(e, hole)));
         List<LivingEntity> held = new ArrayList<>(drawn.subList(0, Math.min(drawn.size(), CollabBlade.HORIZON_MAX)));
         int burst = CollabBlade.HORIZON_BURST_TICK - CollabBlade.HORIZON_CUT_TICK;
         for (LivingEntity e : held) StunManager.setStun(e, burst + 2L);
@@ -124,7 +125,7 @@ final class SiSingularityBlade {
 
     private static void pull(ServerLevel level, Vec3 hole, List<LivingEntity> held, double strength) {
         for (LivingEntity e : held) {
-            if (!e.isAlive() || e.isRemoved() || e.level() != level) continue;
+            if (!e.isAlive() || e.isRemoved() || e.level() != level || !BladeTargets.movable(e)) continue;
             double resistance = e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
             if (resistance >= 1) continue;
             Vec3 v = HorizonMath.pull(e.position().add(0, e.getBbHeight() * 0.5, 0), hole, strength, resistance);
@@ -142,10 +143,10 @@ final class SiSingularityBlade {
         send(level, hole, Vec3.ZERO, BladeFxPacket.SINGULARITY_BURST, (float) reach, v, new int[]{user.getId()});
         List<Integer> killed = new ArrayList<>();
         for (LivingEntity e : hit) {
-            if (e.isAlive()) AttackManager.doMeleeAttack(user, e, true, true, CollabBlade.HORIZON_DAMAGE[i]);
+            if (e.isAlive()) SiSlashBladeContent.strike(user, e, hole, CollabBlade.HORIZON_DAMAGE[i]);
             Vec3 out = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(hole);
             double keep = 1 - Math.min(1, e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
-            e.setDeltaMovement((out.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : out.normalize()).scale(1.1 * keep).add(0, 0.4 * keep, 0));
+            if (BladeTargets.movable(e)) e.setDeltaMovement((out.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : out.normalize()).scale(1.1 * keep).add(0, 0.4 * keep, 0));
             e.hurtMarked = true;
             if (e.isDeadOrDying()) killed.add(e.getId());
         }

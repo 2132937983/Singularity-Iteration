@@ -2,13 +2,17 @@
 package com.miophas.singularity_iteration.common.compat.slashblade;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.armory.blade.BladeTargets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.registry.specialeffects.SpecialEffect;
 import mods.flammpfeil.slashblade.slasharts.SlashArts;
+import mods.flammpfeil.slashblade.util.AttackManager;
 import mods.flammpfeil.slashblade.util.TargetSelector;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -37,7 +41,7 @@ final class SiSlashBladeContent {
     /** The nano blade's slash art (the monomolecular fault; the id is older than the art). */
     static final DeferredHolder<SlashArts, SlashArts> PIEZO_CLEAVE = SLASH_ARTS.register("piezo_cleave",
         () -> new SlashArts(user -> id("piezo_cleave")).setComboStateJust(user -> id("piezo_cleave_just"))
-            .setComboStateSuper(user -> id("piezo_cleave_super")));
+            .setComboStateSuper(user -> SiSlashBladeServer.superArt(user, id("piezo_cleave_super"))));
 
     /** The nano blade's special effect (piezo edge); level 0: it is the blade's own nature, not a reward. */
     static final DeferredHolder<SpecialEffect, SpecialEffect> PIEZO_EDGE = SPECIAL_EFFECTS.register("piezo_edge",
@@ -46,14 +50,14 @@ final class SiSlashBladeContent {
     /** 0.1.11.235 (B3): the quantum blade's slash art (the cut of all paths; the id is older) and special effect (entanglement). */
     static final DeferredHolder<SlashArts, SlashArts> COLLAPSE_CUT = SLASH_ARTS.register("collapse_cut",
         () -> new SlashArts(user -> id("collapse_cut")).setComboStateJust(user -> id("collapse_cut_just"))
-            .setComboStateSuper(user -> id("collapse_cut_super")));
+            .setComboStateSuper(user -> SiSlashBladeServer.superArt(user, id("collapse_cut_super"))));
     static final DeferredHolder<SpecialEffect, SpecialEffect> ENTANGLE = SPECIAL_EFFECTS.register("entangle",
         () -> new SpecialEffect(0, false, false));
 
     /** 0.1.11.236 (B4): the singularity blade's slash art (event horizon) and special effect (tidal shear). */
     static final DeferredHolder<SlashArts, SlashArts> EVENT_HORIZON = SLASH_ARTS.register("event_horizon",
         () -> new SlashArts(user -> id("event_horizon")).setComboStateJust(user -> id("event_horizon_just"))
-            .setComboStateSuper(user -> id("event_horizon_super")));
+            .setComboStateSuper(user -> SiSlashBladeServer.superArt(user, id("event_horizon_super"))));
     static final DeferredHolder<SpecialEffect, SpecialEffect> TIDAL_SHEAR = SPECIAL_EFFECTS.register("tidal_shear",
         () -> new SpecialEffect(0, false, false));
 
@@ -96,11 +100,24 @@ final class SiSlashBladeContent {
 
     /** Living things the user may hit within {@code radius} of {@code center}. */
     static List<LivingEntity> targets(LivingEntity user, Vec3 center, double radius) {
-        List<LivingEntity> found = new ArrayList<>();
-        for (Entity e : TargetSelector.getTargettableEntitiesWithinAABB(user.level(), user, new AABB(center, center).inflate(radius), radius + 8.0))
-            if (e instanceof LivingEntity living && living != user && living.isAlive() && !friend(user, living) && living.distanceToSqr(center) <= radius * radius + 4.0)
-                found.add(living);
-        return found;
+        Set<LivingEntity> found = new LinkedHashSet<>();   // an enemy made of parts comes once for each of them
+        for (Entity e : TargetSelector.getTargettableEntitiesWithinAABB(user.level(), user, new AABB(center, center).inflate(radius), radius + 8.0)) {
+            LivingEntity living = BladeTargets.whole(e);
+            if (living != null && living != user && living.isAlive() && !friend(user, living)
+                && BladeTargets.distanceSqr(living, center) <= radius * radius + 4.0) found.add(living);
+        }
+        return new ArrayList<>(found);
+    }
+
+    /**
+     * 0.1.11.243: one hit of a slash art, {@code ratio} times the blade's attack, on the part of the enemy nearest to
+     * {@code from}. SlashBlade clears the hurt cooldown of what it hits only; that of a part's owner would let one hit of
+     * several through.
+     */
+    static void strike(LivingEntity user, LivingEntity target, Vec3 from, float ratio) {
+        target.invulnerableTime = 0;
+        AttackManager.doMeleeAttack(user, BladeTargets.part(target, from), true, true, ratio);
+        target.invulnerableTime = 0;
     }
 
     /** 0.1.11.238: an ally, a pet of the user, or (for a Wingman) its owner: never a target. */

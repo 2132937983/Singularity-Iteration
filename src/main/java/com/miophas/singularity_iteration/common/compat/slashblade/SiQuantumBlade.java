@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.compat.slashblade;
 
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
+import com.miophas.singularity_iteration.common.armory.blade.BladeTargets;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import com.miophas.singularity_iteration.common.armory.blade.PathShare;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Timeline;
@@ -15,7 +16,6 @@ import java.util.List;
 import mods.flammpfeil.slashblade.ability.StunManager;
 import mods.flammpfeil.slashblade.event.handler.FallHandler;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
-import mods.flammpfeil.slashblade.util.AttackManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -56,6 +56,7 @@ final class SiQuantumBlade {
             // clicks do nothing until the blade is sheathed (frame 39 is just after tick 25)
             .next(ComboState.TimeoutNext.buildFromFrame(39, user -> SiSlashBladeContent.sb("none")))
             .nextOfTimeout(user -> SiSlashBladeContent.sb("none"))
+            .addClickAction(SiSlashBladeServer::pay)
             .addTickAction(t.build())
             .addTickAction(FallHandler::fallDecrease)
             .build();
@@ -75,8 +76,8 @@ final class SiQuantumBlade {
     /** The nearest enemies in sight, one for each cut at most. */
     private static List<LivingEntity> choose(LivingEntity user, double range) {
         List<LivingEntity> near = SiSlashBladeContent.targets(user, user.position(), range);
-        near.removeIf(e -> e.distanceToSqr(user) > range * range || !user.hasLineOfSight(e));
-        near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(user)));
+        near.removeIf(e -> BladeTargets.distanceSqr(e, user.position()) > range * range || !user.hasLineOfSight(e));
+        near.sort(Comparator.comparingDouble(e -> BladeTargets.distanceSqr(e, user.position())));
         return new ArrayList<>(near.subList(0, Math.min(near.size(), PathShare.CUTS)));
     }
 
@@ -95,7 +96,7 @@ final class SiQuantumBlade {
             int i = PathShare.next(alive, taken);
             if (i < 0) break;
             LivingEntity e = targets.get(i);
-            AttackManager.doMeleeAttack(user, e, true, true, CollabBlade.PATHS_DAMAGE[v.ordinal()]);
+            SiSlashBladeContent.strike(user, e, user.getEyePosition(), CollabBlade.PATHS_DAMAGE[v.ordinal()]);
             taken[i]++;
             cut.add(e);
             alive[i] = !e.isDeadOrDying() && !e.isRemoved();
@@ -104,8 +105,10 @@ final class SiQuantumBlade {
         for (int i = 0; i < n; i++) {
             LivingEntity e = targets.get(i);
             // nine knockbacks in one tick would throw it out of sight
-            e.setDeltaMovement(motion[i].scale(0.5).add(0, 0.12, 0));
-            e.hurtMarked = true;
+            if (BladeTargets.movable(e)) {
+                e.setDeltaMovement(motion[i].scale(0.5).add(0, 0.12, 0));
+                e.hurtMarked = true;
+            }
             if (!alive[i]) killed.add(e.getId());
         }
         send(level, user, BladeFxPacket.QUANTUM_CLICK, v, cut);

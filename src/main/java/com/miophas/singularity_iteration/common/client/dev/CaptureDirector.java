@@ -4550,6 +4550,405 @@ public final class CaptureDirector {
         }
     }
 
+    // ------------------------------------------------------------------ 0.1.11.243 (R5): measurements of the collab blades
+
+    /** The SlashBlade state of a blade (its members by name: SlashBlade is not on the class path of every run). */
+    private static Object bladeState(ItemStack stack) throws ReflectiveOperationException {
+        Object found = Class.forName("mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess").getMethod("of", ItemStack.class).invoke(null, stack);
+        return ((java.util.Optional<?>) found).orElseThrow();
+    }
+
+    private static Class<?> bladeStateType() throws ReflectiveOperationException {
+        return Class.forName("mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState");
+    }
+
+    /** A collab blade as it is when it has just been made (refine 10, 20, 40), with a thousand kills so that it has super arts. */
+    private static ItemStack benchBlade(ServerLevel level, int kind, long eu) {
+        int[] refine = {10, 20, 40};
+        var of = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind];
+        ItemStack b = namedBlade(level, of.id);
+        try {
+            Object s = bladeState(b);
+            bladeStateType().getMethod("setRefine", int.class).invoke(s, refine[kind]);
+            bladeStateType().getMethod("setKillCount", int.class).invoke(s, 1200);
+            bladeStateType().getMethod("setProudSoulCount", int.class).invoke(s, 10_000);
+        } catch (ReflectiveOperationException e) {
+            Singularity_Iteration.LOGGER.error("capture R5: the blade cannot be set up", e);
+        }
+        com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
+            new com.miophas.singularity_iteration.common.armory.blade.BladeCore(of.id, eu));
+        return b;
+    }
+
+    /** Fires the held blade's slash art: 0 normal, 1 just, 2 super (by SlashBlade's own way in for each). */
+    private static String benchArt(ServerPlayer sp, net.minecraft.world.entity.Entity target, int variant) {
+        try {
+            Object s = bladeState(sp.getMainHandItem());
+            Class<?> type = bladeStateType();
+            type.getMethod("setTargetEntityId", net.minecraft.world.entity.Entity.class).invoke(s, target);
+            if (variant == 2) {
+                Class.forName("mods.flammpfeil.slashblade.ability.SuperSlashArts").getMethod("releaseSSA", ServerPlayer.class).invoke(null, sp);
+            } else {
+                int full = (int) type.getMethod("getFullChargeTicks", LIVING).invoke(s, sp);
+                type.getMethod("doChargeAction", LIVING, int.class).invoke(s, sp, variant == 1 ? full + 1 : full + 20);
+            }
+            return String.valueOf(type.getMethod("getComboSeq").invoke(s));
+        } catch (ReflectiveOperationException e) {
+            Singularity_Iteration.LOGGER.error("capture R5: the art cannot be fired", e);
+            return "failed";
+        }
+    }
+
+    private static final Class<?> LIVING = net.minecraft.world.entity.LivingEntity.class;
+
+    private static void benchStart(ServerPlayer sp) {
+        var level = sp.serverLevel();
+        level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+        level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+        level.getGameRules().getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
+        level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        level.setDayTime(18000);
+        sp.setGameMode(GameType.SURVIVAL);
+        sp.getAbilities().invulnerable = true;
+    }
+
+    /** Takes the style rank back to nothing: from S on SlashBlade adds to the damage, and the rank outlasts a measurement. */
+    private static void benchNoRank(ServerPlayer sp) {
+        try {
+            var type = (java.util.function.Supplier<?>) Class.forName("mods.flammpfeil.slashblade.capability.concentrationrank.CapabilityConcentrationRank")
+                .getField("RANK_POINT").get(null);
+            Object rank = sp.getData((net.neoforged.neoforge.attachment.AttachmentType<?>) type.get());
+            Class<?> of = Class.forName("mods.flammpfeil.slashblade.capability.concentrationrank.IConcentrationRank");
+            of.getMethod("setRawRankPoint", long.class).invoke(rank, 0L);
+            of.getMethod("setLastUpdte", long.class).invoke(rank, sp.level().getGameTime());
+        } catch (ReflectiveOperationException e) {
+            Singularity_Iteration.LOGGER.error("capture R5: the rank cannot be reset", e);
+        }
+    }
+
+    private static void benchStand(ServerPlayer sp, ItemStack blade) {
+        benchNoRank(sp);
+        look(sp, 0.5, -60, 0.5, 180, 4);
+        sp.getAbilities().flying = false;
+        sp.onUpdateAbilities();
+        sp.setOnGround(true);
+        sp.getInventory().setItem(0, blade);
+        sp.getInventory().selected = 0;
+    }
+
+    /**
+     * Scene "sb_balance", 0.1.11.243 (R5): damage of the collab blades' arts in all three variants, with the EU they take,
+     * and of SlashBlade's own art (the blade without EU), on still husks with 1000 health: one, six, and one with diamond
+     * armour's protection (20, toughness 8). Then five seconds of clicks with and without EU (the passives). Logged only.
+     */
+    private static void sceneSbBalance() {
+        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        final float full = 1000;   // the health attribute's cap is 1024
+        final float[] dealt = new float[1];
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.enableVsync().set(false); });
+        server(40, CaptureDirector::benchStart);
+        String[] crowds = {"one", "six", "armoured"}, variants = {"normal", "just", "super"};
+        for (int k = 0; k < 3; k++) for (int c = 0; c < 3; c++) for (int run = 0; run < 9; run++) {
+            // runs 0-2: the collab art; 3-5: without EU; 6, 7: five seconds of clicks with and without EU; 8: nothing (control)
+            if (c == 2 && run > 2 && run != 3 && run != 6 && run != 7 || run == 8) continue;
+            final int kind = k, crowd = c, what = run;
+            final long eu = what < 3 || what == 6 ? com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax : 0;
+            final long[] left = new long[1];
+            server(6, sp -> {
+                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.clear();
+                dealt[0] = 0;
+                benchStand(sp, benchBlade(sp.serverLevel(), kind, eu));
+                double[][] at = crowd != 1 ? new double[][]{{0.5, what >= 6 ? -2 : -4.5}}
+                    : what >= 6 ? new double[][]{{0.5, -2}, {-0.6, -2}, {1.6, -2}, {0, -2.8}, {1, -2.8}, {0.5, -3.4}}
+                        : new double[][]{{0.5, -3.5}, {-0.7, -4.5}, {1.7, -4.5}, {-0.2, -5.6}, {1.2, -5.6}, {0.5, -6.6}};
+                for (double[] p : at) {
+                    var m = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], true, sp);
+                    m.setSilent(true);
+                    m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(full);
+                    m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(crowd == 2 ? 20 : 0);
+                    m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS).setBaseValue(crowd == 2 ? 8 : 0);
+                    m.setHealth(full);
+                    mobs.add(m);
+                }
+            });
+            if (what < 6) {
+                server(16, sp -> {
+                    String combo = benchArt(sp, mobs.get(0), what % 3);
+                    left[0] = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem()).eu();
+                    Singularity_Iteration.LOGGER.info("capture R5 fired {}", combo);
+                });
+                client(90, () -> { });
+            } else {
+                for (int i = 0; i < 25; i++) server(i == 0 ? 16 : 3, sp -> com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, mobs.get(0)));
+                client(30, () -> { });
+            }
+            server(1, sp -> {
+                StringBuilder each = new StringBuilder();
+                for (var m : mobs) {
+                    float d = full - (m.isAlive() ? m.getHealth() : 0);
+                    dealt[0] += d;
+                    each.append(String.format(" %.1f%s", d, m.isAlive() ? "" : "!"));
+                }
+                var of = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind];
+                var core = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem());
+                Singularity_Iteration.LOGGER.info("capture R5 | {} | {} | {} | total {} | each{} | EU {} -> {} | wear {} | attack {}", of.id, crowds[crowd],
+                    what < 3 ? "collab " + variants[what] : what < 6 ? "no EU " + variants[what - 3] : what == 6 ? "clicks, EU" : "clicks, no EU",
+                    String.format("%.1f", dealt[0]), each, eu, core.eu(), sp.getMainHandItem().getDamageValue(),
+                    String.format("%.1f", sp.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)));
+            });
+        }
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "sb_balance".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneSbBalance();
+        }
+    }
+
+    /** Something behind the art for the screen effects and the light bending: a row of pillars with lamps. */
+    private static void benchPillars(ServerLevel level) {
+        for (int x = -9; x <= 10; x += 3) for (int y = 0; y < 5; y++)
+            level.setBlock(new BlockPos(x, -60 + y, -14), (y == 3 ? net.minecraft.world.level.block.Blocks.SEA_LANTERN
+                : net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR).defaultBlockState(), 3);
+    }
+
+    private static String benchMob(net.minecraft.world.entity.Entity e) {
+        return e.getType().toShortString() + (e instanceof net.minecraft.world.entity.LivingEntity l && l.isAlive()
+            ? String.format(" %.1f (%.1f, %.1f, %.1f)", l.getHealth(), l.getX(), l.getY(), l.getZ()) : " killed") + "; ";
+    }
+
+    /**
+     * Scene "sb_edge", 0.1.11.243 (R5): the collab arts on bosses (an awake wither, a warden, a ravager, an ender dragon), with
+     * the warp screen effect option off, and the nano suit's camouflage (it
+     * shares the copy of the picture with the black hole).
+     */
+    private static void sceneSbEdge() {
+        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.enableVsync().set(false); });
+        server(40, sp -> { benchStart(sp); benchPillars(sp.serverLevel()); });
+        List<net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob>> bosses = List.of(
+            net.minecraft.world.entity.EntityType.WITHER, net.minecraft.world.entity.EntityType.WARDEN,
+            net.minecraft.world.entity.EntityType.RAVAGER, net.minecraft.world.entity.EntityType.ENDER_DRAGON);
+        for (int b = 0; b < bosses.size(); b++) for (int k = 0; k < 3; k++) {
+            final int boss = b, kind = k;
+            server(10, sp -> {
+                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.clear();
+                sp.serverLevel().setDayTime(6000);
+                benchStand(sp, benchBlade(sp.serverLevel(), kind, com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax));
+                var m = mob(sp.serverLevel(), bosses.get(boss), 0.5, boss == 3 ? -57 : -60, boss == 3 ? -9 : -7, false, sp);
+                if (m instanceof net.minecraft.world.entity.boss.wither.WitherBoss wither) wither.setInvulnerableTicks(0);
+                // without this a warden digs itself in at once
+                if (boss == 1) m.finalizeSpawn(sp.serverLevel(), sp.serverLevel().getCurrentDifficultyAt(m.blockPosition()),
+                    net.minecraft.world.entity.MobSpawnType.COMMAND, null);
+                m.setSilent(true);
+                mobs.add(m);
+            });
+            client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });
+            server(3, sp -> {
+                look(sp, 0.5, -60, 0.5, 180, 4);
+                sp.getAbilities().flying = false;
+                sp.onUpdateAbilities();
+                String before = benchMob(mobs.get(0));
+                Singularity_Iteration.LOGGER.info("capture R5 edge: {} on {} -> {}", kind, before, benchArt(sp, mobs.get(0), 1));
+            });
+            for (int f = 0; f < 8; f++) {
+                shot(6, String.format("sb_edge/boss%d_%d_%d", boss, kind, f));
+                server(0, sp -> Singularity_Iteration.LOGGER.info("capture R5 edge: {} {}", kind, benchMob(mobs.get(0))));
+            }
+        }
+        // the options: the warp screen effect off
+        client(1, () -> com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.WARP_POST.set(false));
+        for (int k = 0; k < 3; k++) {
+            final int kind = k;
+            server(10, sp -> {
+                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.clear();
+                benchStand(sp, benchBlade(sp.serverLevel(), kind, com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax));
+                for (double[] p : new double[][]{{-1.5, -6}, {0.5, -7}, {2.5, -6}})
+                    mobs.add(mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], false, sp));
+            });
+            server(10, sp -> benchArt(sp, mobs.get(0), 1));
+            for (int f = 0; f < 10; f++) shot(4, String.format("sb_edge/off%d_%d", kind, f));
+        }
+        client(1, () -> com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.WARP_POST.set(true));
+        // the nano suit's camouflage
+        server(10, sp -> {
+            mobs.forEach(net.minecraft.world.entity.Entity::discard);
+            mobs.clear();
+            benchStand(sp, ItemStack.EMPTY);
+            sp.teleportTo(sp.serverLevel(), 0.5, -60, -10, 180, 4);
+            sp.setItemSlot(EquipmentSlot.HEAD, suitPiece("armor/item_armor_nano_helmet"));
+            sp.setItemSlot(EquipmentSlot.CHEST, suitPiece("armor/item_armor_nano_chestplate", "optical_camo"));
+            sp.setItemSlot(EquipmentSlot.LEGS, suitPiece("armor/item_armor_nano_leggings"));
+            sp.setItemSlot(EquipmentSlot.FEET, suitPiece("armor/item_armor_nano_boots"));
+        });
+        shot(30, "sb_edge/camo_0");
+        server(1, sp -> {
+            var s = com.miophas.singularity_iteration.common.suit.nano.NanoSuit.state(sp);
+            s.reserve = 100;
+            s.camoTicks = 19;
+        });
+        for (int f = 1; f < 5; f++) shot(10, "sb_edge/camo_" + f);
+        server(1, sp -> {
+            for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) sp.setItemSlot(slot, ItemStack.EMPTY);
+        });
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    /**
+     * Scene "sb_wingman", 0.1.11.243 (R5): a Wingman with each collab blade against four still husks with 1000 health; its
+     * combos, the blade's EU and wear are logged. The blades do not wear (except with -Dsi.capture.wear=true): in this
+     * fight the nano and quantum blades break before the Wingman's first art (200 ticks after it is deployed).
+     */
+    private static void sceneSbWingman() {
+        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.hideGui = true; });
+        server(40, CaptureDirector::benchStart);
+        for (int k = 0; k < 3; k++) {
+            final int kind = k;
+            final String[] combo = {""};
+            BlockPos armoryAt = new BlockPos(-30 - 6 * k, -60, 30);
+            server(10, sp -> {
+                var level = sp.serverLevel();
+                for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(sp)) w.discard();
+                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.clear();
+                look(sp, -29.5, -60, 33.5, 0, 6);
+                place(level, armoryAt, "producer/block_armory", Direction.NORTH);
+                if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
+                    armory.getEnergyStorageInternal().setStored(900_000);
+                    armory.tryBind(sp);
+                    var inv = armory.getItemHandler();
+                    ItemStack blade = benchBlade(level, kind, com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax);
+                    if (!Boolean.getBoolean("si.capture.wear"))
+                        blade.set(net.minecraft.core.component.DataComponents.UNBREAKABLE, new net.minecraft.world.item.component.Unbreakable(false));
+                    ItemStack[] suit = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
+                        new ItemStack(Items.IRON_BOOTS), blade, ItemStack.EMPTY};
+                    for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
+                    Singularity_Iteration.LOGGER.info("capture R5 wingman {} deploy: {}", kind, com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0,
+                        com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE).getString());
+                }
+            });
+            client(1, () -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
+            server(60, sp -> {
+                for (int i = 0; i < 4; i++) {
+                    var m = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, -31.5 + i * 1.4, -60, 42.5 + (i & 1), true, sp);
+                    m.setSilent(true);
+                    m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+                    m.setHealth(1000);
+                    mobs.add(m);
+                }
+            });
+            for (int t = 0; t < 340; t++) {
+                final int tick = t;
+                server(0, sp -> {
+                    for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(sp)) {
+                        try {
+                            String now = String.valueOf(bladeStateType().getMethod("getComboSeq").invoke(bladeState(w.getMainHandItem())));
+                            if (now.equals(combo[0])) continue;
+                            combo[0] = now;
+                            float left = 0;
+                            for (var m : mobs) left += m.isAlive() ? m.getHealth() : 0;
+                            Singularity_Iteration.LOGGER.info("capture R5 wingman {} step {} time {}: {} wear {} EU {} husks {} at {} from the first", kind, tick,
+                                sp.level().getGameTime(), now, w.getMainHandItem().getDamageValue() + "/" + w.getMainHandItem().getMaxDamage(), com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(w.getMainHandItem()).eu(),
+                                String.format("%.0f", left), String.format("%.1f", w.distanceTo(mobs.get(0))));
+                        } catch (ReflectiveOperationException | RuntimeException e) {
+                            Singularity_Iteration.LOGGER.error("capture R5 wingman: {}", e.toString());
+                        }
+                    }
+                });
+                if (t % 4 == 0) shot(0, String.format("sb_wingman/%d_%03d", kind, t));
+            }
+        }
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    private static final List<Long> FRAMES = new ArrayList<>();
+    private static long frameBegan;
+    private static boolean timing;
+
+    private static void frameLog(String what) {
+        timing = false;
+        if (FRAMES.isEmpty()) { Singularity_Iteration.LOGGER.warn("capture R5 perf {}: no frames", what); return; }
+        long[] t = FRAMES.stream().mapToLong(Long::longValue).sorted().toArray();
+        Singularity_Iteration.LOGGER.info("capture R5 perf | {} | {} frames | mean {} ms | median {} | 99% {} | worst {}", what, t.length,
+            String.format("%.2f", java.util.Arrays.stream(t).average().orElse(0) / 1e6), String.format("%.2f", t[t.length / 2] / 1e6),
+            String.format("%.2f", t[(int) (t.length * 0.99)] / 1e6), String.format("%.2f", t[t.length - 1] / 1e6));
+    }
+
+    /**
+     * Scene "sb_perf", 0.1.11.243 (R5): time of a whole frame (the CPU and, with a glFinish at its end, the GPU; no frame
+     * limit) with six mobs: before and during each art, twice (the first use loads things), and the black hole close to
+     * the eye, in front of a wall. Nothing else may run on the machine. No pictures are taken.
+     */
+    private static void sceneSbPerf() {
+        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Post.class, e -> {
+            if (!timing) { frameBegan = 0; return; }
+            org.lwjgl.opengl.GL11.glFinish();
+            long now = System.nanoTime();
+            if (frameBegan != 0) FRAMES.add(now - frameBegan);
+            frameBegan = now;
+        });
+        client(1, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.pauseOnLostFocus = false;
+            mc.options.enableVsync().set(false);
+            mc.options.framerateLimit().set(260);
+            mc.options.hideGui = true;
+        });
+        server(40, sp -> { benchStart(sp); benchPillars(sp.serverLevel()); sp.serverLevel().setDayTime(6000); });
+        client(100, () -> Singularity_Iteration.LOGGER.info("capture R5 perf: picture {} x {}, {}", Minecraft.getInstance().getMainRenderTarget().width,
+            Minecraft.getInstance().getMainRenderTarget().height, org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER)));
+        String[] names = {"nano", "quantum", "singularity", "singularity close"};
+        for (int k = 0; k < 4; k++) for (int r = 0; r < 2; r++) {
+            final int kind = Math.min(k, 2), round = r;
+            final boolean close = k == 3;
+            final String name = names[k];
+            server(20, sp -> {
+                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.clear();
+                benchStand(sp, benchBlade(sp.serverLevel(), kind, com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax));
+                if (close) for (int x = -4; x <= 4; x++) for (int y = 0; y < 4; y++)
+                    sp.serverLevel().setBlock(new BlockPos(x, -60 + y, -3), net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState(), 3);
+                double[][] at = close ? new double[][]{{-1.5, -1.2}, {2.5, -1.2}, {-2, 1}, {3, 1}}
+                    : new double[][]{{-2, -5}, {3, -5}, {0.5, -6}, {-1, -8}, {2, -8}, {0.5, -10}};
+                for (double[] p : at) {
+                    var m = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], false, sp);
+                    m.setSilent(true);
+                }
+                mobs.addAll(sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(32)));
+            });
+            client(1, () -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
+            client(20, () -> { FRAMES.clear(); timing = true; });
+            client(20, () -> frameLog(name + " " + (round + 1) + " before"));
+            server(1, sp -> Singularity_Iteration.LOGGER.info("capture R5 perf: fired {}", benchArt(sp, mobs.get(0), 1)));
+            client(0, () -> { FRAMES.clear(); timing = true; });
+            client(60, () -> frameLog(name + " " + (round + 1) + " during the art"));
+        }
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "sb_edge".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneSbEdge();
+        }
+        if (OUT != null && "sb_wingman".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneSbWingman();
+        }
+        if (OUT != null && "sb_perf".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneSbPerf();
+        }
+    }
+
     /**
      * Scene "wingman_blade" (-Dsi.capture.scene=wingman_blade), 0.1.11.48 (motion audit M3): a Wingman with a SlashBlade:
      * Resharped blade (the mod must be in the capture client's mods folder) attacking a still zombie from the side;

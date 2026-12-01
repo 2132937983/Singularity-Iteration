@@ -17,7 +17,9 @@ import com.miophas.singularity_iteration.core.runtime.processing.MiningPlacement
 import com.miophas.singularity_iteration.core.runtime.processing.MachineActionOwner;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import com.miophas.singularity_iteration.common.machine.MinerMeter;
 import com.miophas.singularity_iteration.common.machine.MinerState;
+import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -83,12 +85,12 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
 
     // Default energy costs. The live values come from SiTuningValues.MINER_* (datapack file
     // si_tuning/miner.json). These constants stay for addons and tests that read them.
-    public static final int ENERGY_IRON_DRILL_MIN = 450;
-    public static final int ENERGY_IRON_DRILL_MAX = 470;
-    public static final int ENERGY_DIAMOND_DRILL_MIN = 880;
-    public static final int ENERGY_DIAMOND_DRILL_MAX = 900;
-    public static final int ENERGY_IRIDIUM_DRILL_MIN = 1500;
-    public static final int ENERGY_IRIDIUM_DRILL_MAX = 1600;
+    public static final int ENERGY_IRON_DRILL_MIN = 265;
+    public static final int ENERGY_IRON_DRILL_MAX = 280;
+    public static final int ENERGY_DIAMOND_DRILL_MIN = 315;
+    public static final int ENERGY_DIAMOND_DRILL_MAX = 330;
+    public static final int ENERGY_IRIDIUM_DRILL_MIN = 415;
+    public static final int ENERGY_IRIDIUM_DRILL_MAX = 430;
     public static final int ENERGY_OD_SCANNER_MIN = 45;
     public static final int ENERGY_OD_SCANNER_MAX = 75;
     public static final int ENERGY_OV_SCANNER_MIN = 165;
@@ -101,8 +103,13 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     public static final int DURABILITY_COST_DIAMOND = 1;
     public static final int DURABILITY_COST_IRIDIUM = 1;
 
-    /** 0.1.10.36: a Mining Laser in the drill slot works this many times faster than a drill (IC2C: about 2 ticks per block). */
-    public static final int LASER_SPEED = 5;
+    /**
+     * 0.1.11.252: steps a second (an ore, or a pipe down) by what is in the drill slot, before overclockers (0.7^n of the
+     * time). All drills made 1 step a second before and the laser 5, so a better drill only cost more.
+     */
+    public static final int SPEED_IRON = 1, SPEED_DIAMOND = 2, SPEED_IRIDIUM = 4, SPEED_LASER = 5;
+    /** Most steps in one tick. */
+    private static final int MAX_STEPS = 8;
     /** 0.1.10.36 pipe retraction (IC2C): one pipe every {@link #RETRACT_INTERVAL} ticks for {@link #RETRACT_ENERGY} EU. */
     public static final int RETRACT_INTERVAL = 5;
     public static final long RETRACT_ENERGY = 5;
@@ -140,6 +147,10 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     private static final int PUMP_PATIENCE = 100;
     /** Most layers read from a save. */
     private static final int MAX_LAYERS = 4096;
+    /** 0.1.11.252: the power it uses and its speed. */
+    private final MinerMeter meter = new MinerMeter();
+    /** Progress beyond one step, for the next steps (not saved). */
+    private long backlog;
     /** Client: the radius the server sent ({@link #getUpdateTag}); the client does not know the scanner. */
     private int clientRange;
 
@@ -235,7 +246,8 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         if (laserModeUnusable()) return MinerState.LASER_MODE;
         if (getScannerType() == ScannerType.NONE) return MinerState.NO_SCANNER;
         if (scexRoute.invalid() || scexPipeAdvance.uncertain()) return MinerState.FAULT;
-        return scexPendingDrops.isEmpty() ? reason : MinerState.OUTPUT_FULL;
+        if (!scexPendingDrops.isEmpty()) return MinerState.OUTPUT_FULL;
+        return reason == MinerState.WORKING && level != null && meter.slowed(level.getGameTime()) ? MinerState.SLOWED : reason;
     }
 
     @Override
@@ -267,8 +279,33 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
 
     @Override
     protected int getProgressPerTick() {
-        int base = super.getProgressPerTick();
-        return getDrillType() == DrillType.LASER ? (int) Math.min(Integer.MAX_VALUE, (long) base * LASER_SPEED) : base;
+        return (int) Math.min(Integer.MAX_VALUE, Math.ceil(exactProgressPerTick() - 1e-9));
+    }
+
+    /** 0.1.11.252: the speed of the drill at the exact 0.7^n of the overclockers. */
+    @Override
+    protected double exactProgressPerTick() { return super.exactProgressPerTick() * stepsPerSecond(); }
+
+    private int stepsPerSecond() {
+        return switch (getDrillType()) {
+            case DIAMOND -> SPEED_DIAMOND;
+            case IRIDIUM -> SPEED_IRIDIUM;
+            case LASER -> SPEED_LASER;
+            default -> SPEED_IRON;
+        };
+    }
+
+    @Override
+    public long getDisplayedEnergyPerTick() { return meter.power(); }
+
+    @Override
+    public int statePercent() { return minerState() == MinerState.SLOWED ? meter.percent() : 100; }
+
+    /** EU/t at full speed. */
+    @Override
+    public int fullSpeedPower() {
+        double steps = Math.min(MAX_STEPS, exactProgressPerTick() / Math.max(1, maxProgress));
+        return (int) Math.min(Integer.MAX_VALUE, Math.ceil(steps * typicalCost()));
     }
 
     private ScannerType getScannerType() {
@@ -349,26 +386,35 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             return currentEnergyCost;
         }
 
-        long drillCost = 0;
-        long scannerCost = 0;
-
-        switch (getDrillType()) {
-            case IRON -> drillCost = randInclusive(com.miophas.singularity_iteration.common.tuning.SiTuningValues.MINER_IRON_DRILL_MIN.get(), com.miophas.singularity_iteration.common.tuning.SiTuningValues.MINER_IRON_DRILL_MAX.get());
-            // 0.1.10.36: the laser costs the machine what a diamond drill does; the laser pays its own charge per route as well
-            case DIAMOND, LASER -> drillCost = randInclusive(com.miophas.singularity_iteration.common.tuning.SiTuningValues.MINER_DIAMOND_DRILL_MIN.get(), com.miophas.singularity_iteration.common.tuning.SiTuningValues.MINER_DIAMOND_DRILL_MAX.get());
-            case IRIDIUM -> drillCost = randInclusive(com.miophas.singularity_iteration.common.tuning.SiTuningValues.MINER_IRIDIUM_DRILL_MIN.get(), com.miophas.singularity_iteration.common.tuning.SiTuningValues.MINER_IRIDIUM_DRILL_MAX.get());
-            case NONE -> {}
-        }
-
-        switch (getScannerType()) {
-            case OD -> scannerCost = randInclusive(com.miophas.singularity_iteration.common.tuning.SiTuningValues.MINER_OD_SCANNER_MIN.get(), com.miophas.singularity_iteration.common.tuning.SiTuningValues.MINER_OD_SCANNER_MAX.get());
-            case OV -> scannerCost = randInclusive(com.miophas.singularity_iteration.common.tuning.SiTuningValues.MINER_OV_SCANNER_MIN.get(), com.miophas.singularity_iteration.common.tuning.SiTuningValues.MINER_OV_SCANNER_MAX.get());
-            case NONE -> {}
-        }
-
-        currentEnergyCost = drillCost + scannerCost;
+        int[] drill = drillCost(), scanner = scannerCost();
+        currentEnergyCost = (long) randInclusive(drill[0], drill[1]) + randInclusive(scanner[0], scanner[1]);
         ContainerToTank.markUnsaved(this);
         return currentEnergyCost;
+    }
+
+    /** The least and the most the drill costs for a step. */
+    private int[] drillCost() {
+        return switch (getDrillType()) {
+            case IRON -> new int[]{SiTuningValues.MINER_IRON_DRILL_MIN.get(), SiTuningValues.MINER_IRON_DRILL_MAX.get()};
+            // 0.1.10.36: the laser costs the machine what a diamond drill does; the laser pays its own charge per route as well
+            case DIAMOND, LASER -> new int[]{SiTuningValues.MINER_DIAMOND_DRILL_MIN.get(), SiTuningValues.MINER_DIAMOND_DRILL_MAX.get()};
+            case IRIDIUM -> new int[]{SiTuningValues.MINER_IRIDIUM_DRILL_MIN.get(), SiTuningValues.MINER_IRIDIUM_DRILL_MAX.get()};
+            case NONE -> new int[2];
+        };
+    }
+
+    private int[] scannerCost() {
+        return switch (getScannerType()) {
+            case OD -> new int[]{SiTuningValues.MINER_OD_SCANNER_MIN.get(), SiTuningValues.MINER_OD_SCANNER_MAX.get()};
+            case OV -> new int[]{SiTuningValues.MINER_OV_SCANNER_MIN.get(), SiTuningValues.MINER_OV_SCANNER_MAX.get()};
+            case NONE -> new int[2];
+        };
+    }
+
+    /** What a step costs with this drill and scanner on average (the next step has its own, drawn when it begins). */
+    private long typicalCost() {
+        int[] drill = drillCost(), scanner = scannerCost();
+        return ((long) drill[0] + drill[1] + scanner[0] + scanner[1] + 1) / 2;
     }
 
     private static int randInclusive(int min, int max) {
@@ -436,6 +482,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
 
     @Override
     protected void onTick() {
+        if (level != null) meter.tick(level.getGameTime());
         if (actionOwner.canAct()) {
             flushPendingLoot();
             tickRetraction();
@@ -579,18 +626,37 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         if (progress < maxProgress) { isWorking = true; reason = MinerState.WORKING; return; }
         long now = level.getGameTime();
         if (now < retryAt) return;
-        reason = MinerState.WORKING;
-        if (performMining()) { progress = 0; isWorking = true; countFinishedOperation(); }   // 0.1.11.3: closes the work cycle
-        else {
-            retryAt = now + reason.retryTicks();
-            if (reason.lamp == com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING) isWorking = true; else stopWork();
+        // 0.1.11.252: as many steps as the speed gives; what is left of the progress counts for the next tick
+        for (int step = 1; ; step++) {
+            reason = MinerState.WORKING;
+            long before = energyStorage.getAmount();
+            boolean finished = performMining();
+            meter.spend(before - energyStorage.getAmount());
+            if (!finished) {
+                if (step > 1) backlog += maxProgress;   // this step is still owed
+                if (reason != MinerState.WORKING) backlog = 0;
+                retryAt = now + reason.retryTicks();
+                if (reason.lamp == com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING) isWorking = true; else stopWork();
+                break;
+            }
+            progress = 0;
+            isWorking = true;
+            meter.done(now, energyStorage.getAmount());
+            countFinishedOperation();   // 0.1.11.3: closes the work cycle
+            if (step >= MAX_STEPS || backlog < maxProgress || !canWork()) break;
+            backlog -= maxProgress;
         }
         ContainerToTank.markUnsaved(this);
     }
 
     @Override
     protected void updateProgress() {
-        if (isWorking) progress = (int) Math.min(Math.max(0, maxProgress), (long) Math.max(0, progress) + Math.max(1, getProgressPerTick()));
+        if (!isWorking) return;
+        int step = takeProgressStep(), full = Math.max(1, maxProgress);
+        if (reason == MinerState.WORKING || reason == MinerState.SLOWED) meter.want(Math.min(MAX_STEPS, (double) step / full));
+        long total = Math.max(0, progress) + (long) step + backlog;
+        progress = (int) Math.min(full, total);
+        backlog = Math.min(total - progress, (long) MAX_STEPS * full);
     }
 
     /** 0.1.11.251: false leaves the cause in {@link #reason}; WORKING there means: go on in the next tick. */
@@ -755,9 +821,9 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             if (scexRoute.paid()) {
                 outcome[0] = MiningLoot.take(server, next, lootTool, actionOwner, scexPendingDrops, this::canStoreDrops, null, account, heat);
             } else {
-                // a drill pays 1 EU of its charge per route; the laser pays MINER_LASER_COST
-                long toolCost = laser ? com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner.MINER_LASER_COST
-                    : getItemAPI().isElectricTool(itemHandler.getStackInSlot(SLOT_DRILL)) ? 1 : 0;
+                // 0.1.11.252: no break event while there is too little power
+                if (lacksPower(scexRoute.cost())) return stall(unpaid(scexRoute.cost()));
+                long toolCost = toolCost();
                 scexMiningPayment.attempt(energyStorage, itemHandler, SLOT_DRILL, getItemAPI(), scexRoute.cost(), toolCost,
                     payment -> (outcome[0] = MiningLoot.take(server, next, lootTool, actionOwner, scexPendingDrops, this::canStoreDrops,
                         payment, account, heat)) == MiningLoot.Outcome.REMOVED);
@@ -803,8 +869,19 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
 
     /** Which of the two could not pay: the machine, or the charge of its drill. */
     private MinerState unpaid(long cost) {
+        if (!lacksPower(cost)) return MinerState.TOOL_EMPTY;
+        return meter.shortOfPower(level.getGameTime(), energyStorage.getAmount()) ? MinerState.SLOWED : MinerState.NO_POWER;
+    }
+
+    private boolean lacksPower(long cost) {
         long need = Math.max(0, cost - scexMiningPayment.machineCredit());
-        return energyStorage.consumeEnergyInternal(need, true) < need ? MinerState.NO_POWER : MinerState.TOOL_EMPTY;
+        return energyStorage.consumeEnergyInternal(need, true) < need;
+    }
+
+    /** A drill pays 1 EU of its charge per route; the laser pays MINER_LASER_COST. */
+    private long toolCost() {
+        if (getDrillType() == DrillType.LASER) return com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner.MINER_LASER_COST;
+        return getItemAPI().isElectricTool(itemHandler.getStackInSlot(SLOT_DRILL)) ? 1 : 0;
     }
 
     private boolean resumePipeAdvance(ServerLevel server) {
@@ -1026,8 +1103,12 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
 
     private void chargeTools() {
         if (scexPendingDrops.isBusy() || scexMiningPayment.isBusy() || scexPipeAdvance.isBusy()) return;
-        com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy.charge(itemHandler, SLOT_SCANNER, energyStorage, getItemAPI());
-        com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy.charge(itemHandler, SLOT_DRILL, energyStorage, getItemAPI());
+        // 0.1.11.252: mining first; an empty iridium drill took all the power for minutes
+        boolean mining = getDrillType() != DrillType.NONE && minerState().mining();
+        long reserve = mining ? Math.min(energyStorage.getCapacity() / 2, Math.max(typicalCost(), 20L * fullSpeedPower())) : 0;
+        long second = (long) Math.ceil(20 * Math.min(MAX_STEPS, exactProgressPerTick() / Math.max(1, maxProgress))) * toolCost();
+        com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy.chargeAfterWork(itemHandler, SLOT_DRILL, energyStorage, getItemAPI(), second, reserve);
+        com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy.chargeAfterWork(itemHandler, SLOT_SCANNER, energyStorage, getItemAPI(), 0, reserve);
     }
 
     @Override
@@ -1082,8 +1163,9 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         }
         currentOreIndex = Math.min(currentOreIndex, oresInCurrentLayer.size());
         if (tipPos != null && (tipPos.getX() != worldPosition.getX() || tipPos.getZ() != worldPosition.getZ())) {
-            tipPos = null; forgetSkipped(); resetLayer();
+            tipPos = null;
         }
+        if (tipPos == null) { forgetSkipped(); resetLayer(); }   // 0.1.11.252: what was left out belongs to another place
     }
 
     @Override
@@ -1167,11 +1249,5 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         if (scexPendingDrops.isBusy()) return;
         scexPendingDrops.items().forEach(drop);
         scexPendingDrops.cancel();
-    }
-
-    /** 0.1.11.111: keeps its own progress model (not the processing machines' exact 0.7^n) for the work cycle time. */
-    @Override
-    protected double exactProgressPerTick() {
-        return Math.max(1, getProgressPerTick());
     }
 }

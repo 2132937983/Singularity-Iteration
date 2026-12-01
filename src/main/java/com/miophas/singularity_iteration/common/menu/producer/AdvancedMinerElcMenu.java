@@ -30,8 +30,8 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
 
     // 过滤槽定义（幽灵槽，不占用itemHandler）
     public static final int FILTER_COUNT = 15;       // 15个(3行5列) - 用于黑白名单
-    /** Synced values: 0-6 as before, 7 state, 8 depth, 9 left out, 10 a part was not loaded (0.1.11.251). */
-    private static final int DATA = 11;
+    /** Synced values: 0-6 as before, 7 state, 8 depth, 9 left out, 10 a part was not loaded (0.1.11.251), 11 percent of the state, 12 EU/t at full speed, 13 blocks left, 14 ores only (0.1.11.252). */
+    private static final int DATA = 15;
     public static final int FILTER_ROWS = 3;
     public static final int FILTER_COLS = 5;
     public static final int FILTER_START_X = 36;
@@ -205,6 +205,14 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
     public int depth() { return data.get(8); }
     public int skipped() { return data.get(9); }
     public boolean missedUnloaded() { return data.get(10) == 1; }
+    /** 0.1.11.252: numbers of the state, what the scan found and is not mined yet (-1: not known), and the mode. */
+    public int statePercent() { return data.get(11); }
+    public int fullSpeedPower() { return data.get(12); }
+    public int remaining() { return data.get(13); }
+    /** The language key of the mode: ores, everything or whitelist. */
+    public String modeKey() {
+        return "gui.mio_icif.advanced_miner.mode." + (isWhitelistMode() ? "whitelist" : data.get(14) == 1 ? "ores" : "all");
+    }
 
     public int getProgressPixels() {
         int progress = getProgress();
@@ -344,6 +352,10 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
             this.data.set(8, minerBlockEntity.getCurrentDepth());
             this.data.set(9, Math.min(minerBlockEntity.skippedBlocks(), Short.MAX_VALUE));
             this.data.set(10, minerBlockEntity.missedUnloaded() ? 1 : 0);
+            this.data.set(11, minerBlockEntity.statePercent());
+            this.data.set(12, minerBlockEntity.fullSpeedPower());
+            this.data.set(13, minerBlockEntity.remainingBlocks());
+            this.data.set(14, minerBlockEntity.isOresOnly() ? 1 : 0);
         }
     }
 }

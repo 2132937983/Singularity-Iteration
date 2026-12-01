@@ -15,4 +15,13 @@ public interface MinerStateProvider {
 
     /** True when a part of the range was not loaded; it is mined once it is. */
     boolean missedUnloaded();
+
+    /** 0.1.11.252: speed in percent of the full speed (SLOWED), or how much is scanned (SCANNING); 100 otherwise. */
+    int statePercent();
+
+    /** 0.1.11.252: EU/t it uses at full speed. */
+    int fullSpeedPower();
+
+    /** 0.1.11.252: blocks found by the scan and not mined yet; -1 for a miner that does not know. */
+    default int remainingBlocks() { return -1; }
 }

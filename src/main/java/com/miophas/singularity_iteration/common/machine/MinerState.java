@@ -39,7 +39,11 @@ public enum MinerState {
     /** The chunk of the shaft is not loaded. */
     UNLOADED(MachineStatus.BLOCKED),
     /** The machine has no owner it may act for, or its saved work does not fit the world. */
-    FAULT(MachineStatus.BLOCKED);
+    FAULT(MachineStatus.BLOCKED),
+    /** 0.1.11.252: too little power comes in, so it is slower; the title takes the speed in percent, the hint the EU/t it could use. */
+    SLOWED(MachineStatus.RUNNING),
+    /** 0.1.11.252: the advanced miner looks through the ground before it mines; the title takes the progress in percent. */
+    SCANNING(MachineStatus.RUNNING);
 
     private static final MinerState[] VALUES = values();
 
@@ -50,13 +54,18 @@ public enum MinerState {
 
     public static MinerState byId(int id) { return id >= 0 && id < VALUES.length ? VALUES[id] : WORKING; }
 
-    /** Working, or done: nothing for the player to fix. */
-    public boolean fine() { return lamp == MachineStatus.RUNNING || lamp == MachineStatus.OFF; }
+    /** Wants power now, so mining goes before charging the tools. */
+    public boolean mining() {
+        return this == WORKING || this == SLOWED || this == SCANNING || this == PUMPING || this == NO_POWER || this == TOOL_EMPTY;
+    }
+
+    /** Working at full speed, or done: nothing for the player to fix. */
+    public boolean fine() { return this != SLOWED && (lamp == MachineStatus.RUNNING || lamp == MachineStatus.OFF); }
 
     /** Ticks until the machine looks again: the pump takes one source a tick, a cancelled break event is not asked again at once. */
     public int retryTicks() {
         return switch (this) {
-            case WORKING, PUMPING -> 1;
+            case WORKING, PUMPING, SLOWED, SCANNING -> 1;
             case NO_POWER, TOOL_EMPTY -> 5;
             case SHAFT_PROTECTED, DONE, DONE_UNLOADED -> 100;
             default -> 10;

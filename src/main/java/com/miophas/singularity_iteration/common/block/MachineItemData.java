@@ -50,11 +50,14 @@ public final class MachineItemData {
     static {
         TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc", Set.of(
             "tipPos", "oresInCurrentLayer", "currentDepth", "currentOreIndex", "workTicker",
-            "scex_mining_payment", "scex_pending_mining_drops"));
+            "scex_mining_payment", "scex_pending_mining_drops",
+            "scex_skipped", "scex_skipped_more", "scex_unloaded_chunks", "scex_pass_chunks",
+            "scex_layer_left", "scex_pass_top", "scex_scan_y", "scex_pass_radius"));
         TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_miner_elc", Set.of(
             "TipPosX", "TipPosY", "TipPosZ", "OreCount", "CurrentDepth", "CurrentOreIndex", "IsPaused",
             "scex_layer_ready", "scex_mining_route", "scex_pipe_advance", "scex_mining_cost",
-            "scex_mining_payment", "scex_pending_mining_drops"));
+            "scex_mining_payment", "scex_pending_mining_drops",
+            "scex_layer_skipped", "scex_layer_unloaded", "scex_skipped_layers", "scex_unloaded_layers", "scex_revisit_y"));
         // 0.1.10.11: the next placer becomes the owner; an admin lock stays with the loader
         TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader", Set.of("loadedChunks", "active", "NoEnergySince", "GraceSpent",
             "Owner", "OwnerName", "OwnerSeen", "Parked"));

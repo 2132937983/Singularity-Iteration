@@ -17,6 +17,7 @@ item_ids:
 ## Function
 
 The Advanced Miner mines ores below the machine without Mining Pipe or a drill.
+The machine first scans the ground with its scanner, then mines what it found. This takes about 10 seconds with an OV Scanner. It does not mine during the scan. It passes over layers without anything to mine.
 An OD Scanner gives a radius of 16 blocks. An OV Scanner gives 32 blocks. Without a scanner the machine does not work.
 The machine puts the drops into adjacent inventories. When they are full, the machine waits and goes on when there is space. Without an adjacent inventory that accepts the drops, they fall above the machine.
 
@@ -30,16 +31,27 @@ The machine puts the drops into adjacent inventories. When they are full, the ma
 
 The game measured these values from the block entity of this version.
 
+## Speed
+
+- Without Overclocker Upgrades, the machine mines 20 blocks a second. Each Overclocker Upgrade adds 20 blocks a second, up to 640.
+- Each block uses 256 EU. 20 blocks a second need 256 EU/t, 40 blocks a second need 512 EU/t.
+- The scanner uses 64 EU of its own charge for each layer of the scan. The machine charges it.
+- With too little power, the machine slows down. It shows its speed and the EU/t for full speed.
+
 ## Procedure
 
 1. Connect an HV cable to the machine.
 2. Put an OD Scanner or an OV Scanner into the scanner slot.
 3. Place a chest next to the machine to collect the ores.
-4. Set the filter list, the whitelist or blacklist mode and Silk Touch in the GUI.
+4. Select the mode in the GUI. Set the list and Silk Touch if necessary:
+   - Ores Only: the default of a new machine. It does not mine the ores in the list.
+   - Everything: it does not mine the blocks in the list.
+   - Whitelist Mode: it mines only the blocks in the list.
 
 ## Notes
 
-- The Reset button starts the mining position again from the top. Use it after you change the scanner or the filter, to check the upper layers again.
+- When you put in a scanner with another range or change the mode or the list, the machine scans again from the top by itself. The Reset button also starts a new scan.
+- Advanced Miners placed in an older version still mine everything. Click the mode button to change them to Ores Only.
 - The machine leaves out protected blocks and blocks next to a fluid. It tries them again from time to time after the last layer.
 - The machine leaves out chunks that are not loaded and mines them when they are loaded. It does not load chunks itself.
 - The strip above the GUI and Jade show the current state. When the machine stops, point at the strip to see the cause and what to do.

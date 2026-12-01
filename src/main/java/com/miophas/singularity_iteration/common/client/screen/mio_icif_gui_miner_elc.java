@@ -71,7 +71,7 @@ public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
         guiGraphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
 
         MinerElcMenu menu = this.getMenu();
-        strip.draw(guiGraphics, font, x, y, imageWidth, menu.state());
+        strip.draw(guiGraphics, font, x, y, imageWidth, menu.state(), menu.statePercent());
         if (menu != null) {
             // 只渲染闪电能量标志，不渲染工作进度条
             drawLightningEnergy(guiGraphics, x + ENERGY_ICON_X, y + ENERGY_ICON_Y, menu.getEnergy(), menu.getMaxEnergy());
@@ -81,7 +81,7 @@ public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
-        strip.tooltip(guiGraphics, font, mouseX, mouseY, menu.state(), menu.skipped(), menu.missedUnloaded());
+        strip.tooltip(guiGraphics, font, mouseX, mouseY, menu.state(), menu.fullSpeedPower(), -1, menu.skipped(), menu.missedUnloaded());
     }
 
     @Override

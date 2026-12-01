@@ -30,6 +30,21 @@ The OD Scanner gives a radius of 3 blocks around the pipe. The OV Scanner gives 
 
 The game measured these values from the block entity of this version.
 
+## Speed
+
+A step mines one ore or adds one pipe. The EU for each step is an average with an OD Scanner / an OV Scanner.
+
+| Drill | Steps/s | EU for each step |
+|---|---|---|
+| Iron Drill | 1 | 332 / 450 |
+| Diamond Drill | 2 | 382 / 500 |
+| Iridium Drill | 4 | 482 / 600 |
+| Mining Laser | 5 | 382 / 500 |
+
+Each Overclocker Upgrade multiplies the time of a step by 0.7. The EU for each step stays the same. The machine does at most 8 steps in a tick.
+With too little power, the machine slows down. It shows its speed and the EU/t for full speed.
+Mining gets power first. The drill and the scanner only charge further from what is left.
+
 ## Procedure
 
 1. Connect an LV cable to the machine.
@@ -46,7 +61,7 @@ The game measured these values from the block entity of this version.
 - The strip above the GUI and Jade show the current state. When the machine stops, point at the strip to see the cause and what to do.
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 - To get the Mining Pipe back, push the Retract button or take the drill out. The machine pulls up one pipe every 5 ticks for 5 EU.
-- The Mining Laser mines 5 times faster than a drill and uses 250 EU of its charge for each route. In Super Heat mode, the machine smelts the ores.
+- The Mining Laser also uses 250 EU of its own charge for each route. In Super Heat mode, the machine smelts the ores.
 
 > **WARNING:** The machine explodes on overvoltage above LV. Install a Transformer Upgrade for a higher voltage tier.
 

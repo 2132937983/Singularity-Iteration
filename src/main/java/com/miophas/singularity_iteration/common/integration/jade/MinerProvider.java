@@ -24,14 +24,16 @@ public enum MinerProvider implements IBlockComponentProvider, IServerDataProvide
         CompoundTag data = accessor.getServerData();
         if (!data.contains("MinerState")) return;
         MinerState state = MinerState.byId(data.getInt("MinerState"));
-        tooltip.add(Component.translatable(state.titleKey()).withStyle(switch (state.lamp) {
+        tooltip.add(Component.translatable(state.titleKey(), data.getInt("MinerPercent")).withStyle(state == MinerState.SLOWED ? ChatFormatting.GOLD : switch (state.lamp) {
             case RUNNING -> ChatFormatting.GREEN;
             case OFF -> ChatFormatting.AQUA;
             case NO_POWER -> ChatFormatting.GOLD;
             case BLOCKED -> ChatFormatting.RED;
         }));
-        if (!state.fine()) tooltip.add(Component.translatable(state.hintKey()).withStyle(ChatFormatting.GRAY));
+        if (!state.fine()) tooltip.add(Component.translatable(state.hintKey(), String.format("%,d", data.getInt("MinerPower"))).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("gui.mio_icif.advanced_miner.depth", data.getInt("MinerDepth")));
+        if (data.getInt("MinerRemaining") > 0)
+            tooltip.add(Component.translatable("gui.mio_icif.miner.remaining", String.format("%,d", data.getInt("MinerRemaining"))));
         if (data.getInt("MinerSkipped") > 0) tooltip.add(Component.translatable("gui.mio_icif.miner.skipped", data.getInt("MinerSkipped")));
         if (data.getBoolean("MinerUnloaded") && state != MinerState.DONE_UNLOADED)
             tooltip.add(Component.translatable("gui.mio_icif.miner.missed_unloaded"));
@@ -41,6 +43,9 @@ public enum MinerProvider implements IBlockComponentProvider, IServerDataProvide
     public void appendServerData(CompoundTag data, BlockAccessor accessor) {
         if (!(accessor.getBlockEntity() instanceof MinerStateProvider miner)) return;
         data.putInt("MinerState", miner.minerState().ordinal());
+        data.putInt("MinerPercent", miner.statePercent());
+        data.putInt("MinerPower", miner.fullSpeedPower());
+        data.putInt("MinerRemaining", miner.remainingBlocks());
         data.putInt("MinerDepth", miner.getCurrentDepth());
         data.putInt("MinerSkipped", miner.skippedBlocks());
         data.putBoolean("MinerUnloaded", miner.missedUnloaded());

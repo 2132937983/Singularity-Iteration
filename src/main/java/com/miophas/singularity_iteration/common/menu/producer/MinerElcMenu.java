@@ -68,9 +68,9 @@ public class MinerElcMenu extends mio_icif_base_menu {
         this.blockEntity = blockEntity;
         this.itemHandler = blockEntity != null ? (IItemHandler) blockEntity.getItemHandler() : new ItemStackHandler(TOTAL_SLOTS);
 
-        // Synced data: 0=progress, 1=maxProgress, 2=isWorking, 3=energy, 4=maxEnergy, 5=retract mode, 6=status (0.1.10.36), 7=state, 8=depth, 9=left out, 10=a part was not loaded (0.1.11.251)
+        // Synced data: 0=progress, 1=maxProgress, 2=isWorking, 3=energy, 4=maxEnergy, 5=retract mode, 6=status (0.1.10.36), 7=state, 8=depth, 9=left out, 10=a part was not loaded (0.1.11.251), 11=percent of the state, 12=EU/t at full speed (0.1.11.252)
         this.data = new ContainerData() {
-            private final int[] data = new int[11];
+            private final int[] data = new int[13];
 
             @Override
             public int get(int index) {
@@ -84,7 +84,7 @@ public class MinerElcMenu extends mio_icif_base_menu {
 
             @Override
             public int getCount() {
-                return 11;
+                return 13;
             }
         };
         this.addDataSlots(data);
@@ -213,6 +213,9 @@ public class MinerElcMenu extends mio_icif_base_menu {
     public int depth() { return data.get(8); }
     public int skipped() { return data.get(9); }
     public boolean missedUnloaded() { return data.get(10) == 1; }
+    /** 0.1.11.252: numbers of the state. */
+    public int statePercent() { return data.get(11); }
+    public int fullSpeedPower() { return data.get(12); }
 
     /** Button 0: the Retract button (pull the pipes up / mine again). */
     @Override
@@ -255,6 +258,8 @@ public class MinerElcMenu extends mio_icif_base_menu {
             this.data.set(8, blockEntity.getCurrentDepth());
             this.data.set(9, Math.min(blockEntity.skippedBlocks(), Short.MAX_VALUE));
             this.data.set(10, blockEntity.missedUnloaded() ? 1 : 0);
+            this.data.set(11, blockEntity.statePercent());
+            this.data.set(12, blockEntity.fullSpeedPower());
         }
     }
 }

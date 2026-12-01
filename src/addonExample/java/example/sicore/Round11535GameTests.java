@@ -52,9 +52,12 @@ public final class Round11535GameTests {
     public static void minerShowsItsRealPower(GameTestHelper h) {
         // the miner's 9 x 9 area, deep enough that a cycle never runs out of blocks in its layer
         BlockPos at = new BlockPos(4, 8, 4);
-        for (int x = 0; x <= 8; x++) for (int z = 0; z <= 8; z++) for (int y = 1; y <= 7; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        for (int x = 0; x <= 8; x++) for (int z = 0; z <= 8; z++) for (int y = 1; y <= 7; y++) h.setBlock(new BlockPos(x, y, z), Blocks.MUD_BRICKS);
         h.setBlock(at, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "producer/block_advanced_miner_elc")));
         var miner = h.getBlockEntity(at);
+        // 0.1.11.252: a new miner takes ores only; only these bricks, so that it leaves the tests beside this one alone
+        ArmoryServiceGameTests.call(miner, "setFilterStack", 0, new ItemStack(Blocks.MUD_BRICKS));
+        ArmoryServiceGameTests.call(miner, "setWhitelistMode", true);
         ((AbstractEnergyBlockEntity) miner).getEnergyStorageInternal().setStored(4_000_000);
         var items = (IItemHandlerModifiable) ArmoryServiceGameTests.field(miner, "itemHandler");
         ItemStack scanner = item("item_tool_od_scanner");

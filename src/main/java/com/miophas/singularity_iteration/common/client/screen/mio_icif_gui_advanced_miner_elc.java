@@ -69,7 +69,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
         guiGraphics.blit(TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
 
         AdvancedMinerElcMenu menu = this.menu;
-        strip.draw(guiGraphics, font, x, y, imageWidth, menu.state());
+        strip.draw(guiGraphics, font, x, y, imageWidth, menu.state(), menu.statePercent());
 
         // 绘制标准闪电标志
         drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.getEnergy(), menu.getMaxEnergy());
@@ -102,7 +102,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
-        strip.tooltip(guiGraphics, font, mouseX, mouseY, menu.state(), menu.skipped(), menu.missedUnloaded());
+        strip.tooltip(guiGraphics, font, mouseX, mouseY, menu.state(), menu.fullSpeedPower(), menu.remaining(), menu.skipped(), menu.missedUnloaded());
 
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
@@ -124,10 +124,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
 
         // 绘制模式按钮提示（黑名单/白名单）
         if (isHoveringButton(mouseX, mouseY, x + MODE_BUTTON_X, y + MODE_BUTTON_Y, MODE_BUTTON_WIDTH, MODE_BUTTON_HEIGHT)) {
-            Component tooltip = Component.translatable(menu.isWhitelistMode() ?
-                "gui.mio_icif.advanced_miner.mode.whitelist" :
-                "gui.mio_icif.advanced_miner.mode.blacklist");
-            guiGraphics.renderTooltip(this.font, tooltip, mouseX, mouseY);
+            guiGraphics.renderTooltip(this.font, this.font.split(Component.translatable(menu.modeKey() + ".hint"), 200), mouseX, mouseY);
         }
 
         // 绘制精准采集按钮提示
@@ -148,9 +145,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
 
         // 绘制模式文本（黑名单/白名单）- 原版IC2位置(40, 31)
         AdvancedMinerElcMenu menu = this.menu;
-        Component modeText = Component.translatable(menu.isWhitelistMode() ?
-            "gui.mio_icif.advanced_miner.mode.whitelist" :
-            "gui.mio_icif.advanced_miner.mode.blacklist");
+        Component modeText = Component.translatable(menu.modeKey());
         guiGraphics.drawString(this.font, modeText, 40, 31, 0x404040, false);
 
         // 绘制深度信息

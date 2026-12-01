@@ -19,6 +19,7 @@ final class MinerStateStrip {
     private int x, y, width;
 
     static int colour(MinerState state) {
+        if (state == MinerState.SLOWED) return 0xFFE0A020;
         return switch (state.lamp) {
             case RUNNING -> 0xFF3FBF5F;
             case OFF -> 0xFF4C8FD6;
@@ -28,8 +29,8 @@ final class MinerStateStrip {
     }
 
     /** Centred over the screen, as wide as the text needs. */
-    void draw(GuiGraphics g, Font font, int left, int top, int screenWidth, MinerState state) {
-        FormattedCharSequence text = Component.translatable(state.titleKey()).getVisualOrderText();
+    void draw(GuiGraphics g, Font font, int left, int top, int screenWidth, MinerState state, int percent) {
+        FormattedCharSequence text = Component.translatable(state.titleKey(), percent).getVisualOrderText();
         int textWidth = font.width(text);
         width = textWidth + LAMP + GAP + 2 * PAD;
         x = left + (screenWidth - width) / 2;
@@ -40,9 +41,10 @@ final class MinerStateStrip {
         g.drawString(font, text, x + PAD + LAMP + GAP, y + 5, VanillaFrame.TITLE, false);
     }
 
-    void tooltip(GuiGraphics g, Font font, int mouseX, int mouseY, MinerState state, int skipped, boolean unloaded) {
+    void tooltip(GuiGraphics g, Font font, int mouseX, int mouseY, MinerState state, int power, int remaining, int skipped, boolean unloaded) {
         if (mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + HEIGHT) return;
-        List<FormattedCharSequence> lines = new ArrayList<>(font.split(Component.translatable(state.hintKey()), 200));
+        List<FormattedCharSequence> lines = new ArrayList<>(font.split(Component.translatable(state.hintKey(), String.format("%,d", power)), 200));
+        if (remaining > 0) lines.addAll(font.split(Component.translatable("gui.mio_icif.miner.remaining", String.format("%,d", remaining)).withStyle(ChatFormatting.GRAY), 200));
         if (skipped > 0) lines.addAll(font.split(Component.translatable("gui.mio_icif.miner.skipped", skipped).withStyle(ChatFormatting.GRAY), 200));
         if (unloaded && state != MinerState.DONE_UNLOADED)
             lines.addAll(font.split(Component.translatable("gui.mio_icif.miner.missed_unloaded").withStyle(ChatFormatting.GRAY), 200));

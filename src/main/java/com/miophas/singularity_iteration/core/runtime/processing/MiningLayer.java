@@ -33,7 +33,4 @@ public final class MiningLayer {
         }
         return false;
     }
-    public static int cycleBudget(int overclockers) {
-        return (int) Math.min(MAX_POSITIONS, 5L * (Math.max(0, overclockers) + 1L));
-    }
 }

@@ -31,12 +31,12 @@ public final class SiTuningValues {
     public static final SiTuning.IntValue OD_ENERGY_PER_USE = intValue("od_scanner", "energy_per_use", 48, 0, 100_000);
 
     // ---------------------------------------------------------------- Miner (machine)
-    public static final SiTuning.IntValue MINER_IRON_DRILL_MIN = intValue("miner", "iron_drill_energy_min", 450, 0, 100_000);
-    public static final SiTuning.IntValue MINER_IRON_DRILL_MAX = intValue("miner", "iron_drill_energy_max", 470, 0, 100_000);
-    public static final SiTuning.IntValue MINER_DIAMOND_DRILL_MIN = intValue("miner", "diamond_drill_energy_min", 880, 0, 100_000);
-    public static final SiTuning.IntValue MINER_DIAMOND_DRILL_MAX = intValue("miner", "diamond_drill_energy_max", 900, 0, 100_000);
-    public static final SiTuning.IntValue MINER_IRIDIUM_DRILL_MIN = intValue("miner", "iridium_drill_energy_min", 1500, 0, 100_000);
-    public static final SiTuning.IntValue MINER_IRIDIUM_DRILL_MAX = intValue("miner", "iridium_drill_energy_max", 1600, 0, 100_000);
+    public static final SiTuning.IntValue MINER_IRON_DRILL_MIN = intValue("miner", "iron_drill_energy_min", 265, 0, 100_000);
+    public static final SiTuning.IntValue MINER_IRON_DRILL_MAX = intValue("miner", "iron_drill_energy_max", 280, 0, 100_000);
+    public static final SiTuning.IntValue MINER_DIAMOND_DRILL_MIN = intValue("miner", "diamond_drill_energy_min", 315, 0, 100_000);
+    public static final SiTuning.IntValue MINER_DIAMOND_DRILL_MAX = intValue("miner", "diamond_drill_energy_max", 330, 0, 100_000);
+    public static final SiTuning.IntValue MINER_IRIDIUM_DRILL_MIN = intValue("miner", "iridium_drill_energy_min", 415, 0, 100_000);
+    public static final SiTuning.IntValue MINER_IRIDIUM_DRILL_MAX = intValue("miner", "iridium_drill_energy_max", 430, 0, 100_000);
     public static final SiTuning.IntValue MINER_OD_SCANNER_MIN = intValue("miner", "od_scanner_energy_min", 45, 0, 100_000);
     public static final SiTuning.IntValue MINER_OD_SCANNER_MAX = intValue("miner", "od_scanner_energy_max", 75, 0, 100_000);
     public static final SiTuning.IntValue MINER_OV_SCANNER_MIN = intValue("miner", "ov_scanner_energy_min", 165, 0, 100_000);

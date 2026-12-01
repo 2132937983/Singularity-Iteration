@@ -6347,7 +6347,7 @@
   "gui.mio_icif.scanner.copy_eu": "複製 %s EU",
   "gui.mio_icif.scanner.copy_energy": "複製の EU",
   "gui.mio_icif.scanner.copy_time": "複製時間",
-  "gui.mio_icif.scanner.copy.hint": "複製機は 1 tick に UU 物質 0.1 mB と 512 EU を使います。データパックで EU が指定されたアイテムはその値です。",
+  "gui.mio_icif.scanner.copy.hint": "オーバークロッカーなしの複製機の値です（1 tick に UU 物質 0.1 mB と 512 EU）。オーバークロッカーは時間だけを短くします。データパックで EU が指定されたアイテムはその値です。",
   "gui.mio_icif.scanner.unit_price": "単価",
   "gui.mio_icif.scanner.fluid_price": "1000 mB あたり",
   "gui.mio_icif.scanner.copyable": "単体でも複製できます",
@@ -6424,5 +6424,9 @@
   "gui.mio_icif.pattern_storage.slot.memory": "パターンの取り込み、書き出しに使うクリスタル",
   "tooltip.mio_icif.memory.scan_price": "§bスキャン時の価格: §f%s mB",
   "tooltip.mio_icif.memory.scan_energy": "§7スキャンに使用: %s EU",
-  "tooltip.mio_icif.memory.current_price": "§6複製機は現在の価格を使います。パターンストレージで確認できます"
+  "tooltip.mio_icif.memory.current_price": "§6複製機は現在の価格を使います。パターンストレージで確認できます",
+  "gui.mio_icif.replicator.status.redstone": "レッドストーンで停止",
+  "gui.mio_icif.replicator.overclock": "速度: x%1$s（最大 x%2$s）",
+  "gui.mio_icif.replicator.overclock.energy": "電力: %s EU/t。1 個あたりの UU と EU は変わりません",
+  "gui.mio_icif.replicator.status.remote": "遠隔操作で停止"
 }

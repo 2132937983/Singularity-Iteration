@@ -74,7 +74,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     private static final int PATTERN_CHECK_TICKS=20;
     /** 0.1.11.219: the status line of the screen, see {@link #statusCode()}. */
     public static final int STATUS_STOPPED=0,STATUS_REPLICATING=1,STATUS_READY=2,STATUS_PAUSED=3,STATUS_PATTERN_PAUSED=4,
-        STATUS_NO_PATTERN=5,STATUS_NO_UU=6,STATUS_NO_ENERGY=7,STATUS_OUTPUT_FULL=8,STATUS_HELD=9;
+        STATUS_NO_PATTERN=5,STATUS_NO_UU=6,STATUS_NO_ENERGY=7,STATUS_OUTPUT_FULL=8,STATUS_HELD=9,STATUS_REDSTONE=10,STATUS_REMOTE=11;
     /** Menu data: progress, max, replicating, energy, capacity, tank, tank capacity, mode; 0.1.11.219: status, paid UU, price, balance (0.1 mB). */
     public static final int DATA_COUNT=12;
     /** 0.1.8.4 build order (Blueprint Builder supply): item to make and copies still to make; saved outside the paid-work record. */
@@ -125,6 +125,12 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     private long stepEnergy(){
         return UuCopyCost.stepEu(price,euPerCopy(selected));
     }
+    /** 0.1.11.261: part of a step that the speed left over (not saved). */
+    private double stepCarry;
+    /** 0.1.11.261: steps a tick with the active overclockers. */
+    public double getSpeed(){return UuCopyCost.speed(getActiveOverclockers());}
+    /** 0.1.11.261: the EU of a step times the steps a tick; overclockers do not change the EU of a copy. */
+    @Override public long getEffectiveEnergyPerTick(){return Math.round(stepEu*getSpeed());}
     public boolean hasHeldReplicationData(){return held!=null||credit.blocked();}
     public double getUuCreditBuckets(){return credit.creditBuckets();}
     public double getProcessedUuBuckets(){return processed;}
@@ -304,9 +310,15 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         try{
             if(processed>=price){commitOutput();return;}
             if(pendingUu==0){
-                double next=Math.min(BASE_RATE,price-processed);
-                if(credit.creditBuckets()+tank.getFluidAmount()/1000.0<next||energyStorage.getAmount()<stepEu)return;
-                pendingUu=next;pendingEu=stepEu;
+                // 0.1.11.261: whole steps, as many as the speed, the UU and the EU allow, so a copy costs the same at any speed
+                double remaining=price-processed,available=credit.creditBuckets()+tank.getFluidAmount()/1000.0;
+                if(available<Math.min(BASE_RATE,remaining)||energyStorage.getAmount()<stepEu)return;
+                double wanted=getSpeed()+stepCarry;
+                int steps=Math.max(1,(int)Math.floor(wanted+1e-9));
+                stepCarry=Math.max(0,Math.min(1,wanted-steps));
+                steps=(int)Math.min(Math.min(steps,Math.max(1,energyStorage.getAmount()/stepEu)),Math.max(1,Math.ceil(remaining/BASE_RATE-1e-9)));
+                while(steps>1&&available<Math.min(steps*BASE_RATE,remaining))steps--;
+                pendingUu=Math.min(steps*BASE_RATE,remaining);pendingEu=steps*stepEu;
             }
             long due=pendingEu-paidEu;
             if(credit.creditBuckets()+tank.getFluidAmount()/1000.0<pendingUu||energyStorage.getAmount()<due)return;
@@ -363,7 +375,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
      * Copying: a 0.1 mB step was paid in the last second. 0.1.10.14: {@code isWorking} alone is true only
      * on the tick a step completes, so with EU arriving slower than a step the lamp and the GUI status flickered off.
      */
-    public boolean isReplicating(){return isWorking||mode!=WorkMode.STOPPED&&!selected.isEmpty()&&!patternMissing&&level!=null&&level.getGameTime()-lastWorkedTick<=20;}
+    public boolean isReplicating(){return isWorking||mode!=WorkMode.STOPPED&&canWorkRedstone()&&!selected.isEmpty()&&!patternMissing&&level!=null&&level.getGameTime()-lastWorkedTick<=20;}
     /** 0.1.11.219: what the status line shows (STATUS_*): why the machine copies, waits or stands. */
     public int statusCode(){
         if(hasHeldReplicationData())return STATUS_HELD;
@@ -371,6 +383,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         boolean paid=hasPaidCopy();
         if(paid&&patternMissing)return STATUS_PATTERN_PAUSED;
         if(mode==WorkMode.STOPPED)return paid?STATUS_PAUSED:STATUS_STOPPED;
+        if(!canWorkRedstone())return isRemotelyDisabled()?STATUS_REMOTE:STATUS_REDSTONE;
         if(selected.isEmpty())return STATUS_NO_PATTERN;
         if(!fitsOutput())return STATUS_OUTPUT_FULL;
         if(processed>=price)return STATUS_READY;
@@ -482,8 +495,8 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         if(!own.getCompound("tank").isEmpty()&&tank.isEmpty()||!tank.isEmpty()&&(tank.getFluid().getFluid()!=uuFluid()||tank.getFluidAmount()>UUMATTER_CAPACITY)){held=tag.copy();isWorking=false;return;}
         selected=own.contains("item",Tag.TAG_COMPOUND)?ItemStack.parseOptional(registries,own.getCompound("item")):ItemStack.EMPTY;
         price=own.getDouble("price");processed=own.getDouble("processed");pendingUu=own.getDouble("pending_uu");pendingEu=own.getLong("pending_eu");paidEu=own.getLong("paid_eu");completed=own.getLong("completed");int modeId=own.getInt("mode");
-        if(!Double.isFinite(price)||price<0||!Double.isFinite(processed)||processed<0||processed>price||!Double.isFinite(pendingUu)||pendingUu<0||pendingUu>BASE_RATE
-            ||pendingUu>price-processed||pendingEu<0||pendingEu>MAX_STEP_EU||(pendingEu==0)!=(pendingUu==0)||paidEu<0||paidEu>pendingEu||completed<0||modeId<0||modeId>2
+        if(!Double.isFinite(price)||price<0||!Double.isFinite(processed)||processed<0||processed>price||!Double.isFinite(pendingUu)||pendingUu<0||pendingUu>BASE_RATE*(UuCopyCost.MAX_STEPS+1)
+            ||pendingUu>price-processed||pendingEu<0||pendingEu>MAX_STEP_EU*(UuCopyCost.MAX_STEPS+1)||(pendingEu==0)!=(pendingUu==0)||paidEu<0||paidEu>pendingEu||completed<0||modeId<0||modeId>2
             ||!selected.isEmpty()&&!StoredPattern.valid(selected,price,0)||selected.isEmpty()&&(price!=0||processed!=0||pendingUu!=0||paidEu!=0||pendingEu!=0)){
             held=tag.copy();isWorking=false;return;
         }

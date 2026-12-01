@@ -43,6 +43,7 @@ The game measured these values from the block entity of this version.
 ## Copying
 
 - A copy goes in steps: each tick pays 0.1 mB of UU-matter and 512 EU (a replication list can set its own EU per item). The tank need not hold the whole price: with a steady supply the copy finishes, also for items that cost more than the tank holds (64 buckets). It takes the price / 0.1 mB in ticks; one bucket of UU is about 8.3 minutes.
+- Overclocker upgrades make it faster as in other machines (each one takes 30% off the time), at most 16 times with 8 of them. The UU-matter and the EU of a copy stay the same, so the power use grows with the speed: 8,192 EU/t for normal items at 16 times. It makes at most one item each tick.
 - The UU paid into a copy is not lost:
   - The memory crystal taken out, or the pattern storage gone: the copy pauses and keeps its progress; it goes on when the same pattern is back.
   - A crystal with another pattern: the copy ends and the paid UU goes back to the balance.

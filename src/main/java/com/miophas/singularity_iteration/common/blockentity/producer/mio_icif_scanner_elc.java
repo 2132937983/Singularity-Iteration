@@ -209,13 +209,14 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         var assessment=trustedAssessment(input.copyWithCount(1));
         boolean denied=assessment.disposition()==UuQuoteBook.Disposition.KNOWN_DENIED && assessment.deniedScanEligible();
         var quote=assessment.finite();
-        if(quote==null&&!denied){state=State.FAILED;return;}
-        // A valid new generation can resume matching work; it cannot reinterpret a paid completion kind.
-        if(active()&&denied!=(session.completionKind()==IndependentScanSession.CompletionKind.KNOWN_DENIED)){state=State.FAILED;return;}
+        // 0.1.11.261: the screen says at once that the price table forbids the item. It used to take the 844,800 EU of a scan
+        // and to fail then; a scan of one that an old save began ends here.
+        if(quote==null){if(denied&&active())resetScan();state=State.FAILED;return;}
+        if(active()&&session.completionKind()==IndependentScanSession.CompletionKind.KNOWN_DENIED){state=State.FAILED;return;}
         // 0.1.10.14: like IC2 (NO_STORAGE / ALREADY_RECORDED call reset()), no usable storage ends the scan
         // instead of freezing it with the item locked in.
         if(!storageAvailable(input)){if(active())resetScan();return;}
-        if(!active()&&!(denied?session.beginDenied(input.copyWithCount(1)):session.begin(input.copyWithCount(1),quote.buckets(),TOTAL_ENERGY_COST))){state=State.FAILED;return;}
+        if(!active()&&!session.begin(input.copyWithCount(1),quote.buckets(),TOTAL_ENERGY_COST)){state=State.FAILED;return;}
         changing=true;
         try{
             long debit=session.tick(lastTick,new IndependentScanSession.EnergyPort(){

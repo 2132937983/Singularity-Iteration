@@ -6347,7 +6347,7 @@
   "gui.mio_icif.scanner.copy_eu": "Copy: %s EU",
   "gui.mio_icif.scanner.copy_energy": "Copy energy",
   "gui.mio_icif.scanner.copy_time": "Copy time",
-  "gui.mio_icif.scanner.copy.hint": "The Replicator uses 0.1 mB of UU-matter and 512 EU a tick. Items with their own EU cost in a data pack use that.",
+  "gui.mio_icif.scanner.copy.hint": "For a Replicator without overclockers: 0.1 mB of UU-matter and 512 EU a tick. Overclockers only shorten the time. Items with their own EU cost in a data pack use that.",
   "gui.mio_icif.scanner.unit_price": "Price each",
   "gui.mio_icif.scanner.fluid_price": "Per 1000 mB",
   "gui.mio_icif.scanner.copyable": "Can be copied too",
@@ -6424,5 +6424,9 @@
   "gui.mio_icif.pattern_storage.slot.memory": "A crystal to import from or export to",
   "tooltip.mio_icif.memory.scan_price": "§bPrice when scanned: §f%s mB",
   "tooltip.mio_icif.memory.scan_energy": "§7Used by the scan: %s EU",
-  "tooltip.mio_icif.memory.current_price": "§6The Replicator takes the current price; a Pattern Storage shows it"
+  "tooltip.mio_icif.memory.current_price": "§6The Replicator takes the current price; a Pattern Storage shows it",
+  "gui.mio_icif.replicator.status.redstone": "Off by redstone",
+  "gui.mio_icif.replicator.overclock": "Speed: x%1$s (at most x%2$s)",
+  "gui.mio_icif.replicator.overclock.energy": "Power: %s EU/t. A copy costs the same UU and EU",
+  "gui.mio_icif.replicator.status.remote": "Off by remote control"
 }

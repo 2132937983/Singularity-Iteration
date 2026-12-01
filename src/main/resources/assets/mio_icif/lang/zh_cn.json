@@ -6347,7 +6347,7 @@
   "gui.mio_icif.scanner.copy_eu": "复制 %s EU",
   "gui.mio_icif.scanner.copy_energy": "复制耗电",
   "gui.mio_icif.scanner.copy_time": "复制时间",
-  "gui.mio_icif.scanner.copy.hint": "复制机每 tick 用 0.1 mB UU 物质和 512 EU。数据包单独写了耗电的物品，按数据包计算。",
+  "gui.mio_icif.scanner.copy.hint": "按没有加速升级的复制机计算：每 tick 用 0.1 mB UU 物质和 512 EU。加速升级只缩短时间，不改变 UU 和 EU。数据包单独写了耗电的物品，按数据包计算。",
   "gui.mio_icif.scanner.unit_price": "单价",
   "gui.mio_icif.scanner.fluid_price": "每 1000 mB",
   "gui.mio_icif.scanner.copyable": "可以单独复制",
@@ -6424,5 +6424,9 @@
   "gui.mio_icif.pattern_storage.slot.memory": "放入模式存储水晶，用来导入或导出模式",
   "tooltip.mio_icif.memory.scan_price": "§b扫描时的价格: §f%s mB",
   "tooltip.mio_icif.memory.scan_energy": "§7扫描已用: %s EU",
-  "tooltip.mio_icif.memory.current_price": "§6复制机按现价收费，放入模式存储机可查看"
+  "tooltip.mio_icif.memory.current_price": "§6复制机按现价收费，放入模式存储机可查看",
+  "gui.mio_icif.replicator.status.redstone": "被红石关闭",
+  "gui.mio_icif.replicator.overclock": "速度：x%1$s（最高 x%2$s）",
+  "gui.mio_icif.replicator.overclock.energy": "功率：%s EU/t，每个物品的 UU 和 EU 不变",
+  "gui.mio_icif.replicator.status.remote": "被远程控制关闭"
 }

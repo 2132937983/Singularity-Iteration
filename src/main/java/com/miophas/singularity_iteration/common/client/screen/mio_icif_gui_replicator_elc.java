@@ -104,8 +104,17 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<com.miophas.sin
 
     // 0.1.11.219: the status line (STATUS_* of the block entity), with the reason and the paid UU in its tooltip
     private static final String[] STATUS_KEYS = {"stopped", "replicating", "ready", "paused", "pattern_paused",
-        "no_pattern", "no_uu", "no_energy", "output_full", "held"};
+        "no_pattern", "no_uu", "no_energy", "output_full", "held", "redstone", "remote"};
     private static final int STATUS_X = 50, STATUS_Y = 39, STATUS_WIDTH = 100;
+
+    @Override
+    protected java.util.List<Component> overclockLines(int shown, int active, int energyPerTick) {
+        double speed = com.miophas.singularity_iteration.common.processing.UuCopyCost.speed(shown);
+        long eu = Math.round(energyPerTick * speed / com.miophas.singularity_iteration.common.processing.UuCopyCost.speed(active));
+        return java.util.List.of(Component.translatable("gui.mio_icif.replicator.overclock",
+                String.format(java.util.Locale.ROOT, "%.2f", speed), com.miophas.singularity_iteration.common.processing.UuCopyCost.MAX_STEPS),
+            Component.translatable("gui.mio_icif.replicator.overclock.energy", String.format(java.util.Locale.ROOT, "%,d", eu)));
+    }
 
     private static String statusKey(int status) {
         return STATUS_KEYS[status >= 0 && status < STATUS_KEYS.length ? status : 0];

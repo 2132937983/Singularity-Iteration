@@ -277,8 +277,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     private String stateKey() {
         State state = state();
         ScannerDetail d = menu.detail();
-        if (state == State.FAILED && (menu.getPriceSource() == mio_icif_scanner_elc.SOURCE_EXCLUDED || menu.getPriceSource() == mio_icif_scanner_elc.SOURCE_NONE)
-            && (d == null || !d.kind().priced())) return "not_scannable";
+        if (state == State.FAILED && d != null && !d.kind().priced()) return "not_scannable";
         return state.name().toLowerCase(Locale.ROOT);
     }
 

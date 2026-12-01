@@ -50,6 +50,7 @@ The game measured these values from the block entity of this version.
 - When a saved price differs from the recipes of today, the window shows both. The Replicator uses the saved price.
 - Without a price, the window shows the reason and the ingredients that have no price.
 - A scan starts only if there is a blank crystal, or a Pattern Storage with room next to the machine. Without them you can look at the price. This uses no EU and keeps the item.
+- An item that the price table forbids is not scanned, and uses no EU.
 
 ## Which items have a price
 

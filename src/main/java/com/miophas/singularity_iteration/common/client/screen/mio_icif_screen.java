@@ -472,6 +472,12 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         DspUi.small(g, this.font, n, bx + (DOCK_BUTTON - DspUi.smallWidth(this.font, n)) / 2, ty + th + 4, 0xFF2A2E33);
     }
 
+    /**
+     * 0.1.11.261: what the tooltip of the overclock slider says about speed and EU with {@code shown} overclockers, when the
+     * machine has rules of its own; null for the usual ones.
+     */
+    protected @org.jetbrains.annotations.Nullable List<Component> overclockLines(int shown, int active, int energyPerTick) { return null; }
+
     private void renderOverclockTooltip(GuiGraphics g, int mouseX, int mouseY) {
         var info = overclock();
         if (info == null || !(overOcSection(mouseX, mouseY) || ocDragging)) return;
@@ -489,9 +495,11 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         }
         String approx = estimate ? "~" : "";
         List<Component> lines = new ArrayList<>();
+        List<Component> own = overclockLines(k, info.active(), info.energyPerTick());
         lines.add(Component.translatable("gui.mio_icif.overclock.title", percent, k, info.installed()).withStyle(ChatFormatting.AQUA));
-        lines.add(Component.translatable("gui.mio_icif.overclock.speed", approx + perTick, approx + ticks));
-        lines.add(Component.translatable("gui.mio_icif.overclock.energy", approx + String.format(java.util.Locale.ROOT, "%.1f", energyFactor), approx + eu));
+        if (own != null) lines.addAll(own);
+        else lines.add(Component.translatable("gui.mio_icif.overclock.speed", approx + perTick, approx + ticks));
+        if (own == null) lines.add(Component.translatable("gui.mio_icif.overclock.energy", approx + String.format(java.util.Locale.ROOT, "%.1f", energyFactor), approx + eu));
         lines.add(Component.translatable("gui.mio_icif.overclock.hint").withStyle(ChatFormatting.GRAY));
         g.renderComponentTooltip(this.font, lines, mouseX, mouseY);
     }

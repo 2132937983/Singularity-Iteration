@@ -6347,7 +6347,7 @@
   "gui.mio_icif.scanner.copy_eu": "Копия: %s EU",
   "gui.mio_icif.scanner.copy_energy": "Энергия копии",
   "gui.mio_icif.scanner.copy_time": "Время копии",
-  "gui.mio_icif.scanner.copy.hint": "Репликатор тратит 0,1 мВ UU-материи и 512 EU за такт. Если в датапаке у предмета своя цена в EU, берётся она.",
+  "gui.mio_icif.scanner.copy.hint": "Для репликатора без ускорителей: 0,1 мВ UU-материи и 512 EU за такт. Ускорители сокращают только время. Если в датапаке у предмета своя цена в EU, берётся она.",
   "gui.mio_icif.scanner.unit_price": "Цена за штуку",
   "gui.mio_icif.scanner.fluid_price": "За 1000 mB",
   "gui.mio_icif.scanner.copyable": "Можно копировать",
@@ -6424,5 +6424,9 @@
   "gui.mio_icif.pattern_storage.slot.memory": "Кристалл для импорта или экспорта",
   "tooltip.mio_icif.memory.scan_price": "§bЦена при сканировании: §f%s mB",
   "tooltip.mio_icif.memory.scan_energy": "§7Потрачено на скан: %s EU",
-  "tooltip.mio_icif.memory.current_price": "§6Репликатор берёт текущую цену; её покажет хранилище шаблонов"
+  "tooltip.mio_icif.memory.current_price": "§6Репликатор берёт текущую цену; её покажет хранилище шаблонов",
+  "gui.mio_icif.replicator.status.redstone": "Отключено редстоуном",
+  "gui.mio_icif.replicator.overclock": "Скорость: x%1$s (не больше x%2$s)",
+  "gui.mio_icif.replicator.overclock.energy": "Мощность: %s EU/t. Цена копии в UU и EU не меняется",
+  "gui.mio_icif.replicator.status.remote": "Отключено удалённо"
 }

@@ -106,13 +106,15 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
                 }
             }
             priceSource = com.miophas.singularity_iteration.common.processing.scanner.ScannerPricing.excluded(s.getServer(), item)
-                ? SOURCE_EXCLUDED : SOURCE_PUBLISHED;
+                ? SOURCE_EXCLUDED : SOURCE_NONE;
         }
         return assessment;
     }
 
     /** 0.1.10.36: where the price of the scanned item comes from (synced, shown by the GUI). */
     public static final int SOURCE_PUBLISHED = 0, SOURCE_RECIPE = 1, SOURCE_ESTIMATE = 2, SOURCE_EXCLUDED = 3;
+    /** 0.1.11.258: nothing to price the item from (no recipe, written material or price), so it cannot be copied. */
+    public static final int SOURCE_NONE = 4;
     private int priceSource = SOURCE_PUBLISHED;
 
     private static int scannedSource(ServerLevel level, ItemStack item) {

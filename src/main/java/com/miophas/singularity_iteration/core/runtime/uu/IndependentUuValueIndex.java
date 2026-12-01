@@ -34,6 +34,8 @@ public final class IndependentUuValueIndex {
             this.hash = ItemStack.hashItemAndComponents(item);
         }
         public String itemId() { return itemId; }
+        /** A copy of the stack of this key; empty for a legacy key. */
+        public ItemStack stack() { return item == null ? ItemStack.EMPTY : item.copy(); }
         public int componentHash() { return item == null ? hash : item.getComponents().hashCode(); }
         @Override public int hashCode() { return 31 * itemId.hashCode() + hash; }
         @Override public boolean equals(Object other) {

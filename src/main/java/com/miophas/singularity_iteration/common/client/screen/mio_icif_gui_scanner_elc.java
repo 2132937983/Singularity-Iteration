@@ -131,7 +131,12 @@ guiGraphics.blit(ATLAS_TEXTURE, x + SAVE_BTN_X, y + SAVE_BTN_Y, 0, (float) 50, (
                 break;
             case 5: // FAILED
                 // 0.1.10.36: an item the Scanner never prices (a magic mod's, a creative-only one) says why
-                stateText = menu.getPriceSource() == 3 ? Component.translatable("gui.mio_icif.scanner.excluded").getString() : "Failed";
+                // 0.1.11.258: and one without anything to price it from
+                stateText = switch (menu.getPriceSource()) {
+                    case 3 -> Component.translatable("gui.mio_icif.scanner.excluded").getString();
+                    case 4 -> Component.translatable("gui.mio_icif.scanner.no_price").getString();
+                    default -> "Failed";
+                };
                 color = 0xD74242;
                 break;
             case 6: // TRANSFER_ERROR

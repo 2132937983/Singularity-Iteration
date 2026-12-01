@@ -5,8 +5,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -28,21 +30,24 @@ import net.minecraft.world.item.SpawnEggItem;
  *                                                  ("ars_*" = every namespace starting with "ars_"; "replace": true drops lower packs)
  * data/mio_icif/uu/scanner/estimate_policy.json  the top pack wins: { "item_base": 0.1, "rarity": [1, 3, 10, 30],
  *     "stack": {"64": 1, "16": 2, "1": 5}, "block_tiers": [none, stone, iron, diamond, netherite], "ore_factor": 3,
- *     "hardness_min": 0.5, "hardness_max": 3 }   (buckets of UU-matter)
+ *     "hardness_min": 0.5, "hardness_max": 3 }   (buckets of UU-matter; other mods' items only, see the config)
+ * data/mio_icif/uu/scanner/base_materials.json   merged, the top pack wins: { "materials": { "mio_icif:block_ore_titanium": 3.3 } } (mB)
  * }</pre>
  * Creative-only items (spawn eggs, command and structure blocks, the debug stick, barrier, light, items tagged
  * {@code c:hidden_from_recipe_viewers}) and unbreakable blocks are never priced.
  */
 public record ScannerPolicy(Set<String> namespaces, List<String> prefixes, double itemBase, double[] rarity, double stack64,
-                            double stack16, double stack1, double[] blockTiers, double oreFactor, double hardnessMin, double hardnessMax) {
+                            double stack16, double stack1, double[] blockTiers, double oreFactor, double hardnessMin, double hardnessMax,
+                            Map<Item, Double> materials) {
     private static final TagKey<Item> HIDDEN = TagKey.create(Registries.ITEM, ResourceLocation.parse("c:hidden_from_recipe_viewers"));
     private static final ResourceLocation EXCLUDED = ResourceLocation.fromNamespaceAndPath("mio_icif", "uu/scanner/excluded_namespaces.json");
+    private static final ResourceLocation MATERIALS = ResourceLocation.fromNamespaceAndPath("mio_icif", "uu/scanner/base_materials.json");
     private static final ResourceLocation ESTIMATES = ResourceLocation.fromNamespaceAndPath("mio_icif", "uu/scanner/estimate_policy.json");
 
     /** The defaults when a pack gives no estimate policy (the shipped file holds the same values). */
     static ScannerPolicy defaults(Set<String> namespaces, List<String> prefixes) {
         return new ScannerPolicy(namespaces, prefixes, 0.1, new double[]{1, 3, 10, 30}, 1, 2, 5,
-            new double[]{0.0002, 0.0011, 0.006, 0.03, 0.3}, 3, 0.5, 3);
+            new double[]{0.0002, 0.0011, 0.006, 0.03, 0.3}, 3, 0.5, 3, Map.of());
     }
 
     /** True when the Scanner never prices {@code item}. */
@@ -72,7 +77,8 @@ public record ScannerPolicy(Set<String> namespaces, List<String> prefixes, doubl
                 LogUtils.getLogger().warn("[UU Scanner] {} in {}: {}", EXCLUDED, resource.sourcePackId(), failure.toString());
             }
         }
-        ScannerPolicy base = defaults(Set.copyOf(namespaces), List.copyOf(prefixes));
+        Map<Item, Double> materials = materials(resources);
+        ScannerPolicy base = defaults(Set.copyOf(namespaces), List.copyOf(prefixes)).with(materials);
         var top = resources.getResource(ESTIMATES);
         if (top.isEmpty()) return base;
         try (var reader = top.get().openAsReader()) {
@@ -83,11 +89,40 @@ public record ScannerPolicy(Set<String> namespaces, List<String> prefixes, doubl
             return new ScannerPolicy(base.namespaces(), base.prefixes(), number(json, "item_base", base.itemBase()), rarity,
                 number(stack, "64", base.stack64()), number(stack, "16", base.stack16()), number(stack, "1", base.stack1()), tiers,
                 number(json, "ore_factor", base.oreFactor()), number(json, "hardness_min", base.hardnessMin()),
-                number(json, "hardness_max", base.hardnessMax()));
+                number(json, "hardness_max", base.hardnessMax()), materials);
         } catch (Exception failure) {
             LogUtils.getLogger().warn("[UU Scanner] {}: {}; using the defaults", ESTIMATES, failure.toString());
             return base;
         }
+    }
+
+    private ScannerPolicy with(Map<Item, Double> materials) {
+        return new ScannerPolicy(namespaces, prefixes, itemBase, rarity, stack64, stack16, stack1, blockTiers, oreFactor, hardnessMin, hardnessMax, materials);
+    }
+
+    /** 0.1.11.258: the base materials of all packs, in buckets. A broken file or price is skipped with a warning. */
+    private static Map<Item, Double> materials(ResourceManager resources) {
+        Map<Item, Double> out = new HashMap<>();
+        for (var resource : resources.getResourceStack(MATERIALS)) {
+            try (var reader = resource.openAsReader()) {
+                JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+                Map<Item, Double> file = new HashMap<>();
+                for (var entry : json.getAsJsonObject("materials").entrySet()) {
+                    double mb = entry.getValue().getAsDouble();
+                    var id = ResourceLocation.tryParse(entry.getKey());
+                    if (id == null || !Double.isFinite(mb) || mb <= 0 || mb > 1e9) {
+                        LogUtils.getLogger().warn("[UU Scanner] {} in {}: {} skipped", MATERIALS, resource.sourcePackId(), entry);
+                        continue;
+                    }
+                    BuiltInRegistries.ITEM.getOptional(id).ifPresent(item -> file.put(item, mb / 1000));
+                }
+                if (json.has("replace") && json.get("replace").getAsBoolean()) out.clear();
+                out.putAll(file);
+            } catch (Exception failure) {
+                LogUtils.getLogger().warn("[UU Scanner] {} in {}: {}", MATERIALS, resource.sourcePackId(), failure.toString());
+            }
+        }
+        return Map.copyOf(out);
     }
 
     private static double number(JsonObject json, String key, double fallback) {

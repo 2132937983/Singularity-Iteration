@@ -110,8 +110,11 @@ public final class UuPricingLifecycle {
                     .solve(reference.prices(), reference.denied(), rules);
             if (!solved.complete()) throw new IllegalStateException("UU resolver exhausted bounded work; partial quotes not published");
             var index = new IndependentUuValueIndex(16384);
-            for (var row : solved.values().entrySet())
+            for (var row : solved.values().entrySet()) {
+                // 0.1.11.258: no price from recipes for money, creative items and filled containers (a written price stays)
+                if (!reference.prices().containsKey(row.getKey()) && UuNeverReplicated.test(row.getKey().stack())) continue;
                 if (!index.register(row.getKey(), row.getValue())) throw new IllegalStateException("Invalid resolved quote");
+            }
             var energy = new HashMap<IndependentUuValueIndex.Key, Long>();
             for (var row : overrides.energy().entrySet()) if (index.lookup(row.getKey()).isPresent()) energy.put(row.getKey(), row.getValue());
             long generation = UuQuoteBook.install(server, index, reference.denied(), scanEligible, energy);

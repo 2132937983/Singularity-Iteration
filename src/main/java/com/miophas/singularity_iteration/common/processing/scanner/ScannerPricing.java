@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.processing.scanner;
 
 import com.miophas.singularity_iteration.common.processing.UuCraftingRecipes;
+import com.miophas.singularity_iteration.common.processing.UuNeverReplicated;
 import com.miophas.singularity_iteration.common.processing.UuProcessingRecipes;
 import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex;
 import com.miophas.singularity_iteration.core.runtime.uu.UuProcessingPolicy;
@@ -37,6 +38,11 @@ import org.jetbrains.annotations.Nullable;
  * (b) an item the published generation denies (an MFSU, a machine casing: IC2 observed them as not replicable) stays not
  * replicable, but takes the cost of its own recipes where another item uses it, so an EESU is priced from its parts instead
  * of falling back to an estimate; (c) a block that a crafting recipe makes is never estimated as a natural block.
+ *
+ * <p>0.1.11.258: an item without a known source has no price. Estimates came from a formula that knew neither the machine
+ * recipes nor what is inside (a proton fuel rod or a cell of 1000 mB UU-matter: 100 mB). Inputs start from a written base
+ * material ({@link ScannerPolicy#materials}) or a priced item of the same material; the formula is for other mods' items
+ * only, and off by default. {@link UuNeverReplicated} items have no price of their own but still count as ingredients.
  */
 public final class ScannerPricing {
     private ScannerPricing() {}
@@ -48,7 +54,7 @@ public final class ScannerPricing {
     private static final ResourceLocation PROCESSING = ResourceLocation.fromNamespaceAndPath("mio_icif", "uu/processing_policy.json");
 
     /** {@code crafted}: the items a crafting recipe makes (of any kind), which the estimate never treats as natural blocks. */
-    private record Graph(RecipeManager recipes, long generation, ScannerPolicy policy, Map<IndependentUuValueIndex.Key, Double> solved,
+    private record Graph(RecipeManager recipes, long generation, boolean formulas, ScannerPolicy policy, Map<IndependentUuValueIndex.Key, Double> solved,
                          Set<IndependentUuValueIndex.Key> estimatedLeaves, Set<Item> crafted) { }
 
     private static final Map<MinecraftServer, Graph> GRAPHS = new HashMap<>();
@@ -60,7 +66,7 @@ public final class ScannerPricing {
     public static @Nullable Price price(MinecraftServer server, ItemStack item) {
         if (server == null || !server.isSameThread() || item == null || item.isEmpty()) return null;
         Graph graph = graph(server);
-        if (graph.policy().excluded(item.getItem())) return null;
+        if (graph.policy().excluded(item.getItem()) || UuNeverReplicated.test(item) || UuNeverReplicated.test(item.getItem().getDefaultInstance())) return null;
         // 0.1.11.218: the default form (a Super Lapotron Crystal comes fully charged) and the plain stack, which the catalogs
         // and the recipe results use; a denial of either form stands
         var keys = keys(item.getItem());
@@ -83,9 +89,10 @@ public final class ScannerPricing {
         return ItemStack.isSameItemSameComponents(fallback, plain) ? List.of(first) : List.of(first, IndependentUuValueIndex.keyOf(plain));
     }
 
-    /** True when the Scanner never prices {@code item} (an excluded namespace or a creative-only item). */
+    /** True when the Scanner never prices {@code item} (an excluded namespace, a creative-only item, money, a filled container). */
     public static boolean excluded(MinecraftServer server, ItemStack item) {
-        return server != null && server.isSameThread() && item != null && !item.isEmpty() && graph(server).policy().excluded(item.getItem());
+        return server != null && server.isSameThread() && item != null && !item.isEmpty()
+            && (graph(server).policy().excluded(item.getItem()) || UuNeverReplicated.test(item));
     }
 
     /** Drops the cached graph of a stopping server. */
@@ -96,7 +103,8 @@ public final class ScannerPricing {
     private static Graph graph(MinecraftServer server) {
         long generation = UuQuoteBook.generation(server);
         Graph graph = GRAPHS.get(server);
-        if (graph != null && graph.recipes() == server.getRecipeManager() && graph.generation() == generation) return graph;
+        if (graph != null && graph.recipes() == server.getRecipeManager() && graph.generation() == generation
+            && graph.formulas() == ScannerEstimates.allowed()) return graph;
         graph = build(server, generation);
         GRAPHS.put(server, graph);
         return graph;
@@ -133,13 +141,16 @@ public final class ScannerPricing {
         Set<IndependentUuValueIndex.Key> leaves = new HashSet<>();
         for (var rule : rules) for (var slot : rule.slots()) for (var choice : slot) {
             var key = choice.consumed();
-            if (fixed.containsKey(key) || outputs.contains(key) || denied.contains(key) || excludedKey(key, policy)) continue;
+            if (fixed.containsKey(key) || excludedKey(key, policy)) continue;
             Item item = item(key);
+            // 0.1.11.258: a material with a written price starts from it, also when recipes make it (from each other) or when
+            // it is denied (lithium dust: an ingredient only, price() refuses it)
+            if ((outputs.contains(key) || denied.contains(key)) && !policy.materials().containsKey(item)) continue;
             Double estimate = item == null ? null : ScannerEstimates.estimate(item, policy, published, crafted.contains(item));
             if (estimate != null && estimate > 0) { fixed.put(key, estimate); leaves.add(key); }
         }
         // 0.1.11.218: the denied items are not excluded from the solve: one made from priced parts takes their cost where
-        // another item uses it (price() still refuses the denied item itself). A denied item no recipe makes gets no seed.
+        // another item uses it (price() still refuses the denied item itself). A denied item no recipe makes gets no seed but a written one.
         Map<IndependentUuValueIndex.Key, Double> solved = solve(fixed, rules);
         // Items made only from each other (amethyst shard <-> block) have no outside source: after a pass, every input still
         // unpriced gets an estimate and the recipes are solved again (at most three passes).
@@ -147,8 +158,9 @@ public final class ScannerPricing {
             boolean seeded = false;
             for (var rule : rules) for (var slot : rule.slots()) for (var choice : slot) {
                 var key = choice.consumed();
-                if (solved.containsKey(key) || denied.contains(key) || excludedKey(key, policy)) continue;
+                if (solved.containsKey(key) || excludedKey(key, policy)) continue;
                 Item item = item(key);
+                if (denied.contains(key) && !policy.materials().containsKey(item)) continue;
                 Double estimate = item == null ? null : ScannerEstimates.conservative(item, policy, published, crafted.contains(item));
                 if (estimate != null && estimate > 0) { fixed.put(key, estimate); solved.put(key, estimate); leaves.add(key); seeded = true; }
             }
@@ -175,7 +187,7 @@ public final class ScannerPricing {
         long deniedParts = solved.keySet().stream().filter(denied::contains).count();
         LogUtils.getLogger().info("[UU Scanner] {} recipes, {} published, {} estimated inputs, {} priced ({} not-replicable parts costed from recipes) in {} ms",
             rules.size(), published.size(), leaves.size(), solved.size(), deniedParts, (System.nanoTime() - started) / 1_000_000);
-        return new Graph(server.getRecipeManager(), generation, policy, Map.copyOf(solved), Set.copyOf(leaves), Set.copyOf(crafted));
+        return new Graph(server.getRecipeManager(), generation, ScannerEstimates.allowed(), policy, Map.copyOf(solved), Set.copyOf(leaves), Set.copyOf(crafted));
     }
 
     /** The items any crafting recipe makes, of any recipe class (smelting and stonecutting outputs stay natural blocks). */

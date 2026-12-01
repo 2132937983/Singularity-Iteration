@@ -517,6 +517,18 @@ public static final ModConfigSpec.ConfigValue<List<? extends String>> SCANNER_CU
     @SuppressWarnings("unused")
     private static final ModConfigSpec.Builder REPRESSURIZER_POP = BUILDER.pop();
 
+    // ==================== 0.1.11.258: the Scanner's prices ====================
+    private static final ModConfigSpec.Builder SCANNER_PRICING_BUILDER = BUILDER.push("ScannerPricing");
+    public static final ModConfigSpec.BooleanValue SCANNER_ESTIMATE_OTHER_MODS = BUILDER
+        .comment("Other mods' items that have no price from a data pack, a recipe or a priced item of the same material: true lets",
+                 "the Scanner estimate one from rarity, stack size or hardness (often far too low, so they can be copied cheaply);",
+                 "false (default): they cannot be copied. A data pack can price single items (uu_replication).",
+                 "Items of this mod and of the base game, and filled fluid containers, are never estimated.")
+        .translation("mio_icif.configuration.scanner_estimate_other_mods")
+        .define("estimateOtherMods", false);
+    @SuppressWarnings("unused")
+    private static final ModConfigSpec.Builder SCANNER_PRICING_POP = BUILDER.pop();
+
     // ==================== 0.1.8.4: Blueprint Builder UU supply ====================
     private static final ModConfigSpec.Builder BUILDER_BUILDER = BUILDER.push("BlueprintBuilder");
     public static final ModConfigSpec.BooleanValue BUILDER_REPLICATOR_SUPPLY = BUILDER_BUILDER

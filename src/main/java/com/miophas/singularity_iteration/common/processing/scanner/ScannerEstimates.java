@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.processing.scanner;
 
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.exchange.ItemMatch;
 import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex;
 import java.util.Map;
@@ -17,6 +19,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 0.1.10.36: the Scanner's estimate of an item that no recipe prices, in buckets of UU-matter. Set on the high side on
  * purpose: an estimate too low would let the Replicator copy an item for less than it is worth.
+ * 0.1.11.258: the formulas (2 and 3) are too low for what many recipes make, so they are for other mods' items only, and
+ * off by default ({@code ScannerPricing.estimateOtherMods} in the config). A written base material or one with a priced
+ * item of the same material still has a price.
  * <ol>
  *   <li>the same material: the lowest published price of an item sharing a {@code c:} material tag ({@link ItemMatch#FAMILIES});</li>
  *   <li>a block found in the world: the price of the tool tier it needs (none / stone / iron / diamond / netherite) times
@@ -34,8 +39,11 @@ public final class ScannerEstimates {
     /** @param crafted whether any recipe makes the item (a machine block), so it is no block found in the world */
     public static @Nullable Double estimate(Item item, ScannerPolicy policy, Map<IndependentUuValueIndex.Key, Double> published, boolean crafted) {
         if (policy.excluded(item)) return null;
+        Double material = policy.materials().get(item);
+        if (material != null) return material;
         Double peer = materialPeer(item, published);
         if (peer != null) return peer;
+        if (!formulas(item)) return null;
         if (item instanceof BlockItem block && !crafted)
             return blockEstimate(block.getBlock().defaultBlockState(), block.getBlock().defaultDestroyTime(), policy);
         return itemEstimate(item, policy);
@@ -47,9 +55,18 @@ public final class ScannerEstimates {
      */
     public static @Nullable Double conservative(Item item, ScannerPolicy policy, Map<IndependentUuValueIndex.Key, Double> published, boolean crafted) {
         Double estimate = estimate(item, policy, published, crafted);
-        if (estimate == null) return null;
+        if (estimate == null || !formulas(item)) return estimate;
         return Math.max(estimate, itemEstimate(item, policy));
     }
+
+    /** Whether the formulas may price the item: another mod's, when the config allows it. */
+    static boolean formulas(Item item) {
+        String namespace = BuiltInRegistries.ITEM.getKey(item).getNamespace();
+        return !namespace.equals("minecraft") && !namespace.equals(Singularity_Iteration.MOD_ID) && allowed();
+    }
+
+    /** The config: whether other mods' items without a price from recipes are estimated. */
+    static boolean allowed() { return Singularity_Iteration_Config.SCANNER_ESTIMATE_OTHER_MODS.get(); }
 
     /** {@code item_base} times rarity, stack size, durability and fire resistance. */
     static double itemEstimate(Item item, ScannerPolicy policy) {

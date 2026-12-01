@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.processing;
 
 import com.miophas.singularity_iteration.common.recipe.ElectricIngredient;
+import com.miophas.singularity_iteration.common.recipe.LatheStateIngredient;
 import com.miophas.singularity_iteration.common.recipe.charge_carrying.ChargeCarryingRecipe;
 import com.miophas.singularity_iteration.common.recipe.charge_carrying.ChargeCarryingShapelessRecipe;
 import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex;
@@ -103,7 +104,8 @@ public final class UuCraftingRecipes {
     private static @Nullable List<ItemStack> scannerItems(Ingredient ingredient) {
         if (!ingredient.isCustom()) return plainItems(ingredient);
         var custom = ingredient.getCustomIngredient();
-        if (custom instanceof ElectricIngredient) {
+        // 0.1.11.258: also a lathe workpiece, which costs at least the blank it is turned from
+        if (custom instanceof ElectricIngredient || custom instanceof LatheStateIngredient) {
             return Arrays.stream(ingredient.getItems()).map(stack -> stack.getItem()).distinct().map(ItemStack::new).toList();
         }
         if (custom instanceof CompoundIngredient compound) {

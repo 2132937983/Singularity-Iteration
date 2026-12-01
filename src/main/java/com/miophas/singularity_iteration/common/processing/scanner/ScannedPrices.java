@@ -17,6 +17,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.jetbrains.annotations.Nullable;
@@ -27,13 +28,15 @@ import org.jetbrains.annotations.Nullable;
  * Scanner price for an item the published generation neither prices nor denies). Loaded into {@link UuQuoteBook} at start.
  * <p>0.1.11.218: the saved prices carry a pricing version. Saves from before the 0.1.11.218 pricing fix (EESU and TESU
  * Energy Cell at 0.33 mB, priced as natural blocks) are priced again once, at the first start with published prices.
+ * <p>0.1.11.258: version 3 drops what has no price any more (it kept its old one: a UU-matter cell for 100 mB). A saved
+ * price counts only while the item still has one: checked at each start and data pack reload.
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
 public final class ScannedPrices extends SavedData {
     public record Entry(double buckets, ScannerPricing.Source source) { }
 
-    /** 0.1.11.218: the pricing the saved entries were made with; a save without one is version 1. */
-    public static final int VERSION = 2;
+    /** The pricing the saved entries were made with (2: 0.1.11.218, 3: 0.1.11.258); a save without one is version 1. */
+    public static final int VERSION = 3;
 
     private final Map<ResourceLocation, Entry> entries = new LinkedHashMap<>();
     private int version = VERSION;
@@ -62,16 +65,22 @@ public final class ScannedPrices extends SavedData {
     public int version() { return version; }
 
     /**
-     * 0.1.11.218: prices every saved entry again with the current Scanner pricing and marks the data current. An entry the
-     * Scanner can no longer price keeps its old price. Returns how many entries changed. Server thread only.
+     * 0.1.11.218: prices every saved entry again with the current Scanner pricing and marks the data current. 0.1.11.258:
+     * an entry the Scanner does not price any more is dropped (that of an absent mod stays, it may come back; without
+     * one it has no price either). Returns how many entries changed. Server thread only.
      */
     public int reprice(MinecraftServer server) {
         int changed = 0;
-        for (var row : entries.entrySet()) {
+        for (var rows = entries.entrySet().iterator(); rows.hasNext(); ) {
+            var row = rows.next();
             var item = BuiltInRegistries.ITEM.getOptional(row.getKey());
             if (item.isEmpty()) continue;
             var price = ScannerPricing.price(server, item.get().getDefaultInstance());
-            if (price == null) continue;
+            if (price == null) {
+                rows.remove();
+                changed++;
+                continue;
+            }
             Entry old = row.getValue();
             if (Math.abs(price.buckets() - old.buckets()) > old.buckets() * 1e-9 || price.source() != old.source()) {
                 row.setValue(new Entry(price.buckets(), price.source()));
@@ -115,19 +124,37 @@ public final class ScannedPrices extends SavedData {
     /** After the published prices (UuPricingLifecycle, normal priority): the saved Scanner prices join the quote book. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void started(ServerStartedEvent event) {
-        var server = event.getServer();
-        var data = get(server);
-        // 0.1.11.218: a save from before the pricing fix is priced again once (only with a published generation to price from)
-        if (data.version < VERSION && UuQuoteBook.generation(server) > 0) {
-            int changed = data.reprice(server);
-            Singularity_Iteration.LOGGER.info("[UU Scanner] {} of {} saved prices changed with the 0.1.11.218 pricing", changed, data.size());
+        get(event.getServer()).publish(event.getServer());
+    }
+
+    /** 0.1.11.258: after the new published prices of a data pack reload. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void reloaded(OnDatapackSyncEvent event) {
+        if (event.getPlayer() == null) get(event.getPlayerList().getServer()).publish(event.getPlayerList().getServer());
+    }
+
+    /**
+     * 0.1.11.258: puts the saved prices of the items that still have one into the quote book, and only those. Without
+     * published prices there are none to check against (and nothing is copied): the quote book gets none. Server thread only.
+     * Returns how many there are.
+     */
+    public int publish(MinecraftServer server) {
+        UuQuoteBook.removeScanned(server);
+        if (entries.isEmpty() && version >= VERSION || UuQuoteBook.generation(server) <= 0) return 0;
+        if (version < VERSION) {
+            int before = entries.size(), changed = reprice(server);
+            Singularity_Iteration.LOGGER.info("[UU Scanner] {} of {} saved prices changed, {} of them dropped (pricing version {})",
+                changed, before, before - entries.size(), VERSION);
         }
         int loaded = 0;
-        for (var row : data.entries.entrySet()) {
+        for (var row : entries.entrySet()) {
             var item = BuiltInRegistries.ITEM.getOptional(row.getKey());
-            if (item.isPresent() && UuQuoteBook.registerScanned(server, item.get().getDefaultInstance(), row.getValue().buckets())) loaded++;
+            if (item.isEmpty()) continue;
+            ItemStack stack = item.get().getDefaultInstance();
+            if (ScannerPricing.price(server, stack) != null && UuQuoteBook.registerScanned(server, stack, row.getValue().buckets())) loaded++;
         }
-        if (loaded > 0) Singularity_Iteration.LOGGER.info("[UU Scanner] {} scanned prices loaded", loaded);
+        if (!entries.isEmpty()) Singularity_Iteration.LOGGER.info("[UU Scanner] {} of {} scanned prices loaded", loaded, entries.size());
+        return loaded;
     }
 
     @SubscribeEvent

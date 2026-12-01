@@ -6262,5 +6262,5 @@
   "slash_art.mio_icif.event_horizon": "事象の地平線",
   "slash_art.mio_icif.event_horizon.desc": "一太刀が空中に黒い裂け目を開き、縮んで微小ブラックホールになる。敵を巻き込んで引き伸ばし、納刀すると蒸発を始める。小さくなるほど熱く、暗い赤から青白へ変わり、一瞬の闇のあと弾ける",
   "se.mio_icif.tidal_shear": "潮汐牽引",
-  "se.mio_icif.tidal_shear.desc": "命中すると対象の周囲 4 ブロックの敵を引き寄せ、それぞれにその一撃の半分のダメージを与える"
+  "se.mio_icif.tidal_shear.desc": "命中すると対象を引き裂き、周囲 4 ブロックの敵を引き寄せ、それぞれにその一撃の半分のダメージを与える"
 }

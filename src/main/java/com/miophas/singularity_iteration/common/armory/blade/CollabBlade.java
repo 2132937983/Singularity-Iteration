@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>Nano: an edge a few molecules wide, so the pressure is enormous. Cuts ignore armour and hit harder.</li>
  *   <li>Quantum: the cut takes another path as well. Every hit is followed by a phantom cut.</li>
- *   <li>Singularity: tidal force. A hit pulls the enemies around the target in and tears them with it.</li>
+ *   <li>Singularity: tidal force. A hit tears the target, and the enemies around it, which it pulls in.</li>
  * </ul>
  */
 public enum CollabBlade {
@@ -51,7 +51,9 @@ public enum CollabBlade {
     /** Quantum: the phantom cut deals this share of the damage the hit dealt, this many ticks later. */
     public static final float ECHO_SHARE = 0.5F;
     public static final int ECHO_DELAY = 8;
-    /** Singularity: enemies this near the target (at most this many) are pulled in and take this share of the damage. */
+    /** Singularity: enemies this near the target (at most this many) are pulled in and take this share of the damage; so does
+     *  the target, these ticks later. */
+    public static final int TIDE_DELAY = 2;
     public static final float TIDE_SHARE = 0.5F;
     public static final double TIDE_RANGE = 4;
     public static final int TIDE_MAX = 8;
@@ -69,6 +71,8 @@ public enum CollabBlade {
     /** Its ticks from the start of the motion: the cut, the slit closed to a point, the blade sheathed (the click: it begins
      *  to evaporate), gone dark, and the burst. */
     public static final int HORIZON_CUT_TICK = 5, HORIZON_POINT_TICK = 11, HORIZON_CLICK_TICK = 26, HORIZON_DARK_TICK = 36, HORIZON_BURST_TICK = 39;
+    /** 0.1.11.248: the singularity blade's summoned swords; a blade stores the colour it was made with, until then magenta. */
+    public static final int SWORDS = 0xFF5A24, OLD_SWORDS = 0xFF2BD6;
     /** The HUD shows the EU below this share. */
     public static final float LOW = 0.25F;
     /** The worn suit charges a carried blade every this many ticks; a full charge takes this many steps (50 seconds). */

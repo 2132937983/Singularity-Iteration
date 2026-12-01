@@ -13,8 +13,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from sb1_preview import INK, LINE, MUTED, NAMES, Model, meshes, meshes_from_lines, page, panel, text
 
 
-ACCENTS = {"nano": "#A14D22", "quantum": "#106F80", "singularity": "#923779"}
-TINTS = {"nano": "#E6C3A6", "quantum": "#AED8D8", "singularity": "#DEC0D6"}
+ACCENTS = {"nano": "#A14D22", "quantum": "#106F80", "singularity": "#A8401C"}
+TINTS = {"nano": "#E6C3A6", "quantum": "#AED8D8", "singularity": "#EBC7B4"}
 REF = "#596C74"
 CUTS = (.1, .3, .5, .7, .9)
 
@@ -88,7 +88,7 @@ def skeleton(model, template):
             x1,x2 = ox-60*scale,ox-30*scale
             box_color = "#687B6A"
             draw.rectangle((x1,y1,x2,y2),outline=box_color)
-            text(im,x2+8,y1+2,"刀镡外径框",15,MUTED)
+            text(im,x1-8,y2-9,"刀镡外径框",15,MUTED,anchor="rm")
             section_x, cut = section(model.objects[name], .3)
             edge_x = ox+section_x*scale
             section_y = cut[:,:,0].max()

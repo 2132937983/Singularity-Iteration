@@ -143,7 +143,14 @@ final class SiSingularityBlade {
         send(level, hole, Vec3.ZERO, BladeFxPacket.SINGULARITY_BURST, (float) reach, v, new int[]{user.getId()});
         List<Integer> killed = new ArrayList<>();
         for (LivingEntity e : hit) {
-            if (e.isAlive()) SiSlashBladeContent.strike(user, e, hole, CollabBlade.HORIZON_DAMAGE[i]);
+            if (e.isAlive()) {
+                SiBladePassives.bursting = true;
+                try {
+                    SiSlashBladeContent.strike(user, e, hole, CollabBlade.HORIZON_DAMAGE[i]);
+                } finally {
+                    SiBladePassives.bursting = false;
+                }
+            }
             Vec3 out = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(hole);
             double keep = 1 - Math.min(1, e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
             if (BladeTargets.movable(e)) e.setDeltaMovement((out.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : out.normalize()).scale(1.1 * keep).add(0, 0.4 * keep, 0));

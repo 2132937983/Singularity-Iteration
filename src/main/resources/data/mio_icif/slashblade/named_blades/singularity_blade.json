@@ -34,7 +34,7 @@
   "render": {
     "carry_type": "default",
     "model": "mio_icif:model/slashblade/singularity/model.obj",
-    "summon_sword_color": 16722902,
+    "summon_sword_color": 16734756,
     "texture": "mio_icif:model/slashblade/singularity/texture.png"
   }
 }

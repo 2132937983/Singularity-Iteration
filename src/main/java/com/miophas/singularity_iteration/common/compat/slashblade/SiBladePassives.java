@@ -44,7 +44,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *   <li>Quantum: {@link CollabBlade#ECHO_DELAY} ticks later a phantom cut deals {@link CollabBlade#ECHO_SHARE} of the damage
  *       the hit dealt.</li>
  *   <li>Singularity: the enemies around the target are pulled to it and take {@link CollabBlade#TIDE_SHARE} of the damage the
- *       hit dealt. Once a tick for each wielder: a sweep through a crowd does not multiply itself.</li>
+ *       hit dealt; {@link CollabBlade#TIDE_DELAY} ticks later the target takes it too (0.1.11.248; not from the burst of the
+ *       event horizon). Once a tick for each wielder: a sweep through a crowd does not multiply itself.</li>
  * </ul>
  * The damage added here is magic with the wielder as its source, which {@link #blade} does not take for a hit of the blade:
  * a passive never sets off another one.
@@ -52,11 +53,15 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class SiBladePassives {
     private SiBladePassives() {}
 
-    private record Echo(LivingEntity user, LivingEntity target, float damage, int at) {}
+    /** Damage still to come: a quantum echo, or ({@code tide}) the target of a tide torn by it. */
+    private record Echo(LivingEntity user, LivingEntity target, float damage, int at, boolean tide) {}
 
     private static final List<Echo> ECHOES = new ArrayList<>();
     /** Server tick of each wielder's last tide. */
     private static final Map<LivingEntity, Integer> TIDES = new WeakHashMap<>();
+
+    /** While the event horizon bursts: it pulls in the others, but does not tear the one it hits as well (the art is for crowds). */
+    static boolean bursting;
 
     /** The powered collab blade this damage was dealt with, or an empty stack. */
     private static ItemStack blade(DamageSource source, LivingEntity victim) {
@@ -99,14 +104,17 @@ final class SiBladePassives {
             }
             case QUANTUM -> {
                 if (target.isDeadOrDying()) return;
-                ECHOES.add(new Echo(user, target, dealt * CollabBlade.ECHO_SHARE, now + CollabBlade.ECHO_DELAY));
+                ECHOES.add(new Echo(user, target, dealt * CollabBlade.ECHO_SHARE, now + CollabBlade.ECHO_DELAY, false));
             }
             case SINGULARITY -> {
                 Integer last = TIDES.get(user);
                 if (last != null && last == now) return;
                 List<LivingEntity> pulled = around(user, target);
-                if (pulled.isEmpty()) return;
+                boolean torn = !bursting && !target.isDeadOrDying();
+                if (pulled.isEmpty() && !torn) return;
                 TIDES.put(user, now);
+                // not at once: the target is still in the middle of the hit
+                if (torn) ECHOES.add(new Echo(user, target, dealt * CollabBlade.TIDE_SHARE, now + CollabBlade.TIDE_DELAY, true));
                 tide(level, user, target, pulled, dealt * CollabBlade.TIDE_SHARE);
             }
         }
@@ -165,6 +173,11 @@ final class SiBladePassives {
                 || !(e.target.level() instanceof ServerLevel level)) continue;
             extra(e.user, e.target, e.damage);
             Vec3 at = e.target.position().add(0, e.target.getBbHeight() * 0.55, 0);
+            if (e.tide) {
+                for (int way : new int[]{1, -1})     // along the line to the wielder, both ways
+                    send(level, at, BladeFxPacket.of(BladeFxPacket.SINGULARITY_TIDAL, at, e.user.position().subtract(e.target.position()).normalize().scale(way), 0F, 0F, 0));
+                continue;
+            }
             send(level, at, BladeFxPacket.of(BladeFxPacket.QUANTUM_ECHO, at, Vec3.ZERO, 0F, 0F, 0));
             level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.5F, 1.8F);
         }

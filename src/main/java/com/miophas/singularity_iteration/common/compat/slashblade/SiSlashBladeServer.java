@@ -81,6 +81,8 @@ final class SiSlashBladeServer {
         ItemStack stack = event.getBlade();
         CollabBlade kind = CollabBlade.of(stack);
         if (kind == null) return;
+        if (kind == CollabBlade.SINGULARITY)        // 0.1.11.248: one made before; a colour the player chose stays
+            BladeStateAccess.of(stack).filter(s -> (s.getColorCode() & 0xFFFFFF) == CollabBlade.OLD_SWORDS).ifPresent(s -> s.setColorCode(CollabBlade.SWORDS));
         BladeCore c = CollabBlade.core(stack);
         if (BladeResources.room(c, kind) <= 0) return;
         long got = fromSuit(player, c, kind);

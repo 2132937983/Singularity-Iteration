@@ -4,7 +4,7 @@
     python3 tools/models/collab_blades.py quantum
     python3 tools/art/check_sb1.py quantum
 
-Writes model.obj, texture.png and idle.png under assets/mio_icif/model/slashblade/<blade>/ (charge.png is drawn by hand).
+Writes model.obj, texture.png and idle.png under assets/mio_icif/model/slashblade/<blade>/ (charge.png is not generated).
 SlashBlade's axes: the grip is at the origin, the tip points to -X and the edge to +Y.
 
 How SlashBlade draws a part decides how it is built:

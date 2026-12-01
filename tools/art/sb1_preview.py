@@ -30,7 +30,8 @@ def font(size, bold=False):
     for name in (("msyhbd.ttc" if bold else "msyh.ttc"),
                  ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold
                   else "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
-                 "/System/Library/Fonts/PingFang.ttc"):
+                 "/System/Library/Fonts/PingFang.ttc", "/System/Library/Fonts/Hiragino Sans GB.ttc",
+                 "/System/Library/Fonts/STHeiti Medium.ttc"):
         try:
             return ImageFont.truetype(name, size=size)
         except OSError:
@@ -104,7 +105,7 @@ def meshes_from_lines(lines):
     result = {}
     for name, raw in triangles.items():
         refs = np.array(raw)
-        layer = "luminous" if name.endswith("_luminous") else "effect" if name == "effect" else "albedo"
+        layer = "luminous" if name.endswith("_luminous") or "_cell" in name else "effect" if name == "effect" else "albedo"
         result[name] = Mesh(vs[refs[:, :, 0]], uv[refs[:, :, 1]], layer, name)
     return result
 
@@ -119,6 +120,21 @@ def cube(lo, hi, color):
     return Mesh(vs[np.array(faces)], np.zeros((12, 3, 2)), color, "preview_hand")
 
 
+def disk():
+    """The disk of the singularity blade's hole, which the game draws with a shader: a plain one to show its place."""
+    axis = np.array([.2, 1, .35]) / np.linalg.norm([.2, 1, .35])
+    a = np.cross(axis, [0, 0, 1])
+    a /= np.linalg.norm(a)
+    b = np.cross(axis, a)
+    rings = []
+    for inner, outer, colour in ((3.3, 4.2, "#FFD8A0"), (4.2, 6.1, "#FF5A24")):
+        point = lambda r, k: np.array([-36.4, -13.5, 0]) + r * (a*np.cos(k*np.pi/16) + b*np.sin(k*np.pi/16))
+        faces = [t for k in range(32) for t in ((point(inner, k), point(outer, k), point(outer, k+1)),
+                                                (point(inner, k), point(outer, k+1), point(inner, k+1)))]
+        rings.append(Mesh(np.array(faces), np.zeros((len(faces), 3, 2)), colour, "preview_disk"))
+    return rings
+
+
 class Model:
     def __init__(self, kind):
         self.kind = kind
@@ -127,6 +143,8 @@ class Model:
         folder = ASSETS / kind
         self.objects = meshes(folder / "model.obj")
         self.atlas = np.asarray(Image.open(folder / "texture.png").convert("RGBA"))
+        # the glow as it is at rest (0.1.11.245), and all the cells of a sheath that has some
+        self.glow = np.asarray(Image.open(folder / "idle.png").convert("RGBA"))
         self.charge = np.asarray(Image.open(folder / "charge.png").convert("RGBA"))
 
     def parts(self, *names):
@@ -135,7 +153,10 @@ class Model:
     def lit(self, *names):
         # The body pass writes depth first. All luminous surfaces can then share
         # its depth test, including when the blade sits inside its sheath.
-        return self.parts(*names) + self.parts(*(name+"_luminous" for name in names))
+        extra = [mesh for key, mesh in self.objects.items() if "_cell" in key and key.split("_cell")[0] in names]
+        if self.kind == "singularity" and any(name in ("blade", "blade_damaged") for name in names):
+            extra += disk()
+        return self.parts(*names) + self.parts(*(name+"_luminous" for name in names)) + extra
 
     def raster(self, scene, size, camera=None, *, pixels=None, center=None, origin=None,
                pad=7, phase=0, gui_light=False, supersample=1):
@@ -161,7 +182,7 @@ class Model:
             overlay = mesh.layer in ("effect", "luminous")
             if overlay and base_rgb is None:
                 base_rgb = screen[:,:,:3].copy()
-            tex = self.charge if mesh.layer == "effect" else self.atlas
+            tex = self.charge if mesh.layer == "effect" else self.glow if mesh.layer == "luminous" else self.atlas
             projected = mesh.xyz @ camera.T
             normals = np.cross(projected[:,1] - projected[:,0], projected[:,2] - projected[:,0])
             norm = np.maximum(np.linalg.norm(normals, axis=1), 1e-10)
@@ -319,22 +340,22 @@ def views(m):
     # These are views of the actual meshes, including their depth-tested emissive layers.
     fittings = {
         "quantum": [
-            ("互之目刃纹与镜面反光","blade",rotation(3,-4,-1),(-160,-4,0),6.5),
-            ("双缝镡","blade",rotation(6,76,-3),(-34,0,0),5.0),
-            ("鞘上栗形与环缝","sheath",rotation(27,-20,2),(-121,-2,2),6.1),
-            ("鞘尾金属件与发射环","sheath",rotation(15,-10,1),(-307,-18,0),6.0),
+            ("双缝光强的刃纹","blade",rotation(3,-4,-1),(-205,-8,0),5.0),
+            ("三层双缝镡","blade",rotation(10,30,-3),(-35,1,0),5.0),
+            ("入鞘时透光的双缝",("blade","sheath"),rotation(6,-8,0),(-104,0,0),3.4),
+            ("斜切鞘尾与发光环","sheath",rotation(15,-10,1),(-307,-18,0),6.0),
         ],
         "nano": [
-            ("刃根微齿","blade",rotation(-7,-8,-1),(-51,5,0),10.0),
-            ("碳纤维上的回火色块","blade",rotation(4,-6,-4),(-214,-10,0),5.2),
-            ("鞘口修复梳齿","sheath",rotation(8,-73,0),(-35,3,0),6.0),
-            ("鞘侧充电口","sheath",rotation(12,13,-4),(-83.5,2.5,4.1),6.2),
+            ("发丝刃线","blade",rotation(-7,-8,-1),(-80,4,0),7.0),
+            ("刀尖出丝口","blade",rotation(4,-6,-4),(-289,-23,0),9.0),
+            ("鞘口绕丝槽","sheath",rotation(8,-24,0),(-49,2,0),8.0),
+            ("刀鞘斜切口","sheath",rotation(8,-10,0),(-206,-12,0),7.0),
         ],
         "singularity": [
-            ("约束环与泄压口","blade",rotation(5,76,0),(-37,.6,0),4.5),
-            ("刀背吸积槽","blade",rotation(4,-9,1),(-100,1,0),6.5),
-            ("线圈指示格","sheath",rotation(10,-12,0),(-100,0,0),5.0),
-            ("鞘尾三爪","sheath",rotation(-12,47,-6),(-335,-28,0),6.9),
+            ("月牙环与黑洞（盘为示意）","blade",rotation(12,-18,0),(-37,-8,0),4.2),
+            ("刀根裂缝","blade",rotation(4,-9,1),(-95,1,0),6.0),
+            ("电量格","sheath",rotation(10,-12,0),(-105,0,0),4.4),
+            ("鞘尾弯爪","sheath",rotation(8,-14,0),(-322,-28,0),3.6),
         ],
     }[m.kind]
     stride = 1344 // len(fittings)
@@ -342,7 +363,7 @@ def views(m):
         left = 36 + i*stride
         panel(im,(left,1242,left+stride-16,1458),m.background)
         text(im,left+16,1260,label,18,INK,bold=True)
-        detail = m.raster(m.lit(name),(stride-46,153),cam,pixels=zoom,
+        detail = m.raster(m.lit(*([name] if isinstance(name,str) else name)),(stride-46,153),cam,pixels=zoom,
                           center=(cam @ focus)[:2],supersample=2)
         paste(im,detail,(left+15,1291))
     m.save(im,"views")
@@ -354,7 +375,7 @@ def parts(m):
             ("sheath","sheath_luminous","effect"),
             ("item_blade","item_damaged","item_bladens"),
             ("item_blade_luminous","item_damaged_luminous","item_bladens_luminous")]
-    im = page(1400, 1064, f"{m.title}   /   OBJ 部件", "15 个对象 · 单独绘制")
+    im = page(1400, 1064, f"{m.title}   /   OBJ 部件", "主要的 15 个对象 · 单独绘制")
     for j,row in enumerate(rows):
         top = 108 + j*189
         for i,name in enumerate(row):

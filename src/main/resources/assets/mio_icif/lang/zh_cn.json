@@ -6262,5 +6262,5 @@
   "slash_art.mio_icif.event_horizon": "事件视界",
   "slash_art.mio_icif.event_horizon.desc": "一刀在空中划开黑色裂缝，裂缝缩成微型黑洞，把敌人卷进去拉长；收刀入鞘后黑洞蒸发，越小越热，从暗红变成蓝白，全黑一瞬后爆发",
   "se.mio_icif.tidal_shear": "潮汐牵引",
-  "se.mio_icif.tidal_shear.desc": "命中时把目标周围 4 格的敌人拉过来，各受这一击一半的伤害"
+  "se.mio_icif.tidal_shear.desc": "命中时撕扯目标，并把它周围 4 格的敌人拉过来，各受这一击一半的伤害"
 }

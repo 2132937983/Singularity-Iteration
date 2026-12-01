@@ -29,7 +29,7 @@ public final class BladeHud {
     private BladeHud() {}
 
     static final int W = 132, H = 20;
-    private static final int ORANGE = 0xFF7A1F, CYAN = 0x4DE6FF, MAGENTA = 0xFF2BD6, RED = 0xFF4D45, GREY = 0x8A96A3;
+    private static final int ORANGE = 0xFF7A1F, CYAN = 0x4DE6FF, BLUE_WHITE = 0xBFE0FF, RED = 0xFF4D45, GREY = 0x8A96A3;
 
     @SubscribeEvent
     static void layers(RegisterGuiLayersEvent event) {
@@ -52,7 +52,7 @@ public final class BladeHud {
         int accent = switch (kind) {
             case NANO -> ORANGE;
             case QUANTUM -> CYAN;
-            case SINGULARITY -> MAGENTA;
+            case SINGULARITY -> BLUE_WHITE;
         };
         VisorHudPrimitives.glassCard(g, x, y, W, H, accent, 0.55F, 0.62F);
         // EU (right of the name, which gives way to it)

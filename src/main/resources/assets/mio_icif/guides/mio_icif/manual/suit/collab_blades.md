@@ -41,7 +41,7 @@ Each blade is made at a crafting table with SlashBlade's upgrade recipe, from ma
 |---|---|---|---|
 | Nano | Heavy armour, or enemies in a line | **Monomolecular Edge**: cuts ignore armour and deal 25% more damage | **Monomolecular Fault**: cuts the enemies in a line ahead; on the click of the sheath all are hurt at once |
 | Quantum | One strong enemy | **Path Superposition**: 0.4 seconds after a hit, a phantom cut deals half of its damage | **Cut of All Paths**: picks up to 9 of the nearest enemies; on the click nine cuts land at once. The fewer the enemies, the more each one takes |
-| Singularity | Crowds | **Tidal Pull**: pulls in up to 8 enemies within 4 blocks of the target, and each takes half of the hit's damage | **Event Horizon**: a black hole 6 blocks ahead draws in up to 24 enemies, then evaporates after the click and bursts |
+| Singularity | Crowds | **Tidal Pull**: tears the target and pulls in up to 8 enemies within 4 blocks of it; each takes half of the hit's damage | **Event Horizon**: a black hole 6 blocks ahead draws in up to 24 enemies, then evaporates after the click and bursts |
 
 Each art has three forms, depending on how it is started. The motion and the EU are the same:
 
@@ -54,7 +54,7 @@ Each art has three forms, depending on how it is started. The motion and the EU 
 - **Perfect**: let go the moment the charge is full. **Super**: with 1000 kills on the blade and no wear, stand on the ground and hold the sprint key for about a second; it wears the blade by up to half its durability (Unbreaking makes it less), with EU too, and the blade must be repaired before the next one. Without EU the blade uses SlashBlade's own arts, super arts too.
 - **Keep the blade in your hand**: enemies are held, and are only hurt on the click (Event Horizon: the burst). Clicking before that does not undo the art. Putting the blade away does: no damage, and the EU stays spent.
 - The arts and the Tidal Pull never pick allies, pets or Wingmen as targets. Knockback resistance weakens the black hole's pull. The ender dragon is not pulled; it is hit on its nearest part, and the head takes more damage.
-- The effects scale with the damage each hit really deals. The added damage of the phantom cut and the Tidal Pull ignores armour and never sets off another effect.
+- The effects scale with the damage each hit really deals. The added damage of the phantom cut and the Tidal Pull ignores armour and never sets off another effect. The burst of the Event Horizon only pulls in the enemies around; it does not tear the one it hits as well.
 
 The full-screen effects and the black hole's light bending follow the warp screen effect option; with a shader pack on, plainer visuals are used instead. The camera shake follows the impact camera shake option, and the flashes follow the reduced flashes option. The body's motions need Player Animator.
 

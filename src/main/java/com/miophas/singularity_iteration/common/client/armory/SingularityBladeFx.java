@@ -20,7 +20,7 @@ import org.joml.Vector3f;
 /**
  * The singularity blade's effects. 0.1.11.242 (R4), the event horizon:
  * <ul>
- *   <li>the cut: a magenta crescent, and a black slit with a bright rim ahead, which closes to a point;</li>
+ *   <li>the cut: a red-hot crescent, and a black slit with a bright rim ahead, which closes to a point;</li>
  *   <li>the hole: {@link EventHorizonRenderer} draws it with its light bending; where that is off, a black ball, a disk of
  *       turning threads, brighter on the side that comes toward the eye, and the arc of the disk's far side. Streaks fall
  *       in, and {@code EntityTides} stretches those drawn in;</li>
@@ -33,8 +33,8 @@ import org.joml.Vector3f;
 final class SingularityBladeFx {
     private SingularityBladeFx() {}
 
-    private static final float[] MAGENTA = {1.00F, 0.12F, 0.78F}, PINK = {1.00F, 0.84F, 0.97F}, ORANGE = {1.00F, 0.36F, 0.10F},
-        DEEP = {0.36F, 0.02F, 0.28F}, EMBER = {0.86F, 0.22F, 0.05F}, BLUE = {0.72F, 0.87F, 1.00F}, WHITE = {1, 1, 1};
+    private static final float[] RED = {1.00F, 0.22F, 0.07F}, PALE = {1.00F, 0.90F, 0.76F}, ORANGE = {1.00F, 0.46F, 0.14F},
+        DEEP = {0.30F, 0.05F, 0.02F}, EMBER = {0.86F, 0.22F, 0.05F}, BLUE = {0.72F, 0.87F, 1.00F}, WHITE = {1, 1, 1};
     /** Ticks from the cut. */
     private static final float POINT = since(CollabBlade.HORIZON_POINT_TICK), CLICK = since(CollabBlade.HORIZON_CLICK_TICK),
         DARK = since(CollabBlade.HORIZON_DARK_TICK), BURST = since(CollabBlade.HORIZON_BURST_TICK);
@@ -204,7 +204,7 @@ final class SingularityBladeFx {
     static void renderTranslucent(VertexConsumer vc, Matrix4f m, Vec3 cam, float now) {
         for (Horizon h : HORIZONS) {
             float age = now - h.start;
-            crescent(vc, m, h, age, DEEP, MAGENTA, 0.85F);
+            crescent(vc, m, h, age, DEEP, RED, 0.85F);
             if (!EventHorizonRenderer.active() && shows(h, age)) {   // light alone hardly shows against a bright sky
                 disk(vc, m, cam, h, age, false);
                 halo(vc, m, cam, h, age, hot(h, age));
@@ -218,9 +218,9 @@ final class SingularityBladeFx {
         for (Horizon h : HORIZONS) {
             float age = now - h.start;
             if (age < 0) continue;
-            crescent(vc, m, h, age, MAGENTA, PINK, 1);
+            crescent(vc, m, h, age, RED, PALE, 1);
             slit(null, vc, m, cam, h, age);
-            if (h.clicked) BladeFxRenderer.sheathGlint(vc, m, camLeft, camUp, h.user, age - CLICK, PINK, reduced);
+            if (h.clicked) BladeFxRenderer.sheathGlint(vc, m, camLeft, camUp, h.user, age - CLICK, PALE, reduced);
             if (!shows(h, age) && age < DARK) continue;
             float x = h.gone(age), open = 1 - h.closing(age);
             streaks(vc, m, cam, h, age, open * (1 - x * x));
@@ -280,8 +280,8 @@ final class SingularityBladeFx {
                 if (black != null) BladeFxRenderer.quad(black, m, lastL, lastR, r, l, 0, 0, 0, fade, 0, 0, 0, fade);
                 if (glow != null)
                     for (Vec3[] e : new Vec3[][]{{lastL, l}, {lastR, r}}) {
-                        FxDraw.line(glow, m, e[0], e[1], cam, 0.22F, MAGENTA[0], MAGENTA[1], MAGENTA[2], 0.45F * fade);
-                        FxDraw.line(glow, m, e[0], e[1], cam, 0.05F, PINK[0], PINK[1], PINK[2], fade);
+                        FxDraw.line(glow, m, e[0], e[1], cam, 0.22F, RED[0], RED[1], RED[2], 0.45F * fade);
+                        FxDraw.line(glow, m, e[0], e[1], cam, 0.05F, PALE[0], PALE[1], PALE[2], fade);
                     }
             }
             lastL = l;
@@ -303,7 +303,7 @@ final class SingularityBladeFx {
                 float t = Mth.clamp(phase - k * 0.022F, 0, 1), r = Mth.lerp(t * t, from, h.radius * 1.4F), a = angle + t * t * 3.2F;
                 Vec3 at = h.middle.add(a1.scale(Mth.cos(a) * r)).add(a2.scale(Mth.sin(a) * r)).add(EventHorizonRenderer.AXIS.scale(high * (1 - t)));
                 if (last != null) {
-                    float[] rgb = i % 4 == 0 ? PINK : i % 4 == 1 ? ORANGE : MAGENTA;
+                    float[] rgb = i % 4 == 0 ? PALE : i % 4 == 1 ? ORANGE : RED;
                     FxDraw.line(vc, m, last, at, cam, 0.022F, rgb[0], rgb[1], rgb[2], alpha * Mth.sin(phase * Mth.PI) * (1 - k * 0.18F) * 0.8F);
                 }
                 last = at;
@@ -357,7 +357,7 @@ final class SingularityBladeFx {
                         boolean outer = k >= 2, bright = half == 0 == outer;
                         float rise = Mth.sin(an) > 0 ? 1 : 0.55F, arc = band == 0 ? 0.8F : 0.6F * rise * Math.abs(Mth.sin(an)) * (0.6F + 0.4F * Mth.cos(an));
                         Vec3 p = h.middle.add(right.scale(Mth.cos(an) * r[outer ? 1 : 0] * size)).add(up.scale(Mth.sin(an) * r[outer ? 1 : 0] * size));
-                        float[] rgb = band == 0 ? MAGENTA : ORANGE;
+                        float[] rgb = band == 0 ? RED : ORANGE;
                         vc.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(Mth.lerp(heat, rgb[0], hot[0]), Mth.lerp(heat, rgb[1] + (band == 0 ? 0.25F : 0.2F), hot[1]),
                             Mth.lerp(heat, rgb[2], hot[2]), bright ? Mth.clamp(shown * arc * (1 + heat * 0.5F), 0, 1) : 0);
                     }
@@ -389,8 +389,8 @@ final class SingularityBladeFx {
             Vec3 way = new Vec3(Mth.cos(az) * Mth.cos(el), Mth.sin(el), Mth.sin(az) * Mth.cos(el));
             Vec3 head = fly(b.middle, way, speed, age), tail = fly(b.middle, way, speed, Math.max(0, age - 1.4F));
             float left = 1 - age / life, cool = Mth.clamp(age / 10, 0, 1);
-            FxDraw.line(vc, m, tail, head, cam, 0.02F + 0.035F * left, Mth.lerp(cool, BLUE[0], MAGENTA[0]), Mth.lerp(cool, BLUE[1], MAGENTA[1] + 0.2F),
-                Mth.lerp(cool, BLUE[2], MAGENTA[2]), left);
+            FxDraw.line(vc, m, tail, head, cam, 0.02F + 0.035F * left, Mth.lerp(cool, BLUE[0], RED[0]), Mth.lerp(cool, BLUE[1], RED[1] + 0.2F),
+                Mth.lerp(cool, BLUE[2], RED[2]), left);
         }
     }
 
@@ -417,7 +417,7 @@ final class SingularityBladeFx {
         float radius = 0.4F + out(t) * b.reach * 1.6F, alpha = (float) Math.pow(1 - t, 1.6) * 0.8F * scale;
         int around = 72;
         Vec3 c = new Vec3(b.middle.x, b.ground, b.middle.z);
-        float r = Mth.lerp(Mth.clamp(t * 1.4F, 0, 1), BLUE[0], MAGENTA[0]), g = Mth.lerp(Mth.clamp(t * 1.4F, 0, 1), BLUE[1], MAGENTA[1]), bl = Mth.lerp(t, BLUE[2], MAGENTA[2]);
+        float r = Mth.lerp(Mth.clamp(t * 1.4F, 0, 1), BLUE[0], RED[0]), g = Mth.lerp(Mth.clamp(t * 1.4F, 0, 1), BLUE[1], RED[1]), bl = Mth.lerp(t, BLUE[2], RED[2]);
         for (int i = 0; i < around; i++)
             for (int k = 0; k < 4; k++) {
                 float a = (i + (k == 1 || k == 2 ? 1 : 0)) * Mth.TWO_PI / around;
@@ -434,7 +434,7 @@ final class SingularityBladeFx {
         float n = age / t.life, alpha = (1 - n) * (1 - n);
         if (alpha <= 0.02F) return;
         Vec3 to = t.pos.add(t.toward.scale(1.6 + 0.5 * n));
-        BladeFxRenderer.arc(vc, m, t.pos, to, cam, 5, 0.16F, 0.045F, MAGENTA[0], MAGENTA[1], MAGENTA[2], alpha * 0.85F, t.seed);
+        BladeFxRenderer.arc(vc, m, t.pos, to, cam, 5, 0.16F, 0.045F, RED[0], RED[1], RED[2], alpha * 0.85F, t.seed);
         BladeFxRenderer.arc(vc, m, t.pos, to, cam, 5, 0.10F, 0.020F, WHITE[0], WHITE[1], WHITE[2], alpha * 0.90F, t.seed + 3L);
     }
 }

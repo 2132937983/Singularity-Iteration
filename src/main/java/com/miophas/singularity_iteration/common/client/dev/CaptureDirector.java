@@ -4561,6 +4561,23 @@ public final class CaptureDirector {
         return ((java.util.Optional<?>) found).orElseThrow();
     }
 
+    private static ItemStack swords(ItemStack blade, int colour) {
+        try {
+            bladeStateType().getMethod("setColorCode", int.class).invoke(bladeState(blade), colour);
+        } catch (ReflectiveOperationException e) {
+            Singularity_Iteration.LOGGER.error("capture: no colour set", e);
+        }
+        return blade;
+    }
+
+    private static String swords(ItemStack blade) {
+        try {
+            return Integer.toHexString((Integer) bladeStateType().getMethod("getColorCode").invoke(bladeState(blade)));
+        } catch (ReflectiveOperationException e) {
+            return e.toString();
+        }
+    }
+
     private static Class<?> bladeStateType() throws ReflectiveOperationException {
         return Class.forName("mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState");
     }
@@ -5100,6 +5117,18 @@ public final class CaptureDirector {
             sp.onUpdateAbilities();
             aim.accept(new double[]{4.2, -60.6, -0.6}, new double[]{0.5, -59.1, -0.2});
         });
+        if (kind == 2) {        // 0.1.11.248: the summoned swords of a blade made before, and of one whose owner chose a colour
+            int[] given = {com.miophas.singularity_iteration.common.armory.blade.CollabBlade.OLD_SWORDS, 0x33CC66};
+            server(1, sp -> {
+                for (int i = 0; i < given.length; i++) sp.getInventory().setItem(7 + i, swords(benchBlade(sp.serverLevel(), kind, of.euMax), given[i]));
+            });
+            server(60, sp -> {
+                for (int i = 0; i < given.length; i++) {
+                    Singularity_Iteration.LOGGER.info("capture extra: swords {} -> {}", Integer.toHexString(given[i]), swords(sp.getInventory().getItem(7 + i)));
+                    sp.getInventory().setItem(7 + i, ItemStack.EMPTY);
+                }
+            });
+        }
         client(20, watch);
         client(10, () -> {
             var key = Minecraft.getInstance().options.keyUse;

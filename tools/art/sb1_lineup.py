@@ -11,9 +11,9 @@ def main():
     cam = rotation(9, -7, 0)
     focus = (cam @ np.array([-153, -9, 0]))[:2]
     variants = [
-        ("nano","打刀","压电陶瓷 · 碳纤维","#CB6D2D"),
-        ("quantum","浅弯太刀","镜面钢 · 干涉刃纹","#197E8A"),
-        ("singularity","大太刀","约束环 · 暗物质","#9F437E"),
+        ("nano","打刀","单分子丝 · 碳纤维","#CB6D2D"),
+        ("quantum","浅弯太刀","镜面钢 · 双缝","#197E8A"),
+        ("singularity","大太刀","微型黑洞 · 约束架","#B4451F"),
     ]
     for row,(kind,style,detail,accent) in enumerate(variants):
         m = Model(kind)

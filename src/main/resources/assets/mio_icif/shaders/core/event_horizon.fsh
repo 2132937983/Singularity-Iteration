@@ -108,7 +108,7 @@ void main() {
         if (distanceAt(uv) < hole - Radius * 2.0) uv = straight;
         col = texture(Scene, uv).rgb;
         float ring = exp(-pow((nearest - 1.5) * 5.5, 2.0));
-        light += mix(vec3(1.0, 0.22, 0.80), Hot, Heat) * ring * (1.0 + Heat * 1.6) * Disk;
+        light += mix(vec3(1.0, 0.56, 0.26), Hot, Heat) * ring * (1.0 + Heat * 1.6) * Disk;
     }
     light += Hot * Glow * (exp(-rho * rho * 26.0) * 1.8 + exp(-rho * 5.0) * 0.5) * (1.0 - smoothstep(0.6, 1.0, rho));
     col = col * through;

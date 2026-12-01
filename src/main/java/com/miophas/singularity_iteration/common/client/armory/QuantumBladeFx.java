@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.client.armory;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
+import com.miophas.singularity_iteration.common.armory.blade.EchoLight;
 import com.miophas.singularity_iteration.common.armory.blade.PathShare;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.split.EntitySplits;
@@ -435,8 +436,8 @@ final class QuantumBladeFx {
             ? Mth.rotLerp(partial, user.yBodyRotO, user.yBodyRot) * Mth.DEG_TO_RAD : 0;
         Vec3 wielder = wielder(c, partial);
         int echoes = Mth.clamp(MAX_FACES / c.echo.size(), 2, OWN);
-        lastEchoes = echoes + " echoes of " + c.echo.size() + " faces";
-        float cut = glow ? Mth.clamp(1 - Math.abs(age - CUT - 1) / 3, 0, 1) : 0;
+        float cut = glow ? Mth.clamp(1 - Math.abs(age - CUT - 1) / 3, 0, 1) : 0, light = EchoLight.scale(EchoLight.area(c.echo));
+        lastEchoes = echoes + " echoes of " + c.echo.size() + " faces, light " + light;
         for (Path p : c.paths) {
             if (p.index >= echoes) continue;
             Vec3 at = where(c, p, age, wielder), look = facing(c, p);
@@ -461,7 +462,7 @@ final class QuantumBladeFx {
                 for (int i = 0; i < 4; i++) {
                     int o = Math.min(i, n - 1) * 3;
                     float band = 0.5F + 0.5F * Mth.sin(v[o + 1] * 17 + now * 0.5F + p.index), hue = 0.5F + 0.5F * Mth.sin((v[o] + v[o + 2]) * 9 - now * 0.7F + p.index * 2);
-                    float alpha = glow ? shown * (0.022F + 0.06F * band * hue + 0.24F * rim + 0.07F * cut) : shown * (0.08F + 0.26F * rim);
+                    float alpha = glow ? shown * (0.022F + 0.06F * band * hue + 0.24F * rim + 0.07F * cut) * light : shown * (0.08F + 0.26F * rim) * light;
                     float[] far = glow ? VIOLET : DEEP, near = glow ? CYAN : DEEP;
                     vc.addVertex(m, (float) (at.x + v[o]), (float) (at.y + v[o + 1]), (float) (at.z + v[o + 2])).setColor(
                         Mth.lerp(hue, far[0], near[0]), Mth.lerp(hue, far[1], near[1]), Mth.lerp(hue, far[2], near[2]), Mth.clamp(alpha, 0, 1));

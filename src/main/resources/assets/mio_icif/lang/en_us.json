@@ -6262,5 +6262,5 @@
   "slash_art.mio_icif.event_horizon": "Event Horizon",
   "slash_art.mio_icif.event_horizon.desc": "The cut tears a black slit in space. It closes to a small black hole that draws the enemies in and stretches them. On the click of the sheath it evaporates, hotter as it shrinks, from dark red to blue-white; all goes dark for a moment, and it bursts",
   "se.mio_icif.tidal_shear": "Tidal Pull",
-  "se.mio_icif.tidal_shear.desc": "A hit pulls in the enemies within 4 blocks of the target, and each takes half of its damage"
+  "se.mio_icif.tidal_shear.desc": "A hit tears its target and pulls in the enemies within 4 blocks of it; each of them takes half of its damage"
 }

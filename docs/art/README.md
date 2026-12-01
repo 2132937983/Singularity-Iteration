@@ -2,7 +2,7 @@
 
 奇点迭代（Singularity Iteration，mod id `mio_icif`，NeoForge 1.21.1）这一轮的套装模块美术由 GPT 来画，代码和接入由 Claude 负责。本文是你的入口：先读它，再读它点名的文件，然后按“批次”交付。
 
-> **当前没有进行中的批次。** 最近完成的是 [MN1：采矿机](batches/MN1.md)（Gemini，Blockbench 模型）。下面第 0 到 3 节是为图标批次写的；第 4 节的分支、推送和报告规矩适用于 MN1 以外的批次。
+> **当前没有进行中的批次。** 最近完成的是 [MN2：高级采矿机](batches/MN2.md)（Gemini，Blockbench 模型）。下面第 0 到 3 节是为图标批次写的；第 4 节的分支、推送和报告规矩适用于 MN1、MN2 以外的批次。
 
 ## 0. 你负责什么
 
@@ -62,6 +62,7 @@
 
 已完成：
 
+- [MN2：高级采矿机](batches/MN2.md)（Gemini，Blockbench 模型），选用双叉，0.1.11.257 接入。结果见 [`mn2/README.md`](mn2/README.md)，检查脚本 `tools/art/check_mn2.py`。
 - [MN1：采矿机](batches/MN1.md)（Gemini，Blockbench 模型），选用桁架钻架，0.1.11.254 接入。结果见 [`mn1/README.md`](mn1/README.md)，检查脚本 `tools/art/check_mn1.py`。
 - [SB1：三把联动拔刀](batches/SB1.md)（纳米刃、量子刃、奇点刃，拔刀剑 OBJ 模型与贴图），检查脚本 `tools/art/check_sb1.py`，结果见 [`sb1/README.md`](sb1/README.md)，0.1.11.232 接入。
 - [AN1：僚机与战甲的 GeckoLib 关键帧动作](batches/AN1.md)，契约文件 [`an1/spec.json`](an1/spec.json)，第一到三部分在 0.1.11.225～229 接入。

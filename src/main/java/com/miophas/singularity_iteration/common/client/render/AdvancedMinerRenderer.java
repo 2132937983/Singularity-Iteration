@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc;
 import com.miophas.singularity_iteration.common.client.screen.MinerGroundView;
 import com.miophas.singularity_iteration.common.machine.MinerCore;
@@ -17,22 +18,31 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 
 /**
  * 0.1.11.256 (miner overhaul K5): an advanced miner at work, with the border of its range. Above it a core in three rings
- * turns; {@link MinerCore} has the motion and what the server told.
+ * turns; {@link MinerCore} has the motion and what the server told. 0.1.11.257 (MN2): the body is the block's own model; the
+ * cradle, its lights and the rings are parts drawn here. With two free blocks the cradle is up, else folded.
  * <ul>
  *   <li>Scanning: light on the ground runs out from the machine, a sheet of light goes down through the range, and the ores
  *   it passes flare up and keep an outline in their own colour; purple for what cannot be mined.</li>
@@ -47,8 +57,17 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_
     private static final int CORE_DISTANCE = 128, MARK_DISTANCE = 48, LOCK_DISTANCE = 80, GHOST_DISTANCE = 40;
     private static final int MARKS = 240, FEW_MARKS = 60;
     private static final int CYAN = 0x4FD4FF, PALE = 0xBDF2FF, LOCK = 0x9EEAFF, RED = 0xFF8D80, PURPLE = 0xB06BFF;
-    private static final float[] RING_SIZES = {0.56F, 0.47F, 0.38F};
-    private static final int[] RING_COLOURS = {0xD5DADE, 0x7F8A94, 0xD5DADE};
+    private static final String[] RINGS = {"ring_outer", "ring_middle", "ring_inner"};
+    /** Of each ring, in 1/16 of a block: the middle of its band, and half its thickness. */
+    private static final float[] RING_MIDDLE = {8.85F, 7.45F, 6.05F}, RING_HALF = {0.8F, 0.7F, 0.6F};
+    private static final float U = 1 / 16F, BODY = 12 * U;
+    /** The height of the cradle above the body, and of the folded one. */
+    private static final float CRADLE = 26 * U, FOLDED = 4 * U;
+    private static final Map<String, ModelResourceLocation> MODELS = new java.util.HashMap<>();
+    static {
+        for (String part : new String[]{"cradle_lower", "cradle_upper", "cradle_folded", "lights_raised", "lights_folded", "ring_outer", "ring_middle", "ring_inner"})
+            MODELS.put(part, ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "block/producer/advanced_miner/" + part)));
+    }
 
     /** What was looked up for a machine. */
     private static final class Near {
@@ -108,10 +127,16 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_
         pose.translate(0.5F, 0, 0.5F);
         Frame frame = new Frame(level, pos, core, now, pose, buffers, camera, full, day, miner.getMiningRangeRadius() + 0.5F);
         boolean close = camera.distanceToSqr(0, core.height(), 0) < CORE_DISTANCE * CORE_DISTANCE;
+        if (close) {
+            VertexConsumer parts = buffers.getBuffer(Sheets.cutoutBlockSheet());
+            int up = LevelRenderer.getLightColor(level, pos.above());
+            frame.cradle(parts, miner.getBlockState(), up);
+            if (core.size() > 0) frame.rings(parts, up);
+        }
         if (full) frame.ghosts();
         if (close || full) {
             VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(SiRenderTypes.WHITE_TEXTURE));
-            if (close && core.size() > 0) frame.rings(solid, LevelRenderer.getLightColor(level, pos.above()));
+            if (close && core.size() > 0) frame.ringLights(solid);
             if (full) frame.shards(solid);
         }
         VertexConsumer colour = SiFxBuffers.translucent(buffers);
@@ -165,30 +190,74 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_
 
         // ------------------------------------------------------------------ solid: rings, shards, blocks that are locked
 
-        void rings(VertexConsumer vc, int light) {
+        /** Cyan at work, red with something in its way, dim without anything to do. */
+        int lamp() {
+            float alarm = core.alarm() * (0.75F + 0.25F * Mth.sin((float) (now % 1000) * 4));
+            return mix(CYAN, RED, core.alarm(), Math.min(1, 0.35F + 0.65F * Math.max(power, alarm)));
+        }
+
+        private void draw(String part, VertexConsumer vc, int rgb, int light) {
+            MinerRigRenderer.draw(MODELS.get(part), pose, vc, (rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, light);
+        }
+
+        /** The cradle comes up out of its folded form and stays in the middle of the block. */
+        void cradle(VertexConsumer vc, BlockState state, int light) {
+            float raised = core.cradle(), tall = CRADLE * raised;
+            pose.pushPose();
+            pose.translate(-0.5F, 0, -0.5F);
+            if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) MinerRigRenderer.turn(pose, state.getValue(BlockStateProperties.HORIZONTAL_FACING));
+            // below that it would be lower than its folded self
+            if (tall <= FOLDED) {
+                draw("cradle_folded", vc, 0xFFFFFF, light);
+                draw("lights_folded", vc, lamp(), LightTexture.FULL_BRIGHT);
+            } else {
+                pose.translate(0, BODY, 0);
+                pose.scale(1, raised, 1);
+                pose.translate(0, -BODY, 0);
+                draw("cradle_lower", vc, 0xFFFFFF, light);
+                draw("lights_raised", vc, lamp(), LightTexture.FULL_BRIGHT);
+                pose.translate(0, 2, 0);
+                draw("cradle_upper", vc, 0xFFFFFF, light);
+            }
+            pose.popPose();
+        }
+
+        private void turnRing(int k) {
             float spin = core.spin();
+            pose.translate(0, height, 0);
+            pose.mulPose(Axis.YP.rotation(spin * (1 - k * 0.25F) + k * 2));
+            pose.mulPose(Axis.XP.rotation(spin * (0.7F + k * 0.3F) + k));
+            pose.scale(size, size, size);
+        }
+
+        void rings(VertexConsumer vc, int light) {
             for (int k = 0; k < 3; k++) {
                 pose.pushPose();
-                pose.translate(0, height, 0);
-                pose.mulPose(Axis.YP.rotation(spin * (1 - k * 0.25F) + k * 2));
-                pose.mulPose(Axis.XP.rotation(spin * (0.7F + k * 0.3F) + k));
-                pose.scale(size, size, size);
-                ring(vc, pose.last(), RING_SIZES[k], 0.034F, RING_COLOURS[k], light);
-                // a line of light on both sides
-                ring(vc, pose.last(), RING_SIZES[k] - 0.002F, 0.012F, mix(CYAN, RED, core.alarm(), 0.35F + 0.65F * Math.max(power, core.alarm())), LightTexture.FULL_BRIGHT);
+                turnRing(k);
+                pose.translate(-0.5F, -0.5F, -0.5F);
+                draw(RINGS[k], vc, 0xFFFFFF, light);
                 pose.popPose();
             }
         }
 
-        /** A square ring round the z axis; the line of light is thin but sticks out on both sides. */
-        private static void ring(VertexConsumer vc, PoseStack.Pose p, float radius, float half, int rgb, int light) {
-            float deep = half < 0.02F ? 0.04F : half, in = radius - half, out = radius + half;
-            int n = 20;
+        /** A line of light on both sides of each ring. */
+        void ringLights(VertexConsumer vc) {
+            int rgb = lamp();
+            for (int k = 0; k < 3; k++) {
+                pose.pushPose();
+                turnRing(k);
+                ringLight(vc, pose.last(), RING_MIDDLE[k] * U, RING_HALF[k] * U + 0.006F, rgb);
+                pose.popPose();
+            }
+        }
+
+        /** Two flat strips round the z axis with the corners of the model's 16 pieces. */
+        private static void ringLight(VertexConsumer vc, PoseStack.Pose p, float middle, float deep, int rgb) {
+            int n = 16, light = LightTexture.FULL_BRIGHT;
+            float half = 0.012F, in = (middle - half) / Mth.cos(Mth.PI / n), out = (middle + half) / Mth.cos(Mth.PI / n);
             for (int i = 0; i < n; i++) {
-                float a0 = Mth.TWO_PI * i / n, a1 = Mth.TWO_PI * (i + 1) / n, mid = (a0 + a1) / 2;
-                float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1), cm = Mth.cos(mid), sm = Mth.sin(mid);
-                solid(vc, p, rgb, light, cm, sm, 0, c0 * out, s0 * out, -deep, c1 * out, s1 * out, -deep, c1 * out, s1 * out, deep, c0 * out, s0 * out, deep);
-                solid(vc, p, rgb, light, -cm, -sm, 0, c1 * in, s1 * in, -deep, c0 * in, s0 * in, -deep, c0 * in, s0 * in, deep, c1 * in, s1 * in, deep);
+                float a0 = Mth.TWO_PI * (i - 0.5F) / n, a1 = Mth.TWO_PI * (i + 0.5F) / n;
+                float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
                 solid(vc, p, rgb, light, 0, 0, 1, c0 * in, s0 * in, deep, c0 * out, s0 * out, deep, c1 * out, s1 * out, deep, c1 * in, s1 * in, deep);
                 solid(vc, p, rgb, light, 0, 0, -1, c1 * in, s1 * in, -deep, c1 * out, s1 * out, -deep, c0 * out, s0 * out, -deep, c0 * in, s0 * in, -deep);
             }
@@ -439,5 +508,13 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_
             quad(vc, x - h, y + h, z - h, x - h, y + h, z + h, x + h, y + h, z + h, x + h, y + h, z - h, rgb, a);
             quad(vc, x - h, y - h, z - h, x - h, y - h, z + h, x + h, y - h, z + h, x + h, y - h, z - h, rgb, a);
         }
+    }
+
+    @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
+    public static final class Registration {
+        private Registration() {}
+
+        @SubscribeEvent
+        static void registerModels(ModelEvent.RegisterAdditional event) { MODELS.values().forEach(event::register); }
     }
 }

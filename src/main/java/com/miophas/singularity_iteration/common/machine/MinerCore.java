@@ -21,6 +21,8 @@ public final class MinerCore {
     public static final float HEIGHT = 1.85F, LOW_HEIGHT = 1.5F;
     /** The size of the core and its rings with one free block. */
     public static final float LOW_SIZE = 0.75F;
+    /** Seconds the cradle takes to come up, or to fold. */
+    public static final float CRADLE_SECONDS = 0.9F;
     /** Seconds the frame takes to close, its light to fade, and the last shard to be in the core. */
     public static final float LOCK = 0.42F, FADE = 0.35F, SHARD_DELAY = 0.025F, SHARD_SHORT = 0.75F, SHARD_MORE = 0.35F;
     public static final int MAX_LOCKS = 256, MAX_MARKS = 6000, ORE_SHARDS = 8, OTHER_SHARDS = 3, MAX_SHARDS = 480;
@@ -43,7 +45,7 @@ public final class MinerCore {
     private double at = Double.NaN, scanned = -100;
     /** Layers below the machine, 1 for the one right below it. */
     private float depth = 1, depthWanted = 1;
-    private float power, spin, sheet, size = -1, alarm, outlines;
+    private float power, spin, sheet, size = -1, alarm, outlines, cradle;
 
     public int mode() { return mode; }
 
@@ -96,7 +98,14 @@ public final class MinerCore {
         power += (powerFor(now) - power) * ease;
         depth += (depthWanted - depth) * ease;
         float wanted = Math.clamp(free, 0, 2) / 2F;
-        size = size < 0 || first ? wanted : size + Math.clamp(wanted - size, -dt * 1.5F, dt * 1.5F);
+        if (size < 0 || first) {
+            size = wanted;
+            cradle = free >= 2 ? 1 : 0;
+        } else {
+            // the arms first, then the core between them; back the other way round, so that they never touch
+            cradle = approach(cradle, free >= 2 || size > 0.5F ? 1 : 0, dt / CRADLE_SECONDS);
+            size = approach(size, cradle < 1 ? Math.min(wanted, 0.5F) : wanted, dt * 1.5F);
+        }
         sheet = approach(sheet, scanning(now) ? 1 : 0, first ? 1 : dt * 3);
         alarm = approach(alarm, mode == STOPPED ? 1 : 0, first ? 1 : dt * 3);
         outlines = approach(outlines, mode == REST && !scanning(now) ? 0 : 1, first ? 1 : dt);
@@ -119,6 +128,8 @@ public final class MinerCore {
     /** How much the sheet of the scan and the outlines of the ores show. */
     public float sheet() { return sheet; }
     public float outlines() { return outlines; }
+    /** How far the cradle is up: 0 folded to 1. */
+    public float cradle() { return ease(cradle); }
     /** How far below the bottom of the machine the light goes. */
     public float depth() { return depth; }
 

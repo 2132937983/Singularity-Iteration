@@ -1,0 +1,6 @@
+{
+  "parent": "mio_icif:block/producer/advanced_miner/lights_folded",
+  "textures": {
+    "lights": "mio_icif:block/producer/advanced_miner/lights_item"
+  }
+}

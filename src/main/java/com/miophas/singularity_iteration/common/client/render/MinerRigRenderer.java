@@ -123,7 +123,8 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<mio_icif_miner
 
     private static boolean room(Level level, BlockPos pos) { return !level.isOutsideBuildHeight(pos) && level.getBlockState(pos).isAir(); }
 
-    private static void turn(PoseStack pose, Direction facing) {
+    /** Turns the parts of a machine, which are made for one that faces north. */
+    static void turn(PoseStack pose, Direction facing) {
         float y = switch (facing) { case EAST -> 90; case SOUTH -> 180; case WEST -> 270; default -> 0; };
         if (y == 0) return;
         pose.translate(0.5F, 0, 0.5F);
@@ -265,8 +266,11 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<mio_icif_miner
     /** The quads of each part, collected once after a resource reload. */
     private static final Map<BakedModel, BakedQuad[]> QUADS = new IdentityHashMap<>();
 
-    private static void draw(String part, PoseStack pose, VertexConsumer buffer, int light) {
-        BakedModel model = Minecraft.getInstance().getModelManager().getModel(MODELS.get(part));
+    private static void draw(String part, PoseStack pose, VertexConsumer buffer, int light) { draw(MODELS.get(part), pose, buffer, 1F, 1F, 1F, light); }
+
+    /** Also for the parts of the advanced miner. */
+    static void draw(ModelResourceLocation part, PoseStack pose, VertexConsumer buffer, float red, float green, float blue, int light) {
+        BakedModel model = Minecraft.getInstance().getModelManager().getModel(part);
         BakedQuad[] quads = QUADS.computeIfAbsent(model, m -> {
             List<BakedQuad> all = new ArrayList<>();
             RandomSource random = RandomSource.create(42L);
@@ -275,7 +279,7 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<mio_icif_miner
             return all.toArray(BakedQuad[]::new);
         });
         PoseStack.Pose last = pose.last();
-        for (BakedQuad quad : quads) buffer.putBulkData(last, quad, 1F, 1F, 1F, 1F, light, OverlayTexture.NO_OVERLAY);
+        for (BakedQuad quad : quads) buffer.putBulkData(last, quad, red, green, blue, 1F, light, OverlayTexture.NO_OVERLAY);
     }
 
     /** From the bit to the top of the derrick, with the border of the range. */

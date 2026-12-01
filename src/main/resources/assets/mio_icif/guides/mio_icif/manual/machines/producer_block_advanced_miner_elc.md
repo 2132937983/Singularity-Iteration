@@ -33,6 +33,7 @@ The machine puts the drops into adjacent inventories. When they are full, the ma
 
 ## Core and ore outlines
 
+- With two free blocks above the machine, two arms come up on its sides. Otherwise they fold. The arms only show, they take no space. Their lights have the color of the core.
 - A core turns above the machine. It needs two free blocks above the machine. With one free block it is smaller, without any it is not shown.
 - The core gets brighter while the machine works, red when something stops the machine, and dim when nothing is left to mine.
 - During the scan, a sheet of light goes down through the range. The ores that it finds get outlines that you can see through the ground. Ores that the machine leaves are faint. Ores that it cannot mine, for example next to a fluid, are purple.

@@ -1,0 +1,25 @@
+{
+  "about": "MN2: the parts of the advanced miner. Units are 1/16 of a block; x east, y up, z south; the machine's front is north (z = 0). 'from'/'to' bound a part in its own file; 'at' is where the game (and preview_mn2.py) moves it in the assembled machine. The core is drawn by the game's code; its place and size are fixed.",
+  "parts": {
+    "body":          {"stage": 1, "from": [0, 0, 0],    "to": [16, 12, 16],  "at": [0, 0, 0],  "elements": 40, "states": ["raised", "working", "folded"]},
+    "body_on":       {"stage": 1, "from": [0, 0, 0],    "to": [16, 12, 16],  "at": [0, 0, 0],  "elements": 40, "same_as": "body"},
+    "cradle_lower":  {"stage": 1, "from": [-2, 12, -2], "to": [18, 32, 18],  "at": [0, 0, 0],  "elements": 32, "states": ["raised", "working"]},
+    "cradle_upper":  {"stage": 1, "from": [-2, 0, -2],  "to": [18, 8, 18],   "at": [0, 32, 0], "elements": 20, "states": ["raised", "working"], "optional": true},
+    "cradle_folded": {"stage": 1, "from": [0, 12, 0],   "to": [16, 16, 16],  "at": [0, 0, 0],  "elements": 24, "states": ["folded"]},
+    "lights_raised": {"stage": 1, "from": [-2, 12, -2], "to": [18, 32, 18],  "at": [0, 0, 0],  "elements": 12, "tinted": true, "states": ["raised", "working"]},
+    "lights_folded": {"stage": 1, "from": [0, 12, 0],   "to": [16, 16, 16],  "at": [0, 0, 0],  "elements": 8,  "tinted": true, "states": ["folded"]},
+    "ring_outer":    {"stage": 2, "from": [-2, -2, 6.5], "to": [18, 18, 9.5], "at": [0, 0, 0], "elements": 32, "ring": {"inner": 8.3, "outer": 9.6}, "states": []},
+    "ring_middle":   {"stage": 2, "from": [-1, -1, 6.5], "to": [17, 17, 9.5], "at": [0, 0, 0], "elements": 32, "ring": {"inner": 6.9, "outer": 8.2}, "states": []},
+    "ring_inner":    {"stage": 2, "from": [1, 1, 6.5],  "to": [15, 15, 9.5], "at": [0, 0, 0],  "elements": 32, "ring": {"inner": 5.5, "outer": 6.8}, "states": []}
+  },
+  "core": {
+    "raised": {"center": [8, 29.6, 8], "scale": 1},
+    "low": {"center": [8, 24, 8], "scale": 0.75},
+    "clear": 9.8,
+    "clear_parts": ["cradle_lower", "cradle_upper", "lights_raised"]
+  },
+  "shaft": {"parts": ["cradle_lower", "cradle_folded", "lights_raised", "lights_folded"], "from": [6, 12, 6], "to": [10, 40, 10]},
+  "flush": {"parts": ["body", "body_on"], "faces": ["east", "south", "west"], "span": [4, 12], "height": [4, 12]},
+  "max_faces_raised": 520,
+  "texture_prefix": "mio_icif:block/producer/advanced_miner/"
+}

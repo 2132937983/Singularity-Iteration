@@ -1,0 +1,6 @@
+{
+  "parent": "mio_icif:block/producer/miner/bit",
+  "textures": {
+    "bit": "mio_icif:block/producer/miner/bit_iridium"
+  }
+}

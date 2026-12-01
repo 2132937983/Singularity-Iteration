@@ -1,0 +1,27 @@
+{
+  "about": "MN1: the parts of the miner. Units are 1/16 of a block; x east, y up, z south; the machine's front is north (z = 0). The axis of the drill string is x = 8, z = 8. 'from'/'to' bound a part in its own file; 'at' is where the game (and preview_mn1.py) moves it in the assembled machine.",
+  "parts": {
+    "body":        {"stage": 1, "from": [0, 0, 0],   "to": [16, 12, 16], "at": [0, 0, 0],  "elements": 36, "states": ["raised", "working", "folded"]},
+    "body_on":     {"stage": 1, "from": [0, 0, 0],   "to": [16, 12, 16], "at": [0, 0, 0],  "elements": 36, "same_as": "body"},
+    "mast_lower":  {"stage": 1, "from": [0, 12, 0],  "to": [16, 32, 16], "at": [0, 0, 0],  "elements": 24, "states": ["raised", "working"]},
+    "mast_upper":  {"stage": 1, "from": [0, 0, 0],   "to": [16, 16, 16], "at": [0, 32, 0], "elements": 24, "states": ["raised", "working"]},
+    "mast_folded": {"stage": 1, "from": [0, 12, 0],  "to": [16, 16, 16], "at": [0, 0, 0],  "elements": 20, "states": ["folded"]},
+    "top_drive":   {"stage": 1, "from": [3, 0, 3],   "to": [13, 8, 13],  "at": [0, 24, 0], "elements": 16, "travel": [20, 38], "states": ["raised", "working"]},
+    "chuck":       {"stage": 1, "from": [3, 12, 3],  "to": [13, 15, 13], "at": [0, 0, 0],  "elements": 10, "spin": {"axis": "y", "center": [8, 13.5, 8], "radius": 5}, "states": ["raised", "working"]},
+    "pipe_joint":  {"stage": 1, "from": [3, 0, 3],   "to": [13, 16, 13], "at": [0, 8, 0],  "elements": 8,  "spin": {"axis": "y", "center": [8, 8, 8], "radius": 5}, "states": ["raised", "working"]},
+    "flywheel":    {"stage": 2, "from": [4, 3, 0],   "to": [12, 11, 4],  "at": [0, 0, 0],  "elements": 12, "spin": {"axis": "z", "center": [8, 7, 2], "radius": 4}, "states": ["raised", "working", "folded"]},
+    "laser_head":  {"stage": 2, "from": [3, 0, 3],   "to": [13, 8, 13],  "at": [0, 24, 0], "elements": 16, "states": []},
+    "bit":         {"stage": 2, "from": [1, 0, 1],   "to": [15, 12, 15], "at": [0, 0, 0],  "elements": 14, "spin": {"axis": "y", "center": [8, 6, 8], "radius": 7}, "states": []}
+  },
+  "clear": {"parts": ["mast_lower", "mast_upper"], "from": [3, 12, 3], "to": [13, 46, 13]},
+  "doors": {
+    "north": {"from": [5, 16, 0],  "to": [11, 40, 3]},
+    "south": {"from": [5, 16, 13], "to": [11, 40, 16]},
+    "west":  {"from": [0, 16, 5],  "to": [3, 40, 11]},
+    "east":  {"from": [13, 16, 5], "to": [16, 40, 11]}
+  },
+  "flush": {"parts": ["body", "body_on"], "faces": ["east", "south", "west"], "span": [4, 12], "height": [4, 12]},
+  "max_faces_raised": 520,
+  "texture_prefix": "mio_icif:block/producer/miner/",
+  "stage2_textures": ["bit_iron", "bit_diamond", "bit_iridium", "mark_iron", "mark_diamond", "mark_iridium"]
+}

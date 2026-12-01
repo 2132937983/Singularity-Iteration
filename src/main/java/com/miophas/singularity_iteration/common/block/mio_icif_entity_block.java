@@ -79,7 +79,9 @@ public abstract class mio_icif_entity_block extends BaseEntityBlock implements c
         "generator/block_mets_advanced_solar_generator", "generator/block_photon_resonance_solar_generator",
         "generator/block_ultimate_photon_resonance_solar_generator",
         // 0.1.11.212 (MT1): the molecular transformer's four-corner chamber is open at the sides
-        "producer/block_molecular_transformer");
+        "producer/block_molecular_transformer",
+        // 0.1.11.254 (K4): the body of the miner is 12 of 16 high, with the derrick on it
+        "producer/block_miner_elc");
     private Boolean machineModel;
 
     protected boolean usesMachineModel() {

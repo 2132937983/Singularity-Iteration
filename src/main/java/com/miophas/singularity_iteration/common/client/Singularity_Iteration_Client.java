@@ -667,7 +667,7 @@ public class Singularity_Iteration_Client {
         // 注册基础/高级采矿机工作范围边界渲染器
         event.registerBlockEntityRenderer(
             mio_icif_block_entities.MINER_ELC_ENTITY_TYPE.get(),
-            com.miophas.singularity_iteration.common.client.render.mio_icif_MinerRangeRenderer.provider()
+            com.miophas.singularity_iteration.common.client.render.MinerRigRenderer::new   // 0.1.11.254: with the derrick
         );
         event.registerBlockEntityRenderer(
             mio_icif_block_entities.ADVANCED_MINER_ELC_ENTITY_TYPE.get(),

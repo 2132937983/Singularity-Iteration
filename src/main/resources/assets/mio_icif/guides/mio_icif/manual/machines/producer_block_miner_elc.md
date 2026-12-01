@@ -55,6 +55,8 @@ Mining gets power first. The drill and the scanner only charge further from what
 
 ## Notes
 
+- The derrick goes up when the two blocks above the machine are empty. When a block is in the way, it folds down. The derrick is only visual: it takes no space, and the machine mines the same when it is folded.
+- The ring on the top drive shows the drill: light gray for iron, cyan for diamond, purple for iridium. With a Mining Laser, a laser head replaces the top drive.
 - Place a Pump next to the Miner to remove the fluids in the shaft and on the current layer. Without a Pump, a fluid in the shaft stops the machine.
 - The machine does not mine a block if a fluid would then run out. If a fluid, a protected block or a block too hard for the drill is in the way to an ore, the machine tries another route. If that does not work, it leaves the ore out.
 - After the last layer, the machine goes back to the layers with ores left out from time to time. Areas that were not loaded are mined when they are loaded.

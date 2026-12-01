@@ -18,6 +18,7 @@ import com.miophas.singularity_iteration.core.runtime.processing.MachineActionOw
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.common.machine.MinerMeter;
+import com.miophas.singularity_iteration.common.machine.MinerRig;
 import com.miophas.singularity_iteration.common.machine.MinerState;
 import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
 import net.minecraft.core.BlockPos;
@@ -152,6 +153,10 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     /** 0.1.11.253: game time of the last pipe, and the average ticks of a layer (0: not known yet); not saved. */
     private long pipeAt = -1;
     private double layerTicks;
+    /** 0.1.11.254 (K4): the derrick. Server: the view sent last and the ores mined so far; client: its motion. */
+    private final MinerRig rig = new MinerRig();
+    private MinerRig.View rigSent = MinerRig.View.EMPTY;
+    private int rigOres, rigOre;
     /** Progress beyond one step, for the next steps (not saved). */
     private long backlog;
     /** Client: the radius the server sent ({@link #getUpdateTag}); the client does not know the scanner. */
@@ -542,7 +547,28 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             tickRetraction();
         }
         syncRangeRadiusToClient();
+        syncRig();
     }
+
+    /** 0.1.11.254: the client's view of the machine, at most twice a second and only when it changed. */
+    private void syncRig() {
+        if (!(level instanceof ServerLevel server) || server.getGameTime() % 10 != 0) return;
+        var view = rigView();
+        if (!view.differs(rigSent)) return;
+        rigSent = view;
+        server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+
+    private MinerRig.View rigView() {
+        MinerState state = minerState();
+        return new MinerRig.View(getDrillType().ordinal(),
+            state == MinerState.WORKING || state == MinerState.SLOWED, state == MinerState.RETRACTING, tipPos != null,
+            tipPos == null ? 0 : tipPos.getY(), (int) Math.min(72_000, Math.round(layerTicks)), (int) Math.min(10_000, Math.round(10 * perSecond())),
+            rigOres, rigOre);
+    }
+
+    /** Client: the motion of the derrick. */
+    public MinerRig rig() { return rig; }
 
     // ------------------------------------------------------------------ 0.1.10.36: pipe retraction (IC2C)
 
@@ -671,6 +697,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.putInt("scex_range", getScanRadius());
+        tag.put("scex_rig", rigView().save());   // 0.1.11.254
         return tag;
     }
 
@@ -884,7 +911,10 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
                         payment, account, heat)) == MiningLoot.Outcome.REMOVED);
             }
             switch (outcome[0]) {
-                case REMOVED -> flushPendingLoot();
+                case REMOVED -> {
+                    flushPendingLoot();
+                    if (!descending && isOre(state)) { rigOres++; rigOre = net.minecraft.world.level.block.Block.getId(state); }
+                }
                 case REFUSED -> {
                     if (descending) return leaveShaft(MinerState.SHAFT_PROTECTED);
                     layerSkipped++;
@@ -1183,6 +1213,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         retractMode = tag.getBoolean("IsPaused");   // 0.1.10.36: the former unused pause flag holds the Retract button
         retractStatus = Math.clamp(tag.getInt("scex_retract_status"), STATUS_IDLE, STATUS_NO_ENERGY);
         currentOreIndex = Math.max(0, tag.getInt("CurrentOreIndex"));
+        if (tag.contains("scex_rig")) rig.see(MinerRig.View.load(tag.getCompound("scex_rig")));
         if (tag.contains("scex_range")) clientRange = Math.clamp(tag.getInt("scex_range"), 0, MiningRoute.RADIUS);
         forgetSkipped();
         layerSkipped = Math.max(0, tag.getInt("scex_layer_skipped"));

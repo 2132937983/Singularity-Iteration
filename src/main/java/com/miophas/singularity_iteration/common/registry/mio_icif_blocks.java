@@ -935,7 +935,7 @@ public static final DeferredBlock<mio_icif_block_alloy_door> BLOCK_ALLOY_DOOR =
     // 注册采矿机配套方法
 public static final DeferredBlock<mio_icif_block_mining_pipe> BLOCK_MINING_PIPE = registerBlock("produce/block_mining_pipe", () -> new mio_icif_block_mining_pipe(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(SoundType.METAL).requiresCorrectToolForDrops()));
 
-    public static final DeferredBlock<Block> BLOCK_MINING_TIP = registerBlock("produce/block_mining_tip", () -> new Block(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<Block> BLOCK_MINING_TIP = registerBlock("produce/block_mining_tip", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_mining_tip(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
 
     // 注册辐射方块（核爆炸后留下的受污染方块）
     // 辐射等级 1: 轻度辐射

@@ -239,6 +239,9 @@ public final class EntitySplits {
         }
     }
 
+    /** True when a model is being recorded into these buffers: what only looks right where it is drawn is left out. */
+    public static boolean records(net.minecraft.client.renderer.MultiBufferSource buffers) { return buffers instanceof SplitMesh; }
+
     /** What the entity's renderer draws now, relative to the entity; null when there is nothing, too much, or it throws. */
     static <E extends Entity> SplitMesh record(Minecraft mc, E e, float partial) {
         SplitMesh mesh = new SplitMesh();

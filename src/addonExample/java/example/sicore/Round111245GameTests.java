@@ -9,7 +9,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 0.1.11.245: the collab blades' glow follows their EU and slash art ({@code BladeGlow}), and the blades that dim have an
+ * 0.1.11.245: the collab blades' glow follows their EU and slash art ({@code BladeGlow}), and each blade has an
  * {@code idle.png}: their texture with a weaker glow (0.1.11.246: it may have another colour, but no texel is brighter). The models are checked offline by {@code tools/art/check_sb1.py};
  * that SlashBlade draws them so needs SlashBlade: capture scene {@code blade_look}.
  */
@@ -45,10 +45,7 @@ public final class Round111245GameTests {
 
     @GameTest(template = "empty", batch = "round111245_idle", timeoutTicks = 20)
     public static void theIdleTextureOnlyDims(GameTestHelper h) throws IOException {
-        int dims = 0;
         for (Object blade : blades()) {
-            if (!(Boolean) Round33GameTests.call(blade, "dimsWhenIdle")) continue;
-            dims++;
             String folder = "/assets/mio_icif/model/slashblade/" + Round33GameTests.call(blade, "folder") + "/";
             try (InputStream a = blade.getClass().getResourceAsStream(folder + "texture.png"); InputStream b = blade.getClass().getResourceAsStream(folder + "idle.png")) {
                 h.assertTrue(a != null && b != null, folder + " has no texture.png or idle.png");
@@ -65,7 +62,6 @@ public final class Round111245GameTests {
                 h.assertTrue(changed > 50, folder + ": the idle texture is the same");
             }
         }
-        h.assertTrue(dims > 0, "no blade dims when idle");
         h.succeed();
     }
 }

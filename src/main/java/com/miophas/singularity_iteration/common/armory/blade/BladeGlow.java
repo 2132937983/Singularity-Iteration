@@ -13,4 +13,11 @@ public enum BladeGlow {
         if (artTicks >= 0 && artTicks < kind.artTicks()) return ART;
         return BladeResources.powered(core, kind) ? IDLE : OFF;
     }
+
+    /** 0.1.11.247: the cells on the singularity blade's sheath, and how many are lit: one for each fifth of the EU, begun ones too. */
+    public static final int CELLS = 5;
+
+    public static int cells(BladeCore core, CollabBlade kind) {
+        return BladeResources.powered(core, kind) ? (int) Math.min(CELLS, (core.eu() * CELLS + kind.euMax - 1) / kind.euMax) : 0;
+    }
 }

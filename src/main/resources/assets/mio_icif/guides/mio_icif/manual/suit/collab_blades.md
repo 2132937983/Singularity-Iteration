@@ -32,7 +32,7 @@ Each blade is made at a crafting table with SlashBlade's upgrade recipe, from ma
 
 - **Your suit charges the blades**: once a second, a worn electric suit charges the collab blades in your inventory. A full charge takes about 50 seconds, and the suit always keeps 20% of its own energy. Four electric pieces of the same tier share the cost; otherwise only the chestplate pays.
 - **The Armory charges them too**, and repairs them (a fully repaired blade is no longer broken). Other FE chargers also work.
-- **The blade shows whether it has EU**: the blade and its sheath glow with EU and go dark without. They stay lit to the end of the blade's own slash art. The Nano Blade's edge is a faint warm white at rest; in its art it turns orange and a thread runs out of the tip. The Quantum Blade's temper line is faint at rest and fully lit during its art.
+- **The blade shows whether it has EU**: the blade and its sheath glow with EU and go dark without. They stay lit to the end of the blade's own slash art. The Nano Blade's edge is a faint warm white at rest; in its art it turns orange and a thread runs out of the tip. The Quantum Blade's temper line is faint at rest and fully lit during its art. The Singularity Blade carries a small black hole with a disk in its guard, dark orange at rest and blue-white in its art; each of the five lights on its sheath stands for 20% of its EU, and a begun fifth is lit too.
 - While the blade in your main hand is below 25%, its EU shows right of the hotbar. Red means there is not enough for its own slash art.
 
 ## The three blades

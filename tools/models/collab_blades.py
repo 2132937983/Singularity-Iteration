@@ -12,11 +12,12 @@ How SlashBlade draws a part decides how it is built:
 - a "_luminous" part is drawn on both sides and added to what is behind it: on bright steel it would not show, so the
   texture is dark under it. While no art is played the game draws it with idle.png, where the glow is weaker.
 All parts share their vertices (check_sb1.py counts each once, at most 3000 in all and 1200 for the item parts). The
-quantum art draws eight echoes of the wielder with the blade, its sheath and the armour, 18000 faces in all: keep "blade" and
-"sheath" together under ECHO_FACES, and leave out faces that nothing can see.
+quantum art draws eight echoes of the wielder with the blade, its sheath and the armour, 18000 faces in all: keep its "blade"
+and "sheath" together under ECHO_FACES, and leave out faces that nothing can see.
 Needs Pillow.
 """
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -117,13 +118,14 @@ class Curve:
     """A blade's shape: its centre line falls from the guard to the tip, more and more."""
     ROOT = -36.0
 
-    def __init__(self, tip, y, drop, power, width, thick, point, taper):
+    def __init__(self, tip, y, drop, power, width, thick, point, taper, hook=0):
         self.tip, self.y, self.drop, self.power = tip, y, drop, power
         self.width, self.thick, self.point, self.taper = width, thick, point, taper
         self.length = self.ROOT - tip
+        self.hook = hook            # how far the tip turns back toward the edge, which then runs straight to it
 
     def at(self, x): return (self.ROOT - x) / self.length
-    def centre(self, x): return self.y - self.drop * max(0, self.at(x)) ** self.power
+    def centre(self, x): return self.y - self.drop * max(0, self.at(x)) ** self.power + self.hook * max(0, (self.at(x) - .9) / .1) ** 2
 
     def span(self, x):
         """The back, the edge and the half thickness."""
@@ -132,7 +134,8 @@ class Curve:
         low, high = c - w / 2, c + w / 2
         if s > self.point:
             f = self.taper((s - self.point) / (1 - self.point))
-            high, t = low + w * f, t * f ** .6
+            low, high = (high - w * f, high) if self.hook else (low, low + w * f)
+            t *= f ** .6
         return low, high, t
 
     def section(self, x):
@@ -206,8 +209,8 @@ def write(name, parts, texture, dim):
                 if len({corners[k].split("/")[0] for k in (0, i, i + 1)}) == 3:
                     lines.append("f " + " ".join((corners[0], corners[i], corners[i + 1])))
     echo = sum(len(points) - 2 for part in ("blade", "sheath") for points, _, _ in parts[part].faces)
-    print(f"{name}: blade and sheath {echo} faces (at most {ECHO_FACES})")
-    if echo > ECHO_FACES:
+    print(f"{name}: blade and sheath {echo} faces")
+    if name == "quantum" and echo > ECHO_FACES:
         sys.exit("too many faces")
     (folder / "model.obj").write_text("\n".join(lines) + "\n")
 
@@ -630,7 +633,220 @@ def nano():
     write("nano", parts, nano_texture(), [(EDGE, "#a8957f"), (TIP, "#c4a988"), (FAULT, "#b5703f"), (TURNS, "#5a3a22")])
 
 
-BLADES = {"nano": nano, "quantum": quantum}
+# ------------------------------------------------------------------------------------------------- the singularity blade
+# A hole one can see. The guard carries it in a crescent beside the back of the blade, where the blade does not hide it;
+# the model has the crescent and a black ball, the client draws the disk (or, with a shader pack, a plain one). The blade
+# is almost black and leaks light from cracks near the guard. The sheath is a dark core in a cage whose two rails end in
+# claws; each of its five slanted braces carries a cell of the charge, an object of its own ("..._cell0" to "..._cell4",
+# from the mouth), and the client draws as many as the EU fills.
+HOLE, HOLE_SIZE = (-36.4, -13.5), 2.55
+SING_BREAK = -150
+CELLS = 5
+PLATE, LIGHT, VOID, CORE, BAND, SHARD = (44, 0, 60, 16), (62, 0, 70, 16), (72, 0, 80, 8), (82, 0, 90, 16), (44, 20, 64, 84), (72, 20, 88, 36)
+CRACK, RING, CELL = (64, 250, 70, 255), (72, 250, 78, 255), (80, 250, 86, 255)
+
+
+def singularity_texture():
+    t = Texture()
+    for y in range(248):
+        for x in range(16):
+            t.dot(x, y, "#100d17" if x < 10 else "#18141f")
+        for x, colour in ((0, "#a79fba"), (1, "#2a2436"), (10, "#8d84a3" if y // 9 % 3 else "#5c5570"), (11, "#1d1828"), (15, "#393346")):
+            t.dot(x, y, colour)
+    y, gap = 6.0, 4.0                                   # it is packed closer toward the hole
+    while y < 246:
+        for x in range(4, 9):
+            t.dot(x, y, "#231d30")
+        y, gap = y + gap, gap * 1.13
+    for y in range(248):
+        for x in range(24):
+            t.dot(18 + x, y, "#1c1825" if x < 15 else "#15111c")
+        for x, colour in ((0, "#5a5370"), (1, "#2f293c"), (9, "#282233"), (23, "#0c0912")):
+            t.dot(18 + x, y, colour)
+    t.metal(PLATE, "#443e53", "#8f86a5", "#1f1a28")
+    t.metal(LIGHT, "#5e5772", "#b3abc6", "#2a2436")
+    t.rect(VOID, "#040306")
+    t.metal(CORE, "#262133", "#5a5370", "#0e0b13")
+    for y in range(BAND[1], BAND[3]):
+        for x in range(BAND[0], BAND[2]):
+            k = (x - BAND[0] + y - BAND[1]) % 10
+            t.dot(x, y, "#100d15" if k > 5 else "#564e69" if k == 0 else "#1d1828" if k == 5 else "#373044")
+    t.rect(SHARD, "#0b0810")                            # the break
+    for x in range(SHARD[0], SHARD[2]):
+        for y, colour in ((25, "#2a2436"), (30, "#1d1828")):
+            t.dot(x, y + (x % 4 == 0), colour)
+    for r, colour in ((CRACK, "#bfe0ff"), (RING, "#a9cdf5"), (CELL, "#bfe0ff")):
+        t.rect(r, colour)
+    return t
+
+
+def singularity():
+    c = Curve(-331, 2.2, 32.5, 1.95, (11.6, 10), (.72, .6), .93, lambda u: max(.04, 1 - u ** 1.6), 1.6)
+    sides = [(0, 10), (10, 15), (15, 16), (16, 15), (15, 10), (10, 0)]
+
+    def cracks(limit, lite):
+        glow, rnd = Mesh(), random.Random(11)
+
+        def ribbon(points, off, k):
+            for (xa, ya, wa), (xb, yb, wb) in zip(points, points[1:]):
+                if xb < limit:
+                    return
+                corners = []
+                for x, y, d in ((xa, ya, wa), (xb, yb, wb), (xb, yb, -wb), (xa, ya, -wa)):
+                    h = c.centre(x) + y + d
+                    corners.append((x, h, k * c.surface(x, h, off)))
+                glow.poly(corners, region(CRACK), (xa, corners[0][1], -50 * k))
+        for k in (1, -1):
+            x, y, path = -48.0, -.6, [(-48.0, -.6, .75)]
+            while x > -190:
+                x -= rnd.uniform(4.5, 9)
+                y = max(-2.7, min(3, y + rnd.choice((1, -1)) * rnd.uniform(.6, 1.8)))
+                path.append((x, y, max(.09, rnd.uniform(.5, 1.1) * .85 * max(.05, 1 - (-48 - x) / 155))))
+                if rnd.random() < .4 and x > -160 and not lite:
+                    up, w = rnd.choice((1, -1)), path[-1][2] * .6
+                    ribbon([(x, y, w), (x - rnd.uniform(3, 6), y + up * rnd.uniform(.8, 1.4), w * .6),
+                            (x - rnd.uniform(8, 15), y + up * rnd.uniform(1.2, 1.9), .05)], .16, k)
+            ribbon(path[::2] if lite else path, .13, k)
+        return glow
+
+    def crescent(lite):
+        """The holder of the hole: thick toward the grip, open below, its horns thin."""
+        body, glow = Mesh(), Mesh()
+        (x0, y0), inner, n = HOLE, 6.5, 16 if lite else 27
+        thick = lambda a: .75 + 2.9 * max(0, math.cos(a - 1)) ** 1.3 + .5 * max(0, math.cos(a - 3.6))
+        at = lambda a, r: (x0 + r * math.cos(a), y0 + r * math.sin(a))
+        angles = [math.radians(lerp(272, 592, i / n)) for i in range(n + 1)]
+        deep = [1 + .55 * thick(a) if 0 < i < n else .7 for i, a in enumerate(angles)]
+        for i, (a, b) in enumerate(zip(angles, angles[1:])):
+            za, zb = deep[i], deep[i + 1]
+            ia, ib, oa, ob = at(a, inner), at(b, inner), at(a, inner + thick(a)), at(b, inner + thick(b))
+            middle = (*at((a + b) / 2, inner + thick((a + b) / 2) / 2), 0)
+            look = region(LIGHT if i // 3 % 2 else PLATE)
+            for k in (1, -1):
+                body.poly([(*ia, k * za), (*ib, k * zb), (*ob, k * zb), (*oa, k * za)], look, middle)
+            body.poly([(*oa, za), (*ob, zb), (*ob, -zb), (*oa, -za)], look, middle)
+            body.poly([(*ia, za), (*ib, zb), (*ib, -zb), (*ia, -za)], look, middle)
+            ga, gb = at(a, inner - .15), at(b, inner - .15)
+            glow.poly([(*ga, .55), (*gb, .55), (*gb, -.55), (*ga, -.55)], region(RING), middle)
+        for i, j in ((0, 1), (n, n - 1)):               # the points of the horns
+            p, q, z = at(angles[i], inner), at(angles[i], inner + thick(angles[i])), deep[i]
+            body.poly([(*p, z), (*q, z), (*q, -z), (*p, -z)], region(LIGHT), (*at(angles[j], inner + .4), 0))
+        if lite:                                        # on the slot: a black disc with the bright one on both sides
+            disc = [at(math.pi * j / 4, 5.7) for j in range(8)]
+            body.poly([(*p, 0) for p in disc], region(VOID) * 2, (x0, y0, -9), both=True)
+            for z in (.3, -.3):
+                for j in range(8):
+                    a, b = math.pi * j / 4, math.pi * (j + 1) / 4
+                    glow.poly([(*at(a, 2.9), z), (*at(b, 2.9), z), (*at(b, 5.2), z), (*at(a, 5.2), z)], region(CRACK), (x0, y0, -z * 30))
+            return body, glow
+        rows, turns = 5, 8                              # the ball
+        point = lambda i, j: (x0 + HOLE_SIZE * math.sin(math.pi * i / rows) * math.cos(2 * math.pi * j / turns),
+                              y0 + HOLE_SIZE * math.cos(math.pi * i / rows),
+                              HOLE_SIZE * math.sin(math.pi * i / rows) * math.sin(2 * math.pi * j / turns))
+        for i in range(rows):
+            for j in range(turns):
+                corners = [point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)]
+                corners = corners[1:] if i == 0 else corners[:3] if i == rows - 1 else corners
+                body.poly(corners, region(VOID)[:len(corners)], (x0, y0, 0))
+        return body, glow
+
+    def blade(part, lite):
+        xs = c.stations(part, SING_BREAK, lite, 20, (.2, .4, .6, .8, .995))
+        body, glow = Mesh(), Mesh()
+        slant = .6
+        body.loft([(x, c.section(x), slant if x == SING_BREAK and part != "full" else 0) for x in xs], sides, [c.row(x) for x in xs],
+                  caps=None if part == "full" else SHARD)
+        if part != "full":                              # the broken blade shows its burning core
+            off = -.15 if part == "root" else .15
+            low, high, t = c.span(SING_BREAK)
+            y = (low + high) / 2
+            points = [(SING_BREAK + off + slant * d * 2.6, y + d * 2.6, e * t * .55) for d, e in ((1.2, 0), (.4, 1), (-1, .6), (-1.2, -.4), (.2, -1))]
+            glow.poly(points, (region(CRACK) * 2)[:5], (SING_BREAK - off * 60, y, 0))
+        if part == "tip":
+            return body, glow
+        glow.add(cracks(SING_BREAK + 4 if part == "root" else -999, lite))
+        body.add(collar(c, -47, LIGHT)).add(grip(5.2, 3.6, BAND, VOID, lite))
+        block = lambda top, bottom, z, cut: [(top - cut, -z), (top, cut - z), (top, z - cut), (top - cut, z), (bottom + cut, z),
+                                             (bottom, z - cut), (bottom, cut - z), (bottom + cut, -z)]
+        body.prism(block(11, -7.4, 5.6, 2.6), -35.6, -30.2, PLATE, LIGHT)
+        body.prism(block(9, -6, 4.4, 2.2), -37.6, -35.6, LIGHT, LIGHT)
+        body.loft([(-30.4, octagon(1.5, 5.8, 4)), (-27.5, octagon(1.5, 5.8, 4))], whole(CORE), [1, 15], VOID)
+        for z in (4.6, -4.6):                           # two short claws forward, on the side of the edge
+            claw = lambda x, top, low, z, w: (x, [(top, z + w), (top, z - w), (low, z - w), (low, z + w)])
+            body.loft([claw(-36, 11.6, 6.8, z, 1), claw(-41, 11.8, 8.4, z * .95, .8), claw(-49, 10.9, 10.5, z * .8, .1)],
+                      [(LIGHT[0], LIGHT[2])] * 4, [2, 8, 15], LIGHT)
+        body.loft([(34, octagon(1.5, 5.6, 3.9)), (38, octagon(1.5, 5.6, 3.9)), (GRIP, octagon(.6, 3.2, 2.4))],
+                  whole(LIGHT), [0, 8, 15], VOID)
+        b, g = crescent(lite)
+        return body.add(b), glow.add(g)
+
+    high, deep = (lambda x: lerp(6.8, 6.0, c.at(x))), (lambda x: lerp(3.0, 2.4, c.at(x)))
+    ring = lambda x, k=0: octagon(c.centre(x), high(x) + k, deep(x) + k, .6, .35)
+
+    def brace(i, half, width, z):
+        """The corners of a slanted strip across the sheath, at cell i."""
+        x = -82 - 46.5 * i
+        return [(x + w + y * .75, c.centre(x + w + y * .75) + y, z(x)) for w, y in ((width, half), (-width, half), (-width, -half), (width, -half))]
+
+    def sheath(lite):
+        body = Mesh()
+        columns = [(19, 32), (32, 36), (36, 41), (32, 36), (19, 32), (22, 30), (18, 20), (22, 30)]
+        v = lambda x: max(0, min(247, (c.ROOT - x) * .8))
+        body.loft([(-38.5, ring(-40, .15)), (-46, ring(-46, .15))], whole(LIGHT), [1, 15], VOID)
+        xs = steps(-46, -322, 6 if lite else 14)
+        body.loft([(x, ring(x)) for x in xs], columns, [v(x) for x in xs])
+        y = c.centre(-331)
+        body.loft([(-322, ring(-322)), (-331, octagon(y + .4, 5, 2, .6, .35)), (-338, octagon(y + .2, 1, .7, .6, .35))],
+                  whole(CORE), [2, 8, 14], CORE)
+        for k, start in ((1, -50), (-1, -62)):          # the lower rail leaves room for the crescent
+            rail = []
+            for x in steps(start, -290, 5 if lite else 10):
+                y = c.centre(x) + k * (high(x) + .35)
+                rail.append((x, [(y + 1.15, 1.75), (y - 1.15, 1.75), (y - 1.15, -1.75), (y + 1.15, -1.75)]))
+            body.loft(rail, [(PLATE[0], PLATE[2]), (PLATE[0] + 2, PLATE[2] - 2)] * 2, [lerp(1, 15, i % 2) for i in range(len(rail))], LIGHT)
+            claw = []
+            n = 4 if lite else 8
+            for i in range(n + 1):                      # out, then in past the end
+                t = i / n
+                x, near = -290 - 60 * t, max(-290 - 60 * t, -336)
+                inward = max(0, min(1, (t - .5) * 2))
+                out = 4.4 * math.sin(math.pi * min(1, t * 1.05)) ** 1.2 - 2.4 * inward * inward * (3 - 2 * inward)
+                grow = min(1, t / .35)
+                h, z = (1.15 + .5 * grow * grow * (3 - 2 * grow)) * (1 - t) ** .8 + .08, lerp(1.9, .25, t)
+                y = c.centre(near) + k * (high(near) + .35 + out) - .16 * (near - x)
+                claw.append((x, [(y + h, z), (y - h, z), (y - h, -z), (y + h, -z)]))
+            body.loft(claw, [(LIGHT[0], LIGHT[2]), (PLATE[0], PLATE[2])] * 2, [lerp(1, 15, i / n) for i in range(n + 1)], LIGHT)
+        for i in range(CELLS):
+            for k in (1, -1):
+                x = -82 - 46.5 * i
+                front, foot = brace(i, high(x) + .6, 4.3, lambda q: k * (deep(q) + .95)), brace(i, high(x) + .6, 4.3, lambda q: k * deep(q) * .6)
+                middle = (x, c.centre(x), k * deep(x) * .8)
+                body.poly(front, region(PLATE), (x, c.centre(x), 0))
+                for p, q in ((0, 1), (1, 2), (2, 3), (3, 0)):
+                    body.poly([front[p], front[q], foot[q], foot[p]], region(LIGHT), middle)
+                body.poly(brace(i, 4.8, 2.8, lambda q: k * (deep(q) + 1.08)), region(VOID), (x, c.centre(x), 0))
+        glow = Mesh()                                   # a seam behind the mouth
+        glow.loft([(-47.2, ring(-47, .15)), (-48.1, ring(-48, .15))], whole(RING), [250, 255])
+        return body, glow
+
+    def cell(i):
+        mesh = Mesh()
+        for k in (1, -1):
+            mesh.poly(brace(i, 4.1, 2.1, lambda q: k * (deep(q) + 1.22)), region(CELL), (-82 - 46.5 * i, 0, 0))
+        return mesh
+
+    places = {False: [((-80, -62), (66, 73)), ((-66, -71), (66, 73))], True: [((54, -62), (-79, 47)), ((54, -71), (-65, 49))]}
+    move = crossed(c, -38.5, -350, places)
+    parts = assemble(blade, sheath, shell(c, [-37, -90, -140, -190, -240, -290, -352], 11.2, 5.6, 9, 4), move)
+    for i in range(CELLS):
+        parts[f"sheath_cell{i}"] = cell(i)
+        for name in ("item_blade", "item_damaged"):
+            parts[f"{name}_cell{i}"] = Mesh().add(cell(i), lambda p: move(p, True, name == "item_damaged"))
+    # at rest it glows like the cool end of a disk; in the art it turns blue-white, as the hole does when it evaporates
+    write("singularity", parts, singularity_texture(), [(CRACK, "#ff4a1c"), (RING, "#b8340f"), (CELL, "#ff4a1c")])
+
+
+BLADES = {"nano": nano, "quantum": quantum, "singularity": singularity}
 
 if __name__ == "__main__":
     for blade_name in sys.argv[1:] or BLADES:

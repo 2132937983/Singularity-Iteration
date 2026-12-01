@@ -12,7 +12,7 @@ allprojects { project ->
             systemProperty 'si.capture.scene', project.findProperty('siCaptureScene') ?: 'wingman'
             // 0.1.11.225: -PsiWingmanKeyframe=calibrate makes landed Wingmen hold that keyframe animation (scene wingman_keyframes)
             if (project.findProperty('siWingmanKeyframe')) systemProperty 'si.wingman.keyframe', project.findProperty('siWingmanKeyframe')
-            // 0.1.11.245: -PsiCaptureBlade=0..2 chooses the blade of the scene blade_look (nano, quantum, singularity)
+            // 0.1.11.245: -PsiCaptureBlade=0..2 chooses the blade of the scenes blade_look and blade_extra (nano, quantum, singularity)
             if (project.findProperty('siCaptureBlade')) systemProperty 'si.capture.blade', project.findProperty('siCaptureBlade')
             programArguments.addAll '--width', '1600', '--height', '900'
             jvmArguments.addAll '-Xmx3G', '-Xms512m'

@@ -5071,6 +5071,133 @@ public final class CaptureDirector {
     }
 
     /**
+     * Scene "blade_extra", 0.1.11.247: the rest of a collab blade's look (-PsiCaptureBlade as in blade_look): the sheath while
+     * a slash art is charged, the broken blade drawn, what lies on the ground (the blade, the piece a broken one drops), and
+     * the blade on a stand.
+     */
+    private static void sceneBladeExtra() {
+        final int kind = Integer.getInteger("si.capture.blade", 1);
+        final var of = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind];
+        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
+        java.util.function.BiConsumer<double[], double[]> aim = (at, to) -> {
+            eye[0].moveTo(at[0], at[1], at[2], 0, 0);
+            eye[0].lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(to[0], to[1], to[2]));
+            eye[0].setYHeadRot(eye[0].getYRot());
+        };
+        Runnable watch = () -> Minecraft.getInstance().setCameraEntity(Minecraft.getInstance().level.getEntity(eye[0].getId()));
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.hideGui = true; mc.options.fov().set(40); });
+        server(40, sp -> {
+            benchStart(sp);
+            sp.serverLevel().setDayTime(6000);
+            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(sp.serverLevel());
+            stand.setInvisible(true);
+            stand.setNoGravity(true);
+            sp.serverLevel().addFreshEntity(stand);
+            eye[0] = stand;
+            benchStand(sp, benchBlade(sp.serverLevel(), kind, of.euMax));
+            look(sp, 0.5, -60, 0.5, 0, 0);
+            sp.getAbilities().flying = false;
+            sp.onUpdateAbilities();
+            aim.accept(new double[]{4.2, -60.6, -0.6}, new double[]{0.5, -59.1, -0.2});
+        });
+        client(20, watch);
+        client(10, () -> {
+            var key = Minecraft.getInstance().options.keyUse;
+            key.setDown(true);
+            net.minecraft.client.KeyMapping.click(key.getKey());
+        });
+        for (int f = 0; f < 10; f++) shot(4, "blade_extra/" + of.folder() + "_charge_" + f);
+        server(0, sp -> Singularity_Iteration.LOGGER.info("capture extra: charging for {} ticks", sp.getTicksUsingItem()));
+        client(1, () -> {
+            Minecraft.getInstance().options.keyUse.setDown(false);
+            Minecraft.getInstance().setCameraEntity(Minecraft.getInstance().player);
+        });
+        // the broken blade, drawn: a click does nothing with it, so its art is set
+        server(80, sp -> {
+            ItemStack b = benchBlade(sp.serverLevel(), kind, of.euMax);
+            benchBreak(b);
+            benchStand(sp, b);
+            look(sp, 0.5, -60, 0.5, 0, 0);
+            sp.getAbilities().flying = false;
+            sp.onUpdateAbilities();
+            aim.accept(new double[]{2.6, -60.2, 4.4}, new double[]{0.5, -58.9, 0.8});
+        });
+        client(20, watch);
+        server(5, sp -> {
+            try {
+                bladeStateType().getMethod("updateComboSeq", LIVING, ResourceLocation.class).invoke(bladeState(sp.getMainHandItem()), sp,
+                    ResourceLocation.fromNamespaceAndPath("mio_icif", new String[]{"piezo_cleave", "collapse_cut", "event_horizon"}[kind]));
+            } catch (ReflectiveOperationException e) {
+                Singularity_Iteration.LOGGER.error("capture extra: the combo cannot be set", e);
+            }
+        });
+        for (int f = 0; f < 9; f++) shot(1, "blade_extra/" + of.folder() + "_broken_" + f);
+        // on the ground: a blade with EU, one without, and one that breaks in the hand; and on a stand
+        client(1, () -> Minecraft.getInstance().setCameraEntity(Minecraft.getInstance().player));
+        server(20, sp -> {
+            var level = sp.serverLevel();
+            for (int i = 0; i < 2; i++) {
+                var item = new net.minecraft.world.entity.item.ItemEntity(level, 4.5 + i * 2, -59.5, 6.5, benchBlade(level, kind, i == 0 ? of.euMax : 0), 0, 0, 0);
+                item.setPickUpDelay(32767);
+                level.addFreshEntity(item);
+            }
+            ItemStack b = benchBlade(level, kind, 0);
+            b.setDamageValue(b.getMaxDamage() - 1);
+            benchStand(sp, b);
+            look(sp, 2.5, -60, 6.5, 0, 0);
+            try {       // what SlashBlade does when a blade breaks in its wielder's hand
+                @SuppressWarnings("unchecked")
+                var broken = (Consumer<net.minecraft.world.entity.LivingEntity>) Class.forName("mods.flammpfeil.slashblade.item.ItemSlashBlade")
+                    .getMethod("getOnBroken", ItemStack.class).invoke(null, sp.getMainHandItem());
+                broken.accept(sp);
+            } catch (ReflectiveOperationException e) {
+                Singularity_Iteration.LOGGER.error("capture extra: the blade cannot be broken", e);
+            }
+            for (var e : level.getEntities(sp, sp.getBoundingBox().inflate(4)))
+                if (e.getClass() == net.minecraft.world.entity.item.ItemEntity.class && !(((net.minecraft.world.entity.item.ItemEntity) e).getItem().is(sp.getMainHandItem().getItem()))) e.discard();   // the burning souls hide the piece
+                else if (e instanceof net.minecraft.world.entity.item.ItemEntity x) {
+                    if (x.getClass() != net.minecraft.world.entity.item.ItemEntity.class) {
+                        x.setPickUpDelay(32767);
+                        x.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                        x.setPos(2.5, -60, 6.5);
+                    }
+                    Singularity_Iteration.LOGGER.info("capture extra: on the ground {} {} at {}", e.getType(), x.getItem(), e.position());
+                }
+            sp.getInventory().setItem(0, ItemStack.EMPTY);
+            for (int x = 8; x <= 11; x++) for (int y = -60; y <= -58; y++)
+                level.setBlock(new BlockPos(x, y, 8), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+            try {
+                var type = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("slashblade", "bladestand_1"));
+                Object s = Class.forName("mods.flammpfeil.slashblade.entity.BladeStandEntity").getMethod("createInstanceFromPos",
+                    net.minecraft.world.level.Level.class, BlockPos.class, Direction.class, net.minecraft.world.item.Item.class)
+                    .invoke(null, level, new BlockPos(9, -60, 6), Direction.UP, type);
+                ((net.minecraft.world.entity.decoration.ItemFrame) s).setItem(benchBlade(level, kind, of.euMax));
+                Singularity_Iteration.LOGGER.info("capture extra: stand {} added {}", type, level.addFreshEntity((net.minecraft.world.entity.Entity) s));
+            } catch (ReflectiveOperationException e) {
+                Singularity_Iteration.LOGGER.error("capture extra: no stand", e);
+            }
+            look(sp, 0.5, -60, -6.5, 0, 0);
+        });
+        double[][][] spots = {{{4.2, -59.8, 2.6}, {4.4, -60, 6.5}}, {{1.6, -60.2, 4.6}, {2.5, -59.6, 6.5}}, {{9.5, -59.8, 2.6}, {9.5, -59.6, 6.5}}};
+        String[] names = {"ground", "piece", "stand"};
+        for (int i = 0; i < spots.length; i++) {
+            final double[][] spot = spots[i];
+            server(40, sp -> aim.accept(spot[0], spot[1]));
+            client(10, watch);
+            shot(10, "blade_extra/" + of.folder() + "_" + names[i]);
+            if ("piece".equals(names[i])) for (int t = 1; t < 5; t++) shot(14, "blade_extra/" + of.folder() + "_piece_" + t);   // it turns
+        }
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "blade_extra".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneBladeExtra();
+        }
+    }
+
+    /**
      * Scene "wingman_blade" (-Dsi.capture.scene=wingman_blade), 0.1.11.48 (motion audit M3): a Wingman with a SlashBlade:
      * Resharped blade (the mod must be in the capture client's mods folder) attacking a still zombie from the side;
      * 0.1.11.53 (P1): on its own AI (the combo chains), a frame every 2 ticks. Without SlashBlade the scene shows nothing

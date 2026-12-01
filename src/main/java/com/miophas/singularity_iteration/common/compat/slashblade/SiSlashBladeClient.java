@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.compat.slashblade;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.blade.BladeGlow;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
+import com.miophas.singularity_iteration.common.client.armory.BladeHoleFx;
 import com.miophas.singularity_iteration.common.client.armory.NanoThreadFx;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
@@ -40,9 +41,15 @@ final class SiSlashBladeClient {
     @SubscribeEvent
     static void onRender(RenderOverrideEvent event) {
         CollabBlade kind = CollabBlade.of(event.getStack());
-        if (kind == null) return;
-        event.setEnableEffect(false);
         String part = event.getTarget();
+        if (kind == null) {
+            // 0.1.11.247: the piece a broken blade drops is another item with the blade's model; it has no EU
+            if ("blade_fragment_luminous".equals(part))
+                for (CollabBlade of : CollabBlade.values())
+                    if (file(of, "texture.png").equals(event.getOriginalTexture())) event.setCanceled(true);
+            return;
+        }
+        event.setEnableEffect(false);
         if ("effect".equals(part)) event.setTexture(file(kind, "charge.png"));
         else if (part.endsWith("_luminous") && file(kind, "texture.png").equals(event.getOriginalTexture())) {
             long ticks = artTicks(event.getStack());
@@ -51,13 +58,37 @@ final class SiSlashBladeClient {
                 event.setCanceled(true);
                 return;
             }
-            if (glow == BladeGlow.IDLE && kind.dimsWhenIdle()) event.setTexture(file(kind, "idle.png"));
+            if (glow == BladeGlow.IDLE) event.setTexture(file(kind, "idle.png"));
             event.setGetRenderType(SiRenderTypes.BLADE_GLOW);
             if (kind == CollabBlade.NANO && glow == BladeGlow.ART && "blade_luminous".equals(part))
                 NanoThreadFx.render(event.getPoseStack(), event.getBuffer(),
                     ticks + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+            if (kind == CollabBlade.SINGULARITY) singularity(event, part.substring(0, part.length() - "_luminous".length()), glow);
         }
     }
+
+    /**
+     * 0.1.11.247: what the singularity blade has besides: the disk round its hole, and the cells of its charge on the
+     * sheath (objects of their own, {@code sheath_cell0} to {@code 4}; the same for the item models with a sheath).
+     */
+    private static void singularity(RenderOverrideEvent event, String part, BladeGlow glow) {
+        boolean art = glow == BladeGlow.ART;
+        if ("blade".equals(part) || "blade_damaged".equals(part)) {
+            var mc = Minecraft.getInstance();
+            float time = mc.level == null ? 0 : mc.level.getGameTime() % 24000 + mc.getTimer().getGameTimeDeltaPartialTick(false);
+            BladeHoleFx.render(event.getPoseStack(), event.getBuffer(), art ? BURNING : HOT, art ? 1.5F : 0.95F, time * (art ? 0.16F : 0.05F));
+        }
+        int cells = BladeGlow.cells(CollabBlade.core(event.getStack()), CollabBlade.SINGULARITY);
+        if (cells > 0 && ("sheath".equals(part) || "item_blade".equals(part) || "item_damaged".equals(part))) {
+            String[] lit = new String[cells];
+            for (int i = 0; i < cells; i++) lit[i] = part + "_cell" + i;
+            event.getModel().tessellateOnly(event.getBuffer().getBuffer(SiRenderTypes.BLADE_GLOW.apply(event.getTexture())), event.getPoseStack(),
+                event.getPackedLightIn(), -1, lit);
+        }
+    }
+
+    /** The colour of the hole's disk at rest, and in the art (blue-white, as the hole glows when it evaporates). */
+    private static final float[] HOT = {1, 0.29F, 0.11F}, BURNING = {0.56F, 0.77F, 1};
 
     /** Ticks since one of our slash arts began with this blade, or -1 when the blade plays another combo. */
     private static long artTicks(ItemStack stack) {

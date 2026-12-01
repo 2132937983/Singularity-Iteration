@@ -24,7 +24,7 @@ public final class NanoThreadFx {
 
     public static void render(PoseStack pose, MultiBufferSource buffers, float ticks) {
         float length = NanoThread.length(ticks);
-        if (length < 0.5F) return;
+        if (length < 0.5F || com.miophas.singularity_iteration.common.client.split.EntitySplits.records(buffers)) return;
         VertexConsumer under = SiFxBuffers.translucent(buffers);
         for (int i = 0; i < PARTS; i++)
             for (int side = 0; side < 2; side++)

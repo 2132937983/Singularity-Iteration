@@ -147,6 +147,22 @@ public final class SiRenderTypes extends RenderType {
     });
     private static final java.util.Set<RenderType> BLADE_GLOWS = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
+    /** 0.1.11.247: the small black hole of the singularity blade; its shader gives colours already multiplied by their alpha. */
+    public static final RenderType BLADE_HOLE = create("mio_icif_blade_hole", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, false,
+        CompositeState.builder()
+            .setShaderState(new ShaderStateShard(com.miophas.singularity_iteration.common.client.armory.BladeHoleFx::shader))
+            .setTransparencyState(new TransparencyStateShard("mio_icif_premultiplied", () -> {
+                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                com.mojang.blaze3d.systems.RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                    com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            }, () -> {
+                com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+                com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+            }))
+            .setCullState(NO_CULL)
+            .setWriteMaskState(COLOR_WRITE)
+            .createCompositeState(false));
+
     /** True for a render type {@link #BLADE_GLOW} made. */
     public static boolean isBladeGlow(RenderType type) { return BLADE_GLOWS.contains(type); }
 

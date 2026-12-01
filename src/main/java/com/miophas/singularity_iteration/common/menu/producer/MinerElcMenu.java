@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_miner_elc;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_iron_driller;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_diamond_driller;
@@ -25,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * Menu for the miner.
  */
 @SuppressWarnings("null")
-public class MinerElcMenu extends mio_icif_base_menu {
+public class MinerElcMenu extends mio_icif_base_menu implements MinerMenu {
 
     // 槽位索引定义
     public static final int SLOT_BATTERY = 0;
@@ -38,19 +39,22 @@ public class MinerElcMenu extends mio_icif_base_menu {
     public static final int SLOT_SCANNER = 19;
     public static final int TOTAL_SLOTS = 20;
 
-    // 槽位位置
-    private static final int DRILL_X = 8;
-    private static final int DRILL_Y = 22;
-    private static final int PIPE_X = 8;
-    private static final int PIPE_Y = 40;
-    private static final int SCANNER_X = 8;
-    private static final int SCANNER_Y = 58;
-    private static final int STORAGE_START_X = 44;
-    private static final int STORAGE_START_Y = 22;
+    /** 0.1.11.253: the vanilla width; the tools beside the window, the 15 storage slots in rows of 9 and 6. */
+    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240;
+    public static final int DRILL_X = 152;
+    public static final int DRILL_Y = 16;
+    public static final int PIPE_X = 152;
+    public static final int PIPE_Y = 34;
+    private static final int SCANNER_X = 152;
+    public static final int SCANNER_Y = 52;
+    private static final int STORAGE_START_X = 8;
+    private static final int STORAGE_START_Y = 115;
     private static final int UPGRADE_X = 152;
     private static final int UPGRADE_Y = 22;
     private static final int BATTERY_X = 152;
-    private static final int BATTERY_Y = 58;
+    public static final int BATTERY_Y = 133;
+
+    private static final int READINGS = 7, LAYER = READINGS + MinerStateProvider.READINGS, DATA = LAYER + mio_icif_miner_elc.LAYER_DATA;
 
     private final ContainerLevelAccess access;
     private final ContainerData data;
@@ -68,9 +72,9 @@ public class MinerElcMenu extends mio_icif_base_menu {
         this.blockEntity = blockEntity;
         this.itemHandler = blockEntity != null ? (IItemHandler) blockEntity.getItemHandler() : new ItemStackHandler(TOTAL_SLOTS);
 
-        // Synced data: 0=progress, 1=maxProgress, 2=isWorking, 3=energy, 4=maxEnergy, 5=retract mode, 6=status (0.1.10.36), 7=state, 8=depth, 9=left out, 10=a part was not loaded (0.1.11.251), 11=percent of the state, 12=EU/t at full speed (0.1.11.252)
+        // Synced data: 0=progress, 1=maxProgress, 2=isWorking, 3=energy, 4=maxEnergy, 5=retract mode, 6=status (0.1.10.36), then the readings and the layer (0.1.11.253)
         this.data = new ContainerData() {
-            private final int[] data = new int[13];
+            private final int[] data = new int[DATA];
 
             @Override
             public int get(int index) {
@@ -84,7 +88,7 @@ public class MinerElcMenu extends mio_icif_base_menu {
 
             @Override
             public int getCount() {
-                return 13;
+                return DATA;
             }
         };
         this.addDataSlots(data);
@@ -109,10 +113,10 @@ public class MinerElcMenu extends mio_icif_base_menu {
         // Mining pipe slot
         this.addSlot(new SlotItemHandler(itemHandler, SLOT_PIPE, PIPE_X, PIPE_Y));
 
-        // Storage slots (3 rows x 5 columns)
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 5; col++) {
-                int slotIndex = SLOT_STORAGE_START + row * 5 + col;
+        // Storage slots (rows of 9 and 6)
+        for (int row = 0; row < 2; row++) {
+            for (int col = 0; col < 9 && row * 9 + col < SLOT_STORAGE_COUNT; col++) {
+                int slotIndex = SLOT_STORAGE_START + row * 9 + col;
                 int x = STORAGE_START_X + col * 18;
                 int y = STORAGE_START_Y + row * 18;
                 this.addSlot(new SlotItemHandler(itemHandler, slotIndex, x, y) {
@@ -134,17 +138,16 @@ public class MinerElcMenu extends mio_icif_base_menu {
             stack -> stack.is(com.miophas.singularity_iteration.common.registry.mio_icif_blocks.BLOCK_MINING_PIPE.get().asItem()),
             SLOT_PIPE, SLOT_PIPE + 1);
 
-        // Player inventory (3 rows x 9 columns). This follows the original IC2 layout: height=166, inventoryYOffset=-82, hotbarYOffset=-24.
-        // First inventory row Y = 166 - 82 = 84. Hotbar Y = 166 - 24 = 142.
+        // Player inventory
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new net.minecraft.world.inventory.Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+                this.addSlot(new net.minecraft.world.inventory.Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 160 + row * 18));
             }
         }
 
         // Player hotbar (1 row x 9 columns)
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new net.minecraft.world.inventory.Slot(playerInventory, col, 8 + col * 18, 142));
+            this.addSlot(new net.minecraft.world.inventory.Slot(playerInventory, col, 8 + col * 18, 218));
         }
     }
 
@@ -206,16 +209,16 @@ public class MinerElcMenu extends mio_icif_base_menu {
         return data.get(6);
     }
 
-    /** 0.1.11.251: the state, its depth and what was left out, for the strip on top of the screen. */
-    public com.miophas.singularity_iteration.common.machine.MinerState state() {
-        return com.miophas.singularity_iteration.common.machine.MinerState.byId(data.get(7));
+    @Override
+    public int reading(int i) { return data.get(READINGS + i); }
+
+    /** The ore in a cell of the layer that is being mined, seen from the pipe ({@code dx}, {@code dz} up to 6), or null. */
+    @Nullable
+    public net.minecraft.world.level.block.Block layerOre(int dx, int dz) {
+        int radius = com.miophas.singularity_iteration.core.runtime.processing.MiningRoute.RADIUS, cell = (dz + radius) * (2 * radius + 1) + dx + radius;
+        int kind = data.get(LAYER + mio_icif_miner_elc.LAYER_KINDS + cell / 8) >>> 4 * (cell % 8) & 15;
+        return kind == 0 ? null : net.minecraft.core.registries.BuiltInRegistries.BLOCK.byId(data.get(LAYER + kind - 1) - 1);
     }
-    public int depth() { return data.get(8); }
-    public int skipped() { return data.get(9); }
-    public boolean missedUnloaded() { return data.get(10) == 1; }
-    /** 0.1.11.252: numbers of the state. */
-    public int statePercent() { return data.get(11); }
-    public int fullSpeedPower() { return data.get(12); }
 
     /** Button 0: the Retract button (pull the pipes up / mine again). */
     @Override
@@ -254,12 +257,12 @@ public class MinerElcMenu extends mio_icif_base_menu {
             this.data.set(4, (int) blockEntity.getEnergyStorage().getCapacity());
             this.data.set(5, blockEntity.retractMode() ? 1 : 0);
             this.data.set(6, blockEntity.status());
-            this.data.set(7, blockEntity.minerState().ordinal());
-            this.data.set(8, blockEntity.getCurrentDepth());
-            this.data.set(9, Math.min(blockEntity.skippedBlocks(), Short.MAX_VALUE));
-            this.data.set(10, blockEntity.missedUnloaded() ? 1 : 0);
-            this.data.set(11, blockEntity.statePercent());
-            this.data.set(12, blockEntity.fullSpeedPower());
+            int[] readings = blockEntity.readings();
+            for (int i = 0; i < readings.length; i++) this.data.set(READINGS + i, readings[i]);
+            if (blockEntity.getLevel() != null && blockEntity.getLevel().getGameTime() % 4 == 0) {
+                int[] layer = blockEntity.layerData();
+                for (int i = 0; i < layer.length; i++) this.data.set(LAYER + i, layer[i]);
+            }
         }
     }
 }

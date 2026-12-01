@@ -162,6 +162,28 @@ private int currentDepth = 0;           // 当前挖掘深度
     /** {@link #wanted} for each block state, until the settings change. */
     private final it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap<BlockState> wantedStates = new it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap<>();
     private final MinerMeter meter = new MinerMeter();
+
+    // 0.1.11.253 (miner overhaul K3): what the scan found, for the screen
+    /** Most kinds of ore in the list, and the size of the picture of the ground. */
+    public static final int MAX_ORES = 36, MAP_W = 28, MAP_H = 23;
+    /** One kind of ore: what the same c:ores/ tag names counts as one (stone and deepslate), without such a tag each block. */
+    private static final class Ore {
+        final String key;
+        final net.minecraft.world.level.block.Block icon;
+        int count;
+        Ore(String key, net.minecraft.world.level.block.Block icon) { this.key = key; this.icon = icon; }
+    }
+    /** What the scan found, in the order it was found; the count goes down with the mining. */
+    private final List<Ore> ores = new ArrayList<>();
+    /** The kinds that are left in the ground (by key; not in the whitelist mode). */
+    private final java.util.TreeSet<String> oresOff = new java.util.TreeSet<>();
+    private final it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<net.minecraft.world.level.block.Block, String> oreKeys = new it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<>();
+    /** A cut through the ground three blocks thick, east to west through the machine: 0 or the place in {@link #ores} + 1. */
+    private final byte[] map = new byte[MAP_W * MAP_H];
+    private final byte[] mapVotes = new byte[MAP_W * MAP_H];
+    /** Puts a cobblestone from a container next to it into each hole. */
+    private boolean fillHoles;
+    private long fillAt;
     private long outputTick = Long.MIN_VALUE;
     private int outputBudget;
 
@@ -424,6 +446,22 @@ private int currentDepth = 0;           // 当前挖掘深度
     }
 
     @Override
+    public double perSecond() { return level == null || !isWorking || reason == MinerState.SCANNING ? 0 : meter.perSecond(level.getGameTime()); }
+
+    @Override
+    public int secondsLeft() {
+        double speed = perSecond();
+        int left = remainingBlocks();
+        return speed < 0.05 || left < 0 ? -1 : (int) Math.min(Integer.MAX_VALUE, Math.ceil(left / speed));
+    }
+
+    @Override
+    public int topLayer() { return worldPosition.getY() - 1; }
+
+    @Override
+    public int layers() { return level == null ? 0 : Math.max(0, worldPosition.getY() - level.getMinBuildHeight()); }
+
+    @Override
     public int remainingBlocks() {
         if (layerLeft == null || tipPos == null) return -1;
         long sum = layerListed ? targets.size() - nextTarget : 0;
@@ -438,6 +476,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         if (level instanceof ServerLevel && (scexScanConfigurationDirty || level.getGameTime() % 100 == 0)) {
             scanUpgrades(); scexScanConfigurationDirty = false;
             wantedStates.clear();   // tags may have been reloaded
+            oreKeys.clear();
         }
         flushPendingLoot();
         syncRangeRadiusToClient();
@@ -498,6 +537,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         scanCredit = Math.min(scanCredit - size, size);
         layerLeft[passTop - scanY] = listLayer(server, scanY, null);
         scanY--;
+        if (scanY < server.getMinBuildHeight()) trimOres();
         ContainerToTank.markUnsaved(this);
     }
 
@@ -543,6 +583,79 @@ private int currentDepth = 0;           // 当前挖掘深度
         }
     }
 
+    /** 0.1.11.253: the kind of ore, or null for a block that is none. */
+    private @Nullable String oreKey(BlockState state) {
+        var block = state.getBlock();
+        String key = oreKeys.get(block);
+        if (key == null) {
+            key = !isOre(state) ? "" : state.getTags().map(net.minecraft.tags.TagKey::location)
+                .filter(tag -> tag.getNamespace().equals("c") && tag.getPath().startsWith("ores/")).map(net.minecraft.resources.ResourceLocation::toString)
+                .min(java.util.Comparator.naturalOrder()).orElseGet(() -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).toString());
+            oreKeys.put(block, key);
+        }
+        return key.isEmpty() ? null : key;
+    }
+
+    private int oreIndex(String key) {
+        for (int i = 0; i < ores.size(); i++) if (ores.get(i).key.equals(key)) return i;
+        return -1;
+    }
+
+    private void foundOre(String key, BlockState state, int x, int y, int z) {
+        int index = oreIndex(key);
+        if (index < 0) {
+            if (ores.size() >= MAX_ORES) return;
+            index = ores.size();
+            ores.add(new Ore(key, state.getBlock()));
+        }
+        ores.get(index).count++;
+        if (Math.abs(z - worldPosition.getZ()) > 1) return;
+        int column = (x - worldPosition.getX() + passRadius) * MAP_W / (2 * passRadius + 1);
+        int row = (topLayer() - y) * MAP_H / Math.max(1, layers());
+        if (column < 0 || column >= MAP_W || row < 0 || row >= MAP_H) return;
+        // the kind most blocks of the cell are of
+        int cell = row * MAP_W + column;
+        if (map[cell] == index + 1) mapVotes[cell] = (byte) Math.min(100, mapVotes[cell] + 1);
+        else if (mapVotes[cell] <= 0) { map[cell] = (byte) (index + 1); mapVotes[cell] = 1; }
+        else mapVotes[cell]--;
+    }
+
+    /** After a scan: the kinds that are no longer there leave the list. */
+    private void trimOres() {
+        byte[] places = new byte[ores.size() + 1];
+        List<Ore> found = new ArrayList<>();
+        for (int i = 0; i < ores.size(); i++) if (ores.get(i).count > 0) { found.add(ores.get(i)); places[i + 1] = (byte) found.size(); }
+        ores.clear();
+        ores.addAll(found);
+        for (int i = 0; i < map.length; i++) map[i] = places[map[i]];
+    }
+
+    /** Mines or leaves a kind of ore of the list; the ground is scanned again. */
+    private void toggleOre(int index) {
+        if (index < 0 || index >= ores.size() || whitelistMode && hasFilters()) return;
+        String key = ores.get(index).key;
+        if (!oresOff.remove(key)) oresOff.add(key);
+        restart();
+    }
+
+    /** For the menu, two for each kind: the block's number + 1 (its top bit set when the kind is left), and how many there are. */
+    public int[] oreData() {
+        int[] data = new int[2 * MAX_ORES];
+        for (int i = 0; i < ores.size(); i++) {
+            Ore ore = ores.get(i);
+            data[2 * i] = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getId(ore.icon) + 1 | (oresOff.contains(ore.key) ? 1 << 30 : 0);
+            data[2 * i + 1] = ore.count;
+        }
+        return data;
+    }
+
+    /** For the menu: the picture, four cells in each number. */
+    public int[] mapData() {
+        int[] data = new int[(map.length + 3) / 4];
+        for (int i = 0; i < map.length; i++) data[i / 4] |= (map[i] & 0xFF) << 8 * (i % 4);
+        return data;
+    }
+
     /** The layer to mine next; below the world after the last one. */
     private void moveTo(int y) {
         tipPos = new BlockPos(worldPosition.getX(), y, worldPosition.getZ());
@@ -569,12 +682,18 @@ private int currentDepth = 0;           // 当前挖掘深度
             var chunk = server.getChunkSource().getChunkNow(chunkX, chunkZ);
             if (chunk == null) { noteUnloaded(key); continue; }
             var section = chunk.getSection(chunk.getSectionIndex(y));
-            if (section.hasOnlyAir() || !section.maybeHas(this::wanted)) continue;
+            if (section.hasOnlyAir() || !section.maybeHas(out == null ? state -> wanted(state) || oreKey(state) != null : this::wanted)) continue;
             int x1 = Math.min(cx + r, (chunkX << 4) + 15), z1 = Math.min(cz + r, (chunkZ << 4) + 15);
             for (int x = Math.max(cx - r, chunkX << 4); x <= x1; x++) for (int z = Math.max(cz - r, chunkZ << 4); z <= z1; z++) {
-                if (!wanted(section.getBlockState(x & 15, y & 15, z & 15))) continue;
+                BlockState state = section.getBlockState(x & 15, y & 15, z & 15);
+                String ore = out == null ? oreKey(state) : null;
+                if (ore == null && !wanted(state)) continue;
                 BlockPos pos = new BlockPos(x, y, z);
                 if (!server.getWorldBorder().isWithinBounds(pos) || skipped.contains(pos.asLong())) continue;
+                if (ore != null) {
+                    foundOre(ore, state, x, y, z);
+                    if (!wanted(state)) continue;
+                }
                 count++;
                 if (out != null) out.add(pos);
             }
@@ -598,6 +717,12 @@ private int currentDepth = 0;           // 当前挖掘深度
         layerLeft = new int[Math.max(0, top - bottom + 1)];
         scanCredit = 0;
         wantedStates.clear();
+        oreKeys.clear();
+        if (passChunks.isEmpty()) {   // else the new chunks add to what was found before
+            for (Ore ore : ores) ore.count = 0;
+            java.util.Arrays.fill(map, (byte) 0);
+            java.util.Arrays.fill(mapVotes, (byte) 0);
+        }
         moveTo(top);
     }
 
@@ -745,7 +870,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         if (wantedStates.containsKey(state)) return wantedStates.getBoolean(state);
         boolean wanted = !state.isAir() && !state.is(Blocks.BEDROCK) && !(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)
             && state.getBlock().defaultDestroyTime() >= 0
-            && (!oresOnly || whitelistMode && hasFilters() || isOre(state)) && checkFilter(state);
+            && (whitelistMode && hasFilters() || (oreKey(state) == null ? !oresOnly : !oresOff.contains(oreKey(state)))) && checkFilter(state);
         wantedStates.put(state, wanted);
         return wanted;
     }
@@ -801,6 +926,7 @@ private int currentDepth = 0;           // 当前挖掘深度
                 || !canMineBlock(serverLevel.getBlockState(pos), pos)) return MiningLoot.Outcome.RETRY;
         // 0.1.11.251: a fluid beside it would run into the hole
         if (MiningLayer.touchesFluid(serverLevel, pos)) return MiningLoot.Outcome.REFUSED;
+        String ore = oreKey(serverLevel.getBlockState(pos));
         ItemStack tool = ItemStack.EMPTY;
         if (silkTouchMode) {
             tool = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
@@ -819,8 +945,43 @@ private int currentDepth = 0;           // 当前挖掘深度
         if (removed) {
             meter.done(serverLevel.getGameTime(), energyStorage.getAmount());
             flushPendingLoot();
+            int index = ore == null ? -1 : oreIndex(ore);
+            if (index >= 0 && ores.get(index).count > 0) ores.get(index).count--;
+            if (fillHoles) fillHole(serverLevel, pos);
         }
         return outcome[0];
+    }
+
+    /**
+     * 0.1.11.253: puts a cobblestone (any of c:cobblestones) from a container next to the machine into the hole. Without
+     * any the hole stays. Nothing the machine would mine again itself is put there, so not when it mines everything.
+     */
+    private void fillHole(ServerLevel server, BlockPos pos) {
+        BlockState hole = server.getBlockState(pos);
+        if (!hole.isAir() || server.getGameTime() < fillAt) return;
+        int looks = 512;
+        for (Direction direction : Direction.values()) {
+            BlockPos at = worldPosition.relative(direction);
+            var source = getAdjacentItemHandler(at, direction.getOpposite());
+            if (source == null) continue;
+            for (int slot = 0; slot < source.getSlots() && looks-- > 0; slot++) {
+                ItemStack stack = source.getStackInSlot(slot);
+                if (!stack.is(Tags.Items.COBBLESTONES) || !(stack.getItem() instanceof net.minecraft.world.item.BlockItem item)) continue;
+                BlockState filling = item.getBlock().defaultBlockState();
+                if (filling.hasBlockEntity() || wanted(filling)) continue;
+                ItemStack taken = source.extractItem(slot, 1, false);
+                if (taken.isEmpty()) continue;
+                var neighbor = server.getBlockEntity(at);
+                if (neighbor != null) ContainerToTank.markUnsaved(neighbor);
+                if (taken.getCount() == 1 && taken.is(item) && com.miophas.singularity_iteration.core.runtime.processing.MiningPlacement.replace(
+                        server, pos, hole, filling, taken.copy(), actionOwner) != com.miophas.singularity_iteration.core.runtime.processing.PipeAdvance.Outcome.RETRY) return;
+                // not placed (a claim, for example): back where it was, else on the ground
+                ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(source, taken, false);
+                if (!rest.isEmpty()) net.minecraft.world.level.block.Block.popResource(server, worldPosition.above(), rest);
+                return;
+            }
+        }
+        fillAt = server.getGameTime() + 20;   // none: looks again in a second
     }
 
     /**
@@ -891,11 +1052,29 @@ private int currentDepth = 0;           // 当前挖掘深度
         tag.putInt("currentDepth", currentDepth);
         tag.putBoolean("scex_ores_only", oresOnly);
         if (layerLeft != null) {
-            tag.putIntArray("scex_layer_left", layerLeft);
+            tag.putIntArray("scex_layer_left", layerLeft.clone());   // the tag keeps the array, and may be written later
             tag.putInt("scex_pass_top", passTop);
             tag.putInt("scex_scan_y", scanY);
         }
         tag.putInt("scex_pass_radius", passRadius);
+        tag.putBoolean("scex_fill_holes", fillHoles);
+        if (!oresOff.isEmpty()) {
+            var off = new net.minecraft.nbt.ListTag();
+            for (String key : oresOff) off.add(net.minecraft.nbt.StringTag.valueOf(key));
+            tag.put("scex_ores_off", off);
+        }
+        if (!ores.isEmpty()) {
+            var list = new net.minecraft.nbt.ListTag();
+            for (Ore ore : ores) {
+                var entry = new CompoundTag();
+                entry.putString("key", ore.key);
+                entry.putString("block", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(ore.icon).toString());
+                entry.putInt("count", ore.count);
+                list.add(entry);
+            }
+            tag.put("scex_ores_found", list);
+            tag.putByteArray("scex_map", map.clone());
+        }
         tag.putBoolean("silkTouchMode", silkTouchMode);
         tag.putBoolean("autoEjectMode", autoEjectMode);
         tag.putBoolean("whitelistMode", whitelistMode);
@@ -927,6 +1106,23 @@ private int currentDepth = 0;           // 当前挖掘深度
         skippedMore = Math.max(0, tag.getInt("scex_skipped_more"));
         for (long chunk : tag.getLongArray("scex_unloaded_chunks")) if (unloadedChunks.size() < MAX_CHUNKS) unloadedChunks.add(chunk);
         for (long chunk : tag.getLongArray("scex_pass_chunks")) if (passChunks.size() < MAX_CHUNKS) passChunks.add(chunk);
+        fillHoles = tag.getBoolean("scex_fill_holes");
+        oresOff.clear();
+        for (var key : tag.getList("scex_ores_off", net.minecraft.nbt.Tag.TAG_STRING)) if (oresOff.size() < 256) oresOff.add(key.getAsString());
+        ores.clear();
+        for (var found : tag.getList("scex_ores_found", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag entry = (CompoundTag) found;
+            var id = net.minecraft.resources.ResourceLocation.tryParse(entry.getString("block"));
+            if (ores.size() >= MAX_ORES || id == null) break;   // the places below must not move
+            Ore ore = new Ore(entry.getString("key"), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id));
+            ore.count = Math.max(0, entry.getInt("count"));
+            ores.add(ore);
+        }
+        java.util.Arrays.fill(map, (byte) 0);
+        java.util.Arrays.fill(mapVotes, (byte) 1);
+        byte[] cells = tag.getByteArray("scex_map");
+        if (cells.length == map.length) for (int i = 0; i < map.length; i++) map[i] = cells[i] >= 0 && cells[i] <= ores.size() ? cells[i] : 0;
+        oreKeys.clear();
         tipPos = null;
         if (tag.contains("tipPos")) {
             var savedTip = BlockPos.of(tag.getLong("tipPos"));
@@ -943,15 +1139,15 @@ private int currentDepth = 0;           // 当前挖掘深度
         passRadius = tag.contains("scex_pass_radius") ? Math.clamp(tag.getInt("scex_pass_radius"), -1, MiningLayer.MAX_RADIUS) : -1;
         layerLeft = null;
         scanCredit = 0;
-        if (tipPos == null) { forgetSkipped(); passRadius = -1; }   // moved or new: what was left out belongs to another place
+        if (tipPos == null) { forgetSkipped(); passRadius = -1; ores.clear(); java.util.Arrays.fill(map, (byte) 0); }   // moved or new: what was left out belongs to another place
         else if (tag.contains("scex_layer_left")) {
-            int[] left = tag.getIntArray("scex_layer_left");
+            int[] left = tag.getIntArray("scex_layer_left").clone();
             passTop = tag.getInt("scex_pass_top");
             scanY = Math.min(passTop, tag.getInt("scex_scan_y"));
             boolean valid = left.length > 0 && left.length <= 4096 && passTop < worldPosition.getY() && tipPos.getY() <= passTop
                 && tipPos.getY() >= passTop - left.length && scanY >= passTop - left.length;
             for (int n : left) valid &= n >= 0 && n <= MiningLayer.MAX_POSITIONS;
-            if (valid) layerLeft = left;
+            if (valid && tag.contains("scex_fill_holes")) layerLeft = left;   // 0.1.11.252 did not count the ores: scans again from here
         }
         resetLootOutputScan();
         loadFilterStacks(tag, registries);
@@ -1070,10 +1266,18 @@ private int currentDepth = 0;           // 当前挖掘深度
                 setChanged();
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
+            case 3 -> setFillHoles(!fillHoles);
+            default -> { if (id >= ORE_BUTTON) toggleOre(id - ORE_BUTTON); }
         }
     }
 
+    /** Buttons from this one on mine or leave the kinds of ore. */
+    public static final int ORE_BUTTON = 10;
+
     // Getters
+    /** 0.1.11.253: fills the holes with cobblestone from the containers next to it. */
+    public boolean isFillHoles() { return fillHoles; }
+    public void setFillHoles(boolean fill) { fillHoles = fill; fillAt = 0; setChanged(); }
     public boolean isSilkTouchMode() { return silkTouchMode; }
     public void setSilkTouchMode(boolean mode) { this.silkTouchMode = mode; setChanged(); }
     public boolean isAutoEjectMode() { return autoEjectMode; }

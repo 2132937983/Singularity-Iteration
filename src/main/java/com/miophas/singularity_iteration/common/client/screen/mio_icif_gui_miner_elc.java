@@ -1,48 +1,51 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
+
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.MinerElcMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /**
- * 电力采矿机方块的 GUI 类
+ * Miner screen. 0.1.11.253 (miner overhaul K3): the calm layout, 176 x 240: the shaft and the layer that is mined in the
+ * window, the drill, the pipes and the scanner beside it, the readings ({@link MinerReadout}) with the Retract button, then
+ * the storage and the battery.
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
 public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
+    private static final int VIEW_X = 8, VIEW_Y = 16, READ_Y = 74, BUTTON_W = 52, BOLT_X = 138, BOLT_Y = 134;
 
-    private static final ResourceLocation GUI_TEXTURE =
-        ResourceLocation.parse("mio_icif:textures/gui/gui_miner_elc.png");
-
-    private static final int GUI_WIDTH = 176;
-    private static final int GUI_HEIGHT = 166;
-
-    private static final int ENERGY_ICON_X = 152;
-    private static final int ENERGY_ICON_Y = 40;
-
-    /** 0.1.10.36: the Retract button (top right, above the upgrade slot; the top left holds the screen's info button). */
-    private com.miophas.singularity_iteration.common.client.screen.widget.SiButton retractButton;
+    /** 0.1.10.36: the Retract button. */
+    private SiButton retractButton;
     private boolean shownMode;
     private int shownStatus = -1;
-    private final MinerStateStrip strip = new MinerStateStrip();
+    private final MinerReadout readout = new MinerReadout();
 
     public mio_icif_gui_miner_elc(MinerElcMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
+        this.imageWidth = MinerElcMenu.GUI_WIDTH;
+        this.imageHeight = MinerElcMenu.GUI_HEIGHT;
     }
+
+    @Override
+    protected boolean calmChrome() { return true; }
 
     @Override
     protected void init() {
         super.init();
-        retractButton = addRenderableWidget(new com.miophas.singularity_iteration.common.client.screen.widget.SiButton(leftPos + imageWidth - 43, topPos + 4, 38, 14,
-            Component.empty(), b -> {
-                if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
-            }));
+        MinerGroundView.reset();
+        retractButton = addRenderableWidget(new SiButton(leftPos + 169 - BUTTON_W, topPos + READ_Y, BUTTON_W, 14, Component.empty(), b -> {
+            if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
+        }));
         shownStatus = -1;
         updateRetractButton();
     }
@@ -55,7 +58,6 @@ public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
         if (mode == shownMode && status == shownStatus) return;
         shownMode = mode; shownStatus = status;
         retractButton.setMessage(Component.translatable(mode ? "gui.mio_icif.miner.mine" : "gui.mio_icif.miner.retract"));
-        retractButton.selected(mode);
         Component tip = Component.translatable("gui.mio_icif.miner.retract_help");
         if (status > 0) tip = tip.copy().append("\n").append(Component.translatable("gui.mio_icif.miner.status." + status)
             .withStyle(status == 1 ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED));
@@ -63,56 +65,46 @@ public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        int x = (this.width - this.imageWidth) / 2;
-        int y = (this.height - this.imageHeight) / 2;
-
-        // 绘制背景
-        guiGraphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
-
-        MinerElcMenu menu = this.getMenu();
-        strip.draw(guiGraphics, font, x, y, imageWidth, menu.state(), menu.statePercent());
-        if (menu != null) {
-            // 只渲染闪电能量标志，不渲染工作进度条
-            drawLightningEnergy(guiGraphics, x + ENERGY_ICON_X, y + ENERGY_ICON_Y, menu.getEnergy(), menu.getMaxEnergy());
-        }
-    }
-
-    @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        strip.tooltip(guiGraphics, font, mouseX, mouseY, menu.state(), menu.fullSpeedPower(), -1, menu.skipped(), menu.missedUnloaded());
-    }
-
-    @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        super.renderLabels(guiGraphics, mouseX, mouseY);
-
-        int x = (this.width - this.imageWidth) / 2;
-        int y = (this.height - this.imageHeight) / 2;
-
-        MinerElcMenu menu = this.getMenu();
-        if (menu == null) return;
-
-        // 只渲染能量tooltip
-        if (isHovering(mouseX, mouseY, x + ENERGY_ICON_X, y + ENERGY_ICON_Y, LIGHTNING_WIDTH, LIGHTNING_HEIGHT)) {
-            renderEnergyTooltip(guiGraphics, mouseX - x, mouseY - y, menu.getEnergy(), menu.getMaxEnergy());
-        }
-    }
-
-    @Override
-    public void containerTick() {
+    protected void containerTick() {
         super.containerTick();
         updateRetractButton();
+    }
 
-        // 直接从方块实体同步数据到客户端
-        MinerElcMenu menu = this.getMenu();
-        if (menu != null && menu.blockEntity != null) {
-            menu.setSyncData(0, menu.blockEntity.getProgress());
-            menu.setSyncData(1, menu.blockEntity.getMaxProgress());
-            menu.setSyncData(2, menu.blockEntity.isWorking() ? 1 : 0);
-            menu.setSyncData(3, (int) menu.blockEntity.getEnergyStorage().getAmount());
-            menu.setSyncData(4, (int) menu.blockEntity.getEnergyStorage().getCapacity());
+    @Override
+    protected ItemStack slotGhost(Slot slot) {
+        if (slot.x == MinerElcMenu.PIPE_X && slot.y == MinerElcMenu.PIPE_Y) return new ItemStack(mio_icif_blocks.BLOCK_MINING_PIPE.get());
+        if (slot.x == MinerElcMenu.DRILL_X) {
+            var type = slot.y == MinerElcMenu.DRILL_Y ? SlotType.DRILL : slot.y == MinerElcMenu.SCANNER_Y ? SlotType.SCANNER
+                : slot.y == MinerElcMenu.BATTERY_Y ? SlotType.BATTERY : null;
+            if (type != null) return SlotSilhouettes.forType(type);
+        }
+        return super.slotGhost(slot);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        int x = leftPos, y = topPos;
+        VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
+        for (Slot slot : menu.slots) if (slot.x >= 0 && slot.x <= imageWidth) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
+        VanillaFrame.inset(g, x + VIEW_X - 1, y + VIEW_Y - 1, MinerGroundView.W + 2, MinerGroundView.LAYER_H + 2, VanillaFrame.SLOT);
+        MinerGroundView.shaft(g, font, x + VIEW_X, y + VIEW_Y, menu);
+        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
+        readout.draw(g, font, menu, Component.literal(String.valueOf(menu.reading(DEPTH))),
+            Component.translatable(MinerReadout.K + "depth", menu.reading(LAYERS)),             MinerReadout.K + "steps", x + 8, y + READ_Y, 160, 160 - BUTTON_W - 4);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        if (hoveredSlot != null || retractButton != null && retractButton.isMouseOver(mouseX, mouseY)) return;
+        if (readout.tooltip(g, font, mouseX, mouseY, menu, 160)) return;
+        int rx = mouseX - leftPos, ry = mouseY - topPos;
+        if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14)
+            g.renderTooltip(font, Component.translatable("gui.mio_icif.pump.tip.energy", menu.getEnergy(), menu.getMaxEnergy()), mouseX, mouseY);
+        else if (rx >= VIEW_X && rx < VIEW_X + MinerGroundView.W && ry >= VIEW_Y && ry < VIEW_Y + MinerGroundView.LAYER_H) {
+            java.util.List<net.minecraft.util.FormattedCharSequence> tip = new java.util.ArrayList<>(font.split(Component.translatable(MinerReadout.K + "view"), 200));
+            if (menu.reading(REMAINING) >= 0) tip.addAll(font.split(Component.translatable(MinerReadout.K + "remaining_layer", menu.reading(REMAINING)), 200));
+            g.renderTooltip(font, tip, mouseX, mouseY);
         }
     }
 }

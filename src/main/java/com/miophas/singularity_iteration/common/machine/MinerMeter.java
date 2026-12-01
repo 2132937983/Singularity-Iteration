@@ -58,6 +58,12 @@ public final class MinerMeter {
     /** Too little power at some time in the last two seconds. */
     public boolean slowed(long now) { return now < slowUntil; }
 
+    /** 0.1.11.253: operations a second over the last two to four seconds. */
+    public double perSecond(long now) {
+        long ticks = (doneBefore > 0 || wantedBefore > 0 ? HALF : 0) + (halfStart == NEVER ? 0 : now - halfStart);
+        return ticks <= 0 ? 0 : 20.0 * (done + doneBefore) / ticks;
+    }
+
     /** Speed in percent of the full speed, 1 to 99, over the last two to four seconds. */
     public int percent() {
         double all = wanted + wantedBefore;

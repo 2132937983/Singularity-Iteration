@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.menu.producer;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc;
 import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
@@ -18,7 +19,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
+public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements MinerMenu {
 
     // 槽位定义 - 匹配原版IC2高级采矿机GUI布局
     public static final int SLOT_BATTERY = 0;        // 电池槽 (8, 80)
@@ -29,13 +30,22 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
     public static final int TOTAL_SLOTS = 6;         // itemHandler实际槽位数（电池、扫描仪、升级）
 
     // 过滤槽定义（幽灵槽，不占用itemHandler）
-    public static final int FILTER_COUNT = 15;       // 15个(3行5列) - 用于黑白名单
-    /** Synced values: 0-6 as before, 7 state, 8 depth, 9 left out, 10 a part was not loaded (0.1.11.251), 11 percent of the state, 12 EU/t at full speed, 13 blocks left, 14 ores only (0.1.11.252). */
-    private static final int DATA = 15;
-    public static final int FILTER_ROWS = 3;
-    public static final int FILTER_COLS = 5;
-    public static final int FILTER_START_X = 36;
-    public static final int FILTER_START_Y = 44;
+    public static final int FILTER_COUNT = 15;       // 用于黑白名单
+    /**
+     * 0.1.11.253: synced values: 0-4 as in the other machines, 5 Silk Touch, 6 whitelist, 7 ores only, 8 fills the holes,
+     * then the readings ({@link MinerStateProvider#readings}), the kinds of ore and the picture of the ground.
+     */
+    private static final int READINGS = 9, ORES = READINGS + MinerStateProvider.READINGS, MAP = ORES + 2 * mio_icif_advanced_miner_elc.MAX_ORES,
+        DATA = MAP + (mio_icif_advanced_miner_elc.MAP_W * mio_icif_advanced_miner_elc.MAP_H + 3) / 4;
+
+    /** 0.1.11.253: the vanilla width; the scanner and the battery beside the window, the filters in the place of the ore list. */
+    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, MACHINE_X = 152, SCANNER_Y = 16, BATTERY_Y = 34;
+    public static final int FILTER_ROWS = 2;
+    public static final int FILTER_COLS = 9;
+    public static final int FILTER_START_X = 8;
+    public static final int FILTER_START_Y = 119;
+    /** Client: the list of filters is shown, not the list of ores. */
+    public boolean showFilters;
 
     @Nullable
     private BlockPos blockPos;
@@ -95,18 +105,22 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
     protected void addMachineSlots() {
         IItemHandler handler = this.itemHandler;
 
-        // 电池槽 (0) - 位置 (8, 80) - 原版IC2位置
-        addBatterySlot(SLOT_BATTERY, 8, 80);
+        // 电池槽 (0)
+        addBatterySlot(SLOT_BATTERY, MACHINE_X, BATTERY_Y);
 
-        // 扫描仪槽 (1) - 位置 (8, 26) - 原版IC2位置
-        this.addSlot(new SlotItemHandler(handler, SLOT_SCANNER, 8, 26));
+        // 扫描仪槽 (1)
+        this.addSlot(new SlotItemHandler(handler, SLOT_SCANNER, MACHINE_X, SCANNER_Y));
 
-        // 过滤槽 - 15个(3行5列), 第一个在 (36, 44) - 原版IC2过滤器槽位置
+        // 过滤槽 - 15个，9 个一行
         // 使用幽灵槽（PhantomSlot），不占用itemHandler，用于设置黑白名单
         for (int row = 0; row < FILTER_ROWS; row++) {
             for (int col = 0; col < FILTER_COLS; col++) {
                 final int filterIndex = row * FILTER_COLS + col;
+                if (filterIndex >= FILTER_COUNT) continue;
                 PhantomSlot phantomSlot = new PhantomSlot(FILTER_COUNT + filterIndex, FILTER_START_X + col * 18, FILTER_START_Y + row * 18, 1) {
+                    @Override
+                    public boolean isActive() { return showFilters || viewerLevel == null || !viewerLevel.isClientSide; }
+
                     @Override
                     public ItemStack getItem() {
                         mio_icif_advanced_miner_elc miner = getMinerBlockEntity();
@@ -138,7 +152,7 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
 
     @Override
     protected int getPlayerInventoryY() {
-        return 121; // 玩家背包起始Y坐标
+        return 160;
     }
 
     @Override
@@ -149,7 +163,7 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
 
     @Override
     protected int getPlayerHotbarY() {
-        return 179; // 玩家快捷栏起始Y坐标
+        return 218;
     }
 
     @Override
@@ -198,20 +212,28 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
         return this.data.get(6) == 1;
     }
 
-    /** 0.1.11.251: the state, its depth and what was left out, for the strip on top of the screen. */
-    public com.miophas.singularity_iteration.common.machine.MinerState state() {
-        return com.miophas.singularity_iteration.common.machine.MinerState.byId(data.get(7));
-    }
-    public int depth() { return data.get(8); }
-    public int skipped() { return data.get(9); }
-    public boolean missedUnloaded() { return data.get(10) == 1; }
-    /** 0.1.11.252: numbers of the state, what the scan found and is not mined yet (-1: not known), and the mode. */
-    public int statePercent() { return data.get(11); }
-    public int fullSpeedPower() { return data.get(12); }
-    public int remaining() { return data.get(13); }
+    @Override
+    public int reading(int i) { return data.get(READINGS + i); }
+
+    public boolean isOresOnly() { return data.get(7) == 1; }
+    public boolean isFillHoles() { return data.get(8) == 1; }
     /** The language key of the mode: ores, everything or whitelist. */
     public String modeKey() {
-        return "gui.mio_icif.advanced_miner.mode." + (isWhitelistMode() ? "whitelist" : data.get(14) == 1 ? "ores" : "all");
+        return "gui.mio_icif.advanced_miner.mode." + (isWhitelistMode() ? "whitelist" : isOresOnly() ? "ores" : "all");
+    }
+
+    /** The block that stands for a kind of ore (0 to MAX_ORES - 1), or null. */
+    @Nullable
+    public net.minecraft.world.level.block.Block ore(int i) {
+        int id = data.get(ORES + 2 * i) & ~(1 << 30);
+        return id <= 0 ? null : net.minecraft.core.registries.BuiltInRegistries.BLOCK.byId(id - 1);
+    }
+    public boolean oreLeft(int i) { return (data.get(ORES + 2 * i) & 1 << 30) != 0; }
+    public int oreCount(int i) { return data.get(ORES + 2 * i + 1); }
+    /** A cell of the picture: 0 or the place of its ore in the list + 1. */
+    public int mapCell(int column, int row) {
+        int cell = row * mio_icif_advanced_miner_elc.MAP_W + column;
+        return data.get(MAP + cell / 4) >>> 8 * (cell % 4) & 0xFF;
     }
 
     public int getProgressPixels() {
@@ -248,7 +270,7 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         // 处理按钮点击事件
-        if (minerBlockEntity != null) {
+        if (minerBlockEntity != null && stillValid(player)) {
             minerBlockEntity.handleButtonClick(id);
             return true;
         }
@@ -348,14 +370,15 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
             this.data.set(4, (int) minerBlockEntity.getEnergyStorage().getCapacity());
             this.data.set(5, minerBlockEntity.isSilkTouchMode() ? 1 : 0);
             this.data.set(6, minerBlockEntity.isWhitelistMode() ? 1 : 0);
-            this.data.set(7, minerBlockEntity.minerState().ordinal());
-            this.data.set(8, minerBlockEntity.getCurrentDepth());
-            this.data.set(9, Math.min(minerBlockEntity.skippedBlocks(), Short.MAX_VALUE));
-            this.data.set(10, minerBlockEntity.missedUnloaded() ? 1 : 0);
-            this.data.set(11, minerBlockEntity.statePercent());
-            this.data.set(12, minerBlockEntity.fullSpeedPower());
-            this.data.set(13, minerBlockEntity.remainingBlocks());
-            this.data.set(14, minerBlockEntity.isOresOnly() ? 1 : 0);
+            this.data.set(7, minerBlockEntity.isOresOnly() ? 1 : 0);
+            this.data.set(8, minerBlockEntity.isFillHoles() ? 1 : 0);
+            send(READINGS, minerBlockEntity.readings());
+            send(ORES, minerBlockEntity.oreData());
+            send(MAP, minerBlockEntity.mapData());
         }
+    }
+
+    private void send(int first, int[] values) {
+        for (int i = 0; i < values.length; i++) data.set(first + i, values[i]);
     }
 }

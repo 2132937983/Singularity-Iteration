@@ -33,7 +33,7 @@ public enum MinerProvider implements IBlockComponentProvider, IServerDataProvide
         if (!state.fine()) tooltip.add(Component.translatable(state.hintKey(), String.format("%,d", data.getInt("MinerPower"))).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("gui.mio_icif.advanced_miner.depth", data.getInt("MinerDepth")));
         if (data.getInt("MinerRemaining") > 0)
-            tooltip.add(Component.translatable("gui.mio_icif.miner.remaining", String.format("%,d", data.getInt("MinerRemaining"))));
+            tooltip.add(Component.translatable(data.getBoolean("MinerOfLayer") ? "gui.mio_icif.miner.remaining_layer" : "gui.mio_icif.miner.remaining", String.format("%,d", data.getInt("MinerRemaining"))));
         if (data.getInt("MinerSkipped") > 0) tooltip.add(Component.translatable("gui.mio_icif.miner.skipped", data.getInt("MinerSkipped")));
         if (data.getBoolean("MinerUnloaded") && state != MinerState.DONE_UNLOADED)
             tooltip.add(Component.translatable("gui.mio_icif.miner.missed_unloaded"));
@@ -45,6 +45,7 @@ public enum MinerProvider implements IBlockComponentProvider, IServerDataProvide
         data.putInt("MinerState", miner.minerState().ordinal());
         data.putInt("MinerPercent", miner.statePercent());
         data.putInt("MinerPower", miner.fullSpeedPower());
+        data.putBoolean("MinerOfLayer", miner.remainingOfLayer());
         data.putInt("MinerRemaining", miner.remainingBlocks());
         data.putInt("MinerDepth", miner.getCurrentDepth());
         data.putInt("MinerSkipped", miner.skippedBlocks());

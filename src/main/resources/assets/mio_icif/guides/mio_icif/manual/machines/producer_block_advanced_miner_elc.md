@@ -43,10 +43,17 @@ The game measured these values from the block entity of this version.
 1. Connect an HV cable to the machine.
 2. Put an OD Scanner or an OV Scanner into the scanner slot.
 3. Place a chest next to the machine to collect the ores.
-4. Select the mode in the GUI. Set the list and Silk Touch if necessary:
+4. Select the mode in the GUI. Set the ores, the filter list and Silk Touch if necessary:
    - Ores Only: the default of a new machine. It does not mine the ores in the list.
    - Everything: it does not mine the blocks in the list.
    - Whitelist Mode: it mines only the blocks in the list.
+
+## GUI
+
+- The window shows a cut through the ground at the machine, west to east, 3 blocks thick. Colors are ores. Black marks ores where the machine has already mined.
+- The slots below list up to 36 kinds of ore found by the scan and how many are left. The stone and deepslate ores of a kind count as one. Click a kind to mine it or leave it; the machine then scans again. With more than 16 kinds, use the mouse wheel to change the page.
+- Right of the mode button are: ores or filter list, Silk Touch, fill with cobblestone, scan again.
+- Filling with cobblestone is off by default. When it is on, the machine takes cobblestone from adjacent inventories and fills the holes. Without cobblestone, mining goes on and the holes stay empty. Cobblestone that the machine would mine itself is not used, for example in Everything mode.
 
 ## Notes
 
@@ -54,7 +61,7 @@ The game measured these values from the block entity of this version.
 - Advanced Miners placed in an older version still mine everything. Click the mode button to change them to Ores Only.
 - The machine leaves out protected blocks and blocks next to a fluid. It tries them again from time to time after the last layer.
 - The machine leaves out chunks that are not loaded and mines them when they are loaded. It does not load chunks itself.
-- The strip above the GUI and Jade show the current state. When the machine stops, point at the strip to see the cause and what to do.
+- The GUI and Jade show the current state. When the machine stops, point at the state in the GUI to see the cause and what to do.
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above HV. Install a Transformer Upgrade for a higher voltage tier.

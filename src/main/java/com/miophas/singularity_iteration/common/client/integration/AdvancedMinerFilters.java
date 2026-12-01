@@ -25,7 +25,7 @@ public final class AdvancedMinerFilters {
     public static List<Target> targets(mio_icif_gui_advanced_miner_elc gui) {
         List<Target> targets = new ArrayList<>();
         for (Slot slot : gui.getMenu().slots) {
-            if (!(slot instanceof PhantomSlot)) continue;
+            if (!(slot instanceof PhantomSlot) || !slot.isActive()) continue;   // 0.1.11.253: the ore list may be shown instead
             int index = filterIndex(slot);
             if (index >= 0) targets.add(new Target(slot, index, gui.getGuiLeft() + slot.x, gui.getGuiTop() + slot.y));
         }
@@ -49,6 +49,7 @@ public final class AdvancedMinerFilters {
         int col = (slot.x - AdvancedMinerElcMenu.FILTER_START_X) / 18;
         int row = (slot.y - AdvancedMinerElcMenu.FILTER_START_Y) / 18;
         if (col < 0 || col >= AdvancedMinerElcMenu.FILTER_COLS || row < 0 || row >= AdvancedMinerElcMenu.FILTER_ROWS) return -1;
-        return row * AdvancedMinerElcMenu.FILTER_COLS + col;
+        int index = row * AdvancedMinerElcMenu.FILTER_COLS + col;
+        return index < AdvancedMinerElcMenu.FILTER_COUNT ? index : -1;
     }
 }

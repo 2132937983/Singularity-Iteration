@@ -1,183 +1,268 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
+
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc;
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
+import com.miophas.singularity_iteration.common.machine.MinerState;
 import com.miophas.singularity_iteration.common.menu.producer.AdvancedMinerElcMenu;
+import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /**
- * 高级采矿机的GUI类
- * 参考原版IC2高级采矿机GUI布局
- * GUI 高度: 203 像素
+ * Advanced miner screen. 0.1.11.253 (miner overhaul K3): the calm layout, 176 x 240: a cut through the scanned ground in
+ * the window, the scanner and the battery beside it, the readings ({@link MinerReadout}), the mode and four switches, then
+ * the ores the scan found: a click mines or leaves one. The first switch shows the list of filters in their place.
  */
 @OnlyIn(Dist.CLIENT)
+@SuppressWarnings("null")
 public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMinerElcMenu> {
+    private static final String K = "gui.mio_icif.advanced_miner.";
+    private static final int VIEW_X = 8, VIEW_Y = 16, READ_Y = 66, BAR_Y = 104, MODE_W = 92, ICON = 12, ICON_STEP = 14;
+    private static final int GRID_X = 10, GRID_Y = AdvancedMinerElcMenu.FILTER_START_Y, COLS = 8, ROWS = 2, PITCH = 20;   // room for three digits
+    private static final int BOLT_X = 155, BOLT_Y = 53;
+    private static final int LIST = 0, SILK = 1, FILL = 2, RESET = 3;
+    /** The button each switch presses; the list only changes this screen. */
+    private static final int[] SWITCH_BUTTON = {-1, 2, 3, 0};
+    private static final String[][] ICONS = {
+        {"##.####", ".......", "##.####", ".......", "##.####", ".......", "##.####"},
+        {"..###..", ".#...#.", "#.....#", "#######", ".#...#.", "..#.#..", "...#..."},
+        {"###.###", "###.###", ".......", "#.###.#", "#.###.#", ".......", "###.###"},
+        ProcessInstrumentScreen.ICON_CYCLE};
 
-    // GUI 纹理路径
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/gui/gui_advminer_elc.png");
+    private final MinerReadout readout = new MinerReadout();
+    private SiButton modeButton;
+    private String shownMode = "";
+    private int page;
 
-    // GUI 尺寸
-    public static final int GUI_WIDTH = 176;
-    public static final int GUI_HEIGHT = 203;
-
-    // 标准闪电标志位置
-    private static final int LIGHTNING_X = 9;
-    private static final int LIGHTNING_Y = 54;
-
-    private static final int ENERGY_X = 9;
-    private static final int ENERGY_Y = 54;
-    private static final int ENERGY_WIDTH = 14;
-    private static final int ENERGY_HEIGHT = 15;
-
-    // 重置按钮 - 原版IC2位置(133, 101)
-    private static final int RESET_BUTTON_X = 133;
-    private static final int RESET_BUTTON_Y = 101;
-    private static final int RESET_BUTTON_WIDTH = 16;
-    private static final int RESET_BUTTON_HEIGHT = 15;
-
-    // 模式切换按钮（黑名单/白名单）- 原版IC2位置(123, 27)
-    private static final int MODE_BUTTON_X = 123;
-    private static final int MODE_BUTTON_Y = 27;
-    private static final int MODE_BUTTON_WIDTH = 16;
-    private static final int MODE_BUTTON_HEIGHT = 15;
-
-    // 精准采集按钮 - 原版IC2位置(129, 45)
-    private static final int SILK_TOUCH_BUTTON_X = 129;
-    private static final int SILK_TOUCH_BUTTON_Y = 45;
-    private static final int SILK_TOUCH_BUTTON_WIDTH = 16;
-    private static final int SILK_TOUCH_BUTTON_HEIGHT = 15;
-
-    private final MinerStateStrip strip = new MinerStateStrip();
-
-    // 升级槽位区域 - 4个(垂直排列), 最顶上位置(152,26)
     public mio_icif_gui_advanced_miner_elc(AdvancedMinerElcMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
-        this.inventoryLabelY = 110;
+        this.imageWidth = AdvancedMinerElcMenu.GUI_WIDTH;
+        this.imageHeight = AdvancedMinerElcMenu.GUI_HEIGHT;
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        int x = (this.width - this.imageWidth) / 2;
-        int y = (this.height - this.imageHeight) / 2;
+    protected boolean calmChrome() { return true; }
 
-        // 绘制背景
-        guiGraphics.blit(TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
-
-        AdvancedMinerElcMenu menu = this.menu;
-        strip.draw(guiGraphics, font, x, y, imageWidth, menu.state(), menu.statePercent());
-
-        // 绘制标准闪电标志
-        drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.getEnergy(), menu.getMaxEnergy());
-
-        // 绘制按钮悬停高亮
-        drawButtonHighlight(guiGraphics, x, y, mouseX, mouseY, RESET_BUTTON_X, RESET_BUTTON_Y, RESET_BUTTON_WIDTH, RESET_BUTTON_HEIGHT);
-        drawButtonHighlight(guiGraphics, x, y, mouseX, mouseY, MODE_BUTTON_X, MODE_BUTTON_Y, MODE_BUTTON_WIDTH, MODE_BUTTON_HEIGHT);
-        drawButtonHighlight(guiGraphics, x, y, mouseX, mouseY, SILK_TOUCH_BUTTON_X, SILK_TOUCH_BUTTON_Y, SILK_TOUCH_BUTTON_WIDTH, SILK_TOUCH_BUTTON_HEIGHT);
+    @Override
+    protected void init() {
+        super.init();
+        MinerGroundView.reset();
+        modeButton = addRenderableWidget(new SiButton(leftPos + 7, topPos + BAR_Y, MODE_W, ICON, Component.empty(), b -> press(1)));
+        shownMode = "";
+        updateMode();
     }
 
-    /**
-     * 绘制按钮悬停高亮
-     */
-    private void drawButtonHighlight(GuiGraphics guiGraphics, int x, int y, int mouseX, int mouseY, int btnX, int btnY, int btnWidth, int btnHeight) {
-        if (isHoveringButton(mouseX, mouseY, x + btnX, y + btnY, btnWidth, btnHeight)) {
-            guiGraphics.fill(x + btnX, y + btnY,
-                x + btnX + btnWidth, y + btnY + btnHeight,
-                0x80FFFFFF);
-        }
-    }
-
-    /**
-     * 检查鼠标是否悬停在按钮上
-     */
-    private boolean isHoveringButton(int mouseX, int mouseY, int x, int y, int width, int height) {
-        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+    /** The mode on its button. The whitelist opens the list of filters, which it goes by; the other modes the ores. */
+    private void updateMode() {
+        String mode = menu.modeKey();
+        if (modeButton == null || mode.equals(shownMode)) return;
+        boolean changed = !shownMode.isEmpty();
+        shownMode = mode;
+        modeButton.setMessage(Component.translatable(mode));
+        modeButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(mode + ".hint")));
+        if (menu.isWhitelistMode()) menu.showFilters = true; else if (changed) menu.showFilters = false;
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
-        strip.tooltip(guiGraphics, font, mouseX, mouseY, menu.state(), menu.fullSpeedPower(), menu.remaining(), menu.skipped(), menu.missedUnloaded());
+    protected void containerTick() {
+        super.containerTick();
+        updateMode();
+        page = Math.clamp(page, 0, pages() - 1);
+    }
 
-        int x = (this.width - this.imageWidth) / 2;
-        int y = (this.height - this.imageHeight) / 2;
+    private void press(int id) {
+        if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+    }
 
-        AdvancedMinerElcMenu menu = this.menu;
+    private int ores() {
+        int n = 0;
+        while (n < mio_icif_advanced_miner_elc.MAX_ORES && menu.ore(n) != null) n++;
+        return n;
+    }
 
-        // 绘制能量提示
-        if (mouseX >= x + ENERGY_X && mouseX <= x + ENERGY_X + ENERGY_WIDTH &&
-            mouseY >= y + ENERGY_Y && mouseY <= y + ENERGY_Y + ENERGY_HEIGHT) {
-            Component tooltip = Component.literal(String.format("EU: %,d / %,d", menu.getEnergy(), menu.getMaxEnergy()));
-            guiGraphics.renderTooltip(this.font, tooltip, mouseX, mouseY);
-        }
+    private int pages() { return Math.max(1, (ores() + COLS * ROWS - 1) / (COLS * ROWS)); }
 
-        // 绘制重置按钮提示
-        if (isHoveringButton(mouseX, mouseY, x + RESET_BUTTON_X, y + RESET_BUTTON_Y, RESET_BUTTON_WIDTH, RESET_BUTTON_HEIGHT)) {
-            Component tooltip = Component.translatable("gui.mio_icif.advanced_miner.reset");
-            guiGraphics.renderTooltip(this.font, tooltip, mouseX, mouseY);
-        }
+    /** The whitelist decides alone, so the ores cannot be chosen. */
+    private boolean listed() { return menu.isWhitelistMode(); }
 
-        // 绘制模式按钮提示（黑名单/白名单）
-        if (isHoveringButton(mouseX, mouseY, x + MODE_BUTTON_X, y + MODE_BUTTON_Y, MODE_BUTTON_WIDTH, MODE_BUTTON_HEIGHT)) {
-            guiGraphics.renderTooltip(this.font, this.font.split(Component.translatable(menu.modeKey() + ".hint"), 200), mouseX, mouseY);
-        }
-
-        // 绘制精准采集按钮提示
-        if (isHoveringButton(mouseX, mouseY, x + SILK_TOUCH_BUTTON_X, y + SILK_TOUCH_BUTTON_Y, SILK_TOUCH_BUTTON_WIDTH, SILK_TOUCH_BUTTON_HEIGHT)) {
-            Component tooltip = Component.translatable(menu.isSilkTouchMode() ?
-                "gui.mio_icif.advanced_miner.silk_touch.on" :
-                "gui.mio_icif.advanced_miner.silk_touch.off");
-            guiGraphics.renderTooltip(this.font, tooltip, mouseX, mouseY);
-        }
+    @Override
+    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        int x = leftPos, y = topPos;
+        VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
+        for (Slot slot : menu.slots)
+            if (slot.x >= 0 && slot.x <= imageWidth && slot.isActive()) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
+        VanillaFrame.inset(g, x + VIEW_X - 1, y + VIEW_Y - 1, MinerGroundView.W + 2, MinerGroundView.SECTION_H + 2, VanillaFrame.SLOT);
+        MinerGroundView.section(g, font, x + VIEW_X, y + VIEW_Y, menu);
+        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
+        int left = menu.reading(REMAINING);
+        Component head = menu.state() == MinerState.SCANNING ? Component.translatable(K + "found", MinerReadout.grouped(Math.max(0, left)))
+            : left < 0 ? Component.literal("—") : Component.translatable(K + "left", MinerReadout.grouped(left));
+        readout.draw(g, font, menu, head, Component.empty(), MinerReadout.K + "blocks", x + 8, y + READ_Y, 160, 160);
+        for (int i = 0; i < ICONS.length; i++) icon(g, x + iconX(i), y + BAR_Y, ICONS[i], on(i), over(i, mouseX, mouseY));
+        if (!menu.showFilters) oreList(g, x, y, mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        super.renderLabels(guiGraphics, mouseX, mouseY);
-
-        // 绘制标题
-        drawTitle(guiGraphics);
-
-        // 绘制模式文本（黑名单/白名单）- 原版IC2位置(40, 31)
-        AdvancedMinerElcMenu menu = this.menu;
-        Component modeText = Component.translatable(menu.modeKey());
-        guiGraphics.drawString(this.font, modeText, 40, 31, 0x404040, false);
-
-        // 绘制深度信息
-        // 0.1.11.251: from the menu; the block entity of the client is only updated now and then, so it stayed at 0
-        Component depthText = Component.translatable("gui.mio_icif.advanced_miner.depth", menu.depth());
-        guiGraphics.drawString(this.font, depthText, 28, 105, 0x404040, false);
+    protected ItemStack slotGhost(Slot slot) {
+        if (slot.x != AdvancedMinerElcMenu.MACHINE_X || slot.y > AdvancedMinerElcMenu.BATTERY_Y) return super.slotGhost(slot);
+        return SlotSilhouettes.forType(slot.y == AdvancedMinerElcMenu.SCANNER_Y ? SlotType.SCANNER : SlotType.BATTERY);
     }
+
+    private static int iconX(int i) { return 169 - (ICONS.length - i) * ICON_STEP + ICON_STEP - ICON; }
+
+    private boolean over(int i, double mouseX, double mouseY) {
+        double rx = mouseX - leftPos - iconX(i), ry = mouseY - topPos - BAR_Y;
+        return rx >= 0 && rx < ICON && ry >= 0 && ry < ICON;
+    }
+
+    private boolean on(int i) {
+        return switch (i) {
+            case LIST -> menu.showFilters;
+            case SILK -> menu.isSilkTouchMode();
+            case FILL -> menu.isFillHoles();
+            default -> false;
+        };
+    }
+
+    /** A vanilla raised key with a 7 x 7 icon; pressed in and white when it is on. */
+    private static void icon(GuiGraphics g, int x, int y, String[] rows, boolean on, boolean hover) {
+        if (on) VanillaFrame.inset(g, x, y, ICON, ICON, 0xFF6B6B6B);
+        else {
+            g.fill(x, y, x + ICON, y + ICON, VanillaFrame.SHADOW);
+            g.fill(x, y, x + ICON - 1, y + ICON - 1, VanillaFrame.LIGHT);
+            g.fill(x + 1, y + 1, x + ICON - 1, y + ICON - 1, hover ? 0xFFD8D8E8 : 0xFFB8B8B8);
+        }
+        for (int j = 0; j < rows.length; j++)
+            for (int i = 0; i < rows[j].length(); i++)
+                if (rows[j].charAt(i) == '#') g.fill(x + 2 + i, y + 2 + j, x + 3 + i, y + 3 + j, on ? 0xFFFFFFFF : 0xFF404040);
+    }
+
+    /** The place in the whole list of the ore under the mouse, or -1. */
+    private int oreAt(double mouseX, double mouseY) {
+        if (menu.showFilters) return -1;
+        double rx = mouseX - leftPos - GRID_X + 1, ry = mouseY - topPos - GRID_Y + 1;
+        if (rx < 0 || ry < 0 || rx >= PITCH * COLS || ry >= 18 * ROWS || rx % PITCH >= 18) return -1;
+        int i = page * COLS * ROWS + (int) ry / 18 * COLS + (int) rx / PITCH;
+        return i < ores() ? i : -1;
+    }
+
+    private void oreList(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+        int count = ores(), first = page * COLS * ROWS, hovered = oreAt(mouseX, mouseY);
+        for (int i = 0; i < COLS * ROWS; i++) {
+            int sx = x + GRID_X + i % COLS * PITCH, sy = y + GRID_Y + i / COLS * 18;
+            VanillaFrame.slot(g, sx - 1, sy - 1);
+            if (first + i >= count) continue;
+            Block ore = menu.ore(first + i);
+            if (ore == null) continue;
+            boolean off = menu.oreLeft(first + i) || listed();
+            ItemStack stack = new ItemStack(ore);
+            g.renderFakeItem(stack, sx, sy);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200);   // above the item
+            if (off || menu.oreCount(first + i) == 0) g.fill(sx, sy, sx + 16, sy + 16, 0xA08B8B8B);
+            if (first + i == hovered && !listed()) g.fill(sx, sy, sx + 16, sy + 16, 0x60FFFFFF);
+            if (off && !listed()) cross(g, sx + 10, sy + 1);
+            else {
+                String n = brief(menu.oreCount(first + i));
+                g.drawString(font, n, sx + 17 - font.width(n), sy + 9, 0xFFFFFF, true);
+            }
+            g.pose().popPose();
+        }
+        if (count == 0 && menu.reading(REMAINING) >= 0 && menu.state() != MinerState.SCANNING) {
+            Component none = Component.translatable(K + "no_ores");
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200);
+            g.drawString(font, MinerReadout.fit(font, none, 156), x + 88 - Math.min(156, font.width(none)) / 2, y + GRID_Y + 13, 0xFFFFFF, true);
+            g.pose().popPose();
+        }
+        if (pages() > 1) {
+            String text = page + 1 + "/" + pages();
+            g.drawString(font, text, x + 7 + MODE_W + (iconX(0) - 7 - MODE_W - font.width(text)) / 2, y + BAR_Y + 2, VanillaFrame.TITLE, false);
+        }
+    }
+
+    private static void cross(GuiGraphics g, int x, int y) {
+        for (int i = 0; i < 5; i++) {
+            g.fill(x + i, y + i, x + i + 1, y + i + 1, 0xFFC0392B);
+            g.fill(x + 4 - i, y + i, x + 5 - i, y + i + 1, 0xFFC0392B);
+        }
+    }
+
+    /** At most three characters, so that it fits the slot; the tooltip has the whole number. */
+    private static String brief(int n) { return n < 1000 ? String.valueOf(n) : n < 1_000_000 ? n / 1000 + "k" : n / 1_000_000 + "M"; }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && this.menu != null && this.minecraft != null && this.minecraft.gameMode != null) {
-            int x = (this.width - this.imageWidth) / 2;
-            int y = (this.height - this.imageHeight) / 2;
-
-            // 检查重置按钮(id=0)
-            if (isHoveringButton((int) mouseX, (int) mouseY, x + RESET_BUTTON_X, y + RESET_BUTTON_Y, RESET_BUTTON_WIDTH, RESET_BUTTON_HEIGHT)) {
-                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 0);
+        if (button == 0) {
+            for (int i = 0; i < ICONS.length; i++) {
+                if (!over(i, mouseX, mouseY)) continue;
+                if (i == LIST) menu.showFilters = !menu.showFilters; else press(SWITCH_BUTTON[i]);
+                playClick();
                 return true;
             }
-
-            // 检查模式按钮(id=1) - 黑名单/白名单切换
-            if (isHoveringButton((int) mouseX, (int) mouseY, x + MODE_BUTTON_X, y + MODE_BUTTON_Y, MODE_BUTTON_WIDTH, MODE_BUTTON_HEIGHT)) {
-                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 1);
-                return true;
-            }
-
-            // 检查精准采集按钮(id=2)
-            if (isHoveringButton((int) mouseX, (int) mouseY, x + SILK_TOUCH_BUTTON_X, y + SILK_TOUCH_BUTTON_Y, SILK_TOUCH_BUTTON_WIDTH, SILK_TOUCH_BUTTON_HEIGHT)) {
-                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 2);
+            int ore = oreAt(mouseX, mouseY);
+            if (ore >= 0) {
+                if (!listed()) {
+                    press(mio_icif_advanced_miner_elc.ORE_BUTTON + ore);
+                    playClick();
+                }
                 return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        double rx = mouseX - leftPos - GRID_X + 1, ry = mouseY - topPos - GRID_Y + 1;
+        if (!menu.showFilters && pages() > 1 && rx >= 0 && ry >= 0 && rx < PITCH * COLS && ry < 18 * ROWS) {
+            page = Math.clamp(page - (int) Math.signum(scrollY), 0, pages() - 1);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        List<FormattedCharSequence> tip = new ArrayList<>();
+        int rx = mouseX - leftPos, ry = mouseY - topPos;
+        if (hoveredSlot != null) {
+            if (hoveredSlot instanceof PhantomSlot && !hoveredSlot.hasItem()) tip.addAll(font.split(Component.translatable(K + "filter_slot"), 200));
+        } else if (readout.tooltip(g, font, mouseX, mouseY, menu, 160)) {
+            return;
+        } else if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14) {
+            tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.getEnergy(), menu.getMaxEnergy()).getVisualOrderText());
+        } else if (rx >= VIEW_X && rx < VIEW_X + MinerGroundView.W && ry >= VIEW_Y && ry < VIEW_Y + MinerGroundView.SECTION_H) {
+            tip.addAll(font.split(Component.translatable(K + "view"), 200));
+        } else {
+            for (int i = 0; i < ICONS.length; i++) if (over(i, mouseX, mouseY)) {
+                String key = K + new String[]{"list", "silk_touch", "fill", "reset"}[i];
+                tip.add(Component.translatable(i == LIST || i == RESET ? key : key + (on(i) ? ".on" : ".off")).getVisualOrderText());
+                for (var line : font.split(Component.translatable(key + ".hint").withStyle(ChatFormatting.GRAY), 200)) tip.add(line);
+            }
+            int ore = oreAt(mouseX, mouseY);
+            Block block = ore < 0 ? null : menu.ore(ore);
+            if (block != null) {
+                tip.add(block.getName().getVisualOrderText());
+                tip.add(Component.translatable("gui.mio_icif.miner.remaining", MinerReadout.grouped(menu.oreCount(ore))).withStyle(ChatFormatting.GRAY).getVisualOrderText());
+                String key = K + (listed() ? "ore.listed" : menu.oreLeft(ore) ? "ore.left" : "ore.mined");
+                tip.addAll(font.split(Component.translatable(key).withStyle(ChatFormatting.GRAY), 200));
+            }
+        }
+        if (!tip.isEmpty()) g.renderTooltip(font, tip, mouseX, mouseY);
     }
 }

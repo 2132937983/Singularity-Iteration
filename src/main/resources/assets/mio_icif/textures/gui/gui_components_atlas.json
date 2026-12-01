@@ -12,7 +12,6 @@
       "source_files": [
         "gui_compressor_elc.png",
         "gui_extractor_elc.png",
-        "gui_miner_elc.png",
         "gui_washer_elc.png",
         "gui_canner_elc.png",
         "gui_fluid_regulator_elc.png",
@@ -51,8 +50,7 @@
         "gui_heat_generator_elc.png",
         "gui_kinetic_generator_elc.png",
         "gui_centrifuge_elc.png",
-        "gui_replicator_elc.png",
-        "gui_advminer_elc.png"
+        "gui_replicator_elc.png"
       ],
       "source_png": "gui_heat_generator_elc.png",
       "source_uv": {

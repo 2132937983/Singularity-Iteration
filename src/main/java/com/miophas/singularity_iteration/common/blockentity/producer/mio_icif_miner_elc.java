@@ -149,6 +149,9 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     private static final int MAX_LAYERS = 4096;
     /** 0.1.11.252: the power it uses and its speed. */
     private final MinerMeter meter = new MinerMeter();
+    /** 0.1.11.253: game time of the last pipe, and the average ticks of a layer (0: not known yet); not saved. */
+    private long pipeAt = -1;
+    private double layerTicks;
     /** Progress beyond one step, for the next steps (not saved). */
     private long backlog;
     /** Client: the radius the server sent ({@link #getUpdateTag}); the client does not know the scanner. */
@@ -300,6 +303,57 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
 
     @Override
     public int statePercent() { return minerState() == MinerState.SLOWED ? meter.percent() : 100; }
+
+    @Override
+    public double perSecond() { return level == null || !isWorking ? 0 : meter.perSecond(level.getGameTime()); }
+
+    /** From the average time of the layers so far. */
+    @Override
+    public int secondsLeft() {
+        return layerTicks <= 0 || tipPos == null || level == null || !isWorking || revisitY != null ? -1
+            : (int) Math.ceil(layerTicks * Math.max(1, tipPos.getY() - level.getMinBuildHeight()) / 20);
+    }
+
+    @Override
+    public int topLayer() { return worldPosition.getY() - 1; }
+
+    @Override
+    public int layers() { return level == null ? 0 : Math.max(0, worldPosition.getY() - level.getMinBuildHeight()); }
+
+    @Override
+    public boolean remainingOfLayer() { return true; }
+
+    /** Ores of the layer that is being mined; -1 without a pipe. */
+    @Override
+    public int remainingBlocks() { return tipPos == null ? -1 : scexLayerReady ? Math.max(0, oresInCurrentLayer.size() - currentOreIndex) : 0; }
+
+    /** Kinds of ore that the picture of the layer tells apart. */
+    public static final int LAYER_KINDS = 15;
+    private static final int LAYER_SIDE = 2 * MiningRoute.RADIUS + 1;
+    /** Numbers of {@link #layerData}. */
+    public static final int LAYER_DATA = LAYER_KINDS + (LAYER_SIDE * LAYER_SIDE + 7) / 8;
+
+    /**
+     * 0.1.11.253: the layer that is being mined, for the menu: the numbers of its ore blocks + 1, then 4 bits for each cell
+     * from the north-west on: 0 or the place of its ore + 1.
+     */
+    public int[] layerData() {
+        int[] data = new int[LAYER_DATA];
+        if (!(level instanceof ServerLevel server) || !scexLayerReady) return data;
+        for (int i = currentOreIndex; i < oresInCurrentLayer.size(); i++) {
+            BlockPos pos = oresInCurrentLayer.get(i);
+            int dx = pos.getX() - worldPosition.getX() + MiningRoute.RADIUS, dz = pos.getZ() - worldPosition.getZ() + MiningRoute.RADIUS;
+            if (dx < 0 || dx >= LAYER_SIDE || dz < 0 || dz >= LAYER_SIDE || !available(server, pos)) continue;
+            BlockState state = server.getBlockState(pos);
+            if (!isOre(state)) continue;
+            int id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getId(state.getBlock()) + 1, kind = 0;
+            while (kind < LAYER_KINDS - 1 && data[kind] != 0 && data[kind] != id) kind++;
+            if (data[kind] == 0) data[kind] = id;
+            int cell = dz * LAYER_SIDE + dx;
+            data[LAYER_KINDS + cell / 8] |= kind + 1 << 4 * (cell % 8);
+        }
+        return data;
+    }
 
     /** EU/t at full speed. */
     @Override
@@ -635,6 +689,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             if (!finished) {
                 if (step > 1) backlog += maxProgress;   // this step is still owed
                 if (reason != MinerState.WORKING) backlog = 0;
+                if (reason.lamp != com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING) pipeAt = -1;   // a wait is no measure
                 retryAt = now + reason.retryTicks();
                 if (reason.lamp == com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING) isWorking = true; else stopWork();
                 break;
@@ -907,6 +962,9 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
                 : !server.getFluidState(at).isEmpty() ? MinerState.SHAFT_FLUID : MinerState.SHAFT_PROTECTED);
         }
         tipPos = scexPipeAdvance.target();
+        long now = server.getGameTime();
+        if (pipeAt >= 0) layerTicks = layerTicks <= 0 ? now - pipeAt : 0.8 * layerTicks + 0.2 * (now - pipeAt);
+        pipeAt = now;
         currentDepth = Math.max(0, worldPosition.getY() - tipPos.getY() - 1);
         if (scexRoute.active() && scexRoute.complete()) scexRoute.finish();
         scexPipeAdvance.finish(); resetEnergyCost();

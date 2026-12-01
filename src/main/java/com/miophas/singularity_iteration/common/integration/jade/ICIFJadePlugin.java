@@ -46,6 +46,10 @@ public class ICIFJadePlugin implements IWailaPlugin {
                 com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelBlockEntity.class);   // 0.1.10.39
         registration.registerBlockDataProvider(ReactorStatusProvider.INSTANCE,
                 com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator.class);   // 0.1.10.39
+        registration.registerBlockDataProvider(MinerProvider.INSTANCE,
+                com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_miner_elc.class);   // 0.1.11.251
+        registration.registerBlockDataProvider(MinerProvider.INSTANCE,
+                com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc.class);
         registration.registerEntityDataProvider(WingmanProvider.INSTANCE,
                 com.miophas.singularity_iteration.common.armory.WingmanEntity.class);   // 0.1.11.41
     }
@@ -55,6 +59,10 @@ public class ICIFJadePlugin implements IWailaPlugin {
         // 0.1.10.39: the Steam Tunnel controller (no menu)
         registration.registerEntityComponent(WingmanProvider.INSTANCE,
                 com.miophas.singularity_iteration.common.armory.WingmanEntity.class);   // 0.1.11.41
+        registration.registerBlockComponent(MinerProvider.INSTANCE,
+                com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc.class);   // 0.1.11.251
+        registration.registerBlockComponent(MinerProvider.INSTANCE,
+                com.miophas.singularity_iteration.common.block.producer.mio_icif_block_advanced_miner_elc.class);
         registration.registerBlockComponent(SteamTunnelProvider.INSTANCE,
                 com.miophas.singularity_iteration.common.block.generator.mio_icif_block_steam_tunnel.class);
         // 0.1.10.39: why a reactor makes nothing; fluid mode makes hot coolant, no EU

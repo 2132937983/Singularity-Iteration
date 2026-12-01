@@ -16,6 +16,7 @@ import com.miophas.singularity_iteration.core.runtime.processing.MiningLayer;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineActionOwner;
 import com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import com.miophas.singularity_iteration.common.machine.MinerState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -55,7 +56,7 @@ import com.mojang.logging.LogUtils;
  * - 支持精确采集模式
  * - 自动处理液体（不需要泵 * - 更大的扫描范围（9x9 * - HV电压等级
  */
-public class mio_icif_advanced_miner_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, MiningRangeProvider {
+public class mio_icif_advanced_miner_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, MiningRangeProvider, MinerStateProvider {
     private static final String ACTION_OWNER_KEY = "scex_machine_action_owner";
     private static final GameProfile LEGACY_ACTOR = new GameProfile(
         UUID.nameUUIDFromBytes("mio_icif:automated_miner".getBytes(StandardCharsets.UTF_8)), "[SI Miner]");
@@ -131,6 +132,25 @@ private int currentDepth = 0;           // 当前挖掘深度
     private int effectiveScanRadius = SCAN_RADIUS;
     private int maxBlockScanCount = 5; // Maximum blocks to scan or mine in each cycle. IC2 uses 5 * (overclockerCount + 1).
     private int workTicker = 0; // Work cycle timer (0-20 ticks)
+
+    // 0.1.11.251 (miner overhaul K1): why it waits, and what it left out
+    private MinerState reason = MinerState.WORKING;
+    /** Game times of the next attempt after one that failed, and of the next delivery into full containers (not saved). */
+    private long retryAt, deliverAt;
+    /** A container next to the machine takes such items, though it has no room now (of the current output scan). */
+    private boolean scexOutputTakes;
+    /** Blocks left out (a claim, a fluid beside them), the longest waiting first; tried again after the last layer. */
+    private final it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet skipped = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+    /** More blocks left out than {@link #MAX_SKIPPED}: only counted. */
+    private int skippedMore;
+    /** Chunks that were not loaded when their blocks' turn came; a pass of their own mines them later. */
+    private final it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet unloadedChunks = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+    /** The chunks of such a pass; empty in the first pass, which goes through the whole range. */
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet passChunks = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+    private static final int MAX_SKIPPED = 2048, MAX_CHUNKS = 64, RETRIED_AT_ONCE = 16;
+    /** Client: the radius the server sent ({@link #getUpdateTag}); the client does not know the scanner. */
+    private int clientRange;
+
     /**
      * 用于 BlockEntityType.Builder 的构造函
 */
@@ -255,7 +275,7 @@ private int currentDepth = 0;           // 当前挖掘深度
     /** 客户端渲染工作范围边界时使用的水平半径，与实际开挖范围保持一致。 */
     @Override
     public int getMiningRangeRadius() {
-        return Math.clamp(getScanRadiusByScanner(), 0, MiningLayer.MAX_RADIUS);
+        return level != null && level.isClientSide ? clientRange : Math.clamp(getScanRadiusByScanner(), 0, MiningLayer.MAX_RADIUS);
     }
 
     /**
@@ -401,41 +421,131 @@ private int currentDepth = 0;           // 当前挖掘深度
 
     @Override
     protected void doWork() {
-        if (!(level instanceof ServerLevel serverLevel) || !serverLevel.getServer().isSameThread()) return;
+        if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()) return;
         if (scexMiningPayment.isBusy() || scexPendingDrops.isBusy() || !scexPendingDrops.isEmpty()) { stopWork(); return; }
+        long now = server.getGameTime();
+        if (now < retryAt) return;
         if (tipPos == null || tipPos.getY() >= worldPosition.getY() || tipPos.getX() != worldPosition.getX()
                 || tipPos.getZ() != worldPosition.getZ()) {
             scanUpgrades();
-            tipPos = worldPosition.below(); currentDepth = 0; currentOreIndex = 0;
-            generateLayerBlocks();
+            startPass();
         }
-        if (tipPos.getY() < level.getMinBuildHeight() || tipPos.getY() >= level.getMaxBuildHeight()) { stopWork(); return; }
+        if (tipPos.getY() >= server.getMaxBuildHeight()) { stall(MinerState.FAULT, now); return; }
+        if (tipPos.getY() < server.getMinBuildHeight()) { afterLastLayer(server, now); return; }
         if (oresInCurrentLayer.isEmpty()) generateLayerBlocks();
         if (currentOreIndex >= oresInCurrentLayer.size()) {
-            if (tipPos.getY() <= level.getMinBuildHeight()) { stopWork(); return; }
+            if (tipPos.getY() <= server.getMinBuildHeight()) { afterLastLayer(server, now); return; }
             tipPos = tipPos.below(); currentDepth = Math.max(0, worldPosition.getY() - tipPos.getY() - 1); currentOreIndex = 0;
             generateLayerBlocks();
         }
+        reason = MinerState.WORKING;
+        isWorking = true;
         workTicker++;
         ContainerToTank.markUnsaved(this);
-        if (workTicker < DEFAULT_WORK_TIME) { isWorking = true; return; }
+        if (workTicker < DEFAULT_WORK_TIME) return;
         workTicker = 0;
         int scanned = 0;
-        int iterations = 0;
         int maxIterations = maxBlockScanCount * 20;
-        while (scanned < maxBlockScanCount && currentOreIndex < oresInCurrentLayer.size() && scexPendingDrops.isEmpty() && iterations < maxIterations) {
-            BlockPos targetPos = oresInCurrentLayer.get(currentOreIndex);
-            iterations++;
-            if (!serverLevel.getWorldBorder().isWithinBounds(targetPos)) { currentOreIndex++; continue; }
-            if (!serverLevel.getChunkSource().hasChunk(targetPos.getX() >> 4, targetPos.getZ() >> 4)) { stopWork(); return; }
-            BlockState targetState = serverLevel.getBlockState(targetPos);
-            if (!canMineBlock(targetState, targetPos)) { currentOreIndex++; continue; }
+        for (int i = 0; i < maxIterations && scanned < maxBlockScanCount && currentOreIndex < oresInCurrentLayer.size()
+                && scexPendingDrops.isEmpty(); i++) {
+            BlockPos target = oresInCurrentLayer.get(currentOreIndex);
+            if (!server.getWorldBorder().isWithinBounds(target)) { currentOreIndex++; continue; }
+            if (!server.getChunkSource().hasChunk(target.getX() >> 4, target.getZ() >> 4)) {
+                if (unloadedChunks.size() < MAX_CHUNKS) unloadedChunks.add(net.minecraft.world.level.ChunkPos.asLong(target));
+                currentOreIndex++;
+                continue;
+            }
+            if (!canMineBlock(server.getBlockState(target), target)) { currentOreIndex++; continue; }
             scanned++;
-            if (!mineBlock(serverLevel, targetPos)) { stopWork(); return; }
+            MiningLoot.Outcome outcome = mineBlock(server, target);
+            if (outcome == MiningLoot.Outcome.UNPAID) {
+                workTicker = DEFAULT_WORK_TIME - 1;   // at once when there is power again
+                stall(unpaid(), now);
+                return;
+            }
+            if (outcome == MiningLoot.Outcome.RETRY) return;
+            if (outcome == MiningLoot.Outcome.REFUSED) skip(target.asLong());
             currentOreIndex++;
         }
-        isWorking = scanned > 0 || iterations > 0;
     }
+
+    private void stall(MinerState why, long now) {
+        reason = why;
+        retryAt = now + why.retryTicks();
+        stopWork();
+        ContainerToTank.markUnsaved(this);
+    }
+
+    /** From the top again. */
+    private void startPass() {
+        tipPos = worldPosition.below(); currentDepth = 0; currentOreIndex = 0;
+        generateLayerBlocks();
+    }
+
+    private void skip(long pos) {
+        if (skipped.size() < MAX_SKIPPED) skipped.addAndMoveToLast(pos); else if (!skipped.contains(pos)) skippedMore++;
+    }
+
+    private void forgetSkipped() { skipped.clear(); skippedMore = 0; unloadedChunks.clear(); passChunks.clear(); }
+
+    /**
+     * 0.1.11.251: after the last layer: a pass through the chunks that were not loaded before and are now, then some of the
+     * blocks left out. What still cannot be mined goes to the end of the line.
+     */
+    private void afterLastLayer(ServerLevel server, long now) {
+        passChunks.clear();
+        for (var it = unloadedChunks.iterator(); it.hasNext(); ) {
+            long chunk = it.nextLong();
+            if (!server.getChunkSource().hasChunk(net.minecraft.world.level.ChunkPos.getX(chunk), net.minecraft.world.level.ChunkPos.getZ(chunk))) continue;
+            passChunks.add(chunk);
+            it.remove();
+        }
+        if (!passChunks.isEmpty()) {
+            startPass();
+            ContainerToTank.markUnsaved(this);
+            return;
+        }
+        for (int i = Math.min(RETRIED_AT_ONCE, skipped.size()); i > 0 && scexPendingDrops.isEmpty(); i--) {
+            long packed = skipped.removeFirstLong();
+            BlockPos pos = BlockPos.of(packed);
+            if (!server.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) { skipped.add(packed); continue; }
+            if (!inRange(pos) || !canMineBlock(server.getBlockState(pos), pos)) continue;
+            MiningLoot.Outcome outcome = mineBlock(server, pos);
+            if (outcome != MiningLoot.Outcome.REMOVED) skipped.add(packed);
+            if (outcome == MiningLoot.Outcome.UNPAID) { stall(unpaid(), now); return; }
+        }
+        stall(unloadedChunks.isEmpty() ? MinerState.DONE : MinerState.DONE_UNLOADED, now);
+    }
+
+    /** Still below the machine and within the range of its scanner. */
+    private boolean inRange(BlockPos pos) {
+        int r = Math.clamp(getScanRadiusByScanner(), 0, MiningLayer.MAX_RADIUS);
+        return pos.getY() < worldPosition.getY() && Math.abs(pos.getX() - worldPosition.getX()) <= r && Math.abs(pos.getZ() - worldPosition.getZ()) <= r;
+    }
+
+    /** Which of the two could not pay: the machine, or the charge of its scanner. */
+    private MinerState unpaid() {
+        long need = Math.max(0, BASE_ENERGY_COST - scexMiningPayment.machineCredit());
+        return energyStorage.consumeEnergyInternal(need, true) < need ? MinerState.NO_POWER : MinerState.TOOL_EMPTY;
+    }
+
+    /** 0.1.11.251: what the miner does, or the first thing that keeps it from working. */
+    @Override
+    public MinerState minerState() {
+        if (!actionOwner.canAct()) return MinerState.FAULT;
+        if (!canWorkRedstone()) return MinerState.REDSTONE;
+        if (getScannerType() == ScannerType.NONE) return MinerState.NO_SCANNER;
+        return scexPendingDrops.isEmpty() ? reason : MinerState.OUTPUT_FULL;
+    }
+
+    @Override
+    public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus() { return minerState().lamp; }
+
+    @Override
+    public int skippedBlocks() { return skipped.size() + skippedMore; }
+
+    @Override
+    public boolean missedUnloaded() { return !unloadedChunks.isEmpty(); }
 
     @Override
     protected void updateProgress() {
@@ -470,7 +580,8 @@ private int currentDepth = 0;           // 当前挖掘深度
         oresInCurrentLayer.clear();
         if (tipPos == null) return;
         var center = new BlockPos(worldPosition.getX(), tipPos.getY(), worldPosition.getZ());
-        oresInCurrentLayer.addAll(MiningLayer.positions(center, Math.clamp(effectiveScanRadius, 0, MiningLayer.MAX_RADIUS)));
+        for (BlockPos pos : MiningLayer.positions(center, Math.clamp(effectiveScanRadius, 0, MiningLayer.MAX_RADIUS)))
+            if (passChunks.isEmpty() || passChunks.contains(net.minecraft.world.level.ChunkPos.asLong(pos))) oresInCurrentLayer.add(pos);
         ContainerToTank.markUnsaved(this);
     }
 
@@ -567,9 +678,11 @@ private int currentDepth = 0;           // 当前挖掘深度
     /**
      * 挖掘方块并收集掉落物
      */
-    private boolean mineBlock(ServerLevel serverLevel, BlockPos pos) {
+    private MiningLoot.Outcome mineBlock(ServerLevel serverLevel, BlockPos pos) {
         if (!serverLevel.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)
-                || !canMineBlock(serverLevel.getBlockState(pos), pos)) return false;
+                || !canMineBlock(serverLevel.getBlockState(pos), pos)) return MiningLoot.Outcome.RETRY;
+        // 0.1.11.251: a fluid beside it would run into the hole
+        if (MiningLayer.touchesFluid(serverLevel, pos)) return MiningLoot.Outcome.REFUSED;
         ItemStack tool = ItemStack.EMPTY;
         if (silkTouchMode) {
             tool = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
@@ -579,12 +692,14 @@ private int currentDepth = 0;           // 当前挖掘深度
         }
         final ItemStack lootTool = tool;
         long before = energyStorage.getAmount();
+        var outcome = new MiningLoot.Outcome[]{MiningLoot.Outcome.RETRY};
         boolean removed = scexMiningPayment.attempt(energyStorage, itemHandler, SLOT_SCANNER, getItemAPI(),
             BASE_ENERGY_COST, SCANNER_ENERGY_COST,
-            payment -> MiningLoot.capture(serverLevel, pos, lootTool, actionOwner, scexPendingDrops, drops -> true, payment));
+            payment -> (outcome[0] = MiningLoot.take(serverLevel, pos, lootTool, actionOwner, scexPendingDrops, drops -> true, payment,
+                () -> { }, null)) == MiningLoot.Outcome.REMOVED);
         scexSpentThisWindow += Math.max(0, before - energyStorage.getAmount());
         if (removed) flushPendingLoot();
-        return removed;
+        return outcome[0];
     }
 
     /**
@@ -594,11 +709,19 @@ private int currentDepth = 0;           // 当前挖掘深度
     private void resetLootOutputScan() {
         java.util.Arrays.fill(scexOutputCursors, 0);
         java.util.Arrays.fill(scexOutputScanned, false);
+        scexOutputTakes = false;
         scexOutputHead = scexPendingDrops.first();
     }
 
+    /** 0.1.11.251: as many stacks as go at once; a block with several drops ended the work of its second after the first. */
     private void flushPendingLoot() {
-        if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread() || scexPendingDrops.isEmpty()) return;
+        for (int i = 0; i < 16 && deliverOne(); i++) { }
+    }
+
+    /** Delivers the first stack, or a part of it; false when nothing moved. */
+    private boolean deliverOne() {
+        if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread() || scexPendingDrops.isEmpty()
+                || server.getGameTime() < deliverAt) return false;
         if (!ItemStack.matches(scexOutputHead, scexPendingDrops.first())) resetLootOutputScan();
         boolean allScanned = true;
         for (Direction direction : Direction.values()) {
@@ -614,17 +737,22 @@ private int currentDepth = 0;           // 当前挖掘深度
                 var neighbor = level.getBlockEntity(neighborPos);
                 if (neighbor != null) ContainerToTank.markUnsaved(neighbor);
                 resetLootOutputScan();
-                return;
+                return true;
             }
+            for (int slot = start; slot < end && !scexOutputTakes; slot++) scexOutputTakes = target.isItemValid(slot, scexOutputHead);
             scexOutputCursors[face] = end;
             if (end >= size) scexOutputScanned[face] = true;
             allScanned &= scexOutputScanned[face];
         }
-        if (allScanned) {
-            // Scan every slot, across ticks for large handlers, before using the existing ground-output fallback.
-            scexPendingDrops.spawn(server, worldPosition.above());
-            resetLootOutputScan();
-        }
+        if (!allScanned) return false;
+        // Scan every slot, across ticks for large handlers, before deciding. 0.1.11.251: with a container that takes such
+        // items the miner waits for room in it; only without one (a machine that has no slot for them is none) the loot
+        // falls on the ground, as before.
+        boolean full = scexOutputTakes;
+        if (full) deliverAt = server.getGameTime() + MinerState.OUTPUT_FULL.retryTicks();
+        boolean dropped = !full && scexPendingDrops.spawn(server, worldPosition.above());
+        resetLootOutputScan();
+        return dropped;
     }
 
     @Override
@@ -639,6 +767,10 @@ private int currentDepth = 0;           // 当前挖掘深度
         tag.putBoolean("autoEjectMode", autoEjectMode);
         tag.putBoolean("whitelistMode", whitelistMode);
         tag.putInt("workTicker", workTicker);
+        if (!skipped.isEmpty()) tag.putLongArray("scex_skipped", skipped.toLongArray());
+        tag.putInt("scex_skipped_more", skippedMore);
+        if (!unloadedChunks.isEmpty()) tag.putLongArray("scex_unloaded_chunks", unloadedChunks.toLongArray());
+        if (!passChunks.isEmpty()) tag.putLongArray("scex_pass_chunks", passChunks.toLongArray());
         if (tipPos != null) {
             tag.putLong("tipPos", tipPos.asLong());
         }
@@ -666,6 +798,12 @@ private int currentDepth = 0;           // 当前挖掘深度
         autoEjectMode = tag.getBoolean("autoEjectMode");
         whitelistMode = tag.getBoolean("whitelistMode");
         workTicker = Math.clamp(tag.getInt("workTicker"), 0, DEFAULT_WORK_TIME - 1);
+        if (tag.contains("scex_range")) clientRange = Math.clamp(tag.getInt("scex_range"), 0, MiningLayer.MAX_RADIUS);
+        forgetSkipped();
+        for (long pos : tag.getLongArray("scex_skipped")) if (skipped.size() < MAX_SKIPPED) skipped.add(pos);
+        skippedMore = Math.max(0, tag.getInt("scex_skipped_more"));
+        for (long chunk : tag.getLongArray("scex_unloaded_chunks")) if (unloadedChunks.size() < MAX_CHUNKS) unloadedChunks.add(chunk);
+        for (long chunk : tag.getLongArray("scex_pass_chunks")) if (passChunks.size() < MAX_CHUNKS) passChunks.add(chunk);
         tipPos = null;
         if (tag.contains("tipPos")) {
             var savedTip = BlockPos.of(tag.getLong("tipPos"));
@@ -689,6 +827,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         }
         currentOreIndex = Math.min(currentOreIndex, oresInCurrentLayer.size());
         if (tipPos != null && (tipPos.getX() != worldPosition.getX() || tipPos.getZ() != worldPosition.getZ())) tipPos = null;
+        if (tipPos == null) forgetSkipped();   // moved or new: what was left out belongs to another place
         resetLootOutputScan();
         loadFilterStacks(tag, registries);
     }
@@ -700,6 +839,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         tag.putBoolean("whitelistMode", whitelistMode);
         tag.putBoolean("autoEjectMode", autoEjectMode);
         tag.putInt("currentDepth", currentDepth);
+        tag.putInt("scex_range", getMiningRangeRadius());   // 0.1.11.251: the outline of the range was never drawn
         saveFilterStacks(tag, registries);
         return tag;
     }
@@ -794,6 +934,8 @@ private int currentDepth = 0;           // 当前挖掘深度
                 currentDepth = 0;
                 currentOreIndex = 0;
                 oresInCurrentLayer.clear();
+                forgetSkipped();
+                retryAt = 0;
                 setChanged();
             }
             case 1 -> {

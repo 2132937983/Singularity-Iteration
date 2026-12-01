@@ -15,6 +15,19 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 /** Public Minecraft loot and NeoForge break-event boundary; no mining/search/reference algorithm. */
 public final class MiningLoot {
     private MiningLoot() { }
+
+    /** 0.1.11.251: how an attempt ended. Only {@link #REMOVED} changed the world. */
+    public enum Outcome {
+        REMOVED,
+        /** Not possible right now (the block changed, the chunk is not loaded, loot is still waiting): try again. */
+        RETRY,
+        /** This block stays: unbreakable, or its break event was cancelled (a claim, for example). Asked before anything is paid. */
+        REFUSED,
+        /** The drops do not fit. */
+        NO_ROOM,
+        /** The machine or its tool cannot pay. */
+        UNPAID
+    }
     public static boolean capture(ServerLevel level, BlockPos pos, ItemStack tool, MachineActionOwner owner, PendingDrops custody,
                                   Predicate<List<ItemStack>> fits) {
         return capture(level, pos, tool, owner, custody, fits, null);
@@ -31,37 +44,45 @@ public final class MiningLoot {
     public static boolean capture(ServerLevel level, BlockPos pos, ItemStack tool, MachineActionOwner owner, PendingDrops custody,
                                   Predicate<List<ItemStack>> fits, MiningPayment.Permit payment, Runnable accountRemoval,
                                   java.util.function.UnaryOperator<List<ItemStack>> transform) {
+        return take(level, pos, tool, owner, custody, fits, payment, accountRemoval, transform) == Outcome.REMOVED;
+    }
+    /** 0.1.11.251: {@link #capture} with the reason when nothing was removed. */
+    public static Outcome take(ServerLevel level, BlockPos pos, ItemStack tool, MachineActionOwner owner, PendingDrops custody,
+                               Predicate<List<ItemStack>> fits, MiningPayment.Permit payment, Runnable accountRemoval,
+                               java.util.function.UnaryOperator<List<ItemStack>> transform) {
         if (!level.getServer().isSameThread() || owner == null || !owner.canAct() || !custody.isEmpty()
                 || !level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)
-                || !level.getWorldBorder().isWithinBounds(pos)) return false;
+                || !level.getWorldBorder().isWithinBounds(pos)) return Outcome.RETRY;
         var state = level.getBlockState(pos);
-        if (state.isAir()) return payment == null;
-        if (state.getDestroySpeed(level, pos) < 0) return false;
+        if (state.isAir()) return payment == null ? Outcome.REMOVED : Outcome.RETRY;
+        if (state.getDestroySpeed(level, pos) < 0) return Outcome.REFUSED;
         var actor = FakePlayerFactory.get(level, owner.actorProfile());
         var oldTool = actor.getMainHandItem().copy(); var oldPosition = actor.position();
-        if (!custody.beginWorldChange()) return false;
+        if (!custody.beginWorldChange()) return Outcome.RETRY;
         try {
             actor.setItemInHand(InteractionHand.MAIN_HAND, tool.copy());
             actor.setPos(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
             var event = new BlockEvent.BreakEvent(level, pos, state, actor);
             NeoForge.EVENT_BUS.post(event);
-            if (event.isCanceled() || !level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)
-                    || level.getBlockState(pos) != state) return false;
+            if (event.isCanceled()) return Outcome.REFUSED;
+            if (!level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)
+                    || level.getBlockState(pos) != state) return Outcome.RETRY;
             var drops = Block.getDrops(state, level, pos, level.getBlockEntity(pos), actor, tool.copy());
             if (transform != null) drops = transform.apply(drops);
-            if (drops.size() > PendingDrops.MAX_STACKS || !fits.test(drops)
-                    || level.getBlockState(pos) != state || !custody.stage(drops)) return false;
+            if (drops.size() > PendingDrops.MAX_STACKS) return Outcome.REFUSED;
+            if (!fits.test(drops)) return Outcome.NO_ROOM;
+            if (level.getBlockState(pos) != state || !custody.stage(drops)) return Outcome.RETRY;
             try {
-                if (payment != null && !payment.fund()) { custody.cancel(); return false; }
+                if (payment != null && !payment.fund()) { custody.cancel(); return Outcome.UNPAID; }
                 // Payment inventory callbacks may invalidate the previously checked world target.
                 if (!level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)
-                        || level.getBlockState(pos) != state) { custody.cancel(); return false; }
+                        || level.getBlockState(pos) != state) { custody.cancel(); return Outcome.RETRY; }
             } catch (RuntimeException | Error failure) {
                 // We have not attempted removal. Prepared drops must never escape after a payment/callback failure.
                 custody.cancel(); throw failure;
             }
             try {
-                if (!level.destroyBlock(pos, false, actor)) { custody.cancel(); return false; }
+                if (!level.destroyBlock(pos, false, actor)) { custody.cancel(); return Outcome.REFUSED; }
             } catch (RuntimeException failure) {
                 if (level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4) && level.getBlockState(pos) == state) custody.cancel();
                 else if (payment != null) payment.complete(accountRemoval);
@@ -70,7 +91,7 @@ public final class MiningLoot {
             }
             if (payment != null) payment.complete(accountRemoval);
             else accountRemoval.run();
-            return true;
+            return Outcome.REMOVED;
         } finally {
             try {
                 actor.setItemInHand(InteractionHand.MAIN_HAND, oldTool);

@@ -10,6 +10,8 @@ public final class MiningRoute {
     private BlockPos start, target, cursor;
     private long cost;
     private boolean paid, invalid;
+    /** 0.1.11.251: along Z first, then X (round something in the way); routes saved before go X first. */
+    private boolean zFirst;
     private final Runnable changed;
     public MiningRoute(Runnable changed) { this.changed = changed; }
     public boolean active() { return target != null; }
@@ -18,16 +20,29 @@ public final class MiningRoute {
     public long cost() { return cost; }
     public BlockPos target() { return target; }
     public boolean complete() { return active() && cursor.equals(target); }
-    public boolean begin(BlockPos from, BlockPos to, long cost) {
+    public boolean begin(BlockPos from, BlockPos to, long cost) { return begin(from, to, cost, false); }
+    public boolean begin(BlockPos from, BlockPos to, long cost, boolean zFirst) {
         if (active() || invalid || cost <= 0 || !validEndpoints(from, to)) return false;
         this.start = from.immutable(); this.target = to.immutable(); cursor = start;
-        this.cost = cost; paid = false; changed.run(); return true;
+        this.cost = cost; this.zFirst = zFirst; paid = false; changed.run(); return true;
     }
     public BlockPos next() {
         if (!active() || invalid || complete()) return null;
+        return step(cursor, target, zFirst);
+    }
+    /** The cell after {@code cursor} on the way to {@code target}. */
+    private static BlockPos step(BlockPos cursor, BlockPos target, boolean zFirst) {
         if (cursor.getY() != target.getY()) return cursor.below();
-        if (cursor.getX() != target.getX()) return cursor.offset(Integer.compare(target.getX(), cursor.getX()), 0, 0);
+        boolean x = cursor.getX() != target.getX(), z = cursor.getZ() != target.getZ();
+        if (x && !(zFirst && z)) return cursor.offset(Integer.compare(target.getX(), cursor.getX()), 0, 0);
         return cursor.offset(0, 0, Integer.compare(target.getZ(), cursor.getZ()));
+    }
+    /** 0.1.11.251: the cells of a route in order, without its start; empty when the ends do not make a route. */
+    public static java.util.List<BlockPos> cells(BlockPos from, BlockPos to, boolean zFirst) {
+        var cells = new java.util.ArrayList<BlockPos>();
+        if (!validEndpoints(from, to)) return cells;
+        for (BlockPos at = from; !at.equals(to); cells.add(at)) at = step(at, to, zFirst);
+        return cells;
     }
     public void markPaid() { if (!active() || invalid) throw new IllegalStateException("No payable mining route"); paid = true; }
     public void advance(BlockPos actual) {
@@ -53,12 +68,12 @@ public final class MiningRoute {
         var tag = new CompoundTag(); tag.putBoolean("invalid", invalid);
         if (active()) {
             tag.putLong("start", start.asLong()); tag.putLong("target", target.asLong()); tag.putLong("cursor", cursor.asLong());
-            tag.putLong("cost", cost); tag.putBoolean("paid", paid);
+            tag.putLong("cost", cost); tag.putBoolean("paid", paid); if (zFirst) tag.putBoolean("z_first", true);
         }
         return tag;
     }
     public void load(CompoundTag tag) {
-        start = target = cursor = null; cost = 0; paid = false; invalid = tag.getBoolean("invalid");
+        start = target = cursor = null; cost = 0; paid = false; zFirst = tag.getBoolean("z_first"); invalid = tag.getBoolean("invalid");
         if (!tag.contains("target")) return;
         start = BlockPos.of(tag.getLong("start")); target = BlockPos.of(tag.getLong("target")); cursor = BlockPos.of(tag.getLong("cursor"));
         cost = tag.getLong("cost"); paid = tag.getBoolean("paid");

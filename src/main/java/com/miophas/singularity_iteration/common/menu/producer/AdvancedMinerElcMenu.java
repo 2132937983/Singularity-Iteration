@@ -30,6 +30,8 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
 
     // 过滤槽定义（幽灵槽，不占用itemHandler）
     public static final int FILTER_COUNT = 15;       // 15个(3行5列) - 用于黑白名单
+    /** Synced values: 0-6 as before, 7 state, 8 depth, 9 left out, 10 a part was not loaded (0.1.11.251). */
+    private static final int DATA = 11;
     public static final int FILTER_ROWS = 3;
     public static final int FILTER_COLS = 5;
     public static final int FILTER_START_X = 36;
@@ -64,23 +66,23 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
     private int playerInventoryListStart;
 
     public AdvancedMinerElcMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, null, new SimpleContainerData(7));
+        this(containerId, playerInventory, null, new SimpleContainerData(DATA));
     }
 
     public AdvancedMinerElcMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_advanced_miner_elc blockEntity) {
-        this(containerId, playerInventory, blockEntity, new SimpleContainerData(7));
+        this(containerId, playerInventory, blockEntity, new SimpleContainerData(DATA));
     }
 
     public AdvancedMinerElcMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_advanced_miner_elc blockEntity, ContainerData data) {
         super(mio_icif_menus.ADVANCED_MINER_ELC_MENU_TYPE.get(), containerId, playerInventory,
-              blockEntity, TOTAL_SLOTS, 7);
+              blockEntity, TOTAL_SLOTS, DATA);
         this.minerBlockEntity = blockEntity;
         this.viewerLevel = playerInventory.player.level();
         if (blockEntity != null) this.blockPos = blockEntity.getBlockPos();
     }
 
     public AdvancedMinerElcMenu(int containerId, Inventory playerInventory, RegistryFriendlyByteBuf data) {
-        this(containerId, playerInventory, null, new SimpleContainerData(7));
+        this(containerId, playerInventory, null, new SimpleContainerData(DATA));
         if (data != null) {
             this.blockPos = data.readBlockPos();
             if (this.blockPos != null && playerInventory.player.level().getBlockEntity(this.blockPos) instanceof mio_icif_advanced_miner_elc miner) {
@@ -195,6 +197,14 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
     public boolean isWhitelistMode() {
         return this.data.get(6) == 1;
     }
+
+    /** 0.1.11.251: the state, its depth and what was left out, for the strip on top of the screen. */
+    public com.miophas.singularity_iteration.common.machine.MinerState state() {
+        return com.miophas.singularity_iteration.common.machine.MinerState.byId(data.get(7));
+    }
+    public int depth() { return data.get(8); }
+    public int skipped() { return data.get(9); }
+    public boolean missedUnloaded() { return data.get(10) == 1; }
 
     public int getProgressPixels() {
         int progress = getProgress();
@@ -330,6 +340,10 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu {
             this.data.set(4, (int) minerBlockEntity.getEnergyStorage().getCapacity());
             this.data.set(5, minerBlockEntity.isSilkTouchMode() ? 1 : 0);
             this.data.set(6, minerBlockEntity.isWhitelistMode() ? 1 : 0);
+            this.data.set(7, minerBlockEntity.minerState().ordinal());
+            this.data.set(8, minerBlockEntity.getCurrentDepth());
+            this.data.set(9, Math.min(minerBlockEntity.skippedBlocks(), Short.MAX_VALUE));
+            this.data.set(10, minerBlockEntity.missedUnloaded() ? 1 : 0);
         }
     }
 }

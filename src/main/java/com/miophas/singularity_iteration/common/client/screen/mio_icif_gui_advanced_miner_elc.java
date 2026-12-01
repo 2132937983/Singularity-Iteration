@@ -50,6 +50,8 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
     private static final int SILK_TOUCH_BUTTON_WIDTH = 16;
     private static final int SILK_TOUCH_BUTTON_HEIGHT = 15;
 
+    private final MinerStateStrip strip = new MinerStateStrip();
+
     // 升级槽位区域 - 4个(垂直排列), 最顶上位置(152,26)
     public mio_icif_gui_advanced_miner_elc(AdvancedMinerElcMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -67,6 +69,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
         guiGraphics.blit(TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
 
         AdvancedMinerElcMenu menu = this.menu;
+        strip.draw(guiGraphics, font, x, y, imageWidth, menu.state());
 
         // 绘制标准闪电标志
         drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.getEnergy(), menu.getMaxEnergy());
@@ -99,6 +102,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
+        strip.tooltip(guiGraphics, font, mouseX, mouseY, menu.state(), menu.skipped(), menu.missedUnloaded());
 
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
@@ -150,11 +154,9 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
         guiGraphics.drawString(this.font, modeText, 40, 31, 0x404040, false);
 
         // 绘制深度信息
-        if (menu.getBlockEntity() != null) {
-            int depth = menu.getBlockEntity().getCurrentDepth();
-            Component depthText = Component.translatable("gui.mio_icif.advanced_miner.depth", depth);
-            guiGraphics.drawString(this.font, depthText, 28, 105, 0x404040, false);
-        }
+        // 0.1.11.251: from the menu; the block entity of the client is only updated now and then, so it stayed at 0
+        Component depthText = Component.translatable("gui.mio_icif.advanced_miner.depth", menu.depth());
+        guiGraphics.drawString(this.font, depthText, 28, 105, 0x404040, false);
     }
 
     @Override

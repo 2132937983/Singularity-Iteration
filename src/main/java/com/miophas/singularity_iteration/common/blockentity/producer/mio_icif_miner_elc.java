@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.item.tools.*;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.processing.PendingDrops;
+import com.miophas.singularity_iteration.core.runtime.processing.MiningLayer;
 import com.miophas.singularity_iteration.core.runtime.processing.MiningLoot;
 import com.miophas.singularity_iteration.core.runtime.processing.MiningRoute;
 import com.miophas.singularity_iteration.core.runtime.processing.MiningPayment;
@@ -16,6 +17,7 @@ import com.miophas.singularity_iteration.core.runtime.processing.MiningPlacement
 import com.miophas.singularity_iteration.core.runtime.processing.MachineActionOwner;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import com.miophas.singularity_iteration.common.machine.MinerState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -44,7 +46,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 
 @SuppressWarnings("null")
-public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, MiningRangeProvider {
+public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, MiningRangeProvider, MinerStateProvider {
     private static final String ACTION_OWNER_KEY = "scex_machine_action_owner";
     private static final GameProfile LEGACY_ACTOR = new GameProfile(
         UUID.nameUUIDFromBytes("mio_icif:automated_miner".getBytes(StandardCharsets.UTF_8)), "[SI Miner]");
@@ -118,6 +120,28 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     private int scexSyncedRangeRadius = -1;
     private List<BlockPos> oresInCurrentLayer = new ArrayList<>();
     private int currentOreIndex = 0;
+
+    // 0.1.11.251 (miner overhaul K1): why it waits, and what it left out
+    /** The result of the last attempt; {@link #minerState()} puts what can be seen at once (redstone, slots) before it. */
+    private MinerState reason = MinerState.WORKING;
+    /** Game time of the next attempt after one that failed (not saved). */
+    private long retryAt;
+    /** Set while a layer above the tip is mined again, after the last one. */
+    private @Nullable Integer revisitY;
+    private int lastRevisit = Integer.MAX_VALUE;
+    /** Of the layer being mined: ores left out, and whether a part of it was not loaded. */
+    private int layerSkipped;
+    private boolean layerUnloaded;
+    /** The same of the layers before: ores left out by layer, and the layers with a part that was not loaded. */
+    private final java.util.TreeMap<Integer, Integer> skippedLayers = new java.util.TreeMap<>();
+    private final java.util.TreeSet<Integer> unloadedLayers = new java.util.TreeSet<>();
+    /** Attempts in a row in which a pump next to the miner took nothing; after PUMP_PATIENCE its fluids count as obstacles. */
+    private int pumpIdle;
+    private static final int PUMP_PATIENCE = 100;
+    /** Most layers read from a save. */
+    private static final int MAX_LAYERS = 4096;
+    /** Client: the radius the server sent ({@link #getUpdateTag}); the client does not know the scanner. */
+    private int clientRange;
 
     public mio_icif_miner_elc(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.MINER_ELC_ENTITY_TYPE.get());
@@ -194,6 +218,43 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         return laserModeUnusable() ? STATUS_LASER_MODE : STATUS_IDLE;
     }
 
+    /** 0.1.11.251: what the miner does, or the first thing that keeps it from working. */
+    @Override
+    public MinerState minerState() {
+        if (!actionOwner.canAct()) return MinerState.FAULT;
+        switch (retractStatus) {
+            case STATUS_RETRACTING -> { return MinerState.RETRACTING; }
+            case STATUS_FULL -> { return MinerState.PIPES_FULL; }
+            case STATUS_BLOCKED -> { return MinerState.PIPES_PROTECTED; }
+            case STATUS_NO_ENERGY -> { return MinerState.NO_POWER; }
+            default -> { }
+        }
+        if (retractMode) return MinerState.RETRACTED;
+        if (!canWorkRedstone()) return MinerState.REDSTONE;
+        if (getDrillType() == DrillType.NONE) return MinerState.NO_DRILL;
+        if (laserModeUnusable()) return MinerState.LASER_MODE;
+        if (getScannerType() == ScannerType.NONE) return MinerState.NO_SCANNER;
+        if (scexRoute.invalid() || scexPipeAdvance.uncertain()) return MinerState.FAULT;
+        return scexPendingDrops.isEmpty() ? reason : MinerState.OUTPUT_FULL;
+    }
+
+    @Override
+    public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus() { return minerState().lamp; }
+
+    @Override
+    public int getCurrentDepth() { return currentDepth; }
+
+    @Override
+    public int skippedBlocks() {
+        boolean live = scexLayerReady && tipPos != null;
+        int sum = live ? layerSkipped : 0;
+        for (var layer : skippedLayers.entrySet()) if (!live || layer.getKey() != layerY()) sum += layer.getValue();
+        return sum;
+    }
+
+    @Override
+    public boolean missedUnloaded() { return layerUnloaded || !unloadedLayers.isEmpty(); }
+
     public boolean retractMode() { return retractMode; }
 
     /** The Retract button: pulls the pipes up (mining stops) until pressed again. */
@@ -231,7 +292,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     /** 客户端渲染工作范围边界时使用的水平半径，与扫描器决定的实际工作范围一致。 */
     @Override
     public int getMiningRangeRadius() {
-        return getScanRadius();
+        return level != null && level.isClientSide ? clientRange : getScanRadius();
     }
 
     @Override
@@ -268,9 +329,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         if (scexPipeAdvance.active()) return true;
         if (retractMode || laserModeUnusable()) return false;
         if (getDrillType() == DrillType.NONE || getScannerType() == ScannerType.NONE) return false;
-        if (scexRoute.active()) return true;
-        boolean needsPipe = tipPos == null || scexLayerReady && currentOreIndex >= oresInCurrentLayer.size();
-        return !needsPipe || isMiningPipe(itemHandler.getStackInSlot(SLOT_PIPE));
+        return true;   // what else is missing shows in minerState()
     }
 
     private boolean isStorageFull() {
@@ -347,36 +406,32 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         currentEnergyCost = 0;
     }
 
-    private boolean checkAndExtractLayerFluid() {
-        if (level == null || tipPos == null) {
-            return false;
+    /** 0.1.11.251: a pump stands next to the miner (above it or on a side, as in {@link #tryConnectPumpForFluidExtraction}). */
+    private boolean pumpNextToIt(ServerLevel server) {
+        for (Direction side : Direction.values()) {
+            BlockPos pos = worldPosition.relative(side);
+            if (side != Direction.DOWN && available(server, pos) && server.getBlockEntity(pos) instanceof mio_icif_pump_elc) return true;
         }
+        return false;
+    }
 
+    /**
+     * 0.1.11.251: gives the sources of the layer to the pumps; true while that goes on. Without a pump, or when the pumps
+     * take nothing for a while (full, no power), the fluids stay and the miner goes round them.
+     */
+    private boolean pumpLayer(ServerLevel server, int y) {
+        if (!pumpNextToIt(server)) return false;
         int radius = getScanRadius();
-        if (radius == 0) {
-            return false;
+        boolean took = false, left = false;
+        for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
+            BlockPos at = new BlockPos(worldPosition.getX() + x, y, worldPosition.getZ() + z);
+            if (!available(server, at)) continue;
+            FluidState fluid = server.getFluidState(at);
+            if (!fluid.isSource()) continue;
+            if (tryConnectPumpForFluidExtraction(fluid.getType(), at)) took = true; else left = true;
         }
-
-        BlockPos center = new BlockPos(worldPosition.getX(), tipPos.getY(), worldPosition.getZ());
-
-        boolean hasRemainingFluid = false;
-
-        for (int x = -radius; x <= radius; x++) {
-            for (int z = -radius; z <= radius; z++) {
-                BlockPos checkPos = center.offset(x, 0, z);
-                if (!(level instanceof ServerLevel server) || !available(server, checkPos)) return true;
-                BlockState state = level.getBlockState(checkPos);
-                FluidState fluidState = state.getFluidState();
-
-                if (!fluidState.isEmpty() && fluidState.isSource()) {
-                    if (!tryConnectPumpForFluidExtraction(fluidState.getType(), checkPos)) {
-                        hasRemainingFluid = true;
-                    }
-                }
-            }
-        }
-
-        return hasRemainingFluid;
+        if (took) pumpIdle = 0; else if (left) pumpIdle = Math.min(PUMP_PATIENCE, pumpIdle + 1);
+        return took || left && pumpIdle < PUMP_PATIENCE;
     }
 
     @Override
@@ -410,12 +465,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
 
     /** Takes the lowest pipe of the column (found from the miner down, not from the saved tip); returns the new status. */
     private int retractOne(ServerLevel server) {
-        BlockPos lowest = null;
-        for (BlockPos pos = worldPosition.below(); available(server, pos); pos = pos.below()) {
-            var state = server.getBlockState(pos);
-            if (!state.is(mio_icif_blocks.BLOCK_MINING_PIPE.get()) && !state.is(mio_icif_blocks.BLOCK_MINING_TIP.get())) break;
-            lowest = pos;
-        }
+        BlockPos lowest = lowestPipe(server);
         if (lowest == null) {
             if (tipPos != null) clearColumnState();
             return STATUS_IDLE;
@@ -444,8 +494,9 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             if (state.is(mio_icif_blocks.BLOCK_MINING_PIPE.get()))
                 MiningPlacement.replace(server, above, state, mio_icif_blocks.BLOCK_MINING_TIP.get().defaultBlockState(), ItemStack.EMPTY, actionOwner);
             tipPos = above;
+            forgetSkipped();
             currentDepth = Math.max(0, worldPosition.getY() - tipPos.getY() - 1);
-            oresInCurrentLayer.clear(); currentOreIndex = 0; scexLayerReady = false; resetEnergyCost();
+            resetLayer(); resetEnergyCost();
             ContainerToTank.markUnsaved(this);
         }
         return STATUS_RETRACTING;
@@ -453,8 +504,18 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
 
     private void clearColumnState() {
         tipPos = null; currentDepth = 0;
-        oresInCurrentLayer.clear(); currentOreIndex = 0; scexLayerReady = false; resetEnergyCost();
+        forgetSkipped(); resetLayer(); resetEnergyCost();
         ContainerToTank.markUnsaved(this);
+    }
+
+    private void resetLayer() {
+        oresInCurrentLayer.clear(); currentOreIndex = 0; scexLayerReady = false;
+        layerSkipped = 0; layerUnloaded = false;
+    }
+
+    private void forgetSkipped() {
+        skippedLayers.clear(); unloadedLayers.clear();
+        revisitY = null; lastRevisit = Integer.MAX_VALUE;
     }
 
     /** Retracted pipes go to the pipe slot first, then to the storage. */
@@ -504,13 +565,26 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
+    /** 0.1.11.251: the range for its outline; the client never saw the scanner, so the outline was never drawn. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        tag.putInt("scex_range", getScanRadius());
+        return tag;
+    }
+
     @Override
     protected void doWork() {
         if (!canWork()) { stopWork(); return; }
-        isWorking = true;
-        if (progress < maxProgress) return;
-        if (performMining()) { progress = 0; countFinishedOperation(); }   // 0.1.11.3: closes the work cycle
-        else stopWork();
+        if (progress < maxProgress) { isWorking = true; reason = MinerState.WORKING; return; }
+        long now = level.getGameTime();
+        if (now < retryAt) return;
+        reason = MinerState.WORKING;
+        if (performMining()) { progress = 0; isWorking = true; countFinishedOperation(); }   // 0.1.11.3: closes the work cycle
+        else {
+            retryAt = now + reason.retryTicks();
+            if (reason.lamp == com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING) isWorking = true; else stopWork();
+        }
         ContainerToTank.markUnsaved(this);
     }
 
@@ -519,30 +593,128 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         if (isWorking) progress = (int) Math.min(Math.max(0, maxProgress), (long) Math.max(0, progress) + Math.max(1, getProgressPerTick()));
     }
 
+    /** 0.1.11.251: false leaves the cause in {@link #reason}; WORKING there means: go on in the next tick. */
     private boolean performMining() {
         if (!(level instanceof ServerLevel server)) return false;
         if (scexPipeAdvance.active()) return resumePipeAdvance(server);
         if (scexRoute.active()) return advanceRoute(server);
-        if (tipPos == null) {
-            var first = worldPosition.below();
-            if (!available(server, first)) return false;
-            if (!scexRoute.begin(worldPosition, first, calculateEnergyCost())) return false;
-            return advanceRoute(server);
+        if (tipPos == null) return descend(server, worldPosition);
+        if (!available(server, tipPos)) return stall(MinerState.UNLOADED);
+        if (!server.getBlockState(tipPos).is(mio_icif_blocks.BLOCK_MINING_TIP.get())) return findTip(server);
+        // the layer of the tip; after the last one, one of the layers with something left out
+        while (true) {
+            int y = layerY();
+            if (!scexLayerReady) scanLayer(server, y);
+            if (pumpLayer(server, y)) return stall(MinerState.PUMPING);
+            BlockPos start = new BlockPos(worldPosition.getX(), y, worldPosition.getZ());
+            while (currentOreIndex < oresInCurrentLayer.size()) {
+                BlockPos ore = oresInCurrentLayer.get(currentOreIndex);
+                if (!available(server, ore)) layerUnloaded = true;
+                else if (isOre(server.getBlockState(ore))) {
+                    boolean xFirst = clear(server, start, ore, false);
+                    if (xFirst || clear(server, start, ore, true))
+                        return scexRoute.begin(start, ore, calculateEnergyCost(), !xFirst) ? advanceRoute(server) : stall(MinerState.FAULT);
+                    layerSkipped++;
+                }
+                currentOreIndex++;
+            }
+            noteLayer(y);
+            if (revisitY != null) {
+                revisitY = null; resetLayer();
+                return waitDone();
+            }
+            if (descend(server, tipPos)) return true;
+            if (reason != MinerState.DONE) return false;
+            if (!nextRevisit()) {
+                if (layerSkipped > 0 || layerUnloaded) resetLayer();   // nothing above: the last layer is looked at again
+                return waitDone();
+            }
         }
-        if (!available(server, tipPos) || !server.getBlockState(tipPos).is(mio_icif_blocks.BLOCK_MINING_TIP.get())) return false;
-        if (!scexLayerReady && !scanCurrentLayer()) return false;
-        if (checkAndExtractLayerFluid()) return false;
-        while (currentOreIndex < oresInCurrentLayer.size()) {
-            var ore = oresInCurrentLayer.get(currentOreIndex);
-            if (!available(server, ore)) return false;
-            if (!isOre(server.getBlockState(ore))) { currentOreIndex++; ContainerToTank.markUnsaved(this); continue; }
-            if (!scexRoute.begin(tipPos, ore, calculateEnergyCost())) return false;
-            return advanceRoute(server);
+    }
+
+    private boolean stall(MinerState why) {
+        reason = why;
+        return false;
+    }
+
+    private boolean waitDone() { return stall(unloadedLayers.isEmpty() ? MinerState.DONE : MinerState.DONE_UNLOADED); }
+
+    private int layerY() { return revisitY != null ? revisitY : tipPos.getY(); }
+
+    private void noteLayer(int y) {
+        if (layerSkipped > 0) skippedLayers.put(y, layerSkipped); else skippedLayers.remove(y);
+        if (layerUnloaded) unloadedLayers.add(y); else unloadedLayers.remove(y);
+    }
+
+    /** Takes the next layer above the tip with something left out, from the top down and round again. */
+    private boolean nextRevisit() {
+        var layers = new java.util.TreeSet<>(skippedLayers.keySet());
+        layers.addAll(unloadedLayers);
+        layers.removeIf(y -> y <= tipPos.getY() || y >= worldPosition.getY());
+        if (layers.isEmpty()) return false;
+        Integer next = layers.lower(lastRevisit);
+        revisitY = lastRevisit = next != null ? next : layers.last();
+        resetLayer();
+        return true;
+    }
+
+    /** The miner may dig along these cells: each can be mined, and none is or touches a fluid (it would run into the tunnel). */
+    private boolean clear(ServerLevel server, BlockPos start, BlockPos ore, boolean zFirst) {
+        for (BlockPos cell : MiningRoute.cells(start, ore, zFirst)) {
+            if (!available(server, cell)) return false;
+            BlockState state = server.getBlockState(cell);
+            if (!state.getFluidState().isEmpty()) return false;
+            if (state.isAir()) continue;
+            if (!canMineBlock(state, cell) || MiningLayer.touchesFluid(server, cell)) return false;
         }
-        var next = tipPos.below();
-        if (!available(server, next) || !isMiningPipe(itemHandler.getStackInSlot(SLOT_PIPE))) return false;
-        if (!scexRoute.begin(tipPos, next, calculateEnergyCost())) return false;
-        return advanceRoute(server);
+        return true;
+    }
+
+    /** Digs one block down and puts a pipe there. The shaft cannot go round anything: what is in the way stops it. */
+    private boolean descend(ServerLevel server, BlockPos from) {
+        BlockPos next = from.below();
+        if (next.getY() < server.getMinBuildHeight()) return stall(MinerState.DONE);
+        if (!available(server, next)) return stall(MinerState.UNLOADED);
+        MinerState blocked = inShaft(server, next);
+        if (blocked != null) return stall(blocked);
+        if (!isMiningPipe(itemHandler.getStackInSlot(SLOT_PIPE))) return stall(MinerState.NO_PIPE);
+        return scexRoute.begin(from, next, calculateEnergyCost()) ? advanceRoute(server) : stall(MinerState.FAULT);
+    }
+
+    /** What stops the shaft at this block, or null. A source is offered to the pumps. */
+    private @Nullable MinerState inShaft(ServerLevel server, BlockPos pos) {
+        BlockState state = server.getBlockState(pos);
+        FluidState fluid = state.getFluidState();
+        if (!fluid.isEmpty())
+            return fluid.isSource() && tryConnectPumpForFluidExtraction(fluid.getType(), pos) ? MinerState.PUMPING : MinerState.SHAFT_FLUID;
+        if (state.isAir()) return null;
+        if (state.getDestroySpeed(server, pos) < 0) return MinerState.DONE;
+        return canMineBlock(state, pos) ? null : MinerState.SHAFT_TOO_HARD;
+    }
+
+    /** The lowest block of the pipe column, or null; found from the miner down. */
+    private @Nullable BlockPos lowestPipe(ServerLevel server) {
+        BlockPos lowest = null;
+        for (BlockPos pos = worldPosition.below(); available(server, pos); pos = pos.below()) {
+            var state = server.getBlockState(pos);
+            if (!state.is(mio_icif_blocks.BLOCK_MINING_PIPE.get()) && !state.is(mio_icif_blocks.BLOCK_MINING_TIP.get())) break;
+            lowest = pos;
+        }
+        return lowest;
+    }
+
+    /** 0.1.11.251: the tip was broken: the lowest pipe left becomes the tip, without one the miner starts from the top. */
+    private boolean findTip(ServerLevel server) {
+        BlockPos lowest = lowestPipe(server);
+        if (lowest == null) { clearColumnState(); return stall(MinerState.WORKING); }
+        var state = server.getBlockState(lowest);
+        if (!state.is(mio_icif_blocks.BLOCK_MINING_TIP.get()) && MiningPlacement.replace(server, lowest, state,
+                mio_icif_blocks.BLOCK_MINING_TIP.get().defaultBlockState(), ItemStack.EMPTY, actionOwner) != PipeAdvance.Outcome.APPLIED)
+            return stall(MinerState.SHAFT_PROTECTED);
+        tipPos = lowest;
+        currentDepth = Math.max(0, worldPosition.getY() - tipPos.getY() - 1);
+        forgetSkipped(); resetLayer(); resetEnergyCost();
+        return stall(MinerState.WORKING);
     }
 
     private boolean available(ServerLevel server, BlockPos pos) {
@@ -551,23 +723,27 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     }
 
     private boolean advanceRoute(ServerLevel server) {
-        if (!scexRoute.active() || scexRoute.invalid()) return false;
+        if (!scexRoute.active() || scexRoute.invalid()) return stall(MinerState.FAULT);
         int examined = 0;
         while (!scexRoute.complete() && examined++ < 2 * MiningRoute.RADIUS && scexPendingDrops.isEmpty()) {
             var next = scexRoute.next();
-            if (!available(server, next)) return false;
-            var state = server.getBlockState(next);
             boolean descending = next.getX() == worldPosition.getX() && next.getZ() == worldPosition.getZ()
                 && (tipPos == null || next.getY() < tipPos.getY());
-            if (state.isAir() || !descending && !state.getFluidState().isEmpty()) {
-                scexRoute.advance(next); continue;
+            if (!available(server, next)) {
+                if (descending) return stall(MinerState.UNLOADED);
+                layerUnloaded = true;
+                return leaveOre();
             }
-            if (!state.getFluidState().isEmpty()) {
+            var state = server.getBlockState(next);
+            if (state.isAir()) { scexRoute.advance(next); continue; }
+            if (descending) {
                 // Pump owns protection checks, successful source pickup and storage; never delete the source here.
-                if (state.getFluidState().isSource()) tryConnectPumpForFluidExtraction(state.getFluidState().getType(), next);
-                return false;
+                MinerState blocked = inShaft(server, next);
+                if (blocked != null) return leaveShaft(blocked);
+            } else if (!state.getFluidState().isEmpty() || !canMineBlock(state, next)) {
+                layerSkipped++;
+                return leaveOre();
             }
-            if (!canMineBlock(state, next)) return false;
             var lootTool = getLootToolStack(server).copy();
             Runnable account = () -> { scexRoute.markPaid(); scexRoute.advance(next); };
             boolean laser = getDrillType() == DrillType.LASER;
@@ -575,34 +751,64 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             java.util.function.UnaryOperator<List<ItemStack>> heat = laser
                 && com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner.superHeating(itemHandler.getStackInSlot(SLOT_DRILL))
                 ? drops -> com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner.superHeat(server, drops) : null;
-            boolean removed;
+            var outcome = new MiningLoot.Outcome[]{MiningLoot.Outcome.RETRY};
             if (scexRoute.paid()) {
-                removed = MiningLoot.capture(server, next, lootTool, actionOwner, scexPendingDrops, this::canStoreDrops, null, account, heat);
+                outcome[0] = MiningLoot.take(server, next, lootTool, actionOwner, scexPendingDrops, this::canStoreDrops, null, account, heat);
             } else {
                 // a drill pays 1 EU of its charge per route; the laser pays MINER_LASER_COST
                 long toolCost = laser ? com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner.MINER_LASER_COST
                     : getItemAPI().isElectricTool(itemHandler.getStackInSlot(SLOT_DRILL)) ? 1 : 0;
-                removed = scexMiningPayment.attempt(energyStorage, itemHandler, SLOT_DRILL, getItemAPI(), scexRoute.cost(), toolCost,
-                    payment -> MiningLoot.capture(server, next, lootTool, actionOwner, scexPendingDrops, this::canStoreDrops, payment, account, heat));
+                scexMiningPayment.attempt(energyStorage, itemHandler, SLOT_DRILL, getItemAPI(), scexRoute.cost(), toolCost,
+                    payment -> (outcome[0] = MiningLoot.take(server, next, lootTool, actionOwner, scexPendingDrops, this::canStoreDrops,
+                        payment, account, heat)) == MiningLoot.Outcome.REMOVED);
             }
-            if (!removed) return false;
-            flushPendingLoot();
+            switch (outcome[0]) {
+                case REMOVED -> flushPendingLoot();
+                case REFUSED -> {
+                    if (descending) return leaveShaft(MinerState.SHAFT_PROTECTED);
+                    layerSkipped++;
+                    return leaveOre();
+                }
+                case NO_ROOM -> { return stall(MinerState.OUTPUT_FULL); }
+                case UNPAID -> { return stall(unpaid(scexRoute.cost())); }
+                case RETRY -> { return stall(MinerState.WORKING); }
+            }
         }
-        if (!scexRoute.complete() || !scexPendingDrops.isEmpty()) return false;
+        if (!scexPendingDrops.isEmpty()) return stall(MinerState.OUTPUT_FULL);
+        if (!scexRoute.complete()) return stall(MinerState.WORKING);
         var target = scexRoute.target();
         boolean descending = target.getX() == worldPosition.getX() && target.getZ() == worldPosition.getZ()
             && (tipPos == null || target.getY() < tipPos.getY());
         if (descending) {
             var pipe = itemHandler.getStackInSlot(SLOT_PIPE);
-            if (!isMiningPipe(pipe) || !scexPipeAdvance.begin(itemHandler, SLOT_PIPE, pipe.copyWithCount(1), tipPos, target)) return false;
+            if (!isMiningPipe(pipe)) return stall(MinerState.NO_PIPE);
+            if (!scexPipeAdvance.begin(itemHandler, SLOT_PIPE, pipe.copyWithCount(1), tipPos, target)) return stall(MinerState.WORKING);
             return resumePipeAdvance(server);
         }
         scexRoute.finish(); currentOreIndex++; resetEnergyCost(); ContainerToTank.markUnsaved(this);
         return true;
     }
 
+    /** 0.1.11.251: gives up the way to this ore and goes on with the next one; what the route has paid is gone. */
+    private boolean leaveOre() {
+        scexRoute.abandon(); currentOreIndex++; resetEnergyCost();
+        return stall(MinerState.WORKING);
+    }
+
+    /** The shaft waits. An unpaid route down is dropped, so that the next attempt looks at the block again. */
+    private boolean leaveShaft(MinerState why) {
+        if (!scexRoute.paid()) { scexRoute.abandon(); resetEnergyCost(); }
+        return stall(why);
+    }
+
+    /** Which of the two could not pay: the machine, or the charge of its drill. */
+    private MinerState unpaid(long cost) {
+        long need = Math.max(0, cost - scexMiningPayment.machineCredit());
+        return energyStorage.consumeEnergyInternal(need, true) < need ? MinerState.NO_POWER : MinerState.TOOL_EMPTY;
+    }
+
     private boolean resumePipeAdvance(ServerLevel server) {
-        if (!scexPipeAdvance.belongsTo(worldPosition, server.getMinBuildHeight(), server.getMaxBuildHeight())) return false;
+        if (!scexPipeAdvance.belongsTo(worldPosition, server.getMinBuildHeight(), server.getMaxBuildHeight())) return stall(MinerState.FAULT);
         if (!scexPipeAdvance.advance(new PipeAdvance.WorldAccess() {
             public PipeAdvance.Outcome placeTip(BlockPos target) {
                 if (!available(server, target)) return PipeAdvance.Outcome.RETRY;
@@ -618,12 +824,16 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
                 return MiningPlacement.replace(server, previous, before, mio_icif_blocks.BLOCK_MINING_PIPE.get().defaultBlockState(),
                     ItemStack.EMPTY, actionOwner);
             }
-        })) return false;
+        })) {
+            BlockPos at = scexPipeAdvance.target();
+            return stall(scexPipeAdvance.uncertain() ? MinerState.FAULT : !available(server, at) ? MinerState.UNLOADED
+                : !server.getFluidState(at).isEmpty() ? MinerState.SHAFT_FLUID : MinerState.SHAFT_PROTECTED);
+        }
         tipPos = scexPipeAdvance.target();
         currentDepth = Math.max(0, worldPosition.getY() - tipPos.getY() - 1);
         if (scexRoute.active() && scexRoute.complete()) scexRoute.finish();
         scexPipeAdvance.finish(); resetEnergyCost();
-        currentOreIndex = 0; oresInCurrentLayer.clear(); scexLayerReady = false;
+        resetLayer();
         ContainerToTank.markUnsaved(this); return true;
     }
 
@@ -636,19 +846,18 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
 
 
 
-    private boolean scanCurrentLayer() {
-        if (!(level instanceof ServerLevel server) || tipPos == null) return false;
+    private void scanLayer(ServerLevel server, int y) {
         int radius = getScanRadius();
-        var found = new ArrayList<BlockPos>();
-        var center = new BlockPos(worldPosition.getX(), tipPos.getY(), worldPosition.getZ());
+        resetLayer();
+        var center = new BlockPos(worldPosition.getX(), y, worldPosition.getZ());
         for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
             var candidate = center.offset(x, 0, z);
-            if (!server.getWorldBorder().isWithinBounds(candidate)) continue;
-            if (!available(server, candidate)) return false;
-            if (!candidate.equals(tipPos) && isOre(server.getBlockState(candidate))) found.add(candidate);
+            if (candidate.equals(center) || !server.getWorldBorder().isWithinBounds(candidate)) continue;
+            if (!available(server, candidate)) layerUnloaded = true;
+            else if (isOre(server.getBlockState(candidate))) oresInCurrentLayer.add(candidate);
         }
-        oresInCurrentLayer = found; currentOreIndex = 0; scexLayerReady = true;
-        ContainerToTank.markUnsaved(this); return true;
+        scexLayerReady = true;
+        ContainerToTank.markUnsaved(this);
     }
 
     private boolean isOre(BlockState state) {
@@ -835,6 +1044,14 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         retractMode = tag.getBoolean("IsPaused");   // 0.1.10.36: the former unused pause flag holds the Retract button
         retractStatus = Math.clamp(tag.getInt("scex_retract_status"), STATUS_IDLE, STATUS_NO_ENERGY);
         currentOreIndex = Math.max(0, tag.getInt("CurrentOreIndex"));
+        if (tag.contains("scex_range")) clientRange = Math.clamp(tag.getInt("scex_range"), 0, MiningRoute.RADIUS);
+        forgetSkipped();
+        layerSkipped = Math.max(0, tag.getInt("scex_layer_skipped"));
+        layerUnloaded = tag.getBoolean("scex_layer_unloaded");
+        int[] skipped = tag.getIntArray("scex_skipped_layers");
+        for (int i = 0; i + 1 < skipped.length && i < 2 * MAX_LAYERS; i += 2) if (skipped[i + 1] > 0) skippedLayers.put(skipped[i], skipped[i + 1]);
+        for (int y : tag.getIntArray("scex_unloaded_layers")) if (unloadedLayers.size() < MAX_LAYERS) unloadedLayers.add(y);
+        if (tag.contains("scex_revisit_y")) revisitY = tag.getInt("scex_revisit_y");
         tipPos = null;
 
         if (tag.contains("TipPosX")) {
@@ -845,6 +1062,9 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             );
         }
 
+        if (revisitY != null && (tipPos == null || revisitY <= tipPos.getY() || revisitY >= worldPosition.getY())) {
+            revisitY = null; scexLayerReady = false;
+        }
         // Load the ore list of the current layer.
         oresInCurrentLayer.clear();
         int oreCount = Math.clamp(tag.getInt("OreCount"), 0, (2 * MiningRoute.RADIUS + 1) * (2 * MiningRoute.RADIUS + 1));
@@ -854,7 +1074,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             int y = tag.getInt("Ore" + i + "Y");
             int z = tag.getInt("Ore" + i + "Z");
             var candidate = new BlockPos(x, y, z);
-            if (tipPos == null || y != tipPos.getY() || Math.abs((long) x - worldPosition.getX()) > MiningRoute.RADIUS
+            if (tipPos == null || y != layerY() || Math.abs((long) x - worldPosition.getX()) > MiningRoute.RADIUS
                     || Math.abs((long) z - worldPosition.getZ()) > MiningRoute.RADIUS || !unique.add(candidate)) {
                 oresInCurrentLayer.clear(); scexLayerReady = false; break;
             }
@@ -862,7 +1082,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         }
         currentOreIndex = Math.min(currentOreIndex, oresInCurrentLayer.size());
         if (tipPos != null && (tipPos.getX() != worldPosition.getX() || tipPos.getZ() != worldPosition.getZ())) {
-            tipPos = null; oresInCurrentLayer.clear(); currentOreIndex = 0; scexLayerReady = false;
+            tipPos = null; forgetSkipped(); resetLayer();
         }
     }
 
@@ -880,6 +1100,12 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         tag.putBoolean("IsPaused", retractMode);
         tag.putInt("scex_retract_status", retractStatus);
         tag.putInt("CurrentOreIndex", currentOreIndex);
+        tag.putInt("scex_layer_skipped", layerSkipped);
+        tag.putBoolean("scex_layer_unloaded", layerUnloaded);
+        if (!skippedLayers.isEmpty())
+            tag.putIntArray("scex_skipped_layers", skippedLayers.entrySet().stream().flatMapToInt(e -> java.util.stream.IntStream.of(e.getKey(), e.getValue())).toArray());
+        if (!unloadedLayers.isEmpty()) tag.putIntArray("scex_unloaded_layers", unloadedLayers.stream().mapToInt(Integer::intValue).toArray());
+        if (revisitY != null) tag.putInt("scex_revisit_y", revisitY);
 
         if (tipPos != null) {
             tag.putInt("TipPosX", tipPos.getX());

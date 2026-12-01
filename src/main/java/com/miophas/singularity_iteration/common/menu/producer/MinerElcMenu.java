@@ -68,9 +68,9 @@ public class MinerElcMenu extends mio_icif_base_menu {
         this.blockEntity = blockEntity;
         this.itemHandler = blockEntity != null ? (IItemHandler) blockEntity.getItemHandler() : new ItemStackHandler(TOTAL_SLOTS);
 
-        // Synced data: 0=progress, 1=maxProgress, 2=isWorking, 3=energy, 4=maxEnergy, 5=retract mode, 6=status (0.1.10.36)
+        // Synced data: 0=progress, 1=maxProgress, 2=isWorking, 3=energy, 4=maxEnergy, 5=retract mode, 6=status (0.1.10.36), 7=state, 8=depth, 9=left out, 10=a part was not loaded (0.1.11.251)
         this.data = new ContainerData() {
-            private final int[] data = new int[7];
+            private final int[] data = new int[11];
 
             @Override
             public int get(int index) {
@@ -84,7 +84,7 @@ public class MinerElcMenu extends mio_icif_base_menu {
 
             @Override
             public int getCount() {
-                return 7;
+                return 11;
             }
         };
         this.addDataSlots(data);
@@ -206,6 +206,14 @@ public class MinerElcMenu extends mio_icif_base_menu {
         return data.get(6);
     }
 
+    /** 0.1.11.251: the state, its depth and what was left out, for the strip on top of the screen. */
+    public com.miophas.singularity_iteration.common.machine.MinerState state() {
+        return com.miophas.singularity_iteration.common.machine.MinerState.byId(data.get(7));
+    }
+    public int depth() { return data.get(8); }
+    public int skipped() { return data.get(9); }
+    public boolean missedUnloaded() { return data.get(10) == 1; }
+
     /** Button 0: the Retract button (pull the pipes up / mine again). */
     @Override
     public boolean clickMenuButton(Player player, int id) {
@@ -243,6 +251,10 @@ public class MinerElcMenu extends mio_icif_base_menu {
             this.data.set(4, (int) blockEntity.getEnergyStorage().getCapacity());
             this.data.set(5, blockEntity.retractMode() ? 1 : 0);
             this.data.set(6, blockEntity.status());
+            this.data.set(7, blockEntity.minerState().ordinal());
+            this.data.set(8, blockEntity.getCurrentDepth());
+            this.data.set(9, Math.min(blockEntity.skippedBlocks(), Short.MAX_VALUE));
+            this.data.set(10, blockEntity.missedUnloaded() ? 1 : 0);
         }
     }
 }

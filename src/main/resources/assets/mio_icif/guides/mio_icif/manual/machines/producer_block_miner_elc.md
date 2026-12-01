@@ -40,7 +40,10 @@ The game measured these values from the block entity of this version.
 
 ## Notes
 
-- Place a Pump next to the Miner to remove the fluids in the shaft.
+- Place a Pump next to the Miner to remove the fluids in the shaft and on the current layer. Without a Pump, a fluid in the shaft stops the machine.
+- The machine does not mine a block if a fluid would then run out. If a fluid, a protected block or a block too hard for the drill is in the way to an ore, the machine tries another route. If that does not work, it leaves the ore out.
+- After the last layer, the machine goes back to the layers with ores left out from time to time. Areas that were not loaded are mined when they are loaded.
+- The strip above the GUI and Jade show the current state. When the machine stops, point at the strip to see the cause and what to do.
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 - To get the Mining Pipe back, push the Retract button or take the drill out. The machine pulls up one pipe every 5 ticks for 5 EU.
 - The Mining Laser mines 5 times faster than a drill and uses 250 EU of its charge for each route. In Super Heat mode, the machine smelts the ores.

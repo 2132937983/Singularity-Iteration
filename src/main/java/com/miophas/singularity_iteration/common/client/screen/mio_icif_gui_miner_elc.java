@@ -28,6 +28,7 @@ public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
     private com.miophas.singularity_iteration.common.client.screen.widget.SiButton retractButton;
     private boolean shownMode;
     private int shownStatus = -1;
+    private final MinerStateStrip strip = new MinerStateStrip();
 
     public mio_icif_gui_miner_elc(MinerElcMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -70,10 +71,17 @@ public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
         guiGraphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
 
         MinerElcMenu menu = this.getMenu();
+        strip.draw(guiGraphics, font, x, y, imageWidth, menu.state());
         if (menu != null) {
             // 只渲染闪电能量标志，不渲染工作进度条
             drawLightningEnergy(guiGraphics, x + ENERGY_ICON_X, y + ENERGY_ICON_Y, menu.getEnergy(), menu.getMaxEnergy());
         }
+    }
+
+    @Override
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        strip.tooltip(guiGraphics, font, mouseX, mouseY, menu.state(), menu.skipped(), menu.missedUnloaded());
     }
 
     @Override

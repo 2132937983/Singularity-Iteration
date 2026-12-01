@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /**
  * Applies the compatibility mixins (0.1.9.1) only when their target mod is installed. The
- * mixin class name says which mod: {@code AE*} mixins need Applied Energistics 2.
+ * target class says which mod: {@code appeng} is Applied Energistics 2, {@code mods.flammpfeil.slashblade} SlashBlade.
  */
 public class CompatMixinPlugin implements IMixinConfigPlugin {
     @Override public void onLoad(String mixinPackage) { }
@@ -18,6 +18,7 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (targetClassName.startsWith("appeng.")) return modLoaded("ae2");
+        if (targetClassName.startsWith("mods.flammpfeil.slashblade.")) return modLoaded("slashblade");
         return true;
     }
 

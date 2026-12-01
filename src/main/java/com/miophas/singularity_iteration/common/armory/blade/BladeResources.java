@@ -39,6 +39,14 @@ public final class BladeResources {
         return c.eu() >= kind.hitEu;
     }
 
+    /**
+     * 0.1.11.244: the wear a blade takes of {@code amount}. With EU the nanobots and fields keep the edge whole: none. Half
+     * of its durability or more at once is the price of a super art, which is always paid.
+     */
+    public static int wear(BladeCore c, CollabBlade kind, int amount, int maxDamage) {
+        return powered(c, kind) && amount < maxDamage / 2 ? 0 : amount;
+    }
+
     /** True when the HUD shows the blade's EU. */
     public static boolean low(BladeCore c, CollabBlade kind) {
         return c.eu() < kind.euMax * CollabBlade.LOW;

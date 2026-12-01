@@ -4802,8 +4802,8 @@ public final class CaptureDirector {
 
     /**
      * Scene "sb_wingman", 0.1.11.243 (R5): a Wingman with each collab blade against four still husks with 1000 health; its
-     * combos, the blade's EU and wear are logged. The blades do not wear (except with -Dsi.capture.wear=true): in this
-     * fight the nano and quantum blades break before the Wingman's first art (200 ticks after it is deployed).
+     * combos, the blade's EU and wear are logged. Since 0.1.11.244 blades with EU do not wear; before, the nano and quantum
+     * blades broke in this fight.
      */
     private static void sceneSbWingman() {
         final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
@@ -4825,8 +4825,6 @@ public final class CaptureDirector {
                     armory.tryBind(sp);
                     var inv = armory.getItemHandler();
                     ItemStack blade = benchBlade(level, kind, com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax);
-                    if (!Boolean.getBoolean("si.capture.wear"))
-                        blade.set(net.minecraft.core.component.DataComponents.UNBREAKABLE, new net.minecraft.world.item.component.Unbreakable(false));
                     ItemStack[] suit = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
                         new ItemStack(Items.IRON_BOOTS), blade, ItemStack.EMPTY};
                     for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);

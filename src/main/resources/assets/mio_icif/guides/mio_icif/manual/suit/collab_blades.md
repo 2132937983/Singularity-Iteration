@@ -22,7 +22,7 @@ Each blade is made at a crafting table with SlashBlade's upgrade recipe, from ma
 
 ## EU is all you need
 
-**With EU, the slash art and the effect both work. Without it, the blade is an ordinary SlashBlade with SlashBlade's own slash art.**
+**With EU, the slash art and the effect both work and ordinary use does not wear the blade. Without it, the blade is an ordinary SlashBlade: it wears, and has SlashBlade's own slash art.**
 
 | Blade | Holds | Each slash art | Each use of the effect |
 |---|---|---|---|
@@ -50,7 +50,7 @@ Each art has three forms, depending on how it is started. The motion and the EU 
 | Cut of All Paths | reach 14 / 16 / 20 blocks, 0.9 / 1.1 / 1.5 times a cut, nine cuts |
 | Event Horizon | pull 8 / 9 / 11 blocks, burst 5 / 5.5 / 7 blocks, 8 / 9.5 / 13 times |
 
-- **Perfect**: let go the moment the charge is full. **Super**: with 1000 kills on the blade and no wear, stand on the ground and hold the sprint key for about a second; it wears the blade by half its durability. Without EU the blade uses SlashBlade's own arts, super arts too.
+- **Perfect**: let go the moment the charge is full. **Super**: with 1000 kills on the blade and no wear, stand on the ground and hold the sprint key for about a second; it wears the blade by up to half its durability (Unbreaking makes it less), with EU too, and the blade must be repaired before the next one. Without EU the blade uses SlashBlade's own arts, super arts too.
 - **Keep the blade in your hand**: enemies are held, and are only hurt on the click (Event Horizon: the burst). Clicking before that does not undo the art. Putting the blade away does: no damage, and the EU stays spent.
 - The arts and the Tidal Pull never pick allies, pets or Wingmen as targets. Knockback resistance weakens the black hole's pull. The ender dragon is not pulled; it is hit on its nearest part, and the head takes more damage.
 - The effects scale with the damage each hit really deals. The added damage of the phantom cut and the Tidal Pull ignores armour and never sets off another effect.

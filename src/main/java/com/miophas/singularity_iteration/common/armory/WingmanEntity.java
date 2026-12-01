@@ -435,7 +435,9 @@ public class WingmanEntity extends Mob {
         if (dmg > 0) stack.hurtAndBreak(dmg, this, slot);
         // 0.1.11.58 (P6): a piece that falls below DAMAGED_FRACTION is called
         float max = stack.getMaxDamage();
-        if (left >= max * WingmanPose.DAMAGED_FRACTION && left - dmg < max * WingmanPose.DAMAGED_FRACTION)
+        // 0.1.11.244: by what it really lost (Unbreaking, or a collab blade with EU)
+        int now = stack.isEmpty() ? 0 : stack.getMaxDamage() - stack.getDamageValue();
+        if (left >= max * WingmanPose.DAMAGED_FRACTION && now < max * WingmanPose.DAMAGED_FRACTION)
             WingmanCallouts.say(this, WingmanCallouts.Kind.DAMAGED, stack.getHoverName());
         checkWorn();
     }

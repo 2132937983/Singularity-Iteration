@@ -3,113 +3,128 @@ package com.miophas.singularity_iteration.common.compat.slashblade;
 
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
+import com.miophas.singularity_iteration.common.armory.blade.PathShare;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Timeline;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Variant;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.split.EntityShatterPacket;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import mods.flammpfeil.slashblade.RegistryEvents;
-import mods.flammpfeil.slashblade.entity.EntityJudgementCut;
+import mods.flammpfeil.slashblade.ability.StunManager;
+import mods.flammpfeil.slashblade.event.handler.FallHandler;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.util.AttackManager;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * 0.1.11.235 (SlashBlade collab B3): the quantum blade's slash art.
+ * 0.1.11.241 (SlashBlade collab R3): the quantum blade's slash art, the cut of all paths (registered as
+ * {@code mio_icif:collapse_cut} since 0.1.11.235, so the blades already made keep it).
  *
- * <p><b>Collapse cut</b> ({@code mio_icif:collapse_cut}): the blade is in superposition over the nearest enemies (0.1.11.238:
- * at most {@link CollabBlade#COLLAPSE_MAX} within {@link CollabBlade#COLLAPSE_RANGE} blocks, no locks or marks needed). A
- * probability cloud opens on each target, interference fringes ring out from the wielder and close in, and on tick 10 a cyan
- * judgement cut falls on every target at once, with a hit of the blade. Just: the cuts are critical. Super: it collapses
- * twice. Its EU is paid in {@link SiSlashBladeServer#onSlashArt}; the passive is in {@link SiBladePassives}.
+ * <p>The blade takes every path to its targets at once: eight echoes of the wielder open out round the nearest enemies in
+ * sight, which are held. On tick {@link CollabBlade#PATHS_CUT_TICK} all nine cut, but the cuts are only possibilities: their
+ * waves add up at the targets and cancel between them. The echoes run back into the wielder, and on the click, tick {@link
+ * CollabBlade#PATHS_CLICK_TICK} ({@link SiArtClock}), all nine cuts are real. They are shared evenly ({@link PathShare}):
+ * the fewer the enemies, the harder each is hit, and the cuts of one that has died go to the others. No lock or mark is
+ * needed. Normal, just and super differ in reach and damage only.
  */
 final class SiQuantumBlade {
     private SiQuantumBlade() {}
 
-    static final int CYAN = 0x4DE6FF, CORE = 0xC8FAFF, VIOLET = 0x9B7CFF, DARK = 0x2B3440;
-    /** The targets chosen on the first tick, by wielder, until the collapse. */
-    private static final Map<UUID, List<Integer>> PENDING = new ConcurrentHashMap<>();
+    /** The motion ({@code tools/models/quantum_sa_motion.py}): the blade's file and the body's, 63 frames (42 ticks). */
+    static final ResourceLocation BLADE_MOTION = SiSlashBladeContent.id("combostate/quantum_paths.vmd"),
+        BODY_MOTION = SiSlashBladeContent.id("combostate/quantum_paths_pl.vmd");
+    static final int MOTION_FRAMES = 63;
+    private static final int CYAN = 0x4DE6FF;
+    private static final double LOSE = 64;
 
-    static ComboState collapseCut(Variant v) {
+    static ComboState allPaths(Variant v) {
         Timeline t = new Timeline();
-        t.put(1, user -> {
+        t.put(CollabBlade.PATHS_OPEN_TICK, user -> open(user, v));
+        t.put(CollabBlade.PATHS_CUT_TICK, user -> {
             if (!(user.level() instanceof ServerLevel level)) return;
-            List<LivingEntity> targets = choose(user, level);
-            List<Integer> ids = new ArrayList<>();
-            int[] packed = new int[targets.size() + 1];
-            packed[0] = user.getId();
-            for (int i = 0; i < targets.size(); i++) {
-                int id = targets.get(i).getId();
-                ids.add(id);
-                packed[i + 1] = id;
-            }
-            PENDING.put(user.getUUID(), ids);
-            int flags = v == Variant.SUPER ? BladeFxPacket.FLAG_SUPER : v == Variant.JUST ? BladeFxPacket.FLAG_JUST : BladeFxPacket.FLAG_NORMAL;
-            PacketDistributor.sendToPlayersNear(level, null, user.getX(), user.getY(), user.getZ(), 64,
-                BladeFxPacket.of(BladeFxPacket.QUANTUM_CAST, user.position(), user.getLookAngle(), 3.6F, 9F, flags, packed));
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.debug("collapse cut: {} targets", ids.size());
-            SiSlashBladeContent.sound(user, SoundEvents.BEACON_ACTIVATE, 0.8F, 1.9F);
+            SiNanoBlade.play(level, user.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.7F);
+            SiNanoBlade.play(level, user.position(), SoundEvents.AMETHYST_CLUSTER_HIT, 1.0F, 1.6F);
         });
-        t.put(10, user -> collapse(user, v == Variant.JUST));
-        if (v == Variant.SUPER) {
-            t.put(18, user -> collapse(user, true));
-        }
-        t.put(v == Variant.SUPER ? 19 : 11, user -> PENDING.remove(user.getUUID()));
-        return SiSlashBladeContent.state(1900, 1923, t, "judgement_cut_slash_just_sheath");
+        return ComboState.Builder.newInstance().startAndEnd(0, MOTION_FRAMES).priority(50).motionLoc(BLADE_MOTION)
+            // clicks do nothing until the blade is sheathed (frame 39 is just after tick 25)
+            .next(ComboState.TimeoutNext.buildFromFrame(39, user -> SiSlashBladeContent.sb("none")))
+            .nextOfTimeout(user -> SiSlashBladeContent.sb("none"))
+            .addTickAction(t.build())
+            .addTickAction(FallHandler::fallDecrease)
+            .build();
     }
 
-    /** The nearest enemies, at most {@link CollabBlade#COLLAPSE_MAX}. */
-    static List<LivingEntity> choose(LivingEntity user, ServerLevel level) {
-        double r = CollabBlade.COLLAPSE_RANGE;
-        List<LivingEntity> near = SiSlashBladeContent.targets(user, user.position(), r);
-        near.removeIf(e -> e.distanceToSqr(user) > r * r);
-        near.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(user)));
-        return near.size() > CollabBlade.COLLAPSE_MAX ? new ArrayList<>(near.subList(0, CollabBlade.COLLAPSE_MAX)) : near;
-    }
-
-    private static List<LivingEntity> pending(LivingEntity user, ServerLevel level) {
-        List<LivingEntity> out = new ArrayList<>();
-        for (int id : PENDING.getOrDefault(user.getUUID(), List.of()))
-            if (level.getEntity(id) instanceof LivingEntity living && living.isAlive()) out.add(living);
-        return out;
-    }
-
-    /** The collapse: a cyan judgement cut, a blade hit, and razor-sharp client 3D space slices on every pending target. */
-    static void collapse(LivingEntity user, boolean critical) {
+    private static void open(LivingEntity user, Variant v) {
         if (!(user.level() instanceof ServerLevel level)) return;
-        List<LivingEntity> targets = pending(user, level);
-        int[] ids = new int[targets.size()];
-        for (int i = 0; i < targets.size(); i++) {
-            LivingEntity e = targets.get(i);
-            ids[i] = e.getId();
-            Vec3 at = e.position().add(0, e.getBbHeight() * 0.5, 0);
-            EntityJudgementCut cut = new EntityJudgementCut(RegistryEvents.JudgementCut, level);
-            cut.setPos(at.x, at.y, at.z);
-            cut.setOwner(user);
-            cut.setColor(CYAN);
-            cut.setIsCritical(critical);
-            level.addFreshEntity(cut);
-            AttackManager.doMeleeAttack(user, e, true, true, 1.0F);
-        }
-        if (ids.length > 0) {
-            int flags = critical ? BladeFxPacket.FLAG_CRITICAL : 0;
-            PacketDistributor.sendToPlayersNear(level, null, user.getX(), user.getY(), user.getZ(), 64,
-                BladeFxPacket.of(BladeFxPacket.QUANTUM_COLLAPSE, user.position(), user.getLookAngle(), 0F, 0F, flags, ids));
-        }
-        SiSlashBladeContent.sound(user, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.2F, 0.6F);
-        SiSlashBladeContent.sound(user, SoundEvents.ENDERMAN_TELEPORT, 0.5F, 1.8F);
+        List<LivingEntity> targets = choose(user, CollabBlade.PATHS_RANGE[v.ordinal()]);
+        int wait = CollabBlade.PATHS_CLICK_TICK - CollabBlade.PATHS_OPEN_TICK;
+        for (LivingEntity e : targets) StunManager.setStun(e, wait + 2L);
+        SiArtClock.after(wait, user, level, CollabBlade.QUANTUM, () -> click(user, level, v, targets));
+        send(level, user, BladeFxPacket.QUANTUM_CAST, v, targets);
+        SiNanoBlade.play(level, user.position(), mio_icif_sounds.PHASE_ON.get(), 0.8F, 1.4F);
+        SiNanoBlade.play(level, user.position(), SoundEvents.BEACON_ACTIVATE, 0.5F, 1.9F);
     }
 
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        PENDING.remove(event.getEntity().getUUID());
+    /** The nearest enemies in sight, one for each cut at most. */
+    private static List<LivingEntity> choose(LivingEntity user, double range) {
+        List<LivingEntity> near = SiSlashBladeContent.targets(user, user.position(), range);
+        near.removeIf(e -> e.distanceToSqr(user) > range * range || !user.hasLineOfSight(e));
+        near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(user)));
+        return new ArrayList<>(near.subList(0, Math.min(near.size(), PathShare.CUTS)));
+    }
+
+    private static void click(LivingEntity user, ServerLevel level, Variant v, List<LivingEntity> chosen) {
+        SiNanoBlade.sheathe(level, user.position());
+        List<LivingEntity> targets = new ArrayList<>(chosen);
+        targets.removeIf(e -> e.isRemoved() || !e.isAlive() || e.level() != level || e.distanceToSqr(user) > LOSE * LOSE);
+        int n = targets.size();
+        boolean[] alive = new boolean[n];
+        Arrays.fill(alive, true);
+        int[] taken = new int[n];
+        Vec3[] motion = new Vec3[n];
+        for (int i = 0; i < n; i++) motion[i] = targets.get(i).getDeltaMovement();
+        List<LivingEntity> cut = new ArrayList<>();
+        for (int c = 0; c < PathShare.CUTS; c++) {
+            int i = PathShare.next(alive, taken);
+            if (i < 0) break;
+            LivingEntity e = targets.get(i);
+            AttackManager.doMeleeAttack(user, e, true, true, CollabBlade.PATHS_DAMAGE[v.ordinal()]);
+            taken[i]++;
+            cut.add(e);
+            alive[i] = !e.isDeadOrDying() && !e.isRemoved();
+        }
+        List<Integer> killed = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            LivingEntity e = targets.get(i);
+            // nine knockbacks in one tick would throw it out of sight
+            e.setDeltaMovement(motion[i].scale(0.5).add(0, 0.12, 0));
+            e.hurtMarked = true;
+            if (!alive[i]) killed.add(e.getId());
+        }
+        send(level, user, BladeFxPacket.QUANTUM_CLICK, v, cut);
+        if (!killed.isEmpty())
+            PacketDistributor.sendToPlayersNear(level, null, user.getX(), user.getY(), user.getZ(), 96,
+                new EntityShatterPacket(killed.stream().mapToInt(Integer::intValue).toArray(), CYAN));
+        if (cut.isEmpty()) return;
+        Vec3 at = cut.get(0).position();
+        SiNanoBlade.play(level, at, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.4F, 0.7F);
+        SiNanoBlade.play(level, at, mio_icif_sounds.RESONANCE_BURST.get(), 0.8F, 1.2F);
+        SiNanoBlade.play(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
+    }
+
+    private static void send(ServerLevel level, LivingEntity user, byte kind, Variant v, List<LivingEntity> targets) {
+        int[] ids = new int[targets.size() + 1];
+        ids[0] = user.getId();
+        for (int i = 0; i < targets.size(); i++) ids[i + 1] = targets.get(i).getId();
+        int flags = v == Variant.SUPER ? BladeFxPacket.FLAG_SUPER : v == Variant.JUST ? BladeFxPacket.FLAG_JUST : BladeFxPacket.FLAG_NORMAL;
+        PacketDistributor.sendToPlayersNear(level, null, user.getX(), user.getY(), user.getZ(), 64,
+            BladeFxPacket.of(kind, user.position(), user.getLookAngle(), 0F, 0F, flags, ids));
     }
 }

@@ -38,7 +38,7 @@ final class SiSlashBladeBody {
             ResourceLocation slashBlade = SiSlashBladeContent.sb("model/pa/player_motion.vmd");
             for (var v : SiSlashBladeContent.Variant.values()) {
                 put(map, create, blendLegs, "piezo_cleave" + v.suffix, SiNanoBlade.BODY_MOTION, 0, SiNanoBlade.MOTION_FRAMES);
-                put(map, create, blendLegs, "collapse_cut" + v.suffix, slashBlade, 1900, 1963);
+                put(map, create, blendLegs, "collapse_cut" + v.suffix, SiQuantumBlade.BODY_MOTION, 0, SiQuantumBlade.MOTION_FRAMES);
                 put(map, create, blendLegs, "event_horizon" + v.suffix, slashBlade, 2200, 2299);
             }
             Singularity_Iteration.LOGGER.info("SlashBlade collab blades: body motions on");

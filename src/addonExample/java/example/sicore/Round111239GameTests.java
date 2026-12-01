@@ -52,7 +52,7 @@ public final class Round111239GameTests {
         return out;
     }
 
-    private static float area(float[] poly, int stride) {
+    static float area(float[] poly, int stride) {
         double x = 0, y = 0, z = 0;
         int n = poly.length / stride;
         for (int i = 1; i + 1 < n; i++) {
@@ -124,7 +124,7 @@ public final class Round111239GameTests {
     }
 
     /** Bone -> frame -> position and rotation. */
-    private static Map<String, Map<Integer, float[]>> vmd(String file) {
+    static Map<String, Map<Integer, float[]>> vmd(String file) {
         String path = "/assets/mio_icif/combostate/" + file;
         byte[] data;
         try (var in = Round33GameTests.common("armory.WingmanStrikes").getResourceAsStream(path)) {
@@ -163,7 +163,7 @@ public final class Round111239GameTests {
         h.succeed();
     }
 
-    private static void complete(GameTestHelper h, Map<String, Map<Integer, float[]>> motion, String bone) {
+    static void complete(GameTestHelper h, Map<String, Map<Integer, float[]>> motion, String bone) {
         Map<Integer, float[]> keys = motion.get(bone);
         h.assertTrue(keys != null && keys.size() == 64, bone + " has " + (keys == null ? 0 : keys.size()) + " of 64 keys");
         for (float[] k : keys.values()) {
@@ -174,7 +174,7 @@ public final class Round111239GameTests {
     }
 
     /** Distance between the blade's grip and where it rests in the sheath, in eighths of a block. */
-    private static double apart(Map<String, Map<Integer, float[]>> m, int frame) {
+    static double apart(Map<String, Map<Integer, float[]>> m, int frame) {
         float[] a = m.get("hardpointA").get(frame), b = m.get("hardpointB").get(frame);
         return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2));
     }

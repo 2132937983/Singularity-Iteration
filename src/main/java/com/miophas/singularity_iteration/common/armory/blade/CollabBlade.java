@@ -55,9 +55,11 @@ public enum CollabBlade {
     public static final float TIDE_SHARE = 0.5F;
     public static final double TIDE_RANGE = 4;
     public static final int TIDE_MAX = 8;
-    /** The collapse cut strikes at most this many of the nearest enemies within this range. */
-    public static final int COLLAPSE_MAX = 6;
-    public static final double COLLAPSE_RANGE = 16;
+    /** The nine paths (R3): reach and damage of each cut (times the blade's attack) of the normal, just and super arts. */
+    public static final double[] PATHS_RANGE = {14, 16, 20};
+    public static final float[] PATHS_DAMAGE = {0.9F, 1.1F, 1.5F};
+    /** Its ticks from the start of the motion: the paths open, all cuts are made, the sheath clicks. */
+    public static final int PATHS_OPEN_TICK = 2, PATHS_CUT_TICK = 10, PATHS_SHEATHE_TICK = 19, PATHS_CLICK_TICK = 25;
     /** The HUD shows the EU below this share. */
     public static final float LOW = 0.25F;
     /** The worn suit charges a carried blade every this many ticks; a full charge takes this many steps (50 seconds). */

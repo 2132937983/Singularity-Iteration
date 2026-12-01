@@ -31,8 +31,10 @@ public record BladeFxPacket(
     public static final byte NANO_CLICK = 2;
     public static final byte NANO_HIT = 3;
 
+    /** 0.1.11.241: the nine paths open; ids: the wielder, then the targets, nearest first. */
     public static final byte QUANTUM_CAST = 10;
-    public static final byte QUANTUM_COLLAPSE = 11;
+    /** The click that makes all nine cuts real; ids: the wielder, then the target of each cut. */
+    public static final byte QUANTUM_CLICK = 11;
     public static final byte QUANTUM_ECHO = 12;
 
     public static final byte SINGULARITY_TIDAL = 21;
@@ -40,7 +42,6 @@ public record BladeFxPacket(
     public static final int FLAG_NORMAL = 0;
     public static final int FLAG_JUST = 1;
     public static final int FLAG_SUPER = 2;
-    public static final int FLAG_CRITICAL = 1 << 3;
 
     public static final int[] EMPTY_IDS = new int[0];
 

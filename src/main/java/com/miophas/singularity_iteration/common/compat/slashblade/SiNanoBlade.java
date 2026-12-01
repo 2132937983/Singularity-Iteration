@@ -22,9 +22,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -36,8 +33,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * nothing shows. The blade is sheathed slowly, and on the click, tick {@link CollabBlade#NANO_CLICK_TICK}, all of them take
  * the damage at once: the killed fall apart along the cut, on the others it glows ({@link EntitySplitPacket}).
  *
- * <p>The click comes from the server's tick, not from the combo: once the cut is made, another click of the mouse does not
- * undo it. It is lost only when the wielder is gone, dead, or no longer holds the blade. A cut enemy is hit wherever it has
+ * <p>The click comes from {@link SiArtClock}: another click of the mouse does not undo the cut. A cut enemy is hit wherever it has
  * been moved to since, up to {@link #LOSE} blocks from the wielder. Normal, just and super differ in reach and damage only.
  */
 final class SiNanoBlade {
@@ -51,11 +47,6 @@ final class SiNanoBlade {
 
     /** A cut enemy, and how high over its feet the cut goes through it. */
     private record Marked(LivingEntity entity, double height) {}
-
-    /** A cut that waits for the click. */
-    private record Pending(LivingEntity user, ServerLevel level, CutPlane plane, Variant variant, List<Marked> marked, int at) {}
-
-    private static final List<Pending> PENDING = new ArrayList<>();
 
     static ComboState nanoCut(Variant v) {
         Timeline t = new Timeline();
@@ -85,46 +76,32 @@ final class SiNanoBlade {
             marked.add(new Marked(e, plane.heightThrough(e.position(), e.getBbHeight())));
             StunManager.setStun(e, CollabBlade.NANO_CLICK_TICK - CollabBlade.NANO_CUT_TICK + 2L);
         }
-        PENDING.add(new Pending(user, level, plane, v, marked,
-            level.getServer().getTickCount() + CollabBlade.NANO_CLICK_TICK - CollabBlade.NANO_CUT_TICK));
+        SiArtClock.after(CollabBlade.NANO_CLICK_TICK - CollabBlade.NANO_CUT_TICK, user, level, CollabBlade.NANO,
+            () -> click(user, level, plane, v, marked));
         send(level, plane, BladeFxPacket.NANO_CUT, v, new int[]{user.getId()});
         play(level, user.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.9F);
         play(level, user.position(), SoundEvents.TRIDENT_THROW.value(), 0.6F, 1.8F);
         play(level, user.position(), mio_icif_sounds.NANO_HF_SYNC.get(), 0.5F, 1.5F);
     }
 
-    @SubscribeEvent
-    static void onServerTick(ServerTickEvent.Post event) {
-        if (PENDING.isEmpty()) return;
-        int now = event.getServer().getTickCount();
-        List<Pending> due = new ArrayList<>();
-        PENDING.removeIf(p -> p.at <= now && due.add(p));
-        for (Pending p : due)
-            if (p.user.isAlive() && !p.user.isRemoved() && p.user.level() == p.level
-                && CollabBlade.of(p.user.getMainHandItem()) == CollabBlade.NANO) click(p);
-    }
-
-    private static void click(Pending p) {
-        ServerLevel level = p.level;
-        Vec3 here = p.user.position();
-        play(level, here, SoundEvents.IRON_TRAPDOOR_CLOSE, 0.6F, 2.0F);
-        play(level, here, mio_icif_sounds.ARMORY_LATCH.get(), 0.9F, 1.6F);
-        play(level, here, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 1.9F);
-        List<Marked> hit = new ArrayList<>(p.marked);
+    private static void click(LivingEntity user, ServerLevel level, CutPlane plane, Variant variant, List<Marked> marked) {
+        Vec3 here = user.position();
+        sheathe(level, here);
+        List<Marked> hit = new ArrayList<>(marked);
         hit.removeIf(m -> m.entity.isRemoved() || !m.entity.isAlive() || m.entity.level() != level
-            || m.entity.distanceToSqr(p.user) > LOSE * LOSE);
+            || m.entity.distanceToSqr(user) > LOSE * LOSE);
         int[] ids = new int[hit.size() + 1];
-        ids[0] = p.user.getId();
+        ids[0] = user.getId();
         for (int i = 0; i < hit.size(); i++) ids[i + 1] = hit.get(i).entity.getId();
-        send(level, p.plane, BladeFxPacket.NANO_CLICK, p.variant, ids);
+        send(level, plane, BladeFxPacket.NANO_CLICK, variant, ids);
         for (Marked m : hit) {
             LivingEntity e = m.entity;
             Vec3 through = e.position().add(0, m.height, 0);
-            AttackManager.doMeleeAttack(p.user, e, true, true, CollabBlade.NANO_CUT_DAMAGE[p.variant.ordinal()]);
+            AttackManager.doMeleeAttack(user, e, true, true, CollabBlade.NANO_CUT_DAMAGE[variant.ordinal()]);
             int[] one = {e.getId()}, none = {};
             boolean killed = e.isDeadOrDying();
             PacketDistributor.sendToPlayersNear(level, null, through.x, through.y, through.z, 96,
-                new EntitySplitPacket(through, p.plane.normal(), killed ? one : none, killed ? none : one));
+                new EntitySplitPacket(through, plane.normal(), killed ? one : none, killed ? none : one));
             play(level, e.position(), SoundEvents.PLAYER_ATTACK_CRIT, 0.8F, 0.7F);
         }
         if (!hit.isEmpty()) {
@@ -141,12 +118,14 @@ final class SiNanoBlade {
             BladeFxPacket.of(kind, o, plane.forward(), (float) plane.length(), (float) plane.halfWidth(), flags, ids));
     }
 
-    private static void play(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {
-        level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch);
+    /** The click of a collab blade's sheath. */
+    static void sheathe(ServerLevel level, Vec3 here) {
+        play(level, here, SoundEvents.IRON_TRAPDOOR_CLOSE, 0.6F, 2.0F);
+        play(level, here, mio_icif_sounds.ARMORY_LATCH.get(), 0.9F, 1.6F);
+        play(level, here, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 1.9F);
     }
 
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        PENDING.clear();
+    static void play(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {
+        level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch);
     }
 }

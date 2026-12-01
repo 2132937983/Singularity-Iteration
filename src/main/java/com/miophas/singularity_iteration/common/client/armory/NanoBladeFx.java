@@ -11,7 +11,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -20,7 +19,7 @@ import org.joml.Vector3f;
  * The nano blade's effects. 0.1.11.240 (R2), the monomolecular fault:
  * <ul>
  *   <li>the cut: one thin crescent of light ({@link SlashLight}), and a hair of light along the whole reach;</li>
- *   <li>the stillness: only the hair is left, a glint runs along it ({@link NanoStill} drains the wielder's screen);</li>
+ *   <li>the stillness: only the hair is left, a glint runs along it ({@link BladeScreen} drains the wielder's screen);</li>
  *   <li>the click: a glint at the sheath, the whole plane flares in streaks, and sparks fly out of every cut
  *       ({@code EntitySplits} draws the halves); the camera shakes.</li>
  * </ul>
@@ -133,7 +132,7 @@ final class NanoBladeFx {
             float age = now - c.start;
             if (age < 0) continue;
             drawFlare(vc, m, cam, c, age, reducedFlashes);
-            drawSheath(vc, m, camLeft, camUp, c, age, reducedFlashes);
+            BladeFxRenderer.sheathGlint(vc, m, camLeft, camUp, c.user, age, HOT, reducedFlashes);
             for (Spray s : c.sprays) drawSpray(vc, m, cam, camLeft, camUp, c.plane, s, age, reducedFlashes);
         }
         for (Hit h : HITS) {
@@ -265,17 +264,6 @@ final class NanoBladeFx {
             FxDraw.line(vc, m, a, b, cam, 0.035F + 0.05F * size, OR, OG, OB, 0.5F * bright);
             if (size > 0.55F) FxDraw.line(vc, m, a, b, cam, 0.014F, HOT[0], HOT[1], HOT[2], bright);
         }
-    }
-
-    /** The glint at the sheath's mouth. */
-    private static void drawSheath(VertexConsumer vc, Matrix4f m, Vector3f camLeft, Vector3f camUp, Click c, float age, boolean reduced) {
-        Minecraft mc = Minecraft.getInstance();
-        if (age > 5 || mc.level == null || !(mc.level.getEntity(c.user) instanceof LivingEntity user)
-            || user == mc.player && mc.options.getCameraType().isFirstPerson()) return;
-        Vec3 ahead = Vec3.directionFromRotation(0, user.yBodyRot), left = new Vec3(ahead.z, 0, -ahead.x);
-        Vec3 at = user.position().add(0, user.getBbHeight() * 0.5, 0).add(ahead.scale(0.5)).add(left.scale(0.22));
-        float k = 1 - age / 5;
-        FxDraw.star(vc, m, at, camLeft, camUp, 0.75F * k + 0.15F, WR, WG, WB, k * (reduced ? 0.5F : 0.95F));
     }
 
     /** Sparks out of one cut body, mostly down the slope the upper half slides. */

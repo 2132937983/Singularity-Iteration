@@ -32,6 +32,15 @@ public final class BladeFxRenderer {
     private BladeFxRenderer() {}
 
     private static int ticks;
+    /** The longest time one frame spent here, in nanoseconds. */
+    private static long slowest;
+
+    /** For the capture scenes: the longest time one frame spent on the effects since the last call, in nanoseconds. */
+    public static long slowest() {
+        long s = slowest;
+        slowest = 0;
+        return s;
+    }
 
     /** The effects' own clock, in ticks. */
     static int ticks() { return ticks; }
@@ -42,7 +51,7 @@ public final class BladeFxRenderer {
         float now = ticks;
         switch (p.kind()) {
             case BladeFxPacket.NANO_CUT, BladeFxPacket.NANO_CLICK, BladeFxPacket.NANO_HIT -> NanoBladeFx.accept(p, now);
-            case BladeFxPacket.QUANTUM_CAST, BladeFxPacket.QUANTUM_COLLAPSE,
+            case BladeFxPacket.QUANTUM_CAST, BladeFxPacket.QUANTUM_CLICK,
                  BladeFxPacket.QUANTUM_ECHO -> QuantumBladeFx.accept(p, now);
             case BladeFxPacket.SINGULARITY_TIDAL -> SingularityBladeFx.accept(p, now);
             default -> {}
@@ -74,6 +83,7 @@ public final class BladeFxRenderer {
         if (mc.level == null || mc.player == null) return;
         if (NanoBladeFx.isEmpty() && QuantumBladeFx.isEmpty() && SingularityBladeFx.isEmpty()) return;
 
+        long began = System.nanoTime();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         float now = ticks + partial;
         Camera camera = event.getCamera();
@@ -81,6 +91,8 @@ public final class BladeFxRenderer {
         Vector3f camLeft = camera.getLeftVector();
         Vector3f camUp = camera.getUpVector();
         boolean reducedFlashes = FcsClientConfig.flashScale() < 0.5F;
+
+        QuantumBladeFx.prepare(now, partial);
 
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
@@ -101,20 +113,35 @@ public final class BladeFxRenderer {
         // Pass 2: alpha-blended translucent backing (accretion base)
         VertexConsumer trans = SiFxBuffers.translucent(buffers);
         NanoBladeFx.renderTranslucent(trans, m, cam, now);
+        QuantumBladeFx.renderTranslucent(trans, m, cam, now, partial);
         SingularityBladeFx.renderTranslucent(trans, m, cam, now);
         SiFxBuffers.endTranslucent(buffers);
+
+        QuantumBladeFx.renderFringes(buffers, m, now);
 
         // Pass 3: additive glow (slash light, streaks, sparks, interference rings, space cuts, photon rings, jets)
         VertexConsumer glow = SiFxBuffers.glow(buffers);
         NanoBladeFx.renderGlow(glow, m, cam, camLeft, camUp, now, reducedFlashes);
-        QuantumBladeFx.renderGlow(glow, m, mc.level, cam, camLeft, camUp, now, partial, reducedFlashes);
+        QuantumBladeFx.renderGlow(glow, m, cam, camLeft, camUp, now, partial, reducedFlashes);
         SingularityBladeFx.renderGlow(glow, m, cam, camLeft, camUp, now, reducedFlashes);
         SiFxBuffers.endGlow(buffers);
 
         pose.popPose();
+        slowest = Math.max(slowest, System.nanoTime() - began);
     }
 
     // ------------------------------------------------------------------ shared geometry helpers
+
+    /** The glint at the mouth of the wielder's sheath, for 5 ticks from its click; not on the own first-person view. */
+    static void sheathGlint(VertexConsumer vc, Matrix4f m, Vector3f camLeft, Vector3f camUp, int userId, float age, float[] rgb, boolean reduced) {
+        Minecraft mc = Minecraft.getInstance();
+        if (age < 0 || age > 5 || mc.level == null || !(mc.level.getEntity(userId) instanceof net.minecraft.world.entity.LivingEntity user)
+            || user == mc.player && mc.options.getCameraType().isFirstPerson()) return;
+        Vec3 ahead = Vec3.directionFromRotation(0, user.yBodyRot), left = new Vec3(ahead.z, 0, -ahead.x);
+        Vec3 at = user.position().add(0, user.getBbHeight() * 0.5, 0).add(ahead.scale(0.5)).add(left.scale(0.22));
+        float k = 1 - age / 5;
+        com.miophas.singularity_iteration.common.client.render.FxDraw.star(vc, m, at, camLeft, camUp, 0.75F * k + 0.15F, rgb[0], rgb[1], rgb[2], k * (reduced ? 0.5F : 0.95F));
+    }
 
     /** Builds an orthonormal basis (right, up) perpendicular to {@code forward}. */
     static Vec3[] basis(Vec3 forward) {

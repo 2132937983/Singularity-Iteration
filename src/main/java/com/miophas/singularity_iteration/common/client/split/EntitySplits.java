@@ -196,27 +196,12 @@ public final class EntitySplits {
 
     /** Splits the entity's model; false when it cannot be split. */
     private static boolean split(Minecraft mc, Entity e, Vec3 point, Vec3 n) {
-        if (e == mc.player || e.isInvisible() || e.isMultipartEntity() || e.getType().is(Tags.EntityTypes.BOSSES)
-            || SPLITS.size() >= MAX_SPLITS || hides(e)) return false;
+        if (SPLITS.size() >= MAX_SPLITS || hides(e) || EntityShatters.hides(e)) return false;
         float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
         Vec3 origin = e.getPosition(partial);
         float[] plane = plane(point, n, origin);
-        SplitMesh mesh = new SplitMesh();
-        LivingEntity living = e instanceof LivingEntity l ? l : null;
-        int hurt = living == null ? 0 : living.hurtTime, death = living == null ? 0 : living.deathTime;
-        try {
-            if (living != null) living.hurtTime = living.deathTime = 0;   // neither red nor falling over
-            record(mc, e, partial, mesh);
-        } catch (RuntimeException | LinkageError t) {
-            Singularity_Iteration.LOGGER.debug("Cannot split the model of {}: {}", e.getType(), t.toString());
-            return false;
-        } finally {
-            if (living != null) {
-                living.hurtTime = hurt;
-                living.deathTime = death;
-            }
-        }
-        if (!mesh.finish()) return false;
+        SplitMesh mesh = body(mc, e, partial);
+        if (mesh == null) return false;
         float up = 0, down = 0;
         List<float[]> cuts = new ArrayList<>();
         for (SplitMesh.Face f : mesh.faces) {
@@ -235,13 +220,54 @@ public final class EntitySplits {
         return true;
     }
 
-    private static <E extends Entity> void record(Minecraft mc, E e, float partial, SplitMesh mesh) {
-        var dispatcher = mc.getEntityRenderDispatcher();
-        EntityRenderer<? super E> renderer = dispatcher.getRenderer(e);
-        PoseStack pose = new PoseStack();
-        Vec3 offset = renderer.getRenderOffset(e, partial);
-        pose.translate(offset.x, offset.y, offset.z);
-        renderer.render(e, e.getViewYRot(partial), partial, pose, mesh, dispatcher.getPackedLightCoords(e, partial));
+    /**
+     * The model of an entity whose body takes the place of its death, as it stands and without the red of the hit; null for
+     * the own player, bosses, invisible and multipart entities, and models that cannot be recorded.
+     */
+    static SplitMesh body(Minecraft mc, Entity e, float partial) {
+        if (e == mc.player || e.isInvisible() || e.isMultipartEntity() || e.getType().is(Tags.EntityTypes.BOSSES)) return null;
+        LivingEntity living = e instanceof LivingEntity l ? l : null;
+        int hurt = living == null ? 0 : living.hurtTime, death = living == null ? 0 : living.deathTime;
+        try {
+            if (living != null) living.hurtTime = living.deathTime = 0;   // neither red nor falling over
+            return record(mc, e, partial);
+        } finally {
+            if (living != null) {
+                living.hurtTime = hurt;
+                living.deathTime = death;
+            }
+        }
+    }
+
+    /** What the entity's renderer draws now, relative to the entity; null when there is nothing, too much, or it throws. */
+    static <E extends Entity> SplitMesh record(Minecraft mc, E e, float partial) {
+        SplitMesh mesh = new SplitMesh();
+        try {
+            var dispatcher = mc.getEntityRenderDispatcher();
+            EntityRenderer<? super E> renderer = dispatcher.getRenderer(e);
+            PoseStack pose = new PoseStack();
+            Vec3 offset = renderer.getRenderOffset(e, partial);
+            pose.translate(offset.x, offset.y, offset.z);
+            renderer.render(e, e.getViewYRot(partial), partial, pose, mesh, dispatcher.getPackedLightCoords(e, partial));
+        } catch (RuntimeException | LinkageError t) {
+            Singularity_Iteration.LOGGER.debug("Cannot record the model of {}: {}", e.getType(), t.toString());
+            return null;
+        }
+        return mesh.finish() ? mesh : null;
+    }
+
+    /** The faces {@link #record} gives, for effects outside this package: x y z of each corner. */
+    public static List<float[]> outline(Entity e, float partial) {
+        SplitMesh mesh = record(Minecraft.getInstance(), e, partial);
+        List<float[]> out = new ArrayList<>();
+        if (mesh != null)
+            for (SplitMesh.Face f : mesh.faces) {
+                int n = f.poly().length / SplitClip.STRIDE;
+                float[] p = new float[n * 3];
+                for (int i = 0; i < n; i++) System.arraycopy(f.poly(), i * SplitClip.STRIDE, p, i * 3, 3);
+                out.add(p);
+            }
+        return out;
     }
 
     /** The plane in coordinates relative to {@code origin}: its normal and d. */
@@ -331,7 +357,7 @@ public final class EntitySplits {
         slowest = Math.max(slowest, frame);
     }
 
-    private static void draw(MultiBufferSource buffers, PoseStack pose, List<SplitMesh.Face> faces) {
+    static void draw(MultiBufferSource buffers, PoseStack pose, List<SplitMesh.Face> faces) {
         Matrix4f m = pose.last().pose();
         Matrix3f normal = new Matrix3f(m).invert().transpose();
         Vector3f at = new Vector3f(), dir = new Vector3f();

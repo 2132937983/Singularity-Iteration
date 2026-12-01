@@ -50,7 +50,7 @@ final class SiSlashBladeContent {
     static final DeferredHolder<SpecialEffect, SpecialEffect> PIEZO_EDGE = SPECIAL_EFFECTS.register("piezo_edge",
         () -> new SpecialEffect(0, false, false));
 
-    /** 0.1.11.235 (B3): the quantum blade's slash art (collapse cut) and special effect (entanglement). */
+    /** 0.1.11.235 (B3): the quantum blade's slash art (the cut of all paths; the id is older) and special effect (entanglement). */
     static final DeferredHolder<SlashArts, SlashArts> COLLAPSE_CUT = SLASH_ARTS.register("collapse_cut",
         () -> new SlashArts(user -> id("collapse_cut")).setComboStateJust(user -> id("collapse_cut_just"))
             .setComboStateSuper(user -> id("collapse_cut_super")));
@@ -67,7 +67,7 @@ final class SiSlashBladeContent {
     static void register(IEventBus modEventBus) {
         for (Variant v : Variant.values()) COMBO_STATES.register("event_horizon" + v.suffix, () -> SiSingularityBlade.eventHorizon(v));
         for (Variant v : Variant.values()) COMBO_STATES.register("piezo_cleave" + v.suffix, () -> SiNanoBlade.nanoCut(v));
-        for (Variant v : Variant.values()) COMBO_STATES.register("collapse_cut" + v.suffix, () -> SiQuantumBlade.collapseCut(v));
+        for (Variant v : Variant.values()) COMBO_STATES.register("collapse_cut" + v.suffix, () -> SiQuantumBlade.allPaths(v));
         SLASH_ARTS.register(modEventBus);
         SPECIAL_EFFECTS.register(modEventBus);
         COMBO_STATES.register(modEventBus);

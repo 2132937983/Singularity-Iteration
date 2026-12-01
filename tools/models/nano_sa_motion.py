@@ -104,8 +104,9 @@ line = lambda x: x
 
 
 
-def pose(t):
-    for (t0, a, _), (t1, b, ease) in zip(KEYS, KEYS[1:]):
+def pose(t, keys=None):
+    keys = keys or KEYS
+    for (t0, a, _), (t1, b, ease) in zip(keys, keys[1:]):
         if t <= t1:
             k = ease(max(0.0, (t-t0)/(t1-t0)))
             p = {}
@@ -118,7 +119,7 @@ def pose(t):
             p["q"] = slerp(look(a["tip"], a["edge"]), look(b["tip"], b["edge"]), k)
             p["sq"] = slerp(look(a["stip"], READY["edge"]), look(b["stip"], READY["edge"]), k)
             return p
-    return dict(pose(END))
+    return pose(keys[-1][0], keys)
 
 
 def model(p):
@@ -190,20 +191,25 @@ def write(path, title, bones):
     print(path.name, len(frames), "keys,", len(data), "bytes")
 
 
-def main():
-    n = int(END*1.5) + 1
+def generate(name, keys):
+    """Writes both files of a motion (also used by the other blades' scripts)."""
+    n = int(keys[-1][0]*1.5) + 1
     still = ((0, 0, 0), (0, 0, 0, 1))
     blade = {b: [still]*n for b in ("センター", "JointA1", "JointA2", "JointA3", "JointB1", "JointB2", "JointB3")}
     blade["hardpointA"], blade["hardpointB"] = [], []
     people = {b: [still]*n for b in ("全ての親", "body")}
     for f in range(n):
-        p = pose(f/1.5)
+        p = pose(f/1.5, keys)
         blade["hardpointA"].append((p["h"], p["q"]))
         blade["hardpointB"].append((p["s"], p["sq"]))
-        for name, (off, ang) in body(p).items():
-            people.setdefault(name, []).append(((off[0]/2, -off[1]/2, off[2]/2), part(*ang)))
-    write(OUT / "nano_cut.vmd", "nano_cut", blade)
-    write(OUT / "nano_cut_pl.vmd", "nano_cut_pl", people)
+        for bone, (off, ang) in body(p).items():
+            people.setdefault(bone, []).append(((off[0]/2, -off[1]/2, off[2]/2), part(*ang)))
+    write(OUT / f"{name}.vmd", name, blade)
+    write(OUT / f"{name}_pl.vmd", f"{name}_pl", people)
+
+
+def main():
+    generate("nano_cut", KEYS)
 
 
 if __name__ == "__main__":

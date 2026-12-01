@@ -3232,7 +3232,7 @@
   "mio_icif.configuration.impact_fov": "加力与急刹视野冲击",
   "mio_icif.configuration.impact_fov.tooltip": "量子飞行中加力时视野瞬间拉宽、急刹时收窄（0 = 关闭，1 = 默认，2 = 强烈）。",
   "mio_icif.configuration.warp_post": "跃迁屏幕效果",
-  "mio_icif.configuration.warp_post.tooltip": "自己冲过音障跃迁时的屏幕效果：径向模糊、边缘色散和暗角。使用光影包时自动关闭。也用于联动刀的拔刀技（画面褪色、叠影、引力透镜）。",
+  "mio_icif.configuration.warp_post.tooltip": "自己冲过音障跃迁时的屏幕效果：径向模糊、边缘色散和暗角。使用光影包时自动关闭。也用于联动刀的拔刀技（画面褪色、叠影、引力透镜、全黑）。",
   "callout.mio_icif.wingman.lock": "%s：锁定 %s",
   "callout.mio_icif.wingman.kill": "%s：目标 %s 已清除",
   "callout.mio_icif.wingman.damaged": "%s：%s 严重受损",
@@ -6260,7 +6260,7 @@
   "se.mio_icif.entangle": "路径叠加",
   "se.mio_icif.entangle.desc": "每次命中后再补一道幻影斩，造成这一击一半的伤害",
   "slash_art.mio_icif.event_horizon": "事件视界",
-  "slash_art.mio_icif.event_horizon.desc": "约束短暂打开，微型奇点在视线处放出：画面绕它弯成爱因斯坦环，吸积盘旋转，8 格内的一切被吸入撕扯，最后蒸发成品红色的霍金辐射爆发",
+  "slash_art.mio_icif.event_horizon.desc": "一刀在空中划开黑色裂缝，裂缝缩成微型黑洞，把敌人卷进去拉长；收刀入鞘后黑洞蒸发，越小越热，从暗红变成蓝白，全黑一瞬后爆发",
   "se.mio_icif.tidal_shear": "潮汐牵引",
   "se.mio_icif.tidal_shear.desc": "命中时把目标周围 4 格的敌人拉过来，各受这一击一半的伤害"
 }

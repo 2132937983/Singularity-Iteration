@@ -122,7 +122,6 @@ public class mio_icif_Network {
         com.miophas.singularity_iteration.common.suit.SuitPackets.register(registrar);
         com.miophas.singularity_iteration.common.armory.WingmanDeployFxPacket.register(registrar);
         // 0.1.11.236: the singularity blade's event horizon (SlashBlade collab B4)
-        com.miophas.singularity_iteration.common.armory.blade.SingularityFxPacket.register(registrar);
         com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket.register(registrar);
         com.miophas.singularity_iteration.common.split.EntitySplitPacket.register(registrar);
         com.miophas.singularity_iteration.common.split.EntityShatterPacket.register(registrar);

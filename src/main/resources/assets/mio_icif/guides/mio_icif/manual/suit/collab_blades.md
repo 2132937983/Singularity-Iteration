@@ -40,7 +40,7 @@ Each blade is made at a crafting table with SlashBlade's upgrade recipe, from ma
 |---|---|---|
 | Nano | **Monomolecular Edge**: cuts ignore armour and deal 25% more damage | **Monomolecular Fault**: cuts every enemy up to 16 blocks ahead and 2.5 to each side; on the click of the sheath, all take 5 times the attack damage at once |
 | Quantum | **Path Superposition**: 0.4 seconds after every hit, a phantom cut deals half of its damage | **Cut of All Paths**: eight echoes and the wielder cut up to 9 of the nearest enemies within 14 blocks; on the click of the sheath all nine cuts are real, each for 0.9 times the attack damage |
-| Singularity | **Tidal Pull**: a hit pulls in up to 8 enemies within 4 blocks of the target, and each takes half of its damage | **Event Horizon**: a micro-singularity pulls in and tears everything within 8 blocks, then bursts |
+| Singularity | **Tidal Pull**: a hit pulls in up to 8 enemies within 4 blocks of the target, and each takes half of its damage | **Event Horizon**: a small black hole ahead draws in up to 24 enemies within 8 blocks; after the click of the sheath it evaporates and bursts, for 6 times the attack damage within 5 blocks |
 
 The effects scale with the damage each hit really deals, so refining, enchantments and combos make them stronger. The added damage of the phantom cut and the Tidal Pull ignores armour and never sets off another effect. The Monomolecular Fault, Cut of All Paths, Event Horizon and Tidal Pull never pick allies, pets or Wingmen as targets.
 
@@ -48,7 +48,9 @@ The Monomolecular Fault holds the enemies it cuts; about a second later they tak
 
 The Cut of All Paths picks enemies in sight on its own and holds them; no lock is needed. Its nine cuts are shared evenly: one enemy takes all nine, three take three each, and the cuts of one that falls go to the others. A perfectly timed art reaches 16 blocks at 1.1 times the attack a cut, a super art 20 blocks at 1.5 times. Clicking before the sheath does not undo it either, but keep the Quantum Blade in your hand. The fringes on the ground are the interference of the nine paths; the waves to one target are in phase there.
 
-The Monomolecular Fault's drained colours, the Cut of All Paths' double image and the Event Horizon's bent view follow the warp screen effect option and are off while a shader pack is in use. The camera shake follows the impact camera shake option. The body's motions need Player Animator.
+The Event Horizon opens 6 blocks ahead, or in front of a wall. Enemies in its sight are held and drawn in; knockback resistance weakens the pull. After the click the black hole evaporates and bursts about 0.65 seconds later, two seconds after the art began, and everything still near it is hit. A perfectly timed art pulls from 9 blocks and bursts over 5.5 for 7.5 times the attack; a super art pulls from 11 and bursts over 7 for 10 times. Clicking before the burst does not undo it, but if you put the blade away the hole closes without a burst. A black hole's temperature is inversely proportional to its mass: the smaller, the hotter.
+
+The Monomolecular Fault's drained colours, the Cut of All Paths' double image and the Event Horizon's light bending and darkness follow the warp screen effect option and are off while a shader pack is in use; the black hole is then drawn without bending what is behind it. The camera shake follows the impact camera shake option. The body's motions need Player Animator.
 
 ## Wingmen
 

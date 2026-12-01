@@ -163,9 +163,11 @@ public final class Round111239GameTests {
         h.succeed();
     }
 
-    static void complete(GameTestHelper h, Map<String, Map<Integer, float[]>> motion, String bone) {
+    static void complete(GameTestHelper h, Map<String, Map<Integer, float[]>> motion, String bone) { complete(h, motion, bone, 64); }
+
+    static void complete(GameTestHelper h, Map<String, Map<Integer, float[]>> motion, String bone, int frames) {
         Map<Integer, float[]> keys = motion.get(bone);
-        h.assertTrue(keys != null && keys.size() == 64, bone + " has " + (keys == null ? 0 : keys.size()) + " of 64 keys");
+        h.assertTrue(keys != null && keys.size() == frames, bone + " has " + (keys == null ? 0 : keys.size()) + " of " + frames + " keys");
         for (float[] k : keys.values()) {
             float l = k[3] * k[3] + k[4] * k[4] + k[5] * k[5] + k[6] * k[6];
             h.assertTrue(Math.abs(l - 1) < 1.0E-3, bone + " has a rotation of length " + l);

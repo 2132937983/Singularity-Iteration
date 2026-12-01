@@ -37,7 +37,11 @@ public record BladeFxPacket(
     public static final byte QUANTUM_CLICK = 11;
     public static final byte QUANTUM_ECHO = 12;
 
+    /** 0.1.11.242: the slit opens at {@code pos}; dir: the wielder's look; p1 the hole's radius; ids: the wielder, then those drawn in. */
+    public static final byte SINGULARITY_CUT = 20;
     public static final byte SINGULARITY_TIDAL = 21;
+    /** The click: the hole evaporates; and its burst (p1: its reach). ids: the wielder. */
+    public static final byte SINGULARITY_CLICK = 22, SINGULARITY_BURST = 23;
 
     public static final int FLAG_NORMAL = 0;
     public static final int FLAG_JUST = 1;

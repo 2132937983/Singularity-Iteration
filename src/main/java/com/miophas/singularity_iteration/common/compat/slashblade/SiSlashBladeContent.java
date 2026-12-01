@@ -6,17 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.function.Consumer;
-import mods.flammpfeil.slashblade.ability.StunManager;
-import mods.flammpfeil.slashblade.event.handler.FallHandler;
-import mods.flammpfeil.slashblade.init.DefaultResources;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.registry.specialeffects.SpecialEffect;
 import mods.flammpfeil.slashblade.slasharts.SlashArts;
 import mods.flammpfeil.slashblade.util.TargetSelector;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -26,12 +20,11 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import org.joml.Vector3f;
 
 /**
  * 0.1.11.234 (SlashBlade collab B2): the SlashBlade content of the collab blades, registered into SlashBlade's registries
- * under {@code mio_icif}: slash arts, special effects and their combo states. Each combo state reuses one of SlashBlade's
- * own motions and adds a timeline of effects (normal, just and super variants, like SlashBlade's own arts). Loaded only by
+ * under {@code mio_icif}: slash arts, special effects and their combo states. Each combo state has its
+ * own motion (since R2 to R4) and a timeline (normal, just and super variants, like SlashBlade's own arts). Loaded only by
  * {@link SiSlashBlade} when SlashBlade is installed. The blades name them in {@code data/mio_icif/slashblade/named_blades/}.
  */
 final class SiSlashBladeContent {
@@ -85,18 +78,6 @@ final class SiSlashBladeContent {
 
     static ResourceLocation sb(String path) { return ResourceLocation.fromNamespaceAndPath("slashblade", path); }
 
-    /** A combo state on SlashBlade's extra motion {@code start..end} with a timeline, ending like SlashBlade's drive. */
-    static ComboState state(int start, int end, Timeline timeline, String timeoutState) {
-        return ComboState.Builder.newInstance().startAndEnd(start, end).priority(50)
-            .motionLoc(DefaultResources.ExMotionLocation)
-            .next(user -> sb("none"))
-            .nextOfTimeout(user -> sb(timeoutState))
-            .addTickAction(timeline.build())
-            .addTickAction(FallHandler::fallDecrease)
-            .addHitEffect(StunManager::setStun)
-            .build();
-    }
-
     /** A timeline that runs every action put at a tick (SlashBlade's builder keeps one per tick). */
     static final class Timeline {
         private final TreeMap<Integer, Consumer<LivingEntity>> actions = new TreeMap<>();
@@ -104,12 +85,6 @@ final class SiSlashBladeContent {
         Timeline put(int tick, Consumer<LivingEntity> action) {
             actions.merge(tick, action, Consumer::andThen);
             return this;
-        }
-
-        Timeline server(int tick, Consumer<ServerLevel> action) {
-            return put(tick, user -> {
-                if (user.level() instanceof ServerLevel level) action.accept(level);
-            });
         }
 
         ComboState.TimeLineTickAction build() {
@@ -132,14 +107,6 @@ final class SiSlashBladeContent {
     private static boolean friend(LivingEntity user, LivingEntity e) {
         return user.isAlliedTo(e) || e.isAlliedTo(user)
             || e instanceof net.minecraft.world.entity.OwnableEntity own && user.getUUID().equals(own.getOwnerUUID());
-    }
-
-    static DustParticleOptions dust(int rgb, float scale) {
-        return new DustParticleOptions(new Vector3f(((rgb >> 16) & 255) / 255F, ((rgb >> 8) & 255) / 255F, (rgb & 255) / 255F), scale);
-    }
-
-    static void particle(ServerLevel level, ParticleOptions p, Vec3 at) {
-        level.sendParticles(p, at.x, at.y, at.z, 1, 0, 0, 0, 0);
     }
 
     static void sound(LivingEntity user, SoundEvent sound, float volume, float pitch) {

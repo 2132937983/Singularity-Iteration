@@ -3,7 +3,6 @@ package com.miophas.singularity_iteration.common.client.armory;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
-import com.miophas.singularity_iteration.common.armory.blade.SingularityFxPacket;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
@@ -53,15 +52,10 @@ public final class BladeFxRenderer {
             case BladeFxPacket.NANO_CUT, BladeFxPacket.NANO_CLICK, BladeFxPacket.NANO_HIT -> NanoBladeFx.accept(p, now);
             case BladeFxPacket.QUANTUM_CAST, BladeFxPacket.QUANTUM_CLICK,
                  BladeFxPacket.QUANTUM_ECHO -> QuantumBladeFx.accept(p, now);
-            case BladeFxPacket.SINGULARITY_TIDAL -> SingularityBladeFx.accept(p, now);
+            case BladeFxPacket.SINGULARITY_CUT, BladeFxPacket.SINGULARITY_TIDAL, BladeFxPacket.SINGULARITY_CLICK,
+                 BladeFxPacket.SINGULARITY_BURST -> SingularityBladeFx.accept(p, now);
             default -> {}
         }
-    }
-
-    public static void acceptSingularity(SingularityFxPacket p) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-        SingularityBladeFx.acceptHorizon(p, ticks);
     }
 
     public static void tick(Minecraft mc) {
@@ -105,7 +99,7 @@ public final class BladeFxRenderer {
             VertexConsumer dark = IrisCompat.shaderPackInUse()
                 ? SiFxBuffers.translucent(buffers)
                 : buffers.getBuffer(SiRenderTypes.FLAT);
-            SingularityBladeFx.renderDark(dark, m, now);
+            SingularityBladeFx.renderDark(dark, m, cam, now);
             if (IrisCompat.shaderPackInUse()) SiFxBuffers.endTranslucent(buffers);
             else buffers.endBatch(SiRenderTypes.FLAT);
         }

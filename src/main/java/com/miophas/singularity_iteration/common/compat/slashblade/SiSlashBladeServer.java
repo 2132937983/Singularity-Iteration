@@ -51,7 +51,6 @@ final class SiSlashBladeServer {
         SiSlashBladeContent.register(modEventBus);
         NeoForge.EVENT_BUS.register(SiBladePassives.class);
         NeoForge.EVENT_BUS.register(SiArtClock.class);
-        NeoForge.EVENT_BUS.register(SiSingularityBlade.class);
     }
 
     static CollabBlade resolve(ItemStack stack) {

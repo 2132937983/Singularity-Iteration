@@ -184,7 +184,7 @@ def write(path, title, bones):
     for name, keys in bones.items():
         for f, (pos, rot) in enumerate(keys):
             frames.append(name.encode("cp932").ljust(15, b"\0") + struct.pack("<I7f", f, *pos, *rot) + bytes([20]*8 + [107]*8)*4)
-    data = b"Vocaloid Motion Data 0002".ljust(30, b"\0") + title.encode("cp932").ljust(20, b"\0")
+    data = b"Vocaloid Motion Data 0002".ljust(30, b"\0") + title.encode("cp932")[:19].ljust(20, b"\0")   # the title has 20 bytes
     data += struct.pack("<I", len(frames)) + b"".join(frames) + struct.pack("<IIII", 0, 0, 0, 0)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)

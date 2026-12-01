@@ -1,106 +1,164 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.compat.slashblade;
 
-import com.miophas.singularity_iteration.common.armory.blade.SingularityFxPacket;
+import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
+import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
+import com.miophas.singularity_iteration.common.armory.blade.CutPlane;
+import com.miophas.singularity_iteration.common.armory.blade.HorizonMath;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Timeline;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Variant;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.split.EntityShatterPacket;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import mods.flammpfeil.slashblade.ability.StunManager;
+import mods.flammpfeil.slashblade.event.handler.FallHandler;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.util.AttackManager;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * 0.1.11.236 (SlashBlade collab B4): the singularity blade's slash art.
+ * 0.1.11.242 (SlashBlade collab R4): the singularity blade's slash art, the event horizon ({@code mio_icif:event_horizon}).
  *
- * <ul>
- *   <li><b>Event horizon</b> ({@code mio_icif:event_horizon}): the containment opens for a moment and the micro-singularity
- *       is set loose where the wielder looks (at most 7 blocks, stopped by blocks). On the screens nearby the picture bends
- *       round it into an Einstein ring with a black horizon and a magenta photon ring ({@code SingularityLens}); a tilted
- *       accretion disk of magenta and hot orange dust turns round it; it pulls in everything within 8 blocks, and what
- *       comes within 2.2 is torn (magic damage every 5 ticks). On tick 22 it evaporates in a Hawking burst: a magenta
- *       flash, a hit of the blade on everything within 5 blocks, thrown outward. Just: the tearing is critical. Super: the
- *       horizon is larger, holds 10 ticks longer and bursts within 7 blocks.</li>
- * </ul>
- * Its EU is paid in {@link SiSlashBladeServer#onSlashArt}; the passive is in {@link SiBladePassives}.
+ * <p>The containment opens along the edge for a moment: the cut, on tick {@link CollabBlade#HORIZON_CUT_TICK}, leaves a black
+ * slit ahead of the wielder, which closes to a point, a small black hole. The enemies in reach and sight are held and drawn
+ * into a circle round it ({@link HorizonMath#pull}); tidal force stretches them. On the click, tick {@link
+ * CollabBlade#HORIZON_CLICK_TICK}, it begins to evaporate: the smaller it is, the hotter. It goes dark, and on tick {@link
+ * CollabBlade#HORIZON_BURST_TICK} it bursts: one hit of the blade on everything near, thrown outward. All of it comes from
+ * {@link SiArtClock}; when the wielder is gone or puts the blade away the hole closes and there is no burst. Normal, just
+ * and super differ in reach and damage only.
  */
 final class SiSingularityBlade {
     private SiSingularityBlade() {}
 
-    static final int MAGENTA = 0xFF2BD6, HOT = 0xFF8A3D, WHITE = 0xFFE6FA;
-    private static final Map<UUID, Vec3> CENTER = new ConcurrentHashMap<>();
+    /** The motion ({@code tools/models/singularity_sa_motion.py}): the blade's file and the body's, 78 frames (52 ticks). */
+    static final ResourceLocation BLADE_MOTION = SiSlashBladeContent.id("combostate/singularity_horizon.vmd"),
+        BODY_MOTION = SiSlashBladeContent.id("combostate/singularity_horizon_pl.vmd");
+    static final int MOTION_FRAMES = 78;
+    private static final int BLUE_WHITE = 0xBFE0FF;
+    private static final float[] RADIUS = {0.42F, 0.46F, 0.6F};
+    /** How high the hole is over the ground, at least. */
+    private static final double HEIGHT = 1.9;
 
     static ComboState eventHorizon(Variant v) {
-        boolean big = v == Variant.SUPER;
-        int burst = big ? 32 : 22;
-        float radius = big ? 1.3F : 0.9F;
-        double pull = big ? 10 : 8, burstRange = big ? 7 : 5;
         Timeline t = new Timeline();
-        t.put(1, user -> {
-            if (!(user.level() instanceof ServerLevel level)) return;
-            Vec3 c = lookPoint(user, 7.0);
-            CENTER.put(user.getUUID(), c);
-            PacketDistributor.sendToPlayersNear(level, null, c.x, c.y, c.z, 96,
-                new SingularityFxPacket(c.x, c.y, c.z, radius, burst - 1));
-            SiSlashBladeContent.sound(user, SoundEvents.WARDEN_SONIC_CHARGE, 1.0F, 0.6F);
-            SiSlashBladeContent.sound(user, SoundEvents.BEACON_DEACTIVATE, 1.0F, 0.5F);
-        });
-        for (int tick = 2; tick < burst; tick++) {
-            final int k = tick;
-            t.put(tick, user -> {
-                if (!(user.level() instanceof ServerLevel level)) return;
-                Vec3 c = CENTER.get(user.getUUID());
-                if (c == null) return;
-                for (LivingEntity e : SiSlashBladeContent.targets(user, c, pull)) {
-                    Vec3 to = c.subtract(e.position().add(0, e.getBbHeight() * 0.5, 0));
-                    double d = to.length();
-                    if (d < 0.3) continue;
-                    double s = 0.14 * (1 - d / pull);
-                    e.setDeltaMovement(e.getDeltaMovement().scale(0.8).add(to.normalize().scale(Math.max(0.03, s))));
-                    e.hurtMarked = true;
-                    if (k % 5 == 0 && d <= 2.2) {
-                        int inv = e.invulnerableTime;
-                        e.invulnerableTime = 0;
-                        e.hurt(user.damageSources().magic(), v == Variant.JUST ? 4.5F : 3F);
-                        e.invulnerableTime = Math.max(inv, e.invulnerableTime);
-                    }
-                }
-            });
+        t.put(1, user -> SiSlashBladeContent.sound(user, SoundEvents.WARDEN_SONIC_CHARGE, 0.7F, 1.3F));
+        t.put(CollabBlade.HORIZON_CUT_TICK, user -> cut(user, v));
+        return ComboState.Builder.newInstance().startAndEnd(0, MOTION_FRAMES).priority(50).motionLoc(BLADE_MOTION)
+            // clicks do nothing until the burst (frame 60 is just after tick 39)
+            .next(ComboState.TimeoutNext.buildFromFrame(60, user -> SiSlashBladeContent.sb("none")))
+            .nextOfTimeout(user -> SiSlashBladeContent.sb("none"))
+            .addTickAction(t.build())
+            .addTickAction(FallHandler::fallDecrease)
+            .build();
+    }
+
+    private static void cut(LivingEntity user, Variant v) {
+        if (!(user.level() instanceof ServerLevel level)) return;
+        int i = v.ordinal();
+        Vec3 hole = place(user, level);
+        double reach = CollabBlade.HORIZON_PULL[i];
+        List<LivingEntity> drawn = SiSlashBladeContent.targets(user, hole, reach);
+        drawn.removeIf(e -> e.distanceToSqr(hole) > reach * reach || !sees(level, hole, e));
+        drawn.sort(Comparator.comparingDouble(e -> e.distanceToSqr(hole)));
+        List<LivingEntity> held = new ArrayList<>(drawn.subList(0, Math.min(drawn.size(), CollabBlade.HORIZON_MAX)));
+        int burst = CollabBlade.HORIZON_BURST_TICK - CollabBlade.HORIZON_CUT_TICK;
+        for (LivingEntity e : held) StunManager.setStun(e, burst + 2L);
+        int[] ids = new int[held.size() + 1];
+        ids[0] = user.getId();
+        for (int k = 0; k < held.size(); k++) ids[k + 1] = held.get(k).getId();
+        send(level, hole, user.getLookAngle(), BladeFxPacket.SINGULARITY_CUT, RADIUS[i], v, ids);
+        for (int tick = CollabBlade.HORIZON_POINT_TICK; tick < CollabBlade.HORIZON_BURST_TICK; tick++) {
+            double strength = Math.min(1, (tick - CollabBlade.HORIZON_POINT_TICK + 1) / 6.0);
+            after(tick, user, level, () -> pull(level, hole, held, strength));
         }
-        t.put(burst, user -> {
-            if (!(user.level() instanceof ServerLevel level)) return;
-            Vec3 c = CENTER.remove(user.getUUID());
-            if (c == null) return;
-            for (LivingEntity e : SiSlashBladeContent.targets(user, c, burstRange)) {
-                AttackManager.doMeleeAttack(user, e, true, true, big ? 1.5F : 1.0F);
-                Vec3 out = e.position().subtract(c);
-                e.setDeltaMovement(e.getDeltaMovement().add(out.lengthSqr() < 1.0E-4 ? new Vec3(0, 0.6, 0) : out.normalize().scale(1.1).add(0, 0.4, 0)));
-                e.hurtMarked = true;
-            }
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.5F);
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.AMETHYST_CLUSTER_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 1.2F, 0.5F);
+        int[] own = {user.getId()};
+        after(CollabBlade.HORIZON_POINT_TICK, user, level, () -> {
+            SiNanoBlade.play(level, hole, SoundEvents.BEACON_DEACTIVATE, 1.2F, 0.5F);
+            SiNanoBlade.play(level, hole, mio_icif_sounds.FIELD_ON.get(), 0.8F, 0.5F);
         });
-        return SiSlashBladeContent.state(2200, 2277, t, "void_slash_sheath");
+        after(CollabBlade.HORIZON_CLICK_TICK, user, level, () -> {
+            SiNanoBlade.sheathe(level, user.position());
+            SiNanoBlade.play(level, hole, SoundEvents.BEACON_POWER_SELECT, 1.2F, 0.6F);
+            SiNanoBlade.play(level, hole, mio_icif_sounds.DECOHERENCE.get(), 0.6F, 1.3F);
+            send(level, hole, Vec3.ZERO, BladeFxPacket.SINGULARITY_CLICK, 0, v, own);
+        });
+        after(CollabBlade.HORIZON_BURST_TICK, user, level, () -> burst(user, level, hole, v, held));
+        SiNanoBlade.play(level, user.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.2F);
+        SiNanoBlade.play(level, user.position(), SoundEvents.TRIDENT_THROW.value(), 0.8F, 0.7F);
+        SiNanoBlade.play(level, hole, mio_icif_sounds.PHASE_OFF.get(), 0.9F, 0.6F);
     }
 
-    /** The point the user looks at, stopped by blocks, at most {@code reach} away. */
-    static Vec3 lookPoint(LivingEntity user, double reach) {
-        Vec3 eye = user.getEyePosition();
-        Vec3 end = eye.add(user.getLookAngle().scale(reach));
-        var hit = user.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
-        return hit.getLocation().subtract(user.getLookAngle().scale(0.6));
+    /** Runs {@code action} on a tick of the motion, counted from the cut. */
+    private static void after(int tick, LivingEntity user, ServerLevel level, Runnable action) {
+        SiArtClock.after(tick - CollabBlade.HORIZON_CUT_TICK, user, level, CollabBlade.SINGULARITY, action);
     }
 
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        CENTER.remove(event.getEntity().getUUID());
+    /** Ahead of the wielder, in front of a wall, and clear of the ground. */
+    private static Vec3 place(LivingEntity user, ServerLevel level) {
+        Vec3 eye = user.getEyePosition(), aim = CutPlane.aim(user.getXRot(), user.getYRot());
+        var wall = level.clip(new ClipContext(eye, eye.add(aim.scale(CollabBlade.HORIZON_DISTANCE)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
+        Vec3 at = wall.getType() == HitResult.Type.MISS ? wall.getLocation() : wall.getLocation().subtract(aim.scale(0.8));
+        var ground = level.clip(new ClipContext(at, at.add(0, -HEIGHT, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
+        if (ground.getType() == HitResult.Type.MISS) return at;
+        Vec3 up = new Vec3(at.x, ground.getLocation().y + HEIGHT, at.z);
+        var ceiling = level.clip(new ClipContext(at, up, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
+        return ceiling.getType() == HitResult.Type.MISS ? up : at;
+    }
+
+    private static boolean sees(ServerLevel level, Vec3 hole, LivingEntity e) {
+        for (double h : new double[]{0.5, 0.9})
+            if (level.clip(new ClipContext(hole, e.position().add(0, e.getBbHeight() * h, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e))
+                .getType() == HitResult.Type.MISS) return true;
+        return false;
+    }
+
+    private static void pull(ServerLevel level, Vec3 hole, List<LivingEntity> held, double strength) {
+        for (LivingEntity e : held) {
+            if (!e.isAlive() || e.isRemoved() || e.level() != level) continue;
+            double resistance = e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+            if (resistance >= 1) continue;
+            Vec3 v = HorizonMath.pull(e.position().add(0, e.getBbHeight() * 0.5, 0), hole, strength, resistance);
+            e.setDeltaMovement(v.add(0, e.isNoGravity() ? 0 : e.getGravity(), 0));
+            e.fallDistance = 0;
+            e.hurtMarked = true;
+        }
+    }
+
+    private static void burst(LivingEntity user, ServerLevel level, Vec3 hole, Variant v, List<LivingEntity> held) {
+        int i = v.ordinal();
+        double reach = CollabBlade.HORIZON_BURST[i];
+        List<LivingEntity> hit = SiSlashBladeContent.targets(user, hole, reach);
+        hit.removeIf(e -> !held.contains(e) && !sees(level, hole, e));
+        send(level, hole, Vec3.ZERO, BladeFxPacket.SINGULARITY_BURST, (float) reach, v, new int[]{user.getId()});
+        List<Integer> killed = new ArrayList<>();
+        for (LivingEntity e : hit) {
+            if (e.isAlive()) AttackManager.doMeleeAttack(user, e, true, true, CollabBlade.HORIZON_DAMAGE[i]);
+            Vec3 out = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(hole);
+            double keep = 1 - Math.min(1, e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+            e.setDeltaMovement((out.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : out.normalize()).scale(1.1 * keep).add(0, 0.4 * keep, 0));
+            e.hurtMarked = true;
+            if (e.isDeadOrDying()) killed.add(e.getId());
+        }
+        if (!killed.isEmpty())
+            PacketDistributor.sendToPlayersNear(level, null, hole.x, hole.y, hole.z, 96,
+                new EntityShatterPacket(killed.stream().mapToInt(Integer::intValue).toArray(), BLUE_WHITE));
+        SiNanoBlade.play(level, hole, SoundEvents.GENERIC_EXPLODE.value(), 1.6F, 0.7F);
+        SiNanoBlade.play(level, hole, SoundEvents.WARDEN_SONIC_BOOM, 0.9F, 1.3F);
+        SiNanoBlade.play(level, hole, mio_icif_sounds.RESONANCE_BURST.get(), 1.0F, 0.6F);
+    }
+
+    private static void send(ServerLevel level, Vec3 hole, Vec3 look, byte kind, float p1, Variant v, int[] ids) {
+        int flags = v == Variant.SUPER ? BladeFxPacket.FLAG_SUPER : v == Variant.JUST ? BladeFxPacket.FLAG_JUST : BladeFxPacket.FLAG_NORMAL;
+        PacketDistributor.sendToPlayersNear(level, null, hole.x, hole.y, hole.z, 96, BladeFxPacket.of(kind, hole, look, p1, 0F, flags, ids));
     }
 }

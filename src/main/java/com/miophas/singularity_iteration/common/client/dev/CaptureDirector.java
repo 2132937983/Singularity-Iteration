@@ -4406,6 +4406,122 @@ public final class CaptureDirector {
         client(10, () -> Minecraft.getInstance().stop());
     }
 
+    /**
+     * 0.1.11.242 (R4): the singularity blade's slash art as it is played: six mobs from the side (night), from behind with the
+     * wielder in front of the hole (noon; the mouse is clicked while it waits), in first person (noon), one strong mob and an
+     * iron golem (which cannot be moved; not a target) at dusk, and with the blade put away in between (no burst).
+     */
+    private static void sceneSingularitySa() {
+        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
+        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.enableVsync().set(false); });
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            sp.getAbilities().invulnerable = true;
+            // something for the light to bend round: pillars and a lit wall behind the hole
+            for (int x = -9; x <= 10; x += 3) for (int y = 0; y < 5; y++) {
+                level.setBlock(new BlockPos(x, -60 + y, -14), (y == 3 ? net.minecraft.world.level.block.Blocks.SEA_LANTERN
+                    : net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR).defaultBlockState(), 3);
+                level.setBlock(new BlockPos(-11, -60 + y, -13 + (x + 9)), (y == 3 ? net.minecraft.world.level.block.Blocks.SEA_LANTERN
+                    : net.minecraft.world.level.block.Blocks.BRICKS).defaultBlockState(), 3);
+            }
+            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+            stand.setInvisible(true);
+            stand.setNoGravity(true);
+            stand.moveTo(9.5, -59.4, -3.0, 0, 0);
+            stand.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0.5, -58.6, -4.2));
+            stand.setYHeadRot(stand.getYRot());
+            level.addFreshEntity(stand);
+            eye[0] = stand;
+        });
+        String[] views = {"side", "third", "first", "strong", "away"};
+        for (int v = 0; v < views.length; v++) {
+            final String view = views[v];
+            server(20, sp -> {
+                var level = sp.serverLevel();
+                level.setDayTime("side".equals(view) ? 18000 : "strong".equals(view) ? 12800 : 6000);
+                look(sp, 0.5, -60, 0.5, 180, 8);
+                sp.getAbilities().flying = false;
+                sp.onUpdateAbilities();
+                ItemStack b = namedBlade(level, "singularity_blade");
+                com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
+                    new com.miophas.singularity_iteration.common.armory.blade.BladeCore("singularity_blade", 2_000_000));
+                sp.getInventory().setItem(0, b);
+                sp.getInventory().setItem(1, ItemStack.EMPTY);
+                sp.getInventory().selected = 0;
+                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.clear();
+                double[][] at = "strong".equals(view) ? new double[][]{{2.5, -8}, {-3.5, -5}}
+                    : new double[][]{{-4.5, -4}, {4.5, -5}, {-3, -10}, {3.5, -10.5}, {0.5, -12}, {5.5, -8}};
+                for (int i = 0; i < at.length; i++) {
+                    net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type = "strong".equals(view)
+                        ? (i == 0 ? net.minecraft.world.entity.EntityType.HUSK : net.minecraft.world.entity.EntityType.IRON_GOLEM)
+                        : i % 3 == 0 ? net.minecraft.world.entity.EntityType.HUSK : i % 3 == 1 ? net.minecraft.world.entity.EntityType.CREEPER
+                            : net.minecraft.world.entity.EntityType.SPIDER;
+                    var m = mob(level, type, at[i][0], -60, at[i][1], false, sp);
+                    m.setSilent(true);
+                    if ("strong".equals(view) && i == 0) {
+                        m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+                        m.setHealth(1000);
+                    }
+                    mobs.add(m);
+                }
+            });
+            client(5, () -> {
+                Minecraft mc = Minecraft.getInstance();
+                mc.options.hideGui = true;
+                mc.player.getInventory().selected = 0;
+                mc.options.setCameraType("third".equals(view) || "away".equals(view) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+                var cam = mc.level.getEntity(eye[0].getId());
+                mc.setCameraEntity(("side".equals(view) || "strong".equals(view)) && cam != null ? cam : mc.player);
+                com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.slowest();
+            });
+            server(5, sp -> {
+                var combo = com.miophas.singularity_iteration.common.armory.SlashBladeCombat.slashArts(sp, null);
+                Singularity_Iteration.LOGGER.info("capture R4 {}: {} mobs -> {}", view, mobs.size(), combo);
+            });
+            for (int f = 0; f < 32; f++) {
+                shot(1, String.format("singularity_sa/%s_%02d", view, f));
+                if (f == 8 && "third".equals(view)) server(0, sp -> Singularity_Iteration.LOGGER.info("capture R4 third: the mouse is clicked while it waits -> {}",
+                    com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, null)));
+                if (f == 8 && "away".equals(view)) client(0, () -> Minecraft.getInstance().player.getInventory().selected = 1);
+                if (f == 14) {
+                    server(0, sp -> {
+                        var hole = new net.minecraft.world.phys.Vec3(0.5, -58.1, -5.5);
+                        StringBuilder wait = new StringBuilder();
+                        for (var m : mobs) wait.append(m.getType().toShortString()).append(String.format(" %.0f, %.1f from the hole; ", m.getHealth(),
+                            m.position().add(0, m.getBbHeight() * 0.5, 0).distanceTo(hole)));
+                        Singularity_Iteration.LOGGER.info("capture R4 {}: before the burst: {}", view, wait);
+                    });
+                    client(0, () -> Singularity_Iteration.LOGGER.info("capture R4 {}: {} stretched", view,
+                        com.miophas.singularity_iteration.common.client.split.EntityTides.count()));
+                }
+            }
+            client(0, () -> Singularity_Iteration.LOGGER.info("capture R4 {}: slowest frame of the effects {} us, {} stretched at the end", view,
+                com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.slowest() / 1000,
+                com.miophas.singularity_iteration.common.client.split.EntityTides.count()));
+            server(14, sp -> {
+                StringBuilder after = new StringBuilder();
+                for (var m : mobs) after.append(m.getType().toShortString()).append(m.isAlive() ? String.format(" %.1f", m.getHealth()) : " killed").append("; ");
+                Singularity_Iteration.LOGGER.info("capture R4 {}: after: {} blade {}", view, after,
+                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getInventory().getItem(0)));
+            });
+        }
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "singularity_sa".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneSingularitySa();
+        }
+    }
+
     static {
         if (OUT != null && "quantum_sa".equals(System.getProperty("si.capture.scene"))) {
             new File(OUT).mkdirs();

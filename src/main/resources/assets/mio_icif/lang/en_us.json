@@ -3205,7 +3205,7 @@
   "mio_icif.configuration.impact_fov": "Boost and brake FOV kick",
   "mio_icif.configuration.impact_fov.tooltip": "FOV kick of a boost (wider) and a hard brake (narrower) in quantum flight (0 = off, 1 = default, 2 = strong).",
   "mio_icif.configuration.warp_post": "Warp screen effect",
-  "mio_icif.configuration.warp_post.tooltip": "Screen effect of the own phase warp at the sound barrier: a radial blur, split colours at the edge and a dark edge. Off by itself while a shader pack is in use. Also the collab blades' slash arts (drained colours, double image, gravity lens).",
+  "mio_icif.configuration.warp_post.tooltip": "Screen effect of the own phase warp at the sound barrier: a radial blur, split colours at the edge and a dark edge. Off by itself while a shader pack is in use. Also the collab blades' slash arts (drained colours, double image, black hole, darkness).",
   "callout.mio_icif.wingman.lock": "%s: locked on %s",
   "callout.mio_icif.wingman.kill": "%s: %s is down",
   "callout.mio_icif.wingman.damaged": "%s: %s badly damaged",
@@ -6260,7 +6260,7 @@
   "se.mio_icif.entangle": "Path Superposition",
   "se.mio_icif.entangle.desc": "Every hit is followed by a phantom cut for half of its damage",
   "slash_art.mio_icif.event_horizon": "Event Horizon",
-  "slash_art.mio_icif.event_horizon.desc": "The containment opens for a moment and the micro-singularity is set loose where you look: the view bends round it into an Einstein ring, an accretion disk turns, everything within 8 blocks is pulled in and torn, and it evaporates in a magenta Hawking burst",
+  "slash_art.mio_icif.event_horizon.desc": "The cut tears a black slit in space. It closes to a small black hole that draws the enemies in and stretches them. On the click of the sheath it evaporates, hotter as it shrinks, from dark red to blue-white; all goes dark for a moment, and it bursts",
   "se.mio_icif.tidal_shear": "Tidal Pull",
   "se.mio_icif.tidal_shear.desc": "A hit pulls in the enemies within 4 blocks of the target, and each takes half of its damage"
 }

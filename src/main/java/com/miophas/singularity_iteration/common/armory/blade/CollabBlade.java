@@ -60,6 +60,15 @@ public enum CollabBlade {
     public static final float[] PATHS_DAMAGE = {0.9F, 1.1F, 1.5F};
     /** Its ticks from the start of the motion: the paths open, all cuts are made, the sheath clicks. */
     public static final int PATHS_OPEN_TICK = 2, PATHS_CUT_TICK = 10, PATHS_SHEATHE_TICK = 19, PATHS_CLICK_TICK = 25;
+    /** The event horizon (R4): reach of its pull, reach and damage (times the attack) of its burst; normal, just, super. */
+    public static final double[] HORIZON_PULL = {8, 9, 11}, HORIZON_BURST = {5, 5.5, 7};
+    public static final float[] HORIZON_DAMAGE = {6, 7.5F, 10};
+    /** How far ahead it opens, and how many it draws in at most. */
+    public static final double HORIZON_DISTANCE = 6;
+    public static final int HORIZON_MAX = 24;
+    /** Its ticks from the start of the motion: the cut, the slit closed to a point, the blade sheathed (the click: it begins
+     *  to evaporate), gone dark, and the burst. */
+    public static final int HORIZON_CUT_TICK = 5, HORIZON_POINT_TICK = 11, HORIZON_CLICK_TICK = 26, HORIZON_DARK_TICK = 36, HORIZON_BURST_TICK = 39;
     /** The HUD shows the EU below this share. */
     public static final float LOW = 0.25F;
     /** The worn suit charges a carried blade every this many ticks; a full charge takes this many steps (50 seconds). */

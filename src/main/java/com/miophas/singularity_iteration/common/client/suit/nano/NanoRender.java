@@ -3,9 +3,6 @@ package com.miophas.singularity_iteration.common.client.suit.nano;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -19,8 +16,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 /**
  * Render types and shaders of the nano suit effects (0.1.8.5).
@@ -49,7 +44,8 @@ public final class NanoRender extends RenderType {
         "nano_scene_copy");
 
     @Nullable private static ShaderInstance refractShader, hazeShader;
-    @Nullable private static TextureTarget copy;
+    private static final com.miophas.singularity_iteration.common.client.render.SceneCopy COPY =
+        new com.miophas.singularity_iteration.common.client.render.SceneCopy(false);
     private static boolean textureRegistered;
     private static boolean failed;
     /** Hologram grid scroll (texture units), advanced each frame by {@link #setScroll}. */
@@ -172,27 +168,16 @@ public final class NanoRender extends RenderType {
     static boolean copyScene() {
         if (!refraction()) return false;
         Minecraft mc = Minecraft.getInstance();
-        RenderTarget main = mc.getMainRenderTarget();
         try {
-            if (copy == null || copy.width != main.width || copy.height != main.height) {
-                if (copy == null) copy = new TextureTarget(main.width, main.height, false, Minecraft.ON_OSX);
-                else copy.resize(main.width, main.height, Minecraft.ON_OSX);
-                copy.setFilterMode(GL11.GL_LINEAR);
-            }
             if (!textureRegistered) {
                 mc.getTextureManager().register(SCENE_TEXTURE, new SceneTexture());
                 textureRegistered = true;
             }
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
-            GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, copy.width, copy.height,
-                GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
-            main.bindWrite(false);
+            COPY.update();
             return true;
         } catch (RuntimeException e) {
             failed = true;
             Singularity_Iteration.LOGGER.warn("Nano suit scene copy failed; refraction is off for this session", e);
-            main.bindWrite(false);
             return false;
         }
     }
@@ -204,7 +189,7 @@ public final class NanoRender extends RenderType {
 
         @Override
         public int getId() {
-            return copy == null ? 0 : copy.getColorTextureId();
+            return COPY.colour();
         }
 
         @Override

@@ -13,8 +13,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 /**
  * 0.1.11.239 (SlashBlade collab R1): the player's body in the collab blades' slash arts. With Player Animator installed
  * SlashBlade looks the body's motion up by the combo's id, in a map that has SlashBlade's own combos only, so in the collab
- * arts only the blade moved. This adds ours: the nano cut's own motion, and for the arts on a motion of SlashBlade the body
- * motion of the same frames. By reflection: SlashBlade's animation classes extend Player Animator's, which is not on the
+ * arts only the blade moved. This adds the body motions of our arts (0.1.11.242: each has its own, made with the blade's). By reflection: SlashBlade's animation classes extend Player Animator's, which is not on the
  * compile path. Without Player Animator, or when a member is missing, the body stands as before.
  */
 final class SiSlashBladeBody {
@@ -35,11 +34,10 @@ final class SiSlashBladeBody {
             Method blendLegs = motion.getMethod("setBlendLegs", boolean.class);
             Map<ResourceLocation, Supplier<?>> map = (Map<ResourceLocation, Supplier<?>>) overrider.getMethod("getAnimation")
                 .invoke(overrider.getMethod("getInstance").invoke(null));
-            ResourceLocation slashBlade = SiSlashBladeContent.sb("model/pa/player_motion.vmd");
             for (var v : SiSlashBladeContent.Variant.values()) {
                 put(map, create, blendLegs, "piezo_cleave" + v.suffix, SiNanoBlade.BODY_MOTION, 0, SiNanoBlade.MOTION_FRAMES);
                 put(map, create, blendLegs, "collapse_cut" + v.suffix, SiQuantumBlade.BODY_MOTION, 0, SiQuantumBlade.MOTION_FRAMES);
-                put(map, create, blendLegs, "event_horizon" + v.suffix, slashBlade, 2200, 2299);
+                put(map, create, blendLegs, "event_horizon" + v.suffix, SiSingularityBlade.BODY_MOTION, 0, SiSingularityBlade.MOTION_FRAMES);
             }
             Singularity_Iteration.LOGGER.info("SlashBlade collab blades: body motions on");
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {

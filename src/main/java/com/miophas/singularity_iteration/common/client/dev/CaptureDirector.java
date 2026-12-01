@@ -4267,7 +4267,7 @@ public final class CaptureDirector {
             });
             client(20, () -> {
                 Minecraft mc = Minecraft.getInstance();
-                mc.options.hideGui = true;
+                mc.options.hideGui = !"first".equals(view);   // without the HUD the game draws no hand either
                 mc.player.getInventory().selected = 0;
                 mc.options.setCameraType("third".equals(view) || "crowd".equals(view) || "modded".equals(view) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
                 var cam = mc.level.getEntity(eye[0].getId());
@@ -4373,7 +4373,7 @@ public final class CaptureDirector {
             });
             client(20, () -> {
                 Minecraft mc = Minecraft.getInstance();
-                mc.options.hideGui = true;
+                mc.options.hideGui = !"first".equals(view);   // without the HUD the game draws no hand either
                 mc.player.getInventory().selected = 0;
                 mc.options.setCameraType("three".equals(view) || "none".equals(view) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
                 var cam = mc.level.getEntity(eye[0].getId());
@@ -4477,7 +4477,7 @@ public final class CaptureDirector {
             });
             client(5, () -> {
                 Minecraft mc = Minecraft.getInstance();
-                mc.options.hideGui = true;
+                mc.options.hideGui = !"first".equals(view);   // without the HUD the game draws no hand either
                 mc.player.getInventory().selected = 0;
                 mc.options.setCameraType("third".equals(view) || "away".equals(view) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
                 var cam = mc.level.getEntity(eye[0].getId());

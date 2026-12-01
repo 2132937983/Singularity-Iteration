@@ -81,8 +81,8 @@ public enum CollabBlade {
 
     public String translationKey() { return "item.mio_icif." + id; }
 
-    /** 0.1.11.245: the blade has an {@code idle.png}, its texture with a weaker glow, for when no art is played. */
-    public boolean dimsWhenIdle() { return this == QUANTUM; }
+    /** 0.1.11.245: the blade has an {@code idle.png}, its texture with a weaker glow (nano: also of another colour), for when no art is played. */
+    public boolean dimsWhenIdle() { return this != SINGULARITY; }
 
     /** Folder of the blade's model, texture and charge glow under {@code assets/mio_icif/model/slashblade/}. */
     public String folder() { return id.substring(0, id.length() - "_blade".length()); }

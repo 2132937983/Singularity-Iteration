@@ -10,13 +10,15 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * 0.1.11.245: the collab blades' glow follows their EU and slash art ({@code BladeGlow}), and the blades that dim have an
- * {@code idle.png}: their texture with a weaker glow. The models are checked offline by {@code tools/art/check_sb1.py};
+ * {@code idle.png}: their texture with a weaker glow (0.1.11.246: it may have another colour, but no texel is brighter). The models are checked offline by {@code tools/art/check_sb1.py};
  * that SlashBlade draws them so needs SlashBlade: capture scene {@code blade_look}.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
 public final class Round111245GameTests {
     private Round111245GameTests() {}
+
+    private static int light(int argb) { return 299 * (argb >> 16 & 255) + 587 * (argb >> 8 & 255) + 114 * (argb & 255); }
 
     private static Object[] blades() { return Round33GameTests.common("armory.blade.CollabBlade").getEnumConstants(); }
 
@@ -57,7 +59,7 @@ public final class Round111245GameTests {
                 for (int y = 0; y < full.getHeight(); y++) for (int x = 0; x < full.getWidth(); x++) {
                     int p = full.getRGB(x, y), q = idle.getRGB(x, y);
                     if (p != q) changed++;
-                    h.assertTrue(p >>> 24 == q >>> 24 && (q >> 16 & 255) <= (p >> 16 & 255) && (q >> 8 & 255) <= (p >> 8 & 255) && (q & 255) <= (p & 255),
+                    h.assertTrue(p >>> 24 == q >>> 24 && light(q) <= light(p),
                         folder + ": the idle texture is brighter or has another outline at " + x + ", " + y);
                 }
                 h.assertTrue(changed > 50, folder + ": the idle texture is the same");

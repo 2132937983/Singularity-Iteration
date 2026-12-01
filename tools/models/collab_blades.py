@@ -20,7 +20,7 @@ import math
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 
 ASSETS = Path(__file__).resolve().parents[2] / "src/main/resources/assets/mio_icif/model/slashblade"
 W, H = 128, 256
@@ -31,6 +31,7 @@ ONE = (120, 250, 126, 255)      # plain glow
 
 def lerp(a, b, t): return a + (b - a) * t
 def steps(a, b, n): return [lerp(a, b, i / n) for i in range(n + 1)]
+def whole(r): return [(r[0], r[2])] * 8
 def region(r): return [(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])]
 
 
@@ -139,6 +140,18 @@ class Curve:
         h = high - low
         return [(high, 0), (low + .38 * h, t), (low + .06 * h, .72 * t), (low, 0), (low + .06 * h, -.72 * t), (low + .38 * h, -t)]
 
+    def stations(self, part, broken_at, lite, middle, point):
+        """Where the blade has its outlines: "full", up to the break ("root"), or from it ("tip")."""
+        xs = steps(self.ROOT + 2, self.ROOT - self.length * self.point, 9 if lite else middle)
+        xs += [self.ROOT - self.length * lerp(self.point, 1, k) for k in ((.4, .75, .995) if lite else point)]
+        if part == "root":
+            return [x for x in xs if x > broken_at + 8] + [broken_at]
+        return [broken_at] + [x for x in xs if x < broken_at - 8] if part == "tip" else xs
+
+    def row(self, x):
+        """The row of the texture."""
+        return max(0, min(246, 246 * (self.ROOT + 2 - x) / (self.ROOT + 2 - self.tip)))
+
     def surface(self, x, y, off):
         """z of the blade's side at height y."""
         low, high, t = self.span(x)
@@ -164,7 +177,7 @@ class Texture:
 
 
 def write(name, parts, texture, dim):
-    """dim: (region, brightness) of the glow while no art is played."""
+    """dim: (region, brightness or colour) of the glow while no art is played."""
     folder = ASSETS / name
     texture.image.save(folder / "texture.png")
     idle = texture.image.copy()
@@ -173,7 +186,8 @@ def write(name, parts, texture, dim):
         for x in range(x0, x1):
             for y in range(y0, y1):
                 r, g, b, a = pixels[x, y]
-                pixels[x, y] = (int(r * k), int(g * k), int(b * k), a)
+                if a:
+                    pixels[x, y] = ImageColor.getrgb(k) + (a,) if isinstance(k, str) else (int(r * k), int(g * k), int(b * k), a)
     idle.save(folder / "idle.png")
     lines, seen = [f"# {name}: made by tools/models/collab_blades.py"], {"v": {}, "vt": {}, "vn": {}}
 
@@ -196,6 +210,78 @@ def write(name, parts, texture, dim):
     if echo > ECHO_FACES:
         sys.exit("too many faces")
     (folder / "model.obj").write_text("\n".join(lines) + "\n")
+
+
+# ------------------------------------------------------------------------------------------ what the blades have in common
+def collar(c, end, look):
+    """The collar (habaki) at the root of the blade, which fits the mouth of the sheath."""
+    mesh, rings = Mesh(), []
+    for x in (c.ROOT + 3, end):
+        low, high, t = c.span(x)
+        rings.append((x, octagon((low + high) / 2, (high - low) / 2 + .5, t + .5, .5, .4)))
+    mesh.loft(rings, whole(look), [look[1], look[3]], look)
+    return mesh
+
+
+def grip(height, depth, wrap, end, lite):
+    mesh = Mesh()
+    xs = steps(-28, 34, 2 if lite else 4)
+    waist = lambda x: 1 - .12 * math.sin(math.pi * (x + 28) / 62)
+    u, n = wrap[0], wrap[2] - wrap[0]
+    columns = [(u, u + n * .18), (u + n * .18, u + n * .82), (u + n * .82, u + n), (u, u + n * .18)] * 2
+    mesh.loft([(x, octagon(1.5, height * waist(x), depth * waist(x))) for x in xs], columns,
+              [lerp(wrap[1], wrap[3], (x + 28) / 62) for x in xs], end)
+    return mesh
+
+
+def shell(c, xs, height, depth, last, drop):
+    """The charge shell round the sheath (at most 60 vertices); last, drop: the height and the fall of its end."""
+    mesh, rings = Mesh(), []
+    for i, x in enumerate(xs):
+        end = i == len(xs) - 1
+        rings.append((x, octagon(c.centre(max(x, c.tip - 8)) - drop * end, last if end else height, depth, .62, .34)))
+    rows = [W * (xs[0] - x) / 64 for x in xs]
+    for (x0, a), (x1, b), u0, u1 in zip(rings, rings[1:], rows, rows[1:]):
+        for j in range(8):
+            i = (j + 1) % 8
+            mesh.poly([(x0, *a[j]), (x0, *a[i]), (x1, *b[i]), (x1, *b[j])],
+                      [(u0, H * j / 8), (u0, H * (j + 1) / 8), (u1, H * (j + 1) / 8), (u1, H * j / 8)], (x0, c.centre(x0), 0))
+    return mesh
+
+
+def crossed(c, mouth, tail, places):
+    """Puts a point of the item models on the slot: the sheath lies behind, the blade crosses it in front. places: the
+    ends of the sheath and of the blade, whole and broken."""
+    def move(p, scabbard, broken):
+        x, y, z = p
+        start, end = places[scabbard][broken]
+        if scabbard:
+            s = (x - mouth) / (tail - mouth)
+            offset, depth = (y - lerp(c.centre(mouth - .6), c.centre(c.tip - 8), s)) * 1.02, 9.8 + z * .83
+        else:
+            s = (x - GRIP) / (c.tip - GRIP)
+            offset, depth = (y - lerp(1, c.centre(c.tip), s)) * 1.19, (19.85 if broken else 21.65) + z * .76
+        dx, dy = end[0] - start[0], end[1] - start[1]
+        size = math.hypot(dx, dy)
+        return start[0] + dx * s + dy / size * offset, start[1] + dy * s - dx / size * offset, depth
+    return move
+
+
+def assemble(blade, sheath, effect, move):
+    """All the parts. blade(part, lite) and sheath(lite) give a body and its glow; lite: the coarser item models."""
+    parts = {}
+    for name, part in (("blade", "full"), ("blade_damaged", "root"), ("blade_fragment", "tip")):
+        parts[name], parts[name + "_luminous"] = blade(part, False)
+    parts["sheath"], parts["sheath_luminous"] = sheath(False)
+    parts["effect"] = effect
+    for name in ("item_blade", "item_damaged", "item_bladens"):
+        broken = name == "item_damaged"
+        for source, scabbard, suffix in zip(blade("root" if broken else "full", True), sheath(True), ("", "_luminous")):
+            mesh = Mesh().add(source, lambda p: move(p, False, broken))
+            if name != "item_bladens":
+                mesh.add(scabbard, lambda p: move(p, True, broken))
+            parts[name + suffix] = mesh
+    return parts
 
 
 # ---------------------------------------------------------------------------------------------------- the quantum blade
@@ -273,19 +359,12 @@ def quantum_texture():
 
 def quantum():
     c = Curve(-308, 2.4, 20.2, 1.82, (9.8, 8.4), (.66, .56), .94, lambda u: max(.03, (1 - u) ** .62))
-    row = lambda x: max(0, min(246, 246 * (c.ROOT + 2 - x) / (c.ROOT + 2 - c.tip)))
+    row = c.row
     sides = [*STEEL, *[s[::-1] for s in STEEL[::-1]]]
-    whole = lambda r: [(r[0], r[2])] * 8
 
     def steel(part, lite):
-        """The bare blade: "full", up to the break ("root"), or from it ("tip"). Returns it and its temper line's glow."""
-        n = 9 if lite else 17
-        xs = steps(c.ROOT + 2, c.ROOT - c.length * c.point, n)
-        xs += [c.ROOT - c.length * lerp(c.point, 1, k) for k in ((.4, .75, .995) if lite else (.2, .45, .7, .88, .995))]
-        if part == "root":
-            xs = [x for x in xs if x > BREAK + 8] + [BREAK]
-        elif part == "tip":
-            xs = [BREAK] + [x for x in xs if x < BREAK - 8]
+        """The bare blade and its temper line's glow."""
+        xs = c.stations(part, BREAK, lite, 17, (.2, .45, .7, .88, .995))
         body, glow = Mesh(), Mesh()
         body.loft([(x, c.section(x), .55 if x == BREAK and part != "full" else 0) for x in xs], sides, [row(x) for x in xs],
                   caps=None if part == "full" else SNAP)
@@ -349,17 +428,7 @@ def quantum():
 
     def hilt(lite):
         body, glow = Mesh(), Mesh()
-        collar = []
-        for x in (c.ROOT + 3, -46):
-            low, high, t = c.span(x)
-            collar.append((x, octagon((low + high) / 2, (high - low) / 2 + .5, t + .5, .5, .4)))
-        body.loft(collar, whole(BRIGHT), [BRIGHT[1], BRIGHT[3]], BRIGHT)
-        xs = steps(-28, 34, 2 if lite else 4)
-        waist = lambda x: 1 - .12 * math.sin(math.pi * (x + 28) / 62)
-        u, n = WRAP[0], WRAP[2] - WRAP[0]
-        wrap = [(u, u + n * .18), (u + n * .18, u + n * .82), (u + n * .82, u + n), (u, u + n * .18)] * 2
-        body.loft([(x, octagon(1.5, 5.1 * waist(x), 3.5 * waist(x))) for x in xs], wrap,
-                  [lerp(WRAP[1], WRAP[3], (x + 28) / 62) for x in xs], DARK)
+        body.add(collar(c, -46, BRIGHT)).add(grip(5.1, 3.5, WRAP, DARK, lite))
         body.loft([(-31.6, octagon(1.5, 5.6, 3.9)), (-27.5, octagon(1.5, 5.6, 3.9))], whole(GRAPHITE), [1, 15], GRAPHITE)
         body.loft([(34, octagon(1.5, 5.3, 3.6)), (37.5, octagon(1.5, 5.3, 3.6)), (GRIP, octagon(2.8, 2.7, 2.2))],
                   whole(BRIGHT), [0, 8, 15], GRAPHITE)
@@ -419,22 +488,7 @@ def quantum():
         glow.loft([(-307.4, ring(-307, .5)), (-308.6, ring(-308.6, .5))], whole(ONE), [250, 255])
         return body, glow
 
-    def shell():
-        mesh = Mesh()
-        xs = [-39, -90, -140, -190, -240, -290, -330]
-        rings = []
-        for i, x in enumerate(xs):
-            end = i == len(xs) - 1
-            rings.append((x, octagon(c.centre(max(x, -316)) - 3 * end, 6.6 if end else 8.4, 4.8, .62, .34)))
-        rows = [W * (xs[0] - x) / 64 for x in xs]
-        for (x0, a), (x1, b), u0, u1 in zip(rings, rings[1:], rows, rows[1:]):
-            for j in range(8):
-                i = (j + 1) % 8
-                mesh.poly([(x0, *a[j]), (x0, *a[i]), (x1, *b[i]), (x1, *b[j])],
-                          [(u0, H * j / 8), (u0, H * (j + 1) / 8), (u1, H * (j + 1) / 8), (u1, H * j / 8)], (x0, c.centre(x0), 0))
-        return mesh
-
-    def blade(part, lite=False):
+    def blade(part, lite):
         body, glow = steel(part, lite)
         if part != "tip":
             for b, g in (groove(lite), hilt(lite)):
@@ -449,38 +503,134 @@ def quantum():
             glow.add(g, turn)
         return body, glow
 
-    def inventory(p, scabbard, broken):
-        """Blade and sheath crossed on the slot, the blade in front."""
-        x, y, z = p
-        if scabbard:
-            start, end = (54, -62) if not broken else (54, -71), (-80, 42) if not broken else (-66, 44)
-            s = (x + 40.4) / (-321 + 40.4)
-            offset, depth = (y - lerp(c.centre(-41), c.centre(-316), s)) * 1.02, 9.8 + z * .83
-        else:
-            start, end = (-80, -66) if not broken else (-66, -75), (66, 73)
-            s = (x - GRIP) / (c.tip - GRIP)
-            offset, depth = (y - lerp(1, c.centre(c.tip), s)) * 1.19, (19.85 if broken else 21.65) + z * .76
-        dx, dy = end[0] - start[0], end[1] - start[1]
-        size = math.hypot(dx, dy)
-        return start[0] + dx * s + dy / size * offset, start[1] + dy * s - dx / size * offset, depth
-
-    parts = {}
-    for name, part in (("blade", "full"), ("blade_damaged", "root"), ("blade_fragment", "tip")):
-        parts[name], parts[name + "_luminous"] = blade(part)
-    parts["sheath"], parts["sheath_luminous"] = sheath(False)
-    parts["effect"] = shell()
-    for name in ("item_blade", "item_damaged", "item_bladens"):
-        broken = name == "item_damaged"
-        for source, scabbard, suffix in zip(blade("root" if broken else "full", True), sheath(True), ("", "_luminous")):
-            mesh = Mesh().add(source, lambda p: inventory(p, False, broken))
-            if name != "item_bladens":
-                mesh.add(scabbard, lambda p: inventory(p, True, broken))
-            parts[name + suffix] = mesh
+    places = {False: [((-80, -66), (66, 73)), ((-66, -75), (66, 73))], True: [((54, -62), (-80, 42)), ((54, -71), (-66, 44))]}
+    parts = assemble(blade, sheath, shell(c, [-39, -90, -140, -190, -240, -290, -330], 8.4, 4.8, 6.6, 3), crossed(c, -40.4, -321, places))
     # while no art is played the temper line is faint
     write("quantum", parts, quantum_texture(), [((108, 0, 118, 248), .42), (ONE, .88)])
 
 
-BLADES = {"quantum": quantum}
+# ------------------------------------------------------------------------------------------------------- the nano blade
+# One thread. The nanotube drawn out of the tip is the real edge, so this is the thinnest and plainest blade: twill of
+# carbon, nearly black, with one fine line of light. The tip ends in a spinneret (while the art is played the client draws
+# the thread from it). The sheath is as slim as the blade and cut through once, slantwise: the monomolecular fault. Round its
+# mouth lie the turns of the thread.
+NANO_BREAK = -156
+NANO_CUT, NANO_SLANT = -206, 1.15
+CARBON, METAL, BLACK, PALE, CORD, LAYERS = (44, 0, 60, 16), (62, 0, 70, 16), (72, 0, 80, 8), (82, 0, 90, 16), (44, 20, 64, 84), (72, 20, 88, 36)
+EDGE, TIP, FAULT, TURNS = (64, 250, 70, 255), (72, 250, 78, 255), (80, 250, 86, 255), (88, 250, 94, 255)
+
+
+def nano_texture():
+    t = Texture()
+    for y in range(248):
+        for x in range(16):
+            t.dot(x, y, "#1b1e22" if (x + y) % 4 < 2 else "#24282d")
+        # dark under the thread; the polished bevel beside it shows the edge of a blade without EU
+        for x, colour in ((0, "#120d0a"), (1, "#a3adb8"), (2, "#4d565f"), (9, "#4a525b"), (10, "#14161a"), (15, "#363c44")):
+            t.dot(x, y, colour)
+    for y in range(231, 248):                           # the hardened point
+        for x in range(1, 16):
+            t.dot(x, y, "#f2f5f8" if x == 1 else "#d3dae1" if x == 8 else "#a4aeb9" if x < 9 else "#717b87")
+    for x in range(16):
+        t.dot(x, 230, "#0c0e10")
+    for y in range(248):                                # the sheath: matt, with a light back
+        for x in range(24):
+            t.dot(18 + x, y, "#1e2125" if (x + y) % 4 < 2 else "#25292e")
+        for x, colour in ((0, "#7d8894"), (1, "#454c55"), (5, "#4f5861"), (18, "#131518"), (19, "#181b1f"), (23, "#0f1113")):
+            t.dot(18 + x, y, colour)
+    t.metal(CARBON, "#31363d", "#66707b", "#171a1e")
+    t.metal(METAL, "#454d57", "#8a95a1", "#20252a")
+    t.rect(BLACK, "#0b0c0e")
+    t.metal(PALE, "#99a3ae", "#e8edf2", "#56606a")
+    for y in range(CORD[1], CORD[3]):
+        for x in range(CORD[0], CORD[2]):
+            t.dot(x, y, "#181b1e" if (x + y) % 2 else "#1f2327")
+        for k, colour in ((0, "#59636e"), (1, "#3a4149"), (2, "#101214")):      # one cord, wound once
+            t.dot(CORD[0] + (y + k) % 20, y, colour)
+    for y in range(LAYERS[1], LAYERS[3]):               # the break: sheets of graphene
+        for x in range(LAYERS[0], LAYERS[2]):
+            t.dot(x, y, ("#5f6974", "#23272c", "#121417")[(y + (x // 6)) % 3])
+    for r, colour in ((EDGE, "#ff9a3c"), (TIP, "#ffc877"), (FAULT, "#ff8e34"), (TURNS, "#ff8e34")):
+        t.rect(r, colour)
+    return t
+
+
+def nano():
+    c = Curve(-298, 2.6, 26.5, 1.9, (8.3, 7.15), (.6, .5), .925,
+              lambda u: lerp(1, .62, u / .35) if u < .35 else lerp(.62, .03, (u - .35) / .65))
+    sides = [(0, 9), (9, 15), (15, 16), (16, 15), (15, 9), (9, 0)]
+
+    def blade(part, lite):
+        body, glow = Mesh(), Mesh()
+        xs = c.stations(part, NANO_BREAK, lite, 20, (.18, .35, .55, .78, .995))
+        body.loft([(x, c.section(x), .7 if x == NANO_BREAK and part != "full" else 0) for x in xs], sides, [c.row(x) for x in xs],
+                  caps=None if part == "full" else LAYERS)
+        if part != "tip":
+            body.add(collar(c, -44, PALE)).add(grip(4.9, 3.2, CORD, BLACK, lite))
+            plate = lambda top, bottom, z, cut: [(top - cut, -z), (top, cut - z), (top, z - cut), (top - cut, z), (bottom + cut, z),
+                                                 (bottom, z - cut), (bottom, cut - z), (bottom + cut, -z)]
+            body.prism(plate(15, -11, 5.2, 2.2), -36.4, -34.4, CARBON, METAL)
+            body.prism(plate(12, -8, 4.3, 2), -34.4, -30.4, CARBON, METAL)
+            body.loft([(-30.6, octagon(1.5, 5.3, 3.5)), (-27.5, octagon(1.5, 5.3, 3.5))], whole(METAL), [1, 15], BLACK)
+            body.loft([(34, octagon(1.5, 5, 3.4)), (38, octagon(1.5, 5, 3.4)), (GRIP, octagon(2.6, 2.6, 2))],
+                      whole(METAL), [0, 8, 15], BLACK)
+        # the thread along the edge; the dead part of a broken blade has none
+        wide = 1.5 if lite else .95
+        for x0, x1 in zip(xs, xs[1:]):
+            if x1 > -44 or part == "tip" or x1 == NANO_BREAK:
+                continue
+            for k in (1, -1):
+                points = []
+                for x, d in ((x0, .12), (x1, .12), (x1, -wide), (x0, -wide)):
+                    low, high, _ = c.span(x)
+                    d = max(d, (low - high) * .8)
+                    points.append((x, high + d, k * c.surface(x, min(high, high + d), .12)))
+                glow.poly(points, region(EDGE), (x0, points[0][1], -50 * k))
+        if part != "root":                              # the spinneret
+            low = c.span(c.tip + 1.5)[0]
+            size = .75 if lite else .42
+            glow.prism([(low + 2 * size, -size), (low + 2 * size, size), (low, size), (low, -size)], c.tip - .6, c.tip + 2.2, TIP)
+        return body, glow
+
+    def sheath(lite):
+        body, glow = Mesh(), Mesh()
+        high, deep = (lambda x: lerp(5.75, 5.0, c.at(x))), (lambda x: lerp(2.75, 2.15, c.at(x)))
+        ring = lambda x, k=0: octagon(c.centre(x), high(x) + k, deep(x) + k, .5, .3)
+        columns = [(23, 36), (36, 40), (40, 42), (36, 40), (23, 36), (19, 23), (18, 19), (19, 23)]
+        v = lambda x: max(0, min(247, (c.ROOT - x) * .86))
+        gap = 2.2 if lite else 1.5
+        front = [-56, *steps(-70, NANO_CUT + 9, 2 if lite else 7), NANO_CUT + gap]
+        back = [NANO_CUT - gap, *steps(NANO_CUT - 9, -298, 2 if lite else 6)]
+        for xs, edge in ((front, NANO_CUT + gap), (back, NANO_CUT - gap)):
+            body.loft([(x, ring(x), NANO_SLANT if x == edge else 0) for x in xs], columns, [v(x) for x in xs], BLACK)
+        # inside the cut: a dark core, and the light
+        body.loft([(NANO_CUT + 2 * gap, ring(NANO_CUT, -.75), NANO_SLANT), (NANO_CUT - 2 * gap, ring(NANO_CUT, -.75), NANO_SLANT)],
+                  whole(BLACK), [0, 8])
+        glow.loft([(NANO_CUT + gap * .6, ring(NANO_CUT, -.35), NANO_SLANT), (NANO_CUT - gap * .6, ring(NANO_CUT, -.35), NANO_SLANT)],
+                  whole(FAULT), [250, 255])
+        y = c.centre(-298)                              # a long needle
+        needle = [(-298, ring(-298)), (-304, octagon(y - 1.7, 4.5, 2, .5, .3)), (-312, octagon(y - 4.4, 3, 1.6, .5, .3)),
+                  (-324, octagon(y - 8.6, 1.45, .95, .5, .3)), (-338, octagon(y - 13.6, .2, .15, .5, .3))]
+        needle = needle[::2] if lite else needle
+        body.loft(needle, whole(METAL), [1, 15, 1] if lite else [2, 5, 8, 11, 14])
+        # the mouth: four turns of the thread between plain bands
+        body.loft([(-38, ring(-40, .55)), (-41.5, ring(-41, .55))], whole(PALE), [1, 15], BLACK)
+        body.loft([(-41.5, ring(-42, -.55)), (-56, ring(-56, -.55))], whole(BLACK), [0, 8])
+        for i in range(4):
+            x = -43.4 - i * 3.1
+            if not lite:
+                body.loft([(x, ring(x)), (x - 1.6, ring(x))], columns, [v(x), v(x - 1.6)], BLACK)
+            glow.loft([(x - 1.9, ring(x, -.3)), (x - 2.8, ring(x, -.3))], whole(TURNS), [250, 255])
+        body.loft([(-55.6, ring(-56, .3)), (-57.2, ring(-57, .3))], whole(PALE), [1, 15], BLACK)
+        return body, glow
+
+    places = {False: [((-80, -66), (66, 73)), ((-66, -75), (66, 73))], True: [((54, -62), (-79, 48)), ((54, -71), (-65, 50))]}
+    parts = assemble(blade, sheath, shell(c, [-37, -90, -140, -190, -240, -290, -343], 7.6, 4.4, 5, 13), crossed(c, -38, -338, places))
+    # at rest the thread is a faint warm white; it turns orange in the art
+    write("nano", parts, nano_texture(), [(EDGE, "#a8957f"), (TIP, "#c4a988"), (FAULT, "#b5703f"), (TURNS, "#5a3a22")])
+
+
+BLADES = {"nano": nano, "quantum": quantum}
 
 if __name__ == "__main__":
     for blade_name in sys.argv[1:] or BLADES:

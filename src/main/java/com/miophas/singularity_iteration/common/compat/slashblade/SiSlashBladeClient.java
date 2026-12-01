@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.compat.slashblade;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.blade.BladeGlow;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
+import com.miophas.singularity_iteration.common.client.armory.NanoThreadFx;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.event.client.RenderOverrideEvent;
@@ -44,13 +45,17 @@ final class SiSlashBladeClient {
         String part = event.getTarget();
         if ("effect".equals(part)) event.setTexture(file(kind, "charge.png"));
         else if (part.endsWith("_luminous") && file(kind, "texture.png").equals(event.getOriginalTexture())) {
-            BladeGlow glow = BladeGlow.of(CollabBlade.core(event.getStack()), kind, artTicks(event.getStack()));
+            long ticks = artTicks(event.getStack());
+            BladeGlow glow = BladeGlow.of(CollabBlade.core(event.getStack()), kind, ticks);
             if (glow == BladeGlow.OFF) {
                 event.setCanceled(true);
                 return;
             }
             if (glow == BladeGlow.IDLE && kind.dimsWhenIdle()) event.setTexture(file(kind, "idle.png"));
             event.setGetRenderType(SiRenderTypes.BLADE_GLOW);
+            if (kind == CollabBlade.NANO && glow == BladeGlow.ART && "blade_luminous".equals(part))
+                NanoThreadFx.render(event.getPoseStack(), event.getBuffer(),
+                    ticks + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
         }
     }
 

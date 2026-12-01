@@ -73,6 +73,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><td>{@code MeterNetworkPacket}</td><td>S2C</td><td>network data and samples for the open EU meter menu</td></tr>
  *   <tr><td>{@code MachineStatusPacket}</td><td>S2C</td><td>status lamp states of machines in one chunk</td></tr>
  *   <tr><td>{@code ScannerDetailPacket}</td><td>S2C</td><td>one level of what a UU price is made of, for the open Scanner</td></tr>
+ *   <tr><td>{@code ReplicatorPackets.Queue}</td><td>S2C</td><td>the queue of the open Replicator</td></tr>
+ *   <tr><td>{@code ReplicatorPackets.Patterns}</td><td>S2C</td><td>the patterns the open Replicator can copy, with their prices</td></tr>
+ *   <tr><td>{@code ReplicatorPackets.Action}</td><td>C2S</td><td>pauses the open Replicator or changes its queue</td></tr>
  *   <tr><td>{@code MinerFxPacket}</td><td>S2C</td><td>blocks an advanced miner found and mined, for its effects</td></tr>
  *   <tr><td>{@code AreaPreviewPacket}</td><td>S2C</td><td>work areas of machines for the Area Preview</td></tr>
  *   <tr><td>{@code AreaPreviewRequestPacket}</td><td>C2S</td><td>asks for the work area of the machine of the open menu</td></tr>
@@ -422,6 +425,10 @@ public class mio_icif_Network {
         );
         // S2C: the level of a price that the open Scanner shows (0.1.11.260).
         registrar.playToClient(ScannerDetailPacket.TYPE, ScannerDetailPacket.CODEC, ScannerDetailPacket::handle);
+        // The open Replicator (0.1.11.262): S2C queue and patterns, C2S what the player does with them.
+        registrar.playToClient(ReplicatorPackets.Queue.TYPE, ReplicatorPackets.Queue.CODEC, ReplicatorPackets.Queue::handle);
+        registrar.playToClient(ReplicatorPackets.Patterns.TYPE, ReplicatorPackets.Patterns.CODEC, ReplicatorPackets.Patterns::handle);
+        registrar.playToServer(ReplicatorPackets.Action.TYPE, ReplicatorPackets.Action.CODEC, ReplicatorPackets.Action::handle);
         // Area Preview: S2C work areas, C2S request for the machine of the open menu.
         registrar.playToClient(
             AreaPreviewPacket.TYPE,

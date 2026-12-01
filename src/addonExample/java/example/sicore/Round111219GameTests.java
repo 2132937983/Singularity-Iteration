@@ -22,8 +22,8 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
  * 0.1.11.219: the replicator pays 0.1 mB of UU and its EU per step (an item dearer than the tank is copied bit by bit), and
- * a paid copy is never lost: the pattern away (the crystal taken out, a wrenched machine placed without it) pauses it; a
- * crystal with another pattern, a second Stop or an item that lost its price end it with the paid UU back in the balance; a
+ * a paid copy is never lost: the pattern away (the crystal taken out or another one put in, a wrenched machine placed without
+ * it) pauses it; its row removed, a second Stop or an item that lost its price end it with the paid UU back in the balance; a
  * new price keeps what was paid (it used to hold the machine); UU piped in wakes a replicator that slept waiting for it.
  * The copies here are diamonds (24.1 mB, 241 steps of one tick).
  */
@@ -90,10 +90,11 @@ public final class Round111219GameTests {
             .thenSucceed();
     }
 
+    /** 0.1.11.262: with another crystal the copy waits (the queue says what is wanted); it used to end with a refund. */
     @GameTest(template = "empty", batch = "round111219_replicator", timeoutTicks = 200)
-    public static void anotherCrystalEndsTheCopyWithoutLosingUu(GameTestHelper h) {
+    public static void withAnotherCrystalTheCopyWaits(GameTestHelper h) {
         BlockEntity replicator = replicator(h, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND), 32_000);
-        double[] before = {0};
+        double[] before = {0, 0};
         h.startSequence()
             .thenWaitUntil(() -> h.assertTrue(processed(replicator) >= 0.002, "the diamond copy did not get going"))
             .thenExecute(() -> {
@@ -101,10 +102,19 @@ public final class Round111219GameTests {
                 slots(replicator).setStackInSlot(2, crystal(h, new ItemStack(Items.GOLD_INGOT)));
             })
             .thenIdle(3)
+            .thenExecute(() -> before[1] = processed(replicator))
+            .thenIdle(5)
+            .thenExecute(() -> {
+                h.assertTrue(processed(replicator) == before[1] && statusOf(replicator) == status("STATUS_PATTERN_PAUSED"), "it goes on with another crystal");
+                h.assertTrue(Math.abs(uu(replicator) - before[0]) < 1e-9, "UU lost by the swap: " + before[0] + " -> " + uu(replicator));
+                call(replicator, "removeFromQueue", call(replicator, "currentRow"));
+                h.assertTrue(processed(replicator) == 0 && Math.abs(uu(replicator) - before[0]) < 1e-9, "UU lost by removing the row: " + uu(replicator));
+                call(replicator, "generateOnce");
+            })
+            .thenIdle(3)
             .thenExecute(() -> {
                 double gold = UuQuoteBook.quote(h.getLevel().getServer(), new ItemStack(Items.GOLD_INGOT)).buckets();
                 h.assertTrue(price(replicator) == gold, "the gold copy did not start: price " + price(replicator));
-                h.assertTrue(Math.abs(uu(replicator) - before[0]) < 1e-9, "UU lost by the swap: " + before[0] + " -> " + uu(replicator));
             })
             .thenSucceed();
     }

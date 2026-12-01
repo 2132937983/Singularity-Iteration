@@ -1,6 +1,13 @@
 package com.miophas.singularity_iteration.common.menu.producer;
 
+import com.miophas.singularity_iteration.common.network.ReplicatorPackets;
+import com.miophas.singularity_iteration.common.processing.ReplicationQueue;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc;
 import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,19 +30,10 @@ import org.jetbrains.annotations.Nullable;
     public static final int OUTPUT_SLOT = 3;
     public static final int BATTERY_SLOT = 4;
     public static final int UPGRADE_SLOT_START = 5;
-    public static final int SLOT_COUNT = 9;
+    public static final int SLOT_COUNT = mio_icif_replicator_elc.SLOT_COUNT;
 
     // 槽位位置
-    private static final int UU_CELL_X = 8;
-    private static final int UU_CELL_Y = 27;
-    private static final int EMPTY_CELL_X = 8;
-    private static final int EMPTY_CELL_Y = 72;
-    private static final int MEMORY_X = 91;
-    private static final int MEMORY_Y = 17;
-    private static final int OUTPUT_X = 91;
-    private static final int OUTPUT_Y = 59;
-    private static final int BATTERY_X = 152;
-    private static final int BATTERY_Y = 83;
+    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, LEFT_X = 8, UU_CELL_Y = 19, EMPTY_CELL_Y = 89, BOTTOM_Y = 137, MEMORY_X = 28, OUTPUT_X = 61;
     private static final int UPGRADE_BASE_X = 152;
     private static final int UPGRADE_BASE_Y = 8;
 
@@ -53,6 +51,8 @@ import org.jetbrains.annotations.Nullable;
     private static final int DATA_PAID = 9;
     private static final int DATA_PRICE = 10;
     private static final int DATA_BALANCE = 11;
+    // 0.1.11.262: rows, speed (hundredths), EU/t
+    private static final int DATA_ROWS = 12, DATA_SPEED = 13, DATA_POWER = 14;
     private static final int DATA_COUNT = mio_icif_replicator_elc.DATA_COUNT;
 
     public ReplicatorElcMenu(int containerId, Inventory playerInventory) {
@@ -63,22 +63,22 @@ import org.jetbrains.annotations.Nullable;
         this(containerId, playerInventory, itemHandler, null);
     }
 
-    // The GUI height is 184. The player inventory position follows the original IC2 logic.
-    // Inventory Y = 184 - 82 = 102, hotbar Y = 184 - 24 = 160
     @Override
-    protected int getPlayerInventoryY() { return 102; }
+    protected int getPlayerInventoryY() { return 160; }
 
     @Override
-    protected int getPlayerHotbarY() { return 160; }
+    protected int getPlayerHotbarY() { return 218; }
 
     public ReplicatorElcMenu(int containerId, Inventory playerInventory, @Nullable IItemHandler itemHandler, @Nullable ContainerData data) {
         super(mio_icif_menus.REPLICATOR_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT, playerInventory, itemHandler, data, DATA_COUNT);
+        this.viewer = playerInventory.player;
     }
 
     public ReplicatorElcMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_replicator_elc blockEntity) {
         super(mio_icif_menus.REPLICATOR_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT, playerInventory,
               blockEntity != null ? blockEntity.getItemHandler() : null,
               blockEntity != null ? blockEntity.getContainerData() : null, DATA_COUNT, blockEntity);
+        this.viewer = playerInventory.player;
     }
 
     public void setSyncData(int progress, int maxProgress, boolean isReplicating, int energy, int maxEnergy, int fluidAmount, int fluidCapacity, int workMode) {
@@ -144,51 +144,117 @@ import org.jetbrains.annotations.Nullable;
         return this.data.get(DATA_BALANCE);
     }
 
+    public int getRowCount() { return this.data.get(DATA_ROWS); }
+
+    /** 0.1.11.262: steps a tick. */
+    public double getSpeed() { return Math.max(1, this.data.get(DATA_SPEED) / 100.0); }
+
+    /** 0.1.11.262: EU/t while it copies. */
+    public int getPower() { return this.data.get(DATA_POWER); }
+
+    /** The buttons until 0.1.11.261: stop, single, loop (see {@link mio_icif_replicator_elc#setWorkMode}). */
     @Override
     public boolean clickMenuButton(Player player, int buttonId) {
-        if (this.blockEntity instanceof mio_icif_replicator_elc replicator) {
-            switch (buttonId) {
-                case 0: // 停止按钮
-                    replicator.setWorkMode(0);
-                    return true;
-                case 1: // 单次按钮
-                    replicator.setWorkMode(1);
-                    return true;
-                case 2: // 循环按钮
-                    replicator.setWorkMode(2);
-                    return true;
-                default:
-                    return false;
-            }
+        if (blockEntity instanceof mio_icif_replicator_elc replicator && buttonId >= 0 && buttonId <= 2) {
+            if (!MachineMenuAccess.action(player, this, replicator)) return false;
+            replicator.setWorkMode(buttonId);
+            return true;
         }
         return super.clickMenuButton(player, buttonId);
     }
 
+    // ---- 0.1.11.262: the queue and the patterns
+
+    private static final int PATTERN_TICKS = 20, NUMBER_TICKS = 4;
+
+    private final Player viewer;
+    private @Nullable ReplicatorPackets.Queue queue;
+    private @Nullable ReplicatorPackets.Patterns patterns;
+    private boolean watching;
+    private int patternTimer, numberTimer;
+
+    /** The queue as the server sent it; null before that. */
+    public @Nullable ReplicatorPackets.Queue queue() { return queue; }
+
+    /** The patterns as the server sent them; null before that. */
+    public @Nullable ReplicatorPackets.Patterns patterns() { return patterns; }
+
+    public void showQueue(ReplicatorPackets.Queue packet) { queue = packet; }
+
+    public void showPatterns(ReplicatorPackets.Patterns packet) { patterns = packet; }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (!(blockEntity instanceof mio_icif_replicator_elc replicator) || !(viewer instanceof ServerPlayer player)) return;
+        var now = new ReplicatorPackets.Queue(containerId, replicator.currentItem(), replicator.currentRow(), ReplicatorPackets.rows(replicator.queue(), replicator::priceOf));
+        if (numberTimer > 0) numberTimer--;
+        boolean same = now.sameRows(queue);
+        if (!same || numberTimer == 0 && !now.sameNumbers(queue)) {
+            queue = now;
+            numberTimer = NUMBER_TICKS;
+            send(player, now);
+        }
+        if (watching && --patternTimer <= 0) sendPatterns(player, replicator, false);
+    }
+
+    private void sendPatterns(ServerPlayer player, mio_icif_replicator_elc replicator, boolean always) {
+        patternTimer = PATTERN_TICKS;
+        List<ReplicatorPackets.Pattern> list = new ArrayList<>();
+        for (ItemStack item : replicator.patterns()) {
+            if (list.size() == ReplicatorPackets.MAX_PATTERNS) break;
+            double price = replicator.priceOf(item);
+            list.add(new ReplicatorPackets.Pattern(item, price, replicator.copyEu(item, price)));
+        }
+        if (patterns == null || !patterns.samePatterns(list))
+            patterns = new ReplicatorPackets.Patterns(containerId, patterns == null ? 1 : patterns.serial() + 1, List.copyOf(list));
+        else if (!always) return;
+        send(player, patterns);
+    }
+
+    private static void send(ServerPlayer player, net.minecraft.network.protocol.common.custom.CustomPacketPayload packet) {
+        if (player.connection != null && player.connection.hasChannel(packet.type())) PacketDistributor.sendToPlayer(player, packet);
+    }
+
+    /** Server: what the player did. Everything in it is checked here or by the machine; true when it changed something. */
+    public boolean act(ServerPlayer player, ReplicatorPackets.Action action) {
+        if (!(blockEntity instanceof mio_icif_replicator_elc replicator) || !MachineMenuAccess.action(player, this, replicator)) return false;
+        switch (action.action()) {
+            case ReplicatorPackets.Action.PAUSE -> {
+                if (action.value() != 0 && action.value() != 1) return false;
+                replicator.setPaused(action.value() == 1);
+                return true;
+            }
+            case ReplicatorPackets.Action.ADD -> {
+                if (patterns == null || action.serial() != patterns.serial() || action.target() < 0 || action.target() >= patterns.patterns().size()
+                    || action.value() < 0 || action.value() > ReplicationQueue.MAX_COUNT) return false;
+                return replicator.addToQueue(patterns.patterns().get(action.target()).item(), action.value());
+            }
+            case ReplicatorPackets.Action.REMOVE -> { return replicator.removeFromQueue(action.target()); }
+            case ReplicatorPackets.Action.MOVE -> { return replicator.moveInQueue(action.target(), action.value()); }
+            case ReplicatorPackets.Action.WATCH -> {
+                boolean start = action.value() == 1 && !watching;
+                watching = action.value() == 1;
+                if (start) sendPatterns(player, replicator, true);
+                return true;
+            }
+            default -> { return false; }
+        }
+    }
+
     @Override
     protected void addMachineSlots() {
-        // UU cell input slot (8, 27)
-        this.addSlot(new SlotItemHandler(itemHandler, UU_CELL_SLOT, UU_CELL_X, UU_CELL_Y));
-        // 空单元输出槽 (8, 72)
-        this.addSlot(new SlotItemHandler(itemHandler, EMPTY_CELL_SLOT, EMPTY_CELL_X, EMPTY_CELL_Y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
-        // Memory crystal slot (91, 17)
-        this.addSlot(new SlotItemHandler(itemHandler, MEMORY_SLOT, MEMORY_X, MEMORY_Y));
-        // Output slot (91, 59)
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
-        // Battery slot (152, 83)
-        this.addSlot(new SlotItemHandler(itemHandler, BATTERY_SLOT, BATTERY_X, BATTERY_Y));
+        this.addSlot(new SlotItemHandler(itemHandler, UU_CELL_SLOT, LEFT_X, UU_CELL_Y));
+        addOutputSlot(EMPTY_CELL_SLOT, LEFT_X, EMPTY_CELL_Y);
+        this.addSlot(new SlotItemHandler(itemHandler, MEMORY_SLOT, MEMORY_X, BOTTOM_Y));
+        addOutputSlot(OUTPUT_SLOT, OUTPUT_X, BOTTOM_Y);
+        this.addSlot(new SlotItemHandler(itemHandler, BATTERY_SLOT, LEFT_X, BOTTOM_Y));
         // Upgrade slots start at (152, 8) and go down in one column.
         for (int i = 0; i < 4; i++) {
             addUpgradeSlot(itemHandler, UPGRADE_SLOT_START + i, UPGRADE_BASE_X, UPGRADE_BASE_Y + i * 18);
         }
+        // 0.1.11.262: five more output slots (after the upgrades, as in the machine)
+        int[] outputs = mio_icif_replicator_elc.outputSlots();
+        for (int i = 1; i < outputs.length; i++) addOutputSlot(outputs[i], OUTPUT_X + i * 18, BOTTOM_Y);
     }
 }

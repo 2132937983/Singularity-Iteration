@@ -37,8 +37,20 @@ The game measured these values from the block entity of this version.
 1. Connect an EV supply to the machine through transformers.
 2. Supply UU-Matter with UU-Matter Cells or with a pipe.
 3. Put a Pattern Storage Crystal into the memory slot, or place a Pattern Storage next to the machine.
-4. Click Single or Loop in the GUI to start.
-5. Take the result from the output slot.
+4. Click Add in the GUI. Choose an item and how many to make, or Endless. Then click Add again.
+5. Take the results from the six output slots.
+
+## The queue
+
+- The queue holds up to 8 rows. Each row makes 1 to 9,999 items, or goes on without an end. The rows after an endless row wait until it stops.
+- You can use the pattern of the crystal and all patterns of the adjacent Pattern Storages. The page that a Pattern Storage shows does not matter.
+- The machine makes the rows in order. Use the arrows to move a row, and the cross to remove it.
+- A row without a pattern or a price is skipped, and the GUI shows why. When it has both again, it gets its turn.
+- When UU-matter, EU or room in the output is missing, the machine waits. It does not start a later row.
+- A copy that has begun is finished first, also when you move its row.
+- The line below the buttons shows how much UU-matter the queue needs and how much is missing, or the time at the current speed. It does not include endless rows or skipped rows.
+- A Blueprint Builder can place an order only when the queue is empty and the machine is not paused. Its order is a row with a mark. If its pattern or price is lost, a waiting order is removed.
+- Old worlds: Single becomes a row of one item, and Loop becomes an endless row. Copies, build orders and paused machines are kept.
 
 ## Copying
 
@@ -46,12 +58,13 @@ The game measured these values from the block entity of this version.
 - Overclocker upgrades make it faster as in other machines (each one takes 30% off the time), at most 16 times with 8 of them. The UU-matter and the EU of a copy stay the same, so the power use grows with the speed: 8,192 EU/t for normal items at 16 times. It makes at most one item each tick.
 - The UU paid into a copy is not lost:
   - The memory crystal taken out, or the pattern storage gone: the copy pauses and keeps its progress; it goes on when the same pattern is back.
-  - A crystal with another pattern: the copy ends and the paid UU goes back to the balance.
-  - Stop: pauses; Single or Loop goes on. Stop while paused ends the copy; the paid UU goes back to the balance, the EU spent does not.
+  - A crystal with another pattern: the copy also waits for its own pattern.
+  - Pause: the copy stops and keeps its progress; Resume goes on.
+  - The row of the copy is removed: the copy ends. The paid UU goes back to the balance, the EU spent does not.
   - A new price for the item: the copy goes on at the new price; if more than the new price is paid it finishes at once and the excess goes back to the balance; an item that can no longer be copied ends the copy with a refund.
-  - No UU, no power, a full output slot: the copy waits and keeps its progress.
+  - No UU, no power, no room in the output slots: the copy waits and keeps its progress.
   - Taken down with a wrench: the tank, the balance and the progress stay with the item; place it again and put the crystal in to go on.
-- Balance: refunded UU and the small rest of each step stay in the machine and are used before the tank. The status line says why the machine copies, waits or stands; its tooltip shows the paid UU and the balance.
+- Balance: refunded UU and the small rest of each step stay in the machine and are used before the tank. The top of the GUI shows the current copy and why the machine copies, waits or stands; its tooltip shows the paid UU, the balance, the speed and the power use.
 
 ## Replicable items and data packs
 

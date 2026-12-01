@@ -12,6 +12,7 @@ import com.miophas.singularity_iteration.common.menu.producer.ReplicatorElcMenu;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.processing.IndependentUuBuffer;
+import com.miophas.singularity_iteration.common.processing.ReplicationQueue;
 import com.miophas.singularity_iteration.common.processing.UuCopyCost;
 import com.miophas.singularity_iteration.common.processing.StoredPattern;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
@@ -39,15 +40,19 @@ import org.jetbrains.annotations.Nullable;
 
 /** Independent R94 paid-copy implementation; predecessor body was not used. */
 public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntity {
+    /** What the machine does with its first row: until 0.1.11.261 the mode the player chose, now read from the queue. */
     public enum WorkMode { STOPPED, SINGLE, LOOP }
-    public static final int SLOT_COUNT=9,UU_CELL_SLOT=0,EMPTY_CELL_SLOT=1,MEMORY_SLOT=2,OUTPUT_SLOT=3,BATTERY_SLOT=4,UPGRADE_SLOT_START=5;
+    public static final int SLOT_COUNT=14,UU_CELL_SLOT=0,EMPTY_CELL_SLOT=1,MEMORY_SLOT=2,OUTPUT_SLOT=3,BATTERY_SLOT=4,UPGRADE_SLOT_START=5;
+    /** 0.1.11.262: six output slots; the new ones come last, so a saved inventory keeps its places. */
+    private static final int[] OUTPUT_SLOTS={OUTPUT_SLOT,9,10,11,12,13};
+    public static int[] outputSlots(){return OUTPUT_SLOTS.clone();}
     public static final long DEFAULT_CAPACITY=2000000,DEFAULT_MAX_RECEIVE=8192,DEFAULT_MAX_EXTRACT=0,DEFAULT_ENERGY_PER_TICK=UuCopyCost.STEP_EU;
     public static final int DEFAULT_WORK_TIME=100,UUMATTER_CAPACITY=64000;
     private static final double BASE_RATE=UuCopyCost.STEP_BUCKETS;
     /** 0.1.10.5: most EU of one 0.1 mB step (an EV packet), for items with an EU cost in a replication list. */
     public static final long MAX_STEP_EU=UuCopyCost.MAX_STEP_EU;
     private static final String SAVE_KEY="scex_replication_v1";
-    private static final SlotLayout LAYOUT=SlotLayout.builder().fluidInput(1).output(1).memory().output(1).battery().upgrade(4).build();
+    private static final SlotLayout LAYOUT=SlotLayout.builder().fluidInput(1).output(1).memory().output(1).battery().upgrade(4).output(5).build();
     private final FluidTank tank;
     private final IFluidHandler fluidPort;
     private final IndependentUuBuffer credit;
@@ -58,11 +63,19 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     /** 0.1.10.5: EU of one 0.1 mB step of the selected item (not saved; from the quote). */
     private long stepEu=DEFAULT_ENERGY_PER_TICK;
     private long migratedGeneration=Long.MIN_VALUE;
-    private WorkMode mode=WorkMode.STOPPED;
+    /** 0.1.11.262: what to make, and whether the player paused it. */
+    private final ReplicationQueue queue=new ReplicationQueue();
+    private boolean paused;
+    /** The row that {@link #selected} belongs to. */
+    private int selectedRow;
+    private int issueCooldown;
+    private boolean issuesDirty=true;
+    /** The mode of an older save that has no item yet; it becomes a row with the first pattern that is found. */
+    private WorkMode legacyMode=WorkMode.STOPPED;
+    private static final String QUEUE_KEY="scex_replication_queue";
     private boolean changing,selectionDirty=true;
     /** 0.1.10.14: the crystal slot was changed by a player or automation (not by a pattern migration). */
     private boolean patternChanged;
-    private int selectionCooldown;
     /** Game time of the last paid step, for {@link #isReplicating()} (not saved). */
     private long lastWorkedTick=Long.MIN_VALUE/2;
     private CompoundTag held;
@@ -75,11 +88,10 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     /** 0.1.11.219: the status line of the screen, see {@link #statusCode()}. */
     public static final int STATUS_STOPPED=0,STATUS_REPLICATING=1,STATUS_READY=2,STATUS_PAUSED=3,STATUS_PATTERN_PAUSED=4,
         STATUS_NO_PATTERN=5,STATUS_NO_UU=6,STATUS_NO_ENERGY=7,STATUS_OUTPUT_FULL=8,STATUS_HELD=9,STATUS_REDSTONE=10,STATUS_REMOTE=11;
-    /** Menu data: progress, max, replicating, energy, capacity, tank, tank capacity, mode; 0.1.11.219: status, paid UU, price, balance (0.1 mB). */
-    public static final int DATA_COUNT=12;
-    /** 0.1.8.4 build order (Blueprint Builder supply): item to make and copies still to make; saved outside the paid-work record. */
-    private ItemStack order=ItemStack.EMPTY;
-    private int orderLeft;
+    /** Menu data: progress, max, replicating, energy, capacity, tank, tank capacity, mode; 0.1.11.219: status, paid UU, price, balance (0.1 mB);
+     * 0.1.11.262: rows, speed in hundredths, EU/t. */
+    public static final int DATA_COUNT=15;
+    /** Until 0.1.11.261 a build order was saved apart; it becomes a row. */
     private static final String ORDER_KEY="scex_build_order";
     private final net.neoforged.neoforge.items.IItemHandlerModifiable guardedItems=new net.neoforged.neoforge.items.IItemHandlerModifiable(){
         public int getSlots(){return itemHandler.getSlots();}
@@ -138,7 +150,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     @Override protected MachineItemHandler createItemHandler(SlotLayout layout){
         var handler=new MachineItemHandler(layout){
             @Override protected void onContentsChanged(int slot){
-                if(slot==MEMORY_SLOT){selectionDirty=true;if(!changing)patternChanged=true;}
+                if(slot==MEMORY_SLOT){selectionDirty=true;issuesDirty=true;if(!changing)patternChanged=true;}
                 mio_icif_replicator_elc.this.onInventoryChanged(slot);
                 ContainerToTank.markUnsaved(mio_icif_replicator_elc.this);
             }
@@ -152,9 +164,9 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         if(slot>=UPGRADE_SLOT_START&&slot<SLOT_COUNT){var type=getItemAPI().getUpgradeType(item);return type!=null&&!type.isEmpty();}
         return false;
     }
-    @Override protected int[] getSlotsForDirection(Direction side){return new int[]{UU_CELL_SLOT,EMPTY_CELL_SLOT,OUTPUT_SLOT};}
+    @Override protected int[] getSlotsForDirection(Direction side){return new int[]{UU_CELL_SLOT,EMPTY_CELL_SLOT,OUTPUT_SLOT,9,10,11,12,13};}
     @Override protected int getBatterySlot(){return BATTERY_SLOT;}
-    @Override protected boolean canExtractItem(int slot,@Nullable Direction side){return !changing&&!hasHeldReplicationData()&&(slot==OUTPUT_SLOT||slot==EMPTY_CELL_SLOT);}
+    @Override protected boolean canExtractItem(int slot,@Nullable Direction side){return !changing&&!hasHeldReplicationData()&&(slot==EMPTY_CELL_SLOT||isOutput(slot));}
     @Override protected boolean canInsertItem(int slot,ItemStack stack,@Nullable Direction side){return !changing&&!hasHeldReplicationData()&&super.canInsertItem(slot,stack,side);}
     @Override public IFluidHandler getFluidHandlerCapability(@Nullable Direction side){return fluidPort;}
     @Override public net.neoforged.neoforge.items.IItemHandler getItemHandler(){return guardedItems;}
@@ -170,6 +182,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         if (changing || hasHeldReplicationData()) return;
         super.handleAutomationUpgrades();
     }
+    private static boolean isOutput(int slot){for(int output:OUTPUT_SLOTS)if(output==slot)return true;return false;}
     private FluidStack cellContent(ItemStack item){
         if(item.isEmpty())return FluidStack.EMPTY;
         if(item.is(mio_icif_fluids.UUMATTER_BUCKET.get()))return new FluidStack(uuFluid(),1000);
@@ -202,29 +215,55 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     private void refreshSelection(){
         long generation=priceGeneration();
         if(generation<0)return;
+        convertLegacyMode();
+        if(issuesDirty||generation!=quotedGeneration||--issueCooldown<=0)updateIssues();
         if(hasPaidCopy()){
             // 0.1.11.219: a paid copy is never lost. While its pattern is away (the crystal taken out, the pattern storage
-            // removed, the inventory spilled by a wrench) it waits and goes on when the pattern is back; a crystal with
-            // another pattern ends it and the paid UU goes back to the balance. Until 0.1.11.218 (as IC2 refreshInfo) a
-            // changed or missing pattern threw the paid UU and EU away, and a copy loaded without its crystal kept copying.
+            // removed, the inventory spilled by a wrench) it waits and goes on when the pattern is back. 0.1.11.262: also
+            // when another crystal is put in: the row says what is wanted, and removing it gives the paid UU back.
             if(patternChanged||--patternCheck<=0){
-                boolean swapped=patternChanged;patternChanged=false;patternCheck=PATTERN_CHECK_TICKS;
+                patternChanged=false;patternCheck=PATTERN_CHECK_TICKS;
                 patternMissing=!hasPatternFor(selected);
-                if(patternMissing&&swapped&&crystalHoldsAnotherPattern()){abandonCopy(false);return;}
             }
             if(generation!=quotedGeneration)applyQuote(trustedQuote(selected));
             return;
         }
         patternMissing=false;
-        if(!selectionDirty&&generation==quotedGeneration&&selectionCooldown-->0)return;
-        selectionDirty=false;patternChanged=false;selectionCooldown=20;
-        ItemStack item=selectPatternItem();
+        if(!selectionDirty&&generation==quotedGeneration)return;
+        selectionDirty=false;patternChanged=false;
+        var row=firstReady();
+        ItemStack item=row==null?ItemStack.EMPTY:row.item();
         var quote=item.isEmpty()?null:trustedQuote(item);
-        selected=quote==null?ItemStack.EMPTY:item.copyWithCount(1);price=quote==null?0:quote.buckets();quotedGeneration=generation;stepEu=stepEnergy();
-        // 0.1.10.14: no pattern left (IC2 refreshInfo): Single and Loop stop instead of showing a mode that copies nothing.
-        // A pattern storage in a neighbour chunk that is not loaded yet (world load) is not gone.
-        if(item.isEmpty()&&mode!=WorkMode.STOPPED&&neighboursLoaded()){mode=WorkMode.STOPPED;ContainerToTank.markUnsaved(this);}
+        selected=quote==null?ItemStack.EMPTY:item;selectedRow=quote==null?0:row.id();
+        price=quote==null?0:quote.buckets();quotedGeneration=generation;stepEu=stepEnergy();
     }
+    /** The first row that can be made. A row whose pattern may be in a chunk that is not loaded yet (world load) keeps its turn. */
+    private @Nullable ReplicationQueue.Row firstReady(){
+        for(var row:queue.rows()){
+            if(row.issue()==ReplicationQueue.READY)return row;
+            if(row.issue()==ReplicationQueue.NO_PATTERN&&!neighboursLoaded())return null;
+        }
+        return null;
+    }
+    /** Once a second, and after changes: which rows have a pattern and a price. */
+    private void updateIssues(){
+        issuesDirty=false;issueCooldown=20;selectionDirty=true;
+        for(var row:queue.rows()){
+            ItemStack item=row.item();
+            row.setIssue(!hasPatternFor(item)?ReplicationQueue.NO_PATTERN:trustedQuote(item)==null?ReplicationQueue.NO_PRICE:ReplicationQueue.READY);
+            // the builder looks for another machine when its order is gone
+            if(row.builder()&&row.issue()!=ReplicationQueue.READY&&neighboursLoaded()&&!(hasPaidCopy()&&selectedRow==row.id())){queue.remove(row.id());ContainerToTank.markUnsaved(this);}
+        }
+    }
+    /** An older save that was set to Single or Loop but had no item at that moment. */
+    private void convertLegacyMode(){
+        if(legacyMode==WorkMode.STOPPED)return;
+        ItemStack item=firstPattern();
+        if(item.isEmpty()){if(neighboursLoaded())legacyMode=WorkMode.STOPPED;return;}
+        queue.add(item,legacyMode==WorkMode.SINGLE?1:ReplicationQueue.ENDLESS,false);
+        legacyMode=WorkMode.STOPPED;queueChanged();
+    }
+    private void queueChanged(){issuesDirty=true;selectionDirty=true;ContainerToTank.markUnsaved(this);wakeFromIdleSleep();}
     private boolean neighboursLoaded(){
         if(!(level instanceof ServerLevel server))return false;
         for(var side:Direction.values()){
@@ -233,32 +272,17 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         }
         return true;
     }
-    /** 0.1.10.14: IC2 Stop ({@code uuProcessed = 0}): the copy in progress and a build order are dropped, the paid UU and EU are lost. */
-    private void cancelCopy(){
-        processed=0;pendingUu=0;pendingEu=0;paidEu=0;selected=ItemStack.EMPTY;price=0;selectionDirty=true;
-        order=ItemStack.EMPTY;orderLeft=0;mode=WorkMode.STOPPED;isWorking=false;lastWorkedTick=Long.MIN_VALUE/2;
-        updateProgress();ContainerToTank.markUnsaved(this);
-    }
     /** A copy has paid UU or EU (it keeps its item and price until it is output or ended). */
     private boolean hasPaidCopy(){return !selected.isEmpty()&&(processed>0||paidEu>0||pendingUu>0);}
-    /** 0.1.11.219: the crystal slot holds the pattern of another item than the paid copy. */
-    private boolean crystalHoldsAnotherPattern(){
-        var memory=itemHandler.getStackInSlot(MEMORY_SLOT);
-        if(memory.getCount()!=1||!(memory.getItem() instanceof mio_icif_memory crystal))return false;
-        var stored=crystal.getStoredItemStack(memory);
-        return !stored.isEmpty()&&!ItemStack.isSameItemSameComponents(stored,selected);
-    }
     /**
      * 0.1.11.219: ends the paid copy without its output. The UU it paid goes back to the balance (the next copy uses it
-     * first); the EU of the paid steps is spent. {@code stop}: a second Stop, which also stops the machine and drops a build
-     * order.
+     * first); the EU of the paid steps is spent.
      */
-    private void abandonCopy(boolean stop){
+    private void abandonCopy(){
         double refunded=processed>0?credit.refund(processed):0;
         if(refunded+1e-12<processed)com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER
             .warn("Replicator at {}: the UU balance is full, {} B of an ended copy are lost",worldPosition,processed-refunded);
-        processed=0;pendingUu=0;pendingEu=0;paidEu=0;selected=ItemStack.EMPTY;price=0;selectionDirty=true;patternMissing=false;
-        if(stop){order=ItemStack.EMPTY;orderLeft=0;mode=WorkMode.STOPPED;}
+        processed=0;pendingUu=0;pendingEu=0;paidEu=0;selected=ItemStack.EMPTY;selectedRow=0;price=0;selectionDirty=true;issuesDirty=true;patternMissing=false;
         isWorking=false;lastWorkedTick=Long.MIN_VALUE/2;updateProgress();ContainerToTank.markUnsaved(this);
     }
     /**
@@ -268,7 +292,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
      * held the machine (frozen with its inventory until the world was loaded again, and held again then).
      */
     void applyQuote(@Nullable UuQuoteBook.Quote next){
-        if(next==null||!(next.buckets()>0)){abandonCopy(false);return;}
+        if(next==null||!(next.buckets()>0)){abandonCopy();return;}
         quotedGeneration=next.generation();
         if(Double.compare(next.buckets(),price)!=0){
             price=next.buckets();
@@ -281,27 +305,47 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         }
         stepEu=stepEnergy();
     }
-    protected ItemStack selectPatternItem(){
-        if(!order.isEmpty()){
-            if(hasPatternFor(order))return order.copy();
-            order=ItemStack.EMPTY;orderLeft=0;mode=WorkMode.STOPPED;ContainerToTank.markUnsaved(this);   // pattern gone: drop the order
-        }
+    /** The pattern in the crystal, else the one that a pattern storage beside the machine shows. */
+    protected ItemStack firstPattern(){
         ItemStack item=ItemStack.EMPTY;var memory=itemHandler.getStackInSlot(MEMORY_SLOT);
         if(memory.getCount()==1&&memory.getItem() instanceof mio_icif_memory crystal)item=crystal.getStoredItemStack(memory);
-        if(item.isEmpty()&&memory.isEmpty()&&level instanceof ServerLevel server){
-            for(var side:Direction.values()){
-                var at=worldPosition.relative(side);var chunk=server.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
-                if(chunk!=null&&chunk.getBlockEntity(at) instanceof mio_icif_pattern_storage storage){item=storage.getCurrentPattern();if(!item.isEmpty())break;}
-            }
-        }
+        if(item.isEmpty()&&memory.isEmpty())for(var storage:storages()){item=storage.getCurrentPattern();if(!item.isEmpty())break;}
         return item;
     }
-    private boolean fitsOutput(){
-        if(selected.isEmpty())return false;
-        var out=itemHandler.getStackInSlot(OUTPUT_SLOT);int limit=Math.min(itemHandler.getSlotLimit(OUTPUT_SLOT),selected.getMaxStackSize());
-        return out.isEmpty()?limit>0:ItemStack.isSameItemSameComponents(out,selected)&&out.getCount()<limit;
+    /** The pattern storages beside the machine, in loaded chunks. */
+    private java.util.List<mio_icif_pattern_storage> storages(){
+        var found=new java.util.ArrayList<mio_icif_pattern_storage>();
+        if(level instanceof ServerLevel server)for(var side:Direction.values()){
+            var at=worldPosition.relative(side);var chunk=server.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
+            if(chunk!=null&&chunk.getBlockEntity(at) instanceof mio_icif_pattern_storage storage)found.add(storage);
+        }
+        return found;
     }
-    @Override protected boolean canWork(){return !changing&&!hasHeldReplicationData()&&mode!=WorkMode.STOPPED&&!selected.isEmpty()&&!patternMissing&&price>0
+    /** 0.1.11.262: every pattern that can be put into the queue: the crystal's, then those of the storages, each item once. */
+    public java.util.List<ItemStack> patterns(){
+        var found=new java.util.ArrayList<ItemStack>();
+        var memory=itemHandler.getStackInSlot(MEMORY_SLOT);
+        if(memory.getCount()==1&&memory.getItem() instanceof mio_icif_memory crystal)addPattern(found,crystal.getStoredItemStack(memory));
+        for(var storage:storages())for(var pattern:storage.getStoredPatterns())addPattern(found,pattern.item);
+        return found;
+    }
+    private static void addPattern(java.util.List<ItemStack> found,ItemStack item){
+        if(item.isEmpty())return;
+        for(var other:found)if(ItemStack.isSameItemSameComponents(other,item))return;
+        found.add(item.copyWithCount(1));
+    }
+    /** The output slot for one more {@code item}, or -1: one that holds it already comes first. */
+    private int outputFor(ItemStack item){
+        int empty=-1;
+        for(int slot:OUTPUT_SLOTS){
+            var out=itemHandler.getStackInSlot(slot);int limit=Math.min(itemHandler.getSlotLimit(slot),item.getMaxStackSize());
+            if(out.isEmpty()){if(empty<0&&limit>0)empty=slot;}
+            else if(ItemStack.isSameItemSameComponents(out,item)&&out.getCount()<limit)return slot;
+        }
+        return empty;
+    }
+    private boolean fitsOutput(){return !selected.isEmpty()&&outputFor(selected)>=0;}
+    @Override protected boolean canWork(){return !changing&&!hasHeldReplicationData()&&!paused&&!selected.isEmpty()&&!patternMissing&&price>0
         &&quotedGeneration>=0&&quotedGeneration==priceGeneration()&&completed<Long.MAX_VALUE&&fitsOutput();}
     @Override protected void tickProduction(){
         isWorking=false;
@@ -337,12 +381,12 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         }finally{changing=false;}
     }
     private void commitOutput(){
-        if(!fitsOutput())return;
-        var before=itemHandler.getStackInSlot(OUTPUT_SLOT).copy();
+        int slot=outputFor(selected);
+        if(slot<0)return;
+        var before=itemHandler.getStackInSlot(slot).copy();
         var after=selected.copyWithCount(before.isEmpty()?1:before.getCount()+1);
-        if(itemHandler.scexCommitSlots(new int[]{OUTPUT_SLOT},new ItemStack[]{before},new ItemStack[]{after},()->{
-            processed=0;completed++;selectionDirty=true;if(mode==WorkMode.SINGLE)mode=WorkMode.STOPPED;
-            if(!order.isEmpty()&&--orderLeft<=0){order=ItemStack.EMPTY;orderLeft=0;mode=WorkMode.STOPPED;}
+        if(itemHandler.scexCommitSlots(new int[]{slot},new ItemStack[]{before},new ItemStack[]{after},()->{
+            processed=0;completed++;selectionDirty=true;queue.made(selectedRow);
         })){
             ContainerToTank.markUnsaved(this);
             com.miophas.singularity_iteration.core.api.advancement.MioAchievements
@@ -353,38 +397,75 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     @Override protected void checkInputChanged(){/* Paid work owns its immutable item snapshot. */}
     @Override protected boolean shouldResetProgress(){return false;}
     @Override protected void updateProgress(){progress=price>0?(int)Math.min(10000,Math.max(0,processed/price*10000)):0;maxProgress=10000;}
+    // ---- 0.1.11.262: the queue
+    public ReplicationQueue queue(){return queue;}
+    /** The row of the current copy, 0 for none. */
+    public int currentRow(){return selectedRow;}
+    public ItemStack currentItem(){return selected.copy();}
+    public boolean isPaused(){return paused;}
+    private boolean mayEdit(){return serverThread()&&!changing&&!hasHeldReplicationData();}
+    public void setPaused(boolean value){
+        if(!mayEdit()||paused==value)return;
+        paused=value;if(value)isWorking=false;queueChanged();
+    }
+    /** Puts {@code count} copies (0: endless) of one of the {@link #patterns()} at the end. */
+    public boolean addToQueue(ItemStack item,int count){
+        if(!mayEdit()||!hasPatternFor(item)||trustedQuote(item)==null||queue.add(item,count,false)==null)return false;
+        queueChanged();return true;
+    }
+    /** Removes a row. A copy of it that has begun ends; the UU it paid goes back to the balance. */
+    public boolean removeFromQueue(int id){
+        if(!mayEdit()||!queue.remove(id))return false;
+        if(selectedRow==id){if(hasPaidCopy())abandonCopy();else{selected=ItemStack.EMPTY;selectedRow=0;price=0;updateProgress();}}
+        queueChanged();return true;
+    }
+    public boolean moveInQueue(int id,int by){
+        if(!mayEdit()||!queue.move(id,by))return false;
+        queueChanged();return true;
+    }
+    /** The price of a pattern, 0 for none. */
+    public double priceOf(ItemStack item){var quote=trustedQuote(item);return quote==null?0:quote.buckets();}
+    /** The EU of a copy at {@code buckets}. */
+    public long copyEu(ItemStack item,double buckets){return UuCopyCost.eu(buckets,euPerCopy(item));}
+
+    // the three buttons until 0.1.11.261; Single and Loop add the pattern that they would have copied
     public void stopGeneration(){setWorkMode(0);}
     public void generateOnce(){setWorkMode(1);}
     public void loopGeneration(){setWorkMode(2);}
+    /** 0: pauses, and when paused empties the queue; 1 and 2: go on, with a row of one or an endless one when there is none. */
     public void setWorkMode(int value){
-        if(!serverThread()||changing||hasHeldReplicationData()||value<0||value>=3)return;
+        if(!mayEdit()||value<0||value>=3)return;
         if(value==0){
-            // 0.1.11.219: Stop pauses a paid copy (Single or Loop goes on with it); Stop on a stopped machine ends it and the
-            // paid UU goes back to the balance. Until 0.1.11.218 (as IC2) Stop threw the paid UU and EU away.
-            if(hasPaidCopy()){
-                if(mode==WorkMode.STOPPED)abandonCopy(true);
-                else{order=ItemStack.EMPTY;orderLeft=0;mode=WorkMode.STOPPED;isWorking=false;ContainerToTank.markUnsaved(this);}
-                return;
-            }
-            cancelCopy();return;
+            if(!paused&&(hasPaidCopy()||!queue.isEmpty())){setPaused(true);return;}
+            for(var row:queue.rows())removeFromQueue(row.id());
+            if(hasPaidCopy())abandonCopy();
+            return;
         }
-        mode=WorkMode.values()[value];selectionDirty=true;ContainerToTank.markUnsaved(this);
+        setPaused(false);
+        if(queue.isEmpty()){
+            ItemStack item=firstPattern();
+            if(!item.isEmpty()&&queue.add(item,value==1?1:ReplicationQueue.ENDLESS,false)!=null)queueChanged();
+        }
     }
-    public WorkMode getWorkMode(){return mode;}
+    public WorkMode getWorkMode(){
+        var rows=queue.rows();
+        if(paused||rows.isEmpty())return WorkMode.STOPPED;
+        return rows.getFirst().total()==1?WorkMode.SINGLE:WorkMode.LOOP;
+    }
     /**
      * Copying: a 0.1 mB step was paid in the last second. 0.1.10.14: {@code isWorking} alone is true only
      * on the tick a step completes, so with EU arriving slower than a step the lamp and the GUI status flickered off.
      */
-    public boolean isReplicating(){return isWorking||mode!=WorkMode.STOPPED&&canWorkRedstone()&&!selected.isEmpty()&&!patternMissing&&level!=null&&level.getGameTime()-lastWorkedTick<=20;}
+    public boolean isReplicating(){return isWorking||!paused&&canWorkRedstone()&&!selected.isEmpty()&&!patternMissing&&level!=null&&level.getGameTime()-lastWorkedTick<=20;}
     /** 0.1.11.219: what the status line shows (STATUS_*): why the machine copies, waits or stands. */
     public int statusCode(){
         if(hasHeldReplicationData())return STATUS_HELD;
         if(isReplicating())return STATUS_REPLICATING;
         boolean paid=hasPaidCopy();
         if(paid&&patternMissing)return STATUS_PATTERN_PAUSED;
-        if(mode==WorkMode.STOPPED)return paid?STATUS_PAUSED:STATUS_STOPPED;
+        if(paused)return STATUS_PAUSED;
         if(!canWorkRedstone())return isRemotelyDisabled()?STATUS_REMOTE:STATUS_REDSTONE;
-        if(selected.isEmpty())return STATUS_NO_PATTERN;
+        if(selected.isEmpty())return queue.isEmpty()?STATUS_STOPPED:STATUS_NO_PATTERN;
         if(!fitsOutput())return STATUS_OUTPUT_FULL;
         if(processed>=price)return STATUS_READY;
         if(pendingUu==0&&credit.creditBuckets()+tank.getFluidAmount()/1000.0<Math.min(BASE_RATE,price-processed))return STATUS_NO_UU;
@@ -410,75 +491,93 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         public int getCount(){return DATA_COUNT;}
         public int get(int i){if(i<0||i>=DATA_COUNT)throw new IndexOutOfBoundsException(i);if(level!=null&&level.isClientSide())return clientData[i];return switch(i){
             case 0->progress;case 1->10000;case 2->isReplicating()?1:0;case 3->(int)Math.min(Integer.MAX_VALUE,energyStorage.getAmount());
-            case 4->(int)Math.min(Integer.MAX_VALUE,energyStorage.getCapacity());case 5->tank.getFluidAmount();case 6->UUMATTER_CAPACITY;case 7->mode.ordinal();
-            case 8->statusCode();case 9->tenths(processed);case 10->tenths(price);default->tenths(credit.creditBuckets());};}
+            case 4->(int)Math.min(Integer.MAX_VALUE,energyStorage.getCapacity());case 5->tank.getFluidAmount();case 6->UUMATTER_CAPACITY;case 7->getWorkMode().ordinal();
+            case 8->statusCode();case 9->tenths(processed);case 10->tenths(price);case 11->tenths(credit.creditBuckets());
+            case 12->queue.rows().size();case 13->(int)Math.round(getSpeed()*100);default->(int)Math.min(Integer.MAX_VALUE,getEffectiveEnergyPerTick());};}
         public void set(int i,int v){if(i<0||i>=DATA_COUNT)throw new IndexOutOfBoundsException(i);clientData[i]=v;}
     };}
     /** Buckets as 0.1 mB units for the screen (rounded down, capped). */
     private static int tenths(double buckets){return (int)Math.min(Integer.MAX_VALUE,Math.max(0,Math.floor(buckets*10000+1e-6)));}
     // ---- 0.1.8.4: build orders. A Blueprint Builder that runs out of a material asks an idle
     // replicator nearby to make it from a stored pattern (UU matter and energy of this machine, the
-    // usual price). The replicator runs the order like LOOP mode and stops when it is done; the
-    // builder drones collect from the output slot. A replicator the player uses (not STOPPED, or
-    // with paid work) takes no orders.
+    // usual price); the builder drones collect from the output slots. 0.1.11.262: an order is a row
+    // of the queue, taken only while the queue is empty and not paused.
     /** True if the pattern of {@code item} is in the memory crystal or an adjacent pattern storage. */
     private boolean hasPatternFor(ItemStack item){
         var memory=itemHandler.getStackInSlot(MEMORY_SLOT);
         if(memory.getCount()==1&&memory.getItem() instanceof mio_icif_memory crystal&&ItemStack.isSameItemSameComponents(crystal.getStoredItemStack(memory),item))return true;
-        if(!(level instanceof ServerLevel server))return false;
-        for(var side:Direction.values()){
-            var at=worldPosition.relative(side);var chunk=server.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
-            if(chunk!=null&&chunk.getBlockEntity(at) instanceof mio_icif_pattern_storage storage&&storage.hasPattern(item))return true;
-        }
+        for(var storage:storages())if(storage.hasPattern(item))return true;
         return false;
     }
     /** True if a build order for {@code item} would be accepted now (or one is already running for it). */
     public boolean canTakeOrder(ItemStack item){
         if(item.isEmpty()||!serverThread()||changing||hasHeldReplicationData())return false;
-        if(!order.isEmpty())return ItemStack.isSameItemSameComponents(order,item);
-        if(mode!=WorkMode.STOPPED||processed>0||paidEu>0||pendingUu>0)return false;
-        var out=itemHandler.getStackInSlot(OUTPUT_SLOT);
-        if(!out.isEmpty()&&!ItemStack.isSameItemSameComponents(out,item))return false;
+        var order=queue.builderRow();
+        if(order!=null)return order.is(item);
+        if(paused||!queue.isEmpty()||legacyMode!=WorkMode.STOPPED||hasPaidCopy()||outputFor(item)<0)return false;
         return hasPatternFor(item)&&trustedQuote(item.copyWithCount(1))!=null;
     }
     /** Adds {@code count} copies of {@code item} to the build order (at most 64 open). Returns false if refused. */
     public boolean placeOrder(ItemStack item,int count){
         if(count<=0||!canTakeOrder(item))return false;
-        if(order.isEmpty()){order=item.copyWithCount(1);orderLeft=0;}
-        orderLeft=Math.min(64,orderLeft+count);mode=WorkMode.LOOP;selectionDirty=true;ContainerToTank.markUnsaved(this);
-        return true;
+        var order=queue.builderRow();
+        if(order==null){if(queue.add(item,Math.min(64,count),true)==null)return false;}
+        else queue.raise(order,count,64);
+        queueChanged();return true;
     }
     /** Copies of {@code item} still to make for the build order (0 without an order for it). */
-    public int orderLeft(net.minecraft.world.item.Item item){return !order.isEmpty()&&order.is(item)?orderLeft:0;}
-    /** Count of {@code item} waiting in the output slot. */
+    public int orderLeft(net.minecraft.world.item.Item item){var order=queue.builderRow();return order!=null&&order.item().is(item)?order.left():0;}
+    /** Count of {@code item} waiting in the output slots. */
     public int outputCount(net.minecraft.world.item.Item item){
         if(changing||hasHeldReplicationData())return 0;
-        var out=itemHandler.getStackInSlot(OUTPUT_SLOT);return out.is(item)?out.getCount():0;
+        int count=0;for(int slot:OUTPUT_SLOTS){var out=itemHandler.getStackInSlot(slot);if(out.is(item))count+=out.getCount();}
+        return count;
     }
-    /** Takes up to {@code max} of {@code item} from the output slot (builder drones). */
+    /** Takes up to {@code max} of {@code item} from an output slot (builder drones), all with the same components. */
     public ItemStack takeOutput(net.minecraft.world.item.Item item,int max){
-        if(max<=0||outputCount(item)<=0)return ItemStack.EMPTY;
-        return itemHandler.extractItem(OUTPUT_SLOT,max,false);
+        if(max<=0||changing||hasHeldReplicationData())return ItemStack.EMPTY;
+        ItemStack taken=ItemStack.EMPTY;
+        for(int slot:OUTPUT_SLOTS){
+            var out=itemHandler.getStackInSlot(slot);
+            if(!out.is(item)||!taken.isEmpty()&&!ItemStack.isSameItemSameComponents(out,taken))continue;
+            int room=Math.min(max,out.getMaxStackSize())-taken.getCount();
+            if(room<=0)break;
+            var part=itemHandler.extractItem(slot,room,false);
+            if(taken.isEmpty())taken=part;else taken.grow(part.getCount());
+        }
+        return taken;
     }
     private void hold(String why){held=new CompoundTag();held.putString("reason",why);isWorking=false;ContainerToTank.markUnsaved(this);}
     @Override public void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){
         super.saveAdditional(tag,registries);var own=new CompoundTag();own.putInt("version",1);own.put("credit",credit.save());
         own.put("tank",tank.writeToNBT(registries,new CompoundTag()));if(!selected.isEmpty())own.put("item",selected.save(registries));
         own.putDouble("price",price);own.putDouble("processed",processed);own.putDouble("pending_uu",pendingUu);own.putLong("pending_eu",pendingEu);
-        own.putLong("paid_eu",paidEu);own.putLong("completed",completed);own.putInt("mode",mode.ordinal());
+        own.putLong("paid_eu",paidEu);own.putLong("completed",completed);own.putInt("mode",getWorkMode().ordinal());
         if(held!=null)own.put("held",held.copy());tag.put(SAVE_KEY,own);
-        if(!order.isEmpty()){var o=new CompoundTag();o.put("item",order.save(registries));o.putInt("left",orderLeft);tag.put(ORDER_KEY,o);}
+        // an empty queue is not saved, except beside a copy or a pause: without it the state would be read as an older one
+        if(!queue.isEmpty()||paused||hasPaidCopy()||!selected.isEmpty()||legacyMode!=WorkMode.STOPPED){
+            var saved=new CompoundTag();saved.put("rows",queue.save(registries));saved.putInt("current",selectedRow);
+            if(paused)saved.putBoolean("paused",true);
+            if(legacyMode!=WorkMode.STOPPED)saved.putInt("legacy",legacyMode.ordinal());
+            tag.put(QUEUE_KEY,saved);
+        }
     }
     @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){
-        super.loadAdditional(tag,registries);held=null;selected=ItemStack.EMPTY;mode=WorkMode.STOPPED;price=processed=pendingUu=0;paidEu=pendingEu=completed=0;
+        super.loadAdditional(tag,registries);held=null;selected=ItemStack.EMPTY;selectedRow=0;paused=false;legacyMode=WorkMode.STOPPED;queue.clear();issuesDirty=true;price=processed=pendingUu=0;paidEu=pendingEu=completed=0;
         tank.setFluid(FluidStack.EMPTY);selectionDirty=true;quotedGeneration=-1;lastTick=Long.MIN_VALUE;
         patternChanged=false;   // loading the inventory is not a player changing the crystal
-        order=ItemStack.EMPTY;orderLeft=0;
-        if(tag.contains(ORDER_KEY,Tag.TAG_COMPOUND)){
+        boolean current=tag.contains(QUEUE_KEY,Tag.TAG_COMPOUND);
+        if(current){
+            var saved=tag.getCompound(QUEUE_KEY);
+            queue.load(saved.getList("rows",Tag.TAG_COMPOUND),registries);
+            selectedRow=saved.getInt("current");paused=saved.getBoolean("paused");
+            legacyMode=WorkMode.values()[Math.max(0,Math.min(2,saved.getInt("legacy")))];
+        }
+        ItemStack order=ItemStack.EMPTY;int orderLeft=0;
+        if(!current&&tag.contains(ORDER_KEY,Tag.TAG_COMPOUND)){
             var o=tag.getCompound(ORDER_KEY);
-            order=o.contains("item",Tag.TAG_COMPOUND)?ItemStack.parseOptional(registries,o.getCompound("item")).copyWithCount(1):ItemStack.EMPTY;
+            order=ItemStack.parseOptional(registries,o.getCompound("item")).copyWithCount(1);
             orderLeft=Math.max(0,Math.min(64,o.getInt("left")));
-            if(order.isEmpty()||orderLeft==0){order=ItemStack.EMPTY;orderLeft=0;}
         }
         if(!tag.contains(SAVE_KEY,Tag.TAG_COMPOUND)){isWorking=false;return;}   // item/pick-block data or empty: fresh machine
         var own=tag.getCompound(SAVE_KEY);
@@ -500,9 +599,28 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
             ||!selected.isEmpty()&&!StoredPattern.valid(selected,price,0)||selected.isEmpty()&&(price!=0||processed!=0||pendingUu!=0||paidEu!=0||pendingEu!=0)){
             held=tag.copy();isWorking=false;return;
         }
-        mode=WorkMode.values()[modeId];
+        if(!current)loadOlder(WorkMode.values()[modeId],order,orderLeft);
         if(own.contains("held",Tag.TAG_COMPOUND))com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Replicator at {}: discarding held record {} on load",worldPosition,own.getCompound("held"));
         isWorking=false;updateProgress();
+    }
+    /**
+     * A save of 0.1.11.261 or older: Single becomes a row of one, Loop an endless one, a build order its own row; a copy that
+     * Stop had paused becomes a paused row of one.
+     */
+    private void loadOlder(WorkMode mode,ItemStack order,int orderLeft){
+        boolean paid=hasPaidCopy();
+        ReplicationQueue.Row row=null;
+        if(!order.isEmpty()&&orderLeft>0){
+            // a paid copy of something else goes first, as it did
+            if(paid&&!ItemStack.isSameItemSameComponents(order,selected))row=queue.add(selected,1,false);
+            var ordered=queue.add(order,orderLeft,true);
+            if(row==null)row=ordered;
+        }else if(!selected.isEmpty()&&(paid||mode!=WorkMode.STOPPED)){
+            row=queue.add(selected,mode==WorkMode.LOOP?ReplicationQueue.ENDLESS:1,false);
+        }else legacyMode=mode;
+        paused=mode==WorkMode.STOPPED&&paid;
+        selectedRow=row==null?0:row.id();
+        if(row==null){selected=ItemStack.EMPTY;price=0;}
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries){
         // 0.1.10.17 (E-2): the client tag of the parent only. This used to add the whole save (inventory,

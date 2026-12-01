@@ -168,6 +168,7 @@ final class SiBladePassives {
         int now = event.getServer().getTickCount();
         List<Echo> due = new ArrayList<>();
         ECHOES.removeIf(e -> e.at <= now && due.add(e));
+        List<LivingEntity> heard = new ArrayList<>();
         for (Echo e : due) {
             if (e.user.isRemoved() || e.target.isRemoved() || e.target.isDeadOrDying() || e.user.level() != e.target.level()
                 || !(e.target.level() instanceof ServerLevel level)) continue;
@@ -179,7 +180,11 @@ final class SiBladePassives {
                 continue;
             }
             send(level, at, BladeFxPacket.of(BladeFxPacket.QUANTUM_ECHO, at, Vec3.ZERO, 0F, 0F, 0));
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.5F, 1.8F);
+            // the quantum art leaves nine echoes in one tick: one sound for each wielder
+            if (!heard.contains(e.user)) {
+                heard.add(e.user);
+                level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.5F, 1.8F);
+            }
         }
     }
 

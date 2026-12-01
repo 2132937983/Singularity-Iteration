@@ -3380,9 +3380,8 @@ public class WingmanEntity extends Mob {
     }
 
     /**
-     * 0.1.11.237 (SlashBlade collab B5): a collab blade's slash art is fired only when the blade can pay it (EU, the nano
-     * edge's heat, the singularity's mass; a Wingman pays the quantum collapse with EU), else it would be refused after the
-     * swing. Any other blade: true.
+     * 0.1.11.237 (SlashBlade collab B5): a collab blade's slash art is fired only when the blade has the EU for it.
+     * Any other blade: true.
      */
     private boolean artAffordable() {
         ItemStack blade = getMainHandItem();

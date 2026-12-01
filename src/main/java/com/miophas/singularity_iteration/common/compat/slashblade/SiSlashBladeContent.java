@@ -123,9 +123,15 @@ final class SiSlashBladeContent {
     static List<LivingEntity> targets(LivingEntity user, Vec3 center, double radius) {
         List<LivingEntity> found = new ArrayList<>();
         for (Entity e : TargetSelector.getTargettableEntitiesWithinAABB(user.level(), user, new AABB(center, center).inflate(radius), radius + 8.0))
-            if (e instanceof LivingEntity living && living != user && living.isAlive() && living.distanceToSqr(center) <= radius * radius + 4.0)
+            if (e instanceof LivingEntity living && living != user && living.isAlive() && !friend(user, living) && living.distanceToSqr(center) <= radius * radius + 4.0)
                 found.add(living);
         return found;
+    }
+
+    /** 0.1.11.238: an ally, a pet of the user, or (for a Wingman) its owner: never a target. */
+    private static boolean friend(LivingEntity user, LivingEntity e) {
+        return user.isAlliedTo(e) || e.isAlliedTo(user)
+            || e instanceof net.minecraft.world.entity.OwnableEntity own && user.getUUID().equals(own.getOwnerUUID());
     }
 
     static DustParticleOptions dust(int rgb, float scale) {

@@ -1,24 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.compat.slashblade;
 
-import com.miophas.singularity_iteration.common.armory.blade.BladeCore;
-import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
-import com.miophas.singularity_iteration.common.armory.blade.BladeResources;
-import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import com.miophas.singularity_iteration.common.armory.blade.SingularityFxPacket;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Timeline;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Variant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
-import mods.flammpfeil.slashblade.event.SlashBladeEvent;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.util.AttackManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,7 +19,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * 0.1.11.236 (SlashBlade collab B4): the singularity blade's slash art and special effect.
+ * 0.1.11.236 (SlashBlade collab B4): the singularity blade's slash art.
  *
  * <ul>
  *   <li><b>Event horizon</b> ({@code mio_icif:event_horizon}): the containment opens for a moment and the micro-singularity
@@ -35,11 +28,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *       accretion disk of magenta and hot orange dust turns round it; it pulls in everything within 8 blocks, and what
  *       comes within 2.2 is torn (magic damage every 5 ticks). On tick 22 it evaporates in a Hawking burst: a magenta
  *       flash, a hit of the blade on everything within 5 blocks, thrown outward. Just: the tearing is critical. Super: the
- *       horizon is larger, holds 10 ticks longer and bursts within 7 blocks. Its EU and mass are paid in
- *       {@link SiSlashBladeServer#onSlashArt} (B1).</li>
- *   <li><b>Tidal shear</b> ({@code mio_icif:tidal_shear}): a hit adds magic damage of mass / 20 (at most 5,
- *       {@link BladeResources#tidalDamage}) and draws the target a little toward the wielder.</li>
+ *       horizon is larger, holds 10 ticks longer and bursts within 7 blocks.</li>
  * </ul>
+ * Its EU is paid in {@link SiSlashBladeServer#onSlashArt}; the passive is in {@link SiBladePassives}.
  */
 final class SiSingularityBlade {
     private SiSingularityBlade() {}
@@ -106,45 +97,6 @@ final class SiSingularityBlade {
         Vec3 end = eye.add(user.getLookAngle().scale(reach));
         var hit = user.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
         return hit.getLocation().subtract(user.getLookAngle().scale(0.6));
-    }
-
-    static boolean shears(ItemStack stack) {
-        return BladeStateAccess.of(stack).map(s -> s.hasSpecialEffect(SiSlashBladeContent.TIDAL_SHEAR.getId())).orElse(false);
-    }
-
-    @SubscribeEvent
-    static void onHit(SlashBladeEvent.HitEvent event) {
-        LivingEntity user = event.getUser(), target = event.getTarget();
-        if (user == null || target == null || !(user.level() instanceof ServerLevel level)) return;
-        ItemStack stack = event.getBlade();
-        if (CollabBlade.of(stack) != CollabBlade.SINGULARITY || !shears(stack)) return;
-        BladeCore c = CollabBlade.core(stack);
-        float extra = BladeResources.tidalDamage(c);
-        if (extra > 0) {
-            int inv = target.invulnerableTime;
-            target.invulnerableTime = 0;
-            target.hurt(user.damageSources().magic(), extra);
-            target.invulnerableTime = Math.max(inv, target.invulnerableTime);
-        }
-        Vec3 to = user.position().subtract(target.position());
-        if (to.lengthSqr() > 1.0E-4) {
-            target.setDeltaMovement(target.getDeltaMovement().add(to.normalize().scale(0.2)));
-            target.hurtMarked = true;
-        }
-        Vec3 at = target.position().add(0, target.getBbHeight() * 0.5, 0);
-        PacketDistributor.sendToPlayersNear(level, null, at.x, at.y, at.z, 48,
-            BladeFxPacket.of(BladeFxPacket.SINGULARITY_TIDAL, at, to.lengthSqr() > 1.0E-4 ? to.normalize() : Vec3.ZERO, c.mass(), 0F, 0));
-    }
-
-    @SubscribeEvent
-    static void onUpdate(SlashBladeEvent.UpdateEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !event.isSelected() || level.getGameTime() % 10 != 0) return;
-        if (!(event.getEntity() instanceof LivingEntity holder) || CollabBlade.of(event.getBlade()) != CollabBlade.SINGULARITY) return;
-        BladeCore c = CollabBlade.core(event.getBlade());
-        if (!c.unstable() || c.mass() <= 0) return;
-        Vec3 hand = holder.position().add(holder.getLookAngle().scale(0.5)).add(0, holder.getBbHeight() * 0.55, 0);
-        PacketDistributor.sendToPlayersNear(level, null, hand.x, hand.y, hand.z, 32,
-            BladeFxPacket.of(BladeFxPacket.SINGULARITY_UNSTABLE, hand, Vec3.ZERO, c.mass(), 0F, 0));
     }
 
     @SubscribeEvent

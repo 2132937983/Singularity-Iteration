@@ -13,61 +13,52 @@ import org.jetbrains.annotations.Nullable;
  * {@link #resolver} (SlashBlade's translation key, set by {@code common.compat.slashblade} when SlashBlade is installed).
  * Nothing here names a SlashBlade class.
  *
+ * <p>0.1.11.238 (R0): EU is the only resource, and each blade has one passive that follows from how it works:
  * <ul>
- *   <li>Nano: its slash art costs EU and heats the piezo edge; every hit adds a little heat; the edge vents on its own and
- *       an overheated edge refuses the slash art until it has cooled to {@link #NANO_RESUME}.</li>
- *   <li>Quantum: its slash art is paid with the quantum suit's coherence when the wearer has a quantum core; without one
- *       the blade forces the collapse with EU (several times as much).</li>
- *   <li>Singularity: kills feed mass into the micro-singularity; holding any mass costs EU every tick (the containment);
- *       when the EU runs out the containment fails, the blade is unstable and the mass leaks. The slash art costs EU and
- *       mass.</li>
+ *   <li>Nano: an edge a few molecules wide, so the pressure is enormous. Cuts ignore armour and hit harder.</li>
+ *   <li>Quantum: the cut takes another path as well. Every hit is followed by a phantom cut.</li>
+ *   <li>Singularity: tidal force. A hit pulls the enemies around the target in and tears them with it.</li>
  * </ul>
  */
 public enum CollabBlade {
-    NANO("nano_blade", 200_000, 4_000),
-    QUANTUM("quantum_blade", 400_000, 12_000),
-    SINGULARITY("singularity_blade", 2_000_000, 40_000);
+    NANO("nano_blade", 200_000, 4_000, 50),
+    QUANTUM("quantum_blade", 400_000, 12_000, 100),
+    SINGULARITY("singularity_blade", 2_000_000, 40_000, 400);
 
     /** Name of the named blade (mio_icif:<name>) and the last part of its translation key. */
     public final String id;
     /** EU the blade holds. */
     public final long euMax;
-    /** EU of one slash art (for the quantum blade: only without a quantum core). */
+    /** EU of one slash art. */
     public final long saEu;
+    /** EU of one use of the passive. */
+    public final long hitEu;
 
-    CollabBlade(String id, long euMax, long saEu) {
+    CollabBlade(String id, long euMax, long saEu, long hitEu) {
         this.id = id;
         this.euMax = euMax;
         this.saEu = saEu;
+        this.hitEu = hitEu;
     }
 
-    // nano: heat of the piezo edge
-    public static final float NANO_HEAT_CAP = 100, NANO_SA_HEAT = 35, NANO_HIT_HEAT = 3, NANO_RESUME = 40;
-    /** Heat the edge vents per tick (6 per second). */
-    public static final float NANO_VENT = 0.3F;
-    public static final long NANO_HIT_EU = 50;
-    /** 0.1.11.234 (B2): the piezo edge's extra (armour-ignoring) damage: base, plus heat / this, at most {@link #PIEZO_MAX}. */
-    public static final float PIEZO_BASE = 2, PIEZO_HEAT_DIV = 25, PIEZO_MAX = 6;
-    /** Heat from which the edge is red-hot: hits set the target on fire. */
-    public static final float NANO_RED_HOT = 70;
-    /** Nanobot self-repair: 1 durability every this many ticks while carried, for this much EU. */
-    public static final int NANO_MEND_INTERVAL = 40;
-    public static final long NANO_MEND_EU = 400;
-    /** 0.1.11.235 (B3): the collapse cut strikes at most this many targets, locked or entangled ones within this range. */
+    /** Nano: damage of a powered cut, times this (and it ignores armour). */
+    public static final float NANO_DAMAGE = 1.25F;
+    /** Quantum: the phantom cut deals this share of the damage the hit dealt, this many ticks later. */
+    public static final float ECHO_SHARE = 0.5F;
+    public static final int ECHO_DELAY = 8;
+    /** Singularity: enemies this near the target (at most this many) are pulled in and take this share of the damage. */
+    public static final float TIDE_SHARE = 0.5F;
+    public static final double TIDE_RANGE = 4;
+    public static final int TIDE_MAX = 8;
+    /** The collapse cut strikes at most this many of the nearest enemies within this range. */
     public static final int COLLAPSE_MAX = 6;
-    /** 0.1.11.237 (B5): with a quantum core the collapse cut strikes up to this many. */
-    public static final int COLLAPSE_MAX_CORE = 8;
-    /** 0.1.11.237 (B5): the nano edge vents this many times as fast when the wielder wears the nano suit. */
-    public static final float NANO_SUIT_VENT = 2;
-    public static final double COLLAPSE_RANGE = 32, COLLAPSE_FALLBACK_RANGE = 12;
-    // quantum: coherence of one slash art when the wearer has a quantum core
-    public static final float QUANTUM_SA_COHERENCE = 30;
-    // singularity: mass and containment
-    public static final float MASS_MAX = 100, SINGULARITY_SA_MASS = 10, MASS_PER_KILL = 1, MASS_PER_BIG_KILL = 5;
-    /** EU per tick the containment takes while the blade holds any mass. */
-    public static final long CONTAINMENT_EU = 8;
-    /** Mass lost per tick while the containment has failed (1 every 2 seconds). */
-    public static final float MASS_LEAK = 0.025F;
+    public static final double COLLAPSE_RANGE = 16;
+    /** The HUD shows the EU below this share. */
+    public static final float LOW = 0.25F;
+    /** The worn suit charges a carried blade every this many ticks; a full charge takes this many steps (50 seconds). */
+    public static final int CHARGE_INTERVAL = 20, CHARGE_STEPS = 50;
+    /** The suit keeps this share of its capacity. */
+    public static final double SUIT_RESERVE = 0.2;
 
     public String translationKey() { return "item.mio_icif." + id; }
 

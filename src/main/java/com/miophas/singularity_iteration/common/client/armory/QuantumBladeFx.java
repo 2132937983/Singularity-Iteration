@@ -4,7 +4,6 @@ package com.miophas.singularity_iteration.common.client.armory;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -18,9 +17,9 @@ import org.joml.Vector3f;
  * Quantum Blade 3D geometry FX: restrained precision hard-sci-fi.
  * <ul>
  *   <li>Ground holographic interference rings (sqrt(k) spacing, expand then snap inward)</li>
- *   <li>Jittering translucent superposition brackets on each locked/entangled target + phase tether pulses</li>
+ *   <li>Jittering translucent superposition brackets on each target + phase tether pulses</li>
  *   <li>Crisp white-cyan planar space slices & star-flare on collapse (zero clutter)</li>
- *   <li>Minimal rotating double-slit diamond marker on entangled targets</li>
+ *   <li>Double ring where a phantom cut lands</li>
  * </ul>
  */
 final class QuantumBladeFx {
@@ -33,13 +32,11 @@ final class QuantumBladeFx {
 
     private record Cast(int userId, Vec3 fallbackPos, int[] targets, float collapseTick, boolean superMode, float start, float life, long seed) {}
     private record Collapse(Vec3 pos, boolean critical, float start, float life, long seed) {}
-    private record EntangleHit(Vec3 pos, float start, float life) {}
+    private record Echo(Vec3 pos, float start, float life) {}
 
     private static final List<Cast> CASTS = new ArrayList<>();
     private static final List<Collapse> COLLAPSES = new ArrayList<>();
-    private static final List<EntangleHit> ENTANGLE_HITS = new ArrayList<>();
-    /** entityId -> last-seen client tick for active entanglement marker rings. */
-    private static final Int2FloatOpenHashMap ENTANGLED = new Int2FloatOpenHashMap();
+    private static final List<Echo> ECHOES = new ArrayList<>();
 
     static void accept(BladeFxPacket p, float now) {
         long seed = Double.doubleToLongBits(p.x() * 19.3 + p.y() * 7.1 + p.z() * 23.9) ^ ((long) Float.floatToIntBits(now) << 13);
@@ -67,30 +64,25 @@ final class QuantumBladeFx {
                     }
                 }
             }
-            case BladeFxPacket.QUANTUM_ENTANGLE_HIT -> ENTANGLE_HITS.add(new EntangleHit(p.pos(), now, 5.5F));
-            case BladeFxPacket.QUANTUM_ENTANGLE_MARK -> {
-                for (int id : p.entityIds()) ENTANGLED.put(id, now);
-            }
+            case BladeFxPacket.QUANTUM_ECHO -> ECHOES.add(new Echo(p.pos(), now, 5.5F));
             default -> {}
         }
     }
 
     static boolean isEmpty() {
-        return CASTS.isEmpty() && COLLAPSES.isEmpty() && ENTANGLE_HITS.isEmpty() && ENTANGLED.isEmpty();
+        return CASTS.isEmpty() && COLLAPSES.isEmpty() && ECHOES.isEmpty();
     }
 
     static void clear() {
         CASTS.clear();
         COLLAPSES.clear();
-        ENTANGLE_HITS.clear();
-        ENTANGLED.clear();
+        ECHOES.clear();
     }
 
     static void prune(int ticks) {
         CASTS.removeIf(c -> ticks - c.start > c.life + 1);
         COLLAPSES.removeIf(c -> ticks - c.start > c.life + 1);
-        ENTANGLE_HITS.removeIf(e -> ticks - e.start > e.life + 1);
-        ENTANGLED.int2FloatEntrySet().removeIf(e -> ticks - e.getFloatValue() > 16F);
+        ECHOES.removeIf(e -> ticks - e.start > e.life + 1);
     }
 
     static void renderGlow(VertexConsumer vc, Matrix4f m, ClientLevel level, Vec3 cam, Vector3f camLeft, Vector3f camUp,
@@ -105,13 +97,10 @@ final class QuantumBladeFx {
             if (age < 0 || age > col.life) continue;
             drawCollapseSlice(vc, m, cam, camLeft, camUp, col, age, reducedFlashes);
         }
-        for (EntangleHit eh : ENTANGLE_HITS) {
+        for (Echo eh : ECHOES) {
             float age = now - eh.start;
             if (age < 0 || age > eh.life) continue;
-            drawEntangleHit(vc, m, eh, age);
-        }
-        if (!ENTANGLED.isEmpty()) {
-            drawEntangledMarkers(vc, m, level, cam, now, partial);
+            drawEcho(vc, m, eh, age);
         }
     }
 
@@ -236,9 +225,9 @@ final class QuantumBladeFx {
         FxDraw.ring(vc, m, col.pos, normal, 0.35F + 1.15F * tNorm, 0.045F * (1F - tNorm), CR, CG, CB, alpha * 0.65F, 24);
     }
 
-    // ------------------------------------------------------------------ entanglement hit & minimal diamond ring
+    // ------------------------------------------------------------------ phantom cut ring
 
-    private static void drawEntangleHit(VertexConsumer vc, Matrix4f m, EntangleHit eh, float age) {
+    private static void drawEcho(VertexConsumer vc, Matrix4f m, Echo eh, float age) {
         float tNorm = age / eh.life;
         float alpha = (1F - tNorm) * (1F - tNorm);
         if (alpha <= 0.02F) return;
@@ -248,23 +237,4 @@ final class QuantumBladeFx {
         FxDraw.ring(vc, m, eh.pos.add(0, -0.08, 0), up, r * 0.82F, 0.03F, WR, WG, WB, alpha * 0.75F, 20);
     }
 
-    private static void drawEntangledMarkers(VertexConsumer vc, Matrix4f m, ClientLevel level, Vec3 cam, float now, float partial) {
-        for (var entry : ENTANGLED.int2FloatEntrySet()) {
-            float age = now - entry.getFloatValue();
-            if (age > 15F) continue;
-            Entity e = level.getEntity(entry.getIntKey());
-            if (e == null || !e.isAlive()) continue;
-            float fade = age > 10F ? 1F - (age - 10F) / 5F : 1F;
-            Vec3 top = e.getPosition(partial).add(0, e.getBbHeight() + 0.38, 0);
-            Vec3 toCam = cam.subtract(top);
-            Vec3[] b = BladeFxRenderer.basis(toCam);
-            float rot = now * 0.09F;
-            drawFrameQuad(vc, m, top, b[1], b[2], cam, 0.24F, rot, CR, CG, CB, 0.75F * fade, 0.022F);
-            // Tiny double-slit inner ticks
-            Vec3 sl = b[1].scale(0.06);
-            Vec3 sv = b[2].scale(0.11);
-            FxDraw.line(vc, m, top.add(sl).subtract(sv), top.add(sl).add(sv), cam, 0.018F, WR, WG, WB, 0.85F * fade);
-            FxDraw.line(vc, m, top.subtract(sl).subtract(sv), top.subtract(sl).add(sv), cam, 0.018F, WR, WG, WB, 0.85F * fade);
-        }
-    }
 }

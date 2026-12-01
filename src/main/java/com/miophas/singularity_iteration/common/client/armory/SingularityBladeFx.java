@@ -18,7 +18,7 @@ import org.joml.Vector3f;
  *   <li>Event horizon: opaque pure-black sphere core (with pre-burst pinch), Fresnel magenta photon ring,
  *       tilted spinning spiral accretion disk, 8–10 block inward gravitational streamlines</li>
  *   <li>Hawking burst: dual-shell expanding shockwave sphere + twin relativistic polar jets + white-magenta flash</li>
- *   <li>Tidal shear hit: inward magenta pull arc; unstable containment: escaping magenta fracture arcs</li>
+ *   <li>Tidal shear hit: magenta arc along the pull</li>
  * </ul>
  */
 final class SingularityBladeFx {
@@ -31,12 +31,10 @@ final class SingularityBladeFx {
     private static final float DR = 0.35F, DG = 0.04F, DB = 0.28F;
 
     private record Horizon(Vec3 center, float radius, int burstTick, float start, long seed) {}
-    private record Tidal(Vec3 pos, Vec3 toUser, float mass, float start, float life, long seed) {}
-    private record Unstable(Vec3 pos, float mass, float start, float life, long seed) {}
+    private record Tidal(Vec3 pos, Vec3 toward, float start, float life, long seed) {}
 
     private static final List<Horizon> HORIZONS = new ArrayList<>();
     private static final List<Tidal> TIDALS = new ArrayList<>();
-    private static final List<Unstable> UNSTABLES = new ArrayList<>();
 
     static void acceptHorizon(SingularityFxPacket p, float now) {
         long seed = Double.doubleToLongBits(p.x() * 41.3 + p.y() * 13.7 + p.z() * 29.1) ^ ((long) Float.floatToIntBits(now) << 11);
@@ -48,26 +46,23 @@ final class SingularityBladeFx {
         switch (p.kind()) {
             case BladeFxPacket.SINGULARITY_TIDAL -> TIDALS.add(new Tidal(
                 p.pos(), p.dir().lengthSqr() > 1.0E-6 ? p.dir().normalize() : new Vec3(0, 1, 0),
-                p.p1(), now, 6.0F, seed));
-            case BladeFxPacket.SINGULARITY_UNSTABLE -> UNSTABLES.add(new Unstable(p.pos(), p.p1(), now, 6.0F, seed));
+                now, 6.0F, seed));
             default -> {}
         }
     }
 
     static boolean isEmpty() {
-        return HORIZONS.isEmpty() && TIDALS.isEmpty() && UNSTABLES.isEmpty();
+        return HORIZONS.isEmpty() && TIDALS.isEmpty();
     }
 
     static void clear() {
         HORIZONS.clear();
         TIDALS.clear();
-        UNSTABLES.clear();
     }
 
     static void prune(int ticks) {
         HORIZONS.removeIf(h -> ticks - h.start > h.burstTick + 14F);
         TIDALS.removeIf(t -> ticks - t.start > t.life + 1);
-        UNSTABLES.removeIf(u -> ticks - u.start > u.life + 1);
     }
 
     /** Horizon core scale: quick open, hold, dramatic 2-tick inward pinch just before Hawking burst. */
@@ -127,11 +122,6 @@ final class SingularityBladeFx {
             float age = now - t.start;
             if (age < 0 || age > t.life) continue;
             drawTidalArc(vc, m, cam, t, age);
-        }
-        for (Unstable u : UNSTABLES) {
-            float age = now - u.start;
-            if (age < 0 || age > u.life) continue;
-            drawUnstableArcs(vc, m, cam, u, age);
         }
     }
 
@@ -257,27 +247,15 @@ final class SingularityBladeFx {
         }
     }
 
-    // ------------------------------------------------------------------ tidal shear & unstable arcs
+    // ------------------------------------------------------------------ tidal shear
 
     private static void drawTidalArc(VertexConsumer vc, Matrix4f m, Vec3 cam, Tidal t, float age) {
         float tNorm = age / t.life;
-        float alpha = (1F - tNorm) * (1F - tNorm) * Mth.clamp(0.45F + t.mass / 120F, 0.45F, 1F);
+        float alpha = (1F - tNorm) * (1F - tNorm);
         if (alpha <= 0.02F) return;
         Vec3 from = t.pos;
-        Vec3 to = t.pos.add(t.toUser.scale(1.6 + 0.5 * tNorm));
+        Vec3 to = t.pos.add(t.toward.scale(1.6 + 0.5 * tNorm));
         BladeFxRenderer.arc(vc, m, from, to, cam, 5, 0.16F, 0.045F, MR, MG, MB, alpha * 0.85F, t.seed);
         BladeFxRenderer.arc(vc, m, from, to, cam, 5, 0.10F, 0.020F, WR, WG, WB, alpha * 0.90F, t.seed + 3L);
-    }
-
-    private static void drawUnstableArcs(VertexConsumer vc, Matrix4f m, Vec3 cam, Unstable u, float age) {
-        float tNorm = age / u.life;
-        float alpha = (1F - tNorm) * 0.85F;
-        if (alpha <= 0.02F) return;
-        for (int i = 0; i < 2; i++) {
-            long s = u.seed + i * 31L + ((long) age) * 19L;
-            Vec3 dir = new Vec3(BladeFxRenderer.hash(s) - 0.5F, BladeFxRenderer.hash(s + 3L) - 0.5F, BladeFxRenderer.hash(s + 7L) - 0.5F).normalize();
-            Vec3 end = u.pos.add(dir.scale(0.55 + 0.35 * tNorm));
-            BladeFxRenderer.arc(vc, m, u.pos, end, cam, 4, 0.14F, 0.032F, MR, MG, MB, alpha, s);
-        }
     }
 }

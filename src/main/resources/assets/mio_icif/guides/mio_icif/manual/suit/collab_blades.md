@@ -8,7 +8,7 @@ navigation:
 
 # Collab blades
 
-With SlashBlade Resharped installed, Singularity Iteration adds three named collab blades: **Nano Blade → Quantum Blade → Singularity Blade**. They gather SlashBlade's proud souls and refines as usual, but their slash arts are paid with Singularity Iteration's resources. Without SlashBlade nothing on this page exists.
+With SlashBlade Resharped installed, Singularity Iteration adds three named collab blades: **Nano Blade → Quantum Blade → Singularity Blade**. They gather SlashBlade's proud souls and refines as usual, but their slash arts and effects run on the EU in the blade. Without SlashBlade nothing on this page exists.
 
 ## Getting them
 
@@ -20,28 +20,32 @@ Each blade is made at a crafting table with SlashBlade's upgrade recipe, from ma
 | Quantum Blade | shallow tachi | the Nano Blade, refine 20, 5000 proud souls | <ItemLink id="mio_icif:item_tool_quantum_sword" />, a quantum core, iridium plates, super circuits |
 | Singularity Blade | odachi | the Quantum Blade, refine 40, 10000 proud souls | molecular transformer cores, super iridium compressed plates, deuterium and tritium cells |
 
-## Energy and readout
+## EU is all you need
 
-The blades hold EU: Nano 200k, Quantum 400k, Singularity 2M. They expose an FE item energy storage, so **the Armory charges them** while they are stored there (a fully repaired blade is no longer broken), and so do other FE chargers.
+**With EU, the slash art and the effect both work. Without it, the blade is an ordinary SlashBlade with SlashBlade's own slash art.**
 
-With a collab blade in the main hand, a card right of the hotbar shows its name, its EU and its own resource. A slash art the blade cannot pay does not fire; the action bar says why.
+| Blade | Holds | Each slash art | Each use of the effect |
+|---|---|---|---|
+| Nano | 200k EU | 4000 EU | 50 EU |
+| Quantum | 400k EU | 12000 EU | 100 EU |
+| Singularity | 2M EU | 40000 EU | 400 EU |
+
+- **Your suit charges the blades**: once a second, a worn electric suit charges the collab blades in your inventory. A full charge takes about 50 seconds, and the suit always keeps 20% of its own energy. Four electric pieces of the same tier share the cost; otherwise only the chestplate pays.
+- **The Armory charges them too**, and repairs them (a fully repaired blade is no longer broken). Other FE chargers also work.
+- While the blade in your main hand is below 25%, its EU shows right of the hotbar. Red means there is not enough for its own slash art.
 
 ## The three blades
 
-| Blade | Resource | Slash art | Special effect |
-|---|---|---|---|
-| Nano | EU and edge heat: an art costs 4000 EU and 35 heat; a hit 3 heat; at 100 it overheats until it has vented to 40 | **Piezo Cleave**: a standing wave along the cut, then three afterimage cuts almost at once | **Piezo Edge**: with EU, hits add armour-piercing vibration damage (2 to 6, hotter is more); from 70 heat they set the target on fire; carried, nanobots mend it with its own EU |
-| Quantum | 30 coherence with a quantum core; without one the collapse is forced with 12000 EU | **Collapse Cut**: probability clouds on every target the suit locked or the blade entangled; the fringes close in and it collapses onto all of them at once | **Entanglement**: hits entangle the target for 10 seconds (at most 6), so the Collapse Cut finds them without locks |
-| Singularity | Mass and containment: kills feed mass (bosses and players 5); holding mass costs 8 EU a tick, without EU the mass leaks; an art costs 40000 EU and 10 mass | **Event Horizon**: a micro-singularity where you look; the view bends round it into an Einstein ring, everything within 8 blocks is pulled in and torn, and it bursts in magenta Hawking radiation | **Tidal Shear**: hits add magic damage of mass ÷ 20 (at most 5) and draw the target to you |
+| Blade | Effect | Slash art |
+|---|---|---|
+| Nano | **Monomolecular Edge**: cuts ignore armour and deal 25% more damage | **Piezo Cleave**: a standing wave, then three quick cuts |
+| Quantum | **Path Superposition**: 0.4 seconds after every hit, a phantom cut deals half of its damage | **Collapse Cut**: cuts fall on up to 6 nearby enemies at once |
+| Singularity | **Tidal Pull**: a hit pulls in up to 8 enemies within 4 blocks of the target, and each takes half of its damage | **Event Horizon**: a micro-singularity pulls in and tears everything within 8 blocks, then bursts |
 
-The bending of the Event Horizon is a screen effect: it follows the warp screen effect option and is off while a shader pack is in use.
+The effects scale with the damage each hit really deals, so refining, enchantments and combos make them stronger. The added damage of the phantom cut and the Tidal Pull ignores armour and never sets off another effect. The Collapse Cut, Event Horizon and Tidal Pull never pick allies, pets or Wingmen as targets.
 
-## Suit synergy
-
-- **Nano Blade + nano suit**: the edge dumps its heat into the suit's fins and vents twice as fast.
-- **Quantum Blade + quantum core**: the Collapse Cut is paid with coherence and spans up to 8 targets (6 without the core).
-- **Singularity Blade + an electric suit**: when the blade is empty, the suit powers the containment and the mass does not leak.
+The Event Horizon's bent view follows the warp screen effect option and is off while a shader pack is in use.
 
 ## Wingmen
 
-A Wingman holding a collab blade fires its slash art between combos, only when the blade can pay it (the quantum collapse with EU). Its blade cools and holds its containment as usual, its kills feed the singularity, and back in the Armory it is charged and repaired.
+The effects also work for a Wingman holding a collab blade. With enough EU, it fires the slash art between combos. Back in the Armory, the blade is charged and repaired.

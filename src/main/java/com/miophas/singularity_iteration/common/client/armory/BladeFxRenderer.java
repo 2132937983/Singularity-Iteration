@@ -38,11 +38,10 @@ public final class BladeFxRenderer {
         if (mc.level == null) return;
         float now = ticks;
         switch (p.kind()) {
-            case BladeFxPacket.NANO_WAVE, BladeFxPacket.NANO_SLASH, BladeFxPacket.NANO_HIT,
-                 BladeFxPacket.NANO_OVERHEAT, BladeFxPacket.NANO_HEAT_ARC -> NanoBladeFx.accept(p, now);
+            case BladeFxPacket.NANO_WAVE, BladeFxPacket.NANO_SLASH, BladeFxPacket.NANO_HIT -> NanoBladeFx.accept(p, now);
             case BladeFxPacket.QUANTUM_CAST, BladeFxPacket.QUANTUM_COLLAPSE,
-                 BladeFxPacket.QUANTUM_ENTANGLE_HIT, BladeFxPacket.QUANTUM_ENTANGLE_MARK -> QuantumBladeFx.accept(p, now);
-            case BladeFxPacket.SINGULARITY_TIDAL, BladeFxPacket.SINGULARITY_UNSTABLE -> SingularityBladeFx.accept(p, now);
+                 BladeFxPacket.QUANTUM_ECHO -> QuantumBladeFx.accept(p, now);
+            case BladeFxPacket.SINGULARITY_TIDAL -> SingularityBladeFx.accept(p, now);
             default -> {}
         }
     }
@@ -96,7 +95,7 @@ public final class BladeFxRenderer {
             else buffers.endBatch(SiRenderTypes.FLAT);
         }
 
-        // Pass 2: alpha-blended translucent backing (nano dark-orange blade undercoat, overheat steam, accretion base)
+        // Pass 2: alpha-blended translucent backing (nano dark-orange blade undercoat, accretion base)
         VertexConsumer trans = SiFxBuffers.translucent(buffers);
         NanoBladeFx.renderTranslucent(trans, m, cam, now);
         SingularityBladeFx.renderTranslucent(trans, m, cam, now);

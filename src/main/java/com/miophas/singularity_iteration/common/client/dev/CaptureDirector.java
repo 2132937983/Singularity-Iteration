@@ -3945,13 +3945,13 @@ public final class CaptureDirector {
         server(1, sp -> { look(sp, 0.5, -59.6, 5.3, 0, 0); sp.getAbilities().flying = true; sp.onUpdateAbilities(); });
         client(5, () -> Minecraft.getInstance().options.hideGui = true);
         shot(30, "sb1_blades/5_frames");
-        // 0.1.11.233 (B1): the blade card right of the hotbar, for each blade with some resources; the Armory's charge path
+        // 0.1.11.233 (B1): the low-EU card right of the hotbar, for each blade (0.1.11.238: shown below 25%); the Armory's charge path
         server(1, sp -> {
             var c = com.miophas.singularity_iteration.common.armory.blade.BladeCore.class;
             Object[][] cores = {
-                {new com.miophas.singularity_iteration.common.armory.blade.BladeCore("nano_blade", 150_000, 72, false, 0, false)},
-                {new com.miophas.singularity_iteration.common.armory.blade.BladeCore("quantum_blade", 300_000, 0, false, 0, false)},
-                {new com.miophas.singularity_iteration.common.armory.blade.BladeCore("singularity_blade", 1_200_000, 0, false, 42, false)}};
+                {new com.miophas.singularity_iteration.common.armory.blade.BladeCore("nano_blade", 40_000)},
+                {new com.miophas.singularity_iteration.common.armory.blade.BladeCore("quantum_blade", 80_000)},
+                {new com.miophas.singularity_iteration.common.armory.blade.BladeCore("singularity_blade", 400_000)}};
             for (int k = 0; k < blades.length; k++) {
                 ItemStack b = sp.getInventory().getItem(k);
                 Singularity_Iteration.LOGGER.info("capture sb1: {} is {}, Armory room before {} EU", blades[k],
@@ -3971,6 +3971,69 @@ public final class CaptureDirector {
             final int slot = i;
             client(5, () -> Minecraft.getInstance().player.getInventory().selected = slot);
             shot(20, "sb1_blades/6_hud_" + blades[i].replace("_blade", ""));
+        }
+        // 0.1.11.238 (R0): measured in the log: hits on husks in diamond armour with and without EU, the phantom cut, the
+        // tide, the art without EU, and the suit's charge
+        for (int i = 0; i < blades.length; i++) {
+            final String id = blades[i];
+            for (long eu : new long[]{0, 100_000}) {
+                final List<net.minecraft.world.entity.LivingEntity> husks = new ArrayList<>();
+                server(5, sp -> {
+                    var level = sp.serverLevel();
+                    ItemStack b = namedBlade(level, id);
+                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
+                        new com.miophas.singularity_iteration.common.armory.blade.BladeCore(id, eu));
+                    sp.getInventory().setItem(0, b);
+                    sp.getInventory().selected = 0;
+                    level.getServer().setDifficulty(Difficulty.NORMAL, true);
+                    for (double x : new double[]{0.5, 3.0}) {
+                        var husk = mob(level, net.minecraft.world.entity.EntityType.HUSK, x, -60, -8.5, true, sp);
+                        husk.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+                        husk.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(net.minecraft.world.item.Items.DIAMOND_LEGGINGS));
+                        husks.add(husk);
+                    }
+                });
+                server(2, sp -> {
+                    ((net.minecraft.world.entity.Mob) husks.get(1)).setNoAi(false);   // only the neighbour can be moved
+                    husks.get(1).getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                    husks.get(0).hurt(sp.damageSources().playerAttack(sp), 8);
+                    Singularity_Iteration.LOGGER.info("capture R0: {} with {} EU, 8 damage: target {} / 20, neighbour {} / 20 moving {}, core {}", id, eu,
+                        husks.get(0).getHealth(), husks.get(1).getHealth(), husks.get(1).getDeltaMovement(),
+                        com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem()));
+                });
+                server(12, sp -> {
+                    Singularity_Iteration.LOGGER.info("capture R0: {} with {} EU, 12 ticks later: target {} / 20, neighbour {} / 20 at x {}", id, eu,
+                        husks.get(0).getHealth(), husks.get(1).getHealth(), husks.get(1).getX());
+                    var combo = com.miophas.singularity_iteration.common.armory.SlashBladeCombat.slashArts(sp, null);
+                    Singularity_Iteration.LOGGER.info("capture R0: {} with {} EU, slash art -> {}, core {}", id, eu, combo,
+                        com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem()));
+                    husks.forEach(net.minecraft.world.entity.Entity::discard);
+                });
+                server(40, sp -> { });
+            }
+        }
+        // the suit's charge: a full nano chestplate, 45 ticks with an empty blade; then one at its reserve
+        for (double share : new double[]{1.0, 0.2}) {
+            final long[] before = new long[1];
+            server(5, sp -> {
+                var api = com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getItemAPI();
+                ItemStack chest = item("armor/item_armor_nano_chestplate");
+                long max = api.getElectricArmorMaxEnergy(chest);
+                api.dischargeElectricArmor(chest, Long.MAX_VALUE, false);
+                for (int n = 0; n < 4000 && api.getElectricArmorStored(chest) < max * share; n++)
+                    api.chargeElectricArmor(chest, (long) (max * share) - api.getElectricArmorStored(chest), false);
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chest);
+                sp.getInventory().setItem(0, namedBlade(sp.serverLevel(), "nano_blade"));
+                before[0] = api.getElectricArmorStored(chest);
+            });
+            server(45, sp -> {
+                var api = com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getItemAPI();
+                ItemStack chest = sp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+                Singularity_Iteration.LOGGER.info("capture R0: suit charge from {} of {}: suit {} -> {}, blade {}", before[0],
+                    api.getElectricArmorMaxEnergy(chest), before[0], api.getElectricArmorStored(chest),
+                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getInventory().getItem(0)));
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY);
+            });
         }
         // 0.1.11.234 (B2): each blade's slash art, released on the server at a still husk 5 blocks ahead (a frame a tick);
         // the log shows the art, its combo and the resources before and after
@@ -3995,7 +4058,7 @@ public final class CaptureDirector {
                 var level = sp.serverLevel();
                 ItemStack b = namedBlade(level, blades[slot]);
                 com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b, new com.miophas.singularity_iteration.common.armory.blade.BladeCore(
-                    blades[slot], 1_000_000, 20, false, 30, false));
+                    blades[slot], 1_000_000));
                 sp.getInventory().setItem(0, b);
                 sp.getInventory().selected = 0;
             });

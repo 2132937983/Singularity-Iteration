@@ -1,42 +1,29 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.compat.slashblade;
 
-import com.miophas.singularity_iteration.common.armory.blade.BladeCore;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
-import com.miophas.singularity_iteration.common.armory.blade.BladeResources;
-import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Timeline;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Variant;
-import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
-import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
-import mods.flammpfeil.slashblade.event.SlashBladeEvent;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.slasharts.Drive;
 import mods.flammpfeil.slashblade.util.AttackManager;
 import mods.flammpfeil.slashblade.util.KnockBacks;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * 0.1.11.234 (SlashBlade collab B2): the nano blade's slash art and special effect.
+ * 0.1.11.234 (SlashBlade collab B2): the nano blade's slash art.
  *
  * <ul>
  *   <li><b>Piezo cleave</b> ({@code mio_icif:piezo_cleave}): the piezo stack rings up a standing wave along the line of the
  *       cut (orange antinodes, white nodes), then three cuts follow each other within 8 ticks, flat and at plus and minus
  *       30 degrees: the afterimages of a blade moving faster than the eye. Just: a fourth, vertical critical cut. Super:
  *       six cuts and the wave rung again on the fourth.</li>
- *   <li><b>Piezo edge</b> ({@code mio_icif:piezo_edge}): a hit with EU in the blade adds vibration damage that ignores
- *       armour ({@link BladeResources#piezoDamage}: 2, up to 6 as the edge heats); a red-hot edge (heat 70 and up) sets
- *       the target on fire. Carried, the nanobots mend 1 durability every 40 ticks for 400 EU of the blade's own; a
- *       mended blade is no longer broken. A hot edge (heat 50 and up) in the hand shimmers and smokes.</li>
  * </ul>
- * The slash art's EU and heat are paid in {@link SiSlashBladeServer#onSlashArt} (B1).
+ * The slash art's EU is paid in {@link SiSlashBladeServer#onSlashArt}; the passive is in {@link SiBladePassives}.
  */
 final class SiNanoBlade {
     private SiNanoBlade() {}
@@ -89,62 +76,5 @@ final class SiNanoBlade {
         Vec3 from = user.getEyePosition().add(look.scale(0.8)).add(0, -0.25, 0);
         PacketDistributor.sendToPlayersNear(level, null, from.x, from.y, from.z, 64,
             BladeFxPacket.of(BladeFxPacket.NANO_WAVE, from, look, (float) length, HALF_WAVES, flags));
-    }
-
-    static void emitOverheatVent(ServerLevel level, LivingEntity user, float heat) {
-        Vec3 hand = user.position().add(user.getLookAngle().scale(0.5)).add(0, user.getBbHeight() * 0.58, 0);
-        PacketDistributor.sendToPlayersNear(level, null, hand.x, hand.y, hand.z, 48,
-            BladeFxPacket.of(BladeFxPacket.NANO_OVERHEAT, hand, user.getLookAngle(), heat, 0F, 0));
-        SiSlashBladeContent.sound(user, SoundEvents.FIRE_EXTINGUISH, 0.7F, 1.6F);
-    }
-
-    static boolean hasEdge(ItemStack stack) {
-        return BladeStateAccess.of(stack).map(s -> s.hasSpecialEffect(SiSlashBladeContent.PIEZO_EDGE.getId())).orElse(false);
-    }
-
-    @SubscribeEvent
-    static void onHit(SlashBladeEvent.HitEvent event) {
-        LivingEntity user = event.getUser(), target = event.getTarget();
-        if (user == null || target == null || user.level().isClientSide) return;
-        ItemStack stack = event.getBlade();
-        if (CollabBlade.of(stack) != CollabBlade.NANO || !hasEdge(stack)) return;
-        BladeCore c = CollabBlade.core(stack);
-        float extra = BladeResources.piezoDamage(c);
-        if (extra <= 0) return;
-        int invulnerable = target.invulnerableTime;
-        target.invulnerableTime = 0;
-        target.hurt(user.damageSources().magic(), extra);
-        target.invulnerableTime = Math.max(target.invulnerableTime, invulnerable);
-        if (BladeResources.redHot(c)) target.igniteForSeconds(2);
-        if (user.level() instanceof ServerLevel level) {
-            Vec3 at = target.position().add(0, target.getBbHeight() * 0.6, 0);
-            int flags = BladeResources.redHot(c) ? BladeFxPacket.FLAG_RED_HOT : 0;
-            PacketDistributor.sendToPlayersNear(level, null, at.x, at.y, at.z, 48,
-                BladeFxPacket.of(BladeFxPacket.NANO_HIT, at, user.getLookAngle(), c.heat(), extra, flags));
-        }
-    }
-
-    @SubscribeEvent
-    static void onUpdate(SlashBladeEvent.UpdateEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof LivingEntity holder)) return;
-        ItemStack stack = event.getBlade();
-        if (CollabBlade.of(stack) != CollabBlade.NANO || !hasEdge(stack)) return;
-        BladeCore c = CollabBlade.core(stack);
-        BladeCore mended = BladeResources.mend(c, level.getGameTime(), stack.getDamageValue());
-        if (mended != null) {
-            stack.setDamageValue(stack.getDamageValue() - 1);
-            CollabBlade.set(stack, mended);
-            if (stack.getDamageValue() == 0) BladeStateAccess.of(stack).filter(ISlashBladeState::isBroken).ifPresent(s -> s.setBroken(false));
-        }
-        // a hot edge in the hand arcs subtly, and vents smoke while overheated
-        if (event.isSelected() && c.heat() >= 50 && level.getGameTime() % 8 == 0) {
-            Vec3 hand = holder.position().add(holder.getLookAngle().scale(0.5)).add(0, holder.getBbHeight() * 0.55, 0);
-            if (!c.overheated()) {
-                PacketDistributor.sendToPlayersNear(level, null, hand.x, hand.y, hand.z, 32,
-                    BladeFxPacket.of(BladeFxPacket.NANO_HEAT_ARC, hand, holder.getLookAngle(), c.heat(), 0F, 0));
-            } else {
-                level.sendParticles(ParticleTypes.SMOKE, hand.x, hand.y, hand.z, 2, 0.1, 0.1, 0.1, 0.01);
-            }
-        }
     }
 }

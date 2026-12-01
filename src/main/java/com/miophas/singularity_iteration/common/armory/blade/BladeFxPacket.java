@@ -28,16 +28,12 @@ public record BladeFxPacket(
     public static final byte NANO_WAVE = 1;
     public static final byte NANO_SLASH = 2;
     public static final byte NANO_HIT = 3;
-    public static final byte NANO_OVERHEAT = 4;
-    public static final byte NANO_HEAT_ARC = 5;
 
     public static final byte QUANTUM_CAST = 10;
     public static final byte QUANTUM_COLLAPSE = 11;
-    public static final byte QUANTUM_ENTANGLE_HIT = 12;
-    public static final byte QUANTUM_ENTANGLE_MARK = 13;
+    public static final byte QUANTUM_ECHO = 12;
 
     public static final byte SINGULARITY_TIDAL = 21;
-    public static final byte SINGULARITY_UNSTABLE = 22;
 
     public static final int FLAG_NORMAL = 0;
     public static final int FLAG_JUST = 1;

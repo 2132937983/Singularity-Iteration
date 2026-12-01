@@ -7,10 +7,10 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 0.1.11.236 (SlashBlade collab B4): the singularity blade's event horizon and tidal shear without SlashBlade or a client:
- * the horizon opens over 6 ticks, holds until the burst and closes over 4; the Hawking flash starts full at the burst and
- * fades over 10; the effect ends after both; the tidal shear is mass / 20, at most 5. The blade names its own slash art and
- * special effect, named in every language; the lens shader is shipped.
+ * 0.1.11.236 (SlashBlade collab B4): the singularity blade's event horizon without SlashBlade or a client: the horizon
+ * opens over 6 ticks, holds until the burst and closes over 4; the Hawking flash starts full at the burst and fades over
+ * 10; the effect ends after both. The blade names its own slash art and special effect, named in every language; the lens
+ * shader is shipped.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -28,19 +28,6 @@ public final class Round111236GameTests {
         h.assertTrue(Math.abs(f("strength", 23) - 0.5F) < 1.0E-4 && f("strength", 25) == 0, "the horizon does not close over 4 ticks after the burst");
         h.assertTrue(f("burst", 20) == 0 && f("burst", 21) == 1 && Math.abs(f("burst", 26) - 0.5F) < 1.0E-4 && f("burst", 32) == 0, "the Hawking flash is not full at the burst, fading over 10 ticks");
         h.assertTrue((Boolean) Round33GameTests.call(fx(), "alive", 31F, 21) && !(Boolean) Round33GameTests.call(fx(), "alive", 31.5F, 21), "the effect does not end 10 ticks after the burst");
-        h.succeed();
-    }
-
-    @GameTest(template = "empty", batch = "round111236_shear", timeoutTicks = 20)
-    public static void theTidalShearGrowsWithMass(GameTestHelper h) {
-        Object kind = Round1102GameTests.constant("armory.blade.CollabBlade", "SINGULARITY");
-        Object c = Round33GameTests.call(Round33GameTests.common("armory.blade.BladeCore"), "fresh", kind);
-        Class<?> res = Round33GameTests.common("armory.blade.BladeResources");
-        for (float[] m : new float[][]{{0, 0}, {40, 2}, {100, 5}}) {
-            Object with = Round33GameTests.call(c, "withMass", m[0], false);
-            float got = (Float) Round33GameTests.call(res, "tidalDamage", with);
-            h.assertTrue(got == m[1], "mass " + m[0] + " shears " + got + " instead of " + m[1]);
-        }
         h.succeed();
     }
 

@@ -17,7 +17,6 @@ import org.joml.Vector3f;
  *   <li>Continuous 3D piezoelectric standing-wave ribbons + jagged node arcs</li>
  *   <li>Wide-arc glowing crescent slash web (0° / ±30° / ±15° + Just vertical fissure & heat ring)</li>
  *   <li>White-hot piezo hit slashes & red-hot thermal flares</li>
- *   <li>Overheat pressurized twin steam-vent cones & hot-edge micro-arcs</li>
  * </ul>
  */
 final class NanoBladeFx {
@@ -32,14 +31,10 @@ final class NanoBladeFx {
     private record Wave(Vec3 origin, Vec3 dir, float length, int halfWaves, float start, float life, long seed) {}
     private record Slash(Vec3 origin, Vec3 dir, float rollDeg, float radius, boolean justVertical, boolean hot, float start, float life, long seed) {}
     private record Hit(Vec3 pos, Vec3 dir, boolean redHot, float start, float life, long seed) {}
-    private record Steam(Vec3 pos, Vec3 dir, float start, float life, long seed) {}
-    private record HeatArc(Vec3 pos, Vec3 dir, float heat, float start, float life, long seed) {}
 
     private static final List<Wave> WAVES = new ArrayList<>();
     private static final List<Slash> SLASHES = new ArrayList<>();
     private static final List<Hit> HITS = new ArrayList<>();
-    private static final List<Steam> STEAMS = new ArrayList<>();
-    private static final List<HeatArc> HEAT_ARCS = new ArrayList<>();
 
     static void accept(BladeFxPacket p, float now) {
         long seed = Double.doubleToLongBits(p.x() * 31.7 + p.y() * 17.3 + p.z() * 13.1) ^ ((long) Float.floatToIntBits(now) << 17);
@@ -57,34 +52,24 @@ final class NanoBladeFx {
             case BladeFxPacket.NANO_HIT -> HITS.add(new Hit(
                 p.pos(), p.dir().lengthSqr() > 1.0E-6 ? p.dir().normalize() : new Vec3(0, 1, 0),
                 (p.flags() & BladeFxPacket.FLAG_RED_HOT) != 0, now, 6.0F, seed));
-            case BladeFxPacket.NANO_OVERHEAT -> STEAMS.add(new Steam(
-                p.pos(), p.dir().lengthSqr() > 1.0E-6 ? p.dir().normalize() : new Vec3(0, 0, 1),
-                now, 16.0F, seed));
-            case BladeFxPacket.NANO_HEAT_ARC -> HEAT_ARCS.add(new HeatArc(
-                p.pos(), p.dir().lengthSqr() > 1.0E-6 ? p.dir().normalize() : new Vec3(0, 0, 1),
-                p.p1(), now, 5.0F, seed));
             default -> {}
         }
     }
 
     static boolean isEmpty() {
-        return WAVES.isEmpty() && SLASHES.isEmpty() && HITS.isEmpty() && STEAMS.isEmpty() && HEAT_ARCS.isEmpty();
+        return WAVES.isEmpty() && SLASHES.isEmpty() && HITS.isEmpty();
     }
 
     static void clear() {
         WAVES.clear();
         SLASHES.clear();
         HITS.clear();
-        STEAMS.clear();
-        HEAT_ARCS.clear();
     }
 
     static void prune(int ticks) {
         WAVES.removeIf(w -> ticks - w.start > w.life + 1);
         SLASHES.removeIf(s -> ticks - s.start > s.life + 1);
         HITS.removeIf(h -> ticks - h.start > h.life + 1);
-        STEAMS.removeIf(s -> ticks - s.start > s.life + 1);
-        HEAT_ARCS.removeIf(a -> ticks - a.start > a.life + 1);
     }
 
     static void renderTranslucent(VertexConsumer vc, Matrix4f m, Vec3 cam, float now) {
@@ -93,12 +78,6 @@ final class NanoBladeFx {
             float age = now - s.start;
             if (age < 0 || age > s.life) continue;
             drawSlashCrescent(vc, m, s, age, true);
-        }
-        // Overheat pressurized twin steam-vent cones
-        for (Steam st : STEAMS) {
-            float age = now - st.start;
-            if (age < 0 || age > st.life) continue;
-            drawOverheatSteam(vc, m, st, age);
         }
     }
 
@@ -119,11 +98,6 @@ final class NanoBladeFx {
             float age = now - h.start;
             if (age < 0 || age > h.life) continue;
             drawPiezoHit(vc, m, cam, h, age, reducedFlashes);
-        }
-        for (HeatArc ha : HEAT_ARCS) {
-            float age = now - ha.start;
-            if (age < 0 || age > ha.life) continue;
-            drawHeatArc(vc, m, cam, ha, age);
         }
     }
 
@@ -337,40 +311,5 @@ final class NanoBladeFx {
                 FxDraw.line(vc, m, tail, head, cam, 0.03F, GR, GG, GB, alpha * 0.9F);
             }
         }
-    }
-
-    // ------------------------------------------------------------------ overheat steam vent & hot-edge micro arcs
-
-    private static void drawOverheatSteam(VertexConsumer vc, Matrix4f m, Steam st, float age) {
-        float tNorm = age / st.life;
-        float alpha = (1F - tNorm) * (1F - tNorm * 0.4F) * 0.52F;
-        if (alpha <= 0.01F) return;
-
-        Vec3[] b = BladeFxRenderer.basis(st.dir);
-        Vec3 right = b[1], up = b[2], fwd = b[0];
-        // Twin pressurized steam jets venting left & right from the blade core
-        for (int side = -1; side <= 1; side += 2) {
-            Vec3 jetDir = right.scale(side * 0.92).add(up.scale(0.28)).add(fwd.scale(-0.25)).normalize();
-            for (int k = 0; k < 5; k++) {
-                float dist = 0.22F + (age * 0.14F) * (0.45F + k * 0.22F);
-                float rad = 0.10F + dist * 0.24F;
-                Vec3 c = st.pos.add(jetDir.scale(dist));
-                float ringA = alpha * (1F - k * 0.14F);
-                FxDraw.disc(vc, m, c, jetDir, rad, 0.92F, 0.94F, 0.96F, ringA, 12);
-            }
-        }
-    }
-
-    private static void drawHeatArc(VertexConsumer vc, Matrix4f m, Vec3 cam, HeatArc ha, float age) {
-        float tNorm = age / ha.life;
-        float alpha = (1F - tNorm) * Mth.clamp((ha.heat - 45F) / 55F, 0.35F, 1F);
-        if (alpha <= 0.02F) return;
-        Vec3[] b = BladeFxRenderer.basis(ha.dir);
-        long s = ha.seed + ((long) (age * 1.5F)) * 37L;
-        Vec3 a = ha.pos.add(b[0].scale(0.15)).add(b[2].scale((BladeFxRenderer.hash(s) - 0.5F) * 0.2F));
-        Vec3 c = a.add(b[0].scale(0.42)).add(b[1].scale((BladeFxRenderer.hash(s + 5L) - 0.5F) * 0.25F))
-            .add(b[2].scale((BladeFxRenderer.hash(s + 9L) - 0.5F) * 0.25F));
-        BladeFxRenderer.arc(vc, m, a, c, cam, 3, 0.07F, 0.02F, WR, WG, WB, alpha * 0.85F, s);
-        BladeFxRenderer.arc(vc, m, a, c, cam, 3, 0.07F, 0.045F, OR, OG, OB, alpha * 0.42F, s);
     }
 }

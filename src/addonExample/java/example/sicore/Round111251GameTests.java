@@ -76,7 +76,7 @@ public final class Round111251GameTests {
     }
 
     /**
-     * An iron drill, an OD scanner (7 x 7), three layers on bedrock: an ore a claim keeps, one beside water, and one behind
+     * An iron drill, an OD scanner (11 x 11), three layers on bedrock: an ore a claim keeps, one beside water, and one behind
      * obsidian on the way along X, which is reached along Z. Without the claim and the water, the two left out follow.
      */
     @GameTest(batch = "round111251_basic", template = "reactor_loop", timeoutTicks = 900)
@@ -112,7 +112,7 @@ public final class Round111251GameTests {
                 CompoundTag saved = miner.saveWithFullMetadata(registries);
                 miner.loadWithComponents(saved, registries);
                 h.assertTrue(skipped(miner) == 2, "left out after a reload: " + skipped(miner));
-                h.assertTrue(miner.getUpdateTag(registries).getInt("scex_range") == 3, "the client is not told the range");
+                h.assertTrue(miner.getUpdateTag(registries).getInt("scex_range") == 5, "the client is not told the range");
                 CLAIMED.remove(h.absolutePos(claimed));
                 h.setBlock(water, Blocks.STONE);
                 cleared[0] = true;
@@ -207,7 +207,7 @@ public final class Round111251GameTests {
                 var registries = h.getLevel().registryAccess();
                 miner.loadWithComponents(miner.saveWithFullMetadata(registries), registries);
                 h.assertTrue(skipped(miner) == 2, "left out after a reload: " + skipped(miner));
-                h.assertTrue(miner.getUpdateTag(registries).getInt("scex_range") == 16, "the client is not told the range");
+                h.assertTrue(miner.getUpdateTag(registries).getInt("scex_range") == 24, "the client is not told the range");
                 CLAIMED.remove(h.absolutePos(claimed));
                 h.setBlock(water, Blocks.STONE);
             })

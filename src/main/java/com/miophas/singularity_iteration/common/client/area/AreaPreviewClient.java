@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.client.area;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.client.render.MinerRangeFx;
 import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.network.AreaPreviewPacket;
@@ -99,7 +100,9 @@ public final class AreaPreviewClient {
         if (now % PARTICLE_PERIOD != 0) return;
         var player = Minecraft.getInstance().player;
         if (player == null) return;
-        for (Shown shown : SHOWN.values()) {
+        for (var machine : SHOWN.entrySet()) {
+            if (MinerRangeFx.replacesPreview(machine.getKey())) continue;   // 0.1.11.255: the miners have their own
+            Shown shown = machine.getValue();
             for (WorkArea area : shown.areas) {
                 if (area.kind() == WorkArea.ENVELOPE) continue;
                 AABB b = area.box();
@@ -135,7 +138,9 @@ public final class AreaPreviewClient {
         // 0.1.8.0 hologram look: a faint fill (weaker than before), a block grid on the faces, a soft
         // pulsing outline and a scan ring that moves up the volume (before: a strong fill and a wireframe)
         VertexConsumer fill = buffers.getBuffer(RenderType.debugFilledBox());
-        for (Shown shown : SHOWN.values()) {
+        for (var machine : SHOWN.entrySet()) {
+            if (MinerRangeFx.replacesPreview(machine.getKey())) continue;
+            Shown shown = machine.getValue();
             for (WorkArea area : shown.areas) {
                 if (area.kind() == WorkArea.ENVELOPE || !visible(event, area.box(), cam)) continue;
                 Vector3f c = rgb(area.color());
@@ -147,7 +152,9 @@ public final class AreaPreviewClient {
         buffers.endBatch(RenderType.debugFilledBox());
 
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-        for (Shown shown : SHOWN.values()) {
+        for (var machine : SHOWN.entrySet()) {
+            if (MinerRangeFx.replacesPreview(machine.getKey())) continue;
+            Shown shown = machine.getValue();
             for (WorkArea area : shown.areas) {
                 if (!visible(event, area.box(), cam)) continue;
                 Vector3f c = rgb(area.color());

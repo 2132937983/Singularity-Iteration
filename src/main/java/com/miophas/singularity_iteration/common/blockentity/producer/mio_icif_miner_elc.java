@@ -18,6 +18,7 @@ import com.miophas.singularity_iteration.core.runtime.processing.MachineActionOw
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.common.machine.MinerMeter;
+import com.miophas.singularity_iteration.common.machine.MinerRange;
 import com.miophas.singularity_iteration.common.machine.MinerRig;
 import com.miophas.singularity_iteration.common.machine.MinerState;
 import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
@@ -97,8 +98,10 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     public static final int ENERGY_OV_SCANNER_MIN = 165;
     public static final int ENERGY_OV_SCANNER_MAX = 190;
 
-    public static final int SCAN_RADIUS_OD = 3;
-    public static final int SCAN_RADIUS_OV = 6;
+    /** 0.1.11.255: the largest radius (3 and 6 before); the slider chooses up to it. */
+    public static final int SCAN_RADIUS_OD = 5;
+    public static final int SCAN_RADIUS_OV = 9;
+    private static final int OLD_RADIUS_OD = 3, OLD_RADIUS_OV = 6;
 
     public static final int DURABILITY_COST_IRON = 1;
     public static final int DURABILITY_COST_DIAMOND = 1;
@@ -377,13 +380,52 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         return ScannerType.NONE;
     }
 
-    private int getScanRadius() {
+    private int getScanRadius() { return MinerRange.radius(rangeChoice, maxRadius(), getScannerType() == ScannerType.OV ? OLD_RADIUS_OV : OLD_RADIUS_OD); }
+
+    @Override
+    public int maxRadius() {
         return switch (getScannerType()) {
             case OD -> SCAN_RADIUS_OD;
             case OV -> SCAN_RADIUS_OV;
             default -> 0;
         };
     }
+
+    @Override
+    public int minedLayer() { return rig.view().pipes() ? rig.view().tip() : Integer.MIN_VALUE; }
+
+    // ------------------------------------------------------------------ 0.1.11.255: the range
+
+    /** {@link MinerRange#FULL} in a new machine; {@link MinerRange#OLD} in one saved before 0.1.11.255. */
+    private int rangeChoice = MinerRange.FULL;
+    /** Game time at which the range was placed or changed last (server, then client; not saved). */
+    private long rangeShownAt = Long.MIN_VALUE / 2;
+
+    @Override
+    public void chooseRadius(int radius) {
+        int max = maxRadius();
+        if (max <= 0) return;
+        rangeChoice = MinerRange.choice(Math.clamp(radius, 1, max), max);
+        retryAt = 0;
+        showRange();
+    }
+
+    @Override
+    public void showRange() {
+        if (level == null || level.isClientSide) return;
+        rangeShownAt = level.getGameTime();
+        ContainerToTank.markUnsaved(this);
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    @Override
+    public long rangeShownAt() { return rangeShownAt; }
+
+    /** The radius the layers above the tip were mined with (0: not known yet), and those that a larger one still has to visit. */
+    private int layerRadius;
+    private final java.util.TreeSet<Integer> widerLayers = new java.util.TreeSet<>();
+    /** Steps that a far ore still takes after it was mined. */
+    private int owedSteps;
 
     /** 客户端渲染工作范围边界时使用的水平半径，与扫描器决定的实际工作范围一致。 */
     @Override
@@ -641,7 +683,8 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     }
 
     private void forgetSkipped() {
-        skippedLayers.clear(); unloadedLayers.clear();
+        skippedLayers.clear(); unloadedLayers.clear(); widerLayers.clear();
+        layerRadius = 0;
         revisitY = null; lastRevisit = Integer.MAX_VALUE;
     }
 
@@ -678,6 +721,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     private void syncRangeRadiusToClient() {
         int radius = getScanRadius();
         if (radius == scexSyncedRangeRadius) return;
+        if (scexSyncedRangeRadius >= 0 && level != null) rangeShownAt = level.getGameTime();   // not when it is loaded
         scexSyncedRangeRadius = radius;
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
@@ -697,6 +741,8 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.putInt("scex_range", getScanRadius());
+        tag.putLong("scex_range_at", rangeShownAt);
+        tag.putInt("scex_range_choice", rangeChoice);
         tag.put("scex_rig", rigView().save());   // 0.1.11.254
         return tag;
     }
@@ -711,7 +757,9 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         for (int step = 1; ; step++) {
             reason = MinerState.WORKING;
             long before = energyStorage.getAmount();
-            boolean finished = performMining();
+            boolean owed = owedSteps > 0;
+            if (owed) owedSteps--;
+            boolean finished = owed || performMining();
             meter.spend(before - energyStorage.getAmount());
             if (!finished) {
                 if (step > 1) backlog += maxProgress;   // this step is still owed
@@ -745,10 +793,20 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     private boolean performMining() {
         if (!(level instanceof ServerLevel server)) return false;
         if (scexPipeAdvance.active()) return resumePipeAdvance(server);
+        int radius = getScanRadius();
+        if (scexRoute.active() && !inRange(scexRoute.target(), radius)) return leaveOre();   // the range became smaller
         if (scexRoute.active()) return advanceRoute(server);
-        if (tipPos == null) return descend(server, worldPosition);
+        if (tipPos == null) { layerRadius = radius; return descend(server, worldPosition); }
         if (!available(server, tipPos)) return stall(MinerState.UNLOADED);
         if (!server.getBlockState(tipPos).is(mio_icif_blocks.BLOCK_MINING_TIP.get())) return findTip(server);
+        if (radius != layerRadius) {
+            // a larger range: what it adds to the layers above comes after the last layer
+            if (layerRadius > 0 && radius > layerRadius)
+                for (int y = tipPos.getY() + 1; y < worldPosition.getY() && widerLayers.size() < MAX_LAYERS; y++) widerLayers.add(y);
+            layerRadius = radius;
+            revisitY = null;
+            resetLayer();
+        }
         // the layer of the tip; after the last one, one of the layers with something left out
         while (true) {
             int y = layerY();
@@ -757,11 +815,12 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             BlockPos start = new BlockPos(worldPosition.getX(), y, worldPosition.getZ());
             while (currentOreIndex < oresInCurrentLayer.size()) {
                 BlockPos ore = oresInCurrentLayer.get(currentOreIndex);
+                if (!inRange(ore, radius)) { currentOreIndex++; continue; }
                 if (!available(server, ore)) layerUnloaded = true;
                 else if (isOre(server.getBlockState(ore))) {
                     boolean xFirst = clear(server, start, ore, false);
                     if (xFirst || clear(server, start, ore, true))
-                        return scexRoute.begin(start, ore, calculateEnergyCost(), !xFirst) ? advanceRoute(server) : stall(MinerState.FAULT);
+                        return scexRoute.begin(start, ore, calculateEnergyCost() * (1 + MinerRange.extraSteps(tunnel(ore))), !xFirst) ? advanceRoute(server) : stall(MinerState.FAULT);
                     layerSkipped++;
                 }
                 currentOreIndex++;
@@ -769,6 +828,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             noteLayer(y);
             if (revisitY != null) {
                 revisitY = null; resetLayer();
+                if (!widerLayers.isEmpty()) return stall(MinerState.WORKING);
                 return waitDone();
             }
             if (descend(server, tipPos)) return true;
@@ -779,6 +839,13 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             }
         }
     }
+
+    private boolean inRange(BlockPos pos, int radius) {
+        return Math.abs(pos.getX() - worldPosition.getX()) <= radius && Math.abs(pos.getZ() - worldPosition.getZ()) <= radius;
+    }
+
+    /** The length of the tunnel to an ore. */
+    private int tunnel(BlockPos ore) { return Math.abs(ore.getX() - worldPosition.getX()) + Math.abs(ore.getZ() - worldPosition.getZ()); }
 
     private boolean stall(MinerState why) {
         reason = why;
@@ -792,12 +859,14 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     private void noteLayer(int y) {
         if (layerSkipped > 0) skippedLayers.put(y, layerSkipped); else skippedLayers.remove(y);
         if (layerUnloaded) unloadedLayers.add(y); else unloadedLayers.remove(y);
+        widerLayers.remove(y);
     }
 
     /** Takes the next layer above the tip with something left out, from the top down and round again. */
     private boolean nextRevisit() {
         var layers = new java.util.TreeSet<>(skippedLayers.keySet());
         layers.addAll(unloadedLayers);
+        layers.addAll(widerLayers);
         layers.removeIf(y -> y <= tipPos.getY() || y >= worldPosition.getY());
         if (layers.isEmpty()) return false;
         Integer next = layers.lower(lastRevisit);
@@ -936,6 +1005,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             if (!scexPipeAdvance.begin(itemHandler, SLOT_PIPE, pipe.copyWithCount(1), tipPos, target)) return stall(MinerState.WORKING);
             return resumePipeAdvance(server);
         }
+        owedSteps += MinerRange.extraSteps(tunnel(target));   // 0.1.11.255: a far ore takes longer, and costs as much more
         scexRoute.finish(); currentOreIndex++; resetEnergyCost(); ContainerToTank.markUnsaved(this);
         return true;
     }
@@ -1208,6 +1278,9 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         scexMiningPayment.load(tag.getCompound("scex_mining_payment"));
         scexPipeAdvance.load(tag.getCompound("scex_pipe_advance"), registries);
         currentEnergyCost = Math.max(0, tag.getLong("scex_mining_cost"));
+        rangeChoice = MinerRange.load(tag);
+        if (tag.contains("scex_range_at")) rangeShownAt = tag.getLong("scex_range_at");
+        owedSteps = Math.clamp(tag.getInt("scex_owed_steps"), 0, 16);
         scexLayerReady = tag.getBoolean("scex_layer_ready");
         currentDepth = Math.max(0, tag.getInt("CurrentDepth"));
         retractMode = tag.getBoolean("IsPaused");   // 0.1.10.36: the former unused pause flag holds the Retract button
@@ -1221,6 +1294,8 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         int[] skipped = tag.getIntArray("scex_skipped_layers");
         for (int i = 0; i + 1 < skipped.length && i < 2 * MAX_LAYERS; i += 2) if (skipped[i + 1] > 0) skippedLayers.put(skipped[i], skipped[i + 1]);
         for (int y : tag.getIntArray("scex_unloaded_layers")) if (unloadedLayers.size() < MAX_LAYERS) unloadedLayers.add(y);
+        for (int y : tag.getIntArray("scex_wider_layers")) if (widerLayers.size() < MAX_LAYERS) widerLayers.add(y);
+        layerRadius = Math.clamp(tag.getInt("scex_layer_radius"), 0, MiningRoute.RADIUS);
         if (tag.contains("scex_revisit_y")) revisitY = tag.getInt("scex_revisit_y");
         tipPos = null;
 
@@ -1277,6 +1352,10 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
             tag.putIntArray("scex_skipped_layers", skippedLayers.entrySet().stream().flatMapToInt(e -> java.util.stream.IntStream.of(e.getKey(), e.getValue())).toArray());
         if (!unloadedLayers.isEmpty()) tag.putIntArray("scex_unloaded_layers", unloadedLayers.stream().mapToInt(Integer::intValue).toArray());
         if (revisitY != null) tag.putInt("scex_revisit_y", revisitY);
+        tag.putInt("scex_range_choice", rangeChoice);
+        tag.putInt("scex_layer_radius", layerRadius);
+        tag.putInt("scex_owed_steps", owedSteps);
+        if (!widerLayers.isEmpty()) tag.putIntArray("scex_wider_layers", widerLayers.stream().mapToInt(Integer::intValue).toArray());
 
         if (tipPos != null) {
             tag.putInt("TipPosX", tipPos.getX());

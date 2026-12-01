@@ -72,6 +72,7 @@ public class mio_icif_block_advanced_miner_elc extends mio_icif_entity_block {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof mio_icif_advanced_miner_elc miner) {
             // Packed data may restore machine contents, but placement authority is always fresh.
             miner.setActionOwnerFromPlacer(placer);
+            miner.showRange();
         }
     }
 

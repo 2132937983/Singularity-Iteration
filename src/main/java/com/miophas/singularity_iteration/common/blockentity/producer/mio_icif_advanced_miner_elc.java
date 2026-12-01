@@ -17,6 +17,7 @@ import com.miophas.singularity_iteration.core.runtime.processing.MachineActionOw
 import com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.common.machine.MinerMeter;
+import com.miophas.singularity_iteration.common.machine.MinerRange;
 import com.miophas.singularity_iteration.common.machine.MinerState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -104,8 +105,8 @@ public class mio_icif_advanced_miner_elc extends AbstractProcessingMachineBlockE
     public static final int MAX_BLOCKS_PER_TICK = 32;
     /** 0.1.11.252: the scanner pays this for each layer it looks through before the mining. */
     public static final int SCAN_LAYER_COST = 64;
-    /** Positions scanned in a tick, at most one layer: about 10 s for 65 x 65 x 124. */
-    private static final int SCANNED_PER_TICK = 2700;
+    /** Positions scanned in a tick, at most one layer: about 12 s for 97 x 97 x 124 (0.1.11.255, was 2700). */
+    private static final int SCANNED_PER_TICK = 5000;
     /** While mining: layers listed and positions looked at in a tick. */
     private static final int LAYERS_PER_TICK = 4, LOOKS_PER_TICK = 256;
     /** Slots of the containers next to it that are tried in a tick. */
@@ -321,11 +322,56 @@ private int currentDepth = 0;           // 当前挖掘深度
      * 根据扫描器类型获取扫描半
 */
         private int getScanRadiusByScanner() {
+        return MinerRange.radius(rangeChoice, maxRadius(), getScannerType() == ScannerType.OV ? 32 : 16);
+    }
+
+    /** 0.1.11.255: 48 and 24 (32 and 16 before). */
+    @Override
+    public int maxRadius() {
         return switch (getScannerType()) {
-            case OV -> 32;  // OV扫描
-            case OD -> 16;  // OD扫描
-            default -> 0;  // 无扫描器: 只挖正下
-       };
+            case OV -> 48;
+            case OD -> 24;
+            default -> 0;
+        };
+    }
+
+    @Override
+    public int minedLayer() { return clientRange > 0 ? worldPosition.getY() - 1 - currentDepth : Integer.MIN_VALUE; }
+
+    // ------------------------------------------------------------------ 0.1.11.255: the range
+
+    /** {@link MinerRange#FULL} in a new machine; {@link MinerRange#OLD} in one saved before 0.1.11.255. */
+    private int rangeChoice = MinerRange.FULL;
+    /** Game time at which the range was placed or changed last (server, then client; not saved). */
+    private long rangeShownAt = Long.MIN_VALUE / 2;
+
+    @Override
+    public void chooseRadius(int radius) {
+        int max = maxRadius();
+        if (max <= 0) return;
+        rangeChoice = MinerRange.choice(Math.clamp(radius, 1, max), max);
+        retryAt = 0;
+        showRange();
+    }
+
+    @Override
+    public void showRange() {
+        if (level == null || level.isClientSide) return;
+        rangeShownAt = level.getGameTime();
+        ContainerToTank.markUnsaved(this);
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    @Override
+    public long rangeShownAt() { return rangeShownAt; }
+
+    private int sentDepth;
+
+    /** The client draws a frame at the layer that is mined: at most once a second, when it changed. */
+    private void syncDepth() {
+        if (level == null || level.getGameTime() % 20 != 0 || currentDepth == sentDepth) return;
+        sentDepth = currentDepth;
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
 
     /** 客户端渲染工作范围边界时使用的水平半径，与实际开挖范围保持一致。 */
@@ -480,6 +526,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         }
         flushPendingLoot();
         syncRangeRadiusToClient();
+        syncDepth();
     }
 
     /**
@@ -489,6 +536,7 @@ private int currentDepth = 0;           // 当前挖掘深度
     private void syncRangeRadiusToClient() {
         int radius = getMiningRangeRadius();
         if (radius == scexSyncedRangeRadius) return;
+        if (scexSyncedRangeRadius >= 0 && level != null) rangeShownAt = level.getGameTime();   // not when it is loaded
         scexSyncedRangeRadius = radius;
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
@@ -1058,6 +1106,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         }
         tag.putInt("scex_pass_radius", passRadius);
         tag.putBoolean("scex_fill_holes", fillHoles);
+        tag.putInt("scex_range_choice", rangeChoice);
         if (!oresOff.isEmpty()) {
             var off = new net.minecraft.nbt.ListTag();
             for (String key : oresOff) off.add(net.minecraft.nbt.StringTag.valueOf(key));
@@ -1107,6 +1156,8 @@ private int currentDepth = 0;           // 当前挖掘深度
         for (long chunk : tag.getLongArray("scex_unloaded_chunks")) if (unloadedChunks.size() < MAX_CHUNKS) unloadedChunks.add(chunk);
         for (long chunk : tag.getLongArray("scex_pass_chunks")) if (passChunks.size() < MAX_CHUNKS) passChunks.add(chunk);
         fillHoles = tag.getBoolean("scex_fill_holes");
+        rangeChoice = MinerRange.load(tag);
+        if (tag.contains("scex_range_at")) rangeShownAt = tag.getLong("scex_range_at");
         oresOff.clear();
         for (var key : tag.getList("scex_ores_off", net.minecraft.nbt.Tag.TAG_STRING)) if (oresOff.size() < 256) oresOff.add(key.getAsString());
         ores.clear();
@@ -1161,6 +1212,8 @@ private int currentDepth = 0;           // 当前挖掘深度
         tag.putBoolean("autoEjectMode", autoEjectMode);
         tag.putBoolean("scex_ores_only", oresOnly);
         tag.putInt("currentDepth", currentDepth);
+        tag.putLong("scex_range_at", rangeShownAt);
+        tag.putInt("scex_range_choice", rangeChoice);
         tag.putInt("scex_range", getMiningRangeRadius());   // 0.1.11.251: the outline of the range was never drawn
         saveFilterStacks(tag, registries);
         return tag;
@@ -1267,7 +1320,10 @@ private int currentDepth = 0;           // 当前挖掘深度
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
             case 3 -> setFillHoles(!fillHoles);
-            default -> { if (id >= ORE_BUTTON) toggleOre(id - ORE_BUTTON); }
+            default -> {
+                if (id > RANGE_BUTTON) chooseRadius(id - RANGE_BUTTON);
+                else if (id >= ORE_BUTTON) toggleOre(id - ORE_BUTTON);
+            }
         }
     }
 

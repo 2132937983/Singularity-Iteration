@@ -83,6 +83,7 @@ public class mio_icif_block_miner_elc extends mio_icif_entity_block {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof mio_icif_miner_elc miner) {
             // Wrench/packed stacks do not retain authority; the new placer becomes the owner.
             miner.setActionOwnerFromPlacer(placer);
+            miner.showRange();
         }
     }
 

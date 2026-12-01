@@ -43,6 +43,8 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
         ProcessInstrumentScreen.ICON_CYCLE};
 
     private final MinerReadout readout = new MinerReadout();
+    /** 0.1.11.255: the size of the range and its slider, in the window. */
+    private final MinerRangePanel rangePanel = new MinerRangePanel(menu, 0xFF35D6FF, MinerGroundView.W, MinerGroundView.SECTION_H, this::press);
     private SiButton modeButton;
     private String shownMode = "";
     private int page;
@@ -105,7 +107,9 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
         for (Slot slot : menu.slots)
             if (slot.x >= 0 && slot.x <= imageWidth && slot.isActive()) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
         VanillaFrame.inset(g, x + VIEW_X - 1, y + VIEW_Y - 1, MinerGroundView.W + 2, MinerGroundView.SECTION_H + 2, VanillaFrame.SLOT);
-        MinerGroundView.section(g, font, x + VIEW_X, y + VIEW_Y, menu);
+        rangePanel.tick(x + VIEW_X, y + VIEW_Y);
+        if (!rangePanel.open()) MinerGroundView.section(g, font, x + VIEW_X, y + VIEW_Y, menu);
+        rangePanel.draw(g, font, mouseX, mouseY);
         VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
         int left = menu.reading(REMAINING);
         Component head = menu.state() == MinerState.SCANNING ? Component.translatable(K + "found", MinerReadout.grouped(Math.max(0, left)))
@@ -207,6 +211,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            if (rangePanel.clicked(mouseX, mouseY, font)) { playClick(); return true; }
             for (int i = 0; i < ICONS.length; i++) {
                 if (!over(i, mouseX, mouseY)) continue;
                 if (i == LIST) menu.showFilters = !menu.showFilters; else press(SWITCH_BUTTON[i]);
@@ -227,6 +232,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (rangePanel.scrolled(mouseX, mouseY, scrollY)) return true;
         double rx = mouseX - leftPos - GRID_X + 1, ry = mouseY - topPos - GRID_Y + 1;
         if (!menu.showFilters && pages() > 1 && rx >= 0 && ry >= 0 && rx < PITCH * COLS && ry < 18 * ROWS) {
             page = Math.clamp(page - (int) Math.signum(scrollY), 0, pages() - 1);
@@ -236,13 +242,29 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
     }
 
     @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        return rangePanel.dragged(mouseX) || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return button == 0 && rangePanel.released() || super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public void removed() {
+        rangePanel.close();
+        super.removed();
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         List<FormattedCharSequence> tip = new ArrayList<>();
         int rx = mouseX - leftPos, ry = mouseY - topPos;
         if (hoveredSlot != null) {
             if (hoveredSlot instanceof PhantomSlot && !hoveredSlot.hasItem()) tip.addAll(font.split(Component.translatable(K + "filter_slot"), 200));
-        } else if (readout.tooltip(g, font, mouseX, mouseY, menu, 160)) {
+        } else if (rangePanel.tooltip(g, font, mouseX, mouseY) || readout.tooltip(g, font, mouseX, mouseY, menu, 160)) {
             return;
         } else if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14) {
             tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.getEnergy(), menu.getMaxEnergy()).getVisualOrderText());

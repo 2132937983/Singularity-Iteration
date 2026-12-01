@@ -128,8 +128,8 @@ public final class Round111253GameTests {
             .thenExecute(() -> {
                 h.assertTrue(most[0] >= 4 && most[1] >= 3 && most[2] >= 2, "counted " + Arrays.toString(most));
                 int[] readings = readings(miner);
-                h.assertTrue(readings.length == 13 && readings[0] == ((Enum<?>) call(miner, "minerState")).ordinal() && readings[10] == 0
-                    && readings[11] == h.absolutePos(new BlockPos(4, 4, 4)).getY() && readings[12] == 16, "readings " + Arrays.toString(readings));
+                h.assertTrue(readings.length == 16 && readings[0] == ((Enum<?>) call(miner, "minerState")).ordinal() && readings[10] == 0
+                    && readings[11] == h.absolutePos(new BlockPos(4, 4, 4)).getY() && readings[12] == 24 && readings[13] == 24, "readings " + Arrays.toString(readings));
                 h.assertTrue(Arrays.stream((int[]) call(miner, "mapData")).anyMatch(v -> v != 0), "the picture is empty");
                 CompoundTag saved = miner.saveWithFullMetadata(registries);
                 int[] ores = (int[]) call(miner, "oreData"), map = (int[]) call(miner, "mapData");
@@ -200,7 +200,7 @@ public final class Round111253GameTests {
                 h.assertTrue(kinds.contains(data[0]) && kinds.contains(data[1]) && data[2] == 0, "kinds " + data[0] + " " + data[1] + " " + data[2]);
                 int[][] cells = {{-2, -1}, {2, 1}};
                 for (int[] cell : cells) {
-                    int i = (cell[1] + 6) * 13 + cell[0] + 6, kind = data[15 + i / 8] >>> 4 * (i % 8) & 15;
+                    int i = (cell[1] + 9) * 19 + cell[0] + 9, kind = data[15 + i / 8] >>> 4 * (i % 8) & 15;
                     h.assertTrue(kind == 1 || kind == 2, "nothing at " + Arrays.toString(cell));
                 }
                 h.assertTrue((int) call(miner, "remainingBlocks") == 2, "left in the layer: " + call(miner, "remainingBlocks"));

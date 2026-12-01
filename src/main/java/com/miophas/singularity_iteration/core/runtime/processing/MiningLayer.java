@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 
 /** Candidate ring order over coordinates only. World reads occur later under the machine's tick budget. */
 public final class MiningLayer {
-    public static final int MAX_RADIUS = 32;
+    public static final int MAX_RADIUS = 48;   // 0.1.11.255: was 32
     public static final int MAX_POSITIONS = (2 * MAX_RADIUS + 1) * (2 * MAX_RADIUS + 1);
     private MiningLayer() { }
     public static List<BlockPos> positions(BlockPos center, int radius) {

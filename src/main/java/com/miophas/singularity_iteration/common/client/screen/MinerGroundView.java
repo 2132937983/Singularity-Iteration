@@ -156,11 +156,11 @@ final class MinerGroundView {
         for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) {
             int cx = ox + (dx + r) * cell, cy = oy + (dz + r) * cell;
             Block ore = menu.layerOre(dx, dz);
-            if (ore != null) g.fill(cx, cy, cx + cell - 1, cy + cell - 1, colour(ore));
+            if (ore != null) g.fill(cx, cy, cx + (cell < 4 ? cell : cell - 1), cy + (cell < 4 ? cell : cell - 1), colour(ore));
             else if (((dx * 31 + dz * 17 + depth * 7) & 7) == 0) g.fill(cx, cy, cx + 2, cy + 1, deep ? DEEP_SPECK : STONE_SPECK);
         }
         int px = ox + r * cell, py = oy + r * cell;
-        g.fill(px, py, px + cell - 1, py + cell - 1, cell > 4 ? STEEL : AMBER);
+        g.fill(px, py, px + (cell < 4 ? cell : cell - 1), py + (cell < 4 ? cell : cell - 1), cell > 4 ? STEEL : AMBER);
         if (cell > 4) g.fill(px + 2, py + 2, px + cell - 3, py + cell - 3, AMBER);
     }
 }

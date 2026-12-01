@@ -29,6 +29,10 @@ public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
     private boolean shownMode;
     private int shownStatus = -1;
     private final MinerReadout readout = new MinerReadout();
+    /** 0.1.11.255: the size of the range and its slider, in the window. */
+    private final MinerRangePanel rangePanel = new MinerRangePanel(menu, 0xFFFFC22E, MinerGroundView.W, MinerGroundView.LAYER_H, id -> {
+        if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+    });
 
     public mio_icif_gui_miner_elc(MinerElcMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -87,17 +91,46 @@ public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
         VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
         for (Slot slot : menu.slots) if (slot.x >= 0 && slot.x <= imageWidth) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
         VanillaFrame.inset(g, x + VIEW_X - 1, y + VIEW_Y - 1, MinerGroundView.W + 2, MinerGroundView.LAYER_H + 2, VanillaFrame.SLOT);
-        MinerGroundView.shaft(g, font, x + VIEW_X, y + VIEW_Y, menu);
+        rangePanel.tick(x + VIEW_X, y + VIEW_Y);
+        if (!rangePanel.open()) MinerGroundView.shaft(g, font, x + VIEW_X, y + VIEW_Y, menu);
+        rangePanel.draw(g, font, mouseX, mouseY);
         VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
         readout.draw(g, font, menu, Component.literal(String.valueOf(menu.reading(DEPTH))),
             Component.translatable(MinerReadout.K + "depth", menu.reading(LAYERS)),             MinerReadout.K + "steps", x + 8, y + READ_Y, 160, 160 - BUTTON_W - 4);
     }
 
     @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && rangePanel.clicked(mouseX, mouseY, font)) { playClick(); return true; }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return rangePanel.scrolled(mouseX, mouseY, scrollY) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        return rangePanel.dragged(mouseX) || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return button == 0 && rangePanel.released() || super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public void removed() {
+        rangePanel.close();
+        super.removed();
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         if (hoveredSlot != null || retractButton != null && retractButton.isMouseOver(mouseX, mouseY)) return;
-        if (readout.tooltip(g, font, mouseX, mouseY, menu, 160)) return;
+        if (rangePanel.tooltip(g, font, mouseX, mouseY) || readout.tooltip(g, font, mouseX, mouseY, menu, 160)) return;
         int rx = mouseX - leftPos, ry = mouseY - topPos;
         if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14)
             g.renderTooltip(font, Component.translatable("gui.mio_icif.pump.tip.energy", menu.getEnergy(), menu.getMaxEnergy()), mouseX, mouseY);

@@ -495,9 +495,9 @@ public static final ModConfigSpec.ConfigValue<List<? extends String>> SCANNER_CU
     // 是否渲染采矿机工作范围边界
     public static final ModConfigSpec.BooleanValue MINER_RANGE_DISPLAY_ENABLED = MINER_RANGE_BUILDER
             .comment("是否渲染采矿机工作范围边界",
-                    "true = 在基础/高级采矿机四周渲染黄黑相间的工作范围垂直边界（类似边境之墙）",
+                    "true = 需要时显示贴着地面的全息范围（手持扳手或扫描器、打开界面、刚放好或范围改变时，以及开启工作范围预览时）",
                     "false = 关闭该渲染效果",
-                    "边界范围由机器内安装的扫描器决定")
+                    "最大范围由机器内安装的扫描器决定，可以在界面里用滑块调整")
             .define("enableRangeDisplay", true);
 
     @SuppressWarnings("unused")

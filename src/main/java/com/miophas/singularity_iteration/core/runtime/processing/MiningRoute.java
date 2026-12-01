@@ -6,7 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 
 /** One basic-miner operation: an X-then-Z tunnel, or one downward block, with a single paid budget. */
 public final class MiningRoute {
-    public static final int RADIUS = 6;
+    public static final int RADIUS = 9;   // 0.1.11.255: was 6
     private BlockPos start, target, cursor;
     private long cost;
     private boolean paid, invalid;

@@ -17,9 +17,19 @@ item_ids:
 ## Function
 
 The Advanced Miner mines ores below the machine without Mining Pipe or a drill.
-The machine first scans the ground with its scanner, then mines what it found. This takes about 10 seconds with an OV Scanner. It does not mine during the scan. It passes over layers without anything to mine.
-An OD Scanner gives a radius of 16 blocks. An OV Scanner gives 32 blocks. Without a scanner the machine does not work.
+The machine first scans the ground with its scanner, then mines what it found. This takes about 12 seconds for 97×97. It does not mine during the scan. It passes over layers without anything to mine.
+The scanner sets the largest range. Without a scanner the machine does not work.
 The machine puts the drops into adjacent inventories. When they are full, the machine waits and goes on when there is space. Without an adjacent inventory that accepts the drops, they fall above the machine.
+
+## Range
+
+- Largest range: 49×49 with an OD Scanner, 97×97 with an OV Scanner.
+- Click the size in the top left corner of the window in the GUI to change the range with a slider. The smallest range is 3×3. The scanner sets the largest. The mouse wheel changes it by 1 block, with Shift by 5 blocks.
+- At the right end of the slider, the range grows when you put in a better scanner. Machines placed in an older version keep their range. Use the slider to make it larger.
+- After you change the range, the machine scans again from the top.
+- A range of 97×97 takes 49 chunks and needs at least two Chunk Loaders. The GUI shows how many chunks the range takes at this place.
+- The range shows when you hold a wrench, an OD Scanner, an OV Scanner or an Area Scanner near the machine, and while its GUI is open. It also shows for about 5 seconds after you place the machine or change its range. The work area button keeps it shown.
+- The border follows the ground. Orange stripes show where the ranges of several machines overlap.
 
 ## Power data
 

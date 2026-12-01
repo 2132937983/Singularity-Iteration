@@ -223,7 +223,12 @@ public class MinerElcMenu extends mio_icif_base_menu implements MinerMenu {
     /** Button 0: the Retract button (pull the pipes up / mine again). */
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id != 0 || blockEntity == null || !stillValid(player)) return false;
+        if (blockEntity == null || !stillValid(player)) return false;
+        if (id > MinerStateProvider.RANGE_BUTTON) {   // 0.1.11.255: the slider
+            blockEntity.chooseRadius(id - MinerStateProvider.RANGE_BUTTON);
+            return true;
+        }
+        if (id != 0) return false;
         blockEntity.toggleRetract();
         return true;
     }

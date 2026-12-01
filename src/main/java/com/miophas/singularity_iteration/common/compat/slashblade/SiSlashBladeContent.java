@@ -41,7 +41,7 @@ final class SiSlashBladeContent {
     static final DeferredRegister<SpecialEffect> SPECIAL_EFFECTS = DeferredRegister.create(SpecialEffect.REGISTRY_KEY, Singularity_Iteration.MOD_ID);
     static final DeferredRegister<ComboState> COMBO_STATES = DeferredRegister.create(ComboState.REGISTRY_KEY, Singularity_Iteration.MOD_ID);
 
-    /** The nano blade's slash art (piezo cleave). */
+    /** The nano blade's slash art (the monomolecular fault; the id is older than the art). */
     static final DeferredHolder<SlashArts, SlashArts> PIEZO_CLEAVE = SLASH_ARTS.register("piezo_cleave",
         () -> new SlashArts(user -> id("piezo_cleave")).setComboStateJust(user -> id("piezo_cleave_just"))
             .setComboStateSuper(user -> id("piezo_cleave_super")));
@@ -66,9 +66,8 @@ final class SiSlashBladeContent {
 
     static void register(IEventBus modEventBus) {
         for (Variant v : Variant.values()) COMBO_STATES.register("event_horizon" + v.suffix, () -> SiSingularityBlade.eventHorizon(v));
-        for (Variant v : Variant.values()) COMBO_STATES.register("piezo_cleave" + v.suffix, () -> SiNanoBlade.piezoCleave(v));
+        for (Variant v : Variant.values()) COMBO_STATES.register("piezo_cleave" + v.suffix, () -> SiNanoBlade.nanoCut(v));
         for (Variant v : Variant.values()) COMBO_STATES.register("collapse_cut" + v.suffix, () -> SiQuantumBlade.collapseCut(v));
-        COMBO_STATES.register("nano_cut", SiNanoBlade::nanoCut);
         SLASH_ARTS.register(modEventBus);
         SPECIAL_EFFECTS.register(modEventBus);
         COMBO_STATES.register(modEventBus);

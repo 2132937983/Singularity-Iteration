@@ -37,7 +37,7 @@ public final class Round111239GameTests {
     }
 
     /** The six faces of a box; the texture u is the height, so its values along a cut can be checked. */
-    private static List<float[]> box(float x0, float y0, float z0, float x1, float y1, float z1) {
+    static List<float[]> box(float x0, float y0, float z0, float x1, float y1, float z1) {
         float[][] c = {{x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, {x0, y1, z0}, {x1, y1, z0}, {x1, y1, z1}, {x0, y1, z1}};
         int[][] f = {{0, 1, 2, 3}, {4, 5, 6, 7}, {0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7}};
         List<float[]> out = new ArrayList<>();

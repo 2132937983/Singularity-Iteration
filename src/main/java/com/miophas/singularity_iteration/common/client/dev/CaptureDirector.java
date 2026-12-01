@@ -4131,8 +4131,8 @@ public final class CaptureDirector {
                     .getMethod("of", ItemStack.class).invoke(null, stack)).orElseThrow();
                 Class.forName("mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState")
                     .getMethod("updateComboSeq", net.minecraft.world.entity.LivingEntity.class, ResourceLocation.class)
-                    .invoke(state, sp, ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_cut"));
-                Singularity_Iteration.LOGGER.info("capture R1: nano_cut started");
+                    .invoke(state, sp, ResourceLocation.fromNamespaceAndPath("mio_icif", "piezo_cleave"));
+                Singularity_Iteration.LOGGER.info("capture R1: the nano cut started");
             } catch (ReflectiveOperationException e) {
                 Singularity_Iteration.LOGGER.error("capture R1: cannot start the motion", e);
             }
@@ -4192,6 +4192,124 @@ public final class CaptureDirector {
             server(30, sp -> mobs.forEach(net.minecraft.world.entity.Entity::discard));
         }
         client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    /**
+     * 0.1.11.240 (R2): the nano blade's slash art as it is played, seen from the side (night), from behind (noon; the mouse
+     * is clicked while the cut waits) and in first person (noon): mobs with their AI on, one of them too strong to be
+     * killed. Then one cut through 24 mobs, and modded mobs (GeckoLib) when their mod is installed. The log has the damage.
+     */
+    private static void sceneNanoSa() {
+        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
+        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.enableVsync().set(false); });
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            sp.getAbilities().invulnerable = true;
+            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+            stand.setInvisible(true);
+            stand.setNoGravity(true);
+            stand.moveTo(8.6, -59.6, -4.2, 0, 0);
+            stand.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0.5, -59.2, -5.2));
+            stand.setYHeadRot(stand.getYRot());
+            level.addFreshEntity(stand);
+            eye[0] = stand;
+        });
+        String[] views = {"side", "third", "first", "crowd", "modded"};
+        for (int v = 0; v < views.length; v++) {
+            final String view = views[v];
+            server(20, sp -> {
+                var level = sp.serverLevel();
+                level.setDayTime("side".equals(view) ? 18000 : 6000);
+                look(sp, 0.5, -60, 0.5, 180, 8);
+                sp.getAbilities().flying = false;
+                sp.onUpdateAbilities();
+                ItemStack b = namedBlade(level, "nano_blade");
+                com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
+                    new com.miophas.singularity_iteration.common.armory.blade.BladeCore("nano_blade", 200_000));
+                sp.getInventory().setItem(0, b);
+                sp.getInventory().selected = 0;
+                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.clear();
+                var E = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
+                List<ResourceLocation> types = new ArrayList<>();
+                if ("crowd".equals(view)) {
+                    for (int i = 0; i < 24; i++) types.add(ResourceLocation.withDefaultNamespace(new String[]{"husk", "creeper", "spider", "villager"}[i % 4]));
+                } else if ("modded".equals(view)) {
+                    for (String id : new String[]{"wilden_hunter", "wilden_stalker", "wilden_guardian", "starbuncle", "drygmy", "whirlisprig"})
+                        types.add(ResourceLocation.fromNamespaceAndPath("ars_nouveau", id));
+                } else {
+                    for (String id : new String[]{"husk", "creeper", "spider", "enderman", "husk"}) types.add(ResourceLocation.withDefaultNamespace(id));
+                }
+                double[][] at = {{0.5, -4}, {-1.0, -6}, {2.0, -7.5}, {-0.6, -10}, {1.4, -12.5}};
+                for (int i = 0; i < types.size(); i++) {
+                    var type = E.getOptional(types.get(i)).orElse(null);
+                    if (type == null) continue;
+                    double x = "crowd".equals(view) ? -1.4 + (i % 4) * 1.25 : "modded".equals(view) ? -1.2 + (i % 2) * 2.6 : at[i][0];
+                    double z = "crowd".equals(view) ? -4 - (i / 4) * 1.9 : "modded".equals(view) ? -4.5 - (i / 2) * 2.8 : at[i][1];
+                    if (!(type.create(level) instanceof net.minecraft.world.entity.Mob m)) continue;
+                    m.moveTo(x, -60, z, 0, 0);
+                    m.setNoAi(true);
+                    m.setPersistenceRequired();
+                    m.setSilent(true);
+                    level.addFreshEntity(m);
+                    if (i == 4 && at.length == types.size()) {   // the one that lives
+                        m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);
+                        m.setHealth(500);
+                    }
+                    mobs.add(m);
+                }
+            });
+            client(20, () -> {
+                Minecraft mc = Minecraft.getInstance();
+                mc.options.hideGui = true;
+                mc.player.getInventory().selected = 0;
+                mc.options.setCameraType("third".equals(view) || "crowd".equals(view) || "modded".equals(view) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+                var cam = mc.level.getEntity(eye[0].getId());
+                mc.setCameraEntity("side".equals(view) && cam != null ? cam : mc.player);
+                com.miophas.singularity_iteration.common.client.split.EntitySplits.status();
+            });
+            server(10, sp -> {
+                if (!"crowd".equals(view) && !"modded".equals(view)) mobs.forEach(m -> { m.setNoAi(false); m.setTarget(sp); });
+                StringBuilder before = new StringBuilder();
+                for (var m : mobs) before.append(m.getType().toShortString()).append(' ').append(Math.round(m.getHealth())).append(String.format(" z%.1f; ", m.getZ()));
+                var combo = com.miophas.singularity_iteration.common.armory.SlashBladeCombat.slashArts(sp, null);
+                Singularity_Iteration.LOGGER.info("capture R2 {}: {} -> {}", view, before, combo);
+            });
+            for (int f = 0; f < 26; f++) {
+                shot(1, String.format("nano_sa/%s_%02d", view, f));
+                if (f == 5 && "third".equals(view)) server(0, sp -> Singularity_Iteration.LOGGER.info("capture R2 third: the mouse is clicked while the cut waits -> {}",
+                    com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, null)));
+                if (f == 7) server(0, sp -> {
+                    StringBuilder wait = new StringBuilder();
+                    for (var m : mobs) wait.append(Math.round(m.getHealth())).append(String.format(" z%.1f; ", m.getZ()));
+                    Singularity_Iteration.LOGGER.info("capture R2 {}: waiting: {}", view, wait);
+                });
+                if (f == 14 || f == 20) client(0, () -> Singularity_Iteration.LOGGER.info("capture R2 {}: {}", view,
+                    com.miophas.singularity_iteration.common.client.split.EntitySplits.status()));
+            }
+            if ("third".equals(view)) server(0, sp -> Singularity_Iteration.LOGGER.info("capture R2 third: a click after the sheath -> {}",
+                com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, null)));
+            server(10, sp -> {
+                StringBuilder after = new StringBuilder();
+                for (var m : mobs) after.append(m.getType().toShortString()).append(m.isAlive() ? " " + Math.round(m.getHealth()) : " killed").append("; ");
+                Singularity_Iteration.LOGGER.info("capture R2 {}: after: {} blade {}", view, after,
+                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem()));
+            });
+        }
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "nano_sa".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneNanoSa();
+        }
     }
 
     static {

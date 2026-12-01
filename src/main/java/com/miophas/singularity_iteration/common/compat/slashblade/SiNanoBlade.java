@@ -2,96 +2,151 @@
 package com.miophas.singularity_iteration.common.compat.slashblade;
 
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
+import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
+import com.miophas.singularity_iteration.common.armory.blade.CutPlane;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Timeline;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Variant;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.split.EntitySplitPacket;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import mods.flammpfeil.slashblade.ability.StunManager;
 import mods.flammpfeil.slashblade.event.handler.FallHandler;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
-import mods.flammpfeil.slashblade.slasharts.Drive;
 import mods.flammpfeil.slashblade.util.AttackManager;
-import mods.flammpfeil.slashblade.util.KnockBacks;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * 0.1.11.234 (SlashBlade collab B2): the nano blade's slash art.
+ * 0.1.11.240 (SlashBlade collab R2): the nano blade's slash art, the monomolecular fault (registered as
+ * {@code mio_icif:piezo_cleave} since 0.1.11.234, so the blades already made keep it).
  *
- * <ul>
- *   <li><b>Piezo cleave</b> ({@code mio_icif:piezo_cleave}): the piezo stack rings up a standing wave along the line of the
- *       cut (orange antinodes, white nodes), then three cuts follow each other within 8 ticks, flat and at plus and minus
- *       30 degrees: the afterimages of a blade moving faster than the eye. Just: a fourth, vertical critical cut. Super:
- *       six cuts and the wave rung again on the fourth.</li>
- * </ul>
- * The slash art's EU is paid in {@link SiSlashBladeServer#onSlashArt}; the passive is in {@link SiBladePassives}.
+ * <p>The nanobots draw a single carbon nanotube out of the tip, so the cut reaches far. On tick {@link
+ * CollabBlade#NANO_CUT_TICK} a hair of light crosses the field ({@link CutPlane}); every enemy on it is cut, and held, but
+ * nothing shows. The blade is sheathed slowly, and on the click, tick {@link CollabBlade#NANO_CLICK_TICK}, all of them take
+ * the damage at once: the killed fall apart along the cut, on the others it glows ({@link EntitySplitPacket}).
+ *
+ * <p>The click comes from the server's tick, not from the combo: once the cut is made, another click of the mouse does not
+ * undo it. It is lost only when the wielder is gone, dead, or no longer holds the blade. A cut enemy is hit wherever it has
+ * been moved to since, up to {@link #LOSE} blocks from the wielder. Normal, just and super differ in reach and damage only.
  */
 final class SiNanoBlade {
     private SiNanoBlade() {}
 
-    static final int ORANGE = 0xFF7A1F, HOT = 0xFFC46B;
-    /** Half-wavelengths of the standing wave along the cut. */
-    static final int HALF_WAVES = 3;
-
-    /** 0.1.11.239 (R1): the nano cut's own motion ({@code tools/models/nano_sa_motion.py}): the blade's file and the body's. */
+    /** The motion ({@code tools/models/nano_sa_motion.py}): the blade's file and the body's, 63 frames (42 ticks). */
     static final ResourceLocation BLADE_MOTION = SiSlashBladeContent.id("combostate/nano_cut.vmd"),
         BODY_MOTION = SiSlashBladeContent.id("combostate/nano_cut_pl.vmd");
-    /** Its frames (30 a second): 42 ticks. The cut is on ticks 5 to 7, the blade is sheathed on tick 24. */
     static final int MOTION_FRAMES = 63;
+    private static final double LOSE = 64;
 
-    /** 0.1.11.239 (R1): the motion alone; the nano blade's new slash art (R2) puts its cut and its split on it. */
-    static ComboState nanoCut() {
+    /** A cut enemy, and how high over its feet the cut goes through it. */
+    private record Marked(LivingEntity entity, double height) {}
+
+    /** A cut that waits for the click. */
+    private record Pending(LivingEntity user, ServerLevel level, CutPlane plane, Variant variant, List<Marked> marked, int at) {}
+
+    private static final List<Pending> PENDING = new ArrayList<>();
+
+    static ComboState nanoCut(Variant v) {
+        Timeline t = new Timeline();
+        t.put(1, user -> SiSlashBladeContent.sound(user, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0.5F, 1.7F));
+        t.put(CollabBlade.NANO_CUT_TICK, user -> cut(user, v));
         return ComboState.Builder.newInstance().startAndEnd(0, MOTION_FRAMES).priority(50).motionLoc(BLADE_MOTION)
-            .next(user -> SiSlashBladeContent.sb("none"))
+            // clicks do nothing until the blade is sheathed, so the motion is not cut short (frame 37 is just after tick 24)
+            .next(ComboState.TimeoutNext.buildFromFrame(37, user -> SiSlashBladeContent.sb("none")))
             .nextOfTimeout(user -> SiSlashBladeContent.sb("none"))
+            .addTickAction(t.build())
             .addTickAction(FallHandler::fallDecrease)
             .build();
     }
 
-    static ComboState piezoCleave(Variant v) {
-        Timeline t = new Timeline();
-        int vFlag = v == Variant.SUPER ? BladeFxPacket.FLAG_SUPER : v == Variant.JUST ? BladeFxPacket.FLAG_JUST : BladeFxPacket.FLAG_NORMAL;
-        // the timeline starts at tick 1
-        t.put(1, user -> {
-            if (user.level() instanceof ServerLevel level) standingWave(level, user, 8.0, vFlag);
-            SiSlashBladeContent.sound(user, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 2.0F);
-        });
-        int cuts = v == Variant.SUPER ? 6 : 3;
-        float[] rolls = {0F, 30F, -30F, 15F, -15F, 0F};
-        for (int i = 0; i < cuts; i++) {
-            final float roll = rolls[i];
-            final boolean last = i == cuts - 1;
-            t.put(4 + i * (v == Variant.SUPER ? 3 : 4), user -> {
-                if (!(user.level() instanceof ServerLevel level)) return;
-                AttackManager.doSlash(user, roll, Vec3.ZERO, false, false, 0.6);
-                Drive.doSlash(user, roll, 0F, 10, last ? HOT : ORANGE, Vec3.ZERO, false, 0.8, KnockBacks.cancel, 1.8F);
-                Vec3 origin = user.getEyePosition().add(0, -0.25, 0);
-                int flags = (v == Variant.SUPER ? BladeFxPacket.FLAG_SUPER : 0) | (last ? BladeFxPacket.FLAG_RED_HOT : 0);
-                PacketDistributor.sendToPlayersNear(level, null, origin.x, origin.y, origin.z, 64,
-                    BladeFxPacket.of(BladeFxPacket.NANO_SLASH, origin, user.getLookAngle(), roll, v == Variant.SUPER ? 3.4F : 3.1F, flags));
-                SiSlashBladeContent.sound(user, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 1.7F);
-            });
+    private static void cut(LivingEntity user, Variant v) {
+        if (!(user.level() instanceof ServerLevel level)) return;
+        int i = v.ordinal();
+        CutPlane plane = CutPlane.of(user.getEyePosition().add(0, -0.4, 0), CutPlane.aim(user.getXRot(), user.getYRot()),
+            CutPlane.ROLL, CollabBlade.NANO_CUT_LENGTH[i], CollabBlade.NANO_CUT_HALF_WIDTH[i]);
+        List<LivingEntity> found = SiSlashBladeContent.targets(user, plane.origin().add(plane.forward().scale(plane.length() / 2)),
+            plane.length() / 2 + plane.halfWidth());
+        found.removeIf(e -> !plane.crosses(e.getBoundingBox()) || !user.hasLineOfSight(e));
+        found.sort(Comparator.comparingDouble(e -> e.distanceToSqr(user)));
+        List<Marked> marked = new ArrayList<>();
+        for (LivingEntity e : found) {
+            if (marked.size() >= CollabBlade.NANO_CUT_MAX) break;
+            marked.add(new Marked(e, plane.heightThrough(e.position(), e.getBbHeight())));
+            StunManager.setStun(e, CollabBlade.NANO_CLICK_TICK - CollabBlade.NANO_CUT_TICK + 2L);
         }
-        if (v == Variant.SUPER) t.put(13, user -> {
-            if (user.level() instanceof ServerLevel level) standingWave(level, user, 10.0, BladeFxPacket.FLAG_SUPER);
-        });
-        if (v == Variant.JUST) t.put(16, user -> {
-            if (!(user.level() instanceof ServerLevel level)) return;
-            Drive.doSlash(user, -90F, 0F, 14, HOT, Vec3.ZERO, true, 1.2, KnockBacks.cancel, 2.0F);
-            Vec3 origin = user.getEyePosition().add(0, -0.2, 0);
-            PacketDistributor.sendToPlayersNear(level, null, origin.x, origin.y, origin.z, 64,
-                BladeFxPacket.of(BladeFxPacket.NANO_SLASH, origin, user.getLookAngle(), -90F, 4.4F, BladeFxPacket.FLAG_JUST));
-            SiSlashBladeContent.sound(user, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.4F);
-        });
-        return SiSlashBladeContent.state(1600, 1659, t, "drive_vertical_end");
+        PENDING.add(new Pending(user, level, plane, v, marked,
+            level.getServer().getTickCount() + CollabBlade.NANO_CLICK_TICK - CollabBlade.NANO_CUT_TICK));
+        send(level, plane, BladeFxPacket.NANO_CUT, v, new int[]{user.getId()});
+        play(level, user.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.9F);
+        play(level, user.position(), SoundEvents.TRIDENT_THROW.value(), 0.6F, 1.8F);
+        play(level, user.position(), mio_icif_sounds.NANO_HF_SYNC.get(), 0.5F, 1.5F);
     }
 
-    /** Sends the client 3D standing-wave ribbon + node piezo arcs along the user's look. */
-    static void standingWave(ServerLevel level, LivingEntity user, double length, int flags) {
-        Vec3 look = user.getLookAngle().normalize();
-        Vec3 from = user.getEyePosition().add(look.scale(0.8)).add(0, -0.25, 0);
-        PacketDistributor.sendToPlayersNear(level, null, from.x, from.y, from.z, 64,
-            BladeFxPacket.of(BladeFxPacket.NANO_WAVE, from, look, (float) length, HALF_WAVES, flags));
+    @SubscribeEvent
+    static void onServerTick(ServerTickEvent.Post event) {
+        if (PENDING.isEmpty()) return;
+        int now = event.getServer().getTickCount();
+        List<Pending> due = new ArrayList<>();
+        PENDING.removeIf(p -> p.at <= now && due.add(p));
+        for (Pending p : due)
+            if (p.user.isAlive() && !p.user.isRemoved() && p.user.level() == p.level
+                && CollabBlade.of(p.user.getMainHandItem()) == CollabBlade.NANO) click(p);
+    }
+
+    private static void click(Pending p) {
+        ServerLevel level = p.level;
+        Vec3 here = p.user.position();
+        play(level, here, SoundEvents.IRON_TRAPDOOR_CLOSE, 0.6F, 2.0F);
+        play(level, here, mio_icif_sounds.ARMORY_LATCH.get(), 0.9F, 1.6F);
+        play(level, here, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 1.9F);
+        List<Marked> hit = new ArrayList<>(p.marked);
+        hit.removeIf(m -> m.entity.isRemoved() || !m.entity.isAlive() || m.entity.level() != level
+            || m.entity.distanceToSqr(p.user) > LOSE * LOSE);
+        int[] ids = new int[hit.size() + 1];
+        ids[0] = p.user.getId();
+        for (int i = 0; i < hit.size(); i++) ids[i + 1] = hit.get(i).entity.getId();
+        send(level, p.plane, BladeFxPacket.NANO_CLICK, p.variant, ids);
+        for (Marked m : hit) {
+            LivingEntity e = m.entity;
+            Vec3 through = e.position().add(0, m.height, 0);
+            AttackManager.doMeleeAttack(p.user, e, true, true, CollabBlade.NANO_CUT_DAMAGE[p.variant.ordinal()]);
+            int[] one = {e.getId()}, none = {};
+            boolean killed = e.isDeadOrDying();
+            PacketDistributor.sendToPlayersNear(level, null, through.x, through.y, through.z, 96,
+                new EntitySplitPacket(through, p.plane.normal(), killed ? one : none, killed ? none : one));
+            play(level, e.position(), SoundEvents.PLAYER_ATTACK_CRIT, 0.8F, 0.7F);
+        }
+        if (!hit.isEmpty()) {
+            Vec3 at = hit.get(0).entity.position();
+            play(level, at, mio_icif_sounds.NANO_REBOUND.get(), 0.8F, 0.8F);
+            play(level, at, SoundEvents.TRIDENT_HIT_GROUND, 1.0F, 0.6F);
+        }
+    }
+
+    private static void send(ServerLevel level, CutPlane plane, byte kind, Variant v, int[] ids) {
+        int flags = v == Variant.SUPER ? BladeFxPacket.FLAG_SUPER : v == Variant.JUST ? BladeFxPacket.FLAG_JUST : BladeFxPacket.FLAG_NORMAL;
+        Vec3 o = plane.origin();
+        PacketDistributor.sendToPlayersNear(level, null, o.x, o.y, o.z, 64,
+            BladeFxPacket.of(kind, o, plane.forward(), (float) plane.length(), (float) plane.halfWidth(), flags, ids));
+    }
+
+    private static void play(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {
+        level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        PENDING.clear();
     }
 }

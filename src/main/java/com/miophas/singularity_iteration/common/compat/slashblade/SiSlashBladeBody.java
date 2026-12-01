@@ -36,9 +36,8 @@ final class SiSlashBladeBody {
             Map<ResourceLocation, Supplier<?>> map = (Map<ResourceLocation, Supplier<?>>) overrider.getMethod("getAnimation")
                 .invoke(overrider.getMethod("getInstance").invoke(null));
             ResourceLocation slashBlade = SiSlashBladeContent.sb("model/pa/player_motion.vmd");
-            put(map, create, blendLegs, "nano_cut", SiNanoBlade.BODY_MOTION, 0, SiNanoBlade.MOTION_FRAMES);
             for (var v : SiSlashBladeContent.Variant.values()) {
-                put(map, create, blendLegs, "piezo_cleave" + v.suffix, slashBlade, 1600, 1693);
+                put(map, create, blendLegs, "piezo_cleave" + v.suffix, SiNanoBlade.BODY_MOTION, 0, SiNanoBlade.MOTION_FRAMES);
                 put(map, create, blendLegs, "collapse_cut" + v.suffix, slashBlade, 1900, 1963);
                 put(map, create, blendLegs, "event_horizon" + v.suffix, slashBlade, 2200, 2299);
             }

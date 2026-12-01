@@ -23,6 +23,12 @@ public final class SplitMotion {
         return 0.45F * t * t;
     }
 
+    /** How far a loose piece has fallen, for a piece {@code height} over the ground. */
+    public static float fall(float age, float height) {
+        float t = Math.max(0, age - 1);
+        return Math.min(Math.max(0, height), 0.03F * t * t);
+    }
+
     /** How far it has tipped over, in radians. */
     public static float tip(float age) {
         float t = Math.max(0, age - 4) / 14F;

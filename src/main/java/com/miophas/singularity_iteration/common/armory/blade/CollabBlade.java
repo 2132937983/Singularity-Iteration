@@ -43,6 +43,11 @@ public enum CollabBlade {
 
     /** Nano: damage of a powered cut, times this (and it ignores armour). */
     public static final float NANO_DAMAGE = 1.25F;
+    /** The nano cut (R2): length, half width and damage (times the blade's attack) of the normal, just and super cuts. */
+    public static final double[] NANO_CUT_LENGTH = {16, 18, 24}, NANO_CUT_HALF_WIDTH = {2.5, 2.8, 3.5};
+    public static final float[] NANO_CUT_DAMAGE = {5, 6, 8};
+    /** It marks at most this many; its ticks from the start of the motion: the cut, and the click of the sheath. */
+    public static final int NANO_CUT_MAX = 24, NANO_CUT_TICK = 5, NANO_CLICK_TICK = 24;
     /** Quantum: the phantom cut deals this share of the damage the hit dealt, this many ticks later. */
     public static final float ECHO_SHARE = 0.5F;
     public static final int ECHO_DELAY = 8;

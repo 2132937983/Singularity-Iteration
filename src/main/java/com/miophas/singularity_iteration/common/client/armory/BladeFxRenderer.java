@@ -33,12 +33,15 @@ public final class BladeFxRenderer {
 
     private static int ticks;
 
+    /** The effects' own clock, in ticks. */
+    static int ticks() { return ticks; }
+
     public static void accept(BladeFxPacket p) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float now = ticks;
         switch (p.kind()) {
-            case BladeFxPacket.NANO_WAVE, BladeFxPacket.NANO_SLASH, BladeFxPacket.NANO_HIT -> NanoBladeFx.accept(p, now);
+            case BladeFxPacket.NANO_CUT, BladeFxPacket.NANO_CLICK, BladeFxPacket.NANO_HIT -> NanoBladeFx.accept(p, now);
             case BladeFxPacket.QUANTUM_CAST, BladeFxPacket.QUANTUM_COLLAPSE,
                  BladeFxPacket.QUANTUM_ECHO -> QuantumBladeFx.accept(p, now);
             case BladeFxPacket.SINGULARITY_TIDAL -> SingularityBladeFx.accept(p, now);
@@ -95,13 +98,13 @@ public final class BladeFxRenderer {
             else buffers.endBatch(SiRenderTypes.FLAT);
         }
 
-        // Pass 2: alpha-blended translucent backing (nano dark-orange blade undercoat, accretion base)
+        // Pass 2: alpha-blended translucent backing (accretion base)
         VertexConsumer trans = SiFxBuffers.translucent(buffers);
         NanoBladeFx.renderTranslucent(trans, m, cam, now);
         SingularityBladeFx.renderTranslucent(trans, m, cam, now);
         SiFxBuffers.endTranslucent(buffers);
 
-        // Pass 3: additive glow (wave ribbons, slash crescents, arcs, interference rings, space cuts, photon rings, jets)
+        // Pass 3: additive glow (slash light, streaks, sparks, interference rings, space cuts, photon rings, jets)
         VertexConsumer glow = SiFxBuffers.glow(buffers);
         NanoBladeFx.renderGlow(glow, m, cam, camLeft, camUp, now, reducedFlashes);
         QuantumBladeFx.renderGlow(glow, m, mc.level, cam, camLeft, camUp, now, partial, reducedFlashes);

@@ -25,8 +25,10 @@ public record BladeFxPacket(
     int[] entityIds
 ) implements CustomPacketPayload {
 
-    public static final byte NANO_WAVE = 1;
-    public static final byte NANO_SLASH = 2;
+    /** 0.1.11.240: the nano cut: from {@code pos} along {@code dir}; p1 its length, p2 its half width, ids: the wielder. */
+    public static final byte NANO_CUT = 1;
+    /** The click that ends it (the same plane); ids: the wielder, then the targets. */
+    public static final byte NANO_CLICK = 2;
     public static final byte NANO_HIT = 3;
 
     public static final byte QUANTUM_CAST = 10;
@@ -38,7 +40,6 @@ public record BladeFxPacket(
     public static final int FLAG_NORMAL = 0;
     public static final int FLAG_JUST = 1;
     public static final int FLAG_SUPER = 2;
-    public static final int FLAG_RED_HOT = 1 << 2;
     public static final int FLAG_CRITICAL = 1 << 3;
 
     public static final int[] EMPTY_IDS = new int[0];

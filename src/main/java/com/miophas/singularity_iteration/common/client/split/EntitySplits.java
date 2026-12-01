@@ -36,8 +36,8 @@ import org.joml.Vector3f;
  *
  * <p>The entity's renderer draws it once into a {@link SplitMesh}, as it stands and without the red of the hit. From then on
  * the entity itself is not drawn ({@link #hides}, asked by a mixin of the render dispatcher) and its two halves are: the
- * lower stays, the upper slides down the cut, tips and falls ({@link SplitMotion}), the cut faces are closed and glow, and
- * both halves burn away from the cut outward. It works on whatever the renderer draws as entity boxes, with any model system.
+ * lower stays, the upper slides down the cut, tips and falls ({@link SplitMotion}), a piece of the lower half with nothing
+ * under it (a cut off hand) drops to the ground (0.1.11.240), the cut faces are closed and glow, and all of it burns away from the cut outward. It works on whatever the renderer draws as entity boxes, with any model system.
  *
  * <p>When that does not work (a boss, whose own death matters; a model that draws something else, is too heavy or throws; a
  * plane that misses it; too many splits at once), and on entities that survive the cut, a glowing seam runs round the entity
@@ -54,78 +54,117 @@ public final class EntitySplits {
     private static final List<Split> SPLITS = new ArrayList<>();
     private static final List<Seam> SEAMS = new ArrayList<>();
     private static int ticks;
+    /** The longest time one frame spent on this since {@link #status} was last asked, in nanoseconds. */
+    private static long slowest, frame;
 
     static {
         EntitySplitPacket.HOOK = EntitySplits::accept;
     }
 
+    /** Some of the model's faces, on one side of the cut, that move together. */
+    private static final class Part {
+        final List<SplitMesh.Face> source;
+        final boolean above;
+        final float reach;
+        /** The faces before they burn, and what closes them. */
+        private List<SplitMesh.Face> whole;
+        private List<float[]> wholeCaps;
+        /** This frame's faces, the faces that close them, and the movement. */
+        List<SplitMesh.Face> faces = List.of();
+        List<float[]> caps = List.of();
+        final Matrix4f move = new Matrix4f();
+
+        Part(List<SplitMesh.Face> source, boolean above, float reach) {
+            this.source = source;
+            this.above = above;
+            this.reach = reach;
+        }
+
+        void cut(float[] plane, float burn) {
+            if (burn <= 0 && whole != null) {
+                faces = whole;
+                caps = wholeCaps;
+                return;
+            }
+            float s = above ? 1 : -1;
+            List<float[]> cuts = new ArrayList<>();
+            faces = half(source, s * plane[0], s * plane[1], s * plane[2], s * plane[3] - burn * reach * 1.02F, cuts);
+            caps = SplitClip.caps(cuts, plane[0], plane[1], plane[2]);
+            if (burn <= 0) {
+                whole = faces;
+                wholeCaps = caps;
+            }
+        }
+    }
+
+    private static List<SplitMesh.Face> half(List<SplitMesh.Face> source, float nx, float ny, float nz, float d, List<float[]> cuts) {
+        List<SplitMesh.Face> out = new ArrayList<>();
+        for (SplitMesh.Face f : source) {
+            float[] p = SplitClip.clip(f.poly(), nx, ny, nz, d, cuts);
+            if (p.length > 0) out.add(new SplitMesh.Face(f.type(), p, f.overlay(), f.light()));
+        }
+        return out;
+    }
+
     private static final class Split {
         final Entity entity;
         final Vec3 origin;
-        final float nx, ny, nz, d, reachUp, reachDown, scale;
-        final Vector3f slide, axis, pivot;
-        final List<SplitMesh.Face> faces;
-        final int start = ticks;
-        /** The halves before they burn. */
-        List<SplitMesh.Face> lower, upper;
-        List<float[]> caps;
-        /** The faces that close each half this frame, and the upper half's movement. */
-        List<float[]> lowerCaps = List.of(), upperCaps = List.of();
-        final Matrix4f move = new Matrix4f();
+        final float[] plane;
+        final float scale, looseHeight;
+        final Vector3f slide, axis, pivot = new Vector3f();
+        final int start = ticks, size, closed;
+        final Part lower, upper, loose;
 
         Split(Entity entity, Vec3 origin, List<SplitMesh.Face> faces, float[] plane, float reachUp, float reachDown, List<float[]> caps) {
             this.entity = entity;
             this.origin = origin;
-            this.faces = faces;
-            this.nx = plane[0];
-            this.ny = plane[1];
-            this.nz = plane[2];
-            this.d = plane[3];
-            this.reachUp = reachUp;
-            this.reachDown = reachDown;
-            this.caps = caps;
+            this.plane = plane;
+            this.size = faces.size();
+            this.closed = caps.size();
             this.scale = SplitMotion.scale(entity.getBbWidth());
+            // the lower half's pieces with nothing under them
+            List<SplitMesh.Face> below = new ArrayList<>(), stays = new ArrayList<>(), falls = new ArrayList<>();
+            List<float[]> clipped = new ArrayList<>();
+            for (SplitMesh.Face f : faces) {
+                float[] p = SplitClip.clip(f.poly(), -plane[0], -plane[1], -plane[2], -plane[3], null);
+                if (p.length == 0) continue;
+                below.add(f);
+                clipped.add(p);
+            }
+            boolean[] loose = SplitClip.loose(clipped, 0.04F);
+            float ground = Float.MAX_VALUE, bottom = Float.MAX_VALUE;
+            for (int i = 0; i < loose.length; i++) {
+                (loose[i] ? falls : stays).add(below.get(i));
+                for (int o = 1; o < clipped.get(i).length; o += SplitClip.STRIDE) {
+                    ground = Math.min(ground, clipped.get(i)[o]);
+                    if (loose[i]) bottom = Math.min(bottom, clipped.get(i)[o]);
+                }
+            }
+            this.looseHeight = falls.isEmpty() ? 0 : bottom - ground;
+            this.lower = new Part(stays, false, reachDown);
+            this.loose = new Part(falls, false, reachDown);
+            this.upper = new Part(faces, true, reachUp);
+            float nx = plane[0], ny = plane[1], nz = plane[2];
             Vector3f down = new Vector3f(nx * ny, ny * ny - 1, nz * ny);   // gravity along the plane
             if (down.length() < 0.05F) down.set(1, 0, 0).sub(new Vector3f(nx, ny, nz).mul(nx));
             this.slide = down.normalize();
             Vector3f a = new Vector3f(slide.z, 0, -slide.x);               // up x slide: the top tips downhill
             this.axis = a.length() < 0.01F ? new Vector3f(1, 0, 0) : a.normalize();
-            this.pivot = new Vector3f();
             int n = 0;
             for (float[] cap : caps) for (int i = 0; i < cap.length; i += 3, n++) pivot.add(cap[i], cap[i + 1], cap[i + 2]);
             if (n > 0) pivot.div(n);
         }
 
+        Part[] parts() { return new Part[]{lower, upper, loose}; }
+
         void cut(float age) {
             float burn = SplitMotion.burn(age);
-            if (burn <= 0) {
-                if (lower == null) {
-                    lower = half(false, 0, null);
-                    upper = half(true, 0, null);
-                }
-                lowerCaps = upperCaps = caps;
-            } else {
-                List<float[]> low = new ArrayList<>(), up = new ArrayList<>();
-                lower = half(false, burn * reachDown * 1.02F, low);
-                upper = half(true, burn * reachUp * 1.02F, up);
-                lowerCaps = SplitClip.caps(low, nx, ny, nz);
-                upperCaps = SplitClip.caps(up, nx, ny, nz);
-            }
+            for (Part p : parts()) p.cut(plane, burn);
             float s = SplitMotion.slide(age) * scale;
-            move.identity()
-                .translate(slide.x * s + nx * 0.015F, slide.y * s + ny * 0.015F - SplitMotion.drop(age) * scale, slide.z * s + nz * 0.015F)
+            upper.move.identity()
+                .translate(slide.x * s + plane[0] * 0.015F, slide.y * s + plane[1] * 0.015F - SplitMotion.drop(age) * scale, slide.z * s + plane[2] * 0.015F)
                 .translate(pivot).rotate(SplitMotion.tip(age), axis).translate(-pivot.x, -pivot.y, -pivot.z);
-        }
-
-        /** The faces of one half, less what lies within {@code burnt} of the cut. */
-        private List<SplitMesh.Face> half(boolean above, float burnt, List<float[]> cuts) {
-            float s = above ? 1 : -1;
-            List<SplitMesh.Face> out = new ArrayList<>();
-            for (SplitMesh.Face f : faces) {
-                float[] p = SplitClip.clip(f.poly(), s * nx, s * ny, s * nz, s * d - burnt, cuts);
-                if (p.length > 0) out.add(new SplitMesh.Face(f.type(), p, f.overlay(), f.light()));
-            }
-            return out;
+            loose.move.identity().translate(0, -SplitMotion.fall(age, looseHeight), 0);
         }
     }
 
@@ -256,6 +295,7 @@ public final class EntitySplits {
         if (!solid && !fx) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        long began = System.nanoTime();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         float now = ticks + (mc.isPaused() ? 0 : partial);
         Vec3 cam = event.getCamera().getPosition();
@@ -268,9 +308,12 @@ public final class EntitySplits {
                 s.cut(age);
                 pose.pushPose();
                 pose.translate(s.origin.x - cam.x, s.origin.y - cam.y, s.origin.z - cam.z);
-                draw(buffers, pose, s.lower);
-                pose.mulPose(s.move);
-                draw(buffers, pose, s.upper);
+                for (Part p : s.parts()) {
+                    pose.pushPose();
+                    pose.mulPose(p.move);
+                    draw(buffers, pose, p.faces);
+                    pose.popPose();
+                }
                 pose.popPose();
             }
             buffers.endBatch();
@@ -284,6 +327,8 @@ public final class EntitySplits {
             for (Seam s : SEAMS) seam(s, now, partial, glow, pose, cam);
             SiFxBuffers.endGlow(buffers);
         }
+        frame = solid ? System.nanoTime() - began : frame + System.nanoTime() - began;
+        slowest = Math.max(slowest, frame);
     }
 
     private static void draw(MultiBufferSource buffers, PoseStack pose, List<SplitMesh.Face> faces) {
@@ -324,16 +369,14 @@ public final class EntitySplits {
         float age = now - s.start;
         if (age > SplitMotion.LIFE) return;
         float heat = SplitMotion.heat(age);
-        for (int half = 0; half < 2; half++) {
+        for (Part part : s.parts()) {
             pose.pushPose();
             pose.translate(s.origin.x - cam.x, s.origin.y - cam.y, s.origin.z - cam.z);
             Matrix4f world = new Matrix4f().translation((float) (s.origin.x - cam.x), (float) (s.origin.y - cam.y), (float) (s.origin.z - cam.z));
-            if (half == 1) {
-                pose.mulPose(s.move);
-                world.mul(s.move);
-            }
+            pose.mulPose(part.move);
+            world.mul(part.move);
             Matrix4f m = pose.last().pose();
-            for (float[] cap : half == 0 ? s.lowerCaps : s.upperCaps) {
+            for (float[] cap : part.caps) {
                 float r = glow ? heat * 0.8F : 0.16F + 0.84F * heat, g = glow ? heat * 0.2F : 0.05F + 0.33F * heat, b = glow ? heat * 0.02F : 0.03F + 0.04F * heat;
                 int n = cap.length / 3;
                 for (int i = 1; i + 1 < n; i += 2) {
@@ -346,7 +389,7 @@ public final class EntitySplits {
             }
             pose.popPose();
             if (glow && heat > 0.02F)
-                for (float[] cap : half == 0 ? s.lowerCaps : s.upperCaps) outline(vc, pose, world, cap, 0.022F, heat);
+                for (float[] cap : part.caps) outline(vc, pose, world, cap, 0.022F, heat);
         }
     }
 
@@ -378,12 +421,14 @@ public final class EntitySplits {
         }
     }
 
-    /** For the capture scene: how many models are split and how many seams glow. */
+    /** For the capture scene: which models are split, which seams glow, and the slowest frame since the last call. */
     public static String status() {
         StringBuilder out = new StringBuilder();
         for (Split s : SPLITS) out.append(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(s.entity.getType()).getPath())
-            .append(" (").append(s.faces.size()).append(" faces, ").append(s.caps.size()).append(" caps) ");
+            .append(" (").append(s.size).append(" faces, ").append(s.closed).append(" caps, ").append(s.loose.source.size()).append(" loose) ");
         for (Seam s : SEAMS) out.append("seam:").append(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(s.entity.getType()).getPath()).append(' ');
+        out.append("| slowest frame ").append(slowest / 1000).append(" us");
+        slowest = 0;
         return out.toString().trim();
     }
 }

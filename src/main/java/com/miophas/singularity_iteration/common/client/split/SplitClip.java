@@ -103,6 +103,67 @@ public final class SplitClip {
         return i;
     }
 
+    /**
+     * Which polygons of the lower half have nothing under them (a hand cut off an outstretched arm). Polygons that share
+     * corners are one piece; pieces whose bounding boxes come within {@code margin} of each other hold together. What holds
+     * together with something near the ground (the lowest fifth), or is the biggest part, stays; the rest is loose.
+     */
+    public static boolean[] loose(List<float[]> polys, float margin) {
+        Map<Long, Integer> ids = new HashMap<>();
+        List<float[]> points = new ArrayList<>();
+        List<Integer> parent = new ArrayList<>();
+        int[] first = new int[polys.size()];
+        float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
+        for (int p = 0; p < first.length; p++) {
+            float[] poly = polys.get(p);
+            first[p] = -1;
+            for (int o = 0; o < poly.length; o += STRIDE) {
+                int id = point(ids, points, parent, poly[o], poly[o + 1], poly[o + 2]);
+                if (first[p] < 0) first[p] = id;
+                else {
+                    int a = root(parent, first[p]), b = root(parent, id);
+                    if (a != b) parent.set(a, b);
+                }
+                low = Math.min(low, poly[o + 1]);
+                high = Math.max(high, poly[o + 1]);
+            }
+        }
+        Map<Integer, float[]> boxes = new HashMap<>();   // piece -> min x y z, max x y z
+        for (int i = 0; i < points.size(); i++) {
+            float[] q = points.get(i);
+            float[] b = boxes.computeIfAbsent(root(parent, i), k -> new float[]{q[0], q[1], q[2], q[0], q[1], q[2]});
+            for (int k = 0; k < 3; k++) {
+                b[k] = Math.min(b[k], q[k]);
+                b[k + 3] = Math.max(b[k + 3], q[k]);
+            }
+        }
+        List<Integer> pieces = new ArrayList<>(boxes.keySet());
+        for (int i = 0; i < pieces.size(); i++)
+            for (int j = i + 1; j < pieces.size(); j++) {
+                float[] a = boxes.get(pieces.get(i)), b = boxes.get(pieces.get(j));
+                boolean near = true;
+                for (int k = 0; k < 3; k++) near &= a[k] - margin <= b[k + 3] && b[k] - margin <= a[k + 3];
+                int ra = root(parent, pieces.get(i)), rb = root(parent, pieces.get(j));
+                if (near && ra != rb) parent.set(ra, rb);
+            }
+        Map<Integer, Float> bottoms = new HashMap<>(), sizes = new HashMap<>();
+        for (int piece : pieces) {
+            float[] b = boxes.get(piece);
+            int r = root(parent, piece);
+            bottoms.merge(r, b[1], Math::min);
+            sizes.merge(r, (b[3] - b[0] + margin) * (b[4] - b[1] + margin) * (b[5] - b[2] + margin), Float::sum);
+        }
+        float biggest = 0;
+        for (float size : sizes.values()) biggest = Math.max(biggest, size);
+        boolean[] out = new boolean[first.length];
+        for (int p = 0; p < out.length; p++) {
+            if (first[p] < 0) continue;
+            int r = root(parent, first[p]);
+            out[p] = bottoms.get(r) > low + (high - low) * 0.2F && sizes.get(r) < biggest;
+        }
+        return out;
+    }
+
     /** The convex hull in the plane (Andrew's monotone chain), or null when it has no area. */
     private static float[] hull(List<float[]> g, float ux, float uy, float uz, float vx, float vy, float vz) {
         int n = g.size();

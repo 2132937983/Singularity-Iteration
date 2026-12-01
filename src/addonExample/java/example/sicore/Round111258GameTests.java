@@ -30,7 +30,7 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
  * 0.1.11.258: what may not be copied has no UU price (money, creative items, filled containers: a cell of 1000 mB UU-matter
- * cost 100 mB), and an item without a known source has none either (a proton fuel rod cost 100 mB by a formula). Saved
+ * cost 100 mB), and an item without a known source has none either (it cost 100 mB by a formula). Saved
  * Scanner prices from before are priced again, and dropped when there is none any more.
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -83,9 +83,8 @@ public final class Round111258GameTests {
                 "generator/block_creative_generator", "normal/item_debug", "reactor/item_reactor_blackbox", "cell/item_cell_water", "crudeoil_bucket"))
             h.assertTrue(never(si(path)) && price(server, si(path)) == null && UuQuoteBook.quote(server, si(path)) == null
                 && (Boolean) call(common("processing.scanner.ScannerPricing"), "excluded", server, si(path)), path + " can be copied");
-        for (String path : List.of("reactor/item_proton_shard", "reactor/item_reactor_proton_simple", "reactor/item_reactor_proton_dual",
-                "reactor/item_reactor_proton_quad", "reactor/item_proton_octuple_casing", "reactor/item_reactor_proton_octuple",
-                "generator/block_steam_turbine_rotor_netherite", "producer/block_quantum_modification_station", "normal/item_deuterium_cell"))
+        // 0.1.11.259: the proton fuel rods have a source now, see Round111259GameTests
+        for (String path : List.of("generator/block_steam_turbine_rotor_netherite", "producer/block_quantum_modification_station", "normal/item_tritium_cell"))
             h.assertTrue(price(server, si(path)) == null && UuQuoteBook.quote(server, si(path)) == null, path + " has a price without a source: " + price(server, si(path)));
         for (Item item : List.of(Items.HEAVY_CORE, Items.DRAGON_HEAD, Items.TRIAL_SPAWNER, Items.SPAWNER, Items.ELYTRA, Items.NETHERITE_SWORD, Items.MACE))
             h.assertTrue(price(server, new ItemStack(item)) == null, item + " has a price without a source");
@@ -123,13 +122,13 @@ public final class Round111258GameTests {
         try {
             option.set(true);
             if (other != null) h.assertTrue(price(server, other.getDefaultInstance()) != null, other + " is not priced with the option on");
-            for (ItemStack stack : List.of(si("reactor/item_proton_shard"), si("cell/item_cell_uumatter"), new ItemStack(Items.HEAVY_CORE)))
+            for (ItemStack stack : List.of(si("producer/block_quantum_modification_station"), si("cell/item_cell_uumatter"), new ItemStack(Items.HEAVY_CORE)))
                 h.assertTrue(price(server, stack) == null && call(estimates, "estimate", stack.getItem(), policy, published, false) == null,
                     stack + " is priced with the option on");
         } finally {
             option.set(false);
         }
-        h.assertTrue(price(server, si("reactor/item_proton_shard")) == null, "after the option was turned off");
+        h.assertTrue(price(server, si("producer/block_quantum_modification_station")) == null, "after the option was turned off");
         com.mojang.logging.LogUtils.getLogger().info("[UU Scanner] the option was tested with {}", other);
         h.succeed();
     }
@@ -161,17 +160,18 @@ public final class Round111258GameTests {
         try {
             Object data = call(type, "load", tag, registries);
             h.assertTrue((int) call(data, "version") == 2 && (int) call(data, "size") == 7, "read: " + call(data, "size"));
-            h.assertTrue((int) call(data, "publish", server) == 1, "more than the EESU can be copied");
-            h.assertTrue((int) call(data, "size") == 2 && (int) call(data, "version") == 3, "left (the EESU and the item of an absent mod): " + call(data, "size"));
-            for (String path : List.of("cell/item_cell_uumatter", "reactor/item_reactor_proton_simple", "reactor/item_reactor_proton_dual", "normal/item_coin"))
+            h.assertTrue((int) call(data, "publish", server) == 3, "others than the EESU and the two fuel rods can be copied");
+            h.assertTrue((int) call(data, "size") == 4 && (int) call(data, "version") == 4, "left (the EESU, two fuel rods and the item of an absent mod): " + call(data, "size"));
+            for (String path : List.of("cell/item_cell_uumatter", "normal/item_coin"))
                 h.assertTrue(UuQuoteBook.quote(server, si(path)) == null, path + " still has its old price");
-            h.assertTrue(UuQuoteBook.quote(server, si("wiring/block_eesu")).buckets() * 1000 == mb(price(server, si("wiring/block_eesu"))), "the EESU keeps its old price");
+            for (String path : List.of("wiring/block_eesu", "reactor/item_reactor_proton_simple", "reactor/item_reactor_proton_dual"))
+                h.assertTrue(UuQuoteBook.quote(server, si(path)).buckets() * 1000 == mb(price(server, si(path))), path + " keeps its old price");
             // also in a save of this version (after a data pack or config change)
             CompoundTag now = new CompoundTag();
             now.put("prices", prices.copy());
-            now.putInt("version", 3);
+            now.putInt("version", 4);
             Object current = call(type, "load", now, registries);
-            h.assertTrue((int) call(current, "publish", server) == 1 && UuQuoteBook.quote(server, si("cell/item_cell_uumatter")) == null
+            h.assertTrue((int) call(current, "publish", server) == 3 && UuQuoteBook.quote(server, si("cell/item_cell_uumatter")) == null
                 && (int) call(current, "size") == 7, "a price that does not count any more is used, or lost");
         } finally {
             call(real, "publish", server);
@@ -204,7 +204,7 @@ public final class Round111258GameTests {
             h.assertTrue(tank.getFluidAmount() == 1000 && (Double) call(replicator, "getProcessedUuBuckets") == 0 && copied.getStackInSlot(3).isEmpty(), "the replicator copies the cell");
             h.assertTrue(scanned.getStackInSlot(0).is(cell.getItem()), "the cell is gone");
             scanned.setStackInSlot(0, ItemStack.EMPTY);
-            h.assertTrue(scanned.insertItem(0, si("reactor/item_proton_shard"), false).isEmpty(), "the scanner did not take the shard");
+            h.assertTrue(scanned.insertItem(0, si("generator/block_steam_turbine_rotor_netherite"), false).isEmpty(), "the scanner did not take the rotor");
         });
         h.runAfterDelay(80, () -> {
             h.assertTrue(call(scanner, "getScanState").toString().equals("FAILED")

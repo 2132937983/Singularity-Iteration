@@ -42,10 +42,13 @@ The game measured these values from the block entity of this version.
 ## Which items have a price
 
 - The scanner works out a price from known prices and the recipes it can read. Without a recipe it uses a set material price, or the known price of the same material.
-- Without any of these, an item cannot be copied. The GUI shows "No price source". For example, the Fuel Rod (Proton) cannot be copied now, because the scanner cannot read their recipe.
+- Without any of these, an item cannot be copied. The GUI shows "No price source". The scanner cannot read smithing table recipes, so netherite equipment cannot be copied.
+- The power of a machine recipe counts too: each 1,000,000 EU adds 6 mB. When a recipe has more than one product, each product costs all of the ingredients, divided by its own count.
+- Fluids that a recipe uses also count. If a fluid has no price, that recipe cannot give a price.
+- A set material price is a minimum. If the recipe costs more, the scanner uses the recipe cost.
 - Industrial Coins, creative items and all filled fluid containers of any mod cannot be scanned. The GUI shows "Excluded". This rule does not apply to empty containers. The other rules decide if they can be copied.
 - Items of other mods without a price source cannot be copied by default. The config option `ScannerPricing.estimateOtherMods` lets the scanner estimate them, but the estimate is often too low.
-- A data pack can set the price of an item in `uu_replication`. It can also set material prices in `data/mio_icif/uu/scanner/base_materials.json` (in mB, for the scanner only).
+- A data pack can set the price of an item in `uu_replication`. It can set minimum material prices in `data/mio_icif/uu/scanner/base_materials.json`, and the cost of power and the prices of fluids in `data/mio_icif/uu/scanner/machine_costs.json` (in mB, for the scanner only).
 - Scanned prices in old worlds are worked out again. Prices without a source are deleted. Crystals stay, but the item must have a price before it can be copied again.
 
 ## Notes

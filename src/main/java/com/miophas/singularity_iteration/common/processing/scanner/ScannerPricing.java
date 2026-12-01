@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.processing.scanner;
 
 import com.miophas.singularity_iteration.common.processing.UuCraftingRecipes;
+import com.miophas.singularity_iteration.common.processing.UuMachineRecipes;
 import com.miophas.singularity_iteration.common.processing.UuNeverReplicated;
 import com.miophas.singularity_iteration.common.processing.UuProcessingRecipes;
 import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex;
@@ -129,6 +130,16 @@ public final class ScannerPricing {
         } catch (Exception failure) {
             LogUtils.getLogger().warn("[UU Scanner] machine recipes skipped: {}", failure.toString());
         }
+        // 0.1.11.259: all other machines, with their EU and fluids
+        try {
+            Set<String> known = new HashSet<>();
+            for (var rule : rules) known.add(rule.id());
+            var machines = UuMachineRecipes.read(server.getRecipeManager().getRecipes(), server.registryAccess(), known, policy.bucketsPerEu());
+            rules.addAll(machines.rules());
+            LogUtils.getLogger().info("[UU Scanner] {} more machine recipes; not read: {}", machines.read().size(), machines.unread());
+        } catch (RuntimeException failure) {
+            LogUtils.getLogger().warn("[UU Scanner] more machine recipes skipped: {}", failure.toString());
+        }
         // An excluded or creative-only item is neither made nor used here: a recipe touching one cannot price anything.
         rules.removeIf(rule -> excludedKey(rule.output(), policy)
             || rule.slots().stream().allMatch(slot -> slot.stream().allMatch(choice -> excludedKey(choice.consumed(), policy))));
@@ -138,10 +149,14 @@ public final class ScannerPricing {
         // Fixed points: the published prices, and an estimate for each input that no recipe makes.
         Map<IndependentUuValueIndex.Key, Double> fixed = new HashMap<>();
         for (var row : published.entrySet()) if (!denied.contains(row.getKey())) fixed.put(row.getKey(), row.getValue());
+        for (var row : policy.fluids().entrySet()) fixed.put(UuMachineRecipes.fluid(row.getKey()), row.getValue());
         Set<IndependentUuValueIndex.Key> leaves = new HashSet<>();
+        // 0.1.11.259: every written material, also when no recipe needs it: its price is a minimum
+        for (var row : policy.materials().entrySet()) if (!policy.excluded(row.getKey()))
+            for (var key : keys(row.getKey())) if (fixed.putIfAbsent(key, row.getValue()) == null) leaves.add(key);
         for (var rule : rules) for (var slot : rule.slots()) for (var choice : slot) {
             var key = choice.consumed();
-            if (fixed.containsKey(key) || excludedKey(key, policy)) continue;
+            if (fixed.containsKey(key) || UuMachineRecipes.isFluid(key) || excludedKey(key, policy)) continue;
             Item item = item(key);
             // 0.1.11.258: a material with a written price starts from it, also when recipes make it (from each other) or when
             // it is denied (lithium dust: an ingredient only, price() refuses it)
@@ -158,7 +173,7 @@ public final class ScannerPricing {
             boolean seeded = false;
             for (var rule : rules) for (var slot : rule.slots()) for (var choice : slot) {
                 var key = choice.consumed();
-                if (solved.containsKey(key) || excludedKey(key, policy)) continue;
+                if (solved.containsKey(key) || UuMachineRecipes.isFluid(key) || excludedKey(key, policy)) continue;
                 Item item = item(key);
                 if (denied.contains(key) && !policy.materials().containsKey(item)) continue;
                 Double estimate = item == null ? null : ScannerEstimates.conservative(item, policy, published, crafted.contains(item));
@@ -246,6 +261,7 @@ public final class ScannerPricing {
     }
 
     private static boolean excludedKey(IndependentUuValueIndex.Key key, ScannerPolicy policy) {
+        if (UuMachineRecipes.isFluid(key)) return false;
         Item item = item(key);
         return item == null || policy.excluded(item);
     }

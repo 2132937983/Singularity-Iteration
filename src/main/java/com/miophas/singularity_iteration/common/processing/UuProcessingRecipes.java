@@ -117,7 +117,10 @@ public final class UuProcessingRecipes {
         return new Catalog(rules, unsupported, policyDisabled);
     }
 
-    private static int inputCount(Recipe<?> recipe) {
+    /** Whether this reader knows recipes of this class (it still leaves some out). */
+    static boolean family(Recipe<?> recipe) { return CLASSES.containsKey(recipe.getClass()); }
+
+    static int inputCount(Recipe<?> recipe) {
         if (recipe instanceof mio_icif_CompressorRecipe compressor) return compressor.getIngredientCount();
         if (recipe instanceof mio_icif_RollingRecipe rolling) return rolling.getIngredientCount();
         if (recipe instanceof mio_icif_CuttingRecipe cutting) return cutting.getIngredientCount();

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.processing;
 
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.recipe.ElectricIngredient;
+import com.miophas.singularity_iteration.common.recipe.FluidCellIngredient;
 import com.miophas.singularity_iteration.common.recipe.LatheStateIngredient;
 import com.miophas.singularity_iteration.common.recipe.charge_carrying.ChargeCarryingRecipe;
 import com.miophas.singularity_iteration.common.recipe.charge_carrying.ChargeCarryingShapelessRecipe;
@@ -13,6 +16,8 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -21,7 +26,9 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.crafting.CompoundIngredient;
+import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import org.jetbrains.annotations.Nullable;
 
 /** Fixed-output vanilla crafting only; unsupported dynamic/third-party recipes stay unquoted. */
@@ -101,12 +108,26 @@ public final class UuCraftingRecipes {
      * plain stacks of its items (it shows the empty item, the catalogs and recipe results key the plain stack); a compound
      * ingredient (an array in the recipe file) as the items of its parts. Null for any other custom ingredient.
      */
-    private static @Nullable List<ItemStack> scannerItems(Ingredient ingredient) {
+    static @Nullable List<ItemStack> scannerItems(Ingredient ingredient) {
         if (!ingredient.isCustom()) return plainItems(ingredient);
         var custom = ingredient.getCustomIngredient();
         // 0.1.11.258: also a lathe workpiece, which costs at least the blank it is turned from
         if (custom instanceof ElectricIngredient || custom instanceof LatheStateIngredient) {
             return Arrays.stream(ingredient.getItems()).map(stack -> stack.getItem()).distinct().map(ItemStack::new).toList();
+        }
+        // 0.1.11.259: a cell of a fluid, as the item that holds it
+        if (custom instanceof FluidCellIngredient cell) {
+            if (cell.getFluid() == Fluids.EMPTY) return List.of(new ItemStack(mio_icif_cells.CELL_EMPTY.get()));
+            Item filled = mio_icif_cells.getFilledCellForFluid(cell.getFluid());
+            return filled == null ? null : List.of(new ItemStack(filled));
+        }
+        // 0.1.11.259: items with set components: the priced form must be the same, but an own item (a fresh fuel rod) may
+        // also be its plain form; another mod's may be worth more with the components (an enchantment, contents)
+        if (custom instanceof DataComponentIngredient component) {
+            List<ItemStack> out = new ArrayList<>(component.getItems().toList());
+            for (ItemStack stack : List.copyOf(out))
+                if (BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(Singularity_Iteration.MOD_ID)) out.add(new ItemStack(stack.getItem()));
+            return out;
         }
         if (custom instanceof CompoundIngredient compound) {
             List<ItemStack> out = new ArrayList<>();

@@ -201,87 +201,15 @@ public class mio_icif_memory extends Item {
                 tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.stored_item", itemName));
             }
 
-            // 显示UU物质消耗
-            double uuCost = getUuMatterCost(stack);
-            String uuText = toSiString(uuCost, 4) + "B";
-            tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.uu_cost", uuText));
-
-            // 显示EU能量消耗
-            long euCost = getEnergyCost(stack);
-            String euText;
-            if (euCost < 1000000) {
-                euText = euCost + " EU";
-            } else {
-                euText = String.format("%.2fM EU", euCost / 1000000.0);
-            }
-            tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.eu_cost", euText));
+            // 0.1.11.260: both are of the scan; the Replicator takes the price of the day
+            tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.scan_price",
+                com.miophas.singularity_iteration.common.processing.UuFormat.mb(getUuMatterCost(stack))));
+            tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.scan_energy", String.format(java.util.Locale.ROOT, "%,d", getEnergyCost(stack))));
+            tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.current_price"));
         } else {
             // 显示空状态
             tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.empty"));
         }
     }
 
-    private static String toSiString(double value, int digits) {
-        if (value == 0.0D) return "0 ";
-        if (Double.isNaN(value)) return "NaN ";
-        String ret = "";
-        String si;
-        if (value < 0.0D) {
-            ret = "-";
-            value = -value;
-        }
-        if (Double.isInfinite(value)) return ret + "\u221E ";
-        double log = Math.log10(value);
-        double mul;
-        if (log >= 0.0D) {
-            int reduce = (int) Math.floor(log / 3.0D);
-            mul = 1.0D / Math.pow(10.0D, reduce * 3);
-            si = switch (reduce) {
-                case 0 -> "";
-                case 1 -> "k";
-                case 2 -> "M";
-                case 3 -> "G";
-                case 4 -> "T";
-                case 5 -> "P";
-                case 6 -> "E";
-                case 7 -> "Z";
-                case 8 -> "Y";
-                default -> "E" + (reduce * 3);
-            };
-        } else {
-            int expand = (int) Math.ceil(-log / 3.0D);
-            mul = Math.pow(10.0D, expand * 3);
-            si = switch (expand) {
-                case 0 -> "";
-                case 1 -> "m";
-                case 2 -> "\u00B5";
-                case 3 -> "n";
-                case 4 -> "p";
-                case 5 -> "f";
-                case 6 -> "a";
-                case 7 -> "z";
-                case 8 -> "y";
-                default -> "E-" + (expand * 3);
-            };
-        }
-        value *= mul;
-        int iVal = (int) Math.floor(value);
-        value -= iVal;
-        int iDigits = 1;
-        if (iVal > 0) iDigits = (int) (iDigits + Math.floor(Math.log10(iVal)));
-        double mul2 = Math.pow(10.0D, digits - iDigits);
-        int dVal = (int) Math.round(value * mul2);
-        if (dVal >= mul2) {
-            iVal++;
-            dVal = (int) (dVal - mul2);
-            iDigits = 1;
-            if (iVal > 0) iDigits = (int) (iDigits + Math.floor(Math.log10(iVal)));
-        }
-        ret = ret + Integer.toString(iVal);
-        if (digits > iDigits && dVal != 0) {
-            ret = ret + String.format(".%0" + (digits - iDigits) + "d", dVal);
-        }
-        ret = ret.replaceFirst("(\\.\\d*?)0+$", "$1");
-        return ret + " " + si;
-    }
 }

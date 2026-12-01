@@ -1,222 +1,157 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
+import com.miophas.singularity_iteration.common.menu.producer.PatternStorageMenu;
+import com.miophas.singularity_iteration.common.processing.UuCopyCost;
+import com.miophas.singularity_iteration.common.processing.UuFormat;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /**
- * 模式存储机方块的 GUI类
- * 参考原版IC2布局
+ * The pattern storage's screen. 0.1.11.260: the calm layout, 176 x 240. For the pattern in the middle the window shows what
+ * the Replicator takes for a copy now: UU-matter, EU and time. What the scan took is not shown any more.
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class mio_icif_gui_pattern_storage extends mio_icif_screen<com.miophas.singularity_iteration.common.menu.producer.PatternStorageMenu> {
+public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorageMenu> {
+    private static final String K = "gui.mio_icif.pattern_storage.", S = "gui.mio_icif.scanner.";
+    private static final int WIN_X = 8, WIN_Y = 62, WIN_W = 160, WIN_H = 69, LINE = 11;
+    private static final int ITEM_X = 80, ITEM_Y = 34, ARROW_Y = 35, ARROW_W = 16, ARROW_H = 16, BOLT_X = 160, BOLT_Y = 4;
+    private static final int IO_X = 29, IO_Y = 138, IO_W = 68, IO_GAP = 4, IO_H = 14;
+    private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00, BAD = 0xA02418;
 
-    private static final ResourceLocation GUI_TEXTURE =
-        ResourceLocation.parse("mio_icif:textures/gui/gui_pattern_storage.png");
+    private SiButton previous, next, load, store;
 
-    // GUI 尺寸
-    private static final int GUI_WIDTH = 176;
-    private static final int GUI_HEIGHT = 166;
-
-
-    // 导航按钮位置 (原版IC2: 7, 19 和 36, 19)
-    private static final int PREV_BTN_X = 7;
-    private static final int PREV_BTN_Y = 19;
-    private static final int NEXT_BTN_X = 36;
-    private static final int NEXT_BTN_Y = 19;
-    private static final int NAV_BTN_WIDTH = 9;
-    private static final int NAV_BTN_HEIGHT = 18;
-
-    // 导出/导入按钮位置 (原版IC2: 10, 37 和 26, 37)
-    private static final int EXPORT_BTN_X = 10;
-    private static final int EXPORT_BTN_Y = 37;
-    private static final int IMPORT_BTN_X = 26;
-    private static final int IMPORT_BTN_Y = 37;
-    private static final int IO_BTN_WIDTH = 16;
-    private static final int IO_BTN_HEIGHT = 8;
-
-    // 信息显示位置
-    private static final int INFO_X = 10;
-    private static final int NAME_Y = 48;
-    private static final int UUM_Y = 59;
-    private static final int EU_Y = 70;
-    private static final int VALUE_X = 44;
-    /** Energy gauge inside the info panel (panel spans x 8..168, y 45..80). */
-    private static final int GAUGE_X = 161, GAUGE_Y = 49, GAUGE_W = 4, GAUGE_H = 27;
-    private static final int VALUE_W = GAUGE_X - 3 - VALUE_X;
-
-    // 物品预览位置 (原版IC2: 152, 29)
-    private static final int PREVIEW_X = 152;
-    private static final int PREVIEW_Y = 29;
-
-    public mio_icif_gui_pattern_storage(com.miophas.singularity_iteration.common.menu.producer.PatternStorageMenu menu, Inventory playerInventory, Component title) {
+    public mio_icif_gui_pattern_storage(PatternStorageMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
+        this.imageWidth = PatternStorageMenu.GUI_WIDTH;
+        this.imageHeight = PatternStorageMenu.GUI_HEIGHT;
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        int x = (this.width - this.imageWidth) / 2;
-        int y = (this.height - this.imageHeight) / 2;
+    protected boolean calmChrome() { return true; }
 
-        // 绘制背景
-        guiGraphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
+    @Override
+    protected void init() {
+        super.init();
+        previous = button(52, ARROW_Y, ARROW_W, ARROW_H, Component.literal("<"), "previous", 0);
+        next = button(176 - 52 - ARROW_W, ARROW_Y, ARROW_W, ARROW_H, Component.literal(">"), "next", 1);
+        load = button(IO_X, IO_Y, IO_W, IO_H, Component.translatable(K + "import"), "import.hint", 3);
+        store = button(IO_X + IO_W + IO_GAP, IO_Y, IO_W, IO_H, Component.translatable(K + "export"), "export.hint", 2);
+        updateButtons();
+    }
 
-        com.miophas.singularity_iteration.common.menu.producer.PatternStorageMenu menu = this.menu;
-        if (menu == null) return;
+    private SiButton button(int x, int y, int w, int h, Component text, String tip, int id) {
+        SiButton button = addRenderableWidget(new SiButton(leftPos + x, topPos + y, w, h, text, b -> {
+            if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        }));
+        button.setTooltip(Tooltip.create(Component.translatable(K + tip)));
+        return button;
+    }
 
-        // energy: a slim gauge at the right end of the info panel. The old 14x42 atlas sprite at
-        // (9,24) and the extra arrow sprites were drawn over the texture's own arrows and the
-        // "Name / UU" labels.
-        int energy = menu.getEnergy();
-        int maxEnergy = menu.getMaxEnergy();
-        if (maxEnergy > 0) {
-            int gx = x + GAUGE_X, gy = y + GAUGE_Y;
-            guiGraphics.fill(gx - 1, gy - 1, gx + GAUGE_W + 1, gy + GAUGE_H + 1, 0xFF5A5F66);
-            guiGraphics.fill(gx, gy, gx + GAUGE_W, gy + GAUGE_H, 0xFF2A2E33);
-            int filled = (int) ((long) Math.max(0, energy) * GAUGE_H / maxEnergy);
-            if (filled > 0) guiGraphics.fillGradient(gx, gy + GAUGE_H - filled, gx + GAUGE_W, gy + GAUGE_H, 0xFFF0C040, 0xFFD06020);
-        }
-
-        // 如果有模式数据，绘制物品预览
-        ItemStack pattern = menu.getCurrentPattern();
-        if (!pattern.isEmpty()) {
-            guiGraphics.renderItem(pattern, x + PREVIEW_X, y + PREVIEW_Y);
-        }
+    private void updateButtons() {
+        previous.active = next.active = menu.getMaxIndex() > 1;
+        ItemStack crystal = menu.getSlot(PatternStorageMenu.MEMORY_SLOT).getItem();
+        boolean full = crystal.getItem() instanceof com.miophas.singularity_iteration.common.item.resource.mio_icif_memory memory && memory.hasData(crystal);
+        load.active = full;
+        store.active = !crystal.isEmpty() && !full && menu.getMaxIndex() > 0;
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        super.renderLabels(guiGraphics, mouseX, mouseY);
-
-        com.miophas.singularity_iteration.common.menu.producer.PatternStorageMenu menu = this.menu;
-        if (menu == null) return;
-
-        // 绘制页码 (原版IC2: 中心对齐, y=30); an empty storage reads 0 / 0
-        int currentIndex = menu.getCurrentIndex();
-        int maxIndex = menu.getMaxIndex();
-        String pageText = (maxIndex <= 0 ? 0 : currentIndex + 1) + " / " + maxIndex;
-        int pageWidth = this.font.width(pageText);
-        guiGraphics.drawString(this.font, pageText, (this.imageWidth - pageWidth) / 2, 30, 0x404040, false);
-
-        drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.pattern_storage.name"), INFO_X, NAME_Y, VALUE_X - INFO_X - 2, 0x2A2E33, false);
-        drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.pattern_storage.uu"), INFO_X, UUM_Y, VALUE_X - INFO_X - 2, 0x2A2E33, false);
-        drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.pattern_storage.eu"), INFO_X, EU_Y, VALUE_X - INFO_X - 2, 0x2A2E33, false);
-
-        ItemStack pattern = menu.getCurrentPattern();
-        if (!pattern.isEmpty()) {
-            drawFitted(guiGraphics, this.font, pattern.getHoverName(), VALUE_X, NAME_Y, VALUE_W, 0x2A2E33, false);
-            guiGraphics.drawString(this.font, toSiString(menu.getCurrentUuCost(), 4) + "B", VALUE_X, UUM_Y, 0x2A2E33, false);
-            guiGraphics.drawString(this.font, String.format("%.2f", menu.getCurrentEuCost() / 1000000.0) + "M", VALUE_X, EU_Y, 0x2A2E33, false);
-        } else {
-            drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.pattern_storage.empty"), VALUE_X, NAME_Y, VALUE_W, 0x888888, false);
-        }
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && this.menu != null && this.minecraft != null && this.minecraft.gameMode != null) {
-            int x = (this.width - this.imageWidth) / 2;
-            int y = (this.height - this.imageHeight) / 2;
-
-            // 检查是否点击了导航按钮
-            if (isHoveringButton(mouseX, mouseY, x + PREV_BTN_X, y + PREV_BTN_Y, NAV_BTN_WIDTH, NAV_BTN_HEIGHT)) {
-                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 0);
-                return true;
-            }
-            if (isHoveringButton(mouseX, mouseY, x + NEXT_BTN_X, y + NEXT_BTN_Y, NAV_BTN_WIDTH, NAV_BTN_HEIGHT)) {
-                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 1);
-                return true;
-            }
-            if (isHoveringButton(mouseX, mouseY, x + EXPORT_BTN_X, y + EXPORT_BTN_Y, IO_BTN_WIDTH, IO_BTN_HEIGHT)) {
-                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 2);
-                return true;
-            }
-            if (isHoveringButton(mouseX, mouseY, x + IMPORT_BTN_X, y + IMPORT_BTN_Y, IO_BTN_WIDTH, IO_BTN_HEIGHT)) {
-                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 3);
-                return true;
-            }
-        }
-
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    private boolean isHoveringButton(double mouseX, double mouseY, int x, int y, int width, int height) {
-        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
-    }
-
-    @Override
-    public void containerTick() {
+    protected void containerTick() {
         super.containerTick();
+        updateButtons();
     }
 
-    private static String toSiString(double value, int digits) {
-        if (value == 0.0D) return "0 ";
-        if (Double.isNaN(value)) return "NaN ";
-        String ret = "";
-        String si;
-        if (value < 0.0D) {
-            ret = "-";
-            value = -value;
+    @Override
+    protected ItemStack slotGhost(Slot slot) {
+        return slot.x == PatternStorageMenu.MEMORY_X && slot.y == PatternStorageMenu.MEMORY_Y ? SlotSilhouettes.forType(SlotType.MEMORY) : super.slotGhost(slot);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        int x = leftPos, y = topPos;
+        VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
+        for (Slot slot : menu.slots) if (slot.x >= 0) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
+        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
+        int size = menu.getMaxIndex();
+        String page = (size <= 0 ? 0 : menu.getCurrentIndex() + 1) + " / " + size;
+        g.drawString(font, page, x + 88 - font.width(page) / 2, y + 20, VanillaFrame.TITLE, false);
+        VanillaFrame.slot(g, x + ITEM_X - 1, y + ITEM_Y - 1);
+        VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, 0xFFB9B9B9);
+        ItemStack pattern = menu.getCurrentPattern();
+        int left = x + WIN_X + 4, w = WIN_W - 8, ty = y + WIN_Y + 4;
+        if (pattern.isEmpty()) {
+            for (FormattedCharSequence line : font.split(Component.translatable(K + "empty.hint"), w)) {
+                g.drawString(font, line, left, ty, DIM, false);
+                ty += LINE;
+            }
+            return;
         }
-        if (Double.isInfinite(value)) return ret + "\u221E ";
-        double log = Math.log10(value);
-        double mul;
-        if (log >= 0.0D) {
-            int reduce = (int) Math.floor(log / 3.0D);
-            mul = 1.0D / Math.pow(10.0D, reduce * 3);
-            si = switch (reduce) {
-                case 0 -> "";
-                case 1 -> "k";
-                case 2 -> "M";
-                case 3 -> "G";
-                case 4 -> "T";
-                case 5 -> "P";
-                case 6 -> "E";
-                case 7 -> "Z";
-                case 8 -> "Y";
-                default -> "E" + (reduce * 3);
-            };
-        } else {
-            int expand = (int) Math.ceil(-log / 3.0D);
-            mul = Math.pow(10.0D, expand * 3);
-            si = switch (expand) {
-                case 0 -> "";
-                case 1 -> "m";
-                case 2 -> "\u00B5";
-                case 3 -> "n";
-                case 4 -> "p";
-                case 5 -> "f";
-                case 6 -> "a";
-                case 7 -> "z";
-                case 8 -> "y";
-                default -> "E-" + (expand * 3);
-            };
+        g.renderItem(pattern, x + ITEM_X, y + ITEM_Y);
+        drawFitted(g, font, pattern.getHoverName(), left, ty, w, INK, false);
+        ty += LINE + 1;
+        double price = menu.getPrice(), scanned = menu.getCurrentUuCost();
+        if (price <= 0) {
+            drawFitted(g, font, Component.translatable(K + "unavailable"), left, ty, w, BAD, false);
+            ty += LINE;
+            for (FormattedCharSequence line : font.split(Component.translatable(K + "unavailable.hint"), w)) {
+                if (ty + 8 > y + WIN_Y + WIN_H) break;
+                g.drawString(font, line, left, ty, DIM, false);
+                ty += LINE - 1;
+            }
+            return;
         }
-        value *= mul;
-        int iVal = (int) Math.floor(value);
-        value -= iVal;
-        int iDigits = 1;
-        if (iVal > 0) iDigits = (int) (iDigits + Math.floor(Math.log10(iVal)));
-        double mul2 = Math.pow(10.0D, digits - iDigits);
-        int dVal = (int) Math.round(value * mul2);
-        if (dVal >= mul2) {
-            iVal++;
-            dVal = (int) (dVal - mul2);
-            iDigits = 1;
-            if (iVal > 0) iDigits = (int) (iDigits + Math.floor(Math.log10(iVal)));
+        row(g, left, ty, w, "copy_price", Component.translatable(S + "mb", UuFormat.mb(price)), GOOD);
+        row(g, left, ty + LINE, w, "copy_energy", Component.literal(UuFormat.eu(menu.getCopyEu()) + " EU"), INK);
+        row(g, left, ty + 2 * LINE, w, "copy_time", MinerReadout.time((int) Math.min(Integer.MAX_VALUE, UuCopyCost.seconds(price))), INK);
+        if (changed(price, scanned))
+            drawFitted(g, font, Component.translatable(K + "changed", UuFormat.mb(scanned)), left, ty + 3 * LINE + 2, w, WARN, false);
+    }
+
+    private static boolean changed(double price, double scanned) { return scanned > 0 && Math.abs(price - scanned) > 1e-6 * price; }
+
+    private void row(GuiGraphics g, int x, int y, int w, String key, Component value, int ink) {
+        int rw = font.width(value);
+        drawFitted(g, font, Component.translatable(S + key), x, y, w - rw - 4, DIM, false);
+        g.drawString(font, value, x + w - rw, y, ink, false);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        if (!menu.getCarried().isEmpty() || hoveredSlot != null && hoveredSlot.hasItem()) return;
+        int rx = mouseX - leftPos, ry = mouseY - topPos;
+        ItemStack pattern = menu.getCurrentPattern();
+        List<FormattedCharSequence> tip = new ArrayList<>();
+        if (hoveredSlot != null) {
+            if (hoveredSlot.x == PatternStorageMenu.MEMORY_X && hoveredSlot.y == PatternStorageMenu.MEMORY_Y)
+                tip.addAll(font.split(Component.translatable(K + "slot.memory"), 200));
+        } else if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14) {
+            tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.getEnergy(), menu.getMaxEnergy()).getVisualOrderText());
+        } else if (!pattern.isEmpty() && rx >= ITEM_X && rx < ITEM_X + 16 && ry >= ITEM_Y && ry < ITEM_Y + 16) {
+            g.renderTooltip(font, pattern, mouseX, mouseY);
+        } else if (!pattern.isEmpty() && rx > WIN_X && rx < WIN_X + WIN_W && ry > WIN_Y && ry < WIN_Y + WIN_H) {
+            double price = menu.getPrice();
+            tip.addAll(font.split(pattern.getHoverName(), 200));
+            if (price <= 0) tip.addAll(font.split(Component.translatable(K + "unavailable.hint").withStyle(ChatFormatting.GRAY), 200));
+            else {
+                if (changed(price, menu.getCurrentUuCost()))
+                    tip.addAll(font.split(Component.translatable(K + "changed.hint", UuFormat.mb(menu.getCurrentUuCost()), UuFormat.mb(price)).withStyle(ChatFormatting.GOLD), 200));
+                tip.addAll(font.split(Component.translatable(S + "copy.hint").withStyle(ChatFormatting.GRAY), 200));
+            }
         }
-        ret = ret + Integer.toString(iVal);
-        if (digits > iDigits && dVal != 0) {
-            ret = ret + String.format(".%0" + (digits - iDigits) + "d", dVal);
-        }
-        ret = ret.replaceFirst("(\\.\\d*?)0+$", "$1");
-        return ret + " " + si;
+        if (!tip.isEmpty()) g.renderTooltip(font, tip, mouseX, mouseY);
     }
 }

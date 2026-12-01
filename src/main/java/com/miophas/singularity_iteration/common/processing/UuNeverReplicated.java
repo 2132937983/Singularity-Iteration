@@ -26,7 +26,7 @@ public final class UuNeverReplicated {
         return !stack.isEmpty() && (stack.is(TAG) || holdsFluid(stack));
     }
 
-    static boolean holdsFluid(ItemStack stack) {
+    public static boolean holdsFluid(ItemStack stack) {
         if (stack.getItem() instanceof BucketItem bucket && bucket.content != Fluids.EMPTY) return true;
         try {
             IFluidHandlerItem tanks = stack.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);

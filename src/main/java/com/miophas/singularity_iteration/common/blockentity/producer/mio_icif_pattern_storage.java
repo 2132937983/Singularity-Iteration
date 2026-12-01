@@ -58,7 +58,9 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
             if(index==4)return currentIndex;
             if(index==5)return storedPatterns.size();
             if(index<10)return PatternMenuData.word(Double.doubleToRawLongBits(getCurrentUuCost()),index-6);
-            return PatternMenuData.word(getCurrentEuCost(),index-10);
+            if(index<PatternMenuData.PRICE)return PatternMenuData.word(getCurrentEuCost(),index-PatternMenuData.EU);
+            if(index<PatternMenuData.COPY_EU)return PatternMenuData.word(Double.doubleToRawLongBits(getCurrentPrice()),index-PatternMenuData.PRICE);
+            return PatternMenuData.word(getCurrentCopyEu(),index-PatternMenuData.COPY_EU);
         }
     };
     public mio_icif_pattern_storage(BlockPos pos,BlockState state){this(pos,state,mio_icif_block_entities.PATTERN_STORAGE_ENTITY_TYPE.get());}
@@ -149,6 +151,14 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     public ItemStack getCurrentPattern(){var value=current();return value==null?ItemStack.EMPTY:value.item();}
     public double getCurrentUuCost(){var value=current();return value==null?0:value.buckets();}
     public long getCurrentEuCost(){var value=current();return value==null?0:value.energy();}
+    /** 0.1.11.260: what the Replicator takes for the current pattern now, in buckets; 0 when it cannot copy it. */
+    public double getCurrentPrice(){var value=current();var quote=value==null?null:trustedQuote(value.item());return quote==null?0:quote.buckets();}
+    /** 0.1.11.260: the EU of such a copy. */
+    public long getCurrentCopyEu(){
+        double price=getCurrentPrice();
+        return price>0&&level instanceof ServerLevel world
+            ?com.miophas.singularity_iteration.common.processing.UuCopyCost.eu(price,com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook.energy(world.getServer(),current().item())):0;
+    }
     public boolean exportCurrentPattern(){
         refreshStoredQuotes();
         var pattern=current();var original=itemHandler.getStackInSlot(MEMORY_SLOT);

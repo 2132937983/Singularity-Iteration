@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -54,9 +55,13 @@ public final class ScannerPricing {
 
     private static final ResourceLocation PROCESSING = ResourceLocation.fromNamespaceAndPath("mio_icif", "uu/processing_policy.json");
 
-    /** {@code crafted}: the items a crafting recipe makes (of any kind), which the estimate never treats as natural blocks. */
-    private record Graph(RecipeManager recipes, long generation, boolean formulas, ScannerPolicy policy, Map<IndependentUuValueIndex.Key, Double> solved,
-                         Set<IndependentUuValueIndex.Key> estimatedLeaves, Set<Item> crafted) { }
+    /** {@code crafted}: the items a crafting recipe makes (of any kind), which the estimate never treats as natural blocks.
+     * 0.1.11.260 {@code routes}: the recipe each price from recipes comes from; {@code producers}: all recipes read, by what they make.
+     */
+    record Graph(RecipeManager recipes, long generation, boolean formulas, ScannerPolicy policy, Map<IndependentUuValueIndex.Key, Double> solved,
+                 Set<IndependentUuValueIndex.Key> estimatedLeaves, Set<Item> crafted,
+                 Map<IndependentUuValueIndex.Key, UuRecipeSolver.Route<IndependentUuValueIndex.Key>> routes,
+                 Map<IndependentUuValueIndex.Key, List<UuRecipeSolver.Rule<IndependentUuValueIndex.Key>>> producers) { }
 
     private static final Map<MinecraftServer, Graph> GRAPHS = new HashMap<>();
 
@@ -84,7 +89,7 @@ public final class ScannerPricing {
     }
 
     /** The keys of an item's default form and of its plain stack (one key when they are the same). */
-    private static List<IndependentUuValueIndex.Key> keys(Item item) {
+    static List<IndependentUuValueIndex.Key> keys(Item item) {
         ItemStack fallback = item.getDefaultInstance(), plain = new ItemStack(item);
         var first = IndependentUuValueIndex.keyOf(fallback);
         return ItemStack.isSameItemSameComponents(fallback, plain) ? List.of(first) : List.of(first, IndependentUuValueIndex.keyOf(plain));
@@ -101,7 +106,7 @@ public final class ScannerPricing {
         GRAPHS.remove(server);
     }
 
-    private static Graph graph(MinecraftServer server) {
+    static Graph graph(MinecraftServer server) {
         long generation = UuQuoteBook.generation(server);
         Graph graph = GRAPHS.get(server);
         if (graph != null && graph.recipes() == server.getRecipeManager() && graph.generation() == generation
@@ -166,7 +171,8 @@ public final class ScannerPricing {
         }
         // 0.1.11.218: the denied items are not excluded from the solve: one made from priced parts takes their cost where
         // another item uses it (price() still refuses the denied item itself). A denied item no recipe makes gets no seed but a written one.
-        Map<IndependentUuValueIndex.Key, Double> solved = solve(fixed, rules);
+        Map<IndependentUuValueIndex.Key, UuRecipeSolver.Route<IndependentUuValueIndex.Key>> routes = new HashMap<>();
+        Map<IndependentUuValueIndex.Key, Double> solved = solve(fixed, rules, routes);
         // Items made only from each other (amethyst shard <-> block) have no outside source: after a pass, every input still
         // unpriced gets an estimate and the recipes are solved again (at most three passes).
         for (int pass = 0; pass < 3; pass++) {
@@ -180,29 +186,33 @@ public final class ScannerPricing {
                 if (estimate != null && estimate > 0) { fixed.put(key, estimate); solved.put(key, estimate); leaves.add(key); seeded = true; }
             }
             if (!seeded) break;
-            solved = solve(fixed, rules);
+            solved = solve(fixed, rules, routes);
         }
         // A seed is never below its own recipes: a seeded item that recipes make takes their cost when that is higher, and
         // then counts as priced from recipes (a seed set too low would let the Replicator copy it too cheaply).
         Map<IndependentUuValueIndex.Key, List<UuRecipeSolver.Rule<IndependentUuValueIndex.Key>>> producers = new HashMap<>();
         for (var rule : rules) producers.computeIfAbsent(rule.output(), ignored -> new ArrayList<>()).add(rule);
+        Map<IndependentUuValueIndex.Key, UuRecipeSolver.Route<IndependentUuValueIndex.Key>> raisedBy = new HashMap<>();
         for (int round = 0; round < 3; round++) {
             boolean raised = false;
             for (var key : List.copyOf(leaves)) {
-                Double best = null;
-                for (var rule : producers.getOrDefault(key, List.of())) {
-                    Double cost = ruleCost(rule, solved, key);
-                    if (cost != null && (best == null || cost < best)) best = cost;
+                var best = cheapest(producers.getOrDefault(key, List.of()), solved, key, input -> raisedBy.getOrDefault(input, routes.get(input)));
+                if (best != null && best.cost() > fixed.get(key)) {
+                    fixed.put(key, best.cost());
+                    raisedBy.put(key, best);
+                    leaves.remove(key);
+                    raised = true;
                 }
-                if (best != null && best > fixed.get(key)) { fixed.put(key, best); leaves.remove(key); raised = true; }
             }
             if (!raised) break;
-            solved = solve(fixed, rules);
+            solved = solve(fixed, rules, routes);
         }
+        raisedBy.forEach(routes::putIfAbsent);
         long deniedParts = solved.keySet().stream().filter(denied::contains).count();
         LogUtils.getLogger().info("[UU Scanner] {} recipes, {} published, {} estimated inputs, {} priced ({} not-replicable parts costed from recipes) in {} ms",
             rules.size(), published.size(), leaves.size(), solved.size(), deniedParts, (System.nanoTime() - started) / 1_000_000);
-        return new Graph(server.getRecipeManager(), generation, ScannerEstimates.allowed(), policy, Map.copyOf(solved), Set.copyOf(leaves), Set.copyOf(crafted));
+        return new Graph(server.getRecipeManager(), generation, ScannerEstimates.allowed(), policy, Map.copyOf(solved), Set.copyOf(leaves), Set.copyOf(crafted),
+            Map.copyOf(routes), producers);
     }
 
     /** The items any crafting recipe makes, of any recipe class (smelting and stonecutting outputs stay natural blocks). */
@@ -219,9 +229,11 @@ public final class ScannerPricing {
         return out;
     }
 
-    /** The fixed points and what the existing recipe solver derives from them (a cut-off solve keeps what it found). */
+    /** The fixed points and what the recipe solver derives from them (a cut-off solve keeps what it found); {@code routes}: how. */
     private static Map<IndependentUuValueIndex.Key, Double> solve(Map<IndependentUuValueIndex.Key, Double> fixed,
-            List<UuRecipeSolver.Rule<IndependentUuValueIndex.Key>> rules) {
+            List<UuRecipeSolver.Rule<IndependentUuValueIndex.Key>> rules,
+            Map<IndependentUuValueIndex.Key, UuRecipeSolver.Route<IndependentUuValueIndex.Key>> routes) {
+        routes.clear();
         Map<IndependentUuValueIndex.Key, Double> solved = new HashMap<>(fixed);
         if (fixed.size() > 16384 || rules.size() > 32768) {
             LogUtils.getLogger().warn("[UU Scanner] {} fixed points / {} recipes exceed the solver bounds; scanned items are estimated",
@@ -230,6 +242,7 @@ public final class ScannerPricing {
         }
         try {
             var solution = new UuRecipeSolver<IndependentUuValueIndex.Key>(16384, 2_000_000).solve(fixed, Set.of(), rules);
+            routes.putAll(solution.routes());
             solved.putAll(solution.values());   // each value is the cost of a real route
             if (!solution.complete()) LogUtils.getLogger().warn("[UU Scanner] recipe solve stopped at its work limit; the rest is estimated");
         } catch (RuntimeException failure) {
@@ -238,24 +251,46 @@ public final class ScannerPricing {
         return solved;
     }
 
-    /** One recipe's cost per output from {@code values} (the cheapest priced choice of each slot, never {@code self}), or null. */
-    private static @Nullable Double ruleCost(UuRecipeSolver.Rule<IndependentUuValueIndex.Key> rule,
-            Map<IndependentUuValueIndex.Key, Double> values, IndependentUuValueIndex.Key self) {
-        double sum = rule.overhead();
-        for (var slot : rule.slots()) {
-            Double cheapest = null;
-            for (var choice : slot) {
-                if (choice.consumed().equals(self)) continue;
-                Double value = values.get(choice.consumed());
-                if (value != null && (cheapest == null || value < cheapest)) cheapest = value;
-            }
-            if (cheapest == null) return null;
-            sum += cheapest;
-        }
-        return sum / rule.outputCount();
+    /** Whether a price comes from {@code self}, by the recipes that {@code routes} knows. */
+    private static boolean comesFrom(IndependentUuValueIndex.Key key, IndependentUuValueIndex.Key self,
+            Function<IndependentUuValueIndex.Key, UuRecipeSolver.Route<IndependentUuValueIndex.Key>> routes, Set<IndependentUuValueIndex.Key> seen) {
+        if (key.equals(self)) return true;
+        if (!seen.add(key)) return false;
+        var route = routes.apply(key);
+        if (route == null) return false;
+        for (var part : route.parts()) if (comesFrom(part.choice().consumed(), self, routes, seen)) return true;
+        return false;
     }
 
-    private static @Nullable Item item(IndependentUuValueIndex.Key key) {
+    /**
+     * The cheapest of the recipes of {@code self}, with the cheapest priced choice for each slot, or null. 0.1.11.260: no
+     * choice may come from {@code self}. Raw titanium and its block are made from each other, so its minimum had raised itself.
+     */
+    static @Nullable UuRecipeSolver.Route<IndependentUuValueIndex.Key> cheapest(List<UuRecipeSolver.Rule<IndependentUuValueIndex.Key>> rules,
+            Map<IndependentUuValueIndex.Key, Double> values, IndependentUuValueIndex.Key self,
+            Function<IndependentUuValueIndex.Key, UuRecipeSolver.Route<IndependentUuValueIndex.Key>> routes) {
+        UuRecipeSolver.Route<IndependentUuValueIndex.Key> best = null;
+        for (var rule : rules) {
+            List<UuRecipeSolver.Part<IndependentUuValueIndex.Key>> parts = new ArrayList<>(rule.slots().size());
+            for (var slot : rule.slots()) {
+                UuRecipeSolver.Part<IndependentUuValueIndex.Key> cheapest = null;
+                for (var choice : slot) {
+                    Double value = values.get(choice.consumed());
+                    // what the grid gives back is not counted here: this cost may only be too high
+                    if (value != null && (cheapest == null || value < cheapest.amount()) && !comesFrom(choice.consumed(), self, routes, new HashSet<>()))
+                        cheapest = new UuRecipeSolver.Part<>(new UuRecipeSolver.Choice<>(choice.consumed(), null), value);
+                }
+                if (cheapest == null) break;
+                parts.add(cheapest);
+            }
+            if (parts.size() < rule.slots().size()) continue;
+            var route = new UuRecipeSolver.Route<>(rule, parts);
+            if (best == null || route.cost() < best.cost()) best = route;
+        }
+        return best;
+    }
+
+    static @Nullable Item item(IndependentUuValueIndex.Key key) {
         var id = ResourceLocation.tryParse(key.itemId());
         return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
     }

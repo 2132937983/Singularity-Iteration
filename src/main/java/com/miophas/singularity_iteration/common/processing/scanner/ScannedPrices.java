@@ -36,9 +36,9 @@ public final class ScannedPrices extends SavedData {
     public record Entry(double buckets, ScannerPricing.Source source) { }
 
     /** The pricing the saved entries were made with (2: 0.1.11.218, 3: 0.1.11.258, 4: 0.1.11.259 with the
-     * machine recipes); a save without one is version 1.
+     * machine recipes, 5: 0.1.11.260, where a minimum does not raise itself); a save without one is version 1.
      */
-    public static final int VERSION = 4;
+    public static final int VERSION = 5;
 
     private final Map<ResourceLocation, Entry> entries = new LinkedHashMap<>();
     private int version = VERSION;

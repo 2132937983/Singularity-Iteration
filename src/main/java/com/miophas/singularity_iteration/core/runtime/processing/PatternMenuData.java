@@ -5,7 +5,9 @@ import net.minecraft.world.inventory.ContainerData;
 
 /** Vanilla menu property packets carry signed 16-bit values. Reassemble unsigned limbs. */
 public final class PatternMenuData {
-    public static final int COUNT=14,ENERGY=0,CAPACITY=2,INDEX=4,SIZE=5,UU=6,EU=10;
+    public static final int COUNT=22,ENERGY=0,CAPACITY=2,INDEX=4,SIZE=5,UU=6,EU=10;
+    /** 0.1.11.260: the price the Replicator takes now (0: none), and the EU of a copy. */
+    public static final int PRICE=14,COPY_EU=18;
     private PatternMenuData(){}
     public static int word(long value,int index){if(index<0||index>3)throw new IndexOutOfBoundsException(index);return (int)(value>>>(16*index))&0xFFFF;}
     public static long read(ContainerData data,int first,int words) {

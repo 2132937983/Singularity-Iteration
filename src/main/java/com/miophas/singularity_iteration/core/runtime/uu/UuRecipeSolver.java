@@ -12,18 +12,34 @@ import java.util.Set;
 /** Bounded independent recipe accounting. Reference quotes stay authoritative. */
 public final class UuRecipeSolver<K> {
     public record Choice<K>(K consumed, K returned) { }
-    public record Rule<K>(String id, K output, int outputCount, List<List<Choice<K>>> slots, double overhead) {
+    /** @param overhead what the recipe costs besides its inputs; {@code eu}: the EU that is a part of it (0.1.11.260) */
+    public record Rule<K>(String id, K output, int outputCount, List<List<Choice<K>>> slots, double overhead, long eu) {
+        public Rule(String id, K output, int outputCount, List<List<Choice<K>>> slots, double overhead) {
+            this(id, output, outputCount, slots, overhead, 0);
+        }
         public Rule {
             if (id == null || output == null || outputCount < 1 || outputCount > 64
                     || slots == null || slots.isEmpty() || slots.size() > 81
-                    || !Double.isFinite(overhead) || overhead <= 0) throw new IllegalArgumentException("Recipe bounds");
+                    || !Double.isFinite(overhead) || overhead <= 0 || eu < 0) throw new IllegalArgumentException("Recipe bounds");
             slots = slots.stream().map(List::copyOf).toList();
             if (slots.stream().anyMatch(s -> s.isEmpty() || s.size() > 256
                     || s.stream().anyMatch(c -> c.consumed() == null))) throw new IllegalArgumentException("Ingredient bounds");
         }
     }
-    public record Solution<K>(Map<K, Double> values, int derived, int work, boolean complete) { }
-    private record Value<K>(double amount, Set<K> ancestors) { }
+    /** 0.1.11.260: one input of the recipe a value comes from: its choice, and what that cost (less what it gives back). */
+    public record Part<K>(Choice<K> choice, double amount) { }
+    /** 0.1.11.260: the recipe a value comes from. (overhead + amounts of the parts) / output count is the value. */
+    public record Route<K>(Rule<K> rule, List<Part<K>> parts) {
+        public Route { parts = List.copyOf(parts); }
+        public double cost() {
+            double total = rule.overhead();
+            for (var part : parts) total += part.amount();
+            return total / rule.outputCount();
+        }
+    }
+    /** @param routes of the derived values; a fixed one has none */
+    public record Solution<K>(Map<K, Double> values, int derived, int work, boolean complete, Map<K, Route<K>> routes) { }
+    private record Value<K>(double amount, Set<K> ancestors, Route<K> route) { }
     private final int maxNodes;
     private final int maxWork;
 
@@ -39,7 +55,7 @@ public final class UuRecipeSolver<K> {
         for (var row : fixed.entrySet()) {
             if (row.getKey() == null || !valid(row.getValue()) || denied.contains(row.getKey()))
                 throw new IllegalArgumentException("Reference quote");
-            values.put(row.getKey(), new Value<>(row.getValue(), Set.of(row.getKey())));
+            values.put(row.getKey(), new Value<>(row.getValue(), Set.of(row.getKey()), null));
         }
         Map<K, List<Integer>> dependents = new HashMap<>();
         ArrayDeque<Integer> queue = new ArrayDeque<>();
@@ -62,10 +78,12 @@ public final class UuRecipeSolver<K> {
             var rule = rules.get(id);
             double total = rule.overhead();
             Set<K> ancestry = new HashSet<>();
+            List<Part<K>> parts = new ArrayList<>(rule.slots().size());
             boolean possible = true;
             for (var slot : rule.slots()) {
                 double best = Double.POSITIVE_INFINITY;
                 Set<K> chosen = Set.of();
+                Choice<K> taken = null;
                 for (var choice : slot) {
                     if (++work > maxWork) return result(values, fixed.size(), work, false);
                     var consumed = values.get(choice.consumed());
@@ -78,10 +96,10 @@ public final class UuRecipeSolver<K> {
                     var dependencies = new HashSet<>(consumed.ancestors());
                     if (returned != null) dependencies.addAll(returned.ancestors());
                     if (dependencies.size() > 256) continue;
-                    best = amount; chosen = dependencies;
+                    best = amount; chosen = dependencies; taken = choice;
                 }
                 if (!Double.isFinite(best)) { possible = false; break; }
-                total += best; ancestry.addAll(chosen);
+                total += best; ancestry.addAll(chosen); parts.add(new Part<>(taken, best));
                 if (ancestry.size() > 256) { possible = false; break; }
             }
             double price = total / rule.outputCount();
@@ -90,7 +108,7 @@ public final class UuRecipeSolver<K> {
             if (old != null && price >= old.amount()) continue;
             if (old == null && values.size() == maxNodes) return result(values, fixed.size(), work, false);
             ancestry.add(rule.output());
-            values.put(rule.output(), new Value<>(price, Set.copyOf(ancestry)));
+            values.put(rule.output(), new Value<>(price, Set.copyOf(ancestry), new Route<>(rule, parts)));
             for (int dependent : dependents.getOrDefault(rule.output(), List.of())) {
                 if (!queued[dependent]) { queue.add(dependent); queued[dependent] = true; }
             }
@@ -103,7 +121,11 @@ public final class UuRecipeSolver<K> {
     }
     private Solution<K> result(Map<K, Value<K>> values, int fixed, int work, boolean complete) {
         Map<K, Double> result = new HashMap<>();
-        values.forEach((key, value) -> result.put(key, value.amount()));
-        return new Solution<>(Map.copyOf(result), values.size() - fixed, work, complete);
+        Map<K, Route<K>> routes = new HashMap<>();
+        values.forEach((key, value) -> {
+            result.put(key, value.amount());
+            if (value.route() != null) routes.put(key, value.route());
+        });
+        return new Solution<>(Map.copyOf(result), values.size() - fixed, work, complete, Map.copyOf(routes));
     }
 }

@@ -161,7 +161,7 @@ public final class Round111258GameTests {
             Object data = call(type, "load", tag, registries);
             h.assertTrue((int) call(data, "version") == 2 && (int) call(data, "size") == 7, "read: " + call(data, "size"));
             h.assertTrue((int) call(data, "publish", server) == 3, "others than the EESU and the two fuel rods can be copied");
-            h.assertTrue((int) call(data, "size") == 4 && (int) call(data, "version") == 4, "left (the EESU, two fuel rods and the item of an absent mod): " + call(data, "size"));
+            h.assertTrue((int) call(data, "size") == 4 && (int) call(data, "version") == 5, "left (the EESU, two fuel rods and the item of an absent mod): " + call(data, "size"));
             for (String path : List.of("cell/item_cell_uumatter", "normal/item_coin"))
                 h.assertTrue(UuQuoteBook.quote(server, si(path)) == null, path + " still has its old price");
             for (String path : List.of("wiring/block_eesu", "reactor/item_reactor_proton_simple", "reactor/item_reactor_proton_dual"))
@@ -169,7 +169,7 @@ public final class Round111258GameTests {
             // also in a save of this version (after a data pack or config change)
             CompoundTag now = new CompoundTag();
             now.put("prices", prices.copy());
-            now.putInt("version", 4);
+            now.putInt("version", 5);
             Object current = call(type, "load", now, registries);
             h.assertTrue((int) call(current, "publish", server) == 3 && UuQuoteBook.quote(server, si("cell/item_cell_uumatter")) == null
                 && (int) call(current, "size") == 7, "a price that does not count any more is used, or lost");

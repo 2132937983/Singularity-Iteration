@@ -22,8 +22,7 @@ import net.minecraft.world.entity.player.Player;
     public static final int SLOT_COUNT = 2;
     private net.minecraft.world.SimpleContainer preview;
 
-    private static final int MEMORY_X = 80;
-    private static final int MEMORY_Y = 35;
+    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, MEMORY_X = 8, MEMORY_Y = 137;
 
     private static final int DATA_COUNT = PatternMenuData.COUNT;
 
@@ -69,6 +68,19 @@ import net.minecraft.world.entity.player.Player;
     public long getCurrentEuCost() {
         return PatternMenuData.read(data,PatternMenuData.EU,4);
     }
+
+    /** 0.1.11.260: what the Replicator takes now, in buckets; 0 when it cannot copy the item. */
+    public double getPrice() {
+        return Double.longBitsToDouble(PatternMenuData.read(data,PatternMenuData.PRICE,4));
+    }
+
+    /** 0.1.11.260: the EU of a copy at that price. */
+    public long getCopyEu() {
+        return PatternMenuData.read(data,PatternMenuData.COPY_EU,4);
+    }
+
+    @Override protected int getPlayerInventoryY() { return 160; }
+    @Override protected int getPlayerHotbarY() { return 218; }
 
     public void setSyncData(int energy, int maxEnergy) {
         PatternMenuData.write(data,PatternMenuData.ENERGY,2,energy);

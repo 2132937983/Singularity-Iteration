@@ -136,6 +136,10 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
                 || UuQuoteBook.classify(s.getServer(), exact).disposition() == UuQuoteBook.Disposition.KNOWN_DENIED) return exact;
         return stack.getItem().getDefaultInstance();
     }
+    /** 0.1.11.260: the item whose price the screen shows, as a scan would save it: the scanned one, else the one in the slot. */
+    public ItemStack viewedItem() {
+        return result != null ? result.item() : scanForm(itemHandler.getStackInSlot(SCANNER_SLOT));
+    }
     public boolean isDeniedScanComplete() {
         return session != null && session.completionKind() == IndependentScanSession.CompletionKind.KNOWN_DENIED
                 && session.state() == IndependentScanSession.State.COMPLETED;

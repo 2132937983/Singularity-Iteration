@@ -32,6 +32,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -65,6 +66,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class UuMachineRecipes {
     private static final String FLUID = "fluid:";
+    /** 0.1.11.260: starts the id of the rule that fills a cell or bucket (no recipe has this id). */
+    public static final String FILL = "fill:";
     private static final int MAX_SLOTS = 81, MAX_CHOICES = 256, MAX_RECIPES = 32768;
     private static final double OVERHEAD = UuProcessingRecipes.OBSERVED_SAND_SMELTING_OVERHEAD_BUCKETS;
 
@@ -75,6 +78,12 @@ public final class UuMachineRecipes {
 
     /** The key of 1000 mB of a fluid. It never matches the key of an item. */
     public static Key fluid(Fluid fluid) { return new Key(FLUID + BuiltInRegistries.FLUID.getKey(fluid), 0); }
+
+    /** The fluid of a key of {@link #fluid}, else the empty one. */
+    public static Fluid fluidOf(Key key) {
+        ResourceLocation id = isFluid(key) ? ResourceLocation.tryParse(key.itemId().substring(FLUID.length())) : null;
+        return id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(id);
+    }
 
     public static boolean isFluid(Key key) { return key.itemId().startsWith(FLUID); }
 
@@ -136,7 +145,7 @@ public final class UuMachineRecipes {
                 case ReplicatorRecipe r -> { }
                 case ScannerRecipe r -> { }
                 case AbstractSingleInputRecipe<?> r -> items(eu(r.getProcessingTime(), r.getEnergyPerTick()), List.of(r.getResult()), slots(r.getIngredient(), 1));
-                case StonecutterRecipe r -> rule(r.getResultItem(registries), UuCraftingRecipes.CRAFT_OVERHEAD_BUCKETS, slots(r.getIngredients().getFirst(), 1));
+                case StonecutterRecipe r -> rule(r.getResultItem(registries), UuCraftingRecipes.CRAFT_OVERHEAD_BUCKETS, 0, slots(r.getIngredients().getFirst(), 1));
                 case BlastingRecipe r -> items(0, List.of(r.getResultItem(registries)), slots(r.getIngredients().getFirst(), 1));
                 case SmokingRecipe r -> items(0, List.of(r.getResultItem(registries)), slots(r.getIngredients().getFirst(), 1));
                 default -> {
@@ -172,23 +181,23 @@ public final class UuMachineRecipes {
 
         @SafeVarargs
         private void items(long eu, List<ItemStack> outputs, List<List<Choice<Key>>>... parts) {
-            for (ItemStack output : outputs) rule(output, OVERHEAD + eu * bucketsPerEu, parts);
+            for (ItemStack output : outputs) rule(output, OVERHEAD + eu * bucketsPerEu, eu, parts);
         }
 
         @SafeVarargs
-        private void rule(ItemStack output, double overhead, List<List<Choice<Key>>>... parts) {
-            if (!output.isEmpty()) rule(IndependentUuValueIndex.keyOf(output.copyWithCount(1)), output.getCount(), overhead, parts);
+        private void rule(ItemStack output, double overhead, long eu, List<List<Choice<Key>>>... parts) {
+            if (!output.isEmpty()) rule(IndependentUuValueIndex.keyOf(output.copyWithCount(1)), output.getCount(), overhead, eu, parts);
         }
 
         @SafeVarargs
-        private void rule(Key output, int count, double overhead, List<List<Choice<Key>>>... parts) {
+        private void rule(Key output, int count, double overhead, long eu, List<List<Choice<Key>>>... parts) {
             List<List<Choice<Key>>> all = new ArrayList<>();
             for (var part : parts) {
                 if (part == null) return;
                 all.addAll(part);
             }
             if (all.isEmpty() || all.size() > MAX_SLOTS || count < 1 || count > 64) return;
-            rules.add(new Rule<>(id, output, count, all, overhead));
+            rules.add(new Rule<>(id, output, count, all, overhead, eu));
         }
 
         /** As many runs as make 1000 mB at least. */
@@ -196,7 +205,7 @@ public final class UuMachineRecipes {
             if (output == Fluids.EMPTY || made <= 0) return;
             long runs = (1000 + made - 1) / made;
             if (runs * Math.max(1, materials) > (materials > 0 ? MAX_SLOTS : 1000)) return;
-            rule(fluid(output), (int) (runs * made / 1000), OVERHEAD + runs * eu * bucketsPerEu,
+            rule(fluid(output), (int) (runs * made / 1000), OVERHEAD + runs * eu * bucketsPerEu, runs * eu,
                 materials > 0 ? slots(material, (int) runs * materials) : List.of(), fluids(inputs, runs * taken));
         }
 
@@ -209,8 +218,8 @@ public final class UuMachineRecipes {
         }
 
         private void fill(Item filled, Item empty, Fluid fluid) {
-            id = "fill:" + BuiltInRegistries.ITEM.getKey(filled);
-            rule(new ItemStack(filled), UuCraftingRecipes.CRAFT_OVERHEAD_BUCKETS,
+            id = FILL + BuiltInRegistries.ITEM.getKey(filled);
+            rule(new ItemStack(filled), UuCraftingRecipes.CRAFT_OVERHEAD_BUCKETS, 0,
                 List.of(List.of(new Choice<>(IndependentUuValueIndex.keyOf(new ItemStack(empty)), null))), fluids(List.of(fluid), 1000));
         }
     }

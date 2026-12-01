@@ -39,6 +39,9 @@ The game measured these values from the block entity of this version.
 
 ## Notes
 
+- The GUI shows what the Replicator uses for one copy now: UU-Matter, EU and time. If the saved price is different, the GUI shows it too.
+- A pattern without a price stays in the storage. The GUI shows "Cannot be copied now".
+- A crystal shows the price and the EU of its scan. The Replicator always uses the current price.
 
 > **WARNING:** The machine explodes on overvoltage above LV.
 

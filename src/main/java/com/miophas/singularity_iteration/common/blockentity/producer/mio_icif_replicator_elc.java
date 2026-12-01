@@ -12,6 +12,7 @@ import com.miophas.singularity_iteration.common.menu.producer.ReplicatorElcMenu;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.processing.IndependentUuBuffer;
+import com.miophas.singularity_iteration.common.processing.UuCopyCost;
 import com.miophas.singularity_iteration.common.processing.StoredPattern;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
 import net.minecraft.core.BlockPos;
@@ -40,11 +41,11 @@ import org.jetbrains.annotations.Nullable;
 public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntity {
     public enum WorkMode { STOPPED, SINGLE, LOOP }
     public static final int SLOT_COUNT=9,UU_CELL_SLOT=0,EMPTY_CELL_SLOT=1,MEMORY_SLOT=2,OUTPUT_SLOT=3,BATTERY_SLOT=4,UPGRADE_SLOT_START=5;
-    public static final long DEFAULT_CAPACITY=2000000,DEFAULT_MAX_RECEIVE=8192,DEFAULT_MAX_EXTRACT=0,DEFAULT_ENERGY_PER_TICK=512;
+    public static final long DEFAULT_CAPACITY=2000000,DEFAULT_MAX_RECEIVE=8192,DEFAULT_MAX_EXTRACT=0,DEFAULT_ENERGY_PER_TICK=UuCopyCost.STEP_EU;
     public static final int DEFAULT_WORK_TIME=100,UUMATTER_CAPACITY=64000;
-    private static final double BASE_RATE=.0001;
+    private static final double BASE_RATE=UuCopyCost.STEP_BUCKETS;
     /** 0.1.10.5: most EU of one 0.1 mB step (an EV packet), for items with an EU cost in a replication list. */
-    public static final long MAX_STEP_EU=8192;
+    public static final long MAX_STEP_EU=UuCopyCost.MAX_STEP_EU;
     private static final String SAVE_KEY="scex_replication_v1";
     private static final SlotLayout LAYOUT=SlotLayout.builder().fluidInput(1).output(1).memory().output(1).battery().upgrade(4).build();
     private final FluidTank tank;
@@ -122,10 +123,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     protected long euPerCopy(ItemStack item){return level instanceof ServerLevel s&&!item.isEmpty()?UuQuoteBook.energy(s.getServer(),item):-1;}
     /** 0.1.10.5: EU of one step: 512, or the EU per copy of the list spread over the steps (1 to {@link #MAX_STEP_EU}). */
     private long stepEnergy(){
-        long total=euPerCopy(selected);
-        if(total<=0||price<=0)return DEFAULT_ENERGY_PER_TICK;
-        double steps=Math.ceil(price/BASE_RATE);
-        return Math.max(1,Math.min(MAX_STEP_EU,(long)Math.ceil(total/steps)));
+        return UuCopyCost.stepEu(price,euPerCopy(selected));
     }
     public boolean hasHeldReplicationData(){return held!=null||credit.blocked();}
     public double getUuCreditBuckets(){return credit.creditBuckets();}

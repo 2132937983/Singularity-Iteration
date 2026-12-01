@@ -26,7 +26,7 @@ public final class SiSlashBlade {
         if (!ModList.get().isLoaded(MOD_ID)) return;
         try {
             SiSlashBladeServer.register(modEventBus);
-            if (FMLEnvironment.dist == Dist.CLIENT) SiSlashBladeClient.register();
+            if (FMLEnvironment.dist == Dist.CLIENT) SiSlashBladeClient.register(modEventBus);
             active = true;
             Singularity_Iteration.LOGGER.info("SlashBlade collab blades: integration on");
         } catch (Throwable t) {

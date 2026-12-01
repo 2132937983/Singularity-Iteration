@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import mods.flammpfeil.slashblade.event.client.RenderOverrideEvent;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -17,7 +18,8 @@ import net.neoforged.neoforge.common.NeoForge;
 final class SiSlashBladeClient {
     private SiSlashBladeClient() {}
 
-    static void register() {
+    static void register(IEventBus modEventBus) {
+        modEventBus.addListener(SiSlashBladeBody::setup);   // 0.1.11.239 (R1)
         NeoForge.EVENT_BUS.register(SiSlashBladeClient.class);
     }
 

@@ -4084,6 +4084,123 @@ public final class CaptureDirector {
         client(10, () -> Minecraft.getInstance().stop());
     }
 
+    /**
+     * 0.1.11.239 (R1): the nano cut's motion from the front right (a frame a tick), then models split by a cut: groups of
+     * four mobs, each cut across its middle and killed, and the last group with a boss and a survivor (both get the seam).
+     */
+    private static void sceneNanoSplit() {
+        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            sp.getAbilities().invulnerable = true;
+            look(sp, 0.5, -60, 0.5, 0, 0);
+            sp.getAbilities().flying = false;
+            sp.onUpdateAbilities();
+            ItemStack b = namedBlade(level, "nano_blade");
+            com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
+                new com.miophas.singularity_iteration.common.armory.blade.BladeCore("nano_blade", 100_000));
+            sp.getInventory().setItem(0, b);
+            sp.getInventory().selected = 0;
+            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+            stand.setInvisible(true);
+            stand.setNoGravity(true);
+            stand.moveTo(-2.2, -60.2, 4.2, 0, 0);
+            stand.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0.5, -59.0, 0.8));
+            stand.setYHeadRot(stand.getYRot());
+            level.addFreshEntity(stand);
+            eye[0] = stand;
+        });
+        client(20, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = true;
+            mc.player.getInventory().selected = 0;
+            var cam = mc.level.getEntity(eye[0].getId());
+            if (cam != null) mc.setCameraEntity(cam);
+        });
+        shot(20, "nano_split/0_rest");
+        server(1, sp -> {
+            try {
+                var stack = sp.getMainHandItem();
+                Object state = ((java.util.Optional<?>) Class.forName("mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess")
+                    .getMethod("of", ItemStack.class).invoke(null, stack)).orElseThrow();
+                Class.forName("mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState")
+                    .getMethod("updateComboSeq", net.minecraft.world.entity.LivingEntity.class, ResourceLocation.class)
+                    .invoke(state, sp, ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_cut"));
+                Singularity_Iteration.LOGGER.info("capture R1: nano_cut started");
+            } catch (ReflectiveOperationException e) {
+                Singularity_Iteration.LOGGER.error("capture R1: cannot start the motion", e);
+            }
+        });
+        for (int f = 0; f < 46; f++) shot(1, String.format("nano_split/1_motion_%02d", f));
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.setCameraEntity(mc.player); });
+
+        var types = List.of(
+            List.of(net.minecraft.world.entity.EntityType.ZOMBIE, net.minecraft.world.entity.EntityType.SKELETON,
+                net.minecraft.world.entity.EntityType.SPIDER, net.minecraft.world.entity.EntityType.CREEPER),
+            List.of(net.minecraft.world.entity.EntityType.ENDERMAN, net.minecraft.world.entity.EntityType.SLIME,
+                net.minecraft.world.entity.EntityType.COW, net.minecraft.world.entity.EntityType.BLAZE),
+            List.of(net.minecraft.world.entity.EntityType.IRON_GOLEM, net.minecraft.world.entity.EntityType.VILLAGER,
+                net.minecraft.world.entity.EntityType.WARDEN, net.minecraft.world.entity.EntityType.GUARDIAN),
+            List.of(net.minecraft.world.entity.EntityType.WITHER, net.minecraft.world.entity.EntityType.HUSK));
+        for (int g = 0; g < types.size(); g++) {
+            final int group = g;
+            final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+            server(10, sp -> {
+                var level = sp.serverLevel();
+                look(sp, 0.5, -60, 0.5, 180, 4);
+                sp.getInventory().setItem(0, ItemStack.EMPTY);
+                for (int i = 0; i < types.get(group).size(); i++) {
+                    @SuppressWarnings("unchecked")
+                    var type = (net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob>) types.get(group).get(i);
+                    var m = mob(level, type, -4.0 + i * 3.0, -60, -6.5, true, sp);
+                    if (m instanceof net.minecraft.world.entity.monster.Slime slime) slime.setSize(3, true);
+                    if (m instanceof net.minecraft.world.entity.monster.Zombie && group == 0) {
+                        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+                        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+                        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+                    }
+                    m.setSilent(true);
+                    mobs.add(m);
+                }
+            });
+            client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
+            shot(25, "nano_split/2_" + g + "_before");
+            server(1, sp -> {
+                for (int i = 0; i < mobs.size(); i++) {
+                    var m = mobs.get(i);
+                    boolean survives = group == 3 && i == 1;
+                    m.hurt(m.damageSources().genericKill(), survives ? 2 : Float.MAX_VALUE);
+                    net.minecraft.world.phys.Vec3 at = m.position().add(0, m.getBbHeight() * 0.55, 0);
+                    net.minecraft.world.phys.Vec3 normal = new net.minecraft.world.phys.Vec3(Math.sin(0.36), Math.cos(0.36), 0.12);
+                    int[] one = {m.getId()}, none = {};
+                    boolean dead = m.isDeadOrDying();
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                        new com.miophas.singularity_iteration.common.split.EntitySplitPacket(at, normal, dead ? one : none, dead ? none : one));
+                }
+            });
+            for (int f = 0; f < 30; f++) {
+                if (f == 2) client(0, () -> Singularity_Iteration.LOGGER.info("capture R1: group {}: {}", group,
+                    com.miophas.singularity_iteration.common.client.split.EntitySplits.status()));
+                shot(1, String.format("nano_split/2_%d_%02d", g, f));
+            }
+            server(30, sp -> mobs.forEach(net.minecraft.world.entity.Entity::discard));
+        }
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "nano_split".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneNanoSplit();
+        }
+    }
+
     static {
         if (OUT != null && "sb1_blades".equals(System.getProperty("si.capture.scene"))) {
             new File(OUT).mkdirs();

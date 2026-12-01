@@ -21,6 +21,7 @@
     "client.FcsGlowMixin",
     "client.FcsTeamColorMixin",
     "client.PlayerManeuverPoseMixin",
-    "client.HumanoidArmorLayerGlintMixin"
+    "client.HumanoidArmorLayerGlintMixin",
+    "client.EntitySplitHideMixin"
   ]
 }

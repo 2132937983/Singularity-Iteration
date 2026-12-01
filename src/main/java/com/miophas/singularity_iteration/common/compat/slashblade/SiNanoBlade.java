@@ -4,10 +4,12 @@ package com.miophas.singularity_iteration.common.compat.slashblade;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Timeline;
 import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBladeContent.Variant;
+import mods.flammpfeil.slashblade.event.handler.FallHandler;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.slasharts.Drive;
 import mods.flammpfeil.slashblade.util.AttackManager;
 import mods.flammpfeil.slashblade.util.KnockBacks;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,6 +33,21 @@ final class SiNanoBlade {
     static final int ORANGE = 0xFF7A1F, HOT = 0xFFC46B;
     /** Half-wavelengths of the standing wave along the cut. */
     static final int HALF_WAVES = 3;
+
+    /** 0.1.11.239 (R1): the nano cut's own motion ({@code tools/models/nano_sa_motion.py}): the blade's file and the body's. */
+    static final ResourceLocation BLADE_MOTION = SiSlashBladeContent.id("combostate/nano_cut.vmd"),
+        BODY_MOTION = SiSlashBladeContent.id("combostate/nano_cut_pl.vmd");
+    /** Its frames (30 a second): 42 ticks. The cut is on ticks 5 to 7, the blade is sheathed on tick 24. */
+    static final int MOTION_FRAMES = 63;
+
+    /** 0.1.11.239 (R1): the motion alone; the nano blade's new slash art (R2) puts its cut and its split on it. */
+    static ComboState nanoCut() {
+        return ComboState.Builder.newInstance().startAndEnd(0, MOTION_FRAMES).priority(50).motionLoc(BLADE_MOTION)
+            .next(user -> SiSlashBladeContent.sb("none"))
+            .nextOfTimeout(user -> SiSlashBladeContent.sb("none"))
+            .addTickAction(FallHandler::fallDecrease)
+            .build();
+    }
 
     static ComboState piezoCleave(Variant v) {
         Timeline t = new Timeline();

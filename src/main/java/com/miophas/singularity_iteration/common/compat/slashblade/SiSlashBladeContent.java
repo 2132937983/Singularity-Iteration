@@ -68,6 +68,7 @@ final class SiSlashBladeContent {
         for (Variant v : Variant.values()) COMBO_STATES.register("event_horizon" + v.suffix, () -> SiSingularityBlade.eventHorizon(v));
         for (Variant v : Variant.values()) COMBO_STATES.register("piezo_cleave" + v.suffix, () -> SiNanoBlade.piezoCleave(v));
         for (Variant v : Variant.values()) COMBO_STATES.register("collapse_cut" + v.suffix, () -> SiQuantumBlade.collapseCut(v));
+        COMBO_STATES.register("nano_cut", SiNanoBlade::nanoCut);
         SLASH_ARTS.register(modEventBus);
         SPECIAL_EFFECTS.register(modEventBus);
         COMBO_STATES.register(modEventBus);

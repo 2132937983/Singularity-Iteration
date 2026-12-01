@@ -972,6 +972,9 @@ public final class Round1138GameTests {
             .filter(type -> type != null && (type.contains("future_elc") || type.contains("trade_terminal"))).count();
         h.assertTrue(machines == 0, machines + " Futures Machines / Trade Terminals are ticking; the test cannot tell which advanced the day");
         Class<?> service = Round33GameTests.common("exchange.ExchangeService");
+        // 0.1.11.239: noon of the same day, so the world's own midnight (a second day, rightly counted) does not fall in the
+        // 415 ticks of this test
+        level.getServer().overworld().setDayTime(level.getServer().overworld().getDayTime() / 24_000L * 24_000L + 6_000L);
         h.runAfterDelay(205, () -> {   // the server tick has initialized the market by now (if no test did)
             long before = (Long) call(service, "today", level.getServer());
             var overworld = level.getServer().overworld();

@@ -16,6 +16,7 @@ import com.miophas.singularity_iteration.core.runtime.processing.MiningLayer;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineActionOwner;
 import com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import com.miophas.singularity_iteration.common.machine.MinerCore;
 import com.miophas.singularity_iteration.common.machine.MinerMeter;
 import com.miophas.singularity_iteration.common.machine.MinerRange;
 import com.miophas.singularity_iteration.common.machine.MinerState;
@@ -365,6 +366,37 @@ private int currentDepth = 0;           // 当前挖掘深度
     @Override
     public long rangeShownAt() { return rangeShownAt; }
 
+    // ------------------------------------------------------------------ 0.1.11.256 (miner overhaul K5): the effects
+
+    private final com.miophas.singularity_iteration.common.machine.MinerFxPacket.Log effects =
+        new com.miophas.singularity_iteration.common.machine.MinerFxPacket.Log(worldPosition);
+    private final MinerCore core = new MinerCore();
+    private int sentMode = -1;
+    private long sentModeAt;
+
+    /** Client: the core and what flies round it. */
+    public MinerCore core() { return core; }
+
+    private int coreMode() {
+        MinerState state = minerState();
+        if (state == MinerState.SCANNING) return MinerCore.SCANNING;
+        return switch (state.lamp) {
+            case RUNNING -> MinerCore.MINING;
+            case OFF -> MinerCore.REST;
+            default -> MinerCore.STOPPED;
+        };
+    }
+
+    /** At most every 10 ticks, when it changed. */
+    private void syncMode() {
+        long now = level.getGameTime();
+        int mode = coreMode();
+        if (mode == sentMode || now >= sentModeAt && now - sentModeAt < 10) return;
+        sentMode = mode;
+        sentModeAt = now;
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+
     private int sentDepth;
 
     /** The client draws a frame at the layer that is mined: at most once a second, when it changed. */
@@ -584,6 +616,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         if (!payScan()) { scanCredit = size; stall(MinerState.TOOL_EMPTY, now); return; }
         scanCredit = Math.min(scanCredit - size, size);
         layerLeft[passTop - scanY] = listLayer(server, scanY, null);
+        effects.scanned(worldPosition.getY() - scanY, scanY == passTop && passChunks.isEmpty());
         scanY--;
         if (scanY < server.getMinBuildHeight()) trimOres();
         ContainerToTank.markUnsaved(this);
@@ -740,10 +773,16 @@ private int currentDepth = 0;           // 当前挖掘深度
                 if (!server.getWorldBorder().isWithinBounds(pos) || skipped.contains(pos.asLong())) continue;
                 if (ore != null) {
                     foundOre(ore, state, x, y, z);
-                    if (!wanted(state)) continue;
+                    boolean wanted = wanted(state);
+                    effects.found(x, y, z, state, wanted ? 0 : com.miophas.singularity_iteration.common.machine.MinerFxPacket.LEFT);
+                    if (!wanted) continue;
                 }
                 count++;
-                if (out != null) out.add(pos);
+                if (out != null) {
+                    out.add(pos);
+                    // for players who came after the scan
+                    if (effects.watched() && oreKey(state) != null) effects.found(x, y, z, state, 0);
+                }
             }
         }
         if (out != null) out.sort(java.util.Comparator.<BlockPos>comparingInt(p -> Math.max(Math.abs(p.getX() - cx), Math.abs(p.getZ() - cz)))
@@ -789,6 +828,11 @@ private int currentDepth = 0;           // 当前挖掘深度
     }
 
     private void skip(long pos) {
+        if (effects.watched() && level != null) {
+            BlockPos at = BlockPos.of(pos);
+            BlockState state = level.getBlockState(at);
+            if (oreKey(state) != null) effects.found(at.getX(), at.getY(), at.getZ(), state, com.miophas.singularity_iteration.common.machine.MinerFxPacket.BLOCKED);
+        }
         if (skipped.size() < MAX_SKIPPED) skipped.addAndMoveToLast(pos); else if (!skipped.contains(pos)) skippedMore++;
     }
 
@@ -974,7 +1018,8 @@ private int currentDepth = 0;           // 当前挖掘深度
                 || !canMineBlock(serverLevel.getBlockState(pos), pos)) return MiningLoot.Outcome.RETRY;
         // 0.1.11.251: a fluid beside it would run into the hole
         if (MiningLayer.touchesFluid(serverLevel, pos)) return MiningLoot.Outcome.REFUSED;
-        String ore = oreKey(serverLevel.getBlockState(pos));
+        BlockState mined = serverLevel.getBlockState(pos);
+        String ore = oreKey(mined);
         ItemStack tool = ItemStack.EMPTY;
         if (silkTouchMode) {
             tool = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
@@ -988,10 +1033,11 @@ private int currentDepth = 0;           // 当前挖掘深度
         boolean removed = scexMiningPayment.attempt(energyStorage, itemHandler, SLOT_SCANNER, getItemAPI(),
             BASE_ENERGY_COST, 0,
             payment -> (outcome[0] = MiningLoot.take(serverLevel, pos, lootTool, actionOwner, scexPendingDrops, drops -> true, payment,
-                () -> { }, null)) == MiningLoot.Outcome.REMOVED);
+                () -> { }, null, true)) == MiningLoot.Outcome.REMOVED);
         meter.spend(before - energyStorage.getAmount());
         if (removed) {
             meter.done(serverLevel.getGameTime(), energyStorage.getAmount());
+            effects.mined(pos, mined, ore != null);
             flushPendingLoot();
             int index = ore == null ? -1 : oreIndex(ore);
             if (index >= 0 && ores.get(index).count > 0) ores.get(index).count--;
@@ -1157,6 +1203,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         for (long chunk : tag.getLongArray("scex_pass_chunks")) if (passChunks.size() < MAX_CHUNKS) passChunks.add(chunk);
         fillHoles = tag.getBoolean("scex_fill_holes");
         rangeChoice = MinerRange.load(tag);
+        if (tag.contains("scex_core")) core.mode(tag.getInt("scex_core"), currentDepth + 1);
         if (tag.contains("scex_range_at")) rangeShownAt = tag.getLong("scex_range_at");
         oresOff.clear();
         for (var key : tag.getList("scex_ores_off", net.minecraft.nbt.Tag.TAG_STRING)) if (oresOff.size() < 256) oresOff.add(key.getAsString());
@@ -1214,6 +1261,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         tag.putInt("currentDepth", currentDepth);
         tag.putLong("scex_range_at", rangeShownAt);
         tag.putInt("scex_range_choice", rangeChoice);
+        tag.putInt("scex_core", level == null ? MinerCore.REST : coreMode());
         tag.putInt("scex_range", getMiningRangeRadius());   // 0.1.11.251: the outline of the range was never drawn
         saveFilterStacks(tag, registries);
         return tag;
@@ -1277,10 +1325,13 @@ private int currentDepth = 0;           // 当前挖掘深度
      */
         public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_advanced_miner_elc blockEntity) {
         if (!blockEntity.actionOwner.canAct()) { blockEntity.stopWork(); return; }
+        if (level instanceof ServerLevel server) blockEntity.effects.begin(server);
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
 
         if (!level.isClientSide()) {
             blockEntity.chargeTool();
+            blockEntity.syncMode();
+            if (level instanceof ServerLevel server) blockEntity.effects.send(server, blockEntity.currentDepth + 1, at -> MiningLayer.touchesFluid(server, at));
 
             boolean isLit = state.getValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_advanced_miner_elc.LIT);
             if (blockEntity.isWorking() != isLit) {

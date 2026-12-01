@@ -31,6 +31,14 @@ The machine puts the drops into adjacent inventories. When they are full, the ma
 - The range shows when you hold a wrench, an OD Scanner, an OV Scanner or an Area Scanner near the machine, and while its GUI is open. It also shows for about 5 seconds after you place the machine or change its range. The work area button keeps it shown.
 - The border follows the ground. Orange stripes show where the ranges of several machines overlap.
 
+## Core and ore outlines
+
+- A core turns above the machine. It needs two free blocks above the machine. With one free block it is smaller, without any it is not shown.
+- The core gets brighter while the machine works, red when something stops the machine, and dim when nothing is left to mine.
+- During the scan, a sheet of light goes down through the range. The ores that it finds get outlines that you can see through the ground. Ores that the machine leaves are faint. Ores that it cannot mine, for example next to a fluid, are purple.
+- Only outlines within 48 blocks of you are shown. Players who come after the scan see only the ores of the layers that are mined from then on.
+- With the Fast graphics setting there are fewer effects. With a shader pack, nothing shows through the ground.
+
 ## Power data
 
 | Item | Value |

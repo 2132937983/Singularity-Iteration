@@ -136,13 +136,32 @@ public final class MinerRangeFx {
             else if (Math.abs(radius - entry.radius) < 0.03F) entry.radius = radius;
             else entry.radius += (radius - entry.radius) * Math.min(1, dt * 9);
         }
-        if (entry.visible <= 0.004F || entry.radius <= 0) { entry.heights.clear(); return; }
         if (tick >= entry.heightsUntil || entry.heightsUntil - tick > 60) {
             entry.heights.clear();
             entry.heightsUntil = tick + 60;
             entry.outdoors = level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) <= at.getY() + 6;
         }
+        if (entry.visible <= 0.004F || entry.radius <= 0) return;
         new Frame(level, at, entry, now, level.getSkyDarken(partial), pose, buffers).draw();
+    }
+
+    /**
+     * 0.1.11.256: a ring of light on the ground round a scanning machine, {@code t} 0 at the machine to 1 at the corners.
+     * Only after {@link #render} in the same frame, which finds the ground.
+     */
+    static void ring(BlockEntity be, float t, float strength, float partial, PoseStack pose, MultiBufferSource buffers) {
+        Entry entry = ALL.get(be.getBlockPos());
+        if (entry == null || entry.radius <= 0 || !(be.getLevel() instanceof ClientLevel level)) return;
+        Frame frame = new Frame(level, be.getBlockPos(), entry, entry.last, level.getSkyDarken(partial), pose, buffers);
+        float r = t * frame.edge * 1.45F;
+        frame.ring(SiFxBuffers.translucent(buffers), r, strength);
+        if (frame.day < 0.95F) frame.ring(SiFxBuffers.glow(buffers), r, strength * 0.6F * (1 - frame.day));
+    }
+
+    /** 0 in the dark to 1 in full daylight, for a machine that was drawn. */
+    static float day(BlockEntity be, float partial) {
+        Entry entry = ALL.get(be.getBlockPos());
+        return entry != null && entry.outdoors && be.getLevel() instanceof ClientLevel level ? Mth.clamp((level.getSkyDarken(partial) - 0.2F) / 0.8F, 0, 1) : 0;
     }
 
     /**
@@ -326,8 +345,11 @@ public final class MinerRangeFx {
         /** Advanced miner: the ring of the wave, as it runs over the ground. */
         void wave(VertexConsumer vc) {
             if (basic || age > reach + 0.7F) return;
-            float r = Math.min(1, age / reach) * edge * 1.45F, a = visible * Mth.clamp(1 - (age - reach) / 0.7F, 0, 1);
-            int n = Math.clamp((int) (r * 3), 16, 144);
+            ring(vc, Math.min(1, age / reach) * edge * 1.45F, visible * Mth.clamp(1 - (age - reach) / 0.7F, 0, 1));
+        }
+
+        void ring(VertexConsumer vc, float r, float a) {
+            int n = Math.clamp((int) (r * 3), 40, 144);
             float px = 0, pz = 0, py = 0;
             boolean before = false;
             for (int i = 0; i <= n; i++) {

@@ -50,6 +50,15 @@ public final class MiningLoot {
     public static Outcome take(ServerLevel level, BlockPos pos, ItemStack tool, MachineActionOwner owner, PendingDrops custody,
                                Predicate<List<ItemStack>> fits, MiningPayment.Permit payment, Runnable accountRemoval,
                                java.util.function.UnaryOperator<List<ItemStack>> transform) {
+        return take(level, pos, tool, owner, custody, fits, payment, accountRemoval, transform, false);
+    }
+    /**
+     * 0.1.11.256: {@code quiet} leaves out the sound and the particles of the broken block. Hundreds of them a second fill
+     * the sound engine, so that nothing else is heard.
+     */
+    public static Outcome take(ServerLevel level, BlockPos pos, ItemStack tool, MachineActionOwner owner, PendingDrops custody,
+                               Predicate<List<ItemStack>> fits, MiningPayment.Permit payment, Runnable accountRemoval,
+                               java.util.function.UnaryOperator<List<ItemStack>> transform, boolean quiet) {
         if (!level.getServer().isSameThread() || owner == null || !owner.canAct() || !custody.isEmpty()
                 || !level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)
                 || !level.getWorldBorder().isWithinBounds(pos)) return Outcome.RETRY;
@@ -82,7 +91,7 @@ public final class MiningLoot {
                 custody.cancel(); throw failure;
             }
             try {
-                if (!level.destroyBlock(pos, false, actor)) { custody.cancel(); return Outcome.REFUSED; }
+                if (!(quiet ? remove(level, pos, state, actor) : level.destroyBlock(pos, false, actor))) { custody.cancel(); return Outcome.REFUSED; }
             } catch (RuntimeException failure) {
                 if (level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4) && level.getBlockState(pos) == state) custody.cancel();
                 else if (payment != null) payment.complete(accountRemoval);
@@ -98,5 +107,12 @@ public final class MiningLoot {
                 actor.setPos(oldPosition.x, oldPosition.y, oldPosition.z);
             } finally { custody.endWorldChange(); }
         }
+    }
+
+    /** {@link net.minecraft.world.level.Level#destroyBlock} without its sound and particles. */
+    private static boolean remove(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.entity.Entity actor) {
+        if (!level.setBlock(pos, level.getFluidState(pos).createLegacyBlock(), Block.UPDATE_ALL)) return false;
+        level.gameEvent(net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY, pos, net.minecraft.world.level.gameevent.GameEvent.Context.of(actor, state));
+        return true;
     }
 }

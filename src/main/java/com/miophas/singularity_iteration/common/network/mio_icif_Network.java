@@ -72,6 +72,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><td>{@code MeterHudPacket.Reply}</td><td>S2C</td><td>answer to {@code MeterHudPacket.Request}</td></tr>
  *   <tr><td>{@code MeterNetworkPacket}</td><td>S2C</td><td>network data and samples for the open EU meter menu</td></tr>
  *   <tr><td>{@code MachineStatusPacket}</td><td>S2C</td><td>status lamp states of machines in one chunk</td></tr>
+ *   <tr><td>{@code MinerFxPacket}</td><td>S2C</td><td>blocks an advanced miner found and mined, for its effects</td></tr>
  *   <tr><td>{@code AreaPreviewPacket}</td><td>S2C</td><td>work areas of machines for the Area Preview</td></tr>
  *   <tr><td>{@code AreaPreviewRequestPacket}</td><td>C2S</td><td>asks for the work area of the machine of the open menu</td></tr>
  *   <tr><td>{@code LaserTowerBeamPacket}</td><td>S2C</td><td>laser tower state change or volley, for visuals</td></tr>
@@ -411,6 +412,12 @@ public class mio_icif_Network {
             com.miophas.singularity_iteration.common.machine.MachineStatusPacket.TYPE,
             com.miophas.singularity_iteration.common.machine.MachineStatusPacket.CODEC,
             com.miophas.singularity_iteration.common.machine.MachineStatusPacket::handle
+        );
+        // S2C: what an advanced miner found and mined, for its effects only (0.1.11.256).
+        registrar.playToClient(
+            com.miophas.singularity_iteration.common.machine.MinerFxPacket.TYPE,
+            com.miophas.singularity_iteration.common.machine.MinerFxPacket.CODEC,
+            com.miophas.singularity_iteration.common.machine.MinerFxPacket::handle
         );
         // Area Preview: S2C work areas, C2S request for the machine of the open menu.
         registrar.playToClient(

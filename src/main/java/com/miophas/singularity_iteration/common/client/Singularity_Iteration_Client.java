@@ -671,7 +671,7 @@ public class Singularity_Iteration_Client {
         );
         event.registerBlockEntityRenderer(
             mio_icif_block_entities.ADVANCED_MINER_ELC_ENTITY_TYPE.get(),
-            com.miophas.singularity_iteration.common.client.render.mio_icif_MinerRangeRenderer.provider()
+            com.miophas.singularity_iteration.common.client.render.AdvancedMinerRenderer::new   // 0.1.11.256: with the core and its effects
         );
         Singularity_Iteration.LOGGER.debug("Miner range renderer registered");
 

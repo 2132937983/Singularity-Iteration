@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.Block;
  * 0.1.11.253 (miner overhaul K3): the ground under a miner in the window of its screen, whole GUI pixels only. Advanced
  * miner: a cut through the ground with the ores the scan found. Miner: its shaft, and the layer it mines from above.
  */
-final class MinerGroundView {
+public final class MinerGroundView {
     static final int W = 140;
     private static final int STONE = 0xFF3B4046, STONE_SPECK = 0xFF454B52, DEEP = 0xFF2A2D33, DEEP_SPECK = 0xFF33373E, UNKNOWN = 0xFF1B1D21;
     private static final int CYAN = 0xFF4FD4FF, STEEL = 0xFFC3CACF, STEEL_DARK = 0xFF7F878D, AMBER = 0xFFFFB14A, TEXT = 0xFFE4E8EA;
@@ -32,7 +32,7 @@ final class MinerGroundView {
     static void reset() { COLOURS.clear(); }
 
     /** The colour of the specks of an ore: the fifth of its texture that differs most from the average. */
-    static int colour(Block block) {
+    public static int colour(Block block) {
         if (COLOURS.containsKey(block)) return COLOURS.getInt(block);
         int colour = 0xFFB0B6BA;
         try {

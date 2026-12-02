@@ -60,7 +60,12 @@ public final class PerfBenchmarkGameTests {
         // 0.1.11.280: a large base (P0 of the grid performance plan)
         tests.add(test("big_base", PerfBenchmarkGameTests::bigBase));
         // 0.1.11.286: overclocked past one tick (overclock parallel plan)
-        tests.add(test("overclocked_machines", PerfBenchmarkGameTests::overclocked));
+        tests.add(test("overclocked_machines", () -> overclocked(new String[]{"mio_icif:producer/block_powder_elc", "mio_icif:producer/block_recycler_elc"},
+            Items.COBBLESTONE, "macerators + recyclers")));
+        // audit 2: a machine without its own batch (one doWork per operation) and a bank of si.bench.bank BatBoxes
+        tests.add(test("overclocked_formers", () -> overclocked(new String[]{"mio_icif:producer/block_metal_former", "mio_icif:producer/block_metal_former"},
+            Items.IRON_INGOT, "metal formers")));
+        tests.add(test("storage_bank", PerfBenchmarkGameTests::storageBank));
         // -Dsi.bench.only=big_base,cable_network: run only these scenarios
         String only = System.getProperty("si.bench.only", "");
         if (!only.isBlank()) {
@@ -115,12 +120,43 @@ public final class PerfBenchmarkGameTests {
         long[] sums = new long[WINDOWS];
         long[] all = new long[WINDOWS * window];
         int[] tick = {0};
+        // audit 2: -PsiBenchProfile samples the timed passes (top frame <- innermost mod frame)
+        java.util.Map<String, int[]> profile = new java.util.HashMap<>();
+        boolean[] inPass = {false};
+        Thread serverThread = Thread.currentThread();
+        if (Boolean.getBoolean("si.bench.profile")) {
+            Thread sampler = new Thread(() -> {
+                while (tick[0] < total) {
+                    if (inPass[0]) {
+                        StackTraceElement[] st = serverThread.getStackTrace();
+                        if (inPass[0] && st.length > 0) {
+                            String mod = "";
+                            for (int i = 0; i < st.length && i < 80; i++)
+                                if (st[i].getClassName().contains("singularity_iteration")) { mod = st[i].getClassName().substring(st[i].getClassName().lastIndexOf('.') + 1) + "." + st[i].getMethodName() + ":" + st[i].getLineNumber(); break; }
+                            String key = st[0].getClassName().substring(st[0].getClassName().lastIndexOf('.') + 1) + "." + st[0].getMethodName() + " <- " + mod;
+                            synchronized (profile) { profile.computeIfAbsent(key, k -> new int[1])[0]++; }
+                            String modKey = "MOD " + mod;
+                            synchronized (profile) { profile.computeIfAbsent(modKey, k -> new int[1])[0]++; }
+                        }
+                    }
+                    try { Thread.sleep(0, 200_000); } catch (InterruptedException e) { return; }
+                }
+            }, "si-bench-sampler2");
+            sampler.setDaemon(true);
+            sampler.start();
+        }
         h.onEachTick(() -> {
             int now = tick[0]++;
             if (beforeEachTick != null) beforeEachTick.run();
             if (now < WARMUP) return;
             if (now >= total) return;
+            inPass[0] = true;
             long ns = pass(h, positions);
+            inPass[0] = false;
+            if (now == total - 1) synchronized (profile) {
+                profile.entrySet().stream().sorted((x, y) -> y.getValue()[0] - x.getValue()[0]).limit(45)
+                    .forEach(e -> LOG.info("[profile] {} {}", e.getValue()[0], e.getKey()));
+            }
             sums[(now - WARMUP) / window] += ns;
             all[now - WARMUP] = ns;
             if (now == total - 1) {
@@ -181,10 +217,9 @@ public final class PerfBenchmarkGameTests {
      * overclockers, so one operation is far shorter than a tick. Before each tick (outside the timing) the input is topped up to
      * 64, the output emptied and the buffer filled; the log line adds the operations (inputs used) per machine and tick.
      */
-    private static Consumer<GameTestHelper> overclocked() {
+    private static Consumer<GameTestHelper> overclocked(String[] kinds, net.minecraft.world.item.Item input, String label) {
         return h -> {
             int overclockers = Integer.getInteger("si.bench.overclockers", 32);
-            String[] kinds = {"mio_icif:producer/block_powder_elc", "mio_icif:producer/block_recycler_elc"};
             int[] outputSlot = {2, 2};
             List<BlockPos> positions = new ArrayList<>();
             int[] kindOf = new int[100];
@@ -217,7 +252,7 @@ public final class PerfBenchmarkGameTests {
                     int used = 64 - items.getStackInSlot(0).getCount();
                     if (now > WARMUP) made[0] += used;
                     items.setStackInSlot(outputSlot[kindOf[i]], ItemStack.EMPTY);
-                    items.setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 64));
+                    items.setStackInSlot(0, new ItemStack(input, 64));
                     setEu(be, capacity(be));
                 }
                 if (now == WARMUP + WINDOWS * WINDOW - 1) {
@@ -230,7 +265,26 @@ public final class PerfBenchmarkGameTests {
                     }
                 }
             };
-            measure(h, "overclocked macerators + recyclers (" + overclockers + " overclockers)", positions, WINDOW, refill);
+            measure(h, "overclocked " + label + " (" + overclockers + " overclockers)", positions, WINDOW, refill);
+        };
+    }
+
+    /** Audit 2: si.bench.bank (1024) BatBoxes in one block (16 wide, 8 deep): one bank, no cables; timed: the boxes' own ticks. */
+    private static Consumer<GameTestHelper> storageBank() {
+        return h -> {
+            int n = Integer.getInteger("si.bench.bank", 1024);
+            var batbox = BuiltInRegistries.BLOCK.get(id("mio_icif:wiring/block_bat_box"));
+            List<BlockPos> positions = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                BlockPos at = new BlockPos(i % 16, 1 + i / 128, (i / 16) % 8);
+                h.setBlock(at, batbox);
+                positions.add(h.absolutePos(at));
+            }
+            int[] tick = {0};
+            measure(h, "storage bank of " + n + " BatBoxes (bank size " + call(h.getLevel().getBlockEntity(positions.get(0)), "getBankSize") + " at start)",
+                positions, WINDOW, () -> {
+                    if (tick[0]++ == WARMUP) LOG.info("[bench] storage bank | bank size {}", call(h.getLevel().getBlockEntity(positions.get(0)), "getBankSize"));
+                });
         };
     }
 

@@ -240,6 +240,24 @@ public enum MetalFormerMode {
         return true;
     }
 
+    /**
+     * 0.1.11.295: the batch of one tick in one step (one recipe lookup, the input taken and the output put once), as the
+     * macerator does; one operation at a time looked the recipe up and copied the slots up to 64 times a tick.
+     */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        if (level == null || itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return 0;
+        ItemStack result;
+        int count;
+        switch (currentMode) {
+            case ROLLING -> { var r = getRollingRecipe(); if (r == null) return 0; result = r.getResultItem(level.registryAccess()); count = r.getIngredientCount(); }
+            case CUTTING -> { var r = getCuttingRecipe(); if (r == null) return 0; result = r.getResultItem(level.registryAccess()); count = r.getIngredientCount(); }
+            case EXTRUDING -> { var r = getExtrudingRecipe(); if (r == null) return 0; result = r.getResultItem(level.registryAccess()); count = r.getIngredientCount(); }
+            default -> { return 0; }
+        }
+        return settleBatch(operations, energyPerOperation, INPUT_SLOT, count, new int[]{OUTPUT_SLOT}, java.util.List.of(result));
+    }
+
 
     /**
      * 更新工作进度 - 覆盖父类以使用配方相关的时间（超频时减少时间/增加频率）

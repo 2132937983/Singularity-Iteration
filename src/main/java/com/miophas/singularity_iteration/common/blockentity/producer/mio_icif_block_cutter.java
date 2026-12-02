@@ -275,6 +275,29 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         return true;
     }
 
+    /**
+     * 0.1.11.295: the batch of one tick in one step, as the macerator does. The blade wears as before: the batch stops at
+     * the cut that wears it through (that cut is done, the blade breaks), and the wear of all cuts is taken at once.
+     */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        var recipe = getCurrentRecipe();
+        ItemStack blade = itemHandler.getStackInSlot(BLADE_SLOT);
+        if (level == null || recipe == null || !isValidBlade(blade) || getBladeHardness(blade) < recipe.getHardness()) return 0;
+        ItemStack output = recipe.resultFor(level, itemHandler.getStackInSlot(INPUT_SLOT));
+        if (output.isEmpty()) return 0;
+        double wear = wearPerCut();
+        int cuts = operations;
+        if (blade.isDamageableItem() && wear > 0) {
+            for (int k = 1; k <= operations; k++) {
+                if (blade.getDamageValue() + (int) Math.floor(wearCarry + k * wear) >= blade.getMaxDamage()) { cuts = k; break; }
+            }
+        }
+        int n = settleBatch(cuts, energyPerOperation, INPUT_SLOT, recipe.getIngredientCount(), new int[]{OUTPUT_SLOT}, java.util.List.of(output));
+        if (n > 0) wearBlade(wear * n);
+        return n;
+    }
+
 
     /**
      * 判断当前输入是否有有效的配方

@@ -388,6 +388,16 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         return true;
     }
 
+    /** 0.1.11.295: the batch of one tick in one step (one recipe lookup, one inventory change), as the macerator does. */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        if (input.isEmpty()) return 0;
+        List<ItemStack> results = getProcessingResults(input);
+        if (results.isEmpty()) return 0;
+        return settleBatch(operations, energyPerOperation, INPUT_SLOT, 1, OUTPUT_SLOTS, results);
+    }
+
     @Override
     protected double speedShare() {
         return rotorSpeed;

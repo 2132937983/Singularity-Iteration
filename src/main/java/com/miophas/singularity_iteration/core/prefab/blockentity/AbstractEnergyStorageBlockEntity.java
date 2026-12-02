@@ -693,6 +693,8 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     StorageBank bank;
     /** What it held after the bank's last balance (EU). */
     double bankAfter;
+    /** 0.1.11.295: its place in {@link #bank} (the bank checks it before use). */
+    int bankIndex = -1;
     /** Its own packet size and intake a tick, before a bank multiplies them. */
     private long baseExtract, baseReceive;
 

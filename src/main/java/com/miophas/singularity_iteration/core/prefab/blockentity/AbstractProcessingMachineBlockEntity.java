@@ -1001,6 +1001,12 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     private int lastTickOperations;
     /** True while a parallel batch runs: the batch pays for each operation itself. */
     private boolean parallelPaid;
+    /**
+     * 0.1.11.295: inside the batch of one tick a change is only noted ({@link #setChanged()}); the batch ends with one call.
+     * Up to 64 operations a tick each changed two or three slots, and every call looked up the chunk and told the
+     * comparators (about 45 % of an overclocked metal former's tick).
+     */
+    private boolean batching, batchChanged;
 
     /**
      * 0.1.11.286: whether this machine turns overclock speed beyond one operation a tick into several operations in the
@@ -1180,12 +1186,15 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         operationCarry = wanted >= MAX_OPERATIONS_PER_TICK ? 0 : Math.max(0, v - wanted);
         int finished = finishedOperations, done;
         parallelPaid = true;
-        try { done = runParallelOperations(wanted, perOperation); } finally { parallelPaid = false; progress = 0; }
+        batching = true;
+        try { done = runParallelOperations(wanted, perOperation); } finally { parallelPaid = false; batching = false; progress = 0; }
         if (done < wanted) operationCarry = 0;
         lastTickOperations = done;
         isWorking = done > 0;
         if (done > 0 && level != null) lastFinishTick = level.getGameTime();
-        setChanged();
+        // 0.1.11.295: the full call (comparators) once, and only when the batch changed something; else the energy paid
+        if (batchChanged || done > 0) { batchChanged = false; setChanged(); }
+        else com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(this);
         completeWorkCycles(finishedOperations - finished);
     }
 
@@ -2400,6 +2409,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     @Override
     public void setChanged() {
         sleepStamp++;   // 0.1.10.8: wakes a sleeping machine (see MachineSleep)
+        if (batching) { batchChanged = true; return; }   // 0.1.11.295: once at the end of the batch
         super.setChanged();
     }
 

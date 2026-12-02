@@ -57,12 +57,20 @@ public final class StorageBank {
     public long inLast() { return inLast; }
     public long outLast() { return outLast; }
 
-    /** The bank's stored EU (whole). */
+    /**
+     * The bank's stored EU (whole). 0.1.11.295: summed once a balance (a game tick), not on every call: the redstone
+     * modes of every box asked for it once to three times a tick, which made a bank of n boxes cost n² a tick.
+     */
     public long stored() {
+        if (storedAt == balancedAt && balancedAt != Long.MIN_VALUE) return storedSum;
         long sum = 0;
         for (var m : members) sum = saturatingAdd(sum, m.bankStorage().getAmount());
+        storedAt = balancedAt;
+        storedSum = sum;
         return sum;
     }
+
+    private long storedAt = Long.MIN_VALUE, storedSum;
 
     /** Whether two boxes join: both join banks and they are the same tier (a charge pad joins its plain box). */
     static boolean joins(AbstractEnergyStorageBlockEntity a, AbstractEnergyStorageBlockEntity b) {
@@ -94,6 +102,7 @@ public final class StorageBank {
             }
         }
         var bank = new StorageBank(List.copyOf(found.values()));
+        for (int i = 0; i < bank.members.size(); i++) bank.members.get(i).bankIndex = i;
         for (var m : bank.members) {
             if (m.bank != null && m.bank != bank) m.bank.invalidate();
             m.bank = bank;
@@ -116,19 +125,35 @@ public final class StorageBank {
      * cables on many boxes sent the square of its size.)
      */
     int packetsFor(AbstractEnergyStorageBlockEntity member, boolean out, int limit) {
-        int n = members.size(), me = members.indexOf(member);
+        int n = members.size(), me = member.bankIndex;
+        if (me < 0 || me >= n || members.get(me) != member) me = members.indexOf(member);
         long[] at = out ? outAt : inAt;
         if (!valid || n < 2 || me < 0 || at == null) return 1;
-        long now = balancedAt;
-        int active = 0, rank = -1;
-        for (int i = 0; i < n; i++) {
-            if (now - at[i] > FOLLOW_TICKS) continue;
-            if (i == me) rank = active;
-            active++;
-        }
+        // 0.1.11.295: the ranks are counted once a balance; every box asked for them two or three times a tick, each
+        // time walking the whole bank (a bank of 1,024 boxes took 0.74 ms a tick, standing idle)
+        if (ranksAt != balancedAt || outRank == null || outRank.length != n) countRanks(n);
+        int rank = (out ? outRank : inRank)[me], active = out ? outActive : inActive;
         if (rank < 0) return 1;
         int share = n / active + (rank < n % active ? 1 : 0);
         return Math.max(1, Math.min(limit, share));
+    }
+
+    private long ranksAt = Long.MIN_VALUE;
+    private int[] outRank, inRank;
+    private int outActive, inActive;
+
+    /** Each box's place among the boxes that sent (took) power in the last {@link #FOLLOW_TICKS} ticks, -1 if it did not. */
+    private void countRanks(int n) {
+        if (outRank == null || outRank.length != n) { outRank = new int[n]; inRank = new int[n]; }
+        long now = balancedAt;
+        int o = 0, in = 0;
+        for (int i = 0; i < n; i++) {
+            outRank[i] = now - outAt[i] > FOLLOW_TICKS ? -1 : o++;
+            inRank[i] = now - inAt[i] > FOLLOW_TICKS ? -1 : in++;
+        }
+        outActive = o;
+        inActive = in;
+        ranksAt = now;
     }
 
     private static long saturatingAdd(long a, long b) {

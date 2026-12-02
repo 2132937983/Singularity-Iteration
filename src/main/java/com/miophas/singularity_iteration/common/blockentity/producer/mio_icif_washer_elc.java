@@ -336,6 +336,30 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity {
         return true;
     }
 
+    /**
+     * 0.1.11.295: the batch of one tick in one step, as the macerator does: as many washings as the water allows, the
+     * water of all of them drawn at once.
+     */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        if (input.isEmpty()) return 0;
+        List<ItemStack> results = getWashingResults(input);
+        if (results.isEmpty()) return 0;
+        int need = netWaterPerOperation(), cap = operations;
+        boolean waterLimits = false;
+        if (need > 0) {
+            int have = fluidTank.getFluid().getFluid() == Fluids.WATER ? fluidTank.getFluidAmount() : 0;
+            waterLimits = have / need < operations;
+            cap = Math.min(cap, have / need);
+            if (cap <= 0) { waterShort = true; return 0; }
+        }
+        int n = settleBatch(cap, energyPerOperation, INPUT_SLOT, 1, OUTPUT_SLOTS, results);
+        if (n > 0 && need > 0) fluidTank.drain(need * n, IFluidHandler.FluidAction.EXECUTE);
+        if (need > 0) waterShort = waterLimits && n == cap;   // the next washing would have found no water
+        return n;
+    }
+
     /** 0.1.11.286: a parallel washing draws its whole net water at once; the batch stops when the tank cannot give it. */
     @Override
     protected boolean beforeParallelOperation() {

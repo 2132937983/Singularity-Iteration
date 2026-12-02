@@ -44,6 +44,16 @@ The game measured these values from the block entity of this version.
 > **WARNING:** The output is IV. A machine with a lower voltage tier explodes on overvoltage.
 
 
+## Parallel connection
+
+Battery boxes of the same tier next to each other (on any of the six faces, stacked too) join into one bank of up to 1024. A charge-pad version joins its plain tier; other tiers, the GESU and the TESU do not join.
+
+- The bank's capacity is the sum of its boxes. The energy moves by itself to the box that is sending power out; when nothing takes power, it is spread by capacity.
+- Any box's input faces charge the whole bank. Any box's output face can send as many packets a tick as there are boxes (each packet still this tier's size, at most 64). An output face that points at another box of the bank sends nothing.
+- Redstone modes that signal by charge read the whole bank; redstone modes that control output control only this box's own output face.
+- The charge slot, the discharge slot and the charge pad take from and give to the whole bank.
+- Breaking a box takes only what that box itself holds.
+
 ## Recipe
 
 <RecipesFor id="mio_icif:wiring/block_eesu_charger" fallbackText="-" />

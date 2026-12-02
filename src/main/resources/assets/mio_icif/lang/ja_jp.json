@@ -6562,5 +6562,22 @@
   "gui.mio_icif.solar.lamp.day": "黄：昼",
   "gui.mio_icif.solar.lamp.run": "緑：発電中",
   "gui.mio_icif.solar.lamp.full": "橙の点滅：蓄電が満杯",
-  "gui.mio_icif.solar.map.hint": "上から見た並列のパネル：明るいほど出力が高く、黒は発電していない。白枠がこのパネル。大きな配列はこのパネルの周りだけを描く。"
+  "gui.mio_icif.solar.map.hint": "上から見た並列のパネル：明るいほど出力が高く、黒は発電していない。白枠がこのパネル。大きな配列はこのパネルの周りだけを描く。",
+  "gui.mio_icif.battery.state.full": "満杯",
+  "gui.mio_icif.battery.state.charging": "充電中",
+  "gui.mio_icif.battery.state.discharging": "放電中",
+  "gui.mio_icif.battery.state.idle": "待機",
+  "gui.mio_icif.battery.io": "入力 %s EU/t・出力 %s EU/t",
+  "gui.mio_icif.battery.bank": "%s 台並列",
+  "gui.mio_icif.battery.packets": "最大 %s パケット/t",
+  "gui.mio_icif.battery.packet": "1 パケット %s EU・計 %s",
+  "gui.mio_icif.battery.alone": "単独",
+  "gui.mio_icif.battery.alone.hint": "同じ段が隣なら並列",
+  "gui.mio_icif.battery.alone.none": "この種類は並列しない",
+  "gui.mio_icif.battery.own": "この機械：%s EU",
+  "gui.mio_icif.battery.lamp.in": "緑：入力あり",
+  "gui.mio_icif.battery.lamp.out": "黄：出力中",
+  "gui.mio_icif.battery.lamp.off": "赤の点滅：レッドストーンがこの機械の出力を止めている",
+  "gui.mio_icif.battery.map.hint": "上から見たグループ：各列は蓄電量で光り、数字は積んだ台数、白枠がこの機械。大きなグループはこの機械の周りだけを描く。",
+  "gui.mio_icif.battery.bank.hint": "同じ段の蓄電箱が隣り合う（6 面どれでも）と 1 つのグループになる：容量は合計、どの入力面もグループを充電し、どの出力面も 1 tick に台数分のパケット（最大 64）を送れる。"
 }

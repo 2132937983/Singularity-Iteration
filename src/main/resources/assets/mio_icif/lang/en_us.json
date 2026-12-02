@@ -6562,5 +6562,22 @@
   "gui.mio_icif.solar.lamp.day": "Yellow: daytime",
   "gui.mio_icif.solar.lamp.run": "Green: making power",
   "gui.mio_icif.solar.lamp.full": "Blinking orange: storage full",
-  "gui.mio_icif.solar.map.hint": "The linked panels seen from above: brighter means more output, black makes nothing, the white frame is this one. A large array is drawn only round this one."
+  "gui.mio_icif.solar.map.hint": "The linked panels seen from above: brighter means more output, black makes nothing, the white frame is this one. A large array is drawn only round this one.",
+  "gui.mio_icif.battery.state.full": "Full",
+  "gui.mio_icif.battery.state.charging": "Charging",
+  "gui.mio_icif.battery.state.discharging": "Discharging",
+  "gui.mio_icif.battery.state.idle": "Idle",
+  "gui.mio_icif.battery.io": "In %s EU/t · Out %s EU/t",
+  "gui.mio_icif.battery.bank": "%s linked",
+  "gui.mio_icif.battery.packets": "≤%s pk/t",
+  "gui.mio_icif.battery.packet": "%s EU/pk · %s total",
+  "gui.mio_icif.battery.alone": "Alone",
+  "gui.mio_icif.battery.alone.hint": "Same tier next to it links",
+  "gui.mio_icif.battery.alone.none": "This kind does not link",
+  "gui.mio_icif.battery.own": "This one: %s EU",
+  "gui.mio_icif.battery.lamp.in": "Green: power coming in",
+  "gui.mio_icif.battery.lamp.out": "Yellow: sending power",
+  "gui.mio_icif.battery.lamp.off": "Blinking red: redstone shut this one's output",
+  "gui.mio_icif.battery.map.hint": "The bank seen from above: each column lights by its charge, the number counts stacked boxes, the white frame is this one. A large bank is drawn only round this one.",
+  "gui.mio_icif.battery.bank.hint": "Boxes of one tier next to each other (on any face) are one bank: their capacity adds up, any input face charges the bank, and any output face can send as many packets a tick as there are boxes (at most 64)."
 }

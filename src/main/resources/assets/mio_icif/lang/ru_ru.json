@@ -6562,5 +6562,22 @@
   "gui.mio_icif.solar.lamp.day": "Жёлтая: день",
   "gui.mio_icif.solar.lamp.run": "Зелёная: вырабатывает",
   "gui.mio_icif.solar.lamp.full": "Мигает оранжевая: запас полон",
-  "gui.mio_icif.solar.map.hint": "Связанные панели сверху: чем ярче, тем больше выход, чёрные не вырабатывают, белая рамка — эта. Большой массив показан только вокруг этой."
+  "gui.mio_icif.solar.map.hint": "Связанные панели сверху: чем ярче, тем больше выход, чёрные не вырабатывают, белая рамка — эта. Большой массив показан только вокруг этой.",
+  "gui.mio_icif.battery.state.full": "Полон",
+  "gui.mio_icif.battery.state.charging": "Заряжается",
+  "gui.mio_icif.battery.state.discharging": "Разряжается",
+  "gui.mio_icif.battery.state.idle": "Простой",
+  "gui.mio_icif.battery.io": "Вход %s EU/t · Выход %s EU/t",
+  "gui.mio_icif.battery.bank": "Группа: %s",
+  "gui.mio_icif.battery.packets": "≤%s пак./t",
+  "gui.mio_icif.battery.packet": "%s EU/пак. · всего %s",
+  "gui.mio_icif.battery.alone": "Одиночный",
+  "gui.mio_icif.battery.alone.hint": "Тот же уровень рядом соединится",
+  "gui.mio_icif.battery.alone.none": "Этот вид не соединяется",
+  "gui.mio_icif.battery.own": "Этот: %s EU",
+  "gui.mio_icif.battery.lamp.in": "Зелёная: есть вход",
+  "gui.mio_icif.battery.lamp.out": "Жёлтая: идёт выход",
+  "gui.mio_icif.battery.lamp.off": "Мигает красная: редстоун закрыл выход этого",
+  "gui.mio_icif.battery.map.hint": "Группа сверху: каждый столбец светится по заряду, число — сколько ящиков в стопке, белая рамка — этот. Большая группа показана только вокруг этого.",
+  "gui.mio_icif.battery.bank.hint": "Ящики одного уровня рядом (с любой стороны) — одна группа: ёмкость складывается, любой вход заряжает группу, любой выход отдаёт за тик столько пакетов, сколько ящиков (не больше 64)."
 }

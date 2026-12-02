@@ -11,6 +11,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 @SuppressWarnings("null")
 public class mio_icif_eesu_entity extends GenericEnergyContainerBlockEntity {
+    /** 0.1.11.268: boxes of this tier next to each other are one bank. */
+    @Override
+    protected boolean joinsBank() { return true; }
+
 
     private static final long DEFAULT_CAPACITY = 400000000L;
     private static final ICableTier IV_TIER =

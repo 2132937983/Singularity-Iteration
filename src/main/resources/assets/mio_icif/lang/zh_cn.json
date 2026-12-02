@@ -6562,5 +6562,22 @@
   "gui.mio_icif.solar.lamp.day": "黄灯：白天",
   "gui.mio_icif.solar.lamp.run": "绿灯：正在发电",
   "gui.mio_icif.solar.lamp.full": "橙灯闪烁：储电已满",
-  "gui.mio_icif.solar.map.hint": "从上往下看这一组并网的板：越亮输出越高，黑的没有发电，白框是这一块。阵列太大时只画这一块附近。"
+  "gui.mio_icif.solar.map.hint": "从上往下看这一组并网的板：越亮输出越高，黑的没有发电，白框是这一块。阵列太大时只画这一块附近。",
+  "gui.mio_icif.battery.state.full": "已满",
+  "gui.mio_icif.battery.state.charging": "充电中",
+  "gui.mio_icif.battery.state.discharging": "放电中",
+  "gui.mio_icif.battery.state.idle": "待机",
+  "gui.mio_icif.battery.io": "输入 %s EU/t · 输出 %s EU/t",
+  "gui.mio_icif.battery.bank": "%s 台并联",
+  "gui.mio_icif.battery.packets": "最多 %s 包/t",
+  "gui.mio_icif.battery.packet": "每包 %s EU · 共 %s",
+  "gui.mio_icif.battery.alone": "单台",
+  "gui.mio_icif.battery.alone.hint": "同档的相邻会并联",
+  "gui.mio_icif.battery.alone.none": "这种储电装置不并联",
+  "gui.mio_icif.battery.own": "这一台：%s EU",
+  "gui.mio_icif.battery.lamp.in": "绿灯：有电输入",
+  "gui.mio_icif.battery.lamp.out": "黄灯：在输出",
+  "gui.mio_icif.battery.lamp.off": "红灯闪烁：红石关闭了这一台的输出",
+  "gui.mio_icif.battery.map.hint": "从上往下看这一组：每格按存电亮起，数字是叠放的台数，白框是这一台。阵列太大时只画这一台附近。",
+  "gui.mio_icif.battery.bank.hint": "同档的储电箱相邻（六个面都算）就并成一组：容量相加，任意一台的输入面都给整组充电，任意一台的输出面每 tick 可以送出整组那么多个包（最多 64 个）。"
 }

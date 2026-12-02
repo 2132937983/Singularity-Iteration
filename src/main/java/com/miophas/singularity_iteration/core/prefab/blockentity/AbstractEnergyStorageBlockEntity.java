@@ -187,6 +187,8 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
                                      long capacity, long maxReceive, long maxExtract, CableTier cableTier) {
         super(pos, state, type, capacity, maxReceive, maxExtract, cableTier);
         this.itemHandler = createItemHandler();
+        this.baseExtract = energyStorage.getMaxExtract();
+        this.baseReceive = energyStorage.getMaxReceive();
         this.chargepadDetectionBox = createChargepadDetectionBox(pos);
     }
 
@@ -196,6 +198,8 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     public AbstractEnergyStorageBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type, 100000, 1000, 1000, CableTier.MV); // Default: 100000 EU capacity, 1000 EU/t input and output, MV tier.
         this.itemHandler = createItemHandler();
+        this.baseExtract = energyStorage.getMaxExtract();
+        this.baseReceive = energyStorage.getMaxReceive();
         this.chargepadDetectionBox = createChargepadDetectionBox(pos);
     }
 
@@ -246,6 +250,13 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     public static void tick(Level level, BlockPos pos, BlockState state, AbstractEnergyStorageBlockEntity blockEntity) {
         if (level.isClientSide()) {
             return;
+        }
+
+        // 0.1.11.268: boxes of one tier side by side are one bank
+        if (blockEntity.bankKind() != null) {
+            if (blockEntity.bank == null || !blockEntity.bank.valid()) StorageBank.build(blockEntity);
+            blockEntity.bank.balance(level.getGameTime());
+            blockEntity.updateBankRates();
         }
 
         AbstractEnergyBlockEntity.tick(level, pos, state, blockEntity);
@@ -312,10 +323,10 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
             case 6: // With redstone input, release only the surplus near full charge.
                 if (this.hasRedstoneInput) {
                     if (usesClassicRedstoneThresholds()) {
-                        return this.energyStorage.getAmount() > this.energyStorage.getCapacity()
-                                - 20L * this.energyStorage.getMaxExtract();
+                        return bankAmount() > bankCapacity()
+                                - 20L * this.baseExtract;
                     }
-                    return this.energyStorage.getAmount() >= this.energyStorage.getCapacity();
+                    return bankAmount() >= bankCapacity();
                 }
                 return true;
             case 7: // Output energy only when a redstone signal is received.
@@ -332,24 +343,24 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
         switch (this.redstoneMode) {
             case 1: // Classic-range storage blocks emit a signal when 20 packets or less of free space remain.
                 if (usesClassicRedstoneThresholds()) {
-                    return this.energyStorage.getAmount() >= this.energyStorage.getCapacity()
-                            - 20L * this.energyStorage.getMaxExtract();
+                    return bankAmount() >= bankCapacity()
+                            - 20L * this.baseExtract;
                 }
-                return this.energyStorage.getAmount() >= this.energyStorage.getCapacity();
+                return bankAmount() >= bankCapacity();
             case 2: // Emit a signal when the energy is in the middle range.
-                return this.energyStorage.getAmount() > this.energyStorage.getMaxExtract() && 
-                       this.energyStorage.getAmount() < this.energyStorage.getCapacity() - this.energyStorage.getMaxExtract();
+                return bankAmount() > this.baseExtract && 
+                       bankAmount() < bankCapacity() - this.baseExtract;
             case 3: // Emit a signal when the energy is not full.
                 if (usesClassicRedstoneThresholds()) {
-                    return this.energyStorage.getAmount() < this.energyStorage.getCapacity()
-                            - this.energyStorage.getMaxExtract();
+                    return bankAmount() < bankCapacity()
+                            - this.baseExtract;
                 }
-                return this.energyStorage.getAmount() < this.energyStorage.getCapacity();
+                return bankAmount() < bankCapacity();
             case 4: // Classic-range storage blocks emit a signal when less than one packet remains.
                 if (usesClassicRedstoneThresholds()) {
-                    return this.energyStorage.getAmount() < this.energyStorage.getMaxExtract();
+                    return bankAmount() < this.baseExtract;
                 }
-                return this.energyStorage.getAmount() <= 0;
+                return bankAmount() <= 0;
             default:
                 return false;
         }
@@ -436,7 +447,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
 
     @Override
     public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) {
-        return !energyStorage.scexNetworkControlled() && direction == getOutputSide();
+        return !energyStorage.scexNetworkControlled() && direction == getOutputSide() && !bankMemberAt(direction);
     }
 
     @Override
@@ -493,7 +504,8 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     }
 
     public boolean canProvidePowerFromSide(Direction side) {
-        return side == getOutputSide();
+        // 0.1.11.268: an output face against a box of its own bank is inside the bank
+        return side == getOutputSide() && !bankMemberAt(side);
     }
 
     public boolean canConsumePowerFromSide(Direction side) {
@@ -699,6 +711,161 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     @Override
     public int getBatterySlotCount() {
         return LAYOUT.getCount(com.miophas.singularity_iteration.core.prefab.inventory.SlotType.BATTERY);
+    }
+
+    // ==================== 0.1.11.268: the bank ====================
+
+    /** The bank this box is in (server; rebuilt when it is invalid). */
+    StorageBank bank;
+    /** What it held after the bank's last balance (EU). */
+    double bankAfter;
+    /** Its own packet size and intake a tick, before a bank multiplies them. */
+    private long baseExtract, baseReceive;
+
+    /** Whether boxes of this kind join banks. The battery boxes opt in; their charge-pad versions join the same tier. */
+    protected boolean joinsBank() { return false; }
+
+    /**
+     * The tier a box banks with, or {@code null}: the highest class of its line that opts in itself (declares
+     * {@link #joinsBank()}), so a charge pad joins its plain box and LESU and EESU (both under the generic container) stay apart.
+     */
+    @org.jetbrains.annotations.Nullable Class<?> bankKind() {
+        return joinsBank() ? BANK_KIND.get(getClass()) : null;
+    }
+
+    private static final ClassValue<Class<?>> BANK_KIND = new ClassValue<>() {
+        @Override protected Class<?> computeValue(Class<?> type) {
+            Class<?> kind = type;
+            for (Class<?> c = type; c != null && c != AbstractEnergyStorageBlockEntity.class; c = c.getSuperclass())
+                if (declaresJoinsBank(c)) kind = c;
+            return kind;
+        }
+    };
+
+    private static boolean declaresJoinsBank(Class<?> c) {
+        try {
+            c.getDeclaredMethod("joinsBank");
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
+    CustomEUEnergyStorage bankStorage() { return energyStorage; }
+    long ownCapacity() { return energyStorage.getCapacity(); }
+
+    private boolean pooled() { StorageBank b = bank; return b != null && b.valid() && b.size() > 1; }
+
+    /** Whether the block on that face is a box of the same tier (so the face is inside the bank). */
+    private boolean bankMemberAt(Direction side) {
+        if (level == null || bankKind() == null) return false;
+        BlockPos next = worldPosition.relative(side);
+        return level.isLoaded(next) && level.getBlockEntity(next) instanceof AbstractEnergyStorageBlockEntity other
+            && !other.isRemoved() && StorageBank.joins(this, other);
+    }
+
+    /** In a bank on the independent network a box sends and takes one packet a tick for every box (at most 64). */
+    private void updateBankRates() {
+        int packets = pooled() && energyStorage.scexNetworkControlled()
+            ? bank.packets(com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND) : 1;
+        long extract = baseExtract * packets, receive = baseReceive * packets;
+        if (energyStorage.getMaxExtract() != extract) energyStorage.setMaxExtract(extract);
+        if (energyStorage.getMaxReceive() != receive) energyStorage.setMaxReceive(receive);
+    }
+
+    @Override
+    public int getPacketCount() {
+        return pooled() && energyStorage.scexNetworkControlled()
+            ? bank.packets(com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND) : super.getPacketCount();
+    }
+
+    /** The bank's stored EU and capacity (its own alone), for the redstone modes and the screen. */
+    public long bankAmount() { return pooled() ? bank.stored() : energyStorage.getAmount(); }
+    public long bankCapacity() { return pooled() ? bank.capacity() : energyStorage.getCapacity(); }
+    /** How many boxes are in its bank (1 alone). */
+    public int getBankSize() { StorageBank b = bank; return b != null && b.valid() ? b.size() : 1; }
+    public @org.jetbrains.annotations.Nullable StorageBank getBank() { return bank; }
+    /** Its own packet size (the tier's), whatever the bank does to its rates. */
+    public long getPacketSize() { return baseExtract; }
+
+    /** 0.1.11.268: EU that came into and left the bank between its last two balances (its own alone). */
+    public long getBankIn() { StorageBank b = bank; return b != null ? b.inLast() : 0; }
+    public long getBankOut() { StorageBank b = bank; return b != null ? b.outLast() : 0; }
+
+    /** 0.1.11.268: the tier for the screen: 0 BatBox, 1 CESU, 2 MFE, 3 MFSU, 4 LESU, 5 EESU, -1 another kind. */
+    public int bankTierCode() {
+        Class<?> k = bankKind();
+        if (k == null) return -1;
+        String n = k.getSimpleName();
+        String[] tiers = {"batbox", "cesu", "mfe", "mfsu", "lesu", "eesu"};
+        for (int i = 0; i < tiers.length; i++) if (n.equals("mio_icif_" + tiers[i] + "_entity")) return i;
+        return -1;
+    }
+
+    /** 0.1.11.268: the bank map: {@link #MAP_W} by {@link #MAP_H} columns seen from above, north up. */
+    public static final int MAP_W = 16, MAP_H = 5, MAP_INTS = MAP_W * MAP_H / 4;
+    private long mapAt = Long.MIN_VALUE;
+    private final int[] mapInts = new int[1 + MAP_INTS];
+
+    /**
+     * The bank from above for the screen, worked out at most once a tick: int 0 is this box's column (x + MAP_W z), then a
+     * byte a column, four an int: the low four bits how full the boxes in it are (1 to 15, 0 none), the high four how many
+     * are stacked there. The whole bank when it fits, else the columns round this box.
+     */
+    public int[] bankMap() {
+        long now = level == null ? 0 : level.getGameTime();
+        if (now == mapAt) return mapInts;
+        mapAt = now;
+        java.util.Arrays.fill(mapInts, 0);
+        StorageBank b = bank;
+        java.util.List<AbstractEnergyStorageBlockEntity> all = b != null && b.valid() ? b.members() : java.util.List.of(this);
+        int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (var m : all) {
+            minX = Math.min(minX, m.worldPosition.getX()); maxX = Math.max(maxX, m.worldPosition.getX());
+            minZ = Math.min(minZ, m.worldPosition.getZ()); maxZ = Math.max(maxZ, m.worldPosition.getZ());
+        }
+        int ox = maxX - minX < MAP_W ? minX : worldPosition.getX() - MAP_W / 2 + 1;
+        int oz = maxZ - minZ < MAP_H ? minZ : worldPosition.getZ() - MAP_H / 2;
+        mapInts[0] = (worldPosition.getX() - ox) + MAP_W * (worldPosition.getZ() - oz);
+        long[] held = new long[MAP_W * MAP_H], room = new long[MAP_W * MAP_H];
+        int[] count = new int[MAP_W * MAP_H];
+        for (var m : all) {
+            int cx = m.worldPosition.getX() - ox, cz = m.worldPosition.getZ() - oz;
+            if (cx < 0 || cz < 0 || cx >= MAP_W || cz >= MAP_H) continue;
+            int i = cx + MAP_W * cz;
+            held[i] += m.energyStorage.getAmount();
+            room[i] += Math.max(1, m.energyStorage.getCapacity());
+            count[i]++;
+        }
+        for (int i = 0; i < held.length; i++) {
+            if (count[i] == 0) continue;
+            int fill = (int) Math.max(1, Math.min(15, 1 + Math.round(14.0 * held[i] / room[i])));
+            mapInts[1 + i / 4] |= (fill | Math.min(15, count[i]) << 4) << (8 * (i % 4));
+        }
+        return mapInts;
+    }
+
+    /** 0.1.11.268: whether this box's own output is on (a redstone mode can shut it). */
+    public boolean outputOn() { return energyStorage.isOutputEnabled(); }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide && bankKind() != null) {
+            if (bank != null) bank.invalidate();
+            bank = null;
+            for (Direction side : Direction.values()) {
+                BlockPos next = worldPosition.relative(side);
+                if (level.isLoaded(next) && level.getBlockEntity(next) instanceof AbstractEnergyStorageBlockEntity other && other.bank != null)
+                    other.bank.invalidate();
+            }
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        if (bank != null) bank.invalidate();
+        super.setRemoved();
     }
 
     @Override

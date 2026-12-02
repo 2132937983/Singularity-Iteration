@@ -24,6 +24,15 @@ public class BatBoxMenu extends mio_icif_base_menu {
     private final Container container;
     private final AbstractEnergyStorageBlockEntity blockEntity;
 
+    /**
+     * 0.1.11.268: 0-3 the bank's stored EU and capacity (high and low int), 4 the redstone mode, then the bank: its size, the
+     * packet size, EU in and out in the last tick, the tier (see the block entity's bankTierCode), whether this box's output
+     * is on, this box's column on the map and the map ints, and this box's own stored EU (high, low).
+     */
+    public static final int BANK = 5, PACKET = 6, IN = 7, OUT = 8, TIER = 9, OUTPUT_ON = 10, MAP = 11,
+        OWN = MAP + 1 + AbstractEnergyStorageBlockEntity.MAP_INTS, DATA_COUNT = OWN + 2;
+    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 244, SLOT_Y = 142, INVENTORY_Y = 162;
+
     public BatBoxMenu(int containerId, Inventory playerInventory) {
         this(containerId, playerInventory, null);
     }
@@ -35,7 +44,7 @@ public class BatBoxMenu extends mio_icif_base_menu {
         this.blockEntity = blockEntity;
         this.container = blockEntity != null ? blockEntity : new SimpleContainer(6);
         this.data = new ContainerData() {
-            private final int[] data = new int[5];
+            private final int[] data = new int[DATA_COUNT];
 
             @Override
             public int get(int index) {
@@ -56,7 +65,7 @@ public class BatBoxMenu extends mio_icif_base_menu {
         this.addDataSlots(data);
 
         // Machine slots: charge slot and discharge (battery) slot
-        this.addSlot(new Slot(container, 0, 56, 17) {
+        this.addSlot(new Slot(container, 0, 8, SLOT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return isChargeable(stack);
@@ -68,7 +77,7 @@ public class BatBoxMenu extends mio_icif_base_menu {
             }
         });
 
-        this.addSlot(new Slot(container, 1, 56, 53) {
+        this.addSlot(new Slot(container, 1, 26, SLOT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return isBattery(stack);
@@ -84,7 +93,7 @@ public class BatBoxMenu extends mio_icif_base_menu {
 
         // 显示槽（盔甲槽）- 按装备类型严格限制
         // Slot 0: 靴子 (FEET)
-        this.addSlot(new Slot(playerInventory, 36, 8, 84) {
+        this.addSlot(new Slot(playerInventory, 36, 98, SLOT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == EquipmentSlot.FEET;
@@ -102,7 +111,7 @@ public class BatBoxMenu extends mio_icif_base_menu {
         });
 
         // Slot 1: 护腿 (LEGS)
-        this.addSlot(new Slot(playerInventory, 37, 26, 84) {
+        this.addSlot(new Slot(playerInventory, 37, 116, SLOT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == EquipmentSlot.LEGS;
@@ -120,7 +129,7 @@ public class BatBoxMenu extends mio_icif_base_menu {
         });
 
         // Slot 2: 胸甲 (CHEST)
-        this.addSlot(new Slot(playerInventory, 38, 44, 84) {
+        this.addSlot(new Slot(playerInventory, 38, 134, SLOT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == EquipmentSlot.CHEST;
@@ -138,7 +147,7 @@ public class BatBoxMenu extends mio_icif_base_menu {
         });
 
         // Slot 3: 头盔 (HEAD)
-        this.addSlot(new Slot(playerInventory, 39, 62, 84) {
+        this.addSlot(new Slot(playerInventory, 39, 152, SLOT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == EquipmentSlot.HEAD;
@@ -157,7 +166,7 @@ public class BatBoxMenu extends mio_icif_base_menu {
         markPlayerSlots(4);
 
         // Player inventory.
-        addPlayerInventory(playerInventory, 114, 172);
+        addPlayerInventory(playerInventory, INVENTORY_Y, INVENTORY_Y + 58);
         markPlayerSlots(36); // 3x9 inventory + 9 hotbar slots
     }
 
@@ -200,6 +209,25 @@ public class BatBoxMenu extends mio_icif_base_menu {
         return ((long) this.data.get(2) << 32) | (this.data.get(3) & 0xFFFFFFFFL);
     }
 
+    public int getBankSize() { return Math.max(1, data.get(BANK)); }
+    public int getPacketSize() { return data.get(PACKET); }
+    public int getBankIn() { return data.get(IN); }
+    public int getBankOut() { return data.get(OUT); }
+    public int getTier() { return data.get(TIER); }
+    public boolean isOutputOn() { return data.get(OUTPUT_ON) != 0; }
+    public long getOwnEnergy() { return ((long) data.get(OWN) << 32) | (data.get(OWN + 1) & 0xFFFFFFFFL); }
+    /** This box's column on the map (x + MAP_W z). */
+    public int getSelfColumn() { return data.get(MAP); }
+    /** How full the column at (x, z) is (1 to 15, 0 none) and how many boxes stand in it. */
+    public int getFill(int x, int z) { return cell(x, z) & 15; }
+    public int getStack(int x, int z) { return cell(x, z) >>> 4 & 15; }
+    private int cell(int x, int z) {
+        int w = AbstractEnergyStorageBlockEntity.MAP_W;
+        if (x < 0 || z < 0 || x >= w || z >= AbstractEnergyStorageBlockEntity.MAP_H) return 0;
+        int i = x + w * z;
+        return data.get(MAP + 1 + i / 4) >>> (8 * (i % 4)) & 255;
+    }
+
     public int getEnergyProgressPixels() {
         long energy = getEnergy();
         long maxEnergy = getMaxEnergy();
@@ -218,8 +246,19 @@ public class BatBoxMenu extends mio_icif_base_menu {
     public void broadcastChanges() {
         super.broadcastChanges();
         if (blockEntity != null && blockEntity.getEnergyStorage() != null) {
-            long energy = blockEntity.getEnergyStorage().getAmount();
-            long maxEnergy = blockEntity.getEnergyStorage().getCapacity();
+            long energy = blockEntity.bankAmount();
+            long maxEnergy = blockEntity.bankCapacity();
+            long own = blockEntity.getEnergyStorage().getAmount();
+            this.data.set(BANK, blockEntity.getBankSize());
+            this.data.set(PACKET, (int) Math.min(Integer.MAX_VALUE, blockEntity.getPacketSize()));
+            this.data.set(IN, (int) Math.min(Integer.MAX_VALUE, blockEntity.getBankIn()));
+            this.data.set(OUT, (int) Math.min(Integer.MAX_VALUE, blockEntity.getBankOut()));
+            this.data.set(TIER, blockEntity.bankTierCode());
+            this.data.set(OUTPUT_ON, blockEntity.outputOn() ? 1 : 0);
+            int[] map = blockEntity.bankMap();
+            for (int i = 0; i < map.length; i++) this.data.set(MAP + i, map[i]);
+            this.data.set(OWN, (int) (own >> 32));
+            this.data.set(OWN + 1, (int) own);
             this.data.set(0, (int) (energy >> 32));
             this.data.set(1, (int) energy);
             this.data.set(2, (int) (maxEnergy >> 32));

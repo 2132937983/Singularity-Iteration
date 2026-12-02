@@ -697,6 +697,21 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      */
     public record RoutingMetrics(long topologyGenerations, long plansBuilt, long plansResumed, long budgetYields) { }
     /**
+     * 0.1.11.280: the settlement counters of one dimension since the server started, for benchmarks and diagnostics:
+     * passes stopped by the time cap, passes that ran all 128 windows, windows run, plans built, plans that ran out of
+     * route budget, and the routing view generation (it rises when the port lists change identity). Zeros without a grid.
+     */
+    public record SettleCounters(long timeCapped, long batchLimited, long batchesRun, long plansBuilt, long budgetYields,
+                                 long portsGeneration) { }
+
+    public SettleCounters settleCounters(ServerLevel level) {
+        if (level.getServer() != server || !server.isSameThread()) throw new IllegalStateException("Wrong settle diagnostics thread");
+        var grid = worlds.get(level);
+        return grid == null ? new SettleCounters(0, 0, 0, 0, 0, 0)
+            : new SettleCounters(grid.timeCapped, grid.batchLimited, grid.batchesRun, grid.plansBuilt, grid.budgetYields, grid.portsGeneration);
+    }
+
+    /**
      * Returns the routing counters of one dimension, or zeros when it has no grid.
      *
      * @throws IllegalStateException when the level belongs to another server or
@@ -853,6 +868,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         final RouteBuildBudget routeBudget = new RouteBuildBudget();
         /** 0.1.11.23: settlement passes stopped by the time cap (diagnostics). */
         long timeCapped;
+        /** 0.1.11.280: settlement passes that ran all 128 windows and stopped there, and the windows run in all (diagnostics). */
+        long batchLimited, batchesRun;
         /** The native plan in progress, or {@code null}. A plan with origins left resumes on the next tick. */
         NativeRoutePlan nativePlan;
         /**
@@ -1958,6 +1975,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             // SETTLE_TIME_CAP_NANOS stops; the cursors keep their place and the next tick goes on from there (as when an
             // operation budget runs out). Large edits of a large island could otherwise make ticks of tens of ms.
             if (batch >= SETTLE_CAP_AFTER_WINDOWS && System.nanoTime() - passStarted > SETTLE_TIME_CAP_NANOS) { grid.timeCapped++; return; }
+            grid.batchesRun++;
             if (cachedPorts == null) {
                 // 0.1.11.1: the foreign ports spread among the SI ports (see interleave)
                 cachedPorts = interleave(ports(level, grid, prepareDemand), foreignPorts(level, grid, prepareDemand));
@@ -2120,6 +2138,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             if (visited.size() == allSources.size()) return;
             if (!accessible(level, grid)) return;
         }
+        grid.batchLimited++;
     }
     /** A port is a source when it has an output face, a packet size above 0 and a packet count above 0. */
     private static boolean isRoutedSource(Port port) { return port.outputs != 0 && port.packet > 0 && port.packets > 0; }

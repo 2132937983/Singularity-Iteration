@@ -534,6 +534,10 @@ neoForge.runs.register('benchGameTestServer') {
     if (project.hasProperty('siBenchProfile')) systemProperty 'si.bench.profile', 'true'
     if (project.hasProperty('siBenchRows')) systemProperty 'si.bench.rows', project.property('siBenchRows')
     if (project.hasProperty('siBenchCable')) systemProperty 'si.bench.cable', project.property('siBenchCable')
+    // 0.1.11.280: -PsiBenchOnly=big_base,cable_network runs only these; the size of the big base
+    ['Only': 'only', 'Layers': 'layers', 'Sources': 'sources', 'Sinks': 'sinks'].each { prop, key ->
+        if (project.hasProperty('siBench' + prop)) systemProperty 'si.bench.' + key, project.property('siBench' + prop)
+    }
     logLevel = org.slf4j.event.Level.INFO
 }
 
@@ -586,5 +590,8 @@ tasks.matching { it.name == 'prepareCompatClientRun' }.configureEach { dependsOn
 // 0.1.11.279: a new config file defaults to proportional line loss; the GameTests were written for the lossless numbers,
 // so every GameTest run starts lossless (a test that wants loss sets scex.independent.lineLoss itself).
 neoForge.runs.configureEach { run ->
-    if (run.name.toLowerCase().contains('gametest')) run.systemProperty 'scex.independent.lineLoss', 'lossless'
+    if (!run.name.toLowerCase().contains('gametest')) return
+    // the benchmark can measure the shipping default: ./gradlew runBenchGameTestServer -PsiBenchLineLoss=proportional
+    boolean bench = run.name == 'benchGameTestServer' && project.hasProperty('siBenchLineLoss')
+    run.systemProperty 'scex.independent.lineLoss', bench ? project.property('siBenchLineLoss') : 'lossless'
 }

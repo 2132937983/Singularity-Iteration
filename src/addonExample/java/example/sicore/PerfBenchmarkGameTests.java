@@ -57,6 +57,14 @@ public final class PerfBenchmarkGameTests {
         // 0.1.11.23: the energy network (settlement and the terminal), the P2 batch of the performance audit
         tests.add(test("cable_network", () -> network(false)));
         tests.add(test("cable_network_terminal", () -> network(true)));
+        // 0.1.11.280: a large base (P0 of the grid performance plan)
+        tests.add(test("big_base", PerfBenchmarkGameTests::bigBase));
+        // -Dsi.bench.only=big_base,cable_network: run only these scenarios
+        String only = System.getProperty("si.bench.only", "");
+        if (!only.isBlank()) {
+            var keep = java.util.Set.of(only.split(","));
+            tests.removeIf(t -> keep.stream().noneMatch(k -> t.testName().equals("perfbenchmarkgametests." + k.trim())));
+        }
         return tests;
     }
 
@@ -279,11 +287,19 @@ public final class PerfBenchmarkGameTests {
     private static boolean listening;
 
     private static final int ROWS = Integer.getInteger("si.bench.rows", 20), ROW = 16;
+    /** 0.1.11.280: the START part of the level tick (the engine's beforeLevel), timed like the END. */
+    private static long startStart, startNanos;
 
     private static synchronized void listen() {
         if (listening) return;
         listening = true;
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, net.neoforged.neoforge.event.tick.LevelTickEvent.Pre.class, e -> {
+            if (e.getLevel() == timedLevel) startStart = System.nanoTime();
+        });
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.tick.LevelTickEvent.Pre.class, e -> {
+            if (e.getLevel() == timedLevel && startStart != 0) { startNanos += System.nanoTime() - startStart; startStart = 0; }
+        });
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, net.neoforged.neoforge.event.tick.LevelTickEvent.Post.class, e -> {
             if (e.getLevel() == timedLevel) settleStart = System.nanoTime();
         });
@@ -416,6 +432,112 @@ public final class PerfBenchmarkGameTests {
                 sums[k / WINDOW] += ns;
                 all[k] = ns;
                 pending[0] = k;
+            });
+        };
+    }
+
+    /**
+     * 0.1.11.280 (P0 of the grid performance plan): a large base on one network. {@code si.bench.layers} (37) layers of a 16 x 16
+     * serpentine of glass fibre (8 rows of 16 at even z, joined at alternate ends, each layer joined to the next by a riser),
+     * about 5,000 cables; in the free cells between the rows {@code si.bench.sources} (300) sources of 32 EU/t,
+     * {@code si.bench.sinks} (500) sinks drained every tick, 4 banks of 8 BatBoxes and an energy terminal. Timed: START and END
+     * of the level tick (the engine's two halves). Reported with the engine's counters over the timed ticks.
+     */
+    private static Consumer<GameTestHelper> bigBase() {
+        return h -> {
+            listen();
+            int layers = Integer.getInteger("si.bench.layers", 37), wantSources = Integer.getInteger("si.bench.sources", 300),
+                wantSinks = Integer.getInteger("si.bench.sinks", 500);
+            var cable = BuiltInRegistries.BLOCK.get(id(System.getProperty("si.bench.cable", "mio_icif:wiring/cable/block_glass_cable")));
+            var batbox = BuiltInRegistries.BLOCK.get(id("mio_icif:wiring/block_bat_box"));
+            var level = h.getLevel();
+            java.util.Set<BlockPos> cables = new java.util.HashSet<>();
+            List<BlockPos> free = new ArrayList<>();
+            for (int layer = 0; layer < layers; layer++) {
+                int y = 2 + layer * 2;
+                for (int row = 0; row < 8; row++) {
+                    for (int x = 0; x < 16; x++) cables.add(new BlockPos(x, y, row * 2));
+                    if (row < 7) cables.add(new BlockPos(row % 2 == 0 ? 15 : 0, y, row * 2 + 1));
+                }
+                // the serpentine of a layer ends at x 0, z 14; the riser joins it to the next layer
+                if (layer < layers - 1) cables.add(new BlockPos(0, y + 1, 14));
+                for (int row = 0; row < 7; row++) for (int x = 1; x < 15; x++) free.add(new BlockPos(x, y, row * 2 + 1));
+            }
+            for (BlockPos at : cables) h.setBlock(at, cable);
+            List<BlockPos> sources = new ArrayList<>(), sinks = new ArrayList<>(), banks = new ArrayList<>();
+            // banks: 8 BatBoxes in a row on 4 layers spread over the stack
+            java.util.Set<BlockPos> used = new java.util.HashSet<>();
+            for (int b = 0; b < 4; b++) {
+                int y = 2 + (layers * (b + 1) / 5) * 2;
+                for (int x = 3; x < 11; x++) { BlockPos at = new BlockPos(x, y, 5); h.setBlock(at, batbox); used.add(at); banks.add(h.absolutePos(at)); }
+            }
+            BlockPos terminalAt = new BlockPos(7, 2, 1);
+            h.setBlock(terminalAt, BuiltInRegistries.BLOCK.get(id("mio_icif:wiring/block_energy_terminal")));
+            used.add(terminalAt);
+            int k = 0;
+            for (BlockPos at : free) {
+                if (used.contains(at)) continue;
+                boolean source = (k % 8 < 3) && sources.size() < wantSources, sink = !source && sinks.size() < wantSinks;
+                k++;
+                if (source) { h.setBlock(at, CoreExampleMod.SOURCE.get()); sources.add(h.absolutePos(at)); }
+                else if (sink) { h.setBlock(at, CoreExampleMod.SINK.get()); sinks.add(h.absolutePos(at)); }
+                if (sources.size() >= wantSources && sinks.size() >= wantSinks) break;
+            }
+            var engine = com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.current(level.getServer());
+            int total = WARMUP + WINDOWS * WINDOW;
+            long[] all = new long[WINDOWS * WINDOW], starts = new long[WINDOWS * WINDOW];
+            long[] pending = {-1}, delivered = {0};
+            int[] tick = {0};
+            Object[] before = new Object[3];
+            timedLevel = level;
+            h.onEachTick(() -> {
+                int now = tick[0]++;
+                if (pending[0] >= 0) {
+                    int i = (int) pending[0];
+                    all[i] = settleNanos + startNanos;
+                    starts[i] = startNanos;
+                    pending[0] = -1;
+                }
+                settleNanos = 0;
+                startNanos = 0;
+                for (BlockPos at : sources) if (level.getBlockEntity(at) instanceof InheritedSource src) src.generate(32);
+                long got = 0;
+                for (BlockPos at : sinks) if (level.getBlockEntity(at) instanceof InheritedSink sink) { got += sink.stored(); setEu(sink, 0); }
+                if (now >= WARMUP) delivered[0] += got;
+                if (now == WARMUP && engine != null) {
+                    before[0] = engine.settleCounters(level);
+                    before[1] = engine.optimizationCounters();
+                    before[2] = engine.gridReuseCounters();
+                }
+                if (now >= WARMUP && now < total) pending[0] = now - WARMUP;
+                if (now == total) {
+                    timedLevel = null;
+                    long[] sorted = all.clone();
+                    Arrays.sort(sorted);
+                    double mean = Arrays.stream(all).average().orElse(0), startMean = Arrays.stream(starts).average().orElse(0);
+                    LOG.info("[bench] big base | {} cables, {} sources, {} sinks, {} BatBoxes, 1 terminal | settlement mean {} us (START {} us) | p50 {} us p95 {} us p99 {} us max {} us",
+                        cables.size(), sources.size(), sinks.size(), banks.size(),
+                        String.format("%.1f", mean / 1000), String.format("%.1f", startMean / 1000),
+                        String.format("%.1f", sorted[sorted.length / 2] / 1000.0), String.format("%.1f", sorted[sorted.length * 95 / 100] / 1000.0),
+                        String.format("%.1f", sorted[sorted.length * 99 / 100] / 1000.0), String.format("%.1f", sorted[sorted.length - 1] / 1000.0));
+                    long ticks = WINDOWS * WINDOW;
+                    String counters = "no engine";
+                    if (engine != null) {
+                        var a = (com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.SettleCounters) before[0];
+                        var b = engine.settleCounters(level);
+                        long[] oa = (long[]) before[1], ob = engine.optimizationCounters(), ra = (long[]) before[2], rb = engine.gridReuseCounters();
+                        counters = String.format(java.util.Locale.ROOT,
+                            "per tick: windows %.1f, plans built %.2f, plan cache hits %.2f, steady replays %.2f | in %d ticks: time capped %d, 128-window stops %d, budget yields %d, port list identity changes %d",
+                            (b.batchesRun() - a.batchesRun()) / (double) ticks, (b.plansBuilt() - a.plansBuilt()) / (double) ticks,
+                            (ob[4] - oa[4]) / (double) ticks, (rb[2] - ra[2]) / (double) ticks, ticks,
+                            b.timeCapped() - a.timeCapped(), b.batchLimited() - a.batchLimited(), b.budgetYields() - a.budgetYields(),
+                            b.portsGeneration() - a.portsGeneration());
+                    }
+                    LOG.info("[bench] big base | delivered {} EU/t of {} EU/t made | {} | line loss {}", delivered[0] / ticks,
+                        sources.size() * 32L, counters, System.getProperty("scex.independent.lineLoss", "config"));
+                    h.assertTrue(delivered[0] > 0, "the sinks get energy");
+                    h.succeed();
+                }
             });
         };
     }

@@ -38,6 +38,7 @@ The game measured these values from the block entity of this version.
 ## Notes
 
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
+- The GUI shows the progress toward the next mB, the amplifier credit left, the current input and about how long one mB takes. While amplifying, each EU put in counts as 6, so the credit runs out fast.
 
 > **WARNING:** The machine explodes on overvoltage above EV. Install a Transformer Upgrade for a higher voltage tier.
 

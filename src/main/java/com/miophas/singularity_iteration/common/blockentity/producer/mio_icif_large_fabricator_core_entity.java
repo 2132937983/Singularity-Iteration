@@ -330,6 +330,42 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
         setChanged();
     }
 
+    /** 0.1.11.265: what is on each face, for the screen: none (or another block), input, tank or scrap module. */
+    public static final int FACE_NONE = 0, FACE_INPUT = 1, FACE_TANK = 2, FACE_SCRAP = 3;
+
+    public int faceKind(Direction face) {
+        if (level == null) return FACE_NONE;
+        BlockEntity part = level.getBlockEntity(getBlockPos().relative(face));
+        return part instanceof mio_icif_large_fabricator_input_iv_entity ? FACE_INPUT : part instanceof mio_icif_large_fabricator_tank_entity ? FACE_TANK
+            : part instanceof mio_icif_large_fabricator_scrap_entity ? FACE_SCRAP : FACE_NONE;
+    }
+
+    /** 0.1.11.265: how full the module on that face is, 0 to 1000: EU of an input, UU-matter of a tank, scrap value of the scrap module (of one millibucket). */
+    public int faceFill(Direction face) {
+        if (level == null) return 0;
+        BlockEntity part = level.getBlockEntity(getBlockPos().relative(face));
+        double share = 0;
+        if (part instanceof mio_icif_large_fabricator_input_iv_entity input) share = input.getStoredEnergy() / (double) Math.max(1, input.getEnergyCapacity());
+        else if (part instanceof mio_icif_large_fabricator_tank_entity tank) share = tank.getUuMatterTank().getFluidAmount() / (double) Math.max(1, tank.getUuMatterTank().getCapacity());
+        else if (part instanceof mio_icif_large_fabricator_scrap_entity scrap) share = scrap.getScrapValue() / (double) ENERGY_PER_MB;
+        return (int) Math.round(1000 * Math.max(0, Math.min(1, share)));
+    }
+
+    /** 0.1.11.265: the EU in all input modules, and room for how much. */
+    public long getInputEnergy() { return inputSum(false); }
+    public long getInputCapacity() { return inputSum(true); }
+    private long inputSum(boolean capacity) {
+        if (level == null) return 0;
+        long sum = 0;
+        for (Direction d : Direction.values())
+            if (level.getBlockEntity(getBlockPos().relative(d)) instanceof mio_icif_large_fabricator_input_iv_entity input)
+                sum += capacity ? input.getEnergyCapacity() : input.getStoredEnergy();
+        return sum;
+    }
+
+    /** 0.1.11.265: whether it made UU-matter in the last second. */
+    public boolean isRunning() { return level != null && level.getGameTime() - lastProducedTick <= 20; }
+
     public int getInputModuleCount() { return inputModuleCount; }
     public int getTankModuleCount() { return tankModuleCount; }
     public int getScrapModuleCount() { return scrapModuleCount; }

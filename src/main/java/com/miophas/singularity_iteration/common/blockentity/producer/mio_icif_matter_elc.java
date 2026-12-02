@@ -163,7 +163,7 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity {
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_matter_elc m){
         if(!m.live()||m.changing)return;
         m.ready=true;
-        m.recalculateUpgradeStats();m.isWorking=false;m.amplifying=false;
+        m.recalculateUpgradeStats();m.isWorking=false;m.amplifying=false;m.lastInput=0;
         m.chargeWirelessly(); // 0.1.11.204: its own tick never charged from the TESU wireless field
         if(!m.hasUnmappedState()&&m.canWorkRedstone()){
             m.changing=true;
@@ -185,7 +185,7 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity {
             var paid=energyStorage.scexNetworkControlled()?energyStorage.scexConsumeEnergy(offered,false)
                 :EnergyAmount.of(energyStorage.consumeEnergyInternal(offered.whole(),false));
             if(!paid.equals(offered))throw new IllegalStateException("Owned input changed during fabrication");
-            work=next;amplifier=amplifier.subtract(boosted);amplifying=!boosted.isZero();dirty();
+            work=next;amplifier=amplifier.subtract(boosted);amplifying=!boosted.isZero();lastInput=offered.whole();dirty();
         }
         isWorking=!work.isZero();
         if(!work.isZero()&&amplifier.compareTo(PRELOAD)<0){
@@ -246,11 +246,24 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity {
     };}
     @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.matter_elc");}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new MatterElcMenu(id,inventory,this);}
+    /** 0.1.11.265: the screen's numbers in 16-bit words (vanilla syncs menu data as shorts); see {@link MatterElcMenu}. */
     public ContainerData getContainerData(){return new ContainerData(){
-        public int getCount(){return 7;}
-        public int get(int i){return switch(i){case 0,2->(int)Math.min(Integer.MAX_VALUE,work.whole()+Math.min(Integer.MAX_VALUE,energyStorage.getAmount()));case 1->(int)EU_PER_MB;case 3->(int)Math.min(Integer.MAX_VALUE,capacity);case 4->getUuMatterAmount();case 5->UUMATTER_CAPACITY;case 6->getScrap();default->0;};}
+        public int getCount(){return MatterElcMenu.DATA_COUNT;}
+        public int get(int i){
+            if(i<MatterElcMenu.STORED)return word(work.whole(),i-MatterElcMenu.WORK);
+            if(i<MatterElcMenu.CREDIT)return word(energyStorage.getAmount(),i-MatterElcMenu.STORED);
+            if(i<MatterElcMenu.INPUT)return word(amplifier.whole(),i-MatterElcMenu.CREDIT);
+            if(i<MatterElcMenu.FLUID)return word(lastInput,i-MatterElcMenu.INPUT);
+            if(i<MatterElcMenu.CAPACITY)return word(getUuMatterAmount(),i-MatterElcMenu.FLUID);
+            if(i<MatterElcMenu.STATE)return word(UUMATTER_CAPACITY,i-MatterElcMenu.CAPACITY);
+            return (isWorking?MatterElcMenu.WORKING:0)|(amplifying?MatterElcMenu.AMPLIFYING:0)
+                |(!canWorkRedstone()?MatterElcMenu.STOPPED:0)|(getUuMatterAmount()>=UUMATTER_CAPACITY?MatterElcMenu.FULL:0);
+        }
+        private int word(long value,int index){return com.miophas.singularity_iteration.core.runtime.processing.PatternMenuData.word(Math.max(0,value),index);}
         public void set(int i,int v){}
     };}
+    /** 0.1.11.265: the whole EU it took in the last tick, for the screen. */
+    private long lastInput;
     private static void putAmount(CompoundTag tag,String key,EnergyAmount value){var t=new CompoundTag();t.putLong("whole",value.whole());t.putLong("fraction",value.fraction());tag.put(key,t);}
     private static EnergyAmount amount(CompoundTag tag,String key){var t=tag.getCompound(key);return new EnergyAmount(t.getLong("whole"),t.getLong("fraction"));}
     @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider provider){

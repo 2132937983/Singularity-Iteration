@@ -33,7 +33,7 @@ This block uses no EU.
 
 ## Notes
 
-- The GUI shows the module counts and a message when the structure is incomplete.
+- The GUI draws the core with the module on each of its six faces, and how full each module is (EU, UU-Matter or scrap value). A face without a module blinks red, and an incomplete structure shows the rules for building it.
 
 ## Structure
 

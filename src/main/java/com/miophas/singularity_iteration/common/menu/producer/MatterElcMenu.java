@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
 import net.minecraft.world.entity.player.Inventory;
+import com.miophas.singularity_iteration.core.runtime.processing.PatternMenuData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.Slot;
@@ -17,11 +18,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * UU物质生成机的容器菜单 - 对齐原版IC2
  * 
- * 槽位布局（对齐原版）:
- * - 0: 增幅器槽 (废料槽) - (72, 40)
- * - 1: 输出槽 - (125, 59)
- * - 2: 容器槽 (空单元输入) - (125, 23)
- * - 3-6: 4个升级槽 - (152, 8 + i * 18)
+ * 0.1.11.265: the machine chamber, 176 x 240. Slots: 0 amplifier (9, 18), 1 output (150, 66), 2 empty cell or bucket (150, 18),
+ * 3-6 upgrades in the side dock.
  */
 @SuppressWarnings({"null"}) 
 public class MatterElcMenu extends mio_icif_machine_menu {
@@ -34,24 +32,24 @@ public class MatterElcMenu extends mio_icif_machine_menu {
     public static final int SLOT_COUNT = 7;          // 总槽位数
 
     // 槽位位置（对齐原版IC2）
-    private static final int AMPLIFIER_X = 72;
-    private static final int AMPLIFIER_Y = 40;
-    private static final int OUTPUT_X = 125;
-    private static final int OUTPUT_Y = 59;
-    private static final int CONTAINER_X = 125;
-    private static final int CONTAINER_Y = 23;
+    public static final int AMPLIFIER_X = 9;
+    public static final int AMPLIFIER_Y = 18;
+    public static final int OUTPUT_X = 150;
+    public static final int OUTPUT_Y = 66;
+    public static final int CONTAINER_X = 150;
+    public static final int CONTAINER_Y = 18;
     private static final int UPGRADE_X = 152;
     private static final int UPGRADE_START_Y = 8;
 
-    // 数据槽索引
-    private static final int DATA_PROGRESS = 0;      // 当前能量
-    private static final int DATA_MAX_PROGRESS = 1;  // 最大能量容量
-    private static final int DATA_ENERGY = 2;        // 当前能量（与progress相同，用于兼容）
-    private static final int DATA_MAX_ENERGY = 3;    // 最大能量
-    private static final int DATA_FLUID_AMOUNT = 4;  // UU物质液体量
-    private static final int DATA_FLUID_CAPACITY = 5;// UU物质液体容量
-    private static final int DATA_SCRAP = 6;         // 增幅器数值（废料值）
-    private static final int DATA_COUNT = 7;
+    /**
+     * 0.1.11.265: menu data in 16-bit words, low word first. Vanilla syncs menu data as shorts, so the old single values
+     * (the work toward a millibucket goes up to 1,000,000 EU) showed wrong.
+     */
+    public static final int WORK = 0, STORED = 4, CREDIT = 8, INPUT = 12, FLUID = 16, CAPACITY = 18, STATE = 20, DATA_COUNT = 21;
+    /** Bits of {@link #STATE}. */
+    public static final int WORKING = 1, AMPLIFYING = 2, STOPPED = 4, FULL = 8;
+
+    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240;
 
     public MatterElcMenu(int containerId, Inventory playerInventory) {
         this(containerId, playerInventory, null, null);
@@ -71,13 +69,12 @@ public class MatterElcMenu extends mio_icif_machine_menu {
               blockEntity != null ? blockEntity.getContainerData() : null, DATA_COUNT, blockEntity);
     }
 
-    // GUI高度166（对齐原版IC2），玩家物品栏从y=166开始
-    // 背包Y = 166 - 82 = 84, 快捷栏Y = 166 - 24 = 142
+    // 0.1.11.265: 176 x 240, the player inventory from y 160 as on the other calm screens
     @Override
-    protected int getPlayerInventoryY() { return 84; }
+    protected int getPlayerInventoryY() { return 160; }
 
     @Override
-    protected int getPlayerHotbarY() { return 142; }
+    protected int getPlayerHotbarY() { return 218; }
 
     @Override
     protected void addMachineSlots() {
@@ -106,33 +103,20 @@ public class MatterElcMenu extends mio_icif_machine_menu {
         }
     }
 
-    public int getProgress() {
-        return this.data.get(DATA_PROGRESS);
-    }
+    private long read(int first, int words) { return PatternMenuData.read(this.data, first, words); }
 
-    public int getMaxProgress() {
-        return this.data.get(DATA_MAX_PROGRESS);
-    }
-
-    public int getEnergy() {
-        return this.data.get(DATA_ENERGY);
-    }
-
-    public int getMaxEnergy() {
-        return this.data.get(DATA_MAX_ENERGY);
-    }
-
-    public int getFluidAmount() {
-        return this.data.get(DATA_FLUID_AMOUNT);
-    }
-
-    public int getFluidCapacity() {
-        return this.data.get(DATA_FLUID_CAPACITY);
-    }
-
-    public int getScrap() {
-        return this.data.get(DATA_SCRAP);
-    }
+    /** The EU paid toward the next millibucket (amplified EU counts six times). */
+    public long getWork() { return read(WORK, 4); }
+    /** The EU in its buffer, not yet used. */
+    public long getStored() { return read(STORED, 4); }
+    /** The amplifier credit left: this much EU counts {@link mio_icif_matter_elc#AMPLIFIER_MULTIPLIER} times. */
+    public long getCredit() { return read(CREDIT, 4); }
+    /** The whole EU it took in the last tick. */
+    public long getInput() { return read(INPUT, 4); }
+    public int getFluidAmount() { return (int) read(FLUID, 2); }
+    public int getFluidCapacity() { return (int) read(CAPACITY, 2); }
+    public int getState() { return this.data.get(STATE) & 0xFFFF; }
+    public boolean is(int bit) { return (getState() & bit) != 0; }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
@@ -149,7 +133,7 @@ public class MatterElcMenu extends mio_icif_machine_menu {
                 }
             } else {
                 // 从玩家背包移动到机器槽
-                if (itemStack1.is(mio_icif_normal.SCRAP.get()) || itemStack1.is(mio_icif_normal.SCRAPBOX.get())) {
+                if (this.slots.get(AMPLIFIER_SLOT).mayPlace(itemStack1)) {
                     // 废料/废料盒 -> 增幅器槽
                     if (!this.moveItemStackTo(itemStack1, AMPLIFIER_SLOT, AMPLIFIER_SLOT + 1, false)) {
                         return ItemStack.EMPTY;

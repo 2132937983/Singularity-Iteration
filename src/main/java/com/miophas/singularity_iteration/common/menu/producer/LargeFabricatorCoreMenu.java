@@ -22,6 +22,10 @@ public class LargeFabricatorCoreMenu extends mio_icif_base_menu {
 
     public static final int ENERGY_BAR_WIDTH = 100;
     public static final int ENERGY_BAR_HEIGHT = 8;
+    /** 0.1.11.265: the values the screen gets: 0-9 as before, then the faces, flags, the input modules' EU and room, and each face's fill. */
+    public static final int FACES = 10, FLAGS = 11, INPUT_ENERGY = 12, INPUT_CAPACITY = 14, FILL = 16, VALUES = 22;
+    public static final int FORMED = 1, RUNNING = 2;
+    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240;
 
     public LargeFabricatorCoreMenu(int containerId, Inventory playerInventory) {
         this(containerId, playerInventory, null);
@@ -34,7 +38,7 @@ public class LargeFabricatorCoreMenu extends mio_icif_base_menu {
         this.blockEntity = blockEntity;
         this.container = new SimpleContainer(0);
         this.data = new ContainerData() {
-            private final int[] data = new int[20];   // 10 values, two 16-bit slots each
+            private final int[] data = new int[2 * VALUES];   // two 16-bit slots per value
 
             @Override
             public int get(int index) {
@@ -54,7 +58,7 @@ public class LargeFabricatorCoreMenu extends mio_icif_base_menu {
 
         this.addDataSlots(data);
 
-        addPlayerInventory(playerInventory, 84, 142);
+        addPlayerInventory(playerInventory, 160, 218);
         markPlayerSlots(36);
     }
 
@@ -103,6 +107,15 @@ public class LargeFabricatorCoreMenu extends mio_icif_base_menu {
         return value(9);
     }
 
+    /** 0.1.11.265: what is on that face (see the core's FACE_ values). */
+    public int getFaceKind(net.minecraft.core.Direction face) { return value(FACES) >>> (2 * face.get3DDataValue()) & 3; }
+    /** 0.1.11.265: how full the module on that face is, 0 to 1000. */
+    public int getFaceFill(net.minecraft.core.Direction face) { return value(FILL + face.get3DDataValue()); }
+    public boolean isFormed() { return (value(FLAGS) & FORMED) != 0; }
+    public boolean isRunning() { return (value(FLAGS) & RUNNING) != 0; }
+    public long getInputEnergy() { return ((long) value(INPUT_ENERGY) << 32) | (value(INPUT_ENERGY + 1) & 0xFFFFFFFFL); }
+    public long getInputCapacity() { return ((long) value(INPUT_CAPACITY) << 32) | (value(INPUT_CAPACITY + 1) & 0xFFFFFFFFL); }
+
     public int getEnergyProgressPixels() {
         long energy = getEnergy();
         long maxEnergy = getMaxEnergy();
@@ -138,6 +151,18 @@ public class LargeFabricatorCoreMenu extends mio_icif_base_menu {
             put(7, blockEntity.getInputModuleCount());
             put(8, blockEntity.getTankModuleCount());
             put(9, blockEntity.getScrapModuleCount());
+            int faces = 0;
+            for (var face : net.minecraft.core.Direction.values()) {
+                faces |= blockEntity.faceKind(face) << (2 * face.get3DDataValue());
+                put(FILL + face.get3DDataValue(), blockEntity.faceFill(face));
+            }
+            put(FACES, faces);
+            put(FLAGS, (blockEntity.isStructureComplete() ? FORMED : 0) | (blockEntity.isRunning() ? RUNNING : 0));
+            long input = blockEntity.getInputEnergy(), room = blockEntity.getInputCapacity();
+            put(INPUT_ENERGY, (int) (input >> 32));
+            put(INPUT_ENERGY + 1, (int) input);
+            put(INPUT_CAPACITY, (int) (room >> 32));
+            put(INPUT_CAPACITY + 1, (int) room);
         }
     }
 }

@@ -1652,6 +1652,7 @@
   "item.mio_icif.resource.item_milk_wart": "牛乳イボ",
   "command.mio_icif.perf.header": "SI パフォーマンス：サーバー tick %1$s ms（%2$s TPS）",
   "command.mio_icif.perf.level": "%1$s：電力網 中央値 %2$s ms、p95 %3$s ms、最大 %4$s ms（%5$s tick）。経路計画 作成 %6$s、再開 %7$s、予算切れ %8$s",
+  "command.mio_icif.perf.caps": "  打ち切り：直近 1 分で %1$s tick が最後まで精算できなかった（順番が来なかった電源は次の tick に送る）。起動後の累計：8 ms 上限 %2$s 回、128 ウィンドウ %3$s 回、経路予算切れ %4$s 回",
   "command.mio_icif.perf.paths": "起動以来：配送 %1$s 件（ケーブル経由：経路プロファイル %2$s 件、逐次走査 %3$s 件）、空転パスの再利用 %4$s 回、検証の再利用 %5$s 回",
   "command.mio_icif.perf.none": "SI 電力網エンジンは動いていません。",
   "mio_icif.configuration.Performance": "パフォーマンス",
@@ -6593,6 +6594,7 @@
   "gui.mio_icif.power.reason.line_loss": "回線が長すぎて途中で損失しきる",
   "gui.mio_icif.power.reason.outranked": "電力不足：重要な負荷が先",
   "gui.mio_icif.power.reason.short": "電力不足",
+  "gui.mio_icif.power.reason.not_reached": "電力網がこの tick でここまで精算できなかった",
   "gui.mio_icif.power.open.0": "ブレーカーがトリップ",
   "gui.mio_icif.power.open.1": "ブレーカーがロックアウト",
   "gui.mio_icif.power.open.2": "ヒューズ断",
@@ -6619,5 +6621,6 @@
   "gui.mio_icif.power.hint.line_loss": "損失の少ない導線にするか、昇圧して送る",
   "gui.mio_icif.power.hint.outranked": "この機械は「%s」負荷。エネルギー管理端末で優先度を変える",
   "gui.mio_icif.power.hint.short": "必要量に応じて分配中。発電機を足すか、急がない機械を後回しにする",
+  "gui.mio_icif.power.hint.not_reached": "電力網が大きすぎて毎 tick すべての電源を精算できない。つながっていない小さな電力網に分けるか、ケーブルの分岐を減らす",
   "gui.mio_icif.power.meter": "給電：%s"
 }

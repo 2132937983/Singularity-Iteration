@@ -72,7 +72,13 @@ public final class PowerDiagnosis {
         /** Loads of a higher priority took the power first. */
         OUTRANKED(Severity.SHORT),
         /** The power is shared out and its share is less than it wants. */
-        SHORT(Severity.SHORT);
+        SHORT(Severity.SHORT),
+        /**
+         * 0.1.11.284: the network did not reach it in most ticks: the settlement stopped early (the 8 ms cap, the 128-window
+         * stop or the route budget) before the sources that would supply it had their turn. Last, so the ordinals of the
+         * older reasons (sent to Jade and the terminal) stay.
+         */
+        NOT_REACHED(Severity.SHORT);
 
         public final Severity severity;
         Reason(Severity severity) { this.severity = severity; }
@@ -163,6 +169,7 @@ public final class PowerDiagnosis {
             if (walk.generators + walk.storages == 0) return walk.result(Reason.NO_SOURCE, got, wanted, pos);
             return walk.result(Reason.SOURCES_IDLE, got, wanted, pos);
         }
+        if (reading.notReachedTicks() * 2 > reading.ticks()) return walk.result(Reason.NOT_REACHED, got, wanted, pos);
         if (reading.lossCutTicks() * 2 > reading.ticks()) return walk.result(Reason.LINE_LOSS, got, wanted, pos);
         if (reading.windowTicks() > 0 && reading.outrankedTicks() * 2 > reading.windowTicks()) {
             int priority = be instanceof com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority p ? p.loadPriority().ordinal() : 1;

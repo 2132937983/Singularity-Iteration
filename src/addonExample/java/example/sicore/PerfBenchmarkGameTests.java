@@ -533,6 +533,16 @@ public final class PerfBenchmarkGameTests {
                     before[2] = engine.gridReuseCounters();
                 }
                 if (now >= WARMUP && now < total) pending[0] = now - WARMUP;
+                // 0.1.11.284: what the "why no power" readout says about the sinks over the last 40 ticks (the first read
+                // starts the measurement); counted among the timed ticks, a small cost
+                if (now == total - 40 || now == total) {
+                    var reasons = new java.util.TreeMap<String, Integer>();
+                    for (BlockPos at : sinks) {
+                        Object result = Round33GameTests.call(Round33GameTests.common("energy.PowerDiagnosis"), "diagnose", level, at);
+                        if (now == total) reasons.merge(result == null ? "none" : Round33GameTests.call(result, "reason").toString(), 1, Integer::sum);
+                    }
+                    if (now == total) LOG.info("[bench] big base | sink power reasons {}", reasons);
+                }
                 if (now == total) {
                     timedLevel = null;
                     if (profiling) synchronized (profile) {

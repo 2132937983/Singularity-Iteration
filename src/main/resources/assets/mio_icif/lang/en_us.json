@@ -3572,6 +3572,7 @@
   "gui.mio_icif.crop_scanner.tip.uu_tank_hint": "UU-Matter cells and buckets in the catalyst slot fill it. 1 mB = 1 catalyst.",
   "command.mio_icif.perf.header": "SI performance: server tick %1$s ms (%2$s TPS)",
   "command.mio_icif.perf.level": "%1$s: energy network %2$s ms median, %3$s ms p95, %4$s ms max (%5$s ticks); route plans built %6$s, resumed %7$s, out of budget %8$s",
+  "command.mio_icif.perf.caps": "  stopped early: %1$s ticks in the last minute did not finish (sources not reached send in the next tick); since start: 8 ms cap %2$s, 128 windows %3$s, route budget %4$s",
   "command.mio_icif.perf.paths": "Since start: %1$s deliveries (through cables: %2$s from path profiles, %3$s visited); idle passes from memo %4$s; validations reused %5$s",
   "command.mio_icif.perf.none": "The SI energy engine is not running.",
   "mio_icif.configuration.Performance": "Performance",
@@ -6593,6 +6594,7 @@
   "gui.mio_icif.power.reason.line_loss": "Line too long: the loss eats the packets",
   "gui.mio_icif.power.reason.outranked": "Short: more important loads come first",
   "gui.mio_icif.power.reason.short": "Not enough power",
+  "gui.mio_icif.power.reason.not_reached": "The network did not reach this machine in time",
   "gui.mio_icif.power.open.0": "breaker tripped",
   "gui.mio_icif.power.open.1": "breaker locked out",
   "gui.mio_icif.power.open.2": "fuse blown",
@@ -6619,5 +6621,6 @@
   "gui.mio_icif.power.hint.line_loss": "Use a cable with less loss, or step the voltage up",
   "gui.mio_icif.power.hint.outranked": "This is a \"%s\" load; change its priority at the energy terminal",
   "gui.mio_icif.power.hint.short": "Power is shared by need; add generators, or make machines that can wait deferrable",
+  "gui.mio_icif.power.hint.not_reached": "The network is too large to settle every source each tick; split it into separate smaller networks, or use fewer cable branches",
   "gui.mio_icif.power.meter": "Supply: %s"
 }

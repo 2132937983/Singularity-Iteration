@@ -3599,6 +3599,7 @@
   "gui.mio_icif.crop_scanner.tip.uu_tank_hint": "放入催化剂槽的 UU 物质单元和桶会倒进储罐。1 mB = 1 个催化剂。",
   "command.mio_icif.perf.header": "SI 性能：服务器 tick %1$s ms（%2$s TPS）",
   "command.mio_icif.perf.level": "%1$s：电网 中位 %2$s ms，p95 %3$s ms，最大 %4$s ms（%5$s tick）；路由计划 新建 %6$s，续用 %7$s，预算用尽 %8$s",
+  "command.mio_icif.perf.caps": "  截停：最近 1 分钟有 %1$s tick 没算完（没轮到的电源下一 tick 接着送）；累计 8 毫秒上限 %2$s 次，128 个窗口 %3$s 次，路线预算用完 %4$s 次",
   "command.mio_icif.perf.paths": "自启动以来：送电 %1$s 次（经电缆：路径档案 %2$s 次，逐格遍历 %3$s 次）；空闲轮次复用 %4$s 次；校验复用 %5$s 次",
   "command.mio_icif.perf.none": "SI 电网引擎未运行。",
   "mio_icif.configuration.Performance": "性能",
@@ -6593,6 +6594,7 @@
   "gui.mio_icif.power.reason.line_loss": "线路太长，电在路上损耗光了",
   "gui.mio_icif.power.reason.outranked": "电不够：先供更重要的负荷",
   "gui.mio_icif.power.reason.short": "电不够",
+  "gui.mio_icif.power.reason.not_reached": "电网这一 tick 没算到这台",
   "gui.mio_icif.power.open.0": "断路器跳闸",
   "gui.mio_icif.power.open.1": "断路器闭锁",
   "gui.mio_icif.power.open.2": "保险丝熔断",
@@ -6619,5 +6621,6 @@
   "gui.mio_icif.power.hint.line_loss": "用损耗更小的导线，或升压送电",
   "gui.mio_icif.power.hint.outranked": "这台是“%s”负荷；在能源管理终端里改优先级",
   "gui.mio_icif.power.hint.short": "大家按需要的比例分；加发电机，或把不急的机器设为可延后",
+  "gui.mio_icif.power.hint.not_reached": "电网太大，每 tick 算不完全部电源。把电网分成几个互不相连的小电网，或减少导线分叉",
   "gui.mio_icif.power.meter": "供电：%s"
 }

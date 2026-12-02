@@ -72,7 +72,7 @@ public final class PowerReasonText {
     public static MutableComponent line(PowerDiagnosis.Result r) {
         MutableComponent c = headline(r);
         if ((r.reason() == PowerDiagnosis.Reason.SHORT || r.reason() == PowerDiagnosis.Reason.OUTRANKED
-                || r.reason() == PowerDiagnosis.Reason.LINE_LOSS) && r.wanted() > 0)
+                || r.reason() == PowerDiagnosis.Reason.LINE_LOSS || r.reason() == PowerDiagnosis.Reason.NOT_REACHED) && r.wanted() > 0)
             c = c.copy().append(" · " + eu(r.got()) + " / " + eu(r.wanted()) + " EU/t");
         return c;
     }

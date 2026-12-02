@@ -16,7 +16,7 @@ public final class SupplyProbe {
     public static final int EXPIRY = 100;
 
     private final double[] got = new double[TICKS], wanted = new double[TICKS];
-    private final boolean[] windowed = new boolean[TICKS], outranked = new boolean[TICKS], lossCut = new boolean[TICKS];
+    private final boolean[] windowed = new boolean[TICKS], outranked = new boolean[TICKS], lossCut = new boolean[TICKS], cut = new boolean[TICKS];
     private int next, filled;
     long readAt;
     // the tick being collected
@@ -34,14 +34,18 @@ public final class SupplyProbe {
 
     void lossCut(long tick) { if (this.tick == tick) lossCutNow = true; }
 
-    /** Closes tick {@code closing}: the sink received {@code received} in it. */
-    void close(long closing, double received) {
+    /**
+     * Closes tick {@code closing}: the sink received {@code received} in it. 0.1.11.284: {@code cutShort}: the settlement of the
+     * tick stopped before every source had its turn; a tick without a window then counts as one the network did not reach.
+     */
+    void close(long closing, double received, boolean cutShort) {
         boolean inWindow = tick == closing;
         got[next] = received;
         wanted[next] = inWindow ? want : -1;
         windowed[next] = inWindow;
         outranked[next] = inWindow && outrankedNow;
         lossCut[next] = inWindow && lossCutNow;
+        cut[next] = !inWindow && cutShort;
         next = (next + 1) % TICKS;
         if (filled < TICKS) filled++;
     }
@@ -49,14 +53,15 @@ public final class SupplyProbe {
     /** The probe's last ticks. */
     public Reading reading() {
         double g = 0, w = 0;
-        int windows = 0, out = 0, cut = 0;
+        int windows = 0, out = 0, cut = 0, missed = 0;
         for (int i = 0; i < filled; i++) {
+            if (this.cut[i]) missed++;
             g += got[i];
             if (windowed[i]) { windows++; w += wanted[i]; }
             if (outranked[i]) out++;
             if (lossCut[i]) cut++;
         }
-        return new Reading(filled, windows, filled == 0 ? 0 : g / filled, windows == 0 ? -1 : w / windows, out, cut);
+        return new Reading(filled, windows, filled == 0 ? 0 : g / filled, windows == 0 ? -1 : w / windows, out, cut, missed);
     }
 
     /**
@@ -68,8 +73,9 @@ public final class SupplyProbe {
      * @param wanted average EU a tick wanted, over the ticks with a window (-1 without one)
      * @param outrankedTicks ticks in which a load of a higher priority shared a window with it
      * @param lossCutTicks ticks in which a route to it was dropped because its loss took the whole packet
+     * @param notReachedTicks 0.1.11.284: ticks in which no window reached it because the settlement stopped early
      */
-    public record Reading(int ticks, int windowTicks, double got, double wanted, int outrankedTicks, int lossCutTicks) {
-        public static final Reading NONE = new Reading(0, 0, 0, -1, 0, 0);
+    public record Reading(int ticks, int windowTicks, double got, double wanted, int outrankedTicks, int lossCutTicks, int notReachedTicks) {
+        public static final Reading NONE = new Reading(0, 0, 0, -1, 0, 0, 0);
     }
 }

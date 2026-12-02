@@ -25,6 +25,8 @@ import java.util.Locale;
  *       reused;</li>
  *   <li>(0.1.10.8) native windows taken from the route plan cache, and machine ticks skipped by
  *       the idle sleep since the game started;</li>
+ *   <li>(0.1.11.284) per dimension: the ticks of the last minute whose settlement stopped early, and the stops by the
+ *       8 ms cap, the 128-window limit and the route budget since the server started;</li>
  *   <li>(0.1.10.10) per tick over the last 100 ticks: setChanged calls, save marks, client syncs
  *       sent and requested, lamp checks, neighbour capability lookups and how many came from the
  *       cache, machine ticks skipped by the sleep; and the saturated windows since the start.</li>
@@ -57,6 +59,10 @@ public final class PerfCommand {
             source.sendSuccess(() -> Component.translatable("command.mio_icif.perf.level", name,
                 ms(timing.p50Nanos() / 1.0E6), ms(timing.p95Nanos() / 1.0E6), ms(timing.maxNanos() / 1.0E6), timing.samples(),
                 routing.plansBuilt(), routing.plansResumed(), routing.budgetYields()), false);
+            // 0.1.11.284: how often the settlement stopped before every source had its turn
+            var caps = engine.capMetrics(level);
+            source.sendSuccess(() -> Component.translatable("command.mio_icif.perf.caps", caps.cutLastMinute(),
+                caps.timeCapped(), caps.batchLimited(), caps.budgetYields()), false);
         }
         var metrics = engine.metrics();
         long[] counters = engine.optimizationCounters();

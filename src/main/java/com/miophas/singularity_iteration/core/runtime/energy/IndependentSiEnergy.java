@@ -708,6 +708,23 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     public record SettleCounters(long timeCapped, long batchLimited, long batchesRun, long plansBuilt, long budgetYields,
                                  long portsGeneration, long profilesBuilt, long windowShrinks, long quietIslandDeliveries) { }
 
+    /**
+     * 0.1.11.284: how often the settlement of a dimension stopped early: by the time cap, the 128-window stop and the route
+     * budget since the server started, and the ticks in the last minute ({@link #CUT_WINDOW} ticks) that stopped early for any
+     * of them. Zeros without a grid.
+     */
+    public record CapMetrics(long timeCapped, long batchLimited, long budgetYields, long cutTicks, int cutLastMinute) { }
+
+    public CapMetrics capMetrics(ServerLevel level) {
+        if (level.getServer() != server || !server.isSameThread()) throw new IllegalStateException("Wrong settle diagnostics thread");
+        var grid = worlds.get(level);
+        if (grid == null) return new CapMetrics(0, 0, 0, 0, 0);
+        long now = server.getTickCount();
+        int recent = 0;
+        for (long at : grid.cutRing) if (at != Long.MIN_VALUE && now - at < CUT_WINDOW && at <= now) recent++;
+        return new CapMetrics(grid.timeCapped, grid.batchLimited, grid.budgetYields, grid.cutTicks, recent);
+    }
+
     public SettleCounters settleCounters(ServerLevel level) {
         if (level.getServer() != server || !server.isSameThread()) throw new IllegalStateException("Wrong settle diagnostics thread");
         var grid = worlds.get(level);
@@ -1062,6 +1079,10 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         final HashMap<Object, IslandFacts> islandFacts = new HashMap<>();
         /** 0.1.11.283: deliveries that needed no path profile because their whole island was quiet for them. */
         long quietIslandDeliveries;
+        /** 0.1.11.284: the last tick whose settlement stopped early ({@link #cutShort}), how many did, and when (by tick modulo the window). */
+        long cutAt = Long.MIN_VALUE, cutTicks;
+        final long[] cutRing = new long[CUT_WINDOW];
+        { java.util.Arrays.fill(cutRing, Long.MIN_VALUE); }
         /**
          * 0.1.10.44 (P-2): what a profile reads of each conductor ({@link ConductorFact}): per component (by identity), an
          * array by the conductor's index in the component. 0.1.11.0: kept while the island is current.
@@ -1991,7 +2012,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             // 0.1.11.23: a time cap besides the operation budgets. After the first windows of the tick, a pass that has run
             // SETTLE_TIME_CAP_NANOS stops; the cursors keep their place and the next tick goes on from there (as when an
             // operation budget runs out). Large edits of a large island could otherwise make ticks of tens of ms.
-            if (batch >= SETTLE_CAP_AFTER_WINDOWS && System.nanoTime() - passStarted > SETTLE_TIME_CAP_NANOS) { grid.timeCapped++; return; }
+            if (batch >= SETTLE_CAP_AFTER_WINDOWS && System.nanoTime() - passStarted > SETTLE_TIME_CAP_NANOS) { grid.timeCapped++; cutShort(grid); return; }
             grid.batchesRun++;
             if (cachedPorts == null) {
                 // 0.1.11.1: the foreign ports spread among the SI ports (see interleave)
@@ -2128,10 +2149,10 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 continue;
             }
             // Budget empty: keep grid.nativePlan as it is, so the next tick resumes at originIndex.
-            if (!plan.advance(grid.nativeSearch, grid.routeBudget)) { grid.budgetYields++; return; }
+            if (!plan.advance(grid.nativeSearch, grid.routeBudget)) { grid.budgetYields++; cutShort(grid); return; }
             // Reserve the eligibility and priority vectors (including copies)
             // before finalizing, not after performing an unbounded allocation.
-            if (!grid.routeBudget.reserveArrays(plan.arrayCells * 3)) return;
+            if (!grid.routeBudget.reserveArrays(plan.arrayCells * 3)) { cutShort(grid); return; }
             // 0.1.10.22 (G7): the cost of each window, kept per first source for the monitoring panel
             long settleStart = System.nanoTime();
             boolean settled = settlePlan(level, grid, prepareDemand, ports, plan, cachedByPosition, allowances);
@@ -2139,7 +2160,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 if (grid.settleNanos.size() > 65536) grid.settleNanos.clear();
                 grid.settleNanos.addTo(plan.sources.get(0).position().asLong(), System.nanoTime() - settleStart);
             }
-            if (!settled) return;
+            if (!settled) { cutShort(grid); return; }   // out of route budget (settlePlan returns false only then)
             windows.add(windowKey);
             // The sources are done when every allowance is empty, or when this
             // window started at sink 0 and covered all reachable sinks (or no sink
@@ -2161,6 +2182,23 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             if (!accessible(level, grid)) return;
         }
         grid.batchLimited++;
+        cutShort(grid);
+    }
+
+    /** 0.1.11.284: seconds of history kept for the cut-short count of {@code /mio_icif perf}. */
+    static final int CUT_WINDOW = 1200;
+
+    /**
+     * 0.1.11.284 (P4 of the grid performance plan): the settlement of this tick stopped before every source had its turn (the
+     * time cap, the 128-window stop or a route budget). The sources not reached keep their output for the next tick; the
+     * probes of loads that no window reached in such a tick count it ({@link SupplyProbe}), so the "why no power" readout can
+     * say so, and {@code /mio_icif perf} shows how often it happens.
+     */
+    private static void cutShort(WorldGrid grid) {
+        if (grid.cutAt == grid.sampleTick) return;
+        grid.cutAt = grid.sampleTick;
+        grid.cutTicks++;
+        grid.cutRing[(int) Math.floorMod(grid.sampleTick, (long) CUT_WINDOW)] = grid.sampleTick;
     }
     /** A port is a source when it has an output face, a packet size above 0 and a packet count above 0. */
     private static boolean isRoutedSource(Port port) { return port.outputs != 0 && port.packet > 0 && port.packets > 0; }
@@ -2789,7 +2827,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             var probe = e.getValue();
             if (frame - probe.readAt > SupplyProbe.EXPIRY) { it.remove(); continue; }
             var got = grid.receivedThisTick.get(e.getLongKey());
-            probe.close(grid.sampleTick, got == null ? 0 : got.toDouble());
+            probe.close(grid.sampleTick, got == null ? 0 : got.toDouble(), grid.cutAt == grid.sampleTick);
         }
     }
 

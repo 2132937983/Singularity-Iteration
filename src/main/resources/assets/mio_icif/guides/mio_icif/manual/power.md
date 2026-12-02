@@ -38,6 +38,7 @@ Storage blocks keep EU and charge items.
 - Cables do not tick. A cable that carried energy in the last second counts as powered.
 - /mio_icif perf also shows the load of the last 100 ticks, per tick: block entity changes that update their neighbours, client updates, lamp checks, neighbour lookups and how many came from the cache, and machine ticks saved by the idle sleep.
 - A large network is settled in several windows of at most 32 sources. The route plan of each window is kept while the cables, machines and their sides stay the same, so it is not searched again every tick.
+- Settlement limits: the network of a dimension settles at most 128 windows a tick; after 8 windows it stops when 8 ms have passed, and it also stops when the route search budget runs out. Sources that did not get their turn keep their energy in their own store and the next tick goes on where this one stopped. /mio_icif perf shows, for each dimension, how many ticks of the last minute did not finish and how often each limit stopped one; machines short of power for this reason show "The network did not reach this machine in time". For a very large network, splitting it into separate smaller networks helps most.
 
 ## How power is shared
 
@@ -68,6 +69,7 @@ The checks run in this order, and the first one that holds is the answer:
 - **Part of the grid unloaded**: the grid runs into unloaded chunks, and the loaded part has no source.
 - **No source**: the grid has no generator and no storage.
 - **Sources not producing**: the generators make nothing right now, and the storage is empty.
+- **Not reached in time**: in most ticks of the last second, the network stopped before the sources that would supply it had their turn (see the settlement limits under "Server load of the energy network").
 - **Line loss**: only with proportional line loss, when the loss on the way eats the whole packet.
 - **Outranked**: power is short, and loads of a higher priority took it first.
 - **Not enough power**: over the last second the machine received less than 90 % of what it needed. Within a stage the grid first fills the blocks that need little and splits the rest evenly, not in proportion to need.

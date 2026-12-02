@@ -337,10 +337,13 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     private static final long MAX_PLAN_ROUTE_VERTICES = 800_000;
     /**
      * 0.1.10.8: bounds of the plan cache of one grid: plans, route array cells, and the search
-     * weights of the routes that the cached plans keep (2 full plans).
+     * weights of the routes that the cached plans keep (2 full plans). 0.1.11.282: 256 plans, 8,000,000 cells and
+     * 32,000,000 route vertices (40 full plans), so the whole rotation of a large base stays cached once its windows take up
+     * to 128 receivers (a 5,000-cable base: about 77 windows of 32 sources, each counted 161,000 vertices; the plans of one
+     * source group share its routes, so the memory is far below the count).
      */
-    private static final int PLAN_CACHE_PLANS = 64;
-    private static final long PLAN_CACHE_CELLS = 1_000_000L, PLAN_CACHE_ROUTE_VERTICES = 2 * MAX_PLAN_ROUTE_VERTICES;
+    private static final int PLAN_CACHE_PLANS = 256;
+    private static final long PLAN_CACHE_CELLS = 8_000_000L, PLAN_CACHE_ROUTE_VERTICES = 40 * MAX_PLAN_ROUTE_VERTICES;
     /**
      * Maximum conductor visits per grid per tick for native world effects. One
      * delivery visits its path twice (effect scan and meter samples), so the
@@ -699,16 +702,18 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     /**
      * 0.1.11.280: the settlement counters of one dimension since the server started, for benchmarks and diagnostics:
      * passes stopped by the time cap, passes that ran all 128 windows, windows run, plans built, plans that ran out of
-     * route budget, and the routing view generation (it rises when the port lists change identity). Zeros without a grid.
+     * route budget, and the routing view generation (it rises when the port lists change identity). 0.1.11.282: path
+     * profiles built and window shrinks. Zeros without a grid.
      */
     public record SettleCounters(long timeCapped, long batchLimited, long batchesRun, long plansBuilt, long budgetYields,
-                                 long portsGeneration) { }
+                                 long portsGeneration, long profilesBuilt, long windowShrinks) { }
 
     public SettleCounters settleCounters(ServerLevel level) {
         if (level.getServer() != server || !server.isSameThread()) throw new IllegalStateException("Wrong settle diagnostics thread");
         var grid = worlds.get(level);
-        return grid == null ? new SettleCounters(0, 0, 0, 0, 0, 0)
-            : new SettleCounters(grid.timeCapped, grid.batchLimited, grid.batchesRun, grid.plansBuilt, grid.budgetYields, grid.portsGeneration);
+        return grid == null ? new SettleCounters(0, 0, 0, 0, 0, 0, 0, 0)
+            : new SettleCounters(grid.timeCapped, grid.batchLimited, grid.batchesRun, grid.plansBuilt, grid.budgetYields, grid.portsGeneration,
+                grid.profilesBuilt, grid.windowShrinks);
     }
 
     /**
@@ -870,6 +875,12 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         long timeCapped;
         /** 0.1.11.280: settlement passes that ran all 128 windows and stopped there, and the windows run in all (diagnostics). */
         long batchLimited, batchesRun;
+        /**
+         * 0.1.11.282: the divisor of the path-visit budget that windows are sized by (1, or more after a round that did not
+         * fit a fresh tick), the plan count when it last grew, and how often it grew (diagnostics).
+         */
+        int windowShrink = 1;
+        long windowShrinkAt, windowShrinks;
         /** The native plan in progress, or {@code null}. A plan with origins left resumes on the next tick. */
         NativeRoutePlan nativePlan;
         /**
@@ -1045,6 +1056,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
          */
         ConductorRegistry.Snapshot profileSnapshot;
         final HashMap<Object, PathProfile> pathProfiles = new HashMap<>();
+        /** 0.1.11.282: wire positions held by {@code pathProfiles}, profiles built, and profiles built but not kept since the last reset. */
+        long profiledPositions, profilesBuilt, profilesNotKept;
         /**
          * 0.1.10.44 (P-2): what a profile reads of each conductor ({@link ConductorFact}): per component (by identity), an
          * array by the conductor's index in the component. 0.1.11.0: kept while the island is current.
@@ -2069,6 +2082,11 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 // epoch and first receiver are unchanged (the same plan as a new one).
                 plan = cachedPlan(grid, snapshot, allSources, start);
                 if (plan == null) {
+                    // 0.1.11.282: a shrunk window budget grows back after 20,000 plans (an edit may have ended the cause)
+                    if (grid.windowShrink > 1 && grid.plansBuilt - grid.windowShrinkAt > 20_000) {
+                        grid.windowShrink /= 2;
+                        grid.windowShrinkAt = grid.plansBuilt;
+                    }
                     plan = new NativeRoutePlan(snapshot, allSources, allSinks, start, grid);
                     grid.plansBuilt++;
                 }
@@ -2379,7 +2397,18 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         }
         // No debit or world effect is committed until BOTH path passes fit.
         // The constructor limits each window so it can fit a fresh tick.
-        if (!grid.routeBudget.reserveVisits(pathWork)) return false;
+        if (!grid.routeBudget.reserveVisits(pathWork)) {
+            // 0.1.11.282: a round that cannot fit even a fresh tick would stall its window for good: halve the budget the
+            // windows are sized by, and build this one again (smaller) at the next tick
+            if (pathWork > MAX_NATIVE_PATH_VISITS_PER_TICK && plan.sinks.size() > 1) {
+                grid.windowShrink = Math.min(64, grid.windowShrink * 2);
+                grid.windowShrinkAt = grid.plansBuilt;
+                grid.windowShrinks++;
+                grid.nativePlan = null;
+                clearPlanCache(grid);
+            }
+            return false;
+        }
         EnergyAmount traceDebit = EnergyAmount.ZERO, traceCredit = EnergyAmount.ZERO, traceLoss = EnergyAmount.ZERO;
         long[] wireVisits = {0};
         var fusePlan = new LinkedHashMap<BlockPos, ResourceLocation>();
@@ -2453,7 +2482,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                     deliveryWires[deliveryIndex] = profile.positions;
                 } else {
                 pathSlowVisits++;
-                if (profile != null && !profile.live()) grid.pathProfiles.remove(path.key());
+                if (profile != null && !profile.live() && grid.pathProfiles.remove(path.key()) != null)
+                    grid.profiledPositions -= profile.positions.length;
                 var wire = new ArrayList<BlockPos>();
                 var guards = new ArrayList<IndependentSpecialCableBlockEntity>();
                 path.visit(position -> {
@@ -2606,7 +2636,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             if (!stripPlan.isEmpty()) GridAlarms.record(level, GridAlarms.Type.INSULATION_BURNED, stripPlan.keySet().iterator().next(), stripPlan.size(), 0);
             removedByEffects.addAll(stripInsulation(level, grid, stripPlan));
             // 0.1.10.7: a fused or stripped conductor changes the limits of every path through it
-            if (!fusePlan.isEmpty() || !stripPlan.isEmpty()) { grid.pathProfiles.clear(); grid.conductorFacts.clear(); }
+            if (!fusePlan.isEmpty() || !stripPlan.isEmpty()) { clearPathProfiles(grid); grid.conductorFacts.clear(); }
             for (var overload : receiverPlan.entrySet()) {
                 var sink = overload.getKey();
                 var at = sink.position;
@@ -4346,8 +4376,14 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * current generation.
      */
     // ------------------------------------------------------------------ 0.1.10.7 performance
-    /** Cached path profiles per grid; the map is cleared when it reaches this size. */
-    private static final int PATH_PROFILE_LIMIT = 8192;
+    /**
+     * Cached path profiles per grid, and the wire positions they may hold together. 0.1.11.282: a full cache keeps what it
+     * has and does not keep new profiles (until then it was cleared, which on a base with more paths than the limit dropped
+     * every profile before its next use: a settlement rotation visits each path once, so a full clear never hit). After as
+     * many profiles not kept as the limit, it is cleared once, so a base whose deliveries moved to other paths catches up.
+     */
+    private static final int PATH_PROFILE_LIMIT = 32_768;
+    private static final long PATH_PROFILE_POSITIONS = 4_000_000L;
     /** Ticks before a path that could not be profiled (unloaded chunk, no block entity) is tried again. */
     private static final int PATH_PROFILE_RETRY = 100;
 
@@ -4433,11 +4469,22 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         }
     }
 
+    /** 0.1.11.282: drops every path profile. */
+    private static void clearPathProfiles(WorldGrid grid) {
+        grid.pathProfiles.clear();
+        grid.profiledPositions = 0;
+        grid.profilesNotKept = 0;
+    }
+
     /** The profile of {@code path}, built on first use, or {@code null} when the path cannot be profiled now. */
     private PathProfile pathProfile(ServerLevel level, WorldGrid grid, ConductorRegistry.Snapshot snapshot, ConductorRegistry.Path path) {
         if (grid.profileSnapshot != snapshot) {
             // 0.1.11.0 (P-3): drop the profiles and facts of the islands that an edit ended (until 0.1.10.44: all of them)
-            grid.pathProfiles.values().removeIf(profile -> !grid.conductors.isCurrentIsland(profile.island));
+            grid.pathProfiles.values().removeIf(profile -> {
+                if (grid.conductors.isCurrentIsland(profile.island)) return false;
+                grid.profiledPositions -= profile.positions.length;
+                return true;
+            });
             grid.conductorFacts.keySet().removeIf(island -> !grid.conductors.isCurrentIsland(island));
             grid.profileSnapshot = snapshot;
         }
@@ -4449,7 +4496,20 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             if (tick < cached.retryAfter) return null;   // could not be profiled; not yet tried again
         }
         var built = buildPathProfile(level, grid, path);
-        if (grid.pathProfiles.size() >= PATH_PROFILE_LIMIT) grid.pathProfiles.clear();
+        grid.profilesBuilt++;
+        if (cached != null) {
+            grid.pathProfiles.remove(key);
+            grid.profiledPositions -= cached.positions.length;
+        }
+        int length = built == null ? 0 : built.positions.length;
+        if (grid.pathProfiles.size() >= PATH_PROFILE_LIMIT || grid.profiledPositions + length > PATH_PROFILE_POSITIONS) {
+            if (++grid.profilesNotKept < PATH_PROFILE_LIMIT) {
+                if (built != null) built.island = path.component();
+                return built;
+            }
+            clearPathProfiles(grid);
+        }
+        grid.profiledPositions += length;
         if (built == null) {
             var none = new PathProfile(new BlockPos[0], new IEnergyConductor[0], new int[0], new BlockEntity[0],
                 new IndependentSpecialCableBlockEntity[0], new int[0], 0, 0, 0);
@@ -4845,7 +4905,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             allSources = view.sources; allSinks = view.sinks;
             firstSource = first;
             portsGeneration = grid.portsGeneration;
-            int end = first; long vertices = 0, effectVertices = 0;
+            int end = first; long vertices = 0, effectVertices = 0, largestComponent = 1;
             while (end < allSources.size() && end - first < MAX_PLAN_SOURCES) {
                 var next = origins(allSources.get(end), end - first, graph, grid);
                 long weight = 0, effectWeight = 0;
@@ -4855,6 +4915,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                     // path visits stay bounded by physical conductor count.
                     weight += graph.searchWeight(origin.position);
                     if (entries.add(Map.entry(origin.component, origin.emitter))) effectWeight += graph.componentSize(origin.position);
+                    largestComponent = Math.max(largestComponent, graph.componentSize(origin.position));
                 }
                 // Always admit one source, including a multi-block reactor.
                 // Its finite contact set can then be searched over several ticks.
@@ -4884,11 +4945,16 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             // The stored cursor can be from an older, larger sink set. floorMod brings it
             // into [0, count). The count == 0 test avoids floorMod by 0.
             firstReceiver = count == 0 ? 0 : Math.floorMod(grid.receiverCursors.getOrDefault(sources.getFirst().position, 0), count);
-            int receiverLimit = (int) Math.min(MAX_PLAN_RECEIVERS,
-                MAX_NATIVE_PATH_VISITS_PER_TICK / Math.max(1, effectVertices * 2 * packetLimit));
-            // Bound effect work by actual policy, including addon multi-packet
-            // sources. Large paths admit fewer packets instead of stalling forever.
-            if (receiverLimit < 1) throw new IllegalStateException("Single-source path window exceeds its bound");
+            // 0.1.11.282 (P2 of the grid performance plan): the receivers of a window by the work its deliveries do. A round
+            // makes one delivery per (source, receiver) pair it pays, and since 0.1.11.281 the sources of a class pool, so a
+            // round makes about S + R deliveries (two pools: generators and storage, S + 2R), each visiting its path (at most
+            // the largest island an origin is in) twice. Until 0.1.11.281 the limit assumed every source sends to every
+            // receiver over the whole island: on a 5,000-cable base a window took 6 receivers. A window whose round still
+            // does not fit a fresh tick halves the budget of the next windows (grid.windowShrink, see settlePlan). With
+            // proportional line loss each pool member pays its own route, so a round makes about S x R deliveries.
+            long deliveryBudget = MAX_NATIVE_PATH_VISITS_PER_TICK / Math.max(1, grid.windowShrink) / (2L * largestComponent);
+            long perReceiver = IndependentEnergyMode.lineLoss() == FairShareDistributor.LineLoss.PROPORTIONAL ? Math.max(2, sources.size()) : 2;
+            int receiverLimit = (int) Math.max(1, Math.min(MAX_PLAN_RECEIVERS, (deliveryBudget - sources.size()) / perReceiver));
             // Take reachable sinks in index order, skip the first firstReceiver of them,
             // and stop at receiverLimit. The selection does not wrap to the start.
             var selected = new ArrayList<RouteEndpoint>(); int ordinal = 0;

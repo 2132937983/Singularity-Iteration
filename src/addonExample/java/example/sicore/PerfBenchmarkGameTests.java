@@ -490,6 +490,9 @@ public final class PerfBenchmarkGameTests {
             int[] tick = {0};
             Object[] before = new Object[3];
             timedLevel = level;
+            Thread serverThread = Thread.currentThread();
+            java.util.Map<String, int[]> profile = new java.util.HashMap<>();
+            boolean profiling = Boolean.getBoolean("si.bench.profile");
             h.onEachTick(() -> {
                 int now = tick[0]++;
                 if (pending[0] >= 0) {
@@ -504,6 +507,26 @@ public final class PerfBenchmarkGameTests {
                 long got = 0;
                 for (BlockPos at : sinks) if (level.getBlockEntity(at) instanceof InheritedSink sink) { got += sink.stored(); setEu(sink, 0); }
                 if (now >= WARMUP) delivered[0] += got;
+                if (profiling && now == WARMUP) {
+                    Thread sampler = new Thread(() -> {
+                        while (timedLevel == level) {
+                            StackTraceElement[] st = serverThread.getStackTrace();
+                            String key = null;
+                            for (int i = 0; i < st.length && i < 80; i++) {
+                                String c = st[i].getClassName();
+                                if (c.contains("runtime.energy") || c.contains("platform.network") || c.contains("wiring") || c.contains("energy.")) {
+                                    key = c.substring(c.lastIndexOf('.') + 1) + "." + st[i].getMethodName() + ":" + st[i].getLineNumber()
+                                        + " <- " + (i > 0 ? st[i - 1].getClassName().substring(st[i - 1].getClassName().lastIndexOf('.') + 1) + "." + st[i - 1].getMethodName() : "");
+                                    break;
+                                }
+                            }
+                            if (key != null) synchronized (profile) { profile.computeIfAbsent(key, ignored -> new int[1])[0]++; }
+                            try { Thread.sleep(0, 200_000); } catch (InterruptedException e) { return; }
+                        }
+                    }, "si-bench-sampler");
+                    sampler.setDaemon(true);
+                    sampler.start();
+                }
                 if (now == WARMUP && engine != null) {
                     before[0] = engine.settleCounters(level);
                     before[1] = engine.optimizationCounters();
@@ -512,6 +535,10 @@ public final class PerfBenchmarkGameTests {
                 if (now >= WARMUP && now < total) pending[0] = now - WARMUP;
                 if (now == total) {
                     timedLevel = null;
+                    if (profiling) synchronized (profile) {
+                        profile.entrySet().stream().sorted((a, b) -> b.getValue()[0] - a.getValue()[0]).limit(40)
+                            .forEach(e -> LOG.info("[profile] {} {}", e.getValue()[0], e.getKey()));
+                    }
                     long[] sorted = all.clone();
                     Arrays.sort(sorted);
                     double mean = Arrays.stream(all).average().orElse(0), startMean = Arrays.stream(starts).average().orElse(0);
@@ -527,11 +554,11 @@ public final class PerfBenchmarkGameTests {
                         var b = engine.settleCounters(level);
                         long[] oa = (long[]) before[1], ob = engine.optimizationCounters(), ra = (long[]) before[2], rb = engine.gridReuseCounters();
                         counters = String.format(java.util.Locale.ROOT,
-                            "per tick: windows %.1f, plans built %.2f, plan cache hits %.2f, steady replays %.2f | in %d ticks: time capped %d, 128-window stops %d, budget yields %d, port list identity changes %d",
+                            "per tick: windows %.1f, plans built %.2f, plan cache hits %.2f, steady replays %.2f, path profiles built %.1f | in %d ticks: time capped %d, 128-window stops %d, budget yields %d, port list identity changes %d, window shrinks %d",
                             (b.batchesRun() - a.batchesRun()) / (double) ticks, (b.plansBuilt() - a.plansBuilt()) / (double) ticks,
-                            (ob[4] - oa[4]) / (double) ticks, (rb[2] - ra[2]) / (double) ticks, ticks,
+                            (ob[4] - oa[4]) / (double) ticks, (rb[2] - ra[2]) / (double) ticks, (b.profilesBuilt() - a.profilesBuilt()) / (double) ticks, ticks,
                             b.timeCapped() - a.timeCapped(), b.batchLimited() - a.batchLimited(), b.budgetYields() - a.budgetYields(),
-                            b.portsGeneration() - a.portsGeneration());
+                            b.portsGeneration() - a.portsGeneration(), b.windowShrinks() - a.windowShrinks());
                     }
                     LOG.info("[bench] big base | delivered {} EU/t of {} EU/t made | {} | line loss {}", delivered[0] / ticks,
                         sources.size() * 32L, counters, System.getProperty("scex.independent.lineLoss", "config"));

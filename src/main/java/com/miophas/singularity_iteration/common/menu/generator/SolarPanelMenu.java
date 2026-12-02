@@ -22,10 +22,10 @@ public class SolarPanelMenu extends mio_icif_generator_menu {
     public static final int GUI_WIDTH = 176, GUI_HEIGHT = 244;
     public static final int INVENTORY_X = 8, INVENTORY_Y = 162, HOTBAR_Y = 220;
 
-    /** 0.1.11.181: charge slot {@code i} of {@code count}: one under the middle of the panel, or four in a square under it. */
-    public static int slotX(int i, int count) { return count == 1 ? 19 : 10 + (i % 2) * 18; }
+    /** 0.1.11.267: charge slot {@code i} of {@code count}, right of the sky: one, or four in a square. */
+    public static int slotX(int i, int count) { return count == 1 ? 151 : 133 + (i % 2) * 18; }
 
-    public static int slotY(int i, int count) { return count == 1 ? 50 : 40 + (i / 2) * 18; }
+    public static int slotY(int i, int count) { return count == 1 ? 18 : 18 + (i / 2) * 18; }
 
     private final ContainerLevelAccess access;
     public final @Nullable mio_icif_solar_generator blockEntity;
@@ -45,6 +45,16 @@ public class SolarPanelMenu extends mio_icif_generator_menu {
     public int value(int i) { return data.get(i); }
 
     public int chargeSlots() { return chargeSlots; }
+
+    /** 0.1.11.267: what is on the array map at (x, z), north up (see the block entity's CELL_ values; 0 none). */
+    public int cell(int x, int z) {
+        if (x < 0 || z < 0 || x >= mio_icif_solar_generator.MAP_W || z >= mio_icif_solar_generator.MAP_H) return 0;
+        int i = x + mio_icif_solar_generator.MAP_W * z;
+        return value(mio_icif_solar_generator.DATA_MAP + 1 + i / 8) >>> (4 * (i % 8)) & 15;
+    }
+
+    /** 0.1.11.267: this panel's cell on the map. */
+    public int selfCell() { return value(mio_icif_solar_generator.DATA_MAP); }
 
     @Override
     protected int getPlayerInventoryY() { return INVENTORY_Y; }

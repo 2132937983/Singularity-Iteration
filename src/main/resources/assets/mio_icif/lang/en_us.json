@@ -6545,5 +6545,22 @@
   "gui.mio_icif.solar_distiller.map.hint": "The group seen from above: lit ones work, black ones have no open sky, dim ones rest, the white frame is this one. A large array is drawn only round this one.",
   "gui.mio_icif.solar_distiller.share.hint": "The group shares its water and distilled water: pipes, buckets and upgrades on any of them work for the whole group.",
   "gui.mio_icif.solar_distiller.single.working": "Working",
-  "gui.mio_icif.solar_distiller.single.idle": "Resting"
+  "gui.mio_icif.solar_distiller.single.idle": "Resting",
+  "gui.mio_icif.solar.tab.map": "Array",
+  "gui.mio_icif.solar.tab.record": "Today",
+  "gui.mio_icif.solar.grid": "%s linked",
+  "gui.mio_icif.solar.tie.0": "No linking",
+  "gui.mio_icif.solar.tie.1": "Front/back",
+  "gui.mio_icif.solar.tie.2": "Left/right",
+  "gui.mio_icif.solar.tie.3": "All sides",
+  "gui.mio_icif.solar.grid_out": "Total %s EU/t",
+  "gui.mio_icif.solar.alone": "Alone",
+  "gui.mio_icif.solar.alone.hint": "Same panels next to it link",
+  "gui.mio_icif.solar.alone.none": "Cannot link",
+  "gui.mio_icif.solar.alone.none.hint": "Wings on all sides",
+  "gui.mio_icif.solar.store": "Stored",
+  "gui.mio_icif.solar.lamp.day": "Yellow: daytime",
+  "gui.mio_icif.solar.lamp.run": "Green: making power",
+  "gui.mio_icif.solar.lamp.full": "Blinking orange: storage full",
+  "gui.mio_icif.solar.map.hint": "The linked panels seen from above: brighter means more output, black makes nothing, the white frame is this one. A large array is drawn only round this one."
 }

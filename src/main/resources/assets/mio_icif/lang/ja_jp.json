@@ -6545,5 +6545,22 @@
   "gui.mio_icif.solar_distiller.map.hint": "上から見たグループ：明るいものは稼働中、黒いものは真上がふさがり、暗いものは休止中、白枠がこの機械。大きな配列はこの機械の周りだけを描く。",
   "gui.mio_icif.solar_distiller.share.hint": "グループは水と蒸留水を共有する。どれか 1 台のパイプ、バケツ、アップグレードがグループ全体に効く。",
   "gui.mio_icif.solar_distiller.single.working": "稼働中",
-  "gui.mio_icif.solar_distiller.single.idle": "休止中"
+  "gui.mio_icif.solar_distiller.single.idle": "休止中",
+  "gui.mio_icif.solar.tab.map": "配列",
+  "gui.mio_icif.solar.tab.record": "今日の記録",
+  "gui.mio_icif.solar.grid": "%s 枚並列",
+  "gui.mio_icif.solar.tie.0": "並列不可",
+  "gui.mio_icif.solar.tie.1": "前後で並列",
+  "gui.mio_icif.solar.tie.2": "左右で並列",
+  "gui.mio_icif.solar.tie.3": "四方で並列",
+  "gui.mio_icif.solar.grid_out": "合計 %s EU/t",
+  "gui.mio_icif.solar.alone": "単独",
+  "gui.mio_icif.solar.alone.hint": "同じパネルが隣なら並列",
+  "gui.mio_icif.solar.alone.none": "並列できない",
+  "gui.mio_icif.solar.alone.none.hint": "四方に翼があるため",
+  "gui.mio_icif.solar.store": "蓄電",
+  "gui.mio_icif.solar.lamp.day": "黄：昼",
+  "gui.mio_icif.solar.lamp.run": "緑：発電中",
+  "gui.mio_icif.solar.lamp.full": "橙の点滅：蓄電が満杯",
+  "gui.mio_icif.solar.map.hint": "上から見た並列のパネル：明るいほど出力が高く、黒は発電していない。白枠がこのパネル。大きな配列はこのパネルの周りだけを描く。"
 }

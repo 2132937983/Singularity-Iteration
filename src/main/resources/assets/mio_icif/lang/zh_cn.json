@@ -6545,5 +6545,22 @@
   "gui.mio_icif.solar_distiller.map.hint": "从上往下看这一组：亮的在工作，黑的上方有遮挡，暗的在休息，白框是这一台。阵列太大时只画这一台附近。",
   "gui.mio_icif.solar_distiller.share.hint": "整组共用水和蒸馏水：管道、桶和升级接在任意一台都对整组有效。",
   "gui.mio_icif.solar_distiller.single.working": "在工作",
-  "gui.mio_icif.solar_distiller.single.idle": "在休息"
+  "gui.mio_icif.solar_distiller.single.idle": "在休息",
+  "gui.mio_icif.solar.tab.map": "阵列",
+  "gui.mio_icif.solar.tab.record": "今日曲线",
+  "gui.mio_icif.solar.grid": "%s 块并网",
+  "gui.mio_icif.solar.tie.0": "不能并网",
+  "gui.mio_icif.solar.tie.1": "前后并网",
+  "gui.mio_icif.solar.tie.2": "左右并网",
+  "gui.mio_icif.solar.tie.3": "四面并网",
+  "gui.mio_icif.solar.grid_out": "合计 %s EU/t",
+  "gui.mio_icif.solar.alone": "单块",
+  "gui.mio_icif.solar.alone.hint": "同种的板相邻会并网",
+  "gui.mio_icif.solar.alone.none": "不能并网",
+  "gui.mio_icif.solar.alone.none.hint": "四面有翼，不连旁边的板",
+  "gui.mio_icif.solar.store": "储电",
+  "gui.mio_icif.solar.lamp.day": "黄灯：白天",
+  "gui.mio_icif.solar.lamp.run": "绿灯：正在发电",
+  "gui.mio_icif.solar.lamp.full": "橙灯闪烁：储电已满",
+  "gui.mio_icif.solar.map.hint": "从上往下看这一组并网的板：越亮输出越高，黑的没有发电，白框是这一块。阵列太大时只画这一块附近。"
 }

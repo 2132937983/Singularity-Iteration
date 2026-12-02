@@ -55,7 +55,16 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     /** 0.1.11.102: flag 4 marks a photon resonance panel (route B); then the night sky factor x1000. */
     /** 0.1.11.154: then the grid: panels in it, its stored EU and its capacity (each a long as high and low int). */
     public static final int DATA_GRID = DATA_PROFILE + 4;
-    public static final int DATA_COUNT = DATA_GRID + 5;
+    /**
+     * 0.1.11.267: then the array map: this panel's cell (x + MAP_W z), {@link #MAP_INTS} ints of the cells (four bits each,
+     * eight an int, north up: 0 none, then {@link #CELL_DARK} to {@link #CELL_FULL} by output), how the panel ties
+     * (SolarFootprint.Tie ordinal) and the grid's output EU/t x100.
+     */
+    public static final int MAP_W = 16, MAP_H = 5, MAP_INTS = MAP_W * MAP_H / 8;
+    public static final int DATA_MAP = DATA_GRID + 5, DATA_TIE = DATA_MAP + 1 + MAP_INTS, DATA_GRID_OUT = DATA_TIE + 1;
+    public static final int DATA_COUNT = DATA_GRID_OUT + 1;
+    /** Map cells: making nothing, under half its rating, under full, and full. */
+    public static final int CELL_DARK = 1, CELL_LOW = 2, CELL_HIGH = 3, CELL_FULL = 4;
 
     protected final int dayPower, corePower, chargeSlots;
     /** 0.1.11.100: how this panel uses the sky (light, weather, temperature, night, packets). */
@@ -479,7 +488,10 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
                         yield half(g != null && g.valid() && g.size() > 1 ? g.stored() : energyStorage.getAmount(), i == DATA_GRID + 1); }
                     case DATA_GRID + 3, DATA_GRID + 4 -> { SolarGrid g = grid;
                         yield half(g != null && g.valid() && g.size() > 1 ? g.capacity() : energyStorage.getCapacity(), i == DATA_GRID + 3); }
+                    case DATA_TIE -> com.miophas.singularity_iteration.common.block.generator.SolarFootprint.tie(getBlockState()).ordinal();
+                    case DATA_GRID_OUT -> (int) Math.min(Integer.MAX_VALUE, Math.round(gridOutput() * 100));
                     default -> {
+                        if (i >= DATA_MAP && i < DATA_TIE) yield map()[i - DATA_MAP];
                         int k = (i - 16) * 2;
                         if (k < 0 || k + 1 >= SAMPLES) yield 0;
                         yield (recordG[k] & 0xFF) | (recordOut[k] & 0xFF) << 8 | (recordG[k + 1] & 0xFF) << 16 | (recordOut[k + 1] & 0xFF) << 24;
@@ -487,6 +499,48 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
                 };
             }
         };
+    }
+
+    /** 0.1.11.267: what this panel makes now and its rating, EU/t. */
+    public double ratedNow() { return dayPower * outputScale(); }
+
+    /** 0.1.11.267: what the panels of its grid make now together (its own alone), EU/t. */
+    public double gridOutput() {
+        SolarGrid g = grid;
+        if (g == null || !g.valid() || g.size() < 2) return output;
+        double sum = 0;
+        for (var p : g.panels()) sum += p.output;
+        return sum;
+    }
+
+    private long mapAt = Long.MIN_VALUE;
+    private final int[] mapInts = new int[1 + MAP_INTS];
+
+    /** The array map for the screen, worked out at most once a tick: the whole grid when it fits, else the cells round this panel. */
+    private int[] map() {
+        long now = level == null ? 0 : level.getGameTime();
+        if (now == mapAt) return mapInts;
+        mapAt = now;
+        java.util.Arrays.fill(mapInts, 0);
+        SolarGrid g = grid;
+        java.util.List<mio_icif_solar_generator> all = g != null && g.valid() ? g.panels() : java.util.List.of(this);
+        int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (var p : all) {
+            minX = Math.min(minX, p.worldPosition.getX()); maxX = Math.max(maxX, p.worldPosition.getX());
+            minZ = Math.min(minZ, p.worldPosition.getZ()); maxZ = Math.max(maxZ, p.worldPosition.getZ());
+        }
+        int ox = maxX - minX < MAP_W ? minX : worldPosition.getX() - MAP_W / 2 + 1;
+        int oz = maxZ - minZ < MAP_H ? minZ : worldPosition.getZ() - MAP_H / 2;
+        mapInts[0] = (worldPosition.getX() - ox) + MAP_W * (worldPosition.getZ() - oz);
+        for (var p : all) {
+            int cx = p.worldPosition.getX() - ox, cz = p.worldPosition.getZ() - oz;
+            if (cx < 0 || cz < 0 || cx >= MAP_W || cz >= MAP_H) continue;
+            double rated = p.ratedNow(), share = rated > 0 ? p.output / rated : 0;
+            int cell = p.output <= 0 ? CELL_DARK : share < 0.5 ? CELL_LOW : share < 0.95 ? CELL_HIGH : CELL_FULL;
+            int idx = cx + MAP_W * cz;
+            mapInts[1 + idx / 8] |= cell << (4 * (idx % 8));
+        }
+        return mapInts;
     }
 
     /** The high or low 32 bits of a long, for the menu data. */

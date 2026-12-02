@@ -6545,5 +6545,22 @@
   "gui.mio_icif.solar_distiller.map.hint": "Группа сверху: светлые работают, чёрные закрыты сверху, тёмные простаивают, белая рамка — этот. Большой массив показан только вокруг этого.",
   "gui.mio_icif.solar_distiller.share.hint": "Группа делит воду и дистиллят: трубы, вёдра и улучшения на любом из них работают на всю группу.",
   "gui.mio_icif.solar_distiller.single.working": "Работает",
-  "gui.mio_icif.solar_distiller.single.idle": "Простой"
+  "gui.mio_icif.solar_distiller.single.idle": "Простой",
+  "gui.mio_icif.solar.tab.map": "Массив",
+  "gui.mio_icif.solar.tab.record": "Сегодня",
+  "gui.mio_icif.solar.grid": "В сети: %s",
+  "gui.mio_icif.solar.tie.0": "Без связи",
+  "gui.mio_icif.solar.tie.1": "Спереди/сзади",
+  "gui.mio_icif.solar.tie.2": "Слева/справа",
+  "gui.mio_icif.solar.tie.3": "Со всех сторон",
+  "gui.mio_icif.solar.grid_out": "Всего %s EU/t",
+  "gui.mio_icif.solar.alone": "Одна",
+  "gui.mio_icif.solar.alone.hint": "Такие же рядом соединятся",
+  "gui.mio_icif.solar.alone.none": "Не соединяется",
+  "gui.mio_icif.solar.alone.none.hint": "Крылья со всех сторон",
+  "gui.mio_icif.solar.store": "Запас",
+  "gui.mio_icif.solar.lamp.day": "Жёлтая: день",
+  "gui.mio_icif.solar.lamp.run": "Зелёная: вырабатывает",
+  "gui.mio_icif.solar.lamp.full": "Мигает оранжевая: запас полон",
+  "gui.mio_icif.solar.map.hint": "Связанные панели сверху: чем ярче, тем больше выход, чёрные не вырабатывают, белая рамка — эта. Большой массив показан только вокруг этой."
 }

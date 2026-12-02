@@ -478,16 +478,29 @@ public final class FairShareDistributor {
             if (!tierUsed[stageTier]) continue;
             for (int[] pool : pools) {
                 if (stage >= 2 && !charges[pool[0]]) continue;
-                // EN: A pool is one source, or more sources of one class with the same links and no loss.
-                //     It acts as one source with the summed budget.
-                // ZH: 池是一个源，或同类、连接相同且无损耗的多个源；它相当于预算相加后的单个源。
-                // JA: プールは 1 つの供給元、または同じ種別・同じ接続・損失なしの複数の供給元。予算を合計した 1 つの供給元として動く。
-                long poolBudget = 0;
-                for (int member : pool) poolBudget = saturatingAdd(poolBudget, budget[member]);
-                if (poolBudget <= 0) continue;
                 int lead = pool[0];
                 int[] targets = linked[lead];
+                // EN: A pool is one source, or more sources of one class with the same links. It acts as one source with the
+                //     summed budget. 0.1.11.281: with line loss its members may have different fractions; the pool plans with
+                //     the largest fraction of each link (it never plans more than its members can pay), each member then pays
+                //     its own loss, and what that leaves is shared again (at most 3 passes).
+                // ZH: 池是一个源，或同类、连接相同的多个源；它相当于预算相加后的单个源。0.1.11.281：有线损时成员的损耗比例可以不同；
+                //     池按每条连接的最大比例规划（不会规划出成员付不起的量），每个成员按自己的比例付损耗，剩下的预算再分一次（最多 3 轮）。
+                // JA: プールは 1 つの供給元、または同じ種別・同じ接続の複数の供給元。予算を合計した 1 つの供給元として動く。
+                //     0.1.11.281：線路損失があるとメンバーの損失率は違ってよい。プールは各接続の最大の率で計画し（払えない量は計画しない）、
+                //     各メンバーは自分の率で損失を払い、残りをもう一度分ける（最大 3 回）。
                 double[] f = fraction[lead];
+                if (pool.length > 1 && loss != LineLoss.LOSSLESS) {
+                    f = f.clone();
+                    for (int member : pool) {
+                        double[] own = fraction[member];
+                        for (int c = 0; c < f.length; c++) if (own[c] > f[c]) f[c] = own[c];
+                    }
+                }
+                for (int pass = 0; pass < 3; pass++) {
+                long poolBudget = 0;
+                for (int member : pool) poolBudget = saturatingAdd(poolBudget, budget[member]);
+                if (poolBudget <= 0) break;
                 long[] want = new long[targets.length];
                 boolean any = false;
                 for (int c = 0; c < targets.length; c++) {
@@ -496,12 +509,13 @@ public final class FairShareDistributor {
                     demand[r] = want[c];
                     any |= want[c] > 0;
                 }
-                if (!any) continue;
+                if (!any) break;
                 // EN: 0.1.10.12: max-min share (water filling) instead of a share in proportion to the demand.
                 // ZH: 0.1.10.12：最大最小均分（注水法），取代按需求比例分配。
                 // JA: 0.1.10.12：需要比例の配分に代えて、最大最小の均等配分（水位法）。
                 long[] planned = loss == LineLoss.LOSSLESS ? maxMinLossless(want, poolBudget) : maxMinWeighted(want, f, poolBudget);
                 int member = 0;
+                boolean progress = false;
                 for (int c = 0; c < targets.length && poolBudget > 0; c++) {
                     int r = targets[c];
                     if (demand[r] == 0) continue;
@@ -512,40 +526,49 @@ public final class FairShareDistributor {
                     // JA: 残り予算で上限をかけるので、丸め誤差で使い過ぎない。
                     if (credit + pathLoss > poolBudget) {
                         credit = f[c] == 0 ? poolBudget : (long) Math.floor(poolBudget / (1.0 + f[c]));
-                        pathLoss = f[c] == 0 ? 0 : Math.min(poolBudget - credit, (long) Math.floor(credit * f[c]));
                     }
                     if (credit <= 0) continue;
-                    poolBudget -= credit + pathLoss;
-                    credits[r] += credit;
-                    room[r] -= credit;
-                    if (rateLeft[r] >= 0) rateLeft[r] = Math.max(0, rateLeft[r] - credit);
-                    if (stage == 0 && receiverClass[r] == 1) relayLeft[r] = Math.max(0, relayLeft[r] - credit);
-                    lossTotal += pathLoss;
-                    // EN: Northwest-corner rule: pay this credit from the pool members in visit order.
-                    //     A pool with loss has exactly one member.
-                    // ZH: 西北角法则：按访问顺序由池成员支付这笔输送。有损耗的池只有一个成员。
-                    // JA: 北西隅ルール：この送電量をプールのメンバーが訪問順に支払う。損失のあるプールのメンバーは 1 つだけ。
-                    long creditLeft = credit, lossLeft = pathLoss;
-                    while (creditLeft > 0 || lossLeft > 0) {
-                        while (budget[pool[member]] == 0) member++;
+                    // EN: Northwest-corner rule: pay this credit from the pool members in visit order, each with the loss of
+                    //     its own link.
+                    // ZH: 西北角法则：按访问顺序由池成员支付这笔输送，各自按自己连接的损耗。
+                    // JA: 北西隅ルール：この送電量をプールのメンバーが訪問順に、それぞれ自分の接続の損失で支払う。
+                    long creditLeft = credit, paidCredit = 0;
+                    while (creditLeft > 0 && member < pool.length) {
                         int payer = pool[member];
-                        long take = Math.min(creditLeft + lossLeft, budget[payer]);
-                        long lossPart = Math.min(lossLeft, take), creditPart = take - lossPart;
+                        double own = fraction[payer][c];
+                        long afford = own == 0 ? budget[payer] : (long) Math.floor(budget[payer] / (1.0 + own));
+                        long creditPart = Math.min(creditLeft, afford);
+                        if (creditPart <= 0) { member++; continue; }
+                        long lossPart = own == 0 ? 0 : Math.min(budget[payer] - creditPart, (long) Math.floor(creditPart * own));
+                        long take = creditPart + lossPart;
                         budget[payer] -= take;
                         debits[payer] += take;
+                        poolBudget -= take;
                         creditLeft -= creditPart;
-                        lossLeft -= lossPart;
-                        int own = ownReceiver[payer];
-                        if (own >= 0) room[own] += take;
+                        paidCredit += creditPart;
+                        lossTotal += lossPart;
+                        int ownReceiverOfPayer = ownReceiver[payer];
+                        if (ownReceiverOfPayer >= 0) room[ownReceiverOfPayer] += take;
                         if (pairCredit[payer] == null) {
                             pairCredit[payer] = new long[receiverCount];
                             pairLoss[payer] = new long[receiverCount];
                         }
                         pairCredit[payer][r] += creditPart;
                         pairLoss[payer][r] += lossPart;
+                        if (creditLeft > 0) member++;
                     }
+                    if (paidCredit <= 0) continue;
+                    progress = true;
+                    credits[r] += paidCredit;
+                    room[r] -= paidCredit;
+                    if (rateLeft[r] >= 0) rateLeft[r] = Math.max(0, rateLeft[r] - paidCredit);
+                    if (stage == 0 && receiverClass[r] == 1) relayLeft[r] = Math.max(0, relayLeft[r] - paidCredit);
+                    if (member >= pool.length) break;
                 }
                 for (int payer : pool) if (budget[payer] < 0) throw new IllegalStateException("Fair-share source overspent");
+                // lossless pools pay exactly what they plan: one pass, as before 0.1.11.281
+                if (!progress || loss == LineLoss.LOSSLESS) break;
+                }
             }
         }
 
@@ -667,8 +690,8 @@ public final class FairShareDistributor {
     /**
      * Groups the sources into pools, in visit order.
      *
-     * <p>Sources of the same class with the same linked receivers and no loss
-     * on any link join one pool. A pool gives the same credits as its members
+     * <p>Sources of the same class with the same linked receivers join one pool
+     * (0.1.11.281: with line loss too; before, a source with loss was a pool of one). A pool gives the same credits as its members
      * in sequence (the fractions add), but it makes at most one delivery per
      * receiver and member change. This keeps the number of deliveries near
      * {@code S + R} on a shared bus, instead of {@code S * R}. Each other source
@@ -677,9 +700,8 @@ public final class FairShareDistributor {
     static int[][] pools(int[] order, int[] sourceClass, int[] rank, boolean[] charges, int[][] linked, double[][] fraction) {
         var groups = new java.util.LinkedHashMap<Object, java.util.ArrayList<Integer>>();
         for (int source : order) {
-            boolean lossless = true;
-            for (double value : fraction[source]) if (value != 0) { lossless = false; break; }
-            Object key = lossless ? new PoolKey(sourceClass[source], rank[source], charges[source], linked[source]) : Integer.valueOf(-1 - source);
+            // 0.1.11.281: sources with line loss pool too; the pool plans with the largest fraction and each member pays its own
+            Object key = new PoolKey(sourceClass[source], rank[source], charges[source], linked[source]);
             groups.computeIfAbsent(key, ignored -> new java.util.ArrayList<>()).add(source);
         }
         int[][] result = new int[groups.size()][];

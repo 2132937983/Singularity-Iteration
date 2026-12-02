@@ -40,6 +40,9 @@ public class EnergyTerminalMenu extends AbstractContainerMenu {
     }
 
     @Nullable public BlockPos pos() { return pos; }
+    /** 0.1.11.281: the terminal on the server side (null on the client). */
+    @Nullable public EnergyTerminalBlockEntity terminal() { return terminal; }
+
     public EnergyNetworkSnapshot snapshot() { return terminal != null && !player.level().isClientSide ? terminal.snapshot() : clientSnapshot; }
     public int syncCount() { return clientSyncs; }
 

@@ -2397,7 +2397,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         var receiverLimits = new Long[sinks.size()];
         var receiverLimitKnown = new boolean[sinks.size()];
         var deliveryWires = new BlockPos[round.deliveries().size()][];
-        var poweredRuns = java.util.Collections.newSetFromMap(new IdentityHashMap<IEnergyConductor[], Boolean>());
+        var poweredRuns = java.util.Collections.newSetFromMap(new IdentityHashMap<PathProfile, Boolean>());
         // 0.1.10.22 (G5): the protective cables of each delivery (path order) and the cables that open for an overvoltage
         var deliveryGuards = new IndependentSpecialCableBlockEntity[round.deliveries().size()][];
         var voltageTrips = new java.util.LinkedHashSet<IndependentSpecialCableBlockEntity>();
@@ -2448,7 +2448,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                             && livingNear(level, grid, profile.shockBox))
                         profile.exposures(deliveryVoltage, open, new ShockRoute(sources.get(delivery.source()).position,
                             sinks.get(delivery.receiver()).position), shockPlan);
-                    poweredRuns.add(profile.conductors);
+                    poweredRuns.add(profile);
                     weakestMeasuredLimit[0] = Math.min(weakestMeasuredLimit[0], profile.weakest);
                     deliveryWires[deliveryIndex] = profile.positions;
                 } else {
@@ -2576,7 +2576,14 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             // 0.1.11.32 (cable audit E-2): the callbacks after the commit run one by one; one that throws isolates the
             // chunk of its block (it rebuilt the whole dimension before, again at every tick it threw)
             for (var conductor : poweredConductors) passEnergy(level, conductor);
-            for (var run : poweredRuns) for (var conductor : run) passEnergy(level, conductor);
+            // 0.1.11.281: a cable stays powered for 20 ticks after a pass, so a path refreshes its cables at most every
+            // PASS_REFRESH_TICKS ticks (it did every tick, once per path: about sources x sinks x length calls with line loss)
+            long passTime = level.getGameTime();
+            for (var run : poweredRuns) {
+                if (passTime - run.passedAt < PASS_REFRESH_TICKS && passTime >= run.passedAt) continue;
+                run.passedAt = passTime;
+                for (var conductor : run.conductors) passEnergy(level, conductor);
+            }
             for (var detector : detectorDeliveries) afterCommit(level, detector, detector::delivered);
             for (var port : involved) if (port.transformer != null
                     && !portCredits.getOrDefault(port, EnergyAmount.ZERO).equals(portDebits.getOrDefault(port, EnergyAmount.ZERO)))
@@ -4352,7 +4359,12 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * the path: a delivery at or below all of them has no effect, so it needs no visit. A delivery
      * above one of them, or a path whose conductors changed, is visited exactly as before.
      */
+    /** 0.1.11.281: ticks between two refreshes of the powered state of a path's cables (a pass keeps a cable powered 20). */
+    static final int PASS_REFRESH_TICKS = 10;
+
     private static final class PathProfile {
+        /** 0.1.11.281: the game time of the last refresh of this path's cables. */
+        long passedAt = Long.MIN_VALUE / 2;
         /** The wire, in visit order (immutable positions). */
         final BlockPos[] positions;
         /** The conductor block entities of the wire, in visit order, and the same objects as block entities. */

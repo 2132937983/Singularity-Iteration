@@ -165,7 +165,16 @@ public class EnergyTerminalBlockEntity extends BlockEntity implements MenuProvid
     }
 
     /** Turns the accumulated window into averages, totals and history. */
+    /** 0.1.11.281: true while a player has this terminal's screen (or its monitoring panel) open. */
+    private boolean viewed(ServerLevel level) {
+        for (var player : level.players())
+            if (player.containerMenu instanceof com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu menu && menu.terminal() == this)
+                return true;
+        return false;
+    }
+
     private void publish(ServerLevel level) {
+        boolean viewed = viewed(level);
         EnergyNetworkSnapshot s = new EnergyNetworkSnapshot();
         s.global = globalMode;
         for (NetworkWalker.Subnet n : subnets) {
@@ -212,7 +221,10 @@ public class EnergyTerminalBlockEntity extends BlockEntity implements MenuProvid
             }
             // 0.1.11.277: why each consumer has the power it has; a critical load short of it raises the alarm (with the
             // reason as its detail), instead of the rated draw against the input of the window
-            if (cat == EnergyNetworkSnapshot.Category.CONSUMER && s.power.size() < EnergyNetworkSnapshot.MAX_DEVICES) {
+            // 0.1.11.281: every consumer only while a player has this terminal open (a diagnosis keeps the machine's supply
+            // probe on, a cost in every settlement window); the critical ones always, for the alarm
+            if (cat == EnergyNetworkSnapshot.Category.CONSUMER && (viewed || priority == 0)
+                    && s.power.size() < EnergyNetworkSnapshot.MAX_DEVICES) {
                 var power = com.miophas.singularity_iteration.common.energy.PowerDiagnosis.diagnose(level, at);
                 if (power != null) {
                     s.power.put(at.asLong(), power);

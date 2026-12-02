@@ -231,8 +231,10 @@ public enum SuitModuleType {
     @Nullable
     public static SuitModuleType byId(String id) {
         if (id == null) return null;
-        String key = id.toLowerCase(Locale.ROOT);
-        for (SuitModuleType type : VALUES) if (type.id.equals(key)) return type;
-        return null;
+        SuitModuleType type = BY_ID.get(id);   // 0.1.11.299: a table (the cards of the HUD ask about eight times a frame)
+        return type != null ? type : BY_ID.get(id.toLowerCase(Locale.ROOT));
     }
+
+    private static final java.util.Map<String, SuitModuleType> BY_ID = new java.util.HashMap<>();
+    static { for (SuitModuleType type : values()) BY_ID.put(type.id, type); }
 }

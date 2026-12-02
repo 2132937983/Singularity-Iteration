@@ -200,6 +200,8 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         if(hasHeldScanData()){recover(held!=null?held.getString("reason"):"scan session failed");return;}
         if(result!=null){state=State.COMPLETED;return;}
         var raw=itemHandler.getStackInSlot(SCANNER_SLOT);
+        // 0.1.11.299: waiting for a storage with the same item and memory slot: looked at again once a second
+        if(!active()&&raw==waitRaw&&itemHandler.getStackInSlot(MEMORY_SLOT)==waitMemory&&lastTick<waitUntil&&lastTick>=waitUntil-STORAGE_RECHECK)return;
         // 0.1.10.36: the scanned form (default components unless that exact variant is priced); the slot itself is committed below
         var input=scanForm(raw);
         // 0.1.10.14: IC2 TileEntityScanner: the item taken out or swapped ends the scan (IDLE, progress 0, no refund).
@@ -215,7 +217,12 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         if(active()&&session.completionKind()==IndependentScanSession.CompletionKind.KNOWN_DENIED){state=State.FAILED;return;}
         // 0.1.10.14: like IC2 (NO_STORAGE / ALREADY_RECORDED call reset()), no usable storage ends the scan
         // instead of freezing it with the item locked in.
-        if(!storageAvailable(input)){if(active())resetScan();return;}
+        if(!storageAvailable(input)){
+            if(active())resetScan();
+            else{waitRaw=raw;waitMemory=itemHandler.getStackInSlot(MEMORY_SLOT);waitUntil=lastTick+STORAGE_RECHECK;}
+            return;
+        }
+        waitRaw=null;
         if(!active()&&!session.begin(input.copyWithCount(1),quote.buckets(),TOTAL_ENERGY_COST)){state=State.FAILED;return;}
         changing=true;
         try{
@@ -239,6 +246,10 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
             ContainerToTank.markUnsaved(this);
         }finally{changing=false;}
     }
+    /** 0.1.11.299: ticks between looks for a storage while one is missing (it looked at its six sides each tick). */
+    private static final int STORAGE_RECHECK=20;
+    private ItemStack waitRaw,waitMemory;
+    private long waitUntil;
     public boolean storeResult(){
         if(!serverThread()||changing||hasHeldScanData()||result==null)return false;
         var quote=trustedQuote(result.item());if(quote==null)return false;

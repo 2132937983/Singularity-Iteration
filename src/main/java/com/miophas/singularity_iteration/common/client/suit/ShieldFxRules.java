@@ -13,6 +13,8 @@ public final class ShieldFxRules {
     public static final float PATCH_TICKS = 9F, BREAK_TICKS = 16F, BREAK_TEXT_TICKS = 30F, RECHARGE_TICKS = 14F;
     /** Radius of one screen hex cell (GUI pixels). */
     public static final float CELL = 7F;
+    /** 0.1.11.299: below this GUI scale the cells grow, so they keep the size they have on the screen at it. */
+    public static final double CELL_SCALE = 3;
 
     /**
      * Where a hit came from, seen from the own view: {@code x} to the right, {@code z} ahead (both from the

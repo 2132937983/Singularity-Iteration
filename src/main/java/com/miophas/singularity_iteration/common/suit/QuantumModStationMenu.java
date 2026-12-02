@@ -67,7 +67,21 @@ public class QuantumModStationMenu extends mio_icif_machine_menu {
     public ItemStack suit() { return getSlot(1).getItem(); }
     public ItemStack unit() { return getSlot(2).getItem(); }
     /** 0.1.8.0: built-in and registered addon units, in install order (the removal buttons use this index). */
-    public List<UnitRef> installed() { return SuitModules.installed(suit()).units(); }
+    public List<UnitRef> installed() {
+        // 0.1.11.299: read once a tick for the same stack (the screen asked several times a frame)
+        ItemStack suit = suit();
+        long now = net.minecraft.Util.getMillis() / 50;
+        if (suit != unitsOf || now != unitsAt) {
+            unitsOf = suit;
+            unitsAt = now;
+            units = SuitModules.installed(suit).units();
+        }
+        return units;
+    }
+
+    private ItemStack unitsOf;
+    private long unitsAt;
+    private List<UnitRef> units = List.of();
 
     /** Button id of the frame core eject button (0.1.9.0). */
     public static final int CORE_BUTTON = 99;

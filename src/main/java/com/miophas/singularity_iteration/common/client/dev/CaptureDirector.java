@@ -7588,6 +7588,67 @@ public final class CaptureDirector {
     }
 
     /**
+     * Scene "shield_grid" (-Dsi.capture.scene=shield_grid), 0.1.11.299 (D3): the hex cells of shield hits at the GUI scale
+     * the window picks and at GUI scale 1: one hit from the left, then four quick hits from the left and ahead.
+     */
+    private static void sceneShieldGrid() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        String[] pieces = {"helmet", "chestplate", "leggings", "boots"};
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        net.minecraft.world.entity.monster.Zombie[] mobs = new net.minecraft.world.entity.monster.Zombie[2];
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            sp.teleportTo(level, 0.5, -60, 0.5, 0, 0);
+            for (int i = 0; i < 2; i++) {
+                var z = new net.minecraft.world.entity.monster.Zombie(level);
+                z.setNoAi(true);
+                z.moveTo(i == 0 ? 4.5 : 0.5, -60, i == 0 ? 0.5 : 5.5, i == 0 ? 90 : 180, 0);
+                level.addFreshEntity(z);
+                mobs[i] = z;
+            }
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        server(20, sp -> {
+            for (int k = 0; k < 4; k++) {
+                ItemStack st = item("armor/item_armor_quantum_" + pieces[k]);
+                if (k == 1) com.miophas.singularity_iteration.common.suit.SuitModules.install(st,
+                    com.miophas.singularity_iteration.common.suit.SuitModuleType.DEFLECTOR);
+                if (st.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(st, Long.MAX_VALUE / 4);
+                sp.setItemSlot(slots[k], st);
+            }
+        });
+        java.util.function.IntFunction<Consumer<ServerPlayer>> hit = i -> sp -> {
+            sp.invulnerableTime = 0; sp.setHealth(20); sp.hurt(sp.damageSources().mobAttack(mobs[i]), 4);
+        };
+        for (int scale : new int[]{0, 1}) {
+            String tag = scale == 0 ? "auto" : "gui1";
+            client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.guiScale().set(scale); mc.resizeDisplay(); });
+            server(60, sp -> {});   // the pool full again
+            server(1, hit.apply(0));
+            shot(2, "shield_grid/" + tag + "_1_one_hit");
+            server(30, hit.apply(0));
+            server(2, hit.apply(1));
+            server(2, hit.apply(0));
+            server(2, hit.apply(1));
+            shot(1, "shield_grid/" + tag + "_2_four_hits");
+        }
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.guiScale().set(0); mc.resizeDisplay(); });
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "shield_grid".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneShieldGrid();
+        }
+    }
+
+    /**
      * Scene "suitup" (-Dsi.capture.scene=suitup), 0.1.11.289: the first-person suit-up: piece impacts, the helmet lids, the
      * self-check list with the units coming online, the set title; then the short version after a hit.
      */

@@ -257,18 +257,28 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
         }
         be.isGenerating = made > 0;
         be.record(level.getDayTime(), made);
-        if (wasGenerating != be.isGenerating) {
+        // 0.1.11.299: on at once, off after LIT_OFF_DELAY ticks without making power. A grid that was full by a hair (a
+        // steady load below its output) switched the panel at its edge every tick or two, each a block update.
+        boolean dimNow = false;
+        if (be.isGenerating) be.darkTicks = 0;
+        else if (be.darkTicks < LIT_OFF_DELAY) dimNow = ++be.darkTicks == LIT_OFF_DELAY;
+        boolean lit = be.isGenerating || be.darkTicks < LIT_OFF_DELAY;
+        if (wasGenerating != be.isGenerating || dimNow) {
             BlockState now = level.getBlockState(pos);
             for (String name : new String[]{"active", "lit"}) {
                 if (now.getBlock().getStateDefinition().getProperty(name) instanceof net.minecraft.world.level.block.state.properties.BooleanProperty flag
-                        && now.getValue(flag) != be.isGenerating) {
-                    level.setBlock(pos, now.setValue(flag, be.isGenerating), 3);
+                        && now.getValue(flag) != lit) {
+                    level.setBlock(pos, now.setValue(flag, lit), 3);
                     break;
                 }
             }
         }
         com.miophas.singularity_iteration.core.runtime.TickMarks.saved(be);
     }
+
+    /** 0.1.11.299: ticks a panel stays lit after it stopped making power. */
+    static final int LIT_OFF_DELAY = 20;
+    private int darkTicks = LIT_OFF_DELAY;
 
     /** One point of today's record every 250 ticks (the mean irradiance and output); a new day starts a clean sheet. */
     private void record(long dayTime, double made) {

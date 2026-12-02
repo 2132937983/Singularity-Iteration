@@ -1333,10 +1333,8 @@ private int currentDepth = 0;           // 当前挖掘深度
             blockEntity.syncMode();
             if (level instanceof ServerLevel server) blockEntity.effects.send(server, blockEntity.currentDepth + 1, at -> MiningLayer.touchesFluid(server, at));
 
-            boolean isLit = state.getValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_advanced_miner_elc.LIT);
-            if (blockEntity.isWorking() != isLit) {
-                level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_advanced_miner_elc.LIT, blockEntity.isWorking()), 3);
-            }
+            // 0.1.11.299: off after LIT_OFF_DELAY ticks without work, as the processing machines (each switch is a block update)
+            blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_advanced_miner_elc.LIT);
         }
     }
 

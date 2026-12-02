@@ -80,13 +80,21 @@ public enum WheelAction {
 
     /** The favourites (unknown ids of an older or newer version are left out). */
     public static List<WheelAction> favorites() {
+        // 0.1.11.299: made again only when the pinned ids change (the open wheel asked for each item, each frame)
+        List<String> ids = FcsClientConfig.wheelFavorites();
+        if (ids.equals(favoriteIds)) return favoriteList;
         List<WheelAction> out = new ArrayList<>();
-        for (String id : FcsClientConfig.wheelFavorites()) {
+        for (String id : ids) {
             WheelAction a = byId(id);
             if (a != null && !out.contains(a) && out.size() < MAX_FAVORITES) out.add(a);
         }
-        return out;
+        favoriteIds = List.copyOf(ids);
+        favoriteList = List.copyOf(out);
+        return favoriteList;
     }
+
+    private static List<String> favoriteIds;
+    private static List<WheelAction> favoriteList = List.of();
 
     /** Pins or unpins this item; false when the favourites are full. */
     public boolean toggleFavorite() {

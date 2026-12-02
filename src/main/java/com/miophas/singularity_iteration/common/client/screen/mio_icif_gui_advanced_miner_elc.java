@@ -172,7 +172,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
             Block ore = menu.ore(first + i);
             if (ore == null) continue;
             boolean off = menu.oreLeft(first + i) || listed();
-            ItemStack stack = new ItemStack(ore);
+            ItemStack stack = icon(ore);
             g.renderFakeItem(stack, sx, sy);
             g.pose().pushPose();
             g.pose().translate(0, 0, 200);   // above the item
@@ -287,4 +287,9 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
         }
         if (!tip.isEmpty()) g.renderTooltip(font, tip, mouseX, mouseY);
     }
+
+    /** 0.1.11.299: one stack an ore while the screen is open (a new one for each cell, each frame before). */
+    private final java.util.Map<Block, ItemStack> icons = new java.util.IdentityHashMap<>();
+
+    private ItemStack icon(Block ore) { return icons.computeIfAbsent(ore, ItemStack::new); }
 }

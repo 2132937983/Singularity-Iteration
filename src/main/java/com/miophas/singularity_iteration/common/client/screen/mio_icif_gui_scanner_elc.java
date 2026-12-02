@@ -148,7 +148,22 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     private static boolean hasList(ScannerDetail d) { return !d.rows().isEmpty(); }
 
     /** The rows below the inputs. */
+    private static ScannerDetail costsFor, notesFor;
+    private static List<Line> costsMemo;
+    private static List<Component> notesMemo;
+
+    /** 0.1.11.299: made once a detail (several times a frame before). */
     private static List<Line> costs(ScannerDetail d) {
+        if (d != costsFor) { costsFor = d; costsMemo = makeCosts(d); }
+        return costsMemo;
+    }
+
+    private static List<Component> notes(ScannerDetail d) {
+        if (d != notesFor) { notesFor = d; notesMemo = makeNotes(d); }
+        return notesMemo;
+    }
+
+    private static List<Line> makeCosts(ScannerDetail d) {
         List<Line> out = new ArrayList<>();
         if (!d.kind().priced()) return out;
         if (d.eu() > 0) out.add(new Line(Component.translatable(K + "eu", UuFormat.eu(d.eu())), Component.literal(UuFormat.mb(d.euCost())), INK));
@@ -162,8 +177,22 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
 
     private static int contentH(ScannerDetail d) { return 1 + d.rows().size() * ITEM_ROW + costs(d).size() * COST_ROW; }
 
+    /** 0.1.11.299: texts split into lines, kept until the detail or the language changes (they were split each frame). */
+    private final java.util.Map<Component, List<FormattedCharSequence>> split = new java.util.HashMap<>();
+    private Object splitFor, splitLanguage;
+
+    private List<FormattedCharSequence> lines(Component c) {
+        Object language = net.minecraft.locale.Language.getInstance();
+        if (splitFor != menu.detail() || splitLanguage != language || split.size() > 64) {
+            splitFor = menu.detail();
+            splitLanguage = language;
+            split.clear();
+        }
+        return split.computeIfAbsent(c, k -> font.split(k, TEXT_W));
+    }
+
     private void text(GuiGraphics g, Component c, int y, int ink) {
-        for (FormattedCharSequence line : font.split(c, TEXT_W)) {
+        for (FormattedCharSequence line : lines(c)) {
             if (y + 8 > topPos + WIN_Y + WIN_H - 1) return;
             g.drawString(font, line, leftPos + TEXT_X, y, ink, false);
             y += LINE;
@@ -171,7 +200,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     }
 
     /** The lines below the first two: a saved price that differs, a minimum above the recipes. */
-    private static List<Component> notes(ScannerDetail d) {
+    private static List<Component> makeNotes(ScannerDetail d) {
         List<Component> out = new ArrayList<>();
         if (!d.kind().priced()) return out;
         if (d.calculated() > 0) out.add(Component.translatable(K + "now", UuFormat.mb(d.calculated())));

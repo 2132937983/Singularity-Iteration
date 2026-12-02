@@ -323,6 +323,16 @@ public final class VisorHudPrimitives {
 
     /** Localized short skill name (replaces cryptic 3-4 letter acronyms). */
     public static Component skillName(String key) {
+        // 0.1.11.299: made once a key (a translated text finds its words again in each language by itself)
+        if (key == null) return Component.literal("----");
+        return SKILL_NAMES.computeIfAbsent(key, VisorHudPrimitives::makeSkillName);
+    }
+
+    private static final java.util.Map<String, Component> SKILL_NAMES = new java.util.HashMap<>();
+    private static final java.util.Map<String, Component> SYNERGY_NAMES = new java.util.HashMap<>();
+    private static net.minecraft.locale.Language synergyLanguage;
+
+    private static Component makeSkillName(String key) {
         SuitModuleType type = SuitModuleType.byId(key);
         if (type == null) return Component.literal("----");
         return switch (type) {
@@ -343,9 +353,14 @@ public final class VisorHudPrimitives {
     /** Localized short synergy name (replaces cryptic TNL/THR/VLY codes). */
     public static Component synergyName(String id, String fallbackCode) {
         if (id == null || id.isEmpty()) return Component.literal(fallbackCode);
-        String key = "hud.mio_icif.synergy." + id;
-        return net.minecraft.locale.Language.getInstance().has(key)
-            ? Component.translatable(key)
-            : Component.literal(fallbackCode);
+        net.minecraft.locale.Language language = net.minecraft.locale.Language.getInstance();
+        if (language != synergyLanguage) {   // whether a name exists depends on the language
+            synergyLanguage = language;
+            SYNERGY_NAMES.clear();
+        }
+        return SYNERGY_NAMES.computeIfAbsent(id + '\n' + fallbackCode, k -> {
+            String key = "hud.mio_icif.synergy." + id;
+            return language.has(key) ? Component.translatable(key) : Component.literal(fallbackCode);
+        });
     }
 }

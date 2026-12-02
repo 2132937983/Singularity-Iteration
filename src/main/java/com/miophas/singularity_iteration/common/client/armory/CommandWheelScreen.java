@@ -64,6 +64,12 @@ public final class CommandWheelScreen extends Screen {
 
     private static final float SUB_STEP = (float) Math.toRadians(23);
 
+    /** 0.1.11.299: the labels translated and measured once while the wheel is open. */
+    private final java.util.Map<String, String> labels = new java.util.HashMap<>();
+    private final java.util.Map<String, Float> labelSize = new java.util.HashMap<>();
+
+    private String label(String key) { return labels.computeIfAbsent(key, k -> Component.translatable(k).getString()); }
+
     private final CommandWheelClient.Target target;
     private final int openedAt = SquadClient.ticks;
     private int hover = -1, sub = -1, lastHover = -2;
@@ -250,7 +256,7 @@ public final class CommandWheelScreen extends Screen {
         float rm = (R_IN + R_OUT) / 2 + lift;
         float ix = cx + (float) Math.sin(centre(i)) * rm, iy = cy - (float) Math.cos(centre(i)) * rm - 4;
         icon(g, e, ix, iy, 8.5F, FcsDraw.argb(on ? (hot ? 0xFFFFFF : col) : 0x6A7680, k), t);
-        String label = Component.translatable(e.key()).getString();
+        String label = label(e.key());
         FcsDraw.textCentered(g, label, ix, iy + 11, FcsDraw.argb(on ? col : 0x6A7680, 0.9F * k), 0.5F);
     }
 
@@ -272,9 +278,9 @@ public final class CommandWheelScreen extends Screen {
                 FcsDraw.arc(g, cx, cy, R_SUB_IN + 2, a0, a1, 2F, FcsDraw.argb(0xFFFFFF, 0.8F));
             float am = (a0 + a1) / 2, rm = (R_SUB_IN + R_SUB_OUT) / 2;
             float x = cx + (float) Math.sin(am) * rm, y = cy - (float) Math.cos(am) * rm;
-            String label = Component.translatable(it.key).getString();
+            String label = label(it.key);
             // 0.1.11.40 (U-9): a label longer than its fan sector (about 44 units) is drawn smaller
-            float size = Math.min(0.45F, 44F / Math.max(1F, FcsDraw.width(label, 1F)));
+            float size = labelSize.computeIfAbsent(it.key, k -> Math.min(0.45F, 44F / Math.max(1F, FcsDraw.width(label, 1F))));
             FcsDraw.textCentered(g, label, x, y - 2, FcsDraw.argb(hot ? 0xFFFFFF : col, 1F), size);
             if (fanOwner != Entry.FAVORITES && it.favorite()) {   // 0.1.11.230: a pinned item carries a star
                 float sx = cx + (float) Math.sin(am) * (R_SUB_OUT - 5), sy = cy - (float) Math.cos(am) * (R_SUB_OUT - 5);

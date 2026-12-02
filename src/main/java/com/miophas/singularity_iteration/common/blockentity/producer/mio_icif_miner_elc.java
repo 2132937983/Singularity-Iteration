@@ -1252,10 +1252,8 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         if (!level.isClientSide()) {
             blockEntity.chargeTools();
 
-            boolean isLit = state.getValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc.LIT);
-            if (blockEntity.isWorking() != isLit) {
-                level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc.LIT, blockEntity.isWorking()), 3);
-            }
+            // 0.1.11.299: off after LIT_OFF_DELAY ticks without work, as the processing machines (each switch is a block update)
+            blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc.LIT);
         }
     }
 

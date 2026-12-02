@@ -144,13 +144,19 @@ public final class ShieldHud {
         int w = g.guiWidth(), h = g.guiHeight();
         long ms = System.currentTimeMillis();
         int primary = ShieldFxRules.BLUE;
-        // hits on the own shield: a patch on the side they came from
+        // hits on the own shield: a patch on the side they came from. 0.1.11.299 (D3): the newest MAX_PATCHES of them in one
+        // field (each hit laid the whole screen of cells again)
+        int n = 0;
         for (SuitSensorData.Hit hit : SuitSensorData.shieldHits()) {
             if (hit.entityId() != player.getId()) continue;
             float age = (ms - hit.startMs()) / 50F;                               // ticks
             if (age > ShieldFxRules.PATCH_TICKS) continue;
-            patch(g, w, h, side(player, new Vec3(hit.dx(), hit.dy(), hit.dz())), age, hit.charge() < ShieldFxRules.LOW ? ShieldFxRules.RED : primary);
+            int at = n < MAX_PATCHES ? n++ : older(n, age);
+            if (at < 0) continue;
+            Patch p = PATCHES[at];
+            p.set(side(player, new Vec3(hit.dx(), hit.dy(), hit.dz())), age, hit.charge() < ShieldFxRules.LOW ? ShieldFxRules.RED : primary, w, h);
         }
+        if (n > 0) patches(g, w, h, n);
         float sinceBreak = (ms - breakAt) / 50F;
         if (sinceBreak >= 0 && sinceBreak < ShieldFxRules.BREAK_TEXT_TICKS) shatter(g, w, h, sinceBreak);
         float sinceRecharge = (ms - rechargeAt) / 50F;
@@ -166,17 +172,53 @@ public final class ShieldHud {
         return ShieldFxRules.side(x, z);
     }
 
-    private static void patch(GuiGraphics g, int w, int h, char side, float age, int rgb) {
-        float sx = side == 'L' ? 0 : side == 'R' ? w : w / 2F;
-        float sy = side == 'F' ? 0 : side == 'B' ? h : h * 0.45F;
-        float rad = h * (side == 'F' || side == 'B' ? 0.55F : 0.6F);
-        float k = 1 - age / ShieldFxRules.PATCH_TICKS;
-        float front = age * h / 30F;
-        hexField(g, w, h, rgb, (x, y) -> {
-            float dy = (y - sy) * (side == 'F' || side == 'B' ? 1.4F : 1F);
+    /** 0.1.11.299: hits shown at once at most; more are the newest. */
+    static final int MAX_PATCHES = 4;
+    private static final Patch[] PATCHES = {new Patch(), new Patch(), new Patch(), new Patch()};
+
+    /** One hit's patch: where on the screen it starts, how far its ring has run, how faded it is. */
+    private static final class Patch {
+        float sx, sy, rad, k, front, squash, age;
+        int rgb;
+
+        void set(char side, float age, int rgb, int w, int h) {
+            sx = side == 'L' ? 0 : side == 'R' ? w : w / 2F;
+            sy = side == 'F' ? 0 : side == 'B' ? h : h * 0.45F;
+            rad = h * (side == 'F' || side == 'B' ? 0.55F : 0.6F);
+            squash = side == 'F' || side == 'B' ? 1.4F : 1F;
+            k = 1 - age / ShieldFxRules.PATCH_TICKS;
+            front = age * h / 30F;
+            this.age = age;
+            this.rgb = rgb;
+        }
+
+        float at(float x, float y) {
+            float dy = (y - sy) * squash;
             float d = (float) Math.sqrt((x - sx) * (x - sx) + dy * dy);
             float ring = Math.abs(d - front) < 10 ? 0.6F : 0F;
             return (Mth.clamp((1 - d / rad) * 1.2F, 0, 1) * 0.9F + ring) * k;
+        }
+    }
+
+    /** The slot of the oldest patch kept if it is older than {@code age}; -1 when all are newer. */
+    private static int older(int n, float age) {
+        int at = -1;
+        float most = age;
+        for (int i = 0; i < n; i++) if (PATCHES[i].age > most) { most = PATCHES[i].age; at = i; }
+        return at;
+    }
+
+    /** The patches in one field: each cell as bright as all of them together, in the colour of the brightest. */
+    private static void patches(GuiGraphics g, int w, int h, int n) {
+        hexCells(g, w, h, (x, y) -> {
+            float sum = 0, best = 0;
+            int rgb = 0;
+            for (int i = 0; i < n; i++) {
+                float a = PATCHES[i].at(x, y);
+                sum += a;
+                if (a > best) { best = a; rgb = PATCHES[i].rgb; }
+            }
+            return sum < 0.03F ? 0 : FcsDraw.argb(rgb, Math.min(1, sum) * 0.8F);
         });
     }
 
@@ -223,16 +265,30 @@ public final class ShieldHud {
 
     /** Flat-top hex cells over the screen; each cell drawn with the alpha {@code field} gives at its centre. */
     private static void hexField(GuiGraphics g, int w, int h, int rgb, Field field) {
-        float r = ShieldFxRules.CELL;
+        hexCells(g, w, h, (x, y) -> {
+            float a = field.at(x, y);
+            return a < 0.03F ? 0 : FcsDraw.argb(rgb, Math.min(1, a) * 0.8F);
+        });
+    }
+
+    interface Cell { int argb(float x, float y); }
+
+    /**
+     * Flat-top hex cells over the screen, each in the colour {@code cell} gives at its centre (0: none). 0.1.11.299 (D3): the
+     * cells are at least as large on the screen as at GUI scale 3 (at GUI scale 1 there were nine times as many).
+     */
+    private static void hexCells(GuiGraphics g, int w, int h, Cell cell) {
+        double scale = Minecraft.getInstance().getWindow().getGuiScale();
+        float r = ShieldFxRules.CELL * (float) Math.max(1, ShieldFxRules.CELL_SCALE / Math.max(1, scale));
+        float line = 0.8F * (float) Math.max(1, ShieldFxRules.CELL_SCALE / Math.max(1, scale));
         float dx = r * 1.5F, dy = r * (float) Math.sqrt(3);
         int cols = (int) (w / dx) + 2, rows = (int) (h / dy) + 2;
         for (int c = 0; c < cols; c++) {
             float x = c * dx;
             for (int rr = 0; rr < rows; rr++) {
                 float y = rr * dy + ((c & 1) == 1 ? dy / 2 : 0);
-                float a = field.at(x, y);
-                if (a < 0.03F) continue;
-                hexOutline(g, x, y, r - 0.6F, 0, 0.8F, FcsDraw.argb(rgb, Math.min(1, a) * 0.8F));
+                int argb = cell.argb(x, y);
+                if (argb != 0) hexOutline(g, x, y, r - 0.6F, 0, line, argb);
             }
         }
     }

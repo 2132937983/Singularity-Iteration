@@ -208,7 +208,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
         };
         Component text = Component.translatable("gui.mio_icif.station.status." + status.name().toLowerCase(java.util.Locale.ROOT));
         if (status == QuantumModStationBlockEntity.Status.IDLE && !suit.isEmpty() && slot != null && cap > 0) {
-            Component synPreview = synergyPreview(suit, menu.unit());
+            Component synPreview = synergyPreviewOnce(suit, menu.unit());
             if (synPreview != null) {
                 text = synPreview;
                 color = 0xFFC398FF;
@@ -220,6 +220,23 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             }
         }
         drawFitted(g, font, text, lx + 4, ly + lh - 10, lw - 8, color, false);
+    }
+
+    private ItemStack previewSuit, previewUnit;
+    private long previewAt = Long.MIN_VALUE;
+    private Component preview;
+
+    /** 0.1.11.299: {@link #synergyPreview} once a tick for the same suit and unit (it read the installed units each frame). */
+    @org.jetbrains.annotations.Nullable
+    private Component synergyPreviewOnce(ItemStack suit, ItemStack unit) {
+        long now = minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0;
+        if (suit != previewSuit || unit != previewUnit || now != previewAt) {
+            previewSuit = suit;
+            previewUnit = unit;
+            previewAt = now;
+            preview = synergyPreview(suit, unit);
+        }
+        return preview;
     }
 
     /** If the incoming module completes a Quantum Auto-Synergy with an installed module, preview it right in the station. */

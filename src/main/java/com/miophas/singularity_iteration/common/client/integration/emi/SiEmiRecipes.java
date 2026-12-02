@@ -117,7 +117,11 @@ public final class SiEmiRecipes {
             guarded("fermenter", () -> recipes.getAllRecipesFor(FermenterRecipes.FERMENTER_TYPE.get())
                 .forEach(h -> registry.addRecipe(fermenter(h))));
         }
-        guarded("lathe", () -> LatheShapes.all().forEach(shape -> registry.addRecipe(lathe(shape))));
+        guarded("lathe", () -> {
+            // 0.1.11.299: the tools of a material found once (each shape walked the whole item registry)
+            java.util.Map<Object, EmiIngredient> tools = new java.util.HashMap<>();
+            LatheShapes.all().forEach(shape -> registry.addRecipe(lathe(shape, tools)));
+        });
         guarded("cannerTank", () -> {
             for (RecipeViews.CellFill fill : RecipeViews.cellFills()) {
                 registry.addRecipe(cannerTank(fill, false));
@@ -208,10 +212,10 @@ public final class SiEmiRecipes {
 
     // ---- Lathe: [blank] + [tool] ==> [part]
 
-    private static SiEmiRecipe lathe(LatheShapes.Shape shape) {
+    private static SiEmiRecipe lathe(LatheShapes.Shape shape, java.util.Map<Object, EmiIngredient> toolsOf) {
         ItemStack blankStack = RecipeViews.latheBlank(shape.material());
         EmiStack blank = EmiStack.of(blankStack);
-        EmiIngredient tools = SiEmi.items(RecipeViews.latheTools(blankStack));
+        EmiIngredient tools = toolsOf.computeIfAbsent(shape.material(), m -> SiEmi.items(RecipeViews.latheTools(blankStack)));
         EmiStack part = EmiStack.of(LatheTurningBlanksItem.getStackForState(blankStack, shape.state()));
         int cuts = 0;
         for (int s : shape.state()) cuts += shape.material().width - s;

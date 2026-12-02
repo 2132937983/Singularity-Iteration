@@ -84,7 +84,7 @@ public final class IndependentEnergyMode {
             on && CoreConfig.getBool("energynet", "enableEnetExplosions", true),
             on && CoreConfig.getBool("energynet", "enableEnetCableMeltdown", true),
             on && CoreConfig.getBool("energynet", "enableEnetShockDamage", true),
-            loss != null ? loss : CoreConfig.getString("energynet", "lineLossModel", "lossless"));
+            loss != null ? loss : CoreConfig.getString("energynet", "lineLossModel", "proportional"));
         switches = current;
         return current;
     }

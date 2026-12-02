@@ -5,7 +5,7 @@
 > **这是 2026-09 的修复记录，下面的内容停在当时，与现在的代码有出入。**以现在的代码和 [API 指南](api/API_GUIDE.zh_cn.md) 为准，主要变化：
 >
 > - 0.1.11.31 起包电压 = min(源包, max(实际扣款, 报价))，所以下文“只缺 1 EU 的 MFE 不会炸”已不成立：满包照样过压。FE 以 0 电压进入，不会过压。
-> - `energynet.roundEnetLoss` 已删除。线损改为通用配置 `EnergyNet.lineLossModel`：`lossless`（默认，损耗只用来选路线）或 `proportional`。
+> - `energynet.roundEnetLoss` 已删除。线损改为通用配置 `EnergyNet.lineLossModel`：`proportional`（0.1.11.279 起新配置文件的默认值）或 `lossless`（损耗只用来选路线）。
 > - “自动 FE 输出”和每 tick 256 次尝试的说法已过时，FE 现在怎样进出电网见 API 指南 §26.1。
 > - 0.1.11.4 起导线材质对应改为：MV 铁、HV 铜、EV 金，下文绝缘表里的材质名是旧的；绝缘吸收值规则不变（锡 8 起，其余 32 起，每层乘 4）。
 > - 分配规则在 0.1.10.12（最大最小公平）和 0.1.11.276（按优先级逐级、额定份额在前）改过，见 API 指南 §6。

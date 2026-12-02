@@ -24,7 +24,7 @@ Storage blocks keep EU and charge items.
 | Detector, splitter, breaker, fuse | IV | 8,192 EU | never shock | 0.5 EU |
 
 - **The rating is the largest packet, not a flow limit.** A tin cable carries any number of packets of up to 32 EU each tick. A larger packet melts the cable, and then the machine behind it does not explode; a machine explodes on a packet above its input tier. Use a transformer between tiers.
-- **No line loss by default.** *With the server option `lineLossModel = proportional` each full packet loses the amount in the table per block, and a partial packet loses proportionally less; a packet that would lose all of it on the way is not sent. Without it the loss values only choose between two routes.
+- **Line loss.** *Set by the server option `lineLossModel`; a new install defaults to `proportional` (since 0.1.11.279): each full packet loses the amount in the table per block, a partial packet proportionally less, and the source pays the loss; a route that would lose all of it sends nothing. For example LV power over 16 tin cables costs 10 % more; stepped up to MV over iron it costs 2.5 %. A config file made before 0.1.11.279 still says `lossless` (no loss; the loss values only choose between two routes). The cable tooltip shows the server's current setting.
 - **Shock.** A bare or partly insulated cable hurts living things within 1.5 blocks while it carries a packet above what its insulation absorbs: bare tin 8 EU, bare iron, copper and gold 32 EU, each layer four times more (1 layer 32 / 128, 2 layers 512, 3 layers 2,048). The damage is (packet − absorption) / 64, rounded up, per tick. The item tooltip of each cable says when it shocks.
 - **Insulation.** Rubber on a cable adds a layer; the Cable Cutter takes one off and gives the rubber back. Neither works through construction foam or a wall.
 - **Colours.** Dye an insulated cable to keep two lines apart: two dyed cables connect only when they have the same colour; an undyed (black) cable connects to every colour.
@@ -89,7 +89,7 @@ The SI grid exchanges Forge Energy (FE) with the blocks of other mods next to it
 
 - Common config `EnergyNet.enableVoltageOverload` (on by default): when off, cables no longer melt, insulation is not stripped, nothing shocks and machines do not explode; power still flows.
 - In the core config `core.ini`, section `[energynet]`, machine explosions (`enableEnetExplosions`), cable meltdown (`enableEnetCableMeltdown`) and shocks (`enableEnetShockDamage`) can be turned off one by one; with the main switch off none of them happen.
-- `EnergyNet.lineLossModel`: `lossless` (default) or `proportional`.
+- `EnergyNet.lineLossModel`: `proportional` (default of a new config file) or `lossless` (the default before 0.1.11.279; an existing config file is not changed).
 - `EnergyNet.dispatchMode`: `merit` (default), `economic`, or `rotation` (the order before 0.1.10.22, kept only for old worlds).
 - Each dimension has at most 65,536 grid endpoints and 100,000 cable blocks; anything past that is not connected.
 

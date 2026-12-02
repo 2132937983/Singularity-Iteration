@@ -70,6 +70,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><td>{@code ArmoryConsolePacket}</td><td>C2S</td><td>action in the Armory section of the Equipment Console (refresh, summon, showcase, return)</td></tr>
  *   <tr><td>{@code MeterHudPacket.Request}</td><td>C2S</td><td>voltage detector HUD: asks what is on the network at a position</td></tr>
  *   <tr><td>{@code MeterHudPacket.Reply}</td><td>S2C</td><td>answer to {@code MeterHudPacket.Request}</td></tr>
+ *   <tr><td>{@code GridRulesPacket}</td><td>S2C</td><td>the server's line loss model, for the cable tooltip (0.1.11.279)</td></tr>
  *   <tr><td>{@code PowerReasonPacket.Request}</td><td>C2S</td><td>why the machine at a position has the power it has (0.1.11.277)</td></tr>
  *   <tr><td>{@code PowerReasonPacket.Reply}</td><td>S2C</td><td>answer to {@code PowerReasonPacket.Request}</td></tr>
  *   <tr><td>{@code MeterNetworkPacket}</td><td>S2C</td><td>network data and samples for the open EU meter menu</td></tr>
@@ -408,6 +409,12 @@ public class mio_icif_Network {
             com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket.Reply.TYPE,
             com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket.Reply.CODEC,
             com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket::handleReply
+        );
+        // 0.1.11.279: the server's grid rules (line loss model) for the cable tooltip
+        registrar.playToClient(
+            com.miophas.singularity_iteration.common.energy.GridRulesPacket.TYPE,
+            com.miophas.singularity_iteration.common.energy.GridRulesPacket.CODEC,
+            com.miophas.singularity_iteration.common.energy.GridRulesPacket::handle
         );
         // 0.1.11.277: why a machine has no power
         registrar.playToServer(

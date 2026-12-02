@@ -33,6 +33,7 @@ public final class ClientSessionCleanup {
     @SubscribeEvent
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         FcsProjection.reset();
+        com.miophas.singularity_iteration.common.energy.GridRulesPacket.forget();   // 0.1.11.279
         ManeuverModeClient.pruneVisuals(null);
         ticks = 0;
     }

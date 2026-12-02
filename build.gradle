@@ -582,3 +582,9 @@ neoForge.runs.register('compatClient') {
     logLevel = org.slf4j.event.Level.INFO
 }
 tasks.matching { it.name == 'prepareCompatClientRun' }.configureEach { dependsOn syncCompatClientMods }
+
+// 0.1.11.279: a new config file defaults to proportional line loss; the GameTests were written for the lossless numbers,
+// so every GameTest run starts lossless (a test that wants loss sets scex.independent.lineLoss itself).
+neoForge.runs.configureEach { run ->
+    if (run.name.toLowerCase().contains('gametest')) run.systemProperty 'scex.independent.lineLoss', 'lossless'
+}

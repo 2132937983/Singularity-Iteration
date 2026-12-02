@@ -683,7 +683,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
                 String.format(java.util.Locale.ROOT, "%,d", cableTier.getPowerRating()), cableTier.getDisplayName()).withStyle(grey));
         var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(this);
         Long milli = com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry.conductorLoss(id);
-        boolean lossless = milli == null || milli <= 0 || com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode.lineLoss()
+        boolean lossless = milli == null || milli <= 0 || com.miophas.singularity_iteration.common.energy.GridRulesPacket.shownLineLoss()
             == com.miophas.singularity_iteration.core.runtime.energy.engine.FairShareDistributor.LineLoss.LOSSLESS;
         tooltip.add(lossless
             ? net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.cable.lossless").withStyle(grey)

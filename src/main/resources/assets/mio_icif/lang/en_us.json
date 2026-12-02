@@ -5849,7 +5849,7 @@
   "command.mio_icif.grid.level": "%s: %s cables, %s machines, %s FE ports · %s chunks with cables, %s not ticking (cut there) · %s passes stopped by the time cap · %s EU dropped at FE ports",
   "command.mio_icif.grid.empty": "No dimension has an energy grid.",
   "jei.mio_icif.cable_info.rating": "The rating of a cable is its largest packet, not a flow limit: a cable carries any number of packets up to it each tick. A larger packet melts the cable; a machine explodes on a packet above its input tier. Use transformers between tiers.",
-  "jei.mio_icif.cable_info.loss": "No line loss by default. With the server option lineLossModel = proportional a packet loses the tooltip's amount per block.",
+  "jei.mio_icif.cable_info.loss": "Line loss is set by the server option lineLossModel; a new install uses proportional loss: each full packet loses the tooltip's amount per block, a partial packet proportionally less, paid by the source. The tooltip shows the server's current setting.",
   "jei.mio_icif.cable_info.shock": "A bare or partly insulated cable shocks living things within 1.5 blocks while a packet is above what its insulation absorbs. Rubber adds a layer, the Cable Cutter takes one off; neither works through foam.",
   "jei.mio_icif.cable_info.colour": "Dyed insulated cables connect only to the same colour; an undyed cable connects to every colour.",
   "jei.mio_icif.cable_info.chunks": "A line is cut where it crosses a chunk that does not tick; keep the whole route chunk-loaded. The EU Meter on a cable shows the EU through that cable.",

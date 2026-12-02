@@ -190,7 +190,7 @@ EnergyDiagnostics snapshot = MioIcifAPI.instance().getEnergyNetAPI().diagnostics
 - `recovery()`：整个服务器的重建次数、隔离次数、正在恢复的维度数、隔离区块数及最近原因。
 - `timing()`：指定维度最近最多 256 个已完成 tick 的结算耗时，p50/p95/p99/max 均为纳秒，START/END 合并；不代表整个服务器 tick 的耗时。
 
-线损由通用配置 `EnergyNet.lineLossModel` 决定：`lossless`（默认，损耗只用来在路线之间挑选）或 `proportional`（满包每格损失导线的损耗值，不满一包按比例）。旧的 `energynet.roundEnetLoss` 已删除。FE 怎样进出电网见 API 指南 §26.1。
+线损由通用配置 `EnergyNet.lineLossModel` 决定：`proportional`（新配置文件的默认值，0.1.11.279 起；满包每格损失导线的损耗值，不满一包按比例，由电源多付）或 `lossless`（之前的默认值，损耗只用来在路线之间挑选；已有配置文件不会自动改）。GameTest 运行时由 build.gradle 固定为 `lossless`，需要线损的测试自己设 `scex.independent.lineLoss`。旧的 `energynet.roundEnetLoss` 已删除。FE 怎样进出电网见 API 指南 §26.1。
 
 **过压**：电包超过接收方的等级时机器爆炸。接收方的等级只从这些地方取：`EnergyComponentHost` 的组件等级、`IEnergyBlock` 的导线等级、登记的储电配置、变压器、登记为标准加工机的 `maxReceive`；其他方块（包括只覆盖了 `getSinkTier()` 的）不会过压爆炸。路上导线先熔毁时，后面的机器不爆炸。`IOverloadHandler.onOverload` 返回 true 可以接管；`IExplosionPowerOverride.shouldExplode()` 返回 false 可以不炸，`getExplosionPower` 不起作用（爆炸大小固定）。服务器开关：通用配置 `EnergyNet.enableVoltageOverload`，以及 jar 内 `core.ini` `[energynet]` 的 `enableEnetExplosions`、`enableEnetCableMeltdown`、`enableEnetShockDamage`。
 

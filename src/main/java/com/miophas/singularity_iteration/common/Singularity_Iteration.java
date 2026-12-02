@@ -248,6 +248,9 @@ public class Singularity_Iteration {
         if(event.getConfig().getSpec()!=Singularity_Iteration_Config.SPEC
                 ||event instanceof net.neoforged.fml.event.config.ModConfigEvent.Unloading)return;
         syncVoltageOverloadConfig();
+        // 0.1.11.279: the cable tooltip of each client names the server's line loss model
+        if (event instanceof net.neoforged.fml.event.config.ModConfigEvent.Reloading)
+            com.miophas.singularity_iteration.common.energy.GridRulesPacket.broadcast();
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

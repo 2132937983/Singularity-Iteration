@@ -5849,7 +5849,7 @@
   "command.mio_icif.grid.level": "%s：ケーブル %s、機械 %s、FE ポート %s · ケーブルのあるチャンク %s、うち tick されない %s（そこで切れる）· 時間上限で止めたパス %s · FE ポートで失った %s EU",
   "command.mio_icif.grid.empty": "送電網のある次元はありません。",
   "jei.mio_icif.cable_info.rating": "ケーブルの定格は最大パケットで、流量の上限ではない：上限以下のパケットを 1 tick にいくつでも運ぶ。それより大きいパケットはケーブルを溶かし、入力 Tier を超えるパケットは機械を爆発させる。Tier の間には変圧器を使う。",
-  "jei.mio_icif.cable_info.loss": "既定では線路損失なし。サーバー設定 lineLossModel = proportional では、パケットは 1 ブロックごとに説明の量を失う。",
+  "jei.mio_icif.cable_info.loss": "線路損失はサーバー設定 lineLossModel で決まり、新しく入れたときは比例損失：満パケットは 1 ブロックごとに説明の量を失い、満たないパケットは比例して少なく、電源が余分に払う。説明にはサーバーの今の設定が出る。",
   "jei.mio_icif.cable_info.shock": "裸または絶縁の足りないケーブルは、パケットが絶縁の吸収量を超える間、1.5 ブロック以内の生物を感電させる。ゴムで 1 層増え、ケーブルカッターで 1 層外れる。フォーム越しにはできない。",
   "jei.mio_icif.cable_info.colour": "染めた絶縁ケーブルは同じ色とだけつながり、染めていないケーブルはどの色ともつながる。",
   "jei.mio_icif.cable_info.chunks": "tick されないチャンクを通る線路はそこで切れる。経路全体をチャンク読み込みすること。EU メーターをケーブルに向けると、そのケーブルを通る EU が分かる。",

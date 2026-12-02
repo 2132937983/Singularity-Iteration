@@ -461,10 +461,11 @@ public static final ModConfigSpec.ConfigValue<List<? extends String>> SCANNER_CU
     // 0.1.11.32: distributionMode (fair / legacy) was removed; the fair share is the only distribution.
     public static final ModConfigSpec.ConfigValue<String> ENERGY_NET_LINE_LOSS = ENERGY_NET_BUILDER
             .comment("线路损耗模型 / Line loss model",
-                    "lossless = 无线损。默认值。/ No cable loss. Default.",
-                    "proportional = 损耗 = 能量 × 电缆损耗 / 数据包电压；电压越高损耗比例越低。",
-                    "proportional = loss = energy * cable loss / packet voltage. A higher voltage has a lower loss fraction.")
-            .define("lineLossModel", "lossless", value -> "lossless".equals(value) || "proportional".equals(value));
+                    "proportional = 损耗 = 能量 × 电缆损耗 / 数据包电压；电压越高损耗比例越低。新配置文件的默认值（0.1.11.279 起）。",
+                    "proportional = loss = energy * cable loss / packet voltage. A higher voltage has a lower loss fraction. Default of a new config file (since 0.1.11.279).",
+                    "lossless = 无线损，损耗只用来挑路线（0.1.11.279 之前的默认值，已有的配置文件保持原值）。",
+                    "lossless = no cable loss; the loss only chooses between routes (the default before 0.1.11.279; an existing config file keeps its value).")
+            .define("lineLossModel", "proportional", value -> "lossless".equals(value) || "proportional".equals(value));
 
     // 0.1.10.22 (G3): order in which the fair distribution takes energy from the sources.
     public static final ModConfigSpec.ConfigValue<String> ENERGY_NET_DISPATCH_MODE = ENERGY_NET_BUILDER

@@ -540,6 +540,7 @@ same work cheaper. Addons need to change nothing unless a point says so.
 ### 14.2 Cables
 
 * A cable of the independent network has no block entity ticker. `AbstractWireBlockEntity#isPowered()` compares the game time with the time of the last `onEnergyPass()` (20 ticks); `poweredTicksRemaining` is still set and is counted down only by wires that tick.
+* 0.1.11.283: `IEnergyConductor#showsPower()` (default `true`) says whether `onEnergyPass()` changes anything a player meets. `AbstractWireBlockEntity` returns `true` only when the cable shocks (its own shock damage, or bare with a tier that shocks; glass fibre and insulated cables give `false`). When a whole cable island is plain cables that all answer `false`, and a delivery is at or below the lowest fuse and insulation limits of the island, the engine builds no path profile and calls no `onEnergyPass()` on those cables. An addon cable that does something else in `onEnergyPass()` keeps the default `true`.
 * An addon cable block whose block entity extends `AbstractWireBlockEntity` should return no ticker when `IndependentSiEnergy.controls(state)` is true.
 
 ### 14.3 Machines and automation

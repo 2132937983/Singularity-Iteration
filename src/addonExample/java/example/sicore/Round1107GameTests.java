@@ -94,7 +94,9 @@ public final class Round1107GameTests {
     public static void deliveriesUseCachedPathProfiles(GameTestHelper h) {
         var sourcePos = new BlockPos(1, 2, 2); var first = sourcePos.east(); var second = first.east(); var sinkPos = second.east();
         h.setBlock(sourcePos, CoreExampleMod.SOURCE.get()); h.setBlock(sinkPos, CoreExampleMod.SINK.get());
-        h.setBlock(first, cable("block_tin_cable_1")); h.setBlock(second, cable("block_tin_cable_1"));
+        // 0.1.11.283: bare tin (it shocks, so its cables are powered and its paths take profiles); an insulated cable island
+        // takes no profile any more (Round111283GameTests)
+        h.setBlock(first, cable("block_tin_cable")); h.setBlock(second, cable("block_tin_cable"));
         InheritedSource source = h.getBlockEntity(sourcePos); InheritedSink sink = h.getBlockEntity(sinkPos);
         Object engine = Round33GameTests.call(core("runtime.energy.IndependentSiEnergy"), "current", h.getLevel().getServer());
         h.assertTrue(engine != null, "no energy engine");

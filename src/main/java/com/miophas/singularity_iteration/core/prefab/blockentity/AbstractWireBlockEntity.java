@@ -97,6 +97,11 @@ public abstract class AbstractWireBlockEntity extends AbstractEnergyBlockEntity 
     private long poweredUntil = Long.MIN_VALUE;
 
     @Override public void onEnergyPass() { setPowered(); }
+    /**
+     * 0.1.11.283: a cable whose powered state hurts nobody: insulated, or bare without shock damage (glass fibre). The cable
+     * block hurts with the damage of its tier unless insulated, this block entity with its own; either one counts.
+     */
+    @Override public boolean showsPower() { return electricDamage > 0 || !insulated && cableTier.getElectricDamage() > 0; }
     public void setPowered() {
         this.poweredTicksRemaining = POWERED_DURATION;
         if (level != null) this.poweredUntil = level.getGameTime() + POWERED_DURATION;

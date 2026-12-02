@@ -452,6 +452,7 @@ if (SuitSynergies.active(player, DEEP_SCAN)) { /* 协同效果 */ }
 ### 14.2 电缆
 
 * 独立电网的电缆没有方块实体 ticker。`AbstractWireBlockEntity#isPowered()` 用游戏时间与最近一次 `onEnergyPass()` 的时间比较（20 tick）；`poweredTicksRemaining` 仍会设置，只由仍在 tick 的电线递减。
+* 0.1.11.283：`IEnergyConductor#showsPower()`（默认 `true`）表示 `onEnergyPass()` 会不会改变玩家能碰到的东西。`AbstractWireBlockEntity` 只在会触电时返回 `true`（有自身触电伤害，或未绝缘且等级有触电伤害；玻璃纤维、绝缘线为 `false`）。一整个导线岛都是普通导线、全部返回 `false`、且送电不超过岛上最低的熔断/绝缘值时，引擎不建路线档案，也不调用这些导线的 `onEnergyPass()`。附属的导线如果在 `onEnergyPass()` 里做别的事，保持默认 `true`。
 * 方块实体继承 `AbstractWireBlockEntity` 的附属电缆方块，在 `IndependentSiEnergy.controls(state)` 为真时应返回空 ticker。
 
 ### 14.3 机器与自动化

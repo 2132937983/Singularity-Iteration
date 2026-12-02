@@ -10,4 +10,9 @@ public interface IEnergyConductor extends IEnergyEmitter, IEnergyAcceptor {
     void removeInsulation();
     void removeConductor();
     void onEnergyPass();
+    /**
+     * 0.1.11.283: whether {@link #onEnergyPass} can change anything a player meets (a bare cable shocks while it is powered).
+     * The grid skips the pass calls of a cable island where every cable answers {@code false}. The default is {@code true}.
+     */
+    default boolean showsPower() { return true; }
 }

@@ -724,6 +724,11 @@ public final class ConductorRegistry implements AutoCloseable {
         public Object component() { component.active(); return component; }
         /** 0.1.10.44: the number of conductors of the component of this path. */
         public int componentSize() { component.active(); return component.positions.length; }
+        /** 0.1.11.283: visits every conductor of the component of this path with its index, in index order. */
+        public void visitComponent(ObjIntConsumer<Position> visitor) {
+            Objects.requireNonNull(visitor, "visitor"); component.active();
+            for (int i = 0; i < component.positions.length; i++) visitor.accept(component.positions[i], i);
+        }
     }
 
     /** Route search (by identity: {@code Routes} has no equals) and receiver vertex of a path. */

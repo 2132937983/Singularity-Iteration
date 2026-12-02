@@ -703,17 +703,17 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * 0.1.11.280: the settlement counters of one dimension since the server started, for benchmarks and diagnostics:
      * passes stopped by the time cap, passes that ran all 128 windows, windows run, plans built, plans that ran out of
      * route budget, and the routing view generation (it rises when the port lists change identity). 0.1.11.282: path
-     * profiles built and window shrinks. Zeros without a grid.
+     * profiles built and window shrinks. 0.1.11.283: deliveries over a quiet island (no profile). Zeros without a grid.
      */
     public record SettleCounters(long timeCapped, long batchLimited, long batchesRun, long plansBuilt, long budgetYields,
-                                 long portsGeneration, long profilesBuilt, long windowShrinks) { }
+                                 long portsGeneration, long profilesBuilt, long windowShrinks, long quietIslandDeliveries) { }
 
     public SettleCounters settleCounters(ServerLevel level) {
         if (level.getServer() != server || !server.isSameThread()) throw new IllegalStateException("Wrong settle diagnostics thread");
         var grid = worlds.get(level);
-        return grid == null ? new SettleCounters(0, 0, 0, 0, 0, 0, 0, 0)
+        return grid == null ? new SettleCounters(0, 0, 0, 0, 0, 0, 0, 0, 0)
             : new SettleCounters(grid.timeCapped, grid.batchLimited, grid.batchesRun, grid.plansBuilt, grid.budgetYields, grid.portsGeneration,
-                grid.profilesBuilt, grid.windowShrinks);
+                grid.profilesBuilt, grid.windowShrinks, grid.quietIslandDeliveries);
     }
 
     /**
@@ -1058,6 +1058,10 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         final HashMap<Object, PathProfile> pathProfiles = new HashMap<>();
         /** 0.1.11.282: wire positions held by {@code pathProfiles}, profiles built, and profiles built but not kept since the last reset. */
         long profiledPositions, profilesBuilt, profilesNotKept;
+        /** 0.1.11.283: the {@link IslandFacts} of each cable island (by identity), kept like the conductor facts. */
+        final HashMap<Object, IslandFacts> islandFacts = new HashMap<>();
+        /** 0.1.11.283: deliveries that needed no path profile because their whole island was quiet for them. */
+        long quietIslandDeliveries;
         /**
          * 0.1.10.44 (P-2): what a profile reads of each conductor ({@link ConductorFact}): per component (by identity), an
          * array by the conductor's index in the component. 0.1.11.0: kept while the island is current.
@@ -2425,7 +2429,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         final boolean explosions = IndependentEnergyMode.enetExplosions();
         var receiverLimits = new Long[sinks.size()];
         var receiverLimitKnown = new boolean[sinks.size()];
-        var deliveryWires = new BlockPos[round.deliveries().size()][];
+        var deliveryWires = new Object[round.deliveries().size()];   // 0.1.11.283: a BlockPos[] or a ConductorRegistry.Path
         var poweredRuns = java.util.Collections.newSetFromMap(new IdentityHashMap<PathProfile, Boolean>());
         // 0.1.10.22 (G5): the protective cables of each delivery (path order) and the cables that open for an overvoltage
         var deliveryGuards = new IndependentSpecialCableBlockEntity[round.deliveries().size()][];
@@ -2455,6 +2459,17 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 // 0.1.10.7: a delivery below every limit of its path (the normal case) has no world
                 // effect. Its profile gives the same visit count, detector cables, powered conductors
                 // and weakest limit without visiting the path. Otherwise the path is visited as before.
+                // 0.1.11.283 (P3 of the grid performance plan): a delivery at or below the lowest limits of its whole island,
+                // on an island of plain insulated cables, has no effect on any path there and powers no cable that shows it.
+                // It needs no profile and no visit; the meter samples keep the path and expand it only when a meter reads
+                // a cable. On a large base most paths are long and different, and building their profiles was half the work.
+                var island = islandFacts(level, grid, snapshot, path);
+                if (island.plain() && deliveryVoltage <= island.weakest() && (!shocking || deliveryVoltage <= island.minAbsorption())) {
+                    grid.quietIslandDeliveries++;
+                    wireVisits[0] = Math.addExact(wireVisits[0], path.vertexCount());
+                    weakestMeasuredLimit[0] = island.weakest();
+                    deliveryWires[deliveryIndex] = path;
+                } else {
                 var profile = pathProfile(level, grid, snapshot, path);
                 // 0.1.10.44 (P-1): a delivery above the insulation of the path (bare cable) takes the profile too. Its shock
                 // exposures come from the profile, in path order, and only when a living entity is near the path; with
@@ -2530,6 +2545,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 deliveryWires[deliveryIndex] = wire.toArray(BlockPos[]::new);
                 if (!guards.isEmpty()) deliveryGuards[deliveryIndex] = guards.toArray(IndependentSpecialCableBlockEntity[]::new);
                 }
+                }
             }
             var sink = sinks.get(delivery.receiver());
             if (!receiverLimitKnown[delivery.receiver()]) {
@@ -2598,7 +2614,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 grid.packetSpent.merge(source.position.asLong(), delivery.sourceDebit(), EnergyAmount::add);
                 // 0.1.10.7: the wire samples wait until a meter reads (same order, same sums)
                 var wire = deliveryWires[sampleIndex];
-                if (wire != null) sampleWire(grid, wire, received, voltage);
+                if (wire instanceof BlockPos[] positions) sampleWire(grid, positions, received, voltage);
+                else if (wire instanceof ConductorRegistry.Path route) grid.pendingWires.add(new PendingSample(null, null, route, received, received, voltage));
                 // 0.1.10.22 (G5): the energy through each protective cable of the path
                 var guards = deliveryGuards[sampleIndex];
                 if (guards != null) for (var guard : guards) guard.carry(received, voltage);
@@ -2636,7 +2653,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             if (!stripPlan.isEmpty()) GridAlarms.record(level, GridAlarms.Type.INSULATION_BURNED, stripPlan.keySet().iterator().next(), stripPlan.size(), 0);
             removedByEffects.addAll(stripInsulation(level, grid, stripPlan));
             // 0.1.10.7: a fused or stripped conductor changes the limits of every path through it
-            if (!fusePlan.isEmpty() || !stripPlan.isEmpty()) { clearPathProfiles(grid); grid.conductorFacts.clear(); }
+            if (!fusePlan.isEmpty() || !stripPlan.isEmpty()) { clearPathProfiles(grid); grid.conductorFacts.clear(); grid.islandFacts.clear(); }
             for (var overload : receiverPlan.entrySet()) {
                 var sink = overload.getKey();
                 var at = sink.position;
@@ -3257,16 +3274,16 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      */
     private static void sample(WorldGrid grid, BlockPos at, double input, double output, double voltage) {
         // 0.1.10.7: queued; flushSamples adds the queue in order when a meter reads
-        grid.pendingSamples.add(new PendingSample(at.immutable(), null, input, output, voltage));
+        grid.pendingSamples.add(new PendingSample(at.immutable(), null, null, input, output, voltage));
     }
 
     /** 0.1.10.7: the same sample for every conductor of a delivery wire (EU through: in = out = {@code amount}). */
     private static void sampleWire(WorldGrid grid, BlockPos[] wire, double amount, double voltage) {
-        grid.pendingWires.add(new PendingSample(null, wire, amount, amount, voltage));
+        grid.pendingWires.add(new PendingSample(null, wire, null, amount, amount, voltage));
     }
 
     /** 0.1.10.7: one queued meter sample: one position, or every position of a wire. */
-    private record PendingSample(BlockPos at, BlockPos[] wire, double input, double output, double voltage) { }
+    private record PendingSample(BlockPos at, BlockPos[] wire, ConductorRegistry.Path path, double input, double output, double voltage) { }
 
     /**
      * 0.1.10.7: adds the queued samples to {@code samples}, in the order they were taken. 0.1.11.23: the wire samples
@@ -3280,8 +3297,16 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             grid.pendingSamples.clear();
         }
         if (grid.pendingWires.isEmpty() || grid.machines.containsKey(reading)) return;
-        for (var pending : grid.pendingWires)
-            for (var at : pending.wire()) addSample(grid, at, pending.input(), pending.output(), pending.voltage());
+        for (var pending : grid.pendingWires) {
+            if (pending.wire() != null) {
+                for (var at : pending.wire()) addSample(grid, at, pending.input(), pending.output(), pending.voltage());
+                continue;
+            }
+            // 0.1.11.283: a delivery over a quiet island kept its path; a path whose island an edit ended has no cables to show
+            try {
+                pending.path().visit(p -> addSample(grid, new BlockPos(p.x(), p.y(), p.z()), pending.input(), pending.output(), pending.voltage()));
+            } catch (IllegalStateException stale) { }
+        }
         grid.pendingWires.clear();
     }
 
@@ -4051,9 +4076,9 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         if (!accessible(level, grid) || !grid.conductors.isCurrent(snapshot)) return false;
         for (var port : ports) {
             try {
-            var chunk = level.getChunkSource().getChunkNow(port.position.getX() >> 4, port.position.getZ() >> 4);
-            if (chunk == null || !level.shouldTickBlocksAt(ChunkPos.asLong(port.position))
-                || !topology.chunkReady(level, ChunkPos.asLong(port.position)) || port.tile.isRemoved()
+            // 0.1.11.283: the chunk status of the settlement (one topology lookup per chunk, not per port and window)
+            var chunk = readyChunk(level, port.position);
+            if (chunk == null || port.tile.isRemoved()
                 || chunk.getBlockEntity(port.position, LevelChunk.EntityCreationType.CHECK) != port.tile
                 // 0.1.11.1: not the state of a foreign block (many show their charge in the block state)
                 || port.foreign == null && chunk.getBlockState(port.position) != port.state) return false;
@@ -4476,8 +4501,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         grid.profilesNotKept = 0;
     }
 
-    /** The profile of {@code path}, built on first use, or {@code null} when the path cannot be profiled now. */
-    private PathProfile pathProfile(ServerLevel level, WorldGrid grid, ConductorRegistry.Snapshot snapshot, ConductorRegistry.Path path) {
+    /** Drops the profiles and facts of the islands that an edit ended, once per snapshot. */
+    private void syncProfiles(WorldGrid grid, ConductorRegistry.Snapshot snapshot) {
         if (grid.profileSnapshot != snapshot) {
             // 0.1.11.0 (P-3): drop the profiles and facts of the islands that an edit ended (until 0.1.10.44: all of them)
             grid.pathProfiles.values().removeIf(profile -> {
@@ -4486,8 +4511,51 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 return true;
             });
             grid.conductorFacts.keySet().removeIf(island -> !grid.conductors.isCurrentIsland(island));
+            grid.islandFacts.keySet().removeIf(island -> !grid.conductors.isCurrentIsland(island));
             grid.profileSnapshot = snapshot;
         }
+    }
+
+    /**
+     * 0.1.11.283: what a delivery needs to know of a whole cable island to skip its path profile: whether every position is a
+     * plain conductor (no special cable, no block entity missing) whose powered state shows nothing ({@link
+     * IEnergyConductor#showsPower}), and the lowest limits of the island. A delivery at or below them has no world effect
+     * on any path of the island, and no cable of it needs a pass call. {@code retryAfter}: an island that could not be read
+     * now (a block entity missing) is read again after {@link #PATH_PROFILE_RETRY} ticks.
+     */
+    private record IslandFacts(boolean plain, double weakest, double minAbsorption, long retryAfter) { }
+
+    /** The facts of the island of {@code path}, read on first use. */
+    private IslandFacts islandFacts(ServerLevel level, WorldGrid grid, ConductorRegistry.Snapshot snapshot, ConductorRegistry.Path path) {
+        syncProfiles(grid, snapshot);
+        var island = path.component();
+        var known = grid.islandFacts.get(island);
+        long tick = server.getTickCount();
+        if (known != null && (known.retryAfter() == 0 || tick < known.retryAfter())) return known;
+        var facts = grid.conductorFacts.computeIfAbsent(island, component -> new ConductorFact[path.componentSize()]);
+        var at = new BlockPos.MutableBlockPos();
+        double[] limits = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY};
+        boolean[] plain = {true}, complete = {true};
+        path.visitComponent((position, index) -> {
+            if (!complete[0]) return;
+            var fact = conductorFact(level, grid, facts, index, position, at);
+            if (fact == null) { complete[0] = false; plain[0] = false; return; }
+            if (fact.special() != null || fact.conductor() == null || fact.conductor().showsPower()) plain[0] = false;
+            if (fact.fuse() != null) limits[0] = Math.min(limits[0], fact.fuse());
+            if (fact.conductor() != null) {
+                limits[1] = Math.min(limits[1], fact.conductor().getInsulationBreakdownEnergy());
+                limits[2] = Math.min(limits[2], fact.conductor().getInsulationEnergyAbsorption());
+            }
+        });
+        var built = new IslandFacts(plain[0], Math.min(limits[0], limits[1]), limits[2],
+            complete[0] ? 0 : Math.max(1, tick + PATH_PROFILE_RETRY));
+        grid.islandFacts.put(island, built);
+        return built;
+    }
+
+    /** The profile of {@code path}, built on first use, or {@code null} when the path cannot be profiled now. */
+    private PathProfile pathProfile(ServerLevel level, WorldGrid grid, ConductorRegistry.Snapshot snapshot, ConductorRegistry.Path path) {
+        syncProfiles(grid, snapshot);
         var key = path.key();
         var cached = grid.pathProfiles.get(key);
         long tick = server.getTickCount();
@@ -4822,7 +4890,12 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     }
 
     private static final class NativeRoutePlan {
-        /** 0.1.10.20 (G2): most rounds kept per plan (one per rotation start of the source classes). */
+        /**
+         * 0.1.10.20 (G2): most rounds kept per plan (one per rotation start of the source classes). 0.1.11.283: a window of n
+         * sources of one class comes back to a start after n ticks, so 32 generators rarely find their round; keeping 32
+         * rounds was measured on the 5,000-cable bench base: 43 MB more heap, no measurable time (the replay saves only the
+         * allocation, the commit and its effects run anyway), so it stays 8.
+         */
         static final int STEADY_ROUNDS = 8;
         /** 0.1.10.20 (G2): the last fair rounds of this window by rotation key, newest last. */
         final LinkedHashMap<Long, SteadyRound> steady = new LinkedHashMap<>(4, .75f, true);

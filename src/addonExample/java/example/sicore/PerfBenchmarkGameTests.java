@@ -554,14 +554,18 @@ public final class PerfBenchmarkGameTests {
                         var b = engine.settleCounters(level);
                         long[] oa = (long[]) before[1], ob = engine.optimizationCounters(), ra = (long[]) before[2], rb = engine.gridReuseCounters();
                         counters = String.format(java.util.Locale.ROOT,
-                            "per tick: windows %.1f, plans built %.2f, plan cache hits %.2f, steady replays %.2f, path profiles built %.1f | in %d ticks: time capped %d, 128-window stops %d, budget yields %d, port list identity changes %d, window shrinks %d",
+                            "per tick: windows %.1f, plans built %.2f, plan cache hits %.2f, steady replays %.2f, path profiles built %.1f, quiet island deliveries %.1f | in %d ticks: time capped %d, 128-window stops %d, budget yields %d, port list identity changes %d, window shrinks %d",
                             (b.batchesRun() - a.batchesRun()) / (double) ticks, (b.plansBuilt() - a.plansBuilt()) / (double) ticks,
-                            (ob[4] - oa[4]) / (double) ticks, (rb[2] - ra[2]) / (double) ticks, (b.profilesBuilt() - a.profilesBuilt()) / (double) ticks, ticks,
+                            (ob[4] - oa[4]) / (double) ticks, (rb[2] - ra[2]) / (double) ticks, (b.profilesBuilt() - a.profilesBuilt()) / (double) ticks,
+                            (b.quietIslandDeliveries() - a.quietIslandDeliveries()) / (double) ticks, ticks,
                             b.timeCapped() - a.timeCapped(), b.batchLimited() - a.batchLimited(), b.budgetYields() - a.budgetYields(),
                             b.portsGeneration() - a.portsGeneration(), b.windowShrinks() - a.windowShrinks());
                     }
-                    LOG.info("[bench] big base | delivered {} EU/t of {} EU/t made | {} | line loss {}", delivered[0] / ticks,
-                        sources.size() * 32L, counters, System.getProperty("scex.independent.lineLoss", "config"));
+                    // 0.1.11.283: the heap after a full collection, to compare the memory of the engine's caches between versions
+                    System.gc();
+                    long heapMb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) >> 20;
+                    LOG.info("[bench] big base | delivered {} EU/t of {} EU/t made | {} | line loss {} | heap after GC {} MB", delivered[0] / ticks,
+                        sources.size() * 32L, counters, System.getProperty("scex.independent.lineLoss", "config"), heapMb);
                     h.assertTrue(delivered[0] > 0, "the sinks get energy");
                     h.succeed();
                 }

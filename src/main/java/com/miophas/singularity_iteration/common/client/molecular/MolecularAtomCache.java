@@ -20,13 +20,33 @@ public final class MolecularAtomCache {
     private MolecularAtomCache() {}
 
     private static final Map<ResourceLocation, List<MolecularAtoms.Atom>> CACHE = new HashMap<>();
+    /** 0.1.11.298: by the stack itself (kept as long as the machine shows it), so a frame does not look up the model. */
+    private static final Map<ItemStack, List<MolecularAtoms.Atom>> STACKS = new java.util.WeakHashMap<>();
+    /** 0.1.11.298: the "Fast" lists, so they are the same list each frame (and the shuffles made of them are kept). */
+    private static final Map<List<MolecularAtoms.Atom>, List<MolecularAtoms.Atom>> THIN = new java.util.IdentityHashMap<>();
 
     public static synchronized void invalidate() {
         CACHE.clear();
+        STACKS.clear();
+        THIN.clear();
+    }
+
+    /** {@link MolecularAtoms#thin} of a list from here, made once. */
+    public static synchronized List<MolecularAtoms.Atom> thin(List<MolecularAtoms.Atom> atoms, int minimum) {
+        if (THIN.size() > 256) THIN.clear();
+        return THIN.computeIfAbsent(atoms, a -> MolecularAtoms.thin(a, minimum));
     }
 
     public static synchronized List<MolecularAtoms.Atom> of(ItemStack stack, Level level) {
         if (stack.isEmpty()) return List.of();
+        List<MolecularAtoms.Atom> known = STACKS.get(stack);
+        if (known != null) return known;
+        List<MolecularAtoms.Atom> atoms = lookUp(stack, level);
+        STACKS.put(stack, atoms);
+        return atoms;
+    }
+
+    private static List<MolecularAtoms.Atom> lookUp(ItemStack stack, Level level) {
         ResourceLocation sprite;
         try {
             sprite = Minecraft.getInstance().getItemRenderer().getModel(stack, level, null, 0).getParticleIcon().contents().name();

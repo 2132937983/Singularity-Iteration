@@ -88,6 +88,26 @@ public final class MinerRangeFx {
             && level.getBlockEntity(at) instanceof MinerStateProvider miner && miner.getMiningRangeRadius() > 0;
     }
 
+    /**
+     * 0.1.11.298: whether the range of {@code be} may show this frame (or is fading out): only then does its renderer need the
+     * large box round the whole range and drawing while the machine is off screen. The rest of the time every miner was
+     * drawn wherever the camera looked, out to 256 blocks.
+     */
+    public static boolean mayShow(BlockEntity be) {
+        if (!(be instanceof MinerStateProvider miner) || !(be.getLevel() instanceof ClientLevel level)
+            || !Singularity_Iteration_Config.MINER_RANGE_DISPLAY_ENABLED.get()) return false;
+        BlockPos at = be.getBlockPos();
+        Entry entry = bound == level ? ALL.get(at) : null;
+        if (entry != null && entry.visible > 0) return true;
+        if (at.equals(previewAt) && net.minecraft.Util.getMillis() < previewUntil) return true;
+        int radius = miner.getMiningRangeRadius();
+        if (radius <= 0) return false;
+        if (wanted(level, at, miner, radius)) return true;
+        // another range that shows may bring this one up faintly
+        for (var other : ALL.values()) if (other.on) return true;
+        return false;
+    }
+
     private static boolean wanted(ClientLevel level, BlockPos at, MinerStateProvider miner, int radius) {
         if (radius <= 0 || !Singularity_Iteration_Config.MINER_RANGE_DISPLAY_ENABLED.get()) return false;
         long age = level.getGameTime() - miner.rangeShownAt();

@@ -1680,8 +1680,9 @@ public class WingmanEntity extends Mob {
             if (valid(e, player, leash)) { hadTargetAt = tickCount; return false; }
             return true;
         }
-        // in a fight (a target within the last HUNT_TICKS ticks) it still looks every tick
-        return tickCount - hadTargetAt < HUNT_TICKS && tickCount >= hadTargetAt;
+        // in a fight (a target within the last HUNT_TICKS ticks) it still looks every tick; 0.1.11.298: so too in its first
+        // HUNT_TICKS ticks out (just deployed or loaded)
+        return tickCount < HUNT_TICKS || tickCount - hadTargetAt < HUNT_TICKS && tickCount >= hadTargetAt;
     }
 
     /** 0.1.11.297: ticks after its last target that a Wingman keeps looking every tick. */

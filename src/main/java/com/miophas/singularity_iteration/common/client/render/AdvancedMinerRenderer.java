@@ -54,7 +54,7 @@ import org.joml.Matrix4f;
  */
 public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_advanced_miner_elc> {
     /** Blocks from the core, or from each block, within which they are drawn. */
-    private static final int CORE_DISTANCE = 128, MARK_DISTANCE = 48, LOCK_DISTANCE = 80, GHOST_DISTANCE = 40;
+    private static final int CORE_DISTANCE = 128, MARK_DISTANCE = 48, LOCK_DISTANCE = 80, GHOST_DISTANCE = 40, FAR_DISTANCE = 96;
     private static final int MARKS = 240, FEW_MARKS = 60;
     private static final int CYAN = 0x4FD4FF, PALE = 0xBDF2FF, LOCK = 0x9EEAFF, RED = 0xFF8D80, PURPLE = 0xB06BFF;
     private static final String[] RINGS = {"ring_outer", "ring_middle", "ring_inner"};
@@ -102,15 +102,17 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_
     public void render(mio_icif_advanced_miner_elc miner, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         super.render(miner, partial, pose, buffers, light, overlay);
         Level level = miner.getLevel();
-        if (level == null) return;
+        if (level == null || IrisCompat.isShadowPass()) return;   // 0.1.11.298: light and glass cast no shadow
         BlockPos pos = miner.getBlockPos();
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-        boolean full = Minecraft.getInstance().options.graphicsMode().get() != GraphicsStatus.FAST;
+        // 0.1.11.298: past FAR_DISTANCE only the light of the shaft: the parts were too small to see and cost the same
+        boolean far = camera.lengthSqr() >= FAR_DISTANCE * FAR_DISTANCE;
+        boolean full = !far && Minecraft.getInstance().options.graphicsMode().get() != GraphicsStatus.FAST;
         MinerCore core = miner.core();
         long tick = level.getGameTime();
         double now = (tick + partial) / 20.0;
         Near known = near.computeIfAbsent(miner, m -> new Near());
-        if (tick - known.checked >= 10 || tick < known.checked) {
+        if (!far && (tick - known.checked >= 10 || tick < known.checked)) {
             known.checked = tick;
             known.free = !free(level, pos.above()) ? 0 : free(level, pos.above(2)) ? 2 : 1;
             findMarks(level, pos, core, camera, known.marks, full ? MARKS : FEW_MARKS);
@@ -143,7 +145,7 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_
         frame.light(colour, 1, close);
         // by night the same light once more, added
         if (full && day < 0.95F) frame.light(SiFxBuffers.glow(buffers), 0.6F * (1 - day), close);
-        if (!IrisCompat.shaderPackInUse()) frame.through(buffers.getBuffer(SiRenderTypes.XRAY_FILL), known.marks);
+        if (!far && !IrisCompat.shaderPackInUse()) frame.through(buffers.getBuffer(SiRenderTypes.XRAY_FILL), known.marks);
         pose.popPose();
     }
 
@@ -508,6 +510,17 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_
             quad(vc, x - h, y + h, z - h, x - h, y + h, z + h, x + h, y + h, z + h, x + h, y + h, z - h, rgb, a);
             quad(vc, x - h, y - h, z - h, x - h, y - h, z + h, x + h, y - h, z + h, x + h, y - h, z - h, rgb, a);
         }
+    }
+
+    /** 0.1.11.298: the light of the shaft and, while it works, the falling blocks and outlines over the whole range. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(mio_icif_advanced_miner_elc miner) {
+        BlockPos pos = miner.getBlockPos();
+        int r = miner.getMiningRangeRadius() + 3;
+        Level level = miner.getLevel();
+        int bottom = level == null ? pos.getY() - 64 : level.getMinBuildHeight();
+        return super.getRenderBoundingBox(miner).minmax(new net.minecraft.world.phys.AABB(
+            pos.getX() - r, bottom, pos.getZ() - r, pos.getX() + r + 1, pos.getY() + 16, pos.getZ() + r + 1));
     }
 
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)

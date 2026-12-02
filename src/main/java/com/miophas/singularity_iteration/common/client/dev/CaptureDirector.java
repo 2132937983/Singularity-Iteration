@@ -7479,6 +7479,15 @@ public final class CaptureDirector {
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
         double x = pad.getX() + 0.5, z = pad.getZ() + 0.5;
+        // 0.1.11.298 (scene "armory_hangar_lod"): the hangar from 12, 30 and 34 blocks (the suits are drawn up to 32)
+        if ("armory_hangar_lod".equals(System.getProperty("si.capture.scene"))) {
+            for (int d : new int[]{12, 30, 34}) {
+                server(3, sp -> sp.connection.teleport(x, -58.2, z - d, 0f, 4f));
+                shot(30, "armory_hangar/lod_" + d);
+            }
+            client(20, () -> Minecraft.getInstance().stop());
+            return;
+        }
         Object[][] views = {
             {"front", x, -59.4, z - 6.5, 0f, 8f},
             {"three_quarter", x - 5.5, -58.4, z - 5.0, -45f, 14f},
@@ -7505,7 +7514,8 @@ public final class CaptureDirector {
     }
 
     static {
-        if (OUT != null && "armory_hangar".equals(System.getProperty("si.capture.scene"))) {
+        if (OUT != null && ("armory_hangar".equals(System.getProperty("si.capture.scene"))
+            || "armory_hangar_lod".equals(System.getProperty("si.capture.scene")))) {
             new File(OUT).mkdirs();
             sceneArmoryHangar();
         }

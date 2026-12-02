@@ -29,6 +29,7 @@ public class mio_icif_MinerRangeRenderer<T extends BlockEntity> implements Block
     @Override
     public void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
                        int packedLight, int packedOverlay) {
+        if (IrisCompat.isShadowPass()) return;   // 0.1.11.298: light on the ground casts no shadow
         if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider miner)
             MinerRangeFx.render(blockEntity, miner, partialTick, poseStack, bufferSource);
     }
@@ -41,14 +42,21 @@ public class mio_icif_MinerRangeRenderer<T extends BlockEntity> implements Block
 
     @Override
     public boolean shouldRenderOffScreen(T blockEntity) {
-        // 边界可能延伸出机器所在方块，忽略基于方块本体的视锥裁剪
-        return true;
+        // 边界可能延伸出机器所在方块，忽略基于方块本体的视锥裁剪；0.1.11.298：只在范围可能显示时
+        return MinerRangeFx.mayShow(blockEntity);
     }
 
     @Override
     public AABB getRenderBoundingBox(T blockEntity) {
         if (!(blockEntity instanceof MiningRangeProvider provider)) {
             return BlockEntityRenderer.super.getRenderBoundingBox(blockEntity);
+        }
+        BlockPos at = blockEntity.getBlockPos();
+        Level here = blockEntity.getLevel();
+        if (!MinerRangeFx.mayShow(blockEntity)) {
+            // 0.1.11.298: the range is not shown: the rig and the light down its shaft
+            int floor = here == null ? at.getY() - 64 : here.getMinBuildHeight();
+            return new AABB(at.getX() - 3, floor, at.getZ() - 3, at.getX() + 4, at.getY() + 16, at.getZ() + 4);
         }
         // 0.1.11.255：拖动滑块时可能比现在的范围大；边界随地形起伏，角上的光柱通到世界底部
         int radius = Math.max(provider.getMiningRangeRadius(),

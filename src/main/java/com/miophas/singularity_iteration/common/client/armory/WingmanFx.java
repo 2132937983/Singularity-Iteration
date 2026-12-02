@@ -52,6 +52,22 @@ public final class WingmanFx {
     }
 
     private static final Int2ObjectOpenHashMap<State> STATES = new Int2ObjectOpenHashMap<>();
+
+    private static final java.util.List<WingmanEntity> NEAR = new java.util.ArrayList<>();
+    private static net.minecraft.world.level.Level nearIn;
+    private static long nearAt = Long.MIN_VALUE;
+
+    /** 0.1.11.298: the Wingmen within 96 blocks of the player, found once a tick for this and {@link WingmanDeployFx}. */
+    static java.util.List<WingmanEntity> near(Minecraft mc) {
+        long now = mc.level.getGameTime();
+        if (mc.level != nearIn || now != nearAt) {
+            nearIn = mc.level;
+            nearAt = now;
+            NEAR.clear();
+            NEAR.addAll(mc.level.getEntitiesOfClass(WingmanEntity.class, mc.player.getBoundingBox().inflate(96)));
+        }
+        return NEAR;
+    }
     private static int ticks;
 
     /** Client tick: reads the synced counters, starts effects, spawns the particle parts. */
@@ -59,7 +75,7 @@ public final class WingmanFx {
         if (mc.level == null || mc.player == null) { STATES.clear(); return; }
         ticks++;
         if (!FcsClientConfig.wingmanFx()) return;
-        for (WingmanEntity w : mc.level.getEntitiesOfClass(WingmanEntity.class, mc.player.getBoundingBox().inflate(96))) {
+        for (WingmanEntity w : near(mc)) {
             State s = STATES.computeIfAbsent(w.getId(), k -> new State());
             s.seen = ticks;
             boolean classic = FcsClientConfig.classicFlightFx();

@@ -216,6 +216,10 @@ public class Singularity_Iteration_Client {
     @SubscribeEvent
     static void registerRenderBuffers(net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent event) {
         event.registerRenderBuffer(com.miophas.singularity_iteration.common.client.render.SiRenderTypes.SUIT_ARMOR_GLINT);
+        // 0.1.11.298: the see-through outlines (no depth test, so drawing them last changes nothing) no longer end the
+        // batch of every machine that draws them. The depth-tested glow and veil stay shared: drawn after the water they
+        // would vanish behind it.
+        event.registerRenderBuffer(com.miophas.singularity_iteration.common.client.render.SiRenderTypes.XRAY_FILL);
     }
 
     @SubscribeEvent

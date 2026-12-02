@@ -138,7 +138,9 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
         }
         // 0.1.11.292: the figure stands on the turntable of the pod, at 0.64 size
         float scale = ShowcasePodRules.FIGURE_SCALE, figureY = ShowcasePodRules.FIGURE_Y;
-        if (physical) {
+        if (!ArmoryRenderer.suitsShown(showcase.getBlockPos())) {
+            // 0.1.11.298: far off (or the shadow pass): the pod without its figure
+        } else if (physical) {
             // 0.1.10.31 (A-3): the real gear on the visible mannequin and its cradle, in the light of the world
             int lit = LevelRenderer.getLightColor(showcase.getLevel(), showcase.getBlockPos().above());
             float unfold = mode[1] == Long.MIN_VALUE ? ShowcaseCradle.UNFOLD_TICKS : showcase.getLevel().getGameTime() - mode[1] + partialTick;

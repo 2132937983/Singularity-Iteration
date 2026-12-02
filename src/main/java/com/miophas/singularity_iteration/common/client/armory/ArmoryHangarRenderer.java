@@ -73,6 +73,7 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
         // racks and suits
         ArmorStand[] st = stands.computeIfAbsent(hangar, x -> new ArmorStand[HangarRules.RACKS]);
         int[] colours = new int[HangarRules.RACKS];
+        boolean suits = ArmoryRenderer.suitsShown(hangar.getBlockPos());   // 0.1.11.298
         for (int i = 0; i < HangarRules.RACKS; i++) {
             boolean shown = (hangar.rackMask() >> i & 1) != 0 && armory != null;
             boolean any = false;
@@ -84,7 +85,7 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
             pose.translate(o[0], HangarRules.FLOOR, o[1]);
             pose.mulPose(Axis.YP.rotation((float) HangarRules.rackAngle(i)));
             rack(buffers, pose, inside);
-            if (any) {
+            if (any && suits) {
                 ArmorStand stand = st[i];
                 if (stand == null) st[i] = stand = mannequin(hangar);
                 for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {

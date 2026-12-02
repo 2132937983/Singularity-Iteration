@@ -147,10 +147,25 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
         return Math.max(hatchAt(armory.getLevel(), armory.launchTop(), partial), WingmanDeployFx.hatchOpen(armory.getBlockPos(), time));
     }
 
+    /** 0.1.11.298: suits on hangar racks and in display pods are drawn up to this many blocks from the camera. */
+    public static final double SUIT_DISTANCE = 32;
+
+    /**
+     * 0.1.11.298: whether the suits at {@code pos} are drawn: within {@link #SUIT_DISTANCE} of the camera, and not in the
+     * shadow pass of a shader pack (a whole armour stand with its layers for each rack, again for the shadows).
+     */
+    public static boolean suitsShown(net.minecraft.core.BlockPos pos) {
+        if (com.miophas.singularity_iteration.common.client.render.IrisCompat.isShadowPass()) return false;
+        var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        return cam.distanceToSqr(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5) <= SUIT_DISTANCE * SUIT_DISTANCE;
+    }
+
     /** 0.1.11.292: how far a hatch at {@code top} is open for the pieces launching from it or landing in it. */
     static float hatchAt(net.minecraft.world.level.Level level, Vec3 top, float partial) {
         float open = 0F;
-        for (ArmoryPieceEntity piece : level.getEntitiesOfClass(ArmoryPieceEntity.class, new AABB(top, top).inflate(24))) {
+        for (ArmoryPieceEntity piece : pieces(level)) {
+            Vec3 at = piece.position();
+            if (Math.abs(at.x - top.x) > 24 || Math.abs(at.y - top.y) > 24 || Math.abs(at.z - top.z) > 24) continue;
             if (piece.isReturn()) {
                 if (piece.destination(partial).distanceToSqr(top) < 0.6 * 0.6) open = Math.max(open, ArmoryFxRules.hatch(piece.age(partial), piece.duration(), true));
             } else if (piece.start().distanceToSqr(top) < 0.6 * 0.6) {
@@ -158,6 +173,27 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
             }
         }
         return open;
+    }
+
+    private static final java.util.List<ArmoryPieceEntity> PIECES = new java.util.ArrayList<>();
+    private static net.minecraft.world.level.Level piecesIn;
+    private static long piecesAt = Long.MIN_VALUE;
+
+    /**
+     * 0.1.11.298: the flying pieces of the level, found once a game tick: every hatch on screen searched the 48-block cube
+     * round it each frame (and again in the shadow pass).
+     */
+    private static java.util.List<ArmoryPieceEntity> pieces(net.minecraft.world.level.Level level) {
+        long now = level.getGameTime();
+        if (level != piecesIn || now != piecesAt) {
+            piecesIn = level;
+            piecesAt = now;
+            PIECES.clear();
+            if (level instanceof net.minecraft.client.multiplayer.ClientLevel client)
+                for (net.minecraft.world.entity.Entity e : client.entitiesForRendering())
+                    if (e instanceof ArmoryPieceEntity piece) PIECES.add(piece);
+        }
+        return PIECES;
     }
 
     // ------------------------------------------------------------------ hologram

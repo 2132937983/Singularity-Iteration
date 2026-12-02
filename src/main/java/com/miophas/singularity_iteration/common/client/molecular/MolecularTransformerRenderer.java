@@ -40,10 +40,10 @@ public class MolecularTransformerRenderer implements BlockEntityRenderer<mio_ici
     public void render(mio_icif_molecular_transformer machine, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Level level = machine.getLevel();
         ItemStack input = machine.viewInput();
-        if (level == null || input.isEmpty()) return;
+        if (level == null || input.isEmpty() || com.miophas.singularity_iteration.common.client.render.IrisCompat.isShadowPass()) return;   // 0.1.11.298: light casts no shadow
         boolean fast = Minecraft.getInstance().options.graphicsMode().get() == GraphicsStatus.FAST;
         List<MolecularAtoms.Atom> atoms = MolecularAtomCache.of(input, level);
-        if (fast) atoms = MolecularAtoms.thin(atoms, 24);
+        if (fast) atoms = MolecularAtomCache.thin(atoms, 24);
         if (atoms.isEmpty()) return;
 
         double ticks = level.getGameTime() + partial;
@@ -65,13 +65,14 @@ public class MolecularTransformerRenderer implements BlockEntityRenderer<mio_ici
 
         ItemStack result = machine.viewResult();
         List<MolecularAtoms.Atom> product = result.isEmpty() ? atoms : MolecularAtomCache.of(result, level);
-        if (fast) product = MolecularAtoms.thin(product, 24);
+        if (fast) product = MolecularAtomCache.thin(product, 24);
         MolecularMotion.Kind kind = MolecularMotion.Kind.of(machine.viewKind());
         double t = ticks / 20.0;
         boolean stream = machine.viewStream();
         double p = stream ? 0 : machine.viewProgress(ticks);
         MolecularMotion.State s = STATE;
-        List<float[]> glows = new java.util.ArrayList<>();
+        float[] glows = GLOWS;   // 0.1.11.298: one array kept, GLOW floats an atom
+        int lit = 0;
 
         VertexConsumer solid = SiFxBuffers.translucent(buffers);
         if (stream) {
@@ -93,7 +94,7 @@ public class MolecularTransformerRenderer implements BlockEntityRenderer<mio_ici
                 if (!s.visible) continue;
                 cubeRgb(solid, m, s.x / 16F, s.y / 16F, s.z / 16F, s.size / 32F, s.r, s.g, s.b, 1F);
                 float[] c = MolecularMotion.magentaGlow(kind, k, t) ? MolecularMotion.MAGENTA : MolecularMotion.CYAN;
-                glows.add(new float[]{s.x, s.y, s.z, s.size, c[0], c[1], c[2], 0.22F * s.cloud, Float.NaN, 0, 0});
+                glows = glow(glows, lit++, s.x, s.y, s.z, s.size, c, 0.22F * s.cloud, Float.NaN, 0, 0);
             }
         } else {
             // 0.1.11.214 (X2): one item at a time, taken apart and rebuilt the way its process works
@@ -102,20 +103,22 @@ public class MolecularTransformerRenderer implements BlockEntityRenderer<mio_ici
             for (int k = 0; k < n; k++) {
                 MolecularMotion.single(kind, k, in, out, p, t, angle, s);
                 if (!s.visible || s.alpha <= 0.01F) continue;
-                float lit = Math.max(bright, s.cloud);   // atoms in the cloud carry their own light
-                cubeRgb(solid, m, s.x / 16F, s.y / 16F, s.z / 16F, s.size / 32F, s.r * lit, s.g * lit, s.b * lit, s.alpha);
+                float own = Math.max(bright, s.cloud);   // atoms in the cloud carry their own light
+                cubeRgb(solid, m, s.x / 16F, s.y / 16F, s.z / 16F, s.size / 32F, s.r * own, s.g * own, s.b * own, s.alpha);
                 if (s.cloud > 0.3F) {
                     float[] c = MolecularMotion.magentaGlow(kind, k, t) ? MolecularMotion.MAGENTA : MolecularMotion.CYAN;
-                    glows.add(new float[]{s.x, s.y, s.z, s.size, c[0], c[1], c[2], 0.28F * s.cloud * s.alpha, s.ax, s.ay, s.az});
+                    glows = glow(glows, lit++, s.x, s.y, s.z, s.size, c, 0.28F * s.cloud * s.alpha, s.ax, s.ay, s.az);
                 }
             }
         }
 
         VertexConsumer glow = SiFxBuffers.glow(buffers);
-        for (float[] g : glows) {
-            cubeRgb(glow, m, g[0] / 16F, g[1] / 16F, g[2] / 16F, g[3] * 0.95F / 16F, g[4], g[5], g[6], g[7]);
-            if (!Float.isNaN(g[8]))   // molecular: the bond to the molecule's centre
-                line(glow, m, g[0], g[1], g[2], g[8], g[9], g[10], 0.05F, MolecularMotion.CYAN, 0.35F * g[7] / 0.28F);
+        GLOWS = glows;
+        for (int i = 0, o = 0; i < lit; i++, o += GLOW) {
+            float[] g = glows;
+            cubeRgb(glow, m, g[o] / 16F, g[o + 1] / 16F, g[o + 2] / 16F, g[o + 3] * 0.95F / 16F, g[o + 4], g[o + 5], g[o + 6], g[o + 7]);
+            if (!Float.isNaN(g[o + 8]))   // molecular: the bond to the molecule's centre
+                line(glow, m, g[o], g[o + 1], g[o + 2], g[o + 8], g[o + 9], g[o + 10], 0.05F, MolecularMotion.CYAN, 0.35F * g[o + 7] / 0.28F);
         }
         if (!stream) extras(glow, m, kind, p, t);
         field(glow, m, t, stream);
@@ -150,6 +153,18 @@ public class MolecularTransformerRenderer implements BlockEntityRenderer<mio_ici
     }
 
     private static final MolecularMotion.State STATE = new MolecularMotion.State();
+    private static final int GLOW = 11;
+    private static float[] GLOWS = new float[GLOW * 256];
+
+    /** Writes glow {@code i} (grown when full): position, size, colour, strength, the molecule's centre (NaN: none). */
+    private static float[] glow(float[] into, int i, float x, float y, float z, float size, float[] c, float a, float ax, float ay, float az) {
+        int o = i * GLOW;
+        if (o + GLOW > into.length) into = java.util.Arrays.copyOf(into, into.length * 2);
+        into[o] = x; into[o + 1] = y; into[o + 2] = z; into[o + 3] = size;
+        into[o + 4] = c[0]; into[o + 5] = c[1]; into[o + 6] = c[2]; into[o + 7] = a;
+        into[o + 8] = ax; into[o + 9] = ay; into[o + 10] = az;
+        return into;
+    }
     private static final java.util.Map<List<MolecularAtoms.Atom>, List<MolecularAtoms.Atom>> IN = new java.util.IdentityHashMap<>(),
         OUT = new java.util.IdentityHashMap<>();
 

@@ -144,12 +144,12 @@ public final class WingmanDeployFx {
         }
 
         // 2. Scan nearby returning Wingmen: open nearby Armory hatches OR spawn remote recall quantum gates
-        for (WingmanEntity w : mc.level.getEntitiesOfClass(WingmanEntity.class, mc.player.getBoundingBox().inflate(96))) {
+        for (WingmanEntity w : WingmanFx.near(mc)) {
             if (w.state() != WingmanEntity.RETURNING) {
                 RECALL_GATED.remove(w.getId());
                 continue;
             }
-            BlockPos nearbyArmory = findNearbyArmory(mc.level, w.blockPosition(), 16);
+            BlockPos nearbyArmory = nearbyArmory(mc.level, w, (long) now);
             if (nearbyArmory != null) {
                 RETURN_HATCHES.put(nearbyArmory, now);
                 continue;
@@ -163,6 +163,22 @@ public final class WingmanDeployFx {
             }
         }
         if (RECALL_GATED.size() > 32) RECALL_GATED.clear();
+    }
+
+    /** 0.1.11.298: what a returning Wingman found, looked for again every {@link #ARMORY_LOOK} ticks (25 chunks a look). */
+    private record Found(BlockPos armory, long at) {}
+
+    private static final int ARMORY_LOOK = 5;
+    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<Found> FOUND = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+
+    private static BlockPos nearbyArmory(ClientLevel level, WingmanEntity w, long now) {
+        Found found = FOUND.get(w.getId());
+        if (found == null || now - found.at >= ARMORY_LOOK || now < found.at) {
+            if (FOUND.size() > 64) FOUND.clear();
+            found = new Found(findNearbyArmory(level, w.blockPosition(), 16), now);
+            FOUND.put(w.getId(), found);
+        }
+        return found.armory;
     }
 
     private static BlockPos findNearbyArmory(ClientLevel level, BlockPos center, int radius) {
@@ -407,6 +423,7 @@ public final class WingmanDeployFx {
     }
 
     static void clear() {
+        FOUND.clear();
         GATES.clear();
         SHOCKS.clear();
         SCANS.clear();

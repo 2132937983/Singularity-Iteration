@@ -30,7 +30,17 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class IndependentEnergyMode {
     private IndependentEnergyMode() { }
 
-    private static final boolean ENABLED = Boolean.parseBoolean(System.getProperty("scex.independent.energy", "true"));
+    /**
+     * 0.1.11.270: always on. The launch property {@code scex.independent.energy=false} used to switch the engine off, but the
+     * old packet engine it fell back to was removed long ago, so it left no cable network at all. The property is now ignored
+     * (a warning says so) and the engine always runs.
+     */
+    private static final boolean ENABLED = true;
+
+    static {
+        if ("false".equalsIgnoreCase(System.getProperty("scex.independent.energy")))
+            com.mojang.logging.LogUtils.getLogger().warn("scex.independent.energy=false is ignored since 0.1.11.270: the independent energy network is the only one");
+    }
     private static final ConcurrentHashMap<String, Boolean> FEATURES = new ConcurrentHashMap<>();
 
     public static boolean enabled() { return ENABLED; }

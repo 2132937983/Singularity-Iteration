@@ -1295,7 +1295,7 @@ NeoForge.EVENT_BUS.addListener((MultiblockFormedEvent event) -> {
 - 组件不会主动加载区块；只有**当前服务端线程**、仍归属已加载且参与 tick 的区块实体才接受写入。
 - 外部 EU/FE 端口共享其输入额度；原生 EU 的单包电压规则与整 tick 吞吐量仍需区分。外部输出与原生电网输出共用输出账本。
 - 使用组件 `save/load` 保存完整状态，不只写一个整数余额；内部小数精度及未结算 FE 状态由组件负责，不建议依赖其 NBT 字段自行修改余额。
-- 使用当前默认的独立电网模式，不支持关闭 `scex.independent.energy` 后继续作为旧电网组件使用。
+- 只有独立电网一种模式：0.1.11.270 起启动参数 `scex.independent.energy` 不再起作用（设为 false 也会被忽略并在日志里提示）。
 
 ### 15.2 FluidAutomationComponent
 

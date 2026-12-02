@@ -24,7 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 0.1.11.268: battery boxes of one tier next to each other are one bank. The energy goes to the box it is drawn from, one
  * output face sends a packet a tick for every box, an output face against a box of the bank is inside it, the redstone
- * thresholds read the bank, and breaking a box takes only its share. Run also with {@code -Dscex.independent.energy=false}.
+ * thresholds read the bank, and breaking a box takes only its share.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)

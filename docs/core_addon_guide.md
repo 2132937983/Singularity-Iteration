@@ -143,7 +143,7 @@ public EnergyComponent energyComponent() { return energy; }
 
 组件不会主动加载区块，只有当前服务端线程、仍归属于已加载且参与 tick 的区块实体才接受写入。EU/FE 外部端口共用输入限额；外部输出和原生电网输出共用输出账本。原生输入保留现有引擎的包电压规则，不把 `maxReceive` 重新解释成整个原生网络的总 EU/t 限额。
 
-NBT 保留 `energy`、`scex_energy_fraction`、`scex_fe_uncertain_output`。组件使用当前默认的独立电网模式，不支持将启动参数 `scex.independent.energy` 关闭后继续作为旧电网组件使用。
+NBT 保留 `energy`、`scex_energy_fraction`、`scex_fe_uncertain_output`。只有独立电网一种模式：0.1.11.270 起启动参数 `scex.independent.energy` 不再起作用（设为 false 也会被忽略并在日志里提示）。附属模组中继承 `AbstractEnergyBlockEntity` 的方块即使没有登记电网配置，也会自动接入独立电网。
 
 ## 4.1 原生 EU 多包输出
 

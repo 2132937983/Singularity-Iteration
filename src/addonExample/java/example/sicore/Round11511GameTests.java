@@ -58,8 +58,8 @@ public final class Round11511GameTests {
         BlockEntity be = place(h, new BlockPos(1, 2, 1), "generator/block_advanced_stirling_generator");
         Class<?> demand = Class.forName("com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource");
         h.assertTrue(demand.isInstance(be), "not a network source");
-        boolean independent = Boolean.parseBoolean(System.getProperty("scex.independent.energy", "true"));
-        h.assertTrue((boolean) call(call(be, "ownedEnergy"), "scexNetworkControlled") == independent, "network ownership follows the energy mode");
+        // 0.1.11.270: the independent network is the only one
+        h.assertTrue((boolean) call(call(be, "ownedEnergy"), "scexNetworkControlled"), "not owned by the network");
         h.succeed();
     }
 

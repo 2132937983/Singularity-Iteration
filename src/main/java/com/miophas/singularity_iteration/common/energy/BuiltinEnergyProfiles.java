@@ -135,6 +135,34 @@ public final class BuiltinEnergyProfiles {
     /** 0.1.11.150: multiblock input modules that feed a machine (loads, not storage). */
     private static final Set<ResourceLocation> LOAD_MODULES = Set.of(id("producer/block_large_fabricator_input_iv"), id("oilrig/block_oil_rig_input"));
 
+    private static final java.util.Map<net.minecraft.world.level.block.Block, Boolean> ENERGY_BLOCKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean known(net.minecraft.world.level.block.Block block) {
+        Boolean known = ENERGY_BLOCKS.get(block);
+        if (known == null) {
+            known = energyBlock(block);
+            ENERGY_BLOCKS.put(block, known);
+        }
+        return known;
+    }
+
+    /** Set while a block entity is built to look at it: its constructor asks for admission again. */
+    private static final ThreadLocal<Boolean> PROBING = ThreadLocal.withInitial(() -> false);
+
+    /** Whether a block's block entity is one of this mod's energy block entities (asked once a block). */
+    private static boolean energyBlock(net.minecraft.world.level.block.Block block) {
+        if (!(block instanceof net.minecraft.world.level.block.EntityBlock entity)) return false;
+        PROBING.set(true);
+        try {
+            return entity.newBlockEntity(net.minecraft.core.BlockPos.ZERO, block.defaultBlockState())
+                instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+        } catch (RuntimeException e) {
+            return false;
+        } finally {
+            PROBING.set(false);
+        }
+    }
+
     public static void install() {
         GENERATOR_PACKETS.forEach((id, packet) -> EnergyNodeRegistry.register(id,
             EnergyNodeProfile.generator(packet, DYNAMIC_TIER_GENERATORS.contains(id))));
@@ -155,5 +183,9 @@ public final class BuiltinEnergyProfiles {
                 && !type.equals(id("producer/block_fluid_distributor_elc"))
                 && !type.equals(id("producer/block_weighted_fluid_distributor_elc"));
         });
+        // 0.1.11.270: an energy block of another mod built on this one (an AbstractEnergyBlockEntity) joins the network too,
+        // without a profile of its own. Before, it stayed outside and could only push power into the block beside it.
+        EnergyNodeRegistry.registerAdmissionPolicy(state -> !"mio_icif".equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace())
+            && !PROBING.get() && known(state.getBlock()));
     }
 }

@@ -6163,6 +6163,7 @@
   "gui.mio_icif.process.cyclone_idle": "d50 — · 循環負荷 0%%",
   "gui.mio_icif.process.hold": "回転保持",
   "gui.mio_icif.process.status.running": "運転",
+  "gui.mio_icif.process.parallel": "並列 ×%s/t · %s/秒",
   "gui.mio_icif.process.status.no_input": "入力待ち",
   "gui.mio_icif.process.status.no_recipe": "対応するレシピなし",
   "gui.mio_icif.process.status.output_full": "出力が満杯",

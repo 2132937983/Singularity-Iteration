@@ -448,6 +448,23 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         isWorking = false;
     }
 
+    /** 0.1.11.286: past one smelting a tick (hot and overclocked) it smelts several in the same tick, both lanes each. */
+    @Override
+    protected boolean parallelCapable() {
+        return true;
+    }
+
+    @Override
+    public double operationsPerTick() {
+        return FULL_SPEED_PROGRESS * smeltRate() * overclockSpeed() / PROGRESS_TARGET;
+    }
+
+    /** 0.1.11.286: the melt's work energy of a tick spread over that tick's smeltings (the heater pays for itself). */
+    @Override
+    protected long parallelEnergyPerOperation() {
+        return Math.max(0L, (long) Math.ceil(scaledCost(WORK_ENERGY_COST) / Math.max(1.0, operationsPerTick()) - 1e-9));
+    }
+
     @Override
     protected void finishWork() {
     }

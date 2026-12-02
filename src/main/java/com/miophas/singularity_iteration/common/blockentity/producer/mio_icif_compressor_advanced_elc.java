@@ -149,13 +149,31 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
     @Override
     protected long getProcessingCapacity() {
         double scale = Math.max(1.0, upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier());
-        return (long) Math.ceil(Pressing.ACCUMULATOR_ENERGY * scale)
+        return Math.max((long) Math.ceil(Pressing.ACCUMULATOR_ENERGY * scale), parallelBufferExtra())   // 0.1.11.286
             + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS;
     }
 
     /** The energy of the stroke at the current overclock (EU). */
     public long strokeEnergy() {
+        if (runsParallel()) return parallelEnergyPerOperation();   // 0.1.11.286: several strokes a tick, each paid alone
         return getEffectiveEnergyPerTick() * Math.max(1, getMaxProgress());
+    }
+
+    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        charging = false;
+        var recipe = findRecipe();
+        if (recipe.isEmpty()) return 0;
+        return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.get().value().getIngredientCount(),
+            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.get().value().getResult()));
+    }
+
+    /** 0.1.11.286: in parallel mode each stroke pays for itself; the accumulator does not wait for a whole one. */
+    @Override
+    protected boolean beforeParallelOperation() {
+        charging = false;
+        return true;
     }
 
     /** A stroke starts only when the accumulator holds all of it; once started it runs to the end. */

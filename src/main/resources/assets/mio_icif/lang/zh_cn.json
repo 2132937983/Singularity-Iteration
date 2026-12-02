@@ -6163,6 +6163,7 @@
   "gui.mio_icif.process.cyclone_idle": "d50 — · 循环负荷 0%%",
   "gui.mio_icif.process.hold": "保持转速",
   "gui.mio_icif.process.status.running": "运行",
+  "gui.mio_icif.process.parallel": "并行 ×%s/t · %s/秒",
   "gui.mio_icif.process.status.no_input": "等待输入",
   "gui.mio_icif.process.status.no_recipe": "没有对应的配方",
   "gui.mio_icif.process.status.output_full": "输出已满",

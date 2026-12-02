@@ -269,6 +269,13 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
     @Override
     protected void updateProgress() { /* doWork owns the paid increment. */ }
 
+    /** 0.1.11.286: past one operation a tick it runs several in the same tick (overclock parallel). */
+    @Override
+    protected boolean parallelCapable() {
+        return true;
+    }
+
+
     /**
      * 判断当前输入是否有有效的配方
      * 用于判断当前物品是否更该设置进度

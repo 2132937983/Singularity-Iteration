@@ -989,6 +989,12 @@ public final FluidTank inputFluidTank;
     /**
      * 执行生产工作
      */
+    /** 0.1.11.286: past one operation a tick it runs several in the same tick (overclock parallel). */
+    @Override
+    protected boolean parallelCapable() {
+        return true;
+    }
+
     @Override
     protected void doWork() {
         // 消耗能

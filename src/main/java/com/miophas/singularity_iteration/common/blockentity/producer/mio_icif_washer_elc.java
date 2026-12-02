@@ -330,6 +330,23 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity {
         return true;
     }
 
+    /** 0.1.11.286: past one operation a tick it runs several in the same tick (overclock parallel). */
+    @Override
+    protected boolean parallelCapable() {
+        return true;
+    }
+
+    /** 0.1.11.286: a parallel washing draws its whole net water at once; the batch stops when the tank cannot give it. */
+    @Override
+    protected boolean beforeParallelOperation() {
+        int need = netWaterPerOperation();
+        if (need <= 0) return true;
+        if (fluidTank.getFluidAmount() < need || fluidTank.getFluid().getFluid() != Fluids.WATER) { waterShort = true; return false; }
+        fluidTank.drain(need, IFluidHandler.FluidAction.EXECUTE);
+        waterShort = false;
+        return true;
+    }
+
     /** Why the washer runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
         if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;

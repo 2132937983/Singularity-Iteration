@@ -118,6 +118,33 @@ public final class RecipeSlots {
         return hasOutput;
     }
 
+    /**
+     * 0.1.11.286: how many times (at most {@code max}) one operation that takes {@code consumed} from the input and gives
+     * {@code results} fits the inventory at once; 0 when not even one does. Same slot rules as {@link #fits}.
+     */
+    public static int batchFits(MachineItemHandler inventory, int inputSlot, int consumed, int[] outputSlots, List<ItemStack> results, int max) {
+        if (max <= 0 || !fits(inventory, inputSlot, consumed, outputSlots, results)) return 0;
+        int n = Math.min(max, inventory.getStackInSlot(inputSlot).getCount() / consumed);
+        for (int i = 0; i < results.size(); i++) {
+            ItemStack result = results.get(i);
+            if (result.isEmpty()) continue;
+            int slot = outputSlots[i];
+            var current = inventory.getStackInSlot(slot);
+            int limit = Math.min(inventory.getSlotLimit(slot), result.getMaxStackSize());
+            n = Math.min(n, (limit - current.getCount()) / result.getCount());
+        }
+        return Math.max(0, n);
+    }
+
+    /** 0.1.11.286: {@link #prepare} for {@code times} operations at once (input and results multiplied). */
+    public static Optional<Prepared> prepareBatch(MachineItemHandler inventory, int inputSlot, int consumed,
+                                                  int[] outputSlots, List<ItemStack> results, int times) {
+        if (times <= 0) return Optional.empty();
+        var scaled = new java.util.ArrayList<ItemStack>(results.size());
+        for (ItemStack r : results) scaled.add(r.isEmpty() ? ItemStack.EMPTY : r.copyWithCount(r.getCount() * times));
+        return prepare(inventory, inputSlot, consumed * times, outputSlots, scaled);
+    }
+
     public static Optional<Prepared> prepare(MachineItemHandler inventory, int inputSlot, int consumed,
                                              int[] outputSlots, List<ItemStack> results) {
         if (consumed <= 0 || inputSlot < 0 || inputSlot >= inventory.getSlots()

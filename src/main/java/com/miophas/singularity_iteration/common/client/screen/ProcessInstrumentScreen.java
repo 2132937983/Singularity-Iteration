@@ -242,6 +242,9 @@ public abstract class ProcessInstrumentScreen<T extends mio_icif_machine_menu> e
     /** 0.1.11.141: the text on the right of a calm headline: the progress while running, else the status. */
     protected Component calmSide() {
         int code = status();
+        if (code == ProcessStatus.RUNNING && menu.getParallelPerSecond() > 0)   // 0.1.11.286: several operations a tick
+            return Component.translatable(K + "parallel", menu.getParallelLastTick(),
+                String.format(java.util.Locale.ROOT, "%,d", menu.getParallelPerSecond()));
         if (code == ProcessStatus.RUNNING) {
             int max = menu.getMaxProgress();
             return Component.literal((max > 0 ? Math.round(100F * menu.getProgress() / max) : 0) + "%");

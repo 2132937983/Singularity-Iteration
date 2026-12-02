@@ -239,7 +239,7 @@ public class mio_icif_powder_elc extends AbstractStandardMachineBlockEntity impl
     protected long getProcessingCapacity() {
         double perOperation = MAX_OPERATION_ENERGY * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier();
         return baseCapacity + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS
-            + (long) Math.ceil(perOperation);
+            + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());   // 0.1.11.286: or one tick of parallel operations
     }
 
     /** 0.1.11.2: the id of the macerator recipe of the current input (for work cycle upgrades). */
@@ -281,6 +281,16 @@ public class mio_icif_powder_elc extends AbstractStandardMachineBlockEntity impl
 
         int newCount = currentOutput.getCount() + result.getCount();
         return newCount <= currentOutput.getMaxStackSize();
+    }
+
+    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        var recipe = findRecipe();
+        if (recipe.isEmpty() || level == null) return 0;
+        currentRecipe = recipe;
+        return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.get().value().getIngredientCount(),
+            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.get().value().getResultItem(level.registryAccess())));
     }
 
     @Override

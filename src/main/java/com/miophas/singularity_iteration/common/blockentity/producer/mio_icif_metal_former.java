@@ -231,7 +231,15 @@ public enum MetalFormerMode {
         updateProcessingParameters();   // 0.1.11.117: the length follows the current recipe and mode
         if (progress < maxProgress && !consumeEnergy()) { stopWork(); return; }
         isWorking = true;
+        if (inParallelBatch() && progress >= maxProgress) finishProcessing();   // 0.1.11.286: one whole operation
     }
+
+    /** 0.1.11.286: past one operation a tick it runs several in the same tick (overclock parallel). */
+    @Override
+    protected boolean parallelCapable() {
+        return true;
+    }
+
 
     /**
      * 更新工作进度 - 覆盖父类以使用配方相关的时间（超频时减少时间/增加频率）

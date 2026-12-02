@@ -239,6 +239,16 @@ private mio_icif_ExtractorRecipe currentRecipe = null;
         return findRecipe() != null;
     }
 
+    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        var recipe = findRecipe();
+        if (recipe == null || level == null) return 0;
+        currentRecipe = recipe;
+        return settleBatch(operations, energyPerOperation, INPUT_SLOT, 1,
+            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.getResultItem(level.registryAccess())));
+    }
+
     @Override
     protected void doWork() {
         // 消耗能

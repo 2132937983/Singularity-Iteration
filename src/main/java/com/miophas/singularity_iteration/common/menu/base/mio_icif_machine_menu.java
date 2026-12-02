@@ -63,6 +63,7 @@ public abstract class mio_icif_machine_menu extends mio_icif_base_menu {
         this.blockEntity = blockEntity;
         this.addDataSlots(this.data);
         this.addMachineBindingData();
+        this.addParallelData();   // 0.1.11.286
         this.addMachineSlots();
         if (shouldAddPlayerInventory()) {
             this.addPlayerInventory(playerInventory, getPlayerInventoryY(), getPlayerHotbarY());
@@ -89,6 +90,32 @@ public abstract class mio_icif_machine_menu extends mio_icif_base_menu {
              blockEntity != null ? getItemHandlerFromBlockEntity(blockEntity) : null,
              null, 5, blockEntity);
     }
+
+    // ---- 0.1.11.286: overclock parallel (every processing machine; 0 on other machines) ----
+    private int parallelLastTick, parallelPerSecond;
+
+    private void addParallelData() {
+        addDataSlot(new net.minecraft.world.inventory.DataSlot() {
+            @Override public int get() {
+                return blockEntity instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity m
+                    ? m.getLastTickOperations() : 0;
+            }
+            @Override public void set(int value) { parallelLastTick = value; }
+        });
+        addDataSlot(new net.minecraft.world.inventory.DataSlot() {
+            @Override public int get() {
+                return blockEntity instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity m
+                    && m.runsParallel() ? (int) Math.round(Math.min(64, m.operationsPerTick()) * 20) : 0;
+            }
+            @Override public void set(int value) { parallelPerSecond = value; }
+        });
+    }
+
+    /** 0.1.11.286: operations the machine did in its last tick while it runs parallel (0 otherwise). */
+    public int getParallelLastTick() { return parallelPerSecond > 0 ? parallelLastTick : 0; }
+
+    /** 0.1.11.286: operations a second at the current speed while it runs parallel (0 otherwise). */
+    public int getParallelPerSecond() { return parallelPerSecond; }
 
     /** Subclasses must implement this method. It adds the machine slots. */
     protected abstract void addMachineSlots();

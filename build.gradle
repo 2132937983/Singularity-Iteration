@@ -535,7 +535,7 @@ neoForge.runs.register('benchGameTestServer') {
     if (project.hasProperty('siBenchRows')) systemProperty 'si.bench.rows', project.property('siBenchRows')
     if (project.hasProperty('siBenchCable')) systemProperty 'si.bench.cable', project.property('siBenchCable')
     // 0.1.11.280: -PsiBenchOnly=big_base,cable_network runs only these; the size of the big base
-    ['Only': 'only', 'Layers': 'layers', 'Sources': 'sources', 'Sinks': 'sinks'].each { prop, key ->
+    ['Only': 'only', 'Layers': 'layers', 'Sources': 'sources', 'Sinks': 'sinks', 'Overclockers': 'overclockers'].each { prop, key ->
         if (project.hasProperty('siBench' + prop)) systemProperty 'si.bench.' + key, project.property('siBench' + prop)
     }
     logLevel = org.slf4j.event.Level.INFO

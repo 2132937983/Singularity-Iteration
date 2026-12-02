@@ -232,6 +232,53 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     @Override
     protected void updateProgress() { /* doWork owns the paid increment. */ }
 
+    /** 0.1.11.286: past one operation a tick it runs several in the same tick (overclock parallel). */
+    @Override
+    protected boolean parallelCapable() {
+        return true;
+    }
+
+    /**
+     * 0.1.11.286: a parallel tick in one step: the yield is counted over the batch as one item at a time would (the carry
+     * goes on), the batch stops before a product that would not fit, and the items and products move once.
+     */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        if (level == null) return 0;
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        int n = Math.min(affordableOperations(operations, energyPerOperation), input.getCount());
+        if (n <= 0) return 0;
+        ItemStack product = product();
+        String key = productKey(product);
+        double chance = chance(), carry = key.equals(yieldProduct) ? yieldCarry : 0;
+        int room = Integer.MAX_VALUE;
+        if (!product.isEmpty()) {
+            ItemStack out = itemHandler.getStackInSlot(OUTPUT_SLOT);
+            int limit = Math.min(itemHandler.getSlotLimit(OUTPUT_SLOT), product.getMaxStackSize());
+            room = out.isEmpty() ? limit / product.getCount()
+                : ItemStack.isSameItemSameComponents(out, product) ? (limit - out.getCount()) / product.getCount() : 0;
+        }
+        int done = 0, made = 0;
+        for (; done < n; done++) {
+            double next = carry + chance;
+            boolean yields = next >= 1 - 1e-9;
+            if (yields && !product.isEmpty() && made >= room) break;
+            if (yields) { made++; next = Math.max(0, next - 1); }
+            carry = next;
+        }
+        if (done <= 0) return 0;
+        var batch = made > 0 && !product.isEmpty()
+            ? RecipeSlots.prepare(itemHandler, INPUT_SLOT, done, new int[]{OUTPUT_SLOT}, java.util.List.of(product.copyWithCount(product.getCount() * made)))
+            : RecipeSlots.consumeOnly(itemHandler, INPUT_SLOT, done);
+        if (batch.isEmpty() || !batch.get().commit()) return 0;
+        yieldCarry = carry;
+        yieldProduct = key;
+        payParallelOperations(done, energyPerOperation);
+        countFinishedOperations(done);
+        return done;
+    }
+
+
     private void finishRecycling() {
         if (level == null || !hasOutputSpace()) { stopWork(); return; }
         ItemStack product = product();

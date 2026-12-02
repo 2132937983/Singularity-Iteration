@@ -214,6 +214,15 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
         return newCount <= currentOutput.getMaxStackSize();
     }
 
+    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        var recipe = getCurrentRecipe();
+        if (recipe == null || recipe.getResult().isEmpty()) return 0;
+        return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.getIngredientCount(),
+            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.getResult()));
+    }
+
     @Override
     protected void doWork() {
         // 消耗能
@@ -348,7 +357,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
         double perOperation = com.miophas.singularity_iteration.common.processing.Pressing.MAX_OPERATION_ENERGY
             * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier();
         return baseCapacity + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS
-            + (long) Math.ceil(perOperation);
+            + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());   // 0.1.11.286: or one tick of parallel operations
     }
 
     /** 0.1.11.112: why the compressor runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */

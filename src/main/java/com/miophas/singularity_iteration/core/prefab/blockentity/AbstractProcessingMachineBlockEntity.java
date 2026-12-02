@@ -662,6 +662,9 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     // SCEX: extension point for machines with a measured, discrete operation cycle.
     // Keep the existing scheduler for machines with their own heat/fluid/continuous logic.
     protected void tickProduction() {
+        if (runsParallel()) { tickParallel(); return; }   // 0.1.11.286: one operation is shorter than a tick
+        operationCarry = 0;
+        lastTickOperations = 0;
         if (canWork()) {
             // 0.1.11.2: work cycle upgrades and MachineWorkStartEvent. A hold behaves like a wait for energy.
             if (!workCycleOpen && progress == 0 && !beginWorkCycle()) {
@@ -963,7 +966,170 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     }
 
     protected long getProcessingCapacity() {
-        return baseCapacity + upgradeStats.getEnergyCapacityBonus();
+        // 0.1.11.286: in parallel mode the buffer also holds one tick of operations
+        return baseCapacity + upgradeStats.getEnergyCapacityBonus() + parallelBufferExtra();
+    }
+
+    /** 0.1.11.286: energy for one tick of parallel operations (0 in normal mode). */
+    protected final long parallelBufferExtra() {
+        if (!runsParallel()) return 0;
+        long perOperation = parallelEnergyPerOperation();
+        int operations = bufferedOperations();
+        return perOperation > Long.MAX_VALUE / operations ? Long.MAX_VALUE / 2 : perOperation * operations;
+    }
+
+    // ------------------------------------------------------------------ 0.1.11.286: overclock parallel
+    /** At most this many operations in one tick (one stack): 1,280 a second. */
+    public static final int MAX_OPERATIONS_PER_TICK = 64;
+    /** Fraction of an operation carried to the next tick in parallel mode (not saved). */
+    private double operationCarry;
+    /** Operations done in the last tick (for the screen; not saved). */
+    private int lastTickOperations;
+    /** True while a parallel batch runs: the batch pays for each operation itself. */
+    private boolean parallelPaid;
+
+    /**
+     * 0.1.11.286: whether this machine turns overclock speed beyond one operation a tick into several operations in the
+     * same tick ({@link #tickParallel()}). Off by default: a machine opts in when one call of {@link #doWork()} with the
+     * progress at {@code maxProgress} finishes exactly one operation, or it overrides {@link #runParallelOperations}.
+     */
+    protected boolean parallelCapable() {
+        return false;
+    }
+
+    /** 0.1.11.286: operations per tick at the current speed; 1 or less means one operation takes a tick or longer. */
+    public double operationsPerTick() {
+        return exactProgressPerTick() / Math.max(1, maxProgress);
+    }
+
+    /** 0.1.11.286: true when this machine runs several operations a tick now. */
+    public final boolean runsParallel() {
+        return parallelCapable() && operationsPerTick() > 1 + 1e-9;
+    }
+
+    /** 0.1.11.286: the energy of one operation in parallel mode: the draw of a tick spread over that tick's operations. */
+    protected long parallelEnergyPerOperation() {
+        double ops = operationsPerTick();
+        return Math.max(0L, (long) Math.ceil(getEffectiveEnergyPerTick() / Math.max(1.0, ops) - 1e-9));
+    }
+
+    /** 0.1.11.286: operations the buffer must hold for one tick: 1, or up to 64 in parallel mode. */
+    protected final int bufferedOperations() {
+        return runsParallel() ? (int) Math.min(MAX_OPERATIONS_PER_TICK, Math.ceil(operationsPerTick() - 1e-9)) : 1;
+    }
+
+    /** 0.1.11.286: operations done in the last tick (0 when idle; 1 a tick or less in normal mode reads 0 or 1). */
+    public int getLastTickOperations() {
+        return lastTickOperations;
+    }
+
+    /**
+     * 0.1.11.286 (overclock parallel): one tick when an operation is shorter than a tick. The speed gives the operations of
+     * this tick (the fraction is carried, at most {@link #MAX_OPERATIONS_PER_TICK}); they run while the input, the output
+     * room and the energy last, and each one pays its own energy. Operations the machine could not do (no input, output
+     * full, short of energy) are dropped, not saved up.
+     */
+    protected final void tickParallel() {
+        long perOperation = parallelEnergyPerOperation();
+        ensureParallelBuffer();
+        boolean ready;
+        parallelPaid = true;
+        try { ready = canWork(); } finally { parallelPaid = false; }
+        if (!ready || apiGetStoredEnergy() < perOperation) {
+            boolean changed = isWorking || progress != 0;
+            operationCarry = 0;
+            lastTickOperations = 0;
+            if (!ready) { progress = 0; closeWorkCycle(); workCycleHeld = false; }
+            stopWork();
+            if (changed) setChanged();
+            return;
+        }
+        if (!workCycleOpen && !beginWorkCycle()) { stopWork(); return; }
+        double v = operationsPerTick() + operationCarry;
+        int wanted = (int) Math.min(MAX_OPERATIONS_PER_TICK, Math.floor(v + 1e-9));
+        operationCarry = wanted >= MAX_OPERATIONS_PER_TICK ? 0 : Math.max(0, v - wanted);
+        int finished = finishedOperations, done;
+        parallelPaid = true;
+        try { done = runParallelOperations(wanted, perOperation); } finally { parallelPaid = false; progress = 0; }
+        if (done < wanted) operationCarry = 0;
+        lastTickOperations = done;
+        isWorking = done > 0;
+        if (done > 0 && level != null) lastFinishTick = level.getGameTime();
+        setChanged();
+        completeWorkCycles(finishedOperations - finished);
+    }
+
+    /**
+     * 0.1.11.286: runs up to {@code operations} operations of one tick and returns how many were done. The default runs
+     * {@link #doWork()} with the progress at its end once per operation, while {@link #canWork()} holds and the energy for the
+     * next one is stored, and pays {@code energyPerOperation} after each one that finished. A machine that can do the batch
+     * in one step (one recipe lookup, take N, put N) overrides it; it pays with {@link #payParallelOperations}.
+     */
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        int done = 0;
+        while (done < operations) {
+            if (apiGetStoredEnergy() < energyPerOperation || !canWork() || !beforeParallelOperation()) break;
+            int before = finishedOperations;
+            progress = maxProgress;
+            doWork();
+            if (finishedOperations == before) break;
+            payParallelOperations(1, energyPerOperation);
+            done++;
+        }
+        return done;
+    }
+
+    /** 0.1.11.286: true inside a parallel batch (each {@link #doWork()} call is one whole, already paid operation). */
+    protected final boolean inParallelBatch() {
+        return parallelPaid;
+    }
+
+    /** 0.1.11.286: called before each operation of a default parallel batch; false stops the batch (washer: its water). */
+    protected boolean beforeParallelOperation() {
+        return true;
+    }
+
+    /**
+     * 0.1.11.286: the batch of one tick in one step for a recipe that takes {@code consumed} items from {@code inputSlot}
+     * and gives {@code results} (one stack per output slot) every time: as many operations as the input, the output room
+     * and the stored energy allow, at most {@code operations}; one inventory change, one payment. Returns the count.
+     */
+    protected final int settleBatch(int operations, long energyPerOperation, int inputSlot, int consumed, int[] outputSlots,
+                                    List<ItemStack> results) {
+        int n = com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.batchFits(itemHandler, inputSlot, consumed,
+            outputSlots, results, affordableOperations(operations, energyPerOperation));
+        if (n <= 0) return 0;
+        var batch = com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.prepareBatch(itemHandler, inputSlot,
+            consumed, outputSlots, results, n);
+        if (batch.isEmpty() || !batch.get().commit()) return 0;
+        payParallelOperations(n, energyPerOperation);
+        countFinishedOperations(n);
+        return n;
+    }
+
+    /** 0.1.11.286: {@code n} operations a batch finished (work cycle count and the completion cue). */
+    protected final void countFinishedOperations(int n) {
+        if (n <= 0) return;
+        finishedOperations += n;
+        playCompletionCue();
+    }
+
+    /** 0.1.11.286: pays {@code operations} parallel operations. */
+    protected final void payParallelOperations(int operations, long energyPerOperation) {
+        if (operations > 0 && energyPerOperation > 0) apiUseEnergy(energyPerOperation * operations, false);
+    }
+
+    /** 0.1.11.286: the most operations the stored energy pays for, at most {@code operations}. */
+    protected final int affordableOperations(int operations, long energyPerOperation) {
+        if (energyPerOperation <= 0) return operations;
+        return (int) Math.min(operations, apiGetStoredEnergy() / energyPerOperation);
+    }
+
+    /** 0.1.11.286: the buffer follows the parallel need (the speed also changes with the recipe, not only the upgrades). */
+    private void ensureParallelBuffer() {
+        long want = getProcessingCapacity();
+        IEnergyTileAccess api = getEnergyAPI();
+        if (want != api.getMaxEnergy()) api.setCapacity(want);
     }
 
     // ------------------------------------------------------------------ 0.1.10.6: overclock throttle
@@ -1294,6 +1460,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
                 case 3 -> 16;
                 default -> 64;
             };
+            if (runsParallel()) budget = MAX_OPERATIONS_PER_TICK;   // 0.1.11.286: keep up with a parallel machine
             Direction selected = api.getUpgradeDirection(upgrade);
             for (Direction face : faces) {
                 if (selected != null && selected != face) continue;
@@ -1455,7 +1622,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * @param upgradeCount the number of ejector upgrades
      */
     protected void ejectItems(int upgradeCount) {
-        int maxPerTick = Math.max(1, upgradeCount);
+        int maxPerTick = automationBatch(upgradeCount);
         List<Direction> dirs = upgradeStats.getEjectorDirections();
         // 0.1.10.6: storage first, processing machines last; no ping-pong with a machine
         // 0.1.10.7: the order is worked out only when an output slot has something to send
@@ -1485,12 +1652,17 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         }
     }
 
+    /** 0.1.11.286: items an ejector or pulling upgrade moves per slot and run: a whole stack while the machine runs parallel. */
+    protected final int automationBatch(int upgradeCount) {
+        return runsParallel() ? MAX_OPERATIONS_PER_TICK : Math.max(1, upgradeCount);
+    }
+
     /**
      * Import upgrade: pulls items from adjacent containers into the input slots.
      * @param upgradeCount the number of import upgrades
      */
     protected void pullItems(int upgradeCount) {
-        int maxPerTick = Math.max(1, upgradeCount);
+        int maxPerTick = automationBatch(upgradeCount);
         List<Direction> dirs = upgradeStats.getPullingDirections();
         Iterable<Direction> targetDirs = !dirs.isEmpty() ? dirs : ALL_DIRECTIONS;
         for (int inputSlot : getInputSlots()) {
@@ -2021,7 +2193,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * @return true if there is sufficient energy
      */
     protected boolean hasEnoughEnergy() {
-        return apiGetStoredEnergy() >= getEffectiveEnergyPerTick();
+        if (parallelPaid) return true;   // 0.1.11.286: the batch checks and pays each operation itself
+        return apiGetStoredEnergy() >= (runsParallel() ? parallelEnergyPerOperation() : getEffectiveEnergyPerTick());
     }
 
     /**
@@ -2029,6 +2202,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * @return true if the energy was used
      */
     protected boolean consumeEnergy() {
+        if (parallelPaid) return true;   // 0.1.11.286: paid per operation by the batch
         long effectiveEnergy = getEffectiveEnergyPerTick();
         long used = getEnergyAPI().useEnergy(effectiveEnergy, false);
         return used >= effectiveEnergy;

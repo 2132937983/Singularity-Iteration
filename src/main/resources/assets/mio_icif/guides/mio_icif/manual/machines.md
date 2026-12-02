@@ -24,6 +24,15 @@ A machine picked up with the wrench keeps its inventory, upgrades included. When
 - The tooltip shows the speed (progress per tick and ticks per operation) and the energy (factor and EU/t) of the setting. Values that start with ~ are an estimate until the machine runs with the new setting.
 - The machine saves the setting; it stays when the chunk unloads. The energy storage bonus of all installed overclockers stays at every setting.
 
+## Overclocked past one tick: parallel
+
+- When one operation is already shorter than a tick, the extra speed becomes more operations in the same tick: 1 ÷ (ticks of one operation) a tick, the fraction carried to the next tick, at most 64 a tick (1,280 a second). The screen shows "Parallel ×N/t · per second" on the right of the headline.
+- This applies to the processing machines: macerator, cyclone macerator, compressor, hydraulic compressor, extractor, electric furnace, recycler, metal formers, block cutter, ore washer, thermal centrifuge, canner and induction furnace. The electric furnace heats up first; the cyclone macerator and the thermal centrifuge scale with their rotor speed, the induction furnace with its temperature.
+- Each operation pays its own energy: the power of a tick divided by that tick's operations, charged only for the operations done. The buffer holds at least one tick of operations, so piling on overclockers no longer stops a machine because a tick needs more energy than it can store.
+- When the input, the output room, the energy or the water runs out within a tick, the machine stops there; operations it could not do are not saved up.
+- The ore washer draws an operation's net water at once; the block cutter wears its blade on every operation and stops at the one that breaks it.
+- While a machine runs parallel, its ejector and pulling upgrades move up to a stack per slot and run, enough for 64 operations a tick.
+
 ## Ejector and Pulling upgrades
 
 - An ejector without a direction tries storage first: chests, barrels, shulker boxes, the storage crates of this mod and every block of the block tag mio_icif:automation/storage. Other blocks come next, machines last (block tag mio_icif:automation/processor marks more machines).

@@ -6163,6 +6163,7 @@
   "gui.mio_icif.process.cyclone_idle": "d50 — · circulating 0%%",
   "gui.mio_icif.process.hold": "Hold speed",
   "gui.mio_icif.process.status.running": "Running",
+  "gui.mio_icif.process.parallel": "Parallel ×%s/t · %s/s",
   "gui.mio_icif.process.status.no_input": "Waiting for input",
   "gui.mio_icif.process.status.no_recipe": "No recipe for this input",
   "gui.mio_icif.process.status.output_full": "Output full",

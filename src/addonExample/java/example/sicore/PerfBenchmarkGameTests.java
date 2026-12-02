@@ -59,6 +59,8 @@ public final class PerfBenchmarkGameTests {
         tests.add(test("cable_network_terminal", () -> network(true)));
         // 0.1.11.280: a large base (P0 of the grid performance plan)
         tests.add(test("big_base", PerfBenchmarkGameTests::bigBase));
+        // 0.1.11.286: overclocked past one tick (overclock parallel plan)
+        tests.add(test("overclocked_machines", PerfBenchmarkGameTests::overclocked));
         // -Dsi.bench.only=big_base,cable_network: run only these scenarios
         String only = System.getProperty("si.bench.only", "");
         if (!only.isBlank()) {
@@ -171,6 +173,64 @@ public final class PerfBenchmarkGameTests {
                     else if (starved) setEu(be, now % 2 == 0 ? 8 : 0);   // a little energy every second tick
                 }
             });
+        };
+    }
+
+    /**
+     * 0.1.11.286: 50 macerators (cobblestone to gravel) and 50 recyclers, each with {@code si.bench.overclockers} (default 32)
+     * overclockers, so one operation is far shorter than a tick. Before each tick (outside the timing) the input is topped up to
+     * 64, the output emptied and the buffer filled; the log line adds the operations (inputs used) per machine and tick.
+     */
+    private static Consumer<GameTestHelper> overclocked() {
+        return h -> {
+            int overclockers = Integer.getInteger("si.bench.overclockers", 32);
+            String[] kinds = {"mio_icif:producer/block_powder_elc", "mio_icif:producer/block_recycler_elc"};
+            int[] outputSlot = {2, 2};
+            List<BlockPos> positions = new ArrayList<>();
+            int[] kindOf = new int[100];
+            for (int i = 0; i < 100; i++) {
+                BlockPos at = new BlockPos((i % 10) * 2, 1, (i / 10) * 2);
+                kindOf[i] = i % 2;
+                h.setBlock(at, BuiltInRegistries.BLOCK.get(id(kinds[kindOf[i]])));
+                positions.add(h.absolutePos(at));
+            }
+            var level = h.getLevel();
+            var oc = BuiltInRegistries.ITEM.get(id("mio_icif:upgrade/overclocker_upgrade"));
+            for (BlockPos at : positions) {
+                BlockEntity be = level.getBlockEntity(at);
+                var items = (net.neoforged.neoforge.items.IItemHandlerModifiable) call(be, "getItemHandler");
+                int start = (Integer) call(be, "getUpgradeSlotStart");
+                for (int left = overclockers, slot = start; left > 0; slot++) {
+                    int n = Math.min(left, oc.getDefaultMaxStackSize());
+                    items.setStackInSlot(slot, new ItemStack(oc, n));
+                    left -= n;
+                }
+            }
+            long[] made = {0};
+            int[] tick = {0};
+            Runnable refill = () -> {
+                int now = tick[0]++;
+                for (int i = 0; i < positions.size(); i++) {
+                    BlockEntity be = level.getBlockEntity(positions.get(i));
+                    if (be == null) continue;
+                    var items = (net.neoforged.neoforge.items.IItemHandlerModifiable) call(be, "getItemHandler");
+                    int used = 64 - items.getStackInSlot(0).getCount();
+                    if (now > WARMUP) made[0] += used;
+                    items.setStackInSlot(outputSlot[kindOf[i]], ItemStack.EMPTY);
+                    items.setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 64));
+                    setEu(be, capacity(be));
+                }
+                if (now == WARMUP + WINDOWS * WINDOW - 1) {
+                    LOG.info("[bench] overclocked machines | overclockers {} | operations per machine and tick {}", overclockers,
+                        String.format("%.2f", made[0] / (double) positions.size() / (WINDOWS * WINDOW)));
+                    for (int k = 0; k < 2; k++) {
+                        BlockEntity be = level.getBlockEntity(positions.get(k));
+                        LOG.info("[bench] {}: status {} stored {} capacity {} EU/t {} ticks/op {}", kinds[k], call(be, "processStatus"),
+                            call(call(be, "getEnergyStorageInternal"), "getAmount"), capacity(be), call(be, "getEffectiveEnergyPerTick"), call(be, "getTicksPerOperation"));
+                    }
+                }
+            };
+            measure(h, "overclocked macerators + recyclers (" + overclockers + " overclockers)", positions, WINDOW, refill);
         };
     }
 

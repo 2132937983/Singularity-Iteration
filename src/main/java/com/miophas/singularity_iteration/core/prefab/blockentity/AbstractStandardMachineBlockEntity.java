@@ -18,6 +18,8 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
     /** 0.1.11.107: the cost the timing was made for (a machine whose cost depends on its input recomputes on a change). */
     private com.miophas.singularity_iteration.core.api.machine.ProcessCost timedCost;
     private boolean paidForThisTick;
+    /** 0.1.11.286: ticks of one operation with the overclock, before the cycle factor (not rounded). */
+    private double operationTicks = 1;
 
     protected AbstractStandardMachineBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type,
             long capacity, long maxReceive, long maxExtract, int duration, SlotLayout layout,
@@ -42,6 +44,7 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
         timedCost = cost;
         timing = StandardProcessingTiming.calculate(cost.ticks(), cost.power(),
             upgradeStats.getProcessTimeMultiplier(), upgradeStats.getEnergyUsageMultiplier());
+        operationTicks = Math.max(1, cost.ticks()) * upgradeStats.getProcessTimeMultiplier();
         previousOverclockers = count;
         int previousLength = maxProgress;
         maxProgress = cycleScaledTicks(timing.ticks());   // 0.1.11.2: with the duration factor of an open work cycle
@@ -53,6 +56,8 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
     protected void tickProduction() {
         // 0.1.11.107: a cost that follows the input (its material) retimes the operation when the input changes
         if (timing != null && !processCost().equals(timedCost)) updateProcessingParameters();
+        // 0.1.11.286: an operation shorter than a tick: the exact number of operations this tick (it rounded up to a batch)
+        if (runsParallel()) { tickParallel(); return; }
         // Validate the input/output even during a power outage. A blocked recipe
         // clears progress, while a valid recipe waiting for power keeps progress.
         boolean available;
@@ -110,6 +115,19 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
      */
     protected boolean advanceThisTick() {
         return true;
+    }
+
+    /** 0.1.11.286: the standard machines all run several operations a tick past one tick. */
+    @Override
+    protected boolean parallelCapable() {
+        return true;
+    }
+
+    /** 0.1.11.286: from the unrounded operation length (the timing rounds the ticks of a cycle). */
+    @Override
+    public double operationsPerTick() {
+        if (timing == null) return super.operationsPerTick();
+        return 1.0 / Math.max(1e-12, operationTicks * getCycleDurationFactor());
     }
 
     /**

@@ -268,6 +268,23 @@ public static final long DEFAULT_ENERGY_PER_TICK = 3L; // 每tick消
         return newCount <= currentOutput.getMaxStackSize();
     }
 
+    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        var recipe = findRecipe();
+        if (recipe.isEmpty() || level == null) return 0;
+        ItemStack result = com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe.get().value(), level.registryAccess());
+        if (result.isEmpty()) return 0;
+        currentRecipe = recipe;
+        advancedThisTick = true;   // a hot, paid tick: the chamber keeps its heat
+        int n = settleBatch(operations, energyPerOperation, INPUT_SLOT, 1, new int[]{OUTPUT_SLOT}, java.util.List.of(result));
+        if (n > 0) {
+            recipesUsed.addTo(recipe.get().id(), n);
+            storedXp.add(recipe.get().value().getExperience() * n);
+        }
+        return n;
+    }
+
     @Override
     protected void doWork() {
         // 消耗能
@@ -397,6 +414,19 @@ tick 更新逻辑
         if (recipe.isEmpty()) return SMELT_TEMPERATURE;
         ItemStack result = com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe.get().value(), level.registryAccess());
         return result.has(net.minecraft.core.component.DataComponents.FOOD) ? FOOD_TEMPERATURE : SMELT_TEMPERATURE;
+    }
+
+    /** 0.1.11.286: several operations a tick only in a hot enough chamber; a cold one heats first as before. */
+    @Override
+    protected boolean parallelCapable() {
+        return temperature() >= requiredTemperature();
+    }
+
+    /** 0.1.11.286: a parallel operation is a paid, hot tick: the chamber keeps its heat as in a normal working tick. */
+    @Override
+    protected boolean beforeParallelOperation() {
+        advancedThisTick = true;
+        return true;
     }
 
     /** Advances only in a hot enough chamber. */

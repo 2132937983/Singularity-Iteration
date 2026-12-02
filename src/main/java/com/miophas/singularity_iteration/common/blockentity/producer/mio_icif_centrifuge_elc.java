@@ -250,10 +250,12 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     @Override
     protected void doWork() {
         // 0.1.11.114: below full rotor speed the centrifuge runs that share of the ticks (no energy, no progress otherwise)
-        rotorCarry += rotorSpeed;
-        advancedThisTick = rotorCarry >= 1;
-        if (!advancedThisTick) { isWorking = true; return; }
-        rotorCarry -= 1;
+        if (!inParallelBatch()) {   // 0.1.11.286: a parallel batch already took the rotor speed into its count
+            rotorCarry += rotorSpeed;
+            advancedThisTick = rotorCarry >= 1;
+            if (!advancedThisTick) { isWorking = true; return; }
+            rotorCarry -= 1;
+        }
         // Use energy. Stop if the machine does not have sufficient energy.
         if (!consumeEnergy()) {
             stopWork();
@@ -379,6 +381,17 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     }
 
     public double getRotorSpeed() { return rotorSpeed; }
+
+    /** 0.1.11.286: past one operation a tick it runs several in the same tick, as many as the rotor speed allows. */
+    @Override
+    protected boolean parallelCapable() {
+        return true;
+    }
+
+    @Override
+    public double operationsPerTick() {
+        return super.operationsPerTick() * rotorSpeed;
+    }
 
     /** Rotor speed (rpm). */
     public double rpm() { return FULL_RPM * rotorSpeed; }

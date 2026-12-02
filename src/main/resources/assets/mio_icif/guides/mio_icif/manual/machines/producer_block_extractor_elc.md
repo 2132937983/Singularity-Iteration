@@ -28,7 +28,7 @@ The machine has one input slot, one output slot, one battery slot and four upgra
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 1,200 EU |
 | Use while working | By recipe (default 2 EU/t) |
 | Operation time | By recipe (default 300 tick) |

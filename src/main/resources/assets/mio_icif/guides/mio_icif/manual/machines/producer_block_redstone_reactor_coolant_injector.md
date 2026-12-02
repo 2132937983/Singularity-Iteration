@@ -24,7 +24,7 @@ The front face must touch the reactor or a reactor chamber. The machine has stor
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 10,000 EU |
 | Use per repair | 1,000 EU |
 

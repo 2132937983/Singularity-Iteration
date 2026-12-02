@@ -24,7 +24,7 @@ Scrap, Scrap Box or Thorium Scrap Box in the amplifier slot reduces the EU cost.
 | Item | Value |
 |---|---|
 | Input voltage tier | EV (2,048 EU) |
-| Maximum input | 8,192 EU/t |
+| Priority input per tick | 8,192 EU/t |
 
 The game measured these values from the block entity of this version.
 

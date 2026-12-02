@@ -25,7 +25,7 @@ The top slot charges an item. The bottom slot takes EU from a battery.
 | Item | Value |
 |---|---|
 | Input voltage tier | IV (8,192 EU) |
-| Maximum input | 8,192 EU/t |
+| Priority input per tick | 8,192 EU/t |
 | Energy storage | 400,000,000 EU |
 
 The game measured these values from the block entity of this version.

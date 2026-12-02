@@ -25,7 +25,7 @@ The front face outputs EU. The other five faces receive EU.
 | Item | Value |
 |---|---|
 | Input voltage tier | HV (512 EU) |
-| Maximum input | 512 EU/t |
+| Priority input per tick | 512 EU/t |
 | Energy storage | 4,000,000 EU |
 
 The game measured these values from the block entity of this version.

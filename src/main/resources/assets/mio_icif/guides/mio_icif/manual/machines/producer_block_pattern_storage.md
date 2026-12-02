@@ -25,7 +25,7 @@ An adjacent Pattern Scanner saves new patterns here. An adjacent Replicator uses
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 100,000 EU |
 
 The game measured these values from the block entity of this version.

@@ -39,12 +39,28 @@ Storage blocks keep EU and charge items.
 - /mio_icif perf also shows the load of the last 100 ticks, per tick: block entity changes that update their neighbours, client updates, lamp checks, neighbour lookups and how many came from the cache, and machine ticks saved by the idle sleep.
 - A large network is settled in several windows of at most 32 sources. The route plan of each window is kept while the cables, machines and their sides stay the same, so it is not searched again every tick.
 
+## How power is shared
+
+Every tick the grid shares the power of generators and storage among loads and storage in this order (since 0.1.11.276):
+
+1. By priority, highest first: critical, normal, deferrable (set per block in the Energy Terminal; normal by default).
+2. Within one priority: first each load's priority input per tick, then each storage block's priority input per tick; then the loads fill their internal buffers, and last the storage fills its remaining room.
+
+So when power is short, blocks of higher priority get it first. Within one priority, machines get what they need to run and storage still gets its own share, so machines with huge buffers (a Molecular Transformer, a fusion start-up) no longer keep storage empty.
+
+The priority input per tick is not a limit: when there is surplus, a block can take more packets in a tick, as long as each packet stays within its voltage tier (a bigger packet overloads it).
+
+The order of the sources is the server config `dispatchMode`:
+
+- `merit` (default): must-run sources first (solar, wind, water, nuclear...), then fuel generators, storage last; fuel generators also charge storage. So batteries do not discharge while a fuel generator runs.
+- `economic`: must-run sources, then storage, then fuel generators; fuel only covers the shortfall and never charges storage. Good for a generator kept as a backup.
+
 ## Blocks of other mods (FE)
 
 The SI grid exchanges Forge Energy (FE) with the blocks of other mods next to its cables, at 4 FE per EU both ways (no loss, like Mekanism). Since 0.1.11.1:
 
-- The grid settles these blocks in its fair round, with SI machines and storage. A machine of another mod gets its share of the surplus after the SI loads, like SI storage. A generator of another mod that gives FE when asked supplies the grid like an SI generator. FE enters the grid at voltage 0: it never melts a cable and needs no transformer.
-- A battery of another mod (it takes and gives FE) charges until it is 90 % full. Then it supplies SI loads until it is 10 % full, and so on. It never charges SI storage. Thus energy does not go back and forth between it and SI storage.
+- The grid settles these blocks in its fair round, with SI machines and storage. A machine of another mod that only receives is a load: it shares with the SI machines of its priority (since 0.1.11.276; before, it came last with the storage). A generator of another mod that gives FE when asked supplies the grid like an SI generator. FE enters the grid at voltage 0: it never melts a cable and needs no transformer.
+- A battery of another mod (it takes and gives FE) goes one way a tick: it charges while there is surplus and supplies loads while they are short, and it can charge full and run empty (since 0.1.11.276; before, it charged to 90 % and supplied down to 10 %). It supplies loads only. It never charges SI storage. Thus energy does not go back and forth between it and SI storage.
 - SI cables do not take FE. A block of another mod that only pushes FE (it gives no FE when asked) must touch an SI machine or a grid-tie interface.
 - SI cables do not connect to the cables of other mods (block tag `mio_icif:foreign_energy_cables`, or a block id with cable, duct, conduit, transmitter, wire or energy_pipe). To connect a network of another mod, use a grid-tie interface (export, import or bidirectional). GregTech and Modern Industrialization cables stay connected (EU, 1 EU = 1 EU).
 - A machine with a Joule view (Mekanism) keeps the part of a transfer below 1 EU for the next transfer. Small flows arrive in full.

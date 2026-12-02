@@ -25,7 +25,7 @@ The Teleporter has no GUI. The machine works only while it receives a redstone s
 | Item | Value |
 |---|---|
 | Input voltage tier | HV (512 EU) |
-| Maximum input | 8,192 EU/t |
+| Priority input per tick | 8,192 EU/t |
 | Energy storage | 100,000,000 EU |
 
 The game measured these values from the block entity of this version.

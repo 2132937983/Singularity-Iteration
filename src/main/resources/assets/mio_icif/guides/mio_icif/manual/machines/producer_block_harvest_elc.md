@@ -25,7 +25,7 @@ With a Crop Analyzer installed, the machine harvests only at the optimal size.
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 10,000 EU |
 | Use while working | 1 EU/t |
 | Operation time | 10 tick (0.5 s) |

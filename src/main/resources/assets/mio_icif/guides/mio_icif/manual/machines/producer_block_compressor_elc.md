@@ -34,7 +34,7 @@ The GUI draws a side view of the hydraulic press. The ram presses down and retur
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 18,600 EU |
 | Use while working | By recipe (default 2 EU/t) |
 | Operation time | By recipe (default 300 tick) |

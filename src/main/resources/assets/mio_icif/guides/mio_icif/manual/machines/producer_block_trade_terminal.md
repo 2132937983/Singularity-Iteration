@@ -38,7 +38,7 @@ Each trade costs the EU of one trade, like the Futures Machine. A terminal also 
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 100 EU/t |
+| Priority input per tick | 100 EU/t |
 | Energy storage | 10,000 EU |
 
 The values are those of the Futures Machine (the terminal uses its config entries).

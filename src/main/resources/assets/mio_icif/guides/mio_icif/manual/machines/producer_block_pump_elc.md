@@ -25,7 +25,7 @@ Next to a Miner, the Pump also removes the fluids that the Miner finds.
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 20 EU |
 | Use while working | 1 EU/t |
 | Operation time | 20 tick (1 s) |

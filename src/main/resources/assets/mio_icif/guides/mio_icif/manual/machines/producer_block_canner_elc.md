@@ -27,7 +27,7 @@ The left side of the GUI is the input tank and the right side is the output tank
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 800 EU |
 | Use while working | By recipe (default 4 EU/t) |
 | Operation time | By recipe (default 200 tick) |

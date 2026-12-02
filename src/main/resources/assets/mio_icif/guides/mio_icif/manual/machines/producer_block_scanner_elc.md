@@ -25,7 +25,7 @@ A completed scan consumes the scanned item. The machine saves the pattern to a P
 | Item | Value |
 |---|---|
 | Input voltage tier | HV (512 EU) |
-| Maximum input | 512 EU/t |
+| Priority input per tick | 512 EU/t |
 | Energy storage | 512,000 EU |
 | Use while working | 256 EU/t |
 | Operation time | 3,300 tick (165 s) |

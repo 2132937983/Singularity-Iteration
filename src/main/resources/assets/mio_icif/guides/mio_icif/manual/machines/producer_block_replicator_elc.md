@@ -24,7 +24,7 @@ The pattern comes from a Pattern Storage Crystal in the memory slot or from an a
 | Item | Value |
 |---|---|
 | Input voltage tier | EV (2,048 EU) |
-| Maximum input | 8,192 EU/t |
+| Priority input per tick | 8,192 EU/t |
 | Energy storage | 2,000,000 EU |
 | Use while working | 512 EU/t |
 | Operation time | 100 tick (5 s) |

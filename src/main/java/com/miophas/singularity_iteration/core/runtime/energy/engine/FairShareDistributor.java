@@ -49,6 +49,11 @@ import java.util.Objects;
  *   <li>Class 1 receivers, rated demand.</li>
  *   <li>Class 1 receivers, surplus demand.</li>
  * </ol>
+ * <p><b>0.1.11.276:</b> the tier comes before the stage, and in a tier the rated demand of the storage comes before the
+ * surplus of the loads: for the critical tier, then the normal, then the deferrable, the order is rated loads (with relay
+ * demand), rated storage, surplus loads, surplus storage. Before, every load filled its whole buffer (a Molecular
+ * Transformer's 120,000,000 EU) before any storage charged, and a critical battery waited behind deferrable machines.
+ * The rated input stays a share, not a limit: a receiver still takes more packets a tick in the surplus stages.
  * <p>In each stage, the sources give energy in this order: class 0 sources,
  * then class 1 sources. In one class, the order starts at index
  * {@code rotation mod count} and wraps. Each source divides its remaining
@@ -462,7 +467,9 @@ public final class FairShareDistributor {
         // ZH: 0.1.10.22：四个阶段各按使用中的优先级执行一次，重要的先。
         // JA: 0.1.10.22：4 つの段階をそれぞれ使われている優先度ごとに 1 回、重要から行う。
         for (int step = 0; step < 4 * TIERS; step++) {
-            int stage = step / TIERS, stageTier = step % TIERS;
+            // 0.1.11.276: the tier first; in a tier the rated demand of the loads, the rated demand of the storage, then the
+            // surplus of the loads and of the storage (stages 0, 2, 1, 3)
+            int stageTier = step / 4, stage = STAGE_ORDER[step % 4];
             if (!tierUsed[stageTier]) continue;
             for (int[] pool : pools) {
                 if (stage >= 2 && !charges[pool[0]]) continue;
@@ -572,6 +579,9 @@ public final class FairShareDistributor {
      * stage 1 the surplus of the loads, stage 2 the rated demand of the storage
      * blocks, stage 3 their surplus. {@code rateLeft < 0} means no rated limit.
      */
+    /** 0.1.11.276: the order of the stages in a tier: rated loads, rated storage, surplus loads, surplus storage. */
+    private static final int[] STAGE_ORDER = {0, 2, 1, 3};
+
     static long stageDemand(int stage, int receiverClass, long room, long rateLeft, long relayLeft) {
         long rated = rateLeft >= 0 ? Math.min(room, rateLeft) : room;
         return switch (stage) {

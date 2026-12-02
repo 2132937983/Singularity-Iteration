@@ -245,12 +245,13 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  *       credit is handed to the block after the commit; a debit is taken from
  *       the block only for a planned, routable delivery (like the fuel of a
  *       {@link DemandEnergySource}). Less than one FE stays in the cell.</li>
- *   <li>A foreign receiver is in the storage class (it takes the surplus after
- *       the SI loads). A block that only extracts is a generator. A block that
- *       receives and extracts is a battery with a state-of-charge dead band
- *       ({@link com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis}):
- *       one direction per tick, and as a source it supplies loads only, so two
- *       batteries cannot pass energy back and forth.</li>
+ *   <li>A foreign block that only receives is a load (0.1.11.276; it was in the
+ *       storage class, after every SI load). A block that only extracts is a
+ *       generator. A block that receives and extracts is a battery: one direction
+ *       per tick, charging while there is surplus and supplying while loads are
+ *       short (0.1.11.276; it had a 90 % / 10 % state-of-charge band), and as a
+ *       source it supplies loads only, so two batteries cannot pass energy back
+ *       and forth.</li>
  *   <li>FE has no packets. A delivery from a foreign block has a voltage of 0
  *       (no cable effect). A foreign receiver never explodes.</li>
  *   <li>Until 0.1.11.0 two passes after the native pass moved FE pair by pair
@@ -2695,7 +2696,10 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             // a foreign block takes what it accepts in this tick (its room), the grid-tie its rated input; a bidirectional
             // grid-tie takes nothing from storage sources
             if (sink.foreign != null) {
-                fairReceivers.add(new FairShareDistributor.Receiver(room.get(r), null, 1, EnergyAmount.ZERO, FairShareDistributor.NORMAL_TIER));
+                // 0.1.11.276: a block of another mod that only receives is a load (it shares with the SI loads of its tier);
+                // a battery that charges takes the surplus with the storage
+                int foreignClass = sink.foreign.role != null ? 1 : 0;
+                fairReceivers.add(new FairShareDistributor.Receiver(room.get(r), null, foreignClass, EnergyAmount.ZERO, FairShareDistributor.NORMAL_TIER));
                 continue;
             }
             if (sink.tile instanceof GridExchangePort tie) {
@@ -3482,8 +3486,13 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * by its state of charge), the FE it would take and give now (simulated), and the packet size of the frame. The
      * transfers of the previous frame are forgotten.
      */
+    /** 0.1.11.276: a battery of another mod switches role after this many frames in a row with nothing to do. */
+    private static final int FOREIGN_IDLE_FRAMES = 3;
+
     private void snapshotForeign(WorldGrid grid, ForeignEndpoint endpoint, long frame, BlockState state) {
         endpoint.frame = frame; endpoint.state = state;
+        // 0.1.11.276: what the battery took and gave in the last frame decides its role (see below)
+        boolean took = endpoint.deliveredFe > 0, gave = endpoint.extractedFe > 0;
         endpoint.deliveredFe = 0; endpoint.extractedFe = 0;
         int receive = 0, extract = 0, first = -1;
         for (int face = 0; face < 6; face++) {
@@ -3496,11 +3505,22 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         }
         endpoint.receiveFaces = receive; endpoint.extractFaces = extract;
         if (receive != 0 && extract != 0) {
+            // 0.1.11.276: a battery charges while there is surplus and supplies loads while they are short, like an SI storage
+            // block: charging that took nothing (no surplus, or full) turns to supplying; supplying that gave nothing (no
+            // load short of power) turns to charging. An empty battery stays charging and a full one supplying. Before, a 90 % / 10 % band held a battery at 60 % in
+            // supplying even with surplus around. As a source it still supplies loads only (no battery-to-battery transfer).
             var adapter = endpoint.adapters[first];
             var contact = new ForeignContact(endpoint.at, Direction.values()[first]);
             long stored = foreignAmount(grid, contact, adapter::getEnergyStored);
             long capacity = foreignAmount(grid, contact, adapter::getMaxEnergyStored);
-            endpoint.role = com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.next(endpoint.role, stored, capacity);
+            boolean idle = endpoint.role == com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.CHARGE ? !took && stored > 0
+                : endpoint.role == com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.DISCHARGE && !gave && stored < capacity;
+            endpoint.idleFrames = idle ? endpoint.idleFrames + 1 : 0;
+            if (endpoint.role == null) endpoint.role = com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.initial(stored, capacity);
+            else if (endpoint.idleFrames >= FOREIGN_IDLE_FRAMES) {
+                endpoint.role = endpoint.role == com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.CHARGE ? com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.DISCHARGE : com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.CHARGE;
+                endpoint.idleFrames = 0;
+            }
             boolean charging = endpoint.role == com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.CHARGE;
             endpoint.inputs = charging ? receive : 0;
             endpoint.outputs = charging ? 0 : extract;

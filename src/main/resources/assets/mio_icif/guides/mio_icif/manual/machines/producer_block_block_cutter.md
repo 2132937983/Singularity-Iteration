@@ -28,7 +28,7 @@ Logs give the planks of their own wood: every log, wood, stem and stripped varia
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 43,200 EU |
 | Use while working | By recipe (metal blocks 16 EU/t) |
 | Operation time | By recipe (metal blocks 150 tick × hardness) |

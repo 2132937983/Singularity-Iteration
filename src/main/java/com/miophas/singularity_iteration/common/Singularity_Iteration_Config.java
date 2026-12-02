@@ -460,7 +460,7 @@ public static final ModConfigSpec.ConfigValue<List<? extends String>> SCANNER_CU
 
     // 0.1.11.32: distributionMode (fair / legacy) was removed; the fair share is the only distribution.
     public static final ModConfigSpec.ConfigValue<String> ENERGY_NET_LINE_LOSS = ENERGY_NET_BUILDER
-            .comment("线路损耗模型（仅 fair 模式）/ Line loss model (fair mode only)",
+            .comment("线路损耗模型 / Line loss model",
                     "lossless = 无线损。默认值。/ No cable loss. Default.",
                     "proportional = 损耗 = 能量 × 电缆损耗 / 数据包电压；电压越高损耗比例越低。",
                     "proportional = loss = energy * cable loss / packet voltage. A higher voltage has a lower loss fraction.")
@@ -468,7 +468,7 @@ public static final ModConfigSpec.ConfigValue<List<? extends String>> SCANNER_CU
 
     // 0.1.10.22 (G3): order in which the fair distribution takes energy from the sources.
     public static final ModConfigSpec.ConfigValue<String> ENERGY_NET_DISPATCH_MODE = ENERGY_NET_BUILDER
-            .comment("电源调度次序（仅 fair 模式）/ Dispatch order of the sources (fair mode only, 0.1.10.22)",
+            .comment("电源调度次序 / Dispatch order of the sources (0.1.10.22)",
                     "merit = 经济次序：先用必须运行的电源（太阳能、风力、水力、核能等），再用燃料发电机，最后用储能；燃料发电机仍为储能充电。默认值。",
                     "merit = merit order: must-run sources (solar, wind, water, nuclear...) first, then fuel generators, storage last; fuel still charges storage. Default.",
                     "economic = 经济调度：必须运行的电源 → 储能 → 燃料发电机；燃料不为储能充电（储能只由盈余充电）。",

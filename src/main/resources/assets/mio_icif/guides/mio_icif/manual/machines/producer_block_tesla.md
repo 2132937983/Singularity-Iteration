@@ -25,7 +25,7 @@ The first hit on a target does more damage. Each hit also damages armor.
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 10,000 EU |
 | Use while working | 500 EU/t |
 | Operation time | 100 tick (5 s) |

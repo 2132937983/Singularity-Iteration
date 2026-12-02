@@ -25,7 +25,7 @@ Blacklist mode attacks hostile mobs except listed ones. Whitelist mode attacks o
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 250,000 EU |
 | Use while working | 1,250 EU/t |
 | Operation time | 100 tick (5 s) |

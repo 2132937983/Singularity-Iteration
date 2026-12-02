@@ -30,7 +30,7 @@ The GUI draws the chamber. The color of the heating wire changes with the furnac
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 600 EU |
 | Use while working | 3 EU/t |
 | Operation time | 100 tick (5 s), plus heating from a cold furnace |

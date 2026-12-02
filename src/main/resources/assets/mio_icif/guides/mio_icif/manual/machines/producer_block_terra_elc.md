@@ -25,7 +25,7 @@ The machine has no GUI. The default radius is 128 blocks. The server configurati
 | Item | Value |
 |---|---|
 | Input voltage tier | HV (512 EU) |
-| Maximum input | 512 EU/t |
+| Priority input per tick | 512 EU/t |
 | Energy storage | 100,000 EU |
 | Use while working | 100 EU/t |
 

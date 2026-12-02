@@ -35,7 +35,7 @@ The scanner sets the largest range.
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 10,000 EU |
 
 The game measured these values from the block entity of this version.

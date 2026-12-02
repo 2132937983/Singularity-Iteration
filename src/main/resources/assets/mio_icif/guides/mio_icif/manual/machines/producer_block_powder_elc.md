@@ -36,7 +36,7 @@ Items not in the material table count as 12.7. When a recipe sets an operation t
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 1,800 EU |
 | Use while working | 2 EU/t |
 | Operation time | By material (Iron Ore 300 tick) |

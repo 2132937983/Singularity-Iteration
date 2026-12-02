@@ -24,7 +24,7 @@ The machine gives only the main product. The machine gives no Slag.
 | Item | Value |
 |---|---|
 | Input voltage tier | IV (8,192 EU) |
-| Maximum input | 8,192 EU/t |
+| Priority input per tick | 8,192 EU/t |
 | Energy storage | 320,000 EU |
 | Use while working | 8,000 EU/t |
 | Operation time | 40 tick (2 s) |

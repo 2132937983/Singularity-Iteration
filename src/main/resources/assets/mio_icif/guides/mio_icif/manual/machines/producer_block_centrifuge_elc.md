@@ -29,7 +29,7 @@ The GUI draws a top view of the heating ring and the rotor. The large number is 
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 24,000 EU |
 | Use while working | 48 EU/t |
 | Operation time | 500 tick (25 s) |

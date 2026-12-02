@@ -25,7 +25,7 @@ Container remainders, for example empty buckets, go to separate output slots.
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 20,000 EU |
 | Use while working | 2 EU/t |
 | Operation time | 40 tick (2 s) |

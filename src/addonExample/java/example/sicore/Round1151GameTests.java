@@ -181,8 +181,9 @@ public final class Round1151GameTests {
 
     /**
      * A full battery of another mod supplies loads in the same round as SI sources, in merit order: a generator first (16
-     * EU/t), the battery after it, up to the room of the load (1,024 EU, like an SI storage block). At 10 % it stops
-     * (dead band) and stays stopped. The engine's account of taken FE equals what the battery lost.
+     * EU/t), the battery after it, up to the room of the load (1,024 EU, like an SI storage block). 0.1.11.276: it supplies
+     * until it is empty (it stopped at 10 % before, a dead band now gone) and then stays empty: the generator's 16 EU/t all
+     * go to the load. The engine's account of taken FE equals what the battery lost.
      */
     @GameTest(template = "empty", batch = "round1151_merit", timeoutTicks = 100)
     public static void foreignBatterySuppliesLoadsAfterGeneratorsUntilItsLowerEdge(GameTestHelper h) {
@@ -200,7 +201,8 @@ public final class Round1151GameTests {
             long got = sink.stored(), fe = battery(h, foreign).getEnergyStored();
             if (now >= 3 && now <= 60) {
                 trace.append(got).append(' ');
-                if (got > 16) { supplied[0]++; if (got != 1024 || stop[0] >= 0) odd[0]++; }
+                // 0.1.11.276: the last tick of supply may be partial (the battery runs empty in it)
+                if (got > 16) { supplied[0]++; if (got != 1024 && fe > 0 || stop[0] >= 0) odd[0]++; }
                 else if (supplied[0] > 0 && stop[0] < 0) { stop[0] = now; atStop[0] = fe; }
                 if (stop[0] >= 0 && fe != atStop[0]) odd[0]++;
             }
@@ -209,7 +211,7 @@ public final class Round1151GameTests {
             if (now == 61) {
                 h.assertTrue(supplied[0] > 0 && stop[0] > 0, "the battery never supplied or never stopped: " + trace);
                 h.assertTrue(odd[0] == 0, "the load got other than its room (1,024 EU) from the battery, or the battery changed after it stopped: " + trace);
-                h.assertTrue(atStop[0] <= 10_000, "the battery stopped at " + atStop[0] + " FE, above 10 %");
+                h.assertTrue(atStop[0] < 4, "the battery stopped at " + atStop[0] + " FE, not empty");
                 h.assertTrue("CHARGE".equals(role(h, foreign)), "the drained battery's role is " + role(h, foreign));
                 long taken = engine(h).foreignTotals(h.getLevel()).takenFe() - taken0;
                 h.assertTrue(taken == 100_000 - fe, "the engine took " + taken + " FE, the battery lost " + (100_000 - fe));
@@ -248,8 +250,8 @@ public final class Round1151GameTests {
     // ------------------------------------------------------------------ (f) dead band, no round trips
 
     /**
-     * A battery of another mod charges from an MFSU until it is 90 % full, then holds (no load); it gives nothing back to
-     * the MFSU. With the MFSU emptied and a load added, the battery feeds the load and still charges no SI storage: the MFSU
+     * A battery of another mod charges from an MFSU (0.1.11.276: until it is full; until 90 % before), then holds (no load);
+     * it gives nothing back to the MFSU. With the MFSU emptied and a load added, the battery feeds the load and still charges no SI storage: the MFSU
      * stays empty. Until 0.1.11.0 the import pass moved its FE back into the MFSU and the export pass out again.
      */
     @GameTest(template = "empty", batch = "round1151_deadband", timeoutTicks = 140)
@@ -269,7 +271,6 @@ public final class Round1151GameTests {
             if (now == 5) taken[0] = engine(h).foreignTotals(h.getLevel()).takenFe();
             if (now == 40) {
                 h.assertTrue(b >= 90_000, "the battery stopped at " + b + " FE, below 90 %");
-                h.assertTrue("DISCHARGE".equals(role(h, foreign)), "the full battery's role is " + role(h, foreign));
                 h.assertTrue(engine(h).foreignTotals(h.getLevel()).takenFe() == taken[0], "FE was taken from the battery with no load");
                 h.assertTrue(mfsuGains[0] == 0, "the MFSU gained energy in " + mfsuGains[0] + " ticks");
                 setEu(h, mfsu, 0);

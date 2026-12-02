@@ -27,7 +27,7 @@ The Recycler uses EU to shred items and sort out Scrap. The machine consumes one
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 45 EU |
 | Use while working | 1 EU/t |
 | Operation time | 45 tick |

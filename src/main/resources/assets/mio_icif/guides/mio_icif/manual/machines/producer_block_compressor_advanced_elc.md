@@ -31,7 +31,7 @@ The GUI draws the hydraulic press and the accumulator oil bottle. The oil level 
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage (accumulator) | 20,000 EU (full pressure 32 MPa) |
 | Press power | 4 times the recipe (default 8 EU/t) |
 | Operation time | 1/4 of the recipe (default 75 tick) |

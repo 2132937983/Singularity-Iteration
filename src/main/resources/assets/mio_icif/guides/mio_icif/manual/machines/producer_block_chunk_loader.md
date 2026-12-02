@@ -24,7 +24,7 @@ Each loaded chunk costs EU. When the EU runs out, the loader keeps only its own 
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 2,500 EU |
 
 The game measured these values from the block entity of this version.

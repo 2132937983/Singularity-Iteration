@@ -24,7 +24,7 @@ The machine returns the stored energy to adjacent blocks that are not full. The 
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 400 EU |
 | Use while working | 10 EU/t |
 | Operation time | 20 tick (1 s) |

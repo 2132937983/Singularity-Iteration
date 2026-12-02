@@ -25,7 +25,7 @@ A node without a target supplies adjacent machines and cables. The packet matche
 | Item | Value |
 |---|---|
 | Input voltage tier | LuV (32,768 EU) |
-| Maximum input | 32,768 EU/t |
+| Priority input per tick | 32,768 EU/t |
 | Energy storage | 196,608 EU |
 
 The game measured these values from the block entity of this version.

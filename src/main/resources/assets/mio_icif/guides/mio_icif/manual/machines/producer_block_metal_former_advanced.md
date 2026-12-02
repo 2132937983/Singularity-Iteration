@@ -27,7 +27,7 @@ The operation time is one fifth of the recipe time (rounded up), and the power i
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 1,000 EU |
 | Use while working | 50 EU/t |
 | Operation time | 1/5 of the recipe time (default 40 tick) |

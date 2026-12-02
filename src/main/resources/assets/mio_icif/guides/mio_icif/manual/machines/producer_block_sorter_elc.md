@@ -24,7 +24,7 @@ Items that match no filter go to the default output face. Each moved item costs 
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 15,000 EU |
 
 The game measured these values from the block entity of this version.

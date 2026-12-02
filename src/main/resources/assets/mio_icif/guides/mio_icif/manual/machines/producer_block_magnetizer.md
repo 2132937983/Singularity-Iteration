@@ -25,7 +25,7 @@ The machine magnetizes bars up to 20 blocks above or below its own height.
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 100 EU |
 | Use while working | 5 EU/t |
 | Operation time | 100 tick (5 s) |

@@ -24,7 +24,7 @@ The GUI sets the amount and the unit, per second or per tick. Each transfer cost
 | Item | Value |
 |---|---|
 | Input voltage tier | EV (2,048 EU) |
-| Maximum input | 512 EU/t |
+| Priority input per tick | 512 EU/t |
 | Energy storage | 10,000 EU |
 
 The game measured these values from the block entity of this version.

@@ -56,6 +56,8 @@ final class ForeignEndpoint {
     long packet = 1;
     /** The role of a battery, or {@code null} for a block that only receives or only extracts. */
     StorageHysteresis.Role role;
+    /** 0.1.11.276: frames in a row in which the battery's role found nothing to do (it switches after a few). */
+    int idleFrames;
     /** True after the engine dropped this endpoint. */
     boolean retired;
 

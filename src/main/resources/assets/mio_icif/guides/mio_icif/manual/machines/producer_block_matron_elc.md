@@ -24,7 +24,7 @@ The machine adds Fertilizer, water and Weed-EX to each crop stick.
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 32 EU/t |
+| Priority input per tick | 32 EU/t |
 | Energy storage | 10,000 EU |
 | Use while working | 1 EU/t |
 | Operation time | 10 tick (0.5 s) |

@@ -29,7 +29,7 @@ The GUI draws the washing drum, the settling tank and the return pipe, and shows
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 8,000 EU |
 | Use while working | By recipe (default 16 EU/t) |
 | Operation time | By recipe (default 400 tick) |

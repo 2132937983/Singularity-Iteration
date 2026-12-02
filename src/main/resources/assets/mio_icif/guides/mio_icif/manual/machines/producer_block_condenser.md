@@ -26,7 +26,7 @@ The screen is a plant mimic: steam in, cooling tubes and vent fans, distilled wa
 | Item | Value |
 |---|---|
 | Input voltage tier | HV (512 EU) |
-| Maximum input | 512 EU/t |
+| Priority input per tick | 512 EU/t |
 | Energy storage | 10,000 EU |
 | Steam or Superheated Steam → Distilled Water | 10,000 mB → 100 mB |
 | Speed | 100 mB/t of steam, each Heat Vent +100 mB/t for 2 EU/t (4 vents: 500 mB/t, 8 EU/t) |

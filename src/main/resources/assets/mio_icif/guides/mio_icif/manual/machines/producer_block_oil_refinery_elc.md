@@ -25,7 +25,7 @@ Each Overclocker Upgrade increases the fluid per cycle and the EU cost.
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 2,000 EU |
 | Use while working | 8 EU/t |
 | Operation time | 10 tick (0.5 s) |

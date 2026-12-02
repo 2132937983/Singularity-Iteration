@@ -73,7 +73,7 @@ Each action costs the EU of one trade.
 | Item | Value |
 |---|---|
 | Input voltage tier | LV (32 EU) |
-| Maximum input | 100 EU/t |
+| Priority input per tick | 100 EU/t |
 | Energy storage | 10,000 EU |
 
 The game measured these values from the block entity of this version.

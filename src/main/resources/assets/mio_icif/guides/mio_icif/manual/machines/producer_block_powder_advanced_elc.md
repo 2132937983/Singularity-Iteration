@@ -31,7 +31,7 @@ The GUI draws the grinding roller and the classifier wheel, and shows the speed,
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 1,710 EU |
 | Use while working | 12 EU/t at full speed |
 | Operation time | By material (Iron Ore 40 tick) |

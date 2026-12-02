@@ -25,7 +25,7 @@ The Armory repairs and charges the stored pieces with EU. Botania gear uses mana
 | Item | Value |
 |---|---|
 | Input voltage tier | HV (512 EU) |
-| Maximum input | 512 EU/t |
+| Priority input per tick | 512 EU/t |
 | Energy storage | 1,000,000 EU |
 
 The game measured these values from the block entity of this version.

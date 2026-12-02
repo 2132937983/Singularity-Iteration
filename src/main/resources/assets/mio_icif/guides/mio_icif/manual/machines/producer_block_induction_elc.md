@@ -28,7 +28,7 @@ The Induction Furnace uses EU to smelt two items at the same time with the furna
 | Item | Value |
 |---|---|
 | Input voltage tier | MV (128 EU) |
-| Maximum input | 128 EU/t |
+| Priority input per tick | 128 EU/t |
 | Energy storage | 10,000 EU |
 | Heating power | Up to 64 EU/t |
 | Smelting use | 15 EU/t |

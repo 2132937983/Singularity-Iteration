@@ -24,7 +24,7 @@ Coal becomes a diamond, titanium becomes Iridium, and a glass cable becomes a su
 | Item | Value |
 |---|---|
 | Input voltage tier | EV (2,048 EU) |
-| Maximum input | 2,048 EU/t |
+| Priority input per tick | 2,048 EU/t |
 | Energy storage | 2,304,000 EU |
 | Use while working | 1,536 EU/t |
 | Operation time | 1,500 tick (75 s) |

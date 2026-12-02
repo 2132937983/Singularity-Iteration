@@ -26,7 +26,7 @@ Some units fit only one suit class. The tooltip of each unit shows its class and
 
 | Item | Value |
 | Input voltage tier | HV (512 EU) |
-| Maximum input | 512 EU/t |
+| Priority input per tick | 512 EU/t |
 | Energy storage | 40,000 EU |
 | Use while working | 64 EU/t |
 | Operation time | 100 tick (5 s) |

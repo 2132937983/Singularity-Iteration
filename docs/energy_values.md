@@ -91,11 +91,11 @@
 | 名称 | ID | 手册数据 |
 |---|---|---|
 | 流体加热机 | `hugenerator/block_fluid_heat_generator` | 燃料：沼气：0.5 mB/t → 32 HU/t (64 HU/mB)；燃料：生物质：1 mB/t → 16 HU/t (16 HU/mB)；燃料：原油：0.5 mB/t → 32 HU/t (64 HU/mB)；燃料：柴油：0.25 mB/t → 768 HU/t (3,072 HU/mB)；燃料箱：10,000 mB |
-| 电力加热机 | `hugenerator/block_heat_generator_elc` | 输入电压等级：EV (2,048 EU)；最大输入：2,048 EU/t；储能：10,000 EU；转换：1 EU → 1 HU；热量输出：每个线圈 10 HU/t，最多 100 HU/t (10 个线圈) |
+| 电力加热机 | `hugenerator/block_heat_generator_elc` | 输入电压等级：EV (2,048 EU)；每 tick 优先输入：2,048 EU/t；储能：10,000 EU；转换：1 EU → 1 HU；热量输出：每个线圈 10 HU/t，最多 100 HU/t (10 个线圈) |
 | 热交换机 | `hugenerator/block_heat_source_fluid` | 熔岩 → 熔岩岩浆：1 mB → 1 mB，每 mB 20 HU；热冷却液 → 冷却液：1 mB → 1 mB，每 mB 20 HU；热量输出：每个热传导器 10 HU/t，最多 100 HU/t；流体消耗：每个热传导器 0.5 mB/t，最多 5 mB/t |
 | 放射性同位素温差加热机 | `hugenerator/block_rt_heat_generator` | 热量输出：1 至 6 个靶丸：2、4、8、16、32、64 HU/t；靶丸消耗：无，靶丸不会耗尽 |
 | 固体加热机 | `hugenerator/block_solid_heat_generator` | 热量输出：燃烧时 20 HU/t；燃烧时间：熔炉燃烧时间 ÷ 4 (煤炭：400 t，8,000 HU) |
-| 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | 输入电压等级：LV (32 EU)；最大输入：1,000 EU/t；储能：40,000 EU；工作耗电：100 EU/t |
+| 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | 输入电压等级：LV (32 EU)；每 tick 优先输入：1,000 EU/t；储能：40,000 EU；工作耗电：100 EU/t |
 | 手摇动能发生机 | `kugenerator/block_manual_kinetic_generator` | - |
 | 斯特林动能发生机 | `kugenerator/block_stirling_kinetic_generator` | 转换：4 HU + 1 mB 水 → 12 KU + 1 mB 热水；飞轮：20,000 KU，满时每 tick 最多给出 2,000 KU；热量缓冲：1,000 HU |
 | 水力动能发生机 | `kugenerator/block_water_kinetic_generator` | - |
@@ -104,7 +104,9 @@
 
 ## 5. 储电方块
 
-| 名称 | ID | 电压等级 | 单包上限 EU | 储能 EU | 每 tick 最大输入 EU | 每 tick 最大输出 EU |
+> 0.1.11.276 起，“每 tick 优先输入”是电网每 tick 先分给它的份额，不是上限：同一电压层里先满足所有用电器和储电的这一份，余下的电再分给还有空间的方块。每个电包仍不能超过方块的电压等级。
+
+| 名称 | ID | 电压等级 | 单包上限 EU | 储能 EU | 每 tick 优先输入 EU | 每 tick 最大输出 EU |
 |---|---|---|---|---|---|---|
 | 储电盒 | `wiring/block_bat_box` | LV | 32 | 40,000 | 32 | 32 |
 | CESU | `wiring/block_cesu` | MV | 128 | 300,000 | 128 | 128 |
@@ -121,7 +123,7 @@ GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输
 
 ## 6. 充电座
 
-| 名称 | ID | 电压等级 | 单包上限 EU | 储能 EU | 每 tick 最大输入 EU | 每 tick 最大输出 EU |
+| 名称 | ID | 电压等级 | 单包上限 EU | 储能 EU | 每 tick 优先输入 EU | 每 tick 最大输出 EU |
 |---|---|---|---|---|---|---|
 | 充电座 | `wiring/block_batbox_charger` | LV | 32 | 40,000 | 32 | 32 |
 | CESU充电座 | `wiring/block_cesu_charger` | MV | 128 | 300,000 | 128 | 128 |
@@ -200,7 +202,7 @@ GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输
 
 ## 9. 其他带电方块
 
-| 名称 | ID | 电压等级 | 单包上限 EU | 储能 EU | 每 tick 最大输入 EU | 每 tick 最大输出 EU |
+| 名称 | ID | 电压等级 | 单包上限 EU | 储能 EU | 每 tick 优先输入 EU | 每 tick 最大输出 EU |
 |---|---|---|---|---|---|---|
 | 电压检测器 | `checker/block_checker` | IV | 8,192 | 0 | 0 | 0 |
 | 并网接口 | `energy_converter/energy_converter` | EV | 2,048 | 200,000 | 2,048 | 2,048 |

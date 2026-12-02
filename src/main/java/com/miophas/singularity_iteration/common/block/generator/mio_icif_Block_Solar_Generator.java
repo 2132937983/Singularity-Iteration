@@ -38,10 +38,12 @@ public class mio_icif_Block_Solar_Generator extends mio_icif_entity_block {
 
     public mio_icif_Block_Solar_Generator(Properties properties) {
         super(properties);
+        this.registerDefaultState(com.miophas.singularity_iteration.common.block.ConnectedFaces.none(this.defaultBlockState()));   // 0.1.11.269
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        com.miophas.singularity_iteration.common.block.ConnectedFaces.add(builder);   // 0.1.11.269
         // The parent class adds FACING. This class adds only ACTIVE.
         builder.add(ACTIVE);
         super.createBlockStateDefinition(builder);
@@ -60,9 +62,9 @@ public class mio_icif_Block_Solar_Generator extends mio_icif_entity_block {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         // 0.1.11.154: not where the cells its model reaches into are taken (SolarFootprint)
-        return SolarFootprint.place(context, this.defaultBlockState()
+        return com.miophas.singularity_iteration.common.block.ConnectedFaces.of(SolarFootprint.place(context, this.defaultBlockState()
             .setValue(FACING, context.getHorizontalDirection().getOpposite())
-            .setValue(ACTIVE, false));
+            .setValue(ACTIVE, false)), context.getLevel(), context.getClickedPos());
     }
 
     @Nullable
@@ -92,6 +94,13 @@ public class mio_icif_Block_Solar_Generator extends mio_icif_entity_block {
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** 0.1.11.269: a face follows the block beside it (connected textures). */
+    @Override
+    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighborState,
+            net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, net.minecraft.core.BlockPos neighborPos) {
+        return com.miophas.singularity_iteration.common.block.ConnectedFaces.update(super.updateShape(state, direction, neighborState, level, pos, neighborPos), direction, neighborState);
     }
 }
 

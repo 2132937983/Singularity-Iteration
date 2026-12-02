@@ -1,0 +1,89 @@
+{
+  "format_version": "26.3",
+  "credit": "Made with Blockbench",
+  "parent": "block/cube",
+  "texture_size": [
+    80,
+    16
+  ],
+  "textures": {
+    "particle_ub": "mio_icif:block/wiring/block_bat_box_ctm",
+    "particle": "block/spruce_planks"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9.6,
+            0,
+            12.792,
+            16
+          ],
+          "texture": "#particle_ub",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            12.796,
+            0,
+            16,
+            16
+          ],
+          "texture": "#particle_ub",
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            6.396,
+            0,
+            9.6,
+            16
+          ],
+          "texture": "#particle_ub",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            12.792,
+            0,
+            15.996,
+            16
+          ],
+          "texture": "#particle_ub",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            3.192,
+            0,
+            6.396,
+            16
+          ],
+          "texture": "#particle_ub",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            3.192,
+            16
+          ],
+          "texture": "#particle_ub",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

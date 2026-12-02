@@ -1,0 +1,36 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "frame": "mio_icif:block/wiring/block_lesu_frame",
+    "particle": "mio_icif:block/wiring/block_lesu_frame"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        -0.01
+      ],
+      "to": [
+        16,
+        16,
+        -0.01
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frame",
+          "rotation": 180,
+          "cullface": "north"
+        }
+      }
+    }
+  ]
+}

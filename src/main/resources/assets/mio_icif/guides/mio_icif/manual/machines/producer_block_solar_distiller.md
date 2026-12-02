@@ -37,6 +37,7 @@ Solar Distillers next to each other (north, south, east or west) join into one g
 - Every second the water and the Distilled Water are levelled out over the group, so each machine has water to work with.
 - Fluid Ejector and Fluid Pulling Upgrades on any of them work on the group's tanks.
 - No speed change: each machine works by its own sky, and the group makes what its working machines make.
+- Linked blocks draw no frame between them, so a group reads as one piece; where they do not link, the frame stays.
 - Breaking one takes only what is in its own tanks.
 
 ## Recipe

@@ -1,0 +1,36 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "frame": "mio_icif:block/producer/block_solar_destiller_frame",
+    "particle": "mio_icif:block/producer/block_solar_destiller_frame"
+  },
+  "elements": [
+    {
+      "from": [
+        -0.01,
+        0,
+        0
+      ],
+      "to": [
+        -0.01,
+        16,
+        16
+      ],
+      "shade": true,
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frame",
+          "rotation": 270,
+          "cullface": "west"
+        }
+      }
+    }
+  ]
+}

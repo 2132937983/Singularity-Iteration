@@ -1,0 +1,43 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "frame": "mio_icif:block/generator/block_solar_generator_frame",
+    "particle": "mio_icif:block/generator/block_solar_generator_frame"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        15.857759999999999,
+        -0.76537
+      ],
+      "to": [
+        16,
+        15.857759999999999,
+        15.23463
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "x",
+        "origin": [
+          0,
+          15.84776,
+          -0.76537
+        ]
+      },
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frame",
+          "rotation": 270
+        }
+      }
+    }
+  ]
+}

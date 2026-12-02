@@ -49,6 +49,7 @@ Battery boxes of the same tier next to each other (on any of the six faces, stac
 - Any box's input faces charge the whole bank. Any box's output face can send as many packets a tick as there are boxes (each packet still this tier's size, at most 64). An output face that points at another box of the bank sends nothing.
 - Redstone modes that signal by charge read the whole bank; redstone modes that control output control only this box's own output face.
 - The charge slot, the discharge slot and the charge pad take from and give to the whole bank.
+- Linked blocks draw no frame between them, so a bank reads as one piece; where they do not link, the frame stays.
 - Breaking a box takes only what that box itself holds.
 
 ## Recipe

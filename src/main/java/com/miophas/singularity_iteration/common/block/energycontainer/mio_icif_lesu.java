@@ -45,17 +45,19 @@ public class mio_icif_lesu extends mio_icif_entity_block {
     public mio_icif_lesu(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(com.miophas.singularity_iteration.common.block.ConnectedFaces.none(this.defaultBlockState()));   // 0.1.11.269
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        com.miophas.singularity_iteration.common.block.ConnectedFaces.add(builder);   // 0.1.11.269
         builder.add(FACING);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction direction = context.getNearestLookingDirection().getOpposite();
-        return this.defaultBlockState().setValue(FACING, direction);
+        return com.miophas.singularity_iteration.common.block.ConnectedFaces.of(this.defaultBlockState().setValue(FACING, direction), context.getLevel(), context.getClickedPos());
     }
 
     @Override
@@ -127,5 +129,12 @@ public class mio_icif_lesu extends mio_icif_entity_block {
     @Override
     protected int getDirectSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
         return getSignal(state, level, pos, direction);
+    }
+
+    /** 0.1.11.269: a face follows the block beside it (connected textures). */
+    @Override
+    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighborState,
+            net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, net.minecraft.core.BlockPos neighborPos) {
+        return com.miophas.singularity_iteration.common.block.ConnectedFaces.update(super.updateShape(state, direction, neighborState, level, pos, neighborPos), direction, neighborState);
     }
 }

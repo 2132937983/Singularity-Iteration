@@ -35,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
     public static final int SLOT_COUNT = 3;
 
     // Slot positions.
-    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, MACHINE_X = 8, SCANNER_Y = 20, MEMORY_Y = 86, BATTERY_Y = 116;
+    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, SCANNER_X = 20, SCANNER_Y = 25, MEMORY_X = 119, MEMORY_Y = 28, BATTERY_X = 148, BATTERY_Y = 28;
 
     /** 0.1.11.260: goes one level up in what the price is made of. */
     public static final int BACK_BUTTON = 2;
@@ -237,8 +237,8 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     protected void addMachineSlots() {
-        this.addSlot(new SlotItemHandler(itemHandler, SCANNER_SLOT, MACHINE_X, SCANNER_Y));
-        this.addSlot(new SlotItemHandler(itemHandler, BATTERY_SLOT, MACHINE_X, BATTERY_Y));
-        this.addSlot(new SlotItemHandler(itemHandler, MEMORY_SLOT, MACHINE_X, MEMORY_Y));
+        this.addSlot(new SlotItemHandler(itemHandler, SCANNER_SLOT, SCANNER_X, SCANNER_Y));
+        this.addSlot(new SlotItemHandler(itemHandler, BATTERY_SLOT, BATTERY_X, BATTERY_Y));
+        this.addSlot(new SlotItemHandler(itemHandler, MEMORY_SLOT, MEMORY_X, MEMORY_Y));
     }
 }

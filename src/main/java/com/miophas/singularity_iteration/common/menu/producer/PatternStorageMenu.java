@@ -19,8 +19,11 @@ import net.minecraft.world.entity.player.Player;
 @SuppressWarnings({"null"}) public class PatternStorageMenu extends mio_icif_machine_menu {
 
     public static final int MEMORY_SLOT = 0;
-    public static final int SLOT_COUNT = 2;
-    private net.minecraft.world.SimpleContainer preview;
+    /** 0.1.11.264: the memory slot, the preview and the 64 hidden library slots. */
+    public static final int LIBRARY = mio_icif_pattern_storage.MAX_PATTERNS, SLOT_COUNT = 2 + LIBRARY;
+    /** 0.1.11.264: button id of the first library place; id 10 + i picks pattern i. */
+    public static final int PICK = 10;
+    private net.minecraft.world.SimpleContainer preview, library;
 
     public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, MEMORY_X = 8, MEMORY_Y = 137;
 
@@ -79,6 +82,16 @@ import net.minecraft.world.entity.player.Player;
         return PatternMenuData.read(data,PatternMenuData.COPY_EU,4);
     }
 
+    /** 0.1.11.264: the pattern at that place in the library, empty past the end. */
+    public ItemStack getLibraryItem(int index) {
+        return index < 0 || index >= LIBRARY ? ItemStack.EMPTY : library.getItem(index);
+    }
+
+    /** 0.1.11.264: whether the Replicator can copy the pattern at that place now. */
+    public boolean isPriced(int index) {
+        return index >= 0 && index < LIBRARY && (PatternMenuData.read(data, PatternMenuData.PRICED, 4) >>> index & 1L) != 0;
+    }
+
     @Override protected int getPlayerInventoryY() { return 160; }
     @Override protected int getPlayerHotbarY() { return 218; }
 
@@ -103,15 +116,19 @@ import net.minecraft.world.entity.player.Player;
             case 1:storage.nextPattern();return true;
             case 2:return storage.exportCurrentPattern();
             case 3:return storage.importMemoryPattern();
-            default:return false;
+            default:
+                int index=button-PICK;
+                if(index<0||index>=storage.getStoredCount())return false;
+                storage.setCurrentIndex(index);return storage.getCurrentIndex()==index;
         }
     }
     @Override public void broadcastChanges(){
         var storage=getBlockEntity();
-        if(storage!=null){var item=storage.getCurrentPattern();if(!ItemStack.matches(item,preview.getItem(0)))preview.setItem(0,item);}
+        if(storage!=null){var item=storage.getCurrentPattern();if(!ItemStack.matches(item,preview.getItem(0)))preview.setItem(0,item);
+            for(int i=0;i<LIBRARY;i++){var stored=storage.getPatternItem(i);if(!ItemStack.matches(stored,library.getItem(i)))library.setItem(i,stored.copy());}}
         super.broadcastChanges();
     }
-    @Override public ItemStack quickMoveStack(Player player,int index){return index==1?ItemStack.EMPTY:super.quickMoveStack(player,index);}
+    @Override public ItemStack quickMoveStack(Player player,int index){return index>=1&&index<SLOT_COUNT?ItemStack.EMPTY:super.quickMoveStack(player,index);}
 
     @Override
     protected void addMachineSlots() {
@@ -130,6 +147,12 @@ import net.minecraft.world.entity.player.Player;
         // It is not part of the machine inventory and cannot be picked up or filled.
         preview=new net.minecraft.world.SimpleContainer(1);
         this.addSlot(new net.minecraft.world.inventory.Slot(preview,0,-1000,-1000){
+            @Override public boolean mayPlace(ItemStack stack){return false;}
+            @Override public boolean mayPickup(Player player){return false;}
+        });
+        // 0.1.11.264: the library travels the same way, one hidden slot per stored pattern.
+        library=new net.minecraft.world.SimpleContainer(LIBRARY);
+        for(int i=0;i<LIBRARY;i++)this.addSlot(new net.minecraft.world.inventory.Slot(library,i,-1000,-1000){
             @Override public boolean mayPlace(ItemStack stack){return false;}
             @Override public boolean mayPickup(Player player){return false;}
         });

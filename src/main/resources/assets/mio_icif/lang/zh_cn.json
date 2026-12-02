@@ -6482,5 +6482,11 @@
   "gui.mio_icif.replicator.ae.same": "与默认普通样板相同",
   "gui.mio_icif.replicator.ae.row": "AE 任务，UU 已由网络支付。接下的会做完并送回网络，其余的可以在 AE 里取消。",
   "gui.mio_icif.replicator.ae.row.next": "下一份 AE 任务，UU 已由网络支付",
-  "item.mio_icif.resource.item_replication_pattern": "复制样板"
+  "item.mio_icif.resource.item_replication_pattern": "复制样板",
+  "gui.mio_icif.replicator.lamp.power": "黄灯：有电",
+  "gui.mio_icif.replicator.lamp.uu": "品红灯：有 UU 物质（缺 UU 时红灯闪烁）",
+  "gui.mio_icif.replicator.lamp.output": "绿灯：正在复制（输出满时变红）",
+  "gui.mio_icif.replicator.lamp.ae": "紫灯：已连接 AE 网络",
+  "gui.mio_icif.pattern_storage.library.priced": "可以复制",
+  "gui.mio_icif.pattern_storage.library.pick": "点击选中"
 }

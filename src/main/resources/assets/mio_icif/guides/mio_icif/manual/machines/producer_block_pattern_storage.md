@@ -34,13 +34,13 @@ The game measured these values from the block entity of this version.
 
 1. Place the Pattern Storage between a Pattern Scanner and a Replicator.
 2. Connect an LV cable to the machine.
-3. Use the arrow buttons in the GUI to select a pattern.
+3. Click an item in the pattern library at the top of the GUI to select it. The arrows under the display case also switch patterns.
 4. Put a Pattern Storage Crystal into the slot to import or export a pattern.
 
 ## Notes
 
 - The GUI shows what the Replicator uses for one copy now: UU-Matter, EU and time. If the saved price is different, the GUI shows it too.
-- A pattern without a price stays in the storage. The GUI shows "Cannot be copied now".
+- A pattern without a price stays in the storage. The GUI shows "Cannot be copied now", and the library marks it with a red dot.
 - A crystal shows the price and the EU of its scan. The Replicator always uses the current price.
 
 > **WARNING:** The machine explodes on overvoltage above LV.

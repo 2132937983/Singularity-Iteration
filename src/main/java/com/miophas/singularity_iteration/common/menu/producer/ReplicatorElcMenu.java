@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
     public static final int SLOT_COUNT = mio_icif_replicator_elc.SLOT_COUNT;
 
     // 槽位位置
-    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, LEFT_X = 8, UU_CELL_Y = 19, EMPTY_CELL_Y = 89, BOTTOM_Y = 137, MEMORY_X = 28, OUTPUT_X = 61;
+    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, LEFT_X = 8, CELL_X = 9, UU_CELL_Y = 17, EMPTY_CELL_Y = 38, BOTTOM_Y = 137, MEMORY_X = 28, OUTPUT_X = 61;
     private static final int UPGRADE_BASE_X = 152;
     private static final int UPGRADE_BASE_Y = 8;
 
@@ -271,8 +271,8 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     protected void addMachineSlots() {
-        this.addSlot(new SlotItemHandler(itemHandler, UU_CELL_SLOT, LEFT_X, UU_CELL_Y));
-        addOutputSlot(EMPTY_CELL_SLOT, LEFT_X, EMPTY_CELL_Y);
+        this.addSlot(new SlotItemHandler(itemHandler, UU_CELL_SLOT, CELL_X, UU_CELL_Y));
+        addOutputSlot(EMPTY_CELL_SLOT, CELL_X, EMPTY_CELL_Y);
         this.addSlot(new SlotItemHandler(itemHandler, MEMORY_SLOT, MEMORY_X, BOTTOM_Y));
         addOutputSlot(OUTPUT_SLOT, OUTPUT_X, BOTTOM_Y);
         this.addSlot(new SlotItemHandler(itemHandler, BATTERY_SLOT, LEFT_X, BOTTOM_Y));

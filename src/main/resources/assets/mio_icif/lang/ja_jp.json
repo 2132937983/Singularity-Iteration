@@ -6482,5 +6482,11 @@
   "gui.mio_icif.replicator.ae.same": "通常のパターンと同じ優先度",
   "gui.mio_icif.replicator.ae.row": "AE2 の注文です。UU 物質はネットワークが支払い済みです。受けた分は完成させてネットワークに送ります。残りは AE2 でキャンセルできます。",
   "gui.mio_icif.replicator.ae.row.next": "次の AE2 の分（UU 物質は支払い済み）",
-  "item.mio_icif.resource.item_replication_pattern": "複製パターン"
+  "item.mio_icif.resource.item_replication_pattern": "複製パターン",
+  "gui.mio_icif.replicator.lamp.power": "黄：電力あり",
+  "gui.mio_icif.replicator.lamp.uu": "マゼンタ：UU物質あり（不足時は赤く点滅）",
+  "gui.mio_icif.replicator.lamp.output": "緑：複製中（出力が満杯なら赤）",
+  "gui.mio_icif.replicator.lamp.ae": "紫：AEネットワークに接続中",
+  "gui.mio_icif.pattern_storage.library.priced": "複製できます",
+  "gui.mio_icif.pattern_storage.library.pick": "クリックで選択"
 }

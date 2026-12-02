@@ -60,7 +60,8 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
             if(index<10)return PatternMenuData.word(Double.doubleToRawLongBits(getCurrentUuCost()),index-6);
             if(index<PatternMenuData.PRICE)return PatternMenuData.word(getCurrentEuCost(),index-PatternMenuData.EU);
             if(index<PatternMenuData.COPY_EU)return PatternMenuData.word(Double.doubleToRawLongBits(getCurrentPrice()),index-PatternMenuData.PRICE);
-            return PatternMenuData.word(getCurrentCopyEu(),index-PatternMenuData.COPY_EU);
+            if(index<PatternMenuData.PRICED)return PatternMenuData.word(getCurrentCopyEu(),index-PatternMenuData.COPY_EU);
+            return PatternMenuData.word(pricedMask(),index-PatternMenuData.PRICED);
         }
     };
     public mio_icif_pattern_storage(BlockPos pos,BlockState state){this(pos,state,mio_icif_block_entities.PATTERN_STORAGE_ENTITY_TYPE.get());}
@@ -131,6 +132,18 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     @Nullable public UuScanResult findPattern(ItemStack item){int index=findIndex(item);return index<0?null:getPattern(index);}
     public boolean hasPattern(ItemStack item){return findIndex(item)>=0;}
     public int getStoredCount(){return storedPatterns.size();}
+    /** 0.1.11.264: the stored item at that place in the library, empty past the end. */
+    public ItemStack getPatternItem(int index){return index<0||index>=storedPatterns.size()?ItemStack.EMPTY:storedPatterns.get(index).item();}
+    private long maskRevision=Long.MIN_VALUE,maskGeneration=Long.MIN_VALUE,mask;
+    /** 0.1.11.264: bit i is set when the Replicator can copy pattern i now. Worked out again only when the library or the prices change. */
+    public long pricedMask(){
+        if(!(level instanceof ServerLevel world))return 0;
+        long generation=com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook.generation(world.getServer());
+        if(revision==maskRevision&&generation==maskGeneration)return mask;
+        long value=0;
+        for(int i=0;i<Math.min(64,storedPatterns.size());i++){var quote=trustedQuote(storedPatterns.get(i).item());if(quote!=null&&quote.buckets()>0)value|=1L<<i;}
+        maskRevision=revision;maskGeneration=generation;mask=value;return value;
+    }
     public boolean isFull(){return storedPatterns.size()>=MAX_PATTERNS;}
     public void clear(){if(changing||!operational())return;storedPatterns.clear();currentIndex=0;revision++;setChanged();}
     public void receiveSyncData(List<UuScanResult> patterns,int index){

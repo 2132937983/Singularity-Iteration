@@ -6482,5 +6482,11 @@
   "gui.mio_icif.replicator.ae.same": "Наравне с обычными шаблонами",
   "gui.mio_icif.replicator.ae.row": "Для заказа AE2; сеть уже оплатила UU-материю. Принятое будет сделано и отправлено в сеть. Остальное можно отменить в AE2.",
   "gui.mio_icif.replicator.ae.row.next": "Следующее для AE2, UU-материя оплачена сетью",
-  "item.mio_icif.resource.item_replication_pattern": "Шаблон копирования"
+  "item.mio_icif.resource.item_replication_pattern": "Шаблон копирования",
+  "gui.mio_icif.replicator.lamp.power": "Жёлтая: есть энергия",
+  "gui.mio_icif.replicator.lamp.uu": "Пурпурная: есть UU-материя (мигает красным, когда её не хватает)",
+  "gui.mio_icif.replicator.lamp.output": "Зелёная: идёт копирование (красная, когда выход заполнен)",
+  "gui.mio_icif.replicator.lamp.ae": "Фиолетовая: подключено к сети AE",
+  "gui.mio_icif.pattern_storage.library.priced": "Можно копировать",
+  "gui.mio_icif.pattern_storage.library.pick": "Нажмите, чтобы выбрать"
 }

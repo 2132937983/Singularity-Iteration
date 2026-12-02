@@ -39,11 +39,13 @@ import org.lwjgl.glfw.GLFW;
 @SuppressWarnings("null")
 public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMenu> {
     private static final String K = "gui.mio_icif.replicator.", S = "gui.mio_icif.scanner.";
-    private static final int WIN_X = 30, WIN_W = 139, TOP_Y = 18, TOP_H = 33, LIST_Y = 53, LIST_H = 53, WIN_FILL = 0xFFB9B9B9;
-    private static final int ROW = 17, VISIBLE = 3, BAR_Y = 108, BAR_H = 13, TOTAL_Y = 124, BOLT_X = 160, BOLT_Y = 4;
-    private static final int TANK_X = 10, TANK_Y = 39, TANK_W = 14, TANK_H = 48;
-    private static final int GRID_X = WIN_X + 3, GRID_Y = TOP_Y + 15, COLS = 7, GRID_ROWS = 2, PITCH = 18, BACK = 11;
-    private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00, BAD = 0xA02418, AE = 0x4F3486, PRIORITY_Y = 87;
+    // 0.1.11.264: the machine chamber above (y 15-60), the queue below it across the whole width
+    private static final int WIN_X = 7, WIN_W = 162, TOP_Y = 15, LIST_Y = 62, LIST_H = 50, WIN_FILL = 0xFFB9B9B9;
+    private static final int ROW = 16, VISIBLE = 3, BAR_Y = 113, BAR_H = 13, TOTAL_Y = 127, BOLT_X = 160, BOLT_Y = 4;
+    private static final int TANK_X = 31, TANK_Y = 18, TANK_W = 12, TANK_H = 36;
+    private static final int CHAMBER_X = 54, CHAMBER_Y = 17, CHAMBER_W = 48, CHAMBER_H = 38, TEXT_X = 115, STRIP_Y = 57;
+    private static final int GRID_X = WIN_X + 5, GRID_Y = TOP_Y + 15, COLS = 8, GRID_ROWS = 2, PITCH = 18, BACK = 11;
+    private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00, BAD = 0xA02418, AE = 0x4F3486, PRIORITY_Y = 93;
     private static final String[] STATUS_KEYS = {"stopped", "replicating", "ready", "paused", "pattern_paused",
         "no_pattern", "no_uu", "no_energy", "output_full", "held", "redstone", "remote"};
 
@@ -72,32 +74,32 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     @Override
     protected void init() {
         super.init();
-        pause = button(30, 30, "pause", b -> act(Action.PAUSE, 0, 0, menu.getStatus() == STATUS_PAUSED || paused() ? 0 : 1));
-        add = button(62, 34, "add", b -> pick(true));
-        up = button(98, 22, null, b -> act(Action.MOVE, 0, selected, -1));
-        down = button(122, 22, null, b -> act(Action.MOVE, 0, selected, 1));
-        remove = button(146, 23, null, b -> act(Action.REMOVE, 0, selected, 0));
+        pause = button(31, 36, "pause", b -> act(Action.PAUSE, 0, 0, menu.getStatus() == STATUS_PAUSED || paused() ? 0 : 1));
+        add = button(69, 40, "add", b -> pick(true));
+        up = button(111, 18, null, b -> act(Action.MOVE, 0, selected, -1));
+        down = button(131, 18, null, b -> act(Action.MOVE, 0, selected, 1));
+        remove = button(151, 18, null, b -> act(Action.REMOVE, 0, selected, 0));
         tip(add, "add.hint");
         tip(up, "up");
         tip(down, "down");
         tip(remove, "remove");
-        less = button(30, 13, null, b -> count.step(-1));
-        more = button(78, 13, null, b -> count.step(1));
+        less = button(7, 14, null, b -> count.step(-1));
+        more = button(65, 14, null, b -> count.step(1));
         tip(less, "count.hint");
         tip(more, "count.hint");
-        endless = button(93, 38, "endless", b -> noEnd = !noEnd);
+        endless = button(81, 44, "endless", b -> noEnd = !noEnd);
         tip(endless, "endless.hint");
-        confirm = button(133, 36, "confirm", b -> confirm());
-        ae = addRenderableWidget(new SiButton(leftPos + 7, topPos + BAR_Y, 20, BAR_H, Component.literal("AE"), b -> show(false, true)));
+        confirm = button(127, 42, "confirm", b -> confirm());
+        ae = addRenderableWidget(new SiButton(leftPos + 7, topPos + BAR_Y, 22, BAR_H, Component.literal("AE"), b -> show(false, true)));
         tip(ae, "ae.hint");
         lower = priority(82, -1);
         higher = priority(152, 1);
-        allow = button(30, 139, null, b -> act(Action.ALLOW, 0, 0, network().enabled() ? 0 : 1));
+        allow = button(7, 162, null, b -> act(Action.ALLOW, 0, 0, network().enabled() ? 0 : 1));
         tip(allow, "ae.allow.hint");
         count = new NumberBox(font, 1, ReplicationQueue.MAX_COUNT, lastCount);
-        count.setX(leftPos + 45);
+        count.setX(leftPos + 23);
         count.setY(topPos + BAR_Y);
-        count.setWidth(31);
+        count.setWidth(40);
         count.setHeight(BAR_H);
         count.setResponder(text -> lastCount = count.value());
         addRenderableWidget(count);
@@ -198,8 +200,8 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     protected ItemStack slotGhost(Slot slot) {
         if (slot.y == ReplicatorElcMenu.BOTTOM_Y && slot.x == ReplicatorElcMenu.LEFT_X) return SlotSilhouettes.forType(SlotType.BATTERY);
         if (slot.y == ReplicatorElcMenu.BOTTOM_Y && slot.x == ReplicatorElcMenu.MEMORY_X) return SlotSilhouettes.forType(SlotType.MEMORY);
-        if (slot.x == ReplicatorElcMenu.LEFT_X && slot.y == ReplicatorElcMenu.UU_CELL_Y) return SlotSilhouettes.forType(SlotType.FLUID_INPUT);
-        return slot.y == ReplicatorElcMenu.BOTTOM_Y || slot.x == ReplicatorElcMenu.LEFT_X ? ItemStack.EMPTY : super.slotGhost(slot);
+        if (slot.x == ReplicatorElcMenu.CELL_X && slot.y == ReplicatorElcMenu.UU_CELL_Y) return SlotSilhouettes.forType(SlotType.FLUID_INPUT);
+        return slot.y == ReplicatorElcMenu.BOTTOM_Y || slot.x == ReplicatorElcMenu.CELL_X ? ItemStack.EMPTY : super.slotGhost(slot);
     }
 
     // ---- what the window says
@@ -269,41 +271,101 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         int x = leftPos, y = topPos;
         VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
         for (Slot slot : menu.slots)
-            if (slot.x >= 0 && slot.x < imageWidth && !(slot.y < ReplicatorElcMenu.BOTTOM_Y && slot.x > ReplicatorElcMenu.LEFT_X)) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
+            if (slot.x >= 0 && slot.x < imageWidth && (slot.y >= ReplicatorElcMenu.BOTTOM_Y || slot.x <= ReplicatorElcMenu.CELL_X)) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
         VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
-        VanillaFrame.inset(g, x + TANK_X, y + TANK_Y, TANK_W, TANK_H, VanillaFrame.SLOT);
-        int amount = menu.getFluidAmount(), capacity = Math.max(1, menu.getFluidCapacity());
-        int level = amount <= 0 ? 0 : Math.max(1, (int) Math.min(TANK_H - 2, (long) amount * (TANK_H - 2) / capacity));
-        if (level > 0) VanillaFrame.fluid(g, x + TANK_X + 1, y + TANK_Y + TANK_H - 1 - level, TANK_W - 2, level, new FluidStack(mio_icif_fluids.UUMATTER.get(), 1000));
         if (listing()) picker(g, x, y, mouseX, mouseY);
         else {
-            current(g, x, y);
+            chamber(g, x, y, UuMachineArt.time(partialTick));
             list(g, x, y, mouseX, mouseY);
         }
         boolean warn = settings ? network().priority() >= 0 : !picking && need().mb() - available() > 0.05 || picking && noEnd;
         drawFitted(g, font, total(), x + 8, y + TOTAL_Y, 160, warn ? WARN : DIM, false);
     }
 
-    private void current(GuiGraphics g, int x, int y) {
-        VanillaFrame.inset(g, x + WIN_X, y + TOP_Y, WIN_W, TOP_H, WIN_FILL);
-        int status = menu.getStatus(), right = x + WIN_X + WIN_W - 4;
-        Component state = Component.translatable(K + "status." + statusKey(status));
-        ItemStack item = menu.queue() == null ? ItemStack.EMPTY : menu.queue().current();
-        if (item.isEmpty() || menu.getPriceTenths() <= 0 && menu.getStatus() != STATUS_READY && menu.getStatus() != STATUS_REPLICATING) {
-            drawFitted(g, font, state, x + WIN_X + 4, y + TOP_Y + 5, WIN_W - 8, statusInk(status), false);
-            if (rows().isEmpty()) drawFitted(g, font, Component.translatable(K + "idle"), x + WIN_X + 4, y + TOP_Y + 17, WIN_W - 8, DIM, false);
-            return;
+    /** Whether a copy runs now. */
+    private boolean running() { return menu.getStatus() == STATUS_REPLICATING; }
+
+    /**
+     * 0.1.11.264: the machine. UU-matter flows from the tank into the chamber, where the lattice of the block lights up and the
+     * item grows from below; the lamps beside it: power, UU-matter, output, AE2. The current copy is named on the right.
+     */
+    private void chamber(GuiGraphics g, int x, int y, double time) {
+        int status = menu.getStatus();
+        boolean run = running();
+        // the tank with its gauge
+        MachineArt.steel(g, x + TANK_X - 2, y + TANK_Y - 2, TANK_W + 4, TANK_H + 4);
+        VanillaFrame.inset(g, x + TANK_X, y + TANK_Y, TANK_W, TANK_H, 0xFF6E6E6E);
+        int amount = menu.getFluidAmount(), capacity = Math.max(1, menu.getFluidCapacity());
+        int level = amount <= 0 ? 0 : Math.max(1, (int) Math.min(TANK_H - 2, (long) amount * (TANK_H - 2) / capacity));
+        if (level > 0) {
+            VanillaFrame.fluid(g, x + TANK_X + 1, y + TANK_Y + TANK_H - 1 - level, TANK_W - 2, level, new FluidStack(mio_icif_fluids.UUMATTER.get(), 1000));
+            if (run) for (int i = 0; i < 4; i++) {
+                double q = (time * 0.35 + UuMachineArt.noise(i, 0)) % 1;
+                int bx = x + TANK_X + 2 + (int) (UuMachineArt.noise(i, 3) * (TANK_W - 5)), by = y + TANK_Y + TANK_H - 1 - (int) (q * level);
+                g.fill(bx, by, bx + 1 + i % 2, by + 1 + i % 2, UuMachineArt.UU_LIGHT);
+            }
         }
-        g.renderFakeItem(item, x + WIN_X + 3, y + TOP_Y + 3);
-        drawFitted(g, font, item.getHoverName(), x + 53, y + TOP_Y + 4, right - x - 53, INK, false);
-        String paid = UuFormat.mb(menu.getPaidTenths() / 10000.0) + "/" + UuFormat.mb(price());
-        int pw = Math.min(font.width(paid), 72);
-        drawFitted(g, font, Component.literal(paid), x + 53, y + TOP_Y + 14, 72, DIM, false);
-        drawFittedRight(g, font, state, right, y + TOP_Y + 14, right - x - 53 - pw - 4, statusInk(status), false);
-        Component left = progress();
-        int tw = Math.min(64, font.width(left));
-        VanillaFrame.flatBar(g, x + WIN_X + 4, y + TOP_Y + 23, WIN_W - 12 - tw, menu.getProgress() / 10000.0);
-        drawFittedRight(g, font, left, right, y + TOP_Y + 23, 64, DIM, false);
+        for (int k = 1; k <= 4; k++) g.fill(x + TANK_X + TANK_W - 4, y + TANK_Y + k * TANK_H / 5, x + TANK_X + TANK_W - 1, y + TANK_Y + k * TANK_H / 5 + 1, 0xFF282828);
+        UuMachineArt.pipe(g, x + 45, x + CHAMBER_X - 1, y + 37, amount > 0 || menu.getBalanceTenths() > 0 ? UuMachineArt.UU_DARK : 0xFF788084, UuMachineArt.UU_LIGHT, run, time);
+        // the chamber: the lattice behind, its four emitters, the item in front
+        MachineArt.iron(g, x + CHAMBER_X - 2, y + CHAMBER_Y - 2, CHAMBER_W + 4, CHAMBER_H + 4);
+        VanillaFrame.inset(g, x + CHAMBER_X, y + CHAMBER_Y, CHAMBER_W, CHAMBER_H, UuMachineArt.GLASS);
+        ItemStack item = menu.queue() == null ? ItemStack.EMPTY : menu.queue().current();
+        boolean copying = !item.isEmpty() && (run || menu.getPriceTenths() > 0 || status == STATUS_READY || status == STATUS_OUTPUT_FULL);
+        int cx = x + CHAMBER_X + CHAMBER_W / 2, cy = y + CHAMBER_Y + CHAMBER_H / 2;
+        UuMachineArt.lattice(g, cx, cy, CHAMBER_W / 2 - 2, CHAMBER_H / 2 - 1, run, time);
+        for (int[] e : new int[][]{{1, 1}, {CHAMBER_W - 5, 1}, {1, CHAMBER_H - 5}, {CHAMBER_W - 5, CHAMBER_H - 5}}) {
+            int ex = x + CHAMBER_X + e[0], ey = y + CHAMBER_Y + e[1];
+            g.fill(ex, ey, ex + 4, ey + 4, 0xFFAAB2B6);
+            g.fill(ex + 1, ey + 1, ex + 3, ey + 3, run ? UuMachineArt.CYAN : UuMachineArt.TEAL_DARK);
+        }
+        if (copying) {
+            g.fill(cx - 17, cy - 17, cx + 17, cy + 17, 0xB81D2329);
+            double progress = status == STATUS_OUTPUT_FULL || status == STATUS_READY && menu.getProgress() >= 10000 ? 1 : menu.getProgress() / 10000.0;
+            UuMachineArt.build(g, item, cx - 16, cy - 16, 2, progress, run, UuMachineArt.GLASS, time);
+            if (status == STATUS_NO_ENERGY || status == STATUS_REDSTONE || status == STATUS_REMOTE) {
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 450);
+                g.fill(x + CHAMBER_X + 1, y + CHAMBER_Y + 1, x + CHAMBER_X + CHAMBER_W - 1, y + CHAMBER_Y + CHAMBER_H - 1, 0x80000000);
+                g.pose().popPose();
+            }
+        } else {
+            // the UU-matter orb of the block, waiting
+            for (int j = -5; j <= 5; j++) {
+                int w = (int) Math.round(Math.sqrt(30 - j * j));
+                if (w > 0) g.fill(cx - w, cy + j, cx + w, cy + j + 1, j < -2 ? 0xFF8A2A8C : UuMachineArt.UU_DARK);
+            }
+            g.fill(cx - 3, cy - 4, cx - 1, cy - 2, 0xFFBEEBF2);
+        }
+        // the lamps
+        MachineArt.iron(g, x + 105, y + 15, 8, 31);
+        boolean uu = amount > 0 || menu.getBalanceTenths() > 0;
+        UuMachineArt.lamp(g, x + 107, y + 18, 0xFFFFCF40, menu.getEnergy() > 0);
+        UuMachineArt.lamp(g, x + 107, y + 25, status == STATUS_NO_UU ? 0xFFF0552F : 0xFFE36BE3, status == STATUS_NO_UU ? ((int) (time * 3)) % 2 == 0 : uu);
+        UuMachineArt.lamp(g, x + 107, y + 32, status == STATUS_OUTPUT_FULL ? 0xFFF0552F : 0xFF50D080, status == STATUS_OUTPUT_FULL || run);
+        UuMachineArt.lamp(g, x + 107, y + 39, 0xFFA27BFF, menu.network() != null && menu.network().online());
+        // what it makes
+        int tx = x + TEXT_X, tw = x + 168 - tx;
+        Component state = Component.translatable(K + "status." + statusKey(status));
+        if (!copying) {
+            drawFitted(g, font, state, tx, y + 18, tw, statusInk(status), false);
+            if (rows().isEmpty()) drawFitted(g, font, Component.translatable(K + "idle"), tx, y + 28, tw, DIM, false);
+        } else {
+            drawFitted(g, font, item.getHoverName(), tx, y + 17, tw, INK, false);
+            drawFitted(g, font, state, tx, y + 27, tw, statusInk(status), false);
+            drawFitted(g, font, Component.literal(UuFormat.mb(menu.getPaidTenths() / 10000.0)), tx, y + 36, tw, INK, false);
+            drawFitted(g, font, Component.literal("/ " + UuFormat.mb(price()) + " mB"), tx, y + 45, tw, DIM, false);
+        }
+        // the progress: UU-matter in segments
+        Component left = copying ? progress() : Component.empty();
+        int lw = Math.min(64, font.width(left)), bw = copying ? 160 - lw - 4 : 160, fill = copying ? (int) Math.round(bw * Math.min(1, menu.getProgress() / 10000.0)) : 0;
+        g.fill(x + 8, y + STRIP_Y, x + 8 + bw, y + STRIP_Y + 3, VanillaFrame.SLOT);
+        if (fill > 0) {
+            g.fill(x + 8, y + STRIP_Y, x + 8 + fill, y + STRIP_Y + 3, UuMachineArt.UU);
+            g.fill(x + 8, y + STRIP_Y, x + 8 + fill, y + STRIP_Y + 1, UuMachineArt.UU_LIGHT);
+        }
+        for (int i = 4; i < bw; i += 5) g.fill(x + 8 + i, y + STRIP_Y, x + 9 + i, y + STRIP_Y + 3, VanillaFrame.PANEL);
+        if (copying) drawFittedRight(g, font, left, x + 168, y + STRIP_Y - 3, 64, DIM, false);
     }
 
     /** The price of the current copy in buckets: that of its row, as the menu's numbers are cut to 0.1 mB. */
@@ -331,6 +393,13 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             int ry = top + (i - scroll) * ROW;
             if (row.id() == selected) g.fill(left, ry, right + 1, ry + ROW, 0xFFDDE2EC);
             else if (i == hovered) g.fill(left, ry, right + 1, ry + ROW, 0xFFCBD0DA);
+            if (menu.queue() != null && row.id() == menu.queue().row()) {
+                // how far the row is: its copies made and the current one
+                double share = row.network() ? menu.getProgress() / 10000.0
+                    : row.endless() ? menu.getProgress() / 10000.0 : (row.made() + menu.getProgress() / 10000.0) / Math.max(1, row.total());
+                g.fill(left, ry + ROW - 2, right + 1, ry + ROW, 0xFFA7ADB6);
+                g.fill(left, ry + ROW - 2, left + (int) Math.round((right + 1 - left) * Math.min(1, share)), ry + ROW, row.network() ? 0xFF4F3486 : UuMachineArt.UU);
+            }
             g.renderFakeItem(row.item(), left + 1, ry);
             boolean out = row.issue() != ReplicationQueue.READY;
             if (out) {
@@ -342,14 +411,14 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             Component end = out ? Component.translatable(K + (row.issue() == ReplicationQueue.NO_PATTERN ? "issue.pattern" : "issue.price"))
                 : row.network() ? Component.literal("x" + row.total()) : row.endless() ? Component.translatable(K + "endless") : Component.literal(row.made() + "/" + row.total());
             int ew = Math.min(56, font.width(end)), tail = right - 2 - ew;
-            drawFittedRight(g, font, end, right - 2, ry + 5, 56, out ? BAD : INK, false);
+            drawFittedRight(g, font, end, right - 2, ry + 4, 56, out ? BAD : INK, false);
             if ((row.builder() || row.network()) && !out) {
                 Component tag = row.network() ? Component.literal("AE") : Component.translatable(K + "builder");
                 int tagWidth = Math.min(34, font.width(tag));
                 tail -= tagWidth + 4;
-                drawFitted(g, font, tag, tail, ry + 5, 34, row.network() ? AE : WARN, false);
+                drawFitted(g, font, tag, tail, ry + 4, 34, row.network() ? AE : WARN, false);
             }
-            drawFitted(g, font, row.item().getHoverName(), left + 20, ry + 5, tail - left - 24, out ? DIM : INK, false);
+            drawFitted(g, font, row.item().getHoverName(), left + 20, ry + 4, tail - left - 24, out ? DIM : INK, false);
         }
         if (bar) scrollBar(g, left + width - 3, top, LIST_H - 2, scroll, VISIBLE, rows.size());
     }
@@ -564,8 +633,10 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             tip.add(mio_icif_fluids.UUMATTER.get().getFluidType().getDescription().getVisualOrderText());
             tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d mB", menu.getFluidAmount(), menu.getFluidCapacity())).withStyle(ChatFormatting.GRAY).getVisualOrderText());
             if (menu.getBalanceTenths() > 0) balance(tip);
+        } else if (!listing() && in(mouseX, mouseY, 105, 15, 8, 31)) {
+            for (String key : new String[]{"lamp.power", "lamp.uu", "lamp.output", "lamp.ae"}) add(tip, key);
         } else if (settings && in(mouseX, mouseY, WIN_X, TOP_Y, WIN_W, 14)) add(tip, !network().enabled() ? "ae.not_allowed.hint" : network().online() ? "ae.online.hint" : "ae.offline.hint");
-        else if (!listing() && in(mouseX, mouseY, WIN_X, TOP_Y, WIN_W, TOP_H)) currentTip(tip);
+        else if (!listing() && in(mouseX, mouseY, CHAMBER_X - 2, TOP_Y, 168 - CHAMBER_X, STRIP_Y + 3 - TOP_Y)) currentTip(tip);
         else if (!listing() && in(mouseX, mouseY, 8, TOTAL_Y - 1, 160, 10)) {
             tip.addAll(font.split(total(), 200));
             if (need().mb() > 0) tip.addAll(font.split(Component.translatable(K + "total.hint").withStyle(ChatFormatting.GRAY), 200));

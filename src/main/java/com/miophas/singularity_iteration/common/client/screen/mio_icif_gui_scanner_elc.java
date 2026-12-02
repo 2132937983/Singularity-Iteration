@@ -33,9 +33,14 @@ import net.neoforged.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     private static final String K = "gui.mio_icif.scanner.";
-    private static final int WIN_X = 30, WIN_Y = 18, WIN_W = 139, WIN_H = 116, WIN_FILL = 0xFFB9B9B9;
+    // 0.1.11.264: the machine above (y 15-57): the copper clamp of the block round the item, the data screen, the crystal; the
+    // price below it across the whole width
+    private static final int WIN_X = 7, WIN_Y = 59, WIN_W = 162, WIN_H = 77, WIN_FILL = 0xFFB9B9B9;
     private static final int TEXT_X = WIN_X + 4, TEXT_W = WIN_W - 8, LINE = 10, ITEM_ROW = 17, COST_ROW = 10, BACK = 11;
-    private static final int BAR_X = 13, BAR_Y = 42, BAR_W = 6, BAR_H = 40, STATE_Y = 137, BOLT_X = 160, BOLT_Y = 4;
+    private static final int STATE_Y = 138, BOLT_X = 160, BOLT_Y = 4, SCREEN_X = 62, SCREEN_Y = 19, SHARE_H = 6;
+    /** The colours of the inputs in the share bar and beside their rows; EU and the fixed cost have their own. */
+    private static final int[] SHARES = {0xFF3F76E4, 0xFFC47840, 0xFF4FA36A, 0xFFB0508F, 0xFF6A6FD0, 0xFF9A8C3A};
+    private static final int SHARE_EU = 0xFFF2C14E, SHARE_FEE = 0xFF50575D;
     private static final int BUTTON_W = 38, BUTTON_H = 14, SAVE_X = 91, DISCARD_X = 131, BUTTON_Y = 136;
     private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00, BAD = 0xA02418;
 
@@ -83,20 +88,19 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
 
     @Override
     protected ItemStack slotGhost(Slot slot) {
-        if (slot.x != ScannerElcMenu.MACHINE_X) return super.slotGhost(slot);
-        return slot.y == ScannerElcMenu.BATTERY_Y ? SlotSilhouettes.forType(SlotType.BATTERY)
-            : slot.y == ScannerElcMenu.MEMORY_Y ? SlotSilhouettes.forType(SlotType.MEMORY) : ItemStack.EMPTY;
+        if (slot.x == ScannerElcMenu.BATTERY_X && slot.y == ScannerElcMenu.BATTERY_Y) return SlotSilhouettes.forType(SlotType.BATTERY);
+        if (slot.x == ScannerElcMenu.MEMORY_X && slot.y == ScannerElcMenu.MEMORY_Y) return SlotSilhouettes.forType(SlotType.MEMORY);
+        return slot.x == ScannerElcMenu.SCANNER_X && slot.y == ScannerElcMenu.SCANNER_Y ? ItemStack.EMPTY : super.slotGhost(slot);
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
         VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
+        machine(g, x, y, UuMachineArt.time(partialTick));
         for (Slot slot : menu.slots) if (slot.x >= 0) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
         VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
-        VanillaFrame.inset(g, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, VanillaFrame.SLOT);
-        int done = menu.getProgressPixels(BAR_H - 2);
-        if (done > 0) g.fill(x + BAR_X + 1, y + BAR_Y + 1, x + BAR_X + BAR_W - 1, y + BAR_Y + 1 + done, 0xFF2F6E4F);
+        screen(g, x, y, UuMachineArt.time(partialTick));
         VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, WIN_FILL);
         if (menu.serial() != shownSerial) { shownSerial = menu.serial(); scroll = 0; }
         ScannerDetail d = menu.detail();
@@ -137,7 +141,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     }
 
     /** Where the rows begin, relative to the panel. */
-    private int listY(ScannerDetail d) { return WIN_Y + 15 + (head(d).size() + 1) * LINE + 2; }
+    private int listY(ScannerDetail d) { return WIN_Y + 4 + (1 + notes(d).size()) * LINE + (d.kind().priced() ? LINE : 0) + (shares(d) ? SHARE_H + 2 : 0) + 3; }
 
     private int listH(ScannerDetail d) { return WIN_Y + WIN_H - 1 - listY(d); }
 
@@ -166,6 +170,22 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         }
     }
 
+    /** The lines below the first two: a saved price that differs, a minimum above the recipes. */
+    private static List<Component> notes(ScannerDetail d) {
+        List<Component> out = new ArrayList<>();
+        if (!d.kind().priced()) return out;
+        if (d.calculated() > 0) out.add(Component.translatable(K + "now", UuFormat.mb(d.calculated())));
+        if (d.kind() == Kind.MINIMUM && d.recipeCost() > 0)
+            out.add(Component.translatable(K + "recipe_cost", UuFormat.mb(d.recipeCost())).append("  ").append(Component.translatable(K + "minimum", UuFormat.mb(d.price()))));
+        return out;
+    }
+
+    private static boolean shares(ScannerDetail d) { return d.kind().priced() && !d.rows().isEmpty(); }
+
+    /**
+     * 0.1.11.264: the first line names the item and its price, the second what a copy takes (or, below the item, whether it can be
+     * copied) and how it is made; then a bar of what the price is made of, in the colours its rows have beside them.
+     */
     private void detail(GuiGraphics g, ScannerDetail d, int mouseX, int mouseY) {
         int x = leftPos + TEXT_X, y = topPos + WIN_Y + 4, nameX = x;
         if (menu.depth() > 0) {
@@ -180,22 +200,123 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
             }
             nameX += BACK + 2;
         }
-        drawFitted(g, font, d.target().name(), nameX, y, x + TEXT_W - nameX, INK, false);
-        y += LINE + 1;
-        for (Line line : head(d)) {
-            int rw = font.width(line.right());
-            drawFitted(g, font, line.left(), x, y, TEXT_W - (rw > 0 ? rw + 4 : 0), line.ink() == GOOD ? DIM : line.ink(), false);
-            if (rw > 0) g.drawString(font, line.right(), x + TEXT_W - rw, y, line.ink(), false);
+        boolean priced = d.kind().priced(), forbidden = d.kind().ordinal() >= Kind.DENIED.ordinal();
+        Component price = priced ? Component.translatable(K + "mb", UuFormat.mb(d.price()))
+            : Component.translatable(K + (forbidden ? "cannot_copy" : "no_price"));
+        int pw = Math.min(70, font.width(price)), priceInk = !priced ? BAD : d.calculated() > 0 || d.kind() == Kind.SAVED ? WARN : GOOD;
+        drawFitted(g, font, d.target().name(), nameX, y, x + TEXT_W - pw - 4 - nameX, INK, false);
+        drawFittedRight(g, font, price, x + TEXT_W, y, 70, priceInk, false);
+        y += LINE;
+        if (!priced) {
+            text(g, why(d), y + 1, DIM);
+            return;
+        }
+        Component left = menu.depth() == 0
+            ? Component.translatable(K + "copy_eu", UuFormat.eu(d.copyEu())).append("  ").append(MinerReadout.time((int) Math.min(Integer.MAX_VALUE, UuCopyCost.seconds(d.price()))))
+            : Component.translatable(K + (d.target().isFluid() ? "fluid_price" : d.copyable() ? "copyable" : "input_only"));
+        Component maker = !hasList(d) ? Component.empty() : d.kind() == Kind.MISSING ? Component.translatable(K + "missing")
+            : d.outputs() > 1 ? Component.translatable(K + "by_many", d.maker(), d.outputs()) : d.maker();
+        int mw = Math.min(TEXT_W / 2, font.width(maker));
+        drawFitted(g, font, left, x, y, TEXT_W - mw - 6, menu.depth() > 0 && !d.copyable() ? WARN : DIM, false);
+        if (mw > 0) drawFittedRight(g, font, maker, x + TEXT_W, y, TEXT_W / 2, DIM, false);
+        y += LINE;
+        for (Component note : notes(d)) {
+            drawFitted(g, font, note, x, y, TEXT_W, WARN, false);
             y += LINE;
         }
         if (!hasList(d)) {
-            text(g, why(d), y + 2, DIM);
+            text(g, why(d), y + 1, DIM);
             return;
         }
-        Component by = d.kind() == Kind.MISSING ? Component.translatable(K + "missing")
-            : d.outputs() > 1 ? Component.translatable(K + "by_many", d.maker(), d.outputs()) : d.maker();
-        drawFitted(g, font, by, x, y, TEXT_W, d.kind() == Kind.MISSING ? BAD : DIM, false);
+        if (shares(d)) shareBar(g, d, x - 2, y, TEXT_W + 4);
         list(g, d, mouseX, mouseY);
+    }
+
+    /** What the price is made of, side by side: the inputs in the order of their rows, then EU, then the fixed cost. */
+    private void shareBar(GuiGraphics g, ScannerDetail d, int x, int y, int w) {
+        double sum = d.total();
+        g.fill(x, y, x + w, y + SHARE_H, VanillaFrame.SLOT_DARK);
+        if (!(sum > 0)) return;
+        List<double[]> parts = new ArrayList<>();
+        for (int i = 0; i < d.rows().size(); i++) parts.add(new double[]{d.rows().get(i).cost(), SHARES[i % SHARES.length]});
+        if (d.euCost() > 0) parts.add(new double[]{d.euCost(), SHARE_EU});
+        parts.add(new double[]{d.fee(), SHARE_FEE});
+        int at = x + 1, end = x + w - 1;
+        for (int i = 0; i < parts.size() && at < end; i++) {
+            int part = i == parts.size() - 1 ? end - at : (int) Math.min(end - at, Math.max(1, Math.round((w - 2) * parts.get(i)[0] / sum)));
+            int colour = (int) parts.get(i)[1];
+            g.fill(at, y + 1, at + part, y + SHARE_H - 1, colour);
+            g.fill(at, y + 1, at + part, y + 2, 0x66FFFFFF);
+            at += part;
+        }
+    }
+
+    /**
+     * 0.1.11.264: the machine. The copper clamp of the block holds the item and its beam runs over it while it scans; the data
+     * goes into the screen in the middle, where the item appears cell by cell; the crystal on the right grows its facets.
+     */
+    private void machine(GuiGraphics g, int x, int y, double time) {
+        boolean run = state() == State.SCANNING, done = menu.isScanComplete();
+        int lift = run ? (int) Math.round(Math.sin(time * 4)) : 0;
+        for (int[] leg : new int[][]{{14, 15, 4, 6}, {38, 15, 4, 6}, {16, 51, 4, 6}, {36, 51, 4, 6}, {8, 33, 5, 6}, {43, 33, 5, 6}})
+            g.fill(x + leg[0], y + leg[1], x + leg[0] + leg[2], y + leg[1] + leg[3], UuMachineArt.COPPER_DARK);
+        g.fill(x + 12, y + 19, x + 44, y + 52, UuMachineArt.COPPER);
+        g.fill(x + 12, y + 19, x + 44, y + 20, UuMachineArt.COPPER_LIGHT);
+        g.fill(x + 43, y + 20, x + 44, y + 52, UuMachineArt.COPPER_DARK);
+        g.fill(x + 12, y + 51, x + 44, y + 52, UuMachineArt.COPPER_DARK);
+        g.fill(x + 15, y + 22, x + 41, y + 49, 0xFFB4B4B4);
+        g.fill(x + 15, y + 22, x + 41, y + 23, 0xFFDFDFDF);
+        ScannerDetail d = menu.detail();
+        UuMachineArt.lamp(g, x + 21, y + 44, 0xFF50E080, run || done);
+        UuMachineArt.lamp(g, x + 31, y + 44, 0xFFF04030, state() == State.FAILED || state() == State.TRANSFER_ERROR || d != null && !d.kind().priced());
+        UuMachineArt.pipe(g, x + 48, x + SCREEN_X - 2, y + 36, 0xFF2A2E32, UuMachineArt.COPPER, run, time);
+        UuMachineArt.pipe(g, x + SCREEN_X + 42, x + 116, y + 36, 0xFF2A2E32, UuMachineArt.CYAN, run, time);
+        MachineArt.iron(g, x + SCREEN_X - 2, y + SCREEN_Y - 2, 44, 39);
+        VanillaFrame.inset(g, x + SCREEN_X, y + SCREEN_Y, 40, 35, UuMachineArt.GLASS);
+        // the facets of the crystal and its holder
+        double share = done ? 1 : menu.getMaxProgress() > 0 ? menu.getProgress() / (double) menu.getMaxProgress() : 0;
+        int[][] facets = {{115, 20}, {135, 20}, {115, 48}, {135, 48}};
+        for (int i = 0; i < 4; i++) {
+            boolean lit = share > i / 4.0;
+            int colour = lit ? (i % 2 == 1 ? UuMachineArt.CRYSTAL_LIGHT : UuMachineArt.CRYSTAL) : 0xFF8D93A0, fx = x + facets[i][0], fy = y + facets[i][1];
+            g.fill(fx, fy, fx + 4, fy + 4, colour);
+            g.fill(fx + (i % 2 == 1 ? -2 : 4), fy + 1, fx + (i % 2 == 1 ? 0 : 6), fy + 3, colour);
+        }
+        MachineArt.steel(g, x + 116, y + 24, 22, 24);
+        MachineArt.cable(g, x + 138, y + 36, x + 146, y + 36);
+        this.lift = lift;
+    }
+
+    private int lift;
+
+    /** The data screen and the beam, over the slots (the item in the slot is drawn later, the beam goes over it there). */
+    private void screen(GuiGraphics g, int x, int y, double time) {
+        boolean run = state() == State.SCANNING, done = menu.isScanComplete();
+        ScannerDetail d = menu.detail();
+        ItemStack item = d == null || d.target().isFluid() ? ItemStack.EMPTY : d.target().item();
+        double share = done ? 1 : run && menu.getMaxProgress() > 0 ? menu.getProgress() / (double) menu.getMaxProgress() : 0;
+        int sx = x + SCREEN_X + 4, sy = y + SCREEN_Y + 2;
+        if (!item.isEmpty()) UuMachineArt.item(g, item, sx, sy, 2, 0);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 220);
+        int lit = (int) Math.floor(64 * share), flick = (int) Math.floor(time * 8);
+        for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++) {
+            int cx = sx + i * 4, cy = sy + j * 4;
+            g.fill(cx + 3, cy, cx + 4, cy + 4, UuMachineArt.GLASS);
+            g.fill(cx, cy + 3, cx + 3, cy + 4, UuMachineArt.GLASS);
+            if (j * 8 + i >= lit || item.isEmpty())
+                g.fill(cx, cy, cx + 3, cy + 3, run && UuMachineArt.noise(i + flick, j) > 0.93 ? 0xFF5D727A : item.isEmpty() ? 0xFF2D363D : 0xC82D363D);
+        }
+        if (done) g.fill(x + 119, y + 28, x + 135, y + 44, ((int) (0x50 + 0x28 * Math.sin(time * 3)) << 24) | 0xEFE6FF);
+        if (run) {
+            int beam = y + ScannerElcMenu.SCANNER_Y + (int) Math.round(Math.abs((time * 0.7 % 2) - 1) * 15);
+            int left = x + ScannerElcMenu.SCANNER_X;
+            g.fill(left, beam - 2, left + 16, beam + 3, 0x4DE6AC6F);
+            g.fill(left - 3, beam, left + 19, beam + 1, 0xFFFFF3C8);
+            g.fill(left - 4 + lift, beam - 1, left - 1 + lift, beam + 2, UuMachineArt.COPPER_DARK);
+            g.fill(left + 17 - lift, beam - 1, left + 20 - lift, beam + 2, UuMachineArt.COPPER_DARK);
+        }
+        g.pose().popPose();
     }
 
     /** Why there is nothing to open. */
@@ -214,7 +335,8 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
             if (y + ITEM_ROW <= top || y >= top + h) continue;
             Row row = d.rows().get(i);
             if (i == hovered) g.fill(x, y, right + 1, y + ITEM_ROW, 0xFFDDE2EC);
-            icon(g, row.target(), x + 1, y);
+            if (shares(d)) g.fill(x, y + 1, x + 2, y + ITEM_ROW - 1, SHARES[i % SHARES.length]);
+            icon(g, row.target(), x + 3, y);
             // the arrow
             for (int k = 0; k < 3; k++) {
                 g.fill(right - 4 + k, y + 5 + k, right - 3 + k, y + 6 + k, 0xFF50575D);
@@ -223,12 +345,12 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
             String cost = row.cost() > 0 || d.kind() != Kind.MISSING ? UuFormat.mb(row.cost()) : "";
             int cw = font.width(cost);
             g.drawString(font, cost, right - 7 - cw, y + 4, INK, false);
-            drawFitted(g, font, row.target().name(), x + 20, y + 4, right - 11 - cw - x - 20, INK, false);
+            drawFitted(g, font, row.target().name(), x + 22, y + 4, right - 11 - cw - x - 22, INK, false);
             if (row.count() > 1) {
                 g.pose().pushPose();
                 g.pose().translate(0, 0, 200);   // above the item
                 String n = String.valueOf(row.count());
-                g.drawString(font, n, x + 18 - font.width(n), y + 9, 0xFFFFFF, true);
+                g.drawString(font, n, x + 20 - font.width(n), y + 9, 0xFFFFFF, true);
                 g.pose().popPose();
             }
         }
@@ -335,8 +457,8 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         List<FormattedCharSequence> tip = new ArrayList<>();
         int row = rowAt(mouseX, mouseY);
         if (hoveredSlot != null) {
-            if (hoveredSlot.x == ScannerElcMenu.MACHINE_X && hoveredSlot.y == ScannerElcMenu.SCANNER_Y) add(tip, "slot.item");
-            else if (hoveredSlot.x == ScannerElcMenu.MACHINE_X && hoveredSlot.y == ScannerElcMenu.MEMORY_Y) add(tip, "slot.memory");
+            if (hoveredSlot.x == ScannerElcMenu.SCANNER_X && hoveredSlot.y == ScannerElcMenu.SCANNER_Y) add(tip, "slot.item");
+            else if (hoveredSlot.x == ScannerElcMenu.MEMORY_X && hoveredSlot.y == ScannerElcMenu.MEMORY_Y) add(tip, "slot.memory");
         } else if (row >= 0) {
             rowTip(tip, d, d.rows().get(row));
         } else if (overBack(mouseX, mouseY)) {

@@ -18,6 +18,9 @@ public final class EnergyNetworkSnapshot {
     /** 0.1.10.22: PROTECTION = a breaker or fuse cable. */
     public enum Category { GENERATOR, CONSUMER, STORAGE, TRANSFORMER, PROTECTION }
 
+    /** 0.1.11.277: why each consumer has the power it has, by position ({@link BlockPos#asLong()}). */
+    public final java.util.Map<Long, com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result> power = new java.util.HashMap<>();
+
     /** One endpoint on the network. Rates are EU/t averaged over the last second. */
     /** {@code rated}: theoretical EU/t of the device (generator nameplate / consumer draw while working). */
     /** {@code subnet}: index into {@link #subnets} (-1 unknown); {@code voltage}: largest EU packet seen in the window. */
@@ -144,6 +147,14 @@ public final class EnergyNetworkSnapshot {
         buf.writeFloat(costMicros);
         for (int i = 0; i < HISTORY; i++) buf.writeFloat(costHistory[i]);
         buf.writeVarLong(gameTime); buf.writeByte(dispatchMode);
+        int reasons = Math.min(power.size(), MAX_DEVICES);
+        buf.writeVarInt(reasons);
+        int written = 0;
+        for (var e : power.entrySet()) {
+            if (written++ >= reasons) break;
+            buf.writeLong(e.getKey());
+            com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result.CODEC.encode(buf, e.getValue());
+        }
     }
 
     public static EnergyNetworkSnapshot read(FriendlyByteBuf buf) {
@@ -209,6 +220,12 @@ public final class EnergyNetworkSnapshot {
         s.costMicros = buf.readFloat();
         for (int i = 0; i < HISTORY; i++) s.costHistory[i] = buf.readFloat();
         s.gameTime = buf.readVarLong(); s.dispatchMode = buf.readUnsignedByte();
+        int reasons = buf.readVarInt();
+        if (reasons < 0 || reasons > MAX_DEVICES) throw new IllegalArgumentException("Bad reason count " + reasons);
+        for (int i = 0; i < reasons; i++) {
+            long at = buf.readLong();
+            s.power.put(at, com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result.CODEC.decode(buf));
+        }
         return s;
     }
 }

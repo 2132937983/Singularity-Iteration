@@ -527,9 +527,9 @@ public abstract class ProcessInstrumentScreen<T extends mio_icif_machine_menu> e
         } else if (overArrow(rx, ry)) {   // 0.1.11.120: the arrow is the progress (0.1.11.178: any of them)
             g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.progress", menu.getProgress(), menu.getMaxProgress())), mouseX, mouseY);
         } else if (inside(rx, ry, boltX() - 2, boltY() - 1, 13, 15)) {   // the bolt is the stored energy
-            g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.energy",
+            g.renderComponentTooltip(this.font, withPowerLines(List.of(Component.translatable(K + "tip.energy",
                 String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.getEnergy())),
-                String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.getMaxEnergy())))), mouseX, mouseY);
+                String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.getMaxEnergy()))))), mouseX, mouseY);
         }
     }
 

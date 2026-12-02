@@ -45,14 +45,17 @@ public final class GridAlarms {
     }
 
     /** A critical load got less than its rated demand: logged once per {@link #SHORTFALL_INTERVAL} ticks per load. */
-    public static void shortfall(ServerLevel level, BlockPos pos, double missing) {
+    public static void shortfall(ServerLevel level, BlockPos pos, double missing) { shortfall(level, pos, 0, missing); }
+
+    /** 0.1.11.277: as {@link #shortfall(ServerLevel, BlockPos, double)}, with the reason (a {@code PowerDiagnosis.Reason} ordinal). */
+    public static void shortfall(ServerLevel level, BlockPos pos, int reason, double missing) {
         Map<Long, Long> last = SHORTFALLS.computeIfAbsent(level, l -> new java.util.HashMap<>());
         long now = level.getGameTime();
         Long before = last.get(pos.asLong());
         if (before != null && now - before < SHORTFALL_INTERVAL && now >= before) return;
         if (last.size() > 4096) last.clear();
         last.put(pos.asLong(), now);
-        record(level, Type.CRITICAL_SHORTFALL, pos, 0, missing);
+        record(level, Type.CRITICAL_SHORTFALL, pos, reason, missing);
     }
 
     /** The alarms of the dimension, oldest first (a copy). */

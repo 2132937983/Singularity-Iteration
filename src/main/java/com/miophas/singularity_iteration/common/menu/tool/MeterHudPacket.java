@@ -101,7 +101,7 @@ public final class MeterHudPacket {
     }
 
     /** 0.1.11.3: the distance this player may read a grid from (0 = not at all). */
-    static double readingReach(ServerPlayer player) {
+    public static double readingReach(ServerPlayer player) {
         if (player.getMainHandItem().getItem() instanceof com.miophas.singularity_iteration.core.api.item.IEUMeterItem
                 || player.getOffhandItem().getItem() instanceof com.miophas.singularity_iteration.core.api.item.IEUMeterItem) return 16;
         int telemetry = com.miophas.singularity_iteration.common.suit.SuitModules.tier(player,

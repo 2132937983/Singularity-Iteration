@@ -208,13 +208,18 @@ public class EnergyTerminalBlockEntity extends BlockEntity implements MenuProvid
             if ((cat == EnergyNetworkSnapshot.Category.CONSUMER || cat == EnergyNetworkSnapshot.Category.STORAGE)
                     && be instanceof com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority p) {
                 priority = p.loadPriority().ordinal();
-                if (priority == 0 && cat == EnergyNetworkSnapshot.Category.CONSUMER && !disabled) {
-                    s.criticalDemand += rated;
-                    float missing = Math.max(0F, rated - in);
-                    // more than 5 % and 1 EU/t short: the critical load did not get its energy
-                    if (missing > 1F && missing > rated * 0.05F) {
+                if (priority == 0 && cat == EnergyNetworkSnapshot.Category.CONSUMER && !disabled) s.criticalDemand += rated;
+            }
+            // 0.1.11.277: why each consumer has the power it has; a critical load short of it raises the alarm (with the
+            // reason as its detail), instead of the rated draw against the input of the window
+            if (cat == EnergyNetworkSnapshot.Category.CONSUMER && s.power.size() < EnergyNetworkSnapshot.MAX_DEVICES) {
+                var power = com.miophas.singularity_iteration.common.energy.PowerDiagnosis.diagnose(level, at);
+                if (power != null) {
+                    s.power.put(at.asLong(), power);
+                    if (priority == 0 && !disabled && power.missing()) {
+                        float missing = Math.max(0F, power.wanted() - power.got());
                         s.criticalShortfall += missing;
-                        com.miophas.singularity_iteration.core.runtime.energy.GridAlarms.shortfall(level, at, missing);
+                        com.miophas.singularity_iteration.core.runtime.energy.GridAlarms.shortfall(level, at, power.reason().ordinal(), missing);
                     }
                 }
             }

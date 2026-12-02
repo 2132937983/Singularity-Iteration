@@ -65,6 +65,20 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
             tooltip.add(Component.translatable("jade.mio_icif.output_power", data.getLong("OutputPower")));
         }
 
+        // 0.1.11.277: the supply in one line
+        if (data.contains("PowerReason")) {
+            var reasons = com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.values();
+            int i = data.getInt("PowerReason");
+            if (i >= 0 && i < reasons.length && reasons[i] != com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.MEASURING) {
+                var r = new com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result(reasons[i], data.getFloat("PowerGot"),
+                    data.getFloat("PowerWanted"), net.minecraft.core.BlockPos.ZERO, data.getInt("PowerDetail"), 0, 0, 0, 0, java.util.List.of());
+                var line = com.miophas.singularity_iteration.common.client.energy.PowerReasonText.line(r);
+                if (r.reason() == com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.OK)
+                    line = line.copy().append(" · " + com.miophas.singularity_iteration.common.client.energy.PowerReasonText.eu(r.got()) + " EU/t");
+                tooltip.add(line.withColor(com.miophas.singularity_iteration.common.client.energy.PowerReasonText.color(r) & 0xFFFFFF));
+            }
+        }
+
         if (data.contains("WorkPower")) {
             tooltip.add(Component.translatable("jade.mio_icif.work_power", data.getLong("WorkPower")));
         }
@@ -154,6 +168,16 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
         BlockEntity blockEntity = accessor.getBlockEntity();
         if (blockEntity == null) {
             return;
+        }
+        // 0.1.11.277: why the machine has the power it has
+        if (accessor.getLevel() instanceof net.minecraft.server.level.ServerLevel server) {
+            var power = com.miophas.singularity_iteration.common.energy.PowerDiagnosis.diagnose(server, blockEntity.getBlockPos());
+            if (power != null) {
+                data.putInt("PowerReason", power.reason().ordinal());
+                data.putFloat("PowerGot", power.got());
+                data.putFloat("PowerWanted", power.wanted());
+                data.putInt("PowerDetail", power.detail());
+            }
         }
 
         if (blockEntity instanceof IJadeDisplayDelegate delegate) {

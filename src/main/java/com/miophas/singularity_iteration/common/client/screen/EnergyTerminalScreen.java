@@ -562,6 +562,10 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             if (d.switchable()) lines.add(Component.translatable(d.disabled()
                 ? "gui.mio_icif.energy_terminal.switched_off" : "gui.mio_icif.energy_terminal.switch_hint")
                 .withStyle(d.disabled() ? ChatFormatting.RED : ChatFormatting.DARK_AQUA));
+            // 0.1.11.277: why it has the power it has
+            var power = s.power.get(d.pos().asLong());
+            if (power != null && power.reason() != com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.MEASURING)
+                lines.addAll(com.miophas.singularity_iteration.common.client.energy.PowerReasonText.lines(power));
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
             return;
         }

@@ -45,6 +45,15 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
     @Override
     protected boolean showUpgradeHint() { return false; }
 
+    /** 0.1.11.277: the strip above the meter reads the supply of a machine it is held to. */
+    @Override
+    protected Object powerTargetOverride() {
+        return this.minecraft == null || this.minecraft.level == null ? null : this.minecraft.level.getBlockEntity(menu.getTargetPos());
+    }
+
+    @Override
+    protected boolean alwaysShowPower() { return true; }
+
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;

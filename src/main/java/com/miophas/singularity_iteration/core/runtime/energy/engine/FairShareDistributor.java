@@ -317,10 +317,14 @@ public final class FairShareDistributor {
         private final EnergyAmount[] debits, credits;
         private final EnergyAmount dissipated;
         private final List<Delivery> deliveries;
-        private Round(EnergyAmount[] debits, EnergyAmount[] credits, EnergyAmount dissipated, List<Delivery> deliveries) {
+        private final boolean[] lossCut;
+        private Round(EnergyAmount[] debits, EnergyAmount[] credits, EnergyAmount dissipated, List<Delivery> deliveries, boolean[] lossCut) {
             this.debits = debits; this.credits = credits; this.dissipated = dissipated;
             this.deliveries = List.copyOf(deliveries);
+            this.lossCut = lossCut;
         }
+        /** 0.1.11.277: whether a route to {@code receiver} was dropped because its loss takes the whole packet. */
+        public boolean lossCut(int receiver) { return lossCut[receiver]; }
         public EnergyAmount debit(int source) { return debits[source]; }
         public EnergyAmount credit(int receiver) { return credits[receiver]; }
         public EnergyAmount dissipated() { return dissipated; }
@@ -414,6 +418,7 @@ public final class FairShareDistributor {
         // 0.1.11.31 (cable audit): the route's conductor loss breaks a tie, so without line loss (every effective loss 0)
         // the shorter route still wins over the first one found in another domain
         long[][] linkMilli = new long[sourceCount][receiverCount];
+        boolean[] lossCut = new boolean[receiverCount];
         for (int i = 0; i < sourceCount; i++) Arrays.fill(linkDomain[i], -1);
         for (int d = 0; d < domains.size(); d++) {
             var domain = domains.get(d);
@@ -430,7 +435,7 @@ public final class FairShareDistributor {
                     if (sourceClass[source] == 1 && !fromStorage[r]) continue;
                     long milli = route.lossMilliTo(contacts[r]);
                     if (milli < 0) throw new IllegalArgumentException("Negative route loss");
-                    if (loss == LineLoss.PROPORTIONAL && milli >= den) continue; // The loss takes the full packet.
+                    if (loss == LineLoss.PROPORTIONAL && milli >= den) { lossCut[r] = true; continue; } // The loss takes the full packet.
                     long effective = loss == LineLoss.LOSSLESS ? 0 : milli;
                     if (linkDomain[source][r] < 0 || effective < linkLoss[source][r]
                             || effective == linkLoss[source][r] && milli < linkMilli[source][r]) {
@@ -570,7 +575,7 @@ public final class FairShareDistributor {
         for (int r = 0; r < receiverCount; r++) { creditTotal = Math.addExact(creditTotal, credits[r]); creditAmounts[r] = fromCoarse(credits[r]); }
         if (debitTotal != Math.addExact(creditTotal, lossTotal))
             throw new IllegalStateException("Fair-share allocation lost energy");
-        return new Round(debitAmounts, creditAmounts, fromCoarse(lossTotal), deliveries);
+        return new Round(debitAmounts, creditAmounts, fromCoarse(lossTotal), deliveries, lossCut);
     }
 
     /**

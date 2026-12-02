@@ -55,6 +55,25 @@ The order of the sources is the server config `dispatchMode`:
 - `merit` (default): must-run sources first (solar, wind, water, nuclear...), then fuel generators, storage last; fuel generators also charge storage. So batteries do not discharge while a fuel generator runs.
 - `economic`: must-run sources, then storage, then fuel generators; fuel only covers the shortfall and never charges storage. Good for a generator kept as a backup.
 
+## Why a machine has no power
+
+When a machine has no power or too little, a strip appears above its screen and its status lamp changes colour. Hover over the strip, the lamp or the energy display to see the reason, what the machine received and needed in the last second, and what to do. The EU meter shows this line whenever you right-click a machine with it, and Jade shows it too. The energy terminal's device list uses the same reasons, and its alarm for a critical load that is short names the reason.
+
+The checks run in this order, and the first one that holds is the answer:
+
+- **Switched off**: an energy terminal turned it off.
+- **Grid full**: this dimension already has 65,536 grid endpoints, the limit, so this block was not connected.
+- **Not connected**: no cable or energy block touches any of its six faces.
+- **Line open**: on the way to the power there is a tripped or locked-out breaker, a blown fuse or a switch that is off.
+- **Part of the grid unloaded**: the grid runs into unloaded chunks, and the loaded part has no source.
+- **No source**: the grid has no generator and no storage.
+- **Sources not producing**: the generators make nothing right now, and the storage is empty.
+- **Line loss**: only with proportional line loss, when the loss on the way eats the whole packet.
+- **Outranked**: power is short, and loads of a higher priority took it first.
+- **Not enough power**: over the last second the machine received less than 90 % of what it needed, and power is shared by need.
+
+A machine whose store is full and that is not using power shows "Store full". This is not a fault.
+
 ## Blocks of other mods (FE)
 
 The SI grid exchanges Forge Energy (FE) with the blocks of other mods next to its cables, at 4 FE per EU both ways (no loss, like Mekanism). Since 0.1.11.1:

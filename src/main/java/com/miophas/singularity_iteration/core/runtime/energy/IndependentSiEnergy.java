@@ -776,16 +776,19 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     }
     /** The result of one native allocation, for both distributors. Indexes match the window lists. */
     private record PlannedRound(EnergyAmount[] debits, EnergyAmount[] credits, EnergyAmount dissipated,
-                                List<PlannedDelivery> deliveries) {
+                                List<PlannedDelivery> deliveries, boolean[] lossCuts) {
         EnergyAmount debit(int source) { return debits[source]; }
         EnergyAmount credit(int receiver) { return credits[receiver]; }
+        boolean lossCut(int receiver) { return lossCuts[receiver]; }
         static PlannedRound of(FairShareDistributor.Round round) {
             var debits = new EnergyAmount[round.sourceCount()]; var credits = new EnergyAmount[round.receiverCount()];
             for (int i = 0; i < debits.length; i++) debits[i] = round.debit(i);
             for (int i = 0; i < credits.length; i++) credits[i] = round.credit(i);
             var deliveries = round.deliveries().stream().map(d -> new PlannedDelivery(d.domain(), d.entry(), d.source(),
                 d.receiver(), d.credit(), d.pathLoss(), d.voltage())).toList();
-            return new PlannedRound(debits, credits, round.dissipated(), deliveries);
+            var cuts = new boolean[credits.length];
+            for (int i = 0; i < cuts.length; i++) cuts[i] = round.lossCut(i);
+            return new PlannedRound(debits, credits, round.dissipated(), deliveries, cuts);
         }
     }
     /**
@@ -1050,6 +1053,10 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
          * input, so a sink in two windows cannot get its rated input twice.
          */
         final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<EnergyAmount> receivedThisTick = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        /** 0.1.11.277: the sinks someone reads the supply of ({@link SupplyProbe}). */
+        final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<SupplyProbe> probes = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        /** 0.1.11.277: endpoints left out over {@link #ENDPOINT_LIMIT} (at most {@code DROPPED_KEPT} kept, for the readout). */
+        final it.unimi.dsi.fastutil.longs.LongOpenHashSet droppedEndpoints = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         /** 0.1.10.12: storage blocks whose output reaches a receiver, for one routing view ({@code relayFeedsView}). */
         it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Boolean> relayFeeds = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
         Object relayFeedsView;
@@ -1307,12 +1314,14 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 } else if (!(after.tile instanceof IndependentSpecialCableBlockEntity)) {
                     if (machines.size() >= ENDPOINT_LIMIT) {
                         endpointLimitDrops++;
+                        if (droppedEndpoints.size() < DROPPED_KEPT) droppedEndpoints.add(at.asLong());
                         if (endpointLimitDrops == 1 || endpointLimitDrops % 1000 == 0)
                             LOG.warn("Endpoint limit {} reached on one level; extra endpoints stay disconnected (drops={})",
                                 ENDPOINT_LIMIT, endpointLimitDrops);
                         continue;
                     }
                     machines.put(at, after.tile); machinesRevision++;
+                    droppedEndpoints.remove(at.asLong());
                     if (after.tile instanceof IndependentTransformerBlockEntity transformer) {
                         transformerRouting.put(at, after.routing); transformers.put(at, transformer);
                     }
@@ -1856,6 +1865,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      */
     private void settle(ServerLevel level, WorldGrid grid, long frame) {
         if (grid.sampleTick != frame) {
+            if (!grid.probes.isEmpty()) closeProbes(grid, frame);
             grid.sampleTick = frame; grid.samples.clear(); grid.pendingSamples.clear(); grid.pendingWires.clear(); grid.packetSpent.clear();
             grid.receivedThisTick.clear();
         }
@@ -2230,6 +2240,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             }
             room.add(space); receivers[i] = i; anyRoom |= !space.isZero();
         }
+        if (!grid.probes.isEmpty()) noteProbes(grid, sinks, room);
         // 0.1.10.10 (E11): no sink of the window has room, so the fair distribution moves nothing
         // (every credit is bounded by the room, every debit by its credits and losses): the window
         // ends as it would after the round, without building the domains and the round. The legacy
@@ -2276,6 +2287,13 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                     lineLoss, rotation));
                 effectPaths = paths;
                 plan.rememberSteady(key, new SteadyRound(lineLoss, fairSources, fairReceivers, List.copyOf(shared), List.copyOf(paths), round));
+            }
+        }
+        if (!grid.probes.isEmpty()) {
+            for (int r = 0; r < sinks.size(); r++) {
+                if (!round.lossCut(r)) continue;
+                var probe = grid.probes.get(sinks.get(r).position.asLong());
+                if (probe != null) probe.lossCut(grid.sampleTick);
             }
         }
         // Net balance change per port: the credits and the debits of the port. A port
@@ -2687,6 +2705,73 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         return bank != null && bank.valid() && bank.size() > 1 ? System.identityHashCode(bank) & Integer.MAX_VALUE : -1;
     }
 
+    /** 0.1.11.277: at most this many left-out endpoints are remembered for the readout. */
+    private static final int DROPPED_KEPT = 4096;
+
+    /** 0.1.11.277: closes the probes' tick ({@code grid.sampleTick}) before frame {@code frame} starts; drops unread ones. */
+    private static void closeProbes(WorldGrid grid, long frame) {
+        var it = grid.probes.long2ObjectEntrySet().fastIterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            var probe = e.getValue();
+            if (frame - probe.readAt > SupplyProbe.EXPIRY) { it.remove(); continue; }
+            var got = grid.receivedThisTick.get(e.getLongKey());
+            probe.close(grid.sampleTick, got == null ? 0 : got.toDouble());
+        }
+    }
+
+    /** 0.1.11.277: the probed sinks of a window: what each could take, and whether a load of a higher priority shares it. */
+    private static void noteProbes(WorldGrid grid, List<Port> sinks, List<EnergyAmount> room) {
+        int best = Integer.MAX_VALUE;
+        for (int r = 0; r < sinks.size(); r++)
+            if (!room.get(r).isZero() && isLoad(sinks.get(r))) best = Math.min(best, loadTier(sinks.get(r)));
+        for (int r = 0; r < sinks.size(); r++) {
+            var sink = sinks.get(r);
+            var probe = grid.probes.get(sink.position.asLong());
+            if (probe == null) continue;
+            var want = room.get(r);
+            var rated = sink.foreign == null ? ratedInput(grid, sink) : null;
+            if (rated != null) want = want.min(rated);
+            probe.window(grid.sampleTick, want.toDouble(), isLoad(sink) && best < loadTier(sink));
+        }
+    }
+
+    private static boolean isLoad(Port sink) {
+        return sink.foreign == null ? sink.transformer == null && !(sink.tile instanceof GridExchangePort) && !isStorage(sink) : sink.foreign.role == null;
+    }
+
+    private static int loadTier(Port sink) {
+        return sink.foreign == null && sink.transformer == null
+            && sink.tile instanceof com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority prioritized
+            ? prioritized.loadPriority().ordinal() : FairShareDistributor.NORMAL_TIER;
+    }
+
+    /**
+     * 0.1.11.277: what the sink at {@code at} wanted and got in its last second, for the "why no power" readout. The first
+     * read starts a probe (and returns {@link SupplyProbe.Reading#NONE}); a probe nobody reads for
+     * {@link SupplyProbe#EXPIRY} ticks is dropped. Server thread only.
+     */
+    public SupplyProbe.Reading readSupply(ServerLevel level, BlockPos at) {
+        if (closed || level.getServer() != server || !server.isSameThread()) return SupplyProbe.Reading.NONE;
+        var grid = worlds.get(level);
+        if (grid == null) return SupplyProbe.Reading.NONE;
+        long now = server.getTickCount();
+        var probe = grid.probes.get(at.asLong());
+        if (probe == null) {
+            if (grid.probes.size() >= 4096) return SupplyProbe.Reading.NONE;
+            grid.probes.put(at.asLong(), new SupplyProbe(now));
+            return SupplyProbe.Reading.NONE;
+        }
+        probe.readAt = now;
+        return probe.reading();
+    }
+
+    /** 0.1.11.277: whether the endpoint at {@code at} was left out because the level reached {@link #ENDPOINT_LIMIT}. */
+    public boolean leftOut(ServerLevel level, BlockPos at) {
+        var grid = worlds.get(level);
+        return grid != null && grid.droppedEndpoints.contains(at.asLong());
+    }
+
     /** The receivers of a fair round: room, rated input, class (1 for storage) and relay demand. */
     private static List<FairShareDistributor.Receiver> fairReceivers(WorldGrid grid, List<Port> sinks, List<EnergyAmount> room) {
         var fairReceivers = new ArrayList<FairShareDistributor.Receiver>(sinks.size());
@@ -3032,6 +3117,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         var grid = worlds.computeIfAbsent(level, ignored -> new WorldGrid());
         if (grid.registered.size() >= ENDPOINT_LIMIT && !grid.registered.containsKey(at)) {
             grid.registrationLimitDrops++;
+            if (grid.droppedEndpoints.size() < DROPPED_KEPT) grid.droppedEndpoints.add(at.asLong());
             if (grid.registrationLimitDrops == 1 || grid.registrationLimitDrops % 1000 == 0)
                 LOG.warn("Registered endpoint limit {} reached on one level; extra registrations ignored (drops={})",
                     ENDPOINT_LIMIT, grid.registrationLimitDrops);

@@ -219,6 +219,17 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
         if (machineBinding != null) addDataSlots(machineBinding);
     }
 
+    /**
+     * 0.1.11.277: the machine this menu is bound to: on the server the bound block entity, on the client the one at the
+     * synced position (null until the binding data has arrived, or without a binding).
+     */
+    @org.jetbrains.annotations.Nullable
+    public final BlockEntity boundBlockEntity() {
+        if (machineBinding == null) return null;
+        if (machineBinding.level.isClientSide) return machineBinding.clientTile();
+        return machineBinding.owner.get() instanceof BlockEntity tile ? tile : null;
+    }
+
     /** The server authorizes the original loaded machine, never a replacement at its position. */
     protected final boolean isMachineMenuValid(Player player) {
         if (player.level().isClientSide) return true;
@@ -320,6 +331,11 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
             receivedMask |= 1 << index;
         }
         IItemHandler clientHandler() {
+            BlockEntity tile = clientTile();
+            return tile == null ? null : getItemHandlerFromBlockEntity(tile);
+        }
+        /** The machine at the synced position, when its type matches (null until the data arrives). */
+        BlockEntity clientTile() {
             int type = received[4];
             if ((receivedMask & 0x1f) != 0x1f || type == 0) return null;
             long packed = 0;
@@ -330,7 +346,7 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
             BlockEntity tile = loaded.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
             if (tile == null || tile.isRemoved() || tile.getLevel() != level
                     || tile.getType() != BuiltInRegistries.BLOCK_ENTITY_TYPE.byId(type - 1)) return null;
-            return getItemHandlerFromBlockEntity(tile);
+            return tile;
         }
     }
 

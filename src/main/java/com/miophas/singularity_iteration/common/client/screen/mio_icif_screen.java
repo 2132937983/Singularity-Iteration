@@ -644,6 +644,101 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         SiGuiTheme.led(guiGraphics, lx, ly, color);
     }
 
+    // ------------------------------------------------------------------ 0.1.11.277: why no power
+
+    private net.minecraft.world.level.block.entity.BlockEntity powerTarget;
+    private boolean powerTargetResolved;
+    private int powerTargetTries;
+
+    /** The machine of this screen when it takes EU from the grid (else null). */
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.world.level.block.entity.BlockEntity powerTarget() {
+        // the client menu learns its machine from the synced binding a few frames after opening: look until it is there
+        if (powerTargetResolved || powerTargetTries > 400) return powerTarget;
+        powerTargetTries++;
+        Object be = powerTargetOverride();
+        if (be == null && this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu m) be = m.getBlockEntity();
+        if (be == null && this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu base) be = base.boundBlockEntity();
+        if (be == null && powerTargetTries == 1) {
+            try {
+                be = this.menu.getClass().getMethod("getBlockEntity").invoke(this.menu);
+            } catch (ReflectiveOperationException | RuntimeException ignored) { }
+        }
+        if (be instanceof net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+            powerTargetResolved = true;
+            if (com.miophas.singularity_iteration.common.energy.PowerDiagnosis.applies(blockEntity)) powerTarget = blockEntity;
+        }
+        return powerTarget;
+    }
+
+    /** A screen that shows another block's supply (the EU meter) names it here. */
+    @org.jetbrains.annotations.Nullable
+    protected Object powerTargetOverride() { return null; }
+
+    /** Whether the strip shows also when the supply is fine (the EU meter: it is a reading). */
+    protected boolean alwaysShowPower() { return false; }
+
+    /** The server's answer why this screen's machine has the power it has (null: no such machine, or no answer yet). */
+    @org.jetbrains.annotations.Nullable
+    protected com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result powerReason() {
+        var be = powerTarget();
+        return be == null ? null : com.miophas.singularity_iteration.common.client.energy.PowerReasonText.poll(be.getBlockPos());
+    }
+
+    /** The power lines for an energy tooltip (empty when there is no answer). */
+    protected java.util.List<Component> powerLines() {
+        var r = powerReason();
+        return r == null ? java.util.List.of() : com.miophas.singularity_iteration.common.client.energy.PowerReasonText.lines(r);
+    }
+
+    /** {@code lines} followed by the power lines. */
+    protected java.util.List<Component> withPowerLines(java.util.List<Component> lines) {
+        var power = powerLines();
+        if (power.isEmpty()) return lines;
+        var out = new java.util.ArrayList<Component>(lines);
+        out.addAll(power);
+        return out;
+    }
+
+    /**
+     * When the machine is short of power or cut off: a strip above the window (below it when there is no room) with the
+     * answer in one line. Returns whether the mouse is over it (or over the status lamp), for the full tooltip.
+     */
+    private boolean renderPowerStrip(GuiGraphics g, int mouseX, int mouseY) {
+        var r = powerReason();
+        if (r == null) return false;
+        boolean lampHover = false;
+        if (!calmChrome()) {
+            float[] l = titleLayout();
+            int lx = leftPos + (int) l[0] - 8, ly = topPos + titleLabelY + 1;
+            lampHover = (int) l[0] - 8 >= (hasUpgradeHint() ? 17 : 4) && mouseX >= lx - 1 && mouseX < lx + 7 && mouseY >= ly - 1 && mouseY < ly + 7;
+        }
+        boolean show = alwaysShowPower() || r.missing() || r.reason() == com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.REMOTE_OFF;
+        if (!show) return lampHover;
+        int h = 14, w = imageWidth;
+        int x = leftPos, y = topPos >= h + 2 ? topPos - h - 1 : topPos + imageHeight + 1;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        g.fill(x, y, x + w, y + h, 0xFF000000);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFFC6C6C6);
+        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFFFFFFFF);
+        g.fill(x + 1, y + 1, x + 2, y + h - 1, 0xFFFFFFFF);
+        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0xFF555555);
+        g.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, 0xFF555555);
+        SiGuiTheme.led(g, x + 5, y + 4, com.miophas.singularity_iteration.common.client.energy.PowerReasonText.color(r));
+        String text = com.miophas.singularity_iteration.common.client.energy.PowerReasonText.line(r).getString();
+        if (alwaysShowPower()) {
+            text = Component.translatable("gui.mio_icif.power.meter", text).getString();
+            if (r.reason() == com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.OK)
+                text += " · " + com.miophas.singularity_iteration.common.client.energy.PowerReasonText.eu(r.got()) + " EU/t";
+        }
+        int room = w - 22;
+        if (this.font.width(text) > room) text = this.font.plainSubstrByWidth(text, room - this.font.width("…")) + "…";
+        g.drawString(this.font, text, x + 15, y + 3, 0xFF404040, false);
+        g.pose().popPose();
+        return lampHover || mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+    }
+
     /** ARGB lamp colour for the machine state, or 0 to hide the lamp. */
     protected int statusLampColor() {
         Object be = null;
@@ -667,6 +762,9 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         }
         if (active == null && working == null) return 0;
         if (Boolean.TRUE.equals(active) || (active == null && Boolean.TRUE.equals(working))) return SiGuiTheme.GOOD;
+        var power = powerReason();   // 0.1.11.277: the lamp says what the grid says
+        if (power != null && (power.missing() || power.reason() == com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.REMOTE_OFF))
+            return com.miophas.singularity_iteration.common.client.energy.PowerReasonText.color(power);
         if (maxEnergy > 0 && energy == 0) return SiGuiTheme.WARN;
         return SiGuiTheme.LED_OFF;
     }
@@ -680,10 +778,12 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
             WindRoseView.vanillaText = false;
         }
         renderUpgradeHint(guiGraphics, mouseX, mouseY);
+        boolean powerHover = renderPowerStrip(guiGraphics, mouseX, mouseY);
         // 子类可以通过重写 renderCustomTooltips 来添加自定义悬浮提示
         renderCustomTooltips(guiGraphics, mouseX, mouseY);
         // 最后渲染物品栏的默认 tooltip
         this.renderTooltip(guiGraphics, mouseX, mouseY);
+        if (powerHover) guiGraphics.renderComponentTooltip(this.font, powerLines(), mouseX, mouseY);
         // 空格子的升级槽默认提示该机器支持的升级（放在最后以覆盖在物品 tooltip 之上）
         renderUpgradeSlotTooltip(guiGraphics, mouseX, mouseY);
         renderDockTooltip(guiGraphics, mouseX, mouseY);
@@ -1096,8 +1196,8 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     }
 
     protected void renderEnergyTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int energy, int maxEnergy) {
-        guiGraphics.renderTooltip(this.font,
-            Component.literal(energy + "/" + maxEnergy + " EU"),
+        guiGraphics.renderComponentTooltip(this.font,
+            withPowerLines(java.util.List.of(Component.literal(energy + "/" + maxEnergy + " EU"))),
             mouseX, mouseY);
     }
 

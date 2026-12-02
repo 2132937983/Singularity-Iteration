@@ -471,7 +471,14 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
                 detail += " · " + Component.translatable("gui.mio_icif.protection.cause." + new String[] {"none", "overload", "short_circuit", "overvoltage"}[Math.min(3, a.detail())]).getString()
                     + (a.value() > 0 ? " · " + (a.detail() == 3 ? DspUi.compact(a.value()) + " EU" : rate(a.value())) : "");
             else if (type.equals("melt") || type.equals("insulation")) detail += " · " + Component.translatable(K + "count", a.detail()).getString();
-            else if (type.equals("shortfall")) detail += " · " + rate(a.value());
+            else if (type.equals("shortfall")) {
+                // 0.1.11.277: the reason, when the alarm carries one
+                var reasons = com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.values();
+                if (a.detail() > 0 && a.detail() < reasons.length)
+                    detail += " · " + com.miophas.singularity_iteration.common.client.energy.PowerReasonText.headline(
+                        new com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result(reasons[a.detail()], 0, 0, a.pos(), 0, 0, 0, 0, 0, java.util.List.of())).getString();
+                detail += " · " + rate(a.value());
+            }
             else if (type.equals("explosion") && a.value() > 0) detail += " · " + DspUi.compact(a.value()) + " EU";
             DspUi.small(g, font, font.plainSubstrByWidth(detail, (int) ((half - 8) / 0.75F)), x + 4, y + 10, PanelCharts.DIM);
         }

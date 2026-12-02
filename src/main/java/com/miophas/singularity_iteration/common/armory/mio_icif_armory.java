@@ -495,8 +495,28 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     private int shownMaintenance;
     /** Server: the last synced signature of the icons and the maintenance state. */
     private long iconSignature = Long.MIN_VALUE;
-    /** Server: legacy 1x1 saves grow their upper gantry half on first tick when the cell above is air. */
+    /** Server: 0.1.11.290 removes the upper half of a two-block Armory from before (first tick after loading). */
     private boolean checkedUpper;
+    /** 0.1.11.290 (synced): the whole outfit of every suit (the table hologram), the suits out as Wingmen, the last unit install. */
+    private final ItemStack[][] outfits = new ItemStack[SETS][ArmoryPiece.COLUMNS.length];
+    private int shownDeployed;
+    private int installSet = -1;
+    private long installTime = Long.MIN_VALUE;
+
+    /** Client: piece {@code column} ({@link ArmoryPiece#COLUMNS}) of suit {@code set} as the table shows it. */
+    public ItemStack shownPiece(int set, int column) {
+        ItemStack s = outfits[set][column];
+        return s == null ? ItemStack.EMPTY : s;
+    }
+
+    /** Client: bit {@code set} on while that suit is out as a Wingman. */
+    public int shownDeployed() { return shownDeployed; }
+
+    /** Client: the suit that got the last unit, or -1. */
+    public int installSet() { return installSet; }
+
+    /** Client: game time of the last unit install. */
+    public long installTime() { return installTime; }
 
     /** Icon piece of suit {@code set}: the chestplate, else the helmet, else the first stored piece. */
     ItemStack iconOf(int set) {
@@ -515,11 +535,12 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     public int shownMaintenance() { return shownMaintenance; }
 
     private long signature() {
-        long h = maintenance.state();
+        long h = maintenance.state() * 131L + deployedMask();
         for (int set = 0; set < SETS; set++) {
-            ItemStack icon = iconOf(set);
-            h = h * 31 + (icon.isEmpty() ? 0 : net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(icon.getItem()) + 1);
-            h = h * 31 + pieceCount(set);
+            for (ArmoryPiece p : ArmoryPiece.COLUMNS) {
+                ItemStack s = piece(set, p);
+                h = h * 31 + (s.isEmpty() ? 0 : net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(s.getItem()) + 1);
+            }
         }
         return h;
     }
@@ -534,6 +555,19 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         }
         tag.put("ArmoryIcons", list);
         tag.putInt("ArmoryMaint", maintenance.state());
+        ListTag outfit = new ListTag();
+        for (int set = 0; set < SETS; set++) {
+            for (ArmoryPiece p : ArmoryPiece.COLUMNS) {
+                ItemStack s = piece(set, p);
+                CompoundTag entry = new CompoundTag();
+                if (!s.isEmpty()) entry.put("Item", s.copyWithCount(1).save(registries));
+                outfit.add(entry);
+            }
+        }
+        tag.put("ArmoryOutfit", outfit);
+        tag.putInt("ArmoryOut", deployedMask());
+        tag.putInt("ArmoryInstallSet", installSet);
+        tag.putLong("ArmoryInstallTime", installTime);
     }
 
     private void readIcons(CompoundTag tag, HolderLookup.Provider registries) {
@@ -543,6 +577,18 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             icons.set(set, entry.contains("Item") ? ItemStack.parse(registries, entry.getCompound("Item")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY);
         }
         shownMaintenance = tag.getInt("ArmoryMaint");
+        ListTag outfit = tag.getList("ArmoryOutfit", Tag.TAG_COMPOUND);
+        int cols = ArmoryPiece.COLUMNS.length;
+        for (int set = 0; set < SETS; set++) {
+            for (int c = 0; c < cols; c++) {
+                int i = set * cols + c;
+                CompoundTag entry = i < outfit.size() ? outfit.getCompound(i) : new CompoundTag();
+                outfits[set][c] = entry.contains("Item") ? ItemStack.parse(registries, entry.getCompound("Item")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
+            }
+        }
+        shownDeployed = tag.getInt("ArmoryOut");
+        installSet = tag.contains("ArmoryInstallSet") ? tag.getInt("ArmoryInstallSet") : -1;
+        installTime = tag.contains("ArmoryInstallTime") ? tag.getLong("ArmoryInstallTime") : Long.MIN_VALUE;
     }
 
     // ------------------------------------------------------------------ integrated suit modification bay
@@ -558,6 +604,18 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
 
     /** Installs the item in {@link #MOD_SLOT} directly into the stored suit piece at {@code suitSlot}. */
     public Component installMod(Player player, int suitSlot) {
+        long before = storedEnergy();
+        Component result = installModInner(player, suitSlot);
+        if (storedEnergy() < before && level != null) {
+            // 0.1.11.290: the table arms put the unit into the hologram of that suit
+            installSet = (suitSlot - FIRST_SUIT_SLOT) / PIECES;
+            installTime = level.getGameTime();
+            sync();
+        }
+        return result;
+    }
+
+    private Component installModInner(Player player, int suitSlot) {
         if (!mayAccess(player)) return Component.translatable("message.mio_icif.armory.not_owner");
         if (suitSlot < FIRST_SUIT_SLOT || suitSlot >= SUIT_SLOT_END) return Component.translatable("gui.mio_icif.armory.mod.select_piece");
         var handler = (net.neoforged.neoforge.items.IItemHandlerModifiable) getItemHandler();
@@ -795,12 +853,10 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
                     BlockState up = level.getBlockState(above);
                     if (!checkedUpper) {
                         checkedUpper = true;
-                        if (up.isAir()) {
-                            level.setBlock(above, state.setValue(ArmoryBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+                        // 0.1.11.290: the Armory is one block tall (the table); the old gantry half goes
+                        if (up.is(state.getBlock()) && up.getValue(ArmoryBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) {
+                            level.setBlock(above, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3 | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
                         }
-                    } else if (up.is(state.getBlock()) && up.getValue(ArmoryBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER
-                            && (up.getValue(ArmoryBlock.LIT) != lit || up.getValue(ArmoryBlock.FACING) != state.getValue(ArmoryBlock.FACING))) {
-                        level.setBlock(above, up.setValue(ArmoryBlock.LIT, lit).setValue(ArmoryBlock.FACING, state.getValue(ArmoryBlock.FACING)), 2);
                     }
                 }
             }

@@ -4519,7 +4519,7 @@
   "mio_icif.configuration.suit_gimmicks": "Suit moving parts",
   "mio_icif.configuration.suit_gimmicks.tooltip": "Quantum suit: the back vents slide open and glow in flight, the shoulder plates slide back while sprinting, the visor lights from its centre when it comes on.",
   "mio_icif.configuration.armory_fx": "Armory gantry and gates",
-  "mio_icif.configuration.armory_fx.tooltip": "The iris hatch of the Armory, the icons of its suits and its maintenance rings; the transfer gates of summons from far away.",
+  "mio_icif.configuration.armory_fx.tooltip": "The holo table of the Armory: its hologram, iris hatch and maintenance rings; the transfer gates of far summons. (The arms and status lights always show.)",
   "mio_icif.configuration.fx_lod": "Simpler effects far away",
   "mio_icif.configuration.fx_lod.tooltip": "Fewer segments and no afterimages beyond 24 blocks, only the light beyond 64.",
   "mio_icif.configuration.fx_budget": "Whole-body effect passes",

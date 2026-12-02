@@ -4519,7 +4519,7 @@
   "mio_icif.configuration.suit_gimmicks": "スーツの可動ギミック",
   "mio_icif.configuration.suit_gimmicks.tooltip": "量子スーツ：飛行中は背中の排気口が開いて光り、疾走中は肩装甲が後ろへずれ、バイザーは点灯時に中央から灯る。",
   "mio_icif.configuration.armory_fx": "武装庫のガントリーとゲート",
-  "mio_icif.configuration.armory_fx.tooltip": "武装庫のアイリスハッチ、収納スーツのアイコン、整備リング。遠隔召喚の空間転送ゲート。",
+  "mio_icif.configuration.armory_fx.tooltip": "武装庫ホロテーブルのホログラム、アイリスハッチ、整備リング、遠隔召喚の転送ゲート。（アームと状態ランプは常に表示）",
   "mio_icif.configuration.fx_lod": "遠くのエフェクトを簡略化",
   "mio_icif.configuration.fx_lod.tooltip": "24 ブロックより遠くは分割を減らし残像を省き、64 ブロックより遠くは光だけにする。",
   "mio_icif.configuration.fx_budget": "全身エフェクトの描画上限",

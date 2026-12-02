@@ -31,34 +31,28 @@
       "y": 270
     },
     "facing=north,half=upper,lit=false": {
-      "model": "mio_icif:block/producer/block_armory_upper"
+      "model": "mio_icif:block/producer/block_armory_gone"
     },
     "facing=east,half=upper,lit=false": {
-      "model": "mio_icif:block/producer/block_armory_upper",
-      "y": 90
+      "model": "mio_icif:block/producer/block_armory_gone"
     },
     "facing=south,half=upper,lit=false": {
-      "model": "mio_icif:block/producer/block_armory_upper",
-      "y": 180
+      "model": "mio_icif:block/producer/block_armory_gone"
     },
     "facing=west,half=upper,lit=false": {
-      "model": "mio_icif:block/producer/block_armory_upper",
-      "y": 270
+      "model": "mio_icif:block/producer/block_armory_gone"
     },
     "facing=north,half=upper,lit=true": {
-      "model": "mio_icif:block/producer/block_armory_upper_on"
+      "model": "mio_icif:block/producer/block_armory_gone"
     },
     "facing=east,half=upper,lit=true": {
-      "model": "mio_icif:block/producer/block_armory_upper_on",
-      "y": 90
+      "model": "mio_icif:block/producer/block_armory_gone"
     },
     "facing=south,half=upper,lit=true": {
-      "model": "mio_icif:block/producer/block_armory_upper_on",
-      "y": 180
+      "model": "mio_icif:block/producer/block_armory_gone"
     },
     "facing=west,half=upper,lit=true": {
-      "model": "mio_icif:block/producer/block_armory_upper_on",
-      "y": 270
+      "model": "mio_icif:block/producer/block_armory_gone"
     }
   }
 }

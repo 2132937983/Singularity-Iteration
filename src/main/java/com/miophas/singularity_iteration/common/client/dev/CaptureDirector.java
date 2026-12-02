@@ -7276,6 +7276,7 @@ public final class CaptureDirector {
                         if (suits[s][c].isEmpty()) continue;
                         ItemStack st = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(suits[s][c])));
                         if (st.isDamageableItem() && s == 4) st.setDamageValue(st.getMaxDamage() / 2);   // worn: the Armory repairs it
+                        com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.charge(st, Long.MAX_VALUE / 4, false);   // 0.1.11.290: charged, so only the repair runs
                         inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), st, false);
                     }
             }
@@ -7303,6 +7304,19 @@ public final class CaptureDirector {
         shot(30, "armory_look/gui");
         server(1, ServerPlayer::closeContainer);
         client(1, () -> Minecraft.getInstance().options.hideGui = true);
+        // 0.1.11.290: the table arms put a unit into the quantum suit (the hologram switches to it)
+        server(5, sp -> {
+            sp.connection.teleport(x - 2.2, -59.2, z - 2.2, -45, 22);
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_armory armory) {
+                ((net.neoforged.neoforge.items.IItemHandlerModifiable) armory.getItemHandler()).setStackInSlot(mio_icif_armory.MOD_SLOT,
+                    new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mio_icif:module/item_module_deflector"))));
+                armory.installMod(sp, mio_icif_armory.slotOf(3, ArmoryPiece.CHEST));
+            }
+        });
+        shot(12, "armory_look/install_a");
+        shot(16, "armory_look/install_b");
+        shot(8, "armory_look/install_c");
+        shot(40, "armory_look/install_d");
         // a launch: the suit flies out of the hatch
         server(5, sp -> {
             sp.serverLevel().setDayTime(18000);

@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -35,11 +34,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Armory machine block: 1x2 tall launch silo + twin-arm suit gantry, lit while bound and powered.
+ * Armory machine block: since 0.1.11.290 a one-block holo table (the hologram of a suit over the launch iris, six status
+ * lights, two folding arms), lit while bound and powered.
  *
- * <p>The {@link DoubleBlockHalf#LOWER} half holds the {@link mio_icif_armory} block entity and drops;
- * the {@link DoubleBlockHalf#UPPER} half is the open twin-arm gantry and magnetic launch ring, forwarding
- * interaction, ownership protection and breaking to the lower base.
+ * <p>Only the {@link DoubleBlockHalf#LOWER} state is placed. The {@link DoubleBlockHalf#UPPER} state stays registered for
+ * saves from before 0.1.11.290 (two blocks tall): the Armory removes its old upper half on its first tick, and until then
+ * that half still forwards interaction, ownership protection and breaking to the base.
  */
 @SuppressWarnings("null")
 public class ArmoryBlock extends mio_icif_entity_block {
@@ -53,6 +53,9 @@ public class ArmoryBlock extends mio_icif_entity_block {
     private static final VoxelShape UPPER_SHAPE_EW = Shapes.or(
         Block.box(4.0, 0, 0.2, 12.0, 15.6, 3.8),
         Block.box(4.0, 0, 12.2, 12.0, 15.6, 15.8));
+
+    /** 0.1.11.290: the table top (the hologram and the folded arms have no collision). */
+    private static final VoxelShape TABLE_SHAPE = Block.box(0, 0, 0, 16, 15.6, 16);
 
     public ArmoryBlock(Properties properties) {
         super(properties);
@@ -81,7 +84,7 @@ public class ArmoryBlock extends mio_icif_entity_block {
         if (state.getValue(HALF) == DoubleBlockHalf.UPPER) {
             return state.getValue(FACING).getAxis() == Direction.Axis.Z ? UPPER_SHAPE_NS : UPPER_SHAPE_EW;
         }
-        return Shapes.block();
+        return TABLE_SHAPE;
     }
 
     @Override
@@ -92,23 +95,8 @@ public class ArmoryBlock extends mio_icif_entity_block {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos();
-        if (pos.getY() + 1 >= level.getMaxBuildHeight()) return null;
-        if (!level.getBlockState(pos.above()).canBeReplaced(context)) return null;
         BlockState base = super.getStateForPlacement(context);
         return base == null ? null : base.setValue(HALF, DoubleBlockHalf.LOWER).setValue(LIT, false);
-    }
-
-    @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && state.getValue(HALF) == DoubleBlockHalf.LOWER) {
-            BlockPos above = pos.above();
-            if (above.getY() < level.getMaxBuildHeight()) {
-                level.setBlock(above, state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
-            }
-        }
     }
 
     @Override

@@ -4519,7 +4519,7 @@
   "mio_icif.configuration.suit_gimmicks": "套装可动机构",
   "mio_icif.configuration.suit_gimmicks.tooltip": "量子套装：飞行时背部排气口滑开并发光，疾跑时肩甲向后滑动，面罩启用时从中央亮起。",
   "mio_icif.configuration.armory_fx": "武装库机库与传送门",
-  "mio_icif.configuration.armory_fx.tooltip": "武装库的光圈舱门、所存套装的图标与维护光环；远距离召唤的空间传送门。",
+  "mio_icif.configuration.armory_fx.tooltip": "武装库作战台的全息、光圈舱门和维护光环；远距离召唤的空间传送门。（机械臂和状态灯总是显示）",
   "mio_icif.configuration.fx_lod": "远处简化特效",
   "mio_icif.configuration.fx_lod.tooltip": "24 格外减少分段、不画残影，64 格外只画光。",
   "mio_icif.configuration.fx_budget": "全身特效次数上限",

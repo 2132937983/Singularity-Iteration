@@ -6,7 +6,7 @@
     "white": "mio_icif:block/armory/armory_white_panel",
     "gunmetal": "mio_icif:block/armory/armory_gunmetal",
     "vent": "mio_icif:block/armory/armory_side_vent",
-    "screen": "mio_icif:block/armory/armory_front_screen_on",
+    "screen": "mio_icif:block/armory/armory_front_screen",
     "light": "mio_icif:block/armory/armory_light_on",
     "well": "mio_icif:block/armory/armory_well_on"
   },
@@ -2667,6 +2667,134 @@
         ],
         "axis": "y",
         "angle": 45
+      }
+    },
+    {
+      "from": [
+        0.8,
+        15.5,
+        12.9
+      ],
+      "to": [
+        3.2,
+        17.0,
+        15.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gunmetal"
+        },
+        "south": {
+          "texture": "#gunmetal"
+        },
+        "east": {
+          "texture": "#gunmetal"
+        },
+        "west": {
+          "texture": "#gunmetal"
+        },
+        "up": {
+          "texture": "#gunmetal"
+        },
+        "down": {
+          "texture": "#gunmetal"
+        }
+      }
+    },
+    {
+      "from": [
+        12.8,
+        15.5,
+        12.9
+      ],
+      "to": [
+        15.2,
+        17.0,
+        15.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gunmetal"
+        },
+        "south": {
+          "texture": "#gunmetal"
+        },
+        "east": {
+          "texture": "#gunmetal"
+        },
+        "west": {
+          "texture": "#gunmetal"
+        },
+        "up": {
+          "texture": "#gunmetal"
+        },
+        "down": {
+          "texture": "#gunmetal"
+        }
+      }
+    },
+    {
+      "from": [
+        1.3,
+        17.0,
+        13.4
+      ],
+      "to": [
+        2.7,
+        17.4,
+        14.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#light"
+        },
+        "south": {
+          "texture": "#light"
+        },
+        "east": {
+          "texture": "#light"
+        },
+        "west": {
+          "texture": "#light"
+        },
+        "up": {
+          "texture": "#light"
+        },
+        "down": {
+          "texture": "#light"
+        }
+      }
+    },
+    {
+      "from": [
+        13.3,
+        17.0,
+        13.4
+      ],
+      "to": [
+        14.7,
+        17.4,
+        14.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#light"
+        },
+        "south": {
+          "texture": "#light"
+        },
+        "east": {
+          "texture": "#light"
+        },
+        "west": {
+          "texture": "#light"
+        },
+        "up": {
+          "texture": "#light"
+        },
+        "down": {
+          "texture": "#light"
+        }
       }
     }
   ]

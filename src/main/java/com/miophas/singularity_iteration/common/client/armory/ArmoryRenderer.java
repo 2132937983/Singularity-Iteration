@@ -62,7 +62,6 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
     private static final float SHOULDER_Y = 17.2F / 16F, SHOULDER_Z = 14.1F / 16F, UPPER = 0.5F, FORE = 0.3F;
     private static final float[][] STATUS_RGB = {{0.22F, 0.27F, 0.32F}, {0.25F, 0.86F, 1F}, {1F, 0.70F, 0.28F}, {0.48F, 1F, 0.70F}};
 
-    private final float[] blade = new float[6];
     private final float[] arm = new float[3];
     private final Map<mio_icif_armory, ArmorStand> stands = new WeakHashMap<>();
     /** Per table: {shown suit, game time it came up, arm blend, last frame time}. */
@@ -145,16 +144,20 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
 
     /** How far the hatch is open: a piece leaving from or coming into the table, or a Wingman launch. */
     private static float hatch(mio_icif_armory armory, float partial, float time) {
-        Vec3 top = armory.launchTop();
+        return Math.max(hatchAt(armory.getLevel(), armory.launchTop(), partial), WingmanDeployFx.hatchOpen(armory.getBlockPos(), time));
+    }
+
+    /** 0.1.11.292: how far a hatch at {@code top} is open for the pieces launching from it or landing in it. */
+    static float hatchAt(net.minecraft.world.level.Level level, Vec3 top, float partial) {
         float open = 0F;
-        for (ArmoryPieceEntity piece : armory.getLevel().getEntitiesOfClass(ArmoryPieceEntity.class, new AABB(top, top).inflate(24))) {
+        for (ArmoryPieceEntity piece : level.getEntitiesOfClass(ArmoryPieceEntity.class, new AABB(top, top).inflate(24))) {
             if (piece.isReturn()) {
                 if (piece.destination(partial).distanceToSqr(top) < 0.6 * 0.6) open = Math.max(open, ArmoryFxRules.hatch(piece.age(partial), piece.duration(), true));
             } else if (piece.start().distanceToSqr(top) < 0.6 * 0.6) {
                 open = Math.max(open, ArmoryFxRules.hatch(piece.age(partial), piece.duration(), false));
             }
         }
-        return Math.max(open, WingmanDeployFx.hatchOpen(armory.getBlockPos(), time));
+        return open;
     }
 
     // ------------------------------------------------------------------ hologram
@@ -310,6 +313,12 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
 
     /** Six-blade iris in the well, its glow while open, and the launch column. */
     private void iris(PoseStack pose, MultiBufferSource buffers, float open, float time, int light, int tier) {
+        irisAt(pose, buffers, TOP, open, light, tier);
+    }
+
+    /** 0.1.11.292: the iris (and its launch column) at height {@code top} of the block, also on the display pod. */
+    static void irisAt(PoseStack pose, MultiBufferSource buffers, float top, float open, int light, int tier) {
+        float[] blade = new float[6];
         Matrix4f m = pose.last().pose();
         if (!IrisCompat.isShadowPass() && open > 0.01F) {
             VertexConsumer glow = SiFxBuffers.glow(buffers);
@@ -319,24 +328,24 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
                 double a0 = s * Math.PI * 2 / seg, a1 = (s + 1) * Math.PI * 2 / seg;
                 float x0 = 0.5F + (float) Math.cos(a0) * r0, z0 = 0.5F + (float) Math.sin(a0) * r0;
                 float x1 = 0.5F + (float) Math.cos(a1) * r0, z1 = 0.5F + (float) Math.sin(a1) * r0;
-                put(glow, m, 0.5F, TOP + 0.001F, 0.5F, 0.65F, 0.96F, 1F, 0.95F * open);
-                put(glow, m, x0, TOP + 0.001F, z0, 0.28F, 0.78F, 1F, 0.55F * open);
-                put(glow, m, x1, TOP + 0.001F, z1, 0.28F, 0.78F, 1F, 0.55F * open);
-                put(glow, m, 0.5F, TOP + 0.001F, 0.5F, 0.65F, 0.96F, 1F, 0.95F * open);
+                put(glow, m, 0.5F, top + 0.001F, 0.5F, 0.65F, 0.96F, 1F, 0.95F * open);
+                put(glow, m, x0, top + 0.001F, z0, 0.28F, 0.78F, 1F, 0.55F * open);
+                put(glow, m, x1, top + 0.001F, z1, 0.28F, 0.78F, 1F, 0.55F * open);
+                put(glow, m, 0.5F, top + 0.001F, 0.5F, 0.65F, 0.96F, 1F, 0.95F * open);
                 if (tier < FxLodRules.FAR) {
                     float rr = 0.19F * open;
                     float cx0 = 0.5F + (float) Math.cos(a0) * rr, cz0 = 0.5F + (float) Math.sin(a0) * rr;
                     float cx1 = 0.5F + (float) Math.cos(a1) * rr, cz1 = 0.5F + (float) Math.sin(a1) * rr;
-                    put(glow, m, cx0, TOP, cz0, 0.42F, 0.88F, 1F, 0.34F * open);
-                    put(glow, m, cx1, TOP, cz1, 0.42F, 0.88F, 1F, 0.34F * open);
-                    put(glow, m, cx1, TOP + 2.05F, cz1, 0.42F, 0.88F, 1F, 0F);
-                    put(glow, m, cx0, TOP + 2.05F, cz0, 0.42F, 0.88F, 1F, 0F);
+                    put(glow, m, cx0, top, cz0, 0.42F, 0.88F, 1F, 0.34F * open);
+                    put(glow, m, cx1, top, cz1, 0.42F, 0.88F, 1F, 0.34F * open);
+                    put(glow, m, cx1, top + 2.05F, cz1, 0.42F, 0.88F, 1F, 0F);
+                    put(glow, m, cx0, top + 2.05F, cz0, 0.42F, 0.88F, 1F, 0F);
                 }
             }
         }
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(IRIS));
         PoseStack.Pose p = pose.last();
-        float y = TOP + 0.003F, r = ArmoryFxRules.IRIS_RADIUS;
+        float y = top + 0.003F, r = ArmoryFxRules.IRIS_RADIUS;
         for (int i = 0; i < 6; i++) {
             ArmoryFxRules.blade(i, open, blade);
             blade(vc, p, blade[0], blade[1], y, light, r);

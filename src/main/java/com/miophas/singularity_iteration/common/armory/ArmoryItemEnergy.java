@@ -44,6 +44,23 @@ public final class ArmoryItemEnergy {
         return Long.MAX_VALUE;
     }
 
+    /** 0.1.11.292: charge of the item, 0..1, or -1 when it holds no energy (the charge lights of the display pod; client safe). */
+    public static float fraction(ItemStack stack) {
+        if (stack.isEmpty()) return -1F;
+        try {
+            IItemAPI api = MioIcifAPI.instance().getItemAPI();
+            if (isSi(api, stack)) {
+                long cap = api.getBatteryCapacity(stack);
+                return cap <= 0 ? -1F : Math.min(1F, (float) api.getBatteryStored(stack) / cap);
+            }
+            var fe = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+            if (fe != null && fe.getMaxEnergyStored() > 0) return Math.min(1F, (float) fe.getEnergyStored() / fe.getMaxEnergyStored());
+        } catch (RuntimeException | LinkageError ignored) {
+            // not an energy item
+        }
+        return -1F;
+    }
+
     /** EU the item can still take. */
     public static long room(ItemStack stack) {
         if (stack.isEmpty() || stack.getCount() != 1) return 0;

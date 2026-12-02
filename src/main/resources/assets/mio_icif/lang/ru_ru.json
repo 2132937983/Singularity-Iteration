@@ -2166,6 +2166,7 @@
   "block.mio_icif.producer.block_armor_showcase": "Голографическая витрина",
   "message.mio_icif.showcase.linked": "Витрина показывает: %s",
   "message.mio_icif.showcase.unlinked": "Связь с витриной сброшена",
+  "message.mio_icif.showcase.too_far": "Арсенал слишком далеко: витрина связывается только с арсеналом в пределах %s блоков в том же измерении",
   "message.mio_icif.showcase.linked_busy": "Эта витрина показывает комплект из арсенала. Shift + пульт для отмены связи.",
   "mio_icif.subtitle.armory.jet_loop": "Рёв двигателей комплекта",
   "mio_icif.subtitle.armory.launch": "Арсенал запускает комплект",

@@ -7336,6 +7336,96 @@ public final class CaptureDirector {
         client(20, () -> Minecraft.getInstance().stop());
     }
 
+    /**
+     * Scene "armory_pod" (-Dsi.capture.scene=armory_pod), 0.1.11.292: display pods beside the Armory: the launch pod of the
+     * quantum suit, a physical nano pod at half charge, an empty pod and a spinning diamond pod; close views and a launch.
+     */
+    private static void sceneArmoryPod() {
+        BlockPos at = new BlockPos(8, -60, 12);
+        BlockPos[] pods = {at.west(3), at.west(5), at.east(3), at.east(5)};
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            sp.setGameMode(GameType.CREATIVE);
+            place(level, at, "producer/block_armory", Direction.NORTH);
+            if (level.getBlockEntity(at) instanceof mio_icif_armory armory) {
+                armory.getEnergyStorageInternal().setStored(900_000);
+                armory.tryBind(sp);
+                String[] q = {"helmet", "chestplate", "leggings", "boots"};
+                for (int c = 0; c < 4; c++) {
+                    ItemStack st = item("armor/item_armor_quantum_" + q[c]);
+                    com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.charge(st, Long.MAX_VALUE / 4, false);
+                    armory.getItemHandler().insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), st, false);
+                }
+                armory.rename(sp, 0, "Quantum");
+            }
+            for (BlockPos p : pods) place(level, p, "producer/block_armor_showcase", Direction.NORTH);
+            level.setBlock(pods[3].south(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        });
+        server(5, sp -> {
+            var level = sp.serverLevel();
+            // the launch pod of the quantum suit
+            ItemStack remote = new ItemStack(ArmoryRegistry.REMOTE.get());
+            remote.set(ArmoryComponents.TARGET.get(), GlobalPos.of(level.dimension(), at));
+            java.util.function.BiConsumer<BlockPos, ItemStack> use = (p, stack) -> {
+                sp.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(p), Direction.UP, p, false);
+                level.getBlockState(p).useItemOn(sp.getMainHandItem(), level, sp, InteractionHand.MAIN_HAND, hit);
+            };
+            use.accept(pods[0], remote);
+            // nano at half charge, physical
+            for (String n : new String[]{"helmet", "chestplate", "leggings", "boots"}) {
+                ItemStack st = item("armor/item_armor_nano_" + n);
+                com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.charge(st, 500_000, false);
+                use.accept(pods[1], st);
+            }
+            sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            BlockPos n = pods[1];
+            var side = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(n.getX() + 0.5, n.getY() + 0.3, n.getZ()),
+                Direction.NORTH, n, false);
+            level.getBlockState(n).useWithoutItem(level, sp, side);
+            for (String d : new String[]{"diamond_helmet", "diamond_chestplate", "diamond_leggings", "diamond_boots", "diamond_sword"})
+                use.accept(pods[3], new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("minecraft:" + d))));
+            sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            sp.teleportTo(level, at.getX() + 0.5, -60, at.getZ() - 8, 0, 10);
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        double x = at.getX() + 0.5, z = at.getZ() + 0.5;
+        Object[][] views = {
+            {"lineup", x, -59.0, z - 8.5, 0f, 6f},
+            {"lineup_three_quarter", x - 7, -58.6, z - 6.5, -40f, 10f},
+            {"quantum_close", x - 3, -59.4, z - 2.6, 0f, 4f},
+            {"nano_physical", x - 5, -59.4, z - 3.4, 0f, 4f},
+            {"empty_close", x + 3, -59.4, z - 2.6, 0f, 4f},
+            {"top", x - 3.8, -56.8, z - 1.2, -35f, 50f}};
+        for (String time : new String[]{"day", "night"}) {
+            server(5, sp -> sp.serverLevel().setDayTime("day".equals(time) ? 6000 : 18000));
+            for (Object[] v : views) {
+                server(2, sp -> sp.connection.teleport((double) v[1], (double) v[2], (double) v[3], (float) v[4], (float) v[5]));
+                shot(30, "armory_pod/" + time + "_" + v[0]);
+            }
+        }
+        // a launch from the pod: the iris opens and the pieces fly out
+        server(5, sp -> {
+            sp.connection.teleport(x - 3, -59.2, z - 6, 0, 0);
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_armory armory) armory.summon(sp, 0);
+        });
+        shot(6, "armory_pod/launch_a");
+        shot(6, "armory_pod/launch_b");
+        shot(8, "armory_pod/launch_c");
+        shot(20, "armory_pod/launch_d");
+        client(20, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "armory_pod".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneArmoryPod();
+        }
+    }
+
     static {
         if (OUT != null && "armory_look".equals(System.getProperty("si.capture.scene"))) {
             new File(OUT).mkdirs();

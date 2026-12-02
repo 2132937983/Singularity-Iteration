@@ -58,7 +58,8 @@ public final class ArmoryRegistry {
 
     public static final DeferredBlock<ArmorShowcaseBlock> SHOWCASE = BLOCKS.register("producer/block_armor_showcase",
         () -> new ArmorShowcaseBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(2.5F, 12.0F)
-            .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion().lightLevel(state -> 7)));
+            .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion().lightLevel(state -> 7)
+            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> SHOWCASE_ITEM = ITEMS.register("producer/block_armor_showcase",
         () -> new BlockItem(SHOWCASE.get(), new Item.Properties()));
 

@@ -74,6 +74,34 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
 
     public boolean physical() { return physical; }
 
+    /** 0.1.11.292: this pod is the launch point of the linked Armory suit (registered with the Armory). */
+    private boolean launchPod;
+    /** 0.1.11.292: the upper half was checked after loading (an older showcase grows it). */
+    private boolean grown;
+
+    public boolean launchPod() { return launchPod; }
+
+    /** True when this pod is the registered launch pod of suit {@code set} of the Armory at {@code armory}. */
+    public boolean isLaunchPodOf(BlockPos armory, int set) {
+        return launchPod && link != null && link.pos().equals(armory) && level != null
+            && link.dimension().equals(level.dimension()) && linkedSuit == set;
+    }
+
+    @Nullable
+    private mio_icif_armory linkedArmory() {
+        if (link == null || level == null || !link.dimension().equals(level.dimension()) || !level.isLoaded(link.pos())) return null;
+        return level.getBlockEntity(link.pos()) instanceof mio_icif_armory armory ? armory : null;
+    }
+
+    /** Server: gives up the launch pod registration (unlinked, another suit picked, or broken). */
+    void releasePod() {
+        if (!launchPod || level == null || level.isClientSide) return;
+        mio_icif_armory armory = linkedArmory();
+        if (armory != null) armory.releasePod(worldPosition);
+        launchPod = false;
+        setChanged();
+    }
+
     /** 0.1.10.31 (A-3): switches between the hologram and the physical display. */
     void toggleDisplay(Player player) {
         physical = !physical;
@@ -190,7 +218,8 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
 
     /** Top of the mannequin, where summoned pieces launch from and purged pieces land. */
     public net.minecraft.world.phys.Vec3 launchTop() {
-        return net.minecraft.world.phys.Vec3.atCenterOf(worldPosition).add(0, 0.6, 0);
+        // 0.1.11.292: the iris in the top cap of the pod
+        return net.minecraft.world.phys.Vec3.atCenterOf(worldPosition).add(0, 1.55, 0);
     }
 
     /** Server: takes the piece off the mannequin (to fly it to a player). */
@@ -280,14 +309,27 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
         GlobalPos target = remote.get(ArmoryComponents.TARGET.get());
         if (player.isShiftKeyDown() || target == null) {
             if (link != null) {
+                releasePod();
                 link = null;
                 player.displayClientMessage(Component.translatable("message.mio_icif.showcase.unlinked"), true);
                 changed(SoundEvents.ITEM_FRAME_REMOVE_ITEM);
             }
             return;
         }
+        // 0.1.11.292: only an Armory nearby (same dimension, 16 blocks) may link; the pod becomes the launch point of that suit
+        boolean same = level != null && target.dimension().equals(level.dimension());
+        if (!ShowcasePodRules.inRange(same, same ? target.pos().distSqr(worldPosition) : Double.MAX_VALUE)) {
+            player.displayClientMessage(Component.translatable("message.mio_icif.showcase.too_far", ShowcasePodRules.POD_RANGE), true);
+            return;
+        }
+        releasePod();
         if (target.equals(link)) linkedSuit = (linkedSuit + 1) % mio_icif_armory.SETS;
         else { link = target; linkedSuit = 0; }
+        mio_icif_armory armory = linkedArmory();
+        if (armory != null) {
+            armory.registerPod(linkedSuit, worldPosition);
+            launchPod = true;
+        }
         refreshLink();
         player.displayClientMessage(Component.translatable("message.mio_icif.showcase.linked", label), true);
         changed(SoundEvents.ITEM_FRAME_ADD_ITEM);
@@ -311,6 +353,10 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
 
     // ------------------------------------------------------------------ linked mirror
     public static void serverTick(Level level, BlockPos pos, BlockState state, ArmorShowcaseBlockEntity showcase) {
+        if (!showcase.grown) {
+            showcase.grown = true;
+            ArmorShowcaseBlock.growUpper(level, pos, state);
+        }
         long phase = Math.floorMod(pos.asLong(), 20);
         if (showcase.link != null && level.getGameTime() % 20 == phase) showcase.refreshLink();
         // 0.1.8.0: dock chain scan (every 2 s) and the contactless charger (every 1 s), spread over ticks
@@ -324,6 +370,14 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
         ServerLevel home = here.getServer().getLevel(link.dimension());
         boolean changed = false;
         if (home != null && home.isLoaded(link.pos()) && home.getBlockEntity(link.pos()) instanceof mio_icif_armory armory) {
+            // 0.1.11.292: another pod took this suit: this one unlinks
+            if (launchPod && !worldPosition.equals(armory.podOf(linkedSuit))) {
+                launchPod = false;
+                link = null;
+                label = "";
+                changed(null);
+                return;
+            }
             for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
                 ItemStack now = armory.piece(linkedSuit, piece);
                 if (!ItemStack.matches(now, display.get(piece.column()))) {
@@ -352,6 +406,7 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.put("Items", writeList(items, registries));
         if (owner != null) tag.putUUID("Owner", owner);
+        tag.putBoolean("LaunchPod", launchPod);
         writeShared(tag, registries);
     }
 
@@ -360,6 +415,7 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         if (tag.contains("Items")) readList(tag.getList("Items", 10), items, registries);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        launchPod = tag.getBoolean("LaunchPod");
         readShared(tag, registries);
     }
 

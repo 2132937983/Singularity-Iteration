@@ -379,6 +379,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
 
         ServerLevel playerLevel = (ServerLevel) player.level();
         Vec3 feet = player.position();
+        Vec3 top = launchTopFor(set);
         long latestArrival = 0;
         double flight = 0;
         int order = 0;
@@ -388,7 +389,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             if (item.isEmpty()) continue;
             Vec3 dock = ArmoryFlight.dockPoint(feet, player.getBbHeight(), player.yBodyRot, p);
             Vec3 hold = ArmoryFlight.holdPoint(dock, player.yBodyRot);
-            Vec3 start = ArmoryFlight.launchPoint(dock, launchTop(), sameDimension, p);
+            Vec3 start = ArmoryFlight.launchPoint(dock, top, sameDimension, p);
             double length = ArmoryFlight.approachLength(start, hold, ArmoryFlight.forward(player.yBodyRot), p);
             int duration = ArmoryFlight.ticksFor(length);
             // warning + hatch first, then one piece every STAGGER ticks
@@ -449,6 +450,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         payment.commit();
 
         Vec3 feet = wearer.position();
+        Vec3 top = launchTopFor(set);
         long latestArrival = 0;
         double flight = 0;
         int order = 0;
@@ -457,7 +459,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             if (item.isEmpty()) continue;
             Vec3 dock = ArmoryFlight.dockPoint(feet, wearer.getBbHeight(), wearer.yBodyRot, p);
             Vec3 hold = ArmoryFlight.holdPoint(dock, wearer.yBodyRot);
-            Vec3 start = ArmoryFlight.launchPoint(dock, launchTop(), sameDimension, p);
+            Vec3 start = ArmoryFlight.launchPoint(dock, top, sameDimension, p);
             double length = ArmoryFlight.approachLength(start, hold, ArmoryFlight.forward(wearer.yBodyRot), p);
             int duration = ArmoryFlight.ticksFor(length);
             int delay = ArmoryFlight.SEQUENCE_LEAD + order++ * ArmoryFlight.STAGGER;
@@ -538,6 +540,36 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     private final ItemStack[][] outfits = new ItemStack[SETS][ArmoryPiece.COLUMNS.length];
     private int shownDeployed;
     private int installSet = -1;
+    /** 0.1.11.292: the display pod each suit launches from (same dimension; null: the Armory itself). */
+    private final BlockPos[] pods = new BlockPos[SETS];
+
+    @Nullable
+    public BlockPos podOf(int set) { return set >= 0 && set < SETS ? pods[set] : null; }
+
+    /** 0.1.11.292: {@code pod} becomes the launch pod of suit {@code set} (it stops being one of any other suit). */
+    public void registerPod(int set, BlockPos pod) {
+        releasePod(pod);
+        pods[set] = pod.immutable();
+        setChanged();
+    }
+
+    /** 0.1.11.292: {@code pod} is no longer a launch pod. */
+    public void releasePod(BlockPos pod) {
+        for (int i = 0; i < SETS; i++) if (pod.equals(pods[i])) { pods[i] = null; setChanged(); }
+    }
+
+    /** 0.1.11.292: where suit {@code set} launches from: the iris of its pod (loaded and still linked), else the Armory. */
+    public Vec3 launchTopFor(int set) {
+        BlockPos pod = podOf(set);
+        if (pod != null && level != null && level.isLoaded(pod)) {
+            if (level.getBlockEntity(pod) instanceof ArmorShowcaseBlockEntity showcase && showcase.isLaunchPodOf(worldPosition, set)) {
+                return showcase.launchTop();
+            }
+            pods[set] = null;      // gone or linked elsewhere
+            setChanged();
+        }
+        return launchTop();
+    }
     private long installTime = Long.MIN_VALUE;
 
     /** Client: piece {@code column} ({@link ArmoryPiece#COLUMNS}) of suit {@code set} as the table shows it. */
@@ -604,6 +636,9 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         tag.put("ArmoryOutfit", outfit);
         tag.putInt("ArmoryOut", deployedMask());
         tag.putInt("ArmoryInstallSet", installSet);
+        long[] podTag = new long[SETS];
+        for (int i = 0; i < SETS; i++) podTag[i] = pods[i] == null ? Long.MAX_VALUE : pods[i].asLong();
+        tag.putLongArray("ArmoryPods", podTag);
         tag.putLong("ArmoryInstallTime", installTime);
     }
 
@@ -625,6 +660,8 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         }
         shownDeployed = tag.getInt("ArmoryOut");
         installSet = tag.contains("ArmoryInstallSet") ? tag.getInt("ArmoryInstallSet") : -1;
+        long[] podTag = tag.getLongArray("ArmoryPods");
+        for (int i = 0; i < SETS; i++) pods[i] = i < podTag.length && podTag[i] != Long.MAX_VALUE ? BlockPos.of(podTag[i]) : null;
         installTime = tag.contains("ArmoryInstallTime") ? tag.getLong("ArmoryInstallTime") : Long.MIN_VALUE;
     }
 

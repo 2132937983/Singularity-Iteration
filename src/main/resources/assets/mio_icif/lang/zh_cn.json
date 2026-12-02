@@ -2177,6 +2177,7 @@
   "block.mio_icif.producer.block_armor_showcase": "全息投影展示台",
   "message.mio_icif.showcase.linked": "投影台正在展示: %s",
   "message.mio_icif.showcase.unlinked": "已解除投影台链接",
+  "message.mio_icif.showcase.too_far": "武装库太远：展示舱只能链接同一维度 %s 格内的武装库",
   "message.mio_icif.showcase.linked_busy": "此投影台正在展示武装库中的套装。潜行+遥控器可解除链接。",
   "mio_icif.subtitle.armory.jet_loop": "套装推进器轰鸣",
   "mio_icif.subtitle.armory.launch": "武装库发射套装",

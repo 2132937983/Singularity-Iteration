@@ -2144,6 +2144,7 @@
   "block.mio_icif.producer.block_armor_showcase": "Holo Display Projector",
   "message.mio_icif.showcase.linked": "Holo projector now shows: %s",
   "message.mio_icif.showcase.unlinked": "Holo projector unlinked",
+  "message.mio_icif.showcase.too_far": "Armory too far away: a display pod links only to an Armory within %s blocks in the same dimension",
   "message.mio_icif.showcase.linked_busy": "This holo projector mirrors an Armory suit. Sneak-use the remote to unlink it.",
   "mio_icif.subtitle.armory.jet_loop": "Suit thrusters roar",
   "mio_icif.subtitle.armory.launch": "Armory launches a suit",

@@ -88,6 +88,7 @@
   "block.mio_icif.producer.block_armor_showcase": "全息ホログラム展示プロジェクター",
   "message.mio_icif.showcase.linked": "プロジェクターに表示中: %s",
   "message.mio_icif.showcase.unlinked": "プロジェクターのリンクを解除しました",
+  "message.mio_icif.showcase.too_far": "武装庫が遠すぎます：展示ポッドは同じディメンションの %s ブロック以内の武装庫にのみリンクできます",
   "message.mio_icif.showcase.linked_busy": "このプロジェクターは武装庫のスーツを表示中です。スニーク+リモコンでリンク解除できます。",
   "mio_icif.subtitle.armory.jet_loop": "スーツのスラスターが唸る",
   "mio_icif.subtitle.armory.launch": "武装庫がスーツを射出",

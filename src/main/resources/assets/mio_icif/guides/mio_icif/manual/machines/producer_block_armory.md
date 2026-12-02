@@ -24,9 +24,13 @@ The Armory repairs and charges the stored pieces with EU. Botania gear uses mana
 
 | Item | Value |
 |---|---|
-| Input voltage tier | HV (512 EU) |
-| Priority input per tick | 512 EU/t |
-| Energy storage | 1,000,000 EU |
+| Input voltage tier | HV (512 EU); one tier up for each transformer upgrade (EV 2,048, IV 8,192, LuV 32,768) |
+| Priority input per tick | 512 EU/t (follows the transformer upgrades) |
+| Energy storage | 1,000,000 EU; 1,000,000 EU more for each energy storage upgrade |
+| Upgrade slots | 3 (transformer, energy storage, overclocker) |
+| Maintenance budget | 4 times the input in EU/t (HV 2,048) |
+| Charging | each piece at its own charge rate (quantum 12,000 EU/t a piece) |
+| Repair | 1 point a piece per tick, doubled by each overclocker upgrade (at most 8) |
 
 The game measured these values from the block entity of this version.
 
@@ -46,6 +50,7 @@ The game measured these values from the block entity of this version.
 - Each summon costs EU. The cost increases with the distance and with a change of dimension.
 - Since 0.1.10.32 the Armory is a gantry: an iris hatch on top twists open before a piece launches and as a returning piece comes in; small holograms of the stored suits circle above it (within 8 blocks); while it repairs and charges a ring with running arcs lies on the floor and a scan ring moves along its sides (amber or violet blinking: waiting for power or mana). A summon from far away or from another dimension opens a transfer gate in the sky for each piece: the piece leaves it with afterimages, and a piece that flies home to the sky goes into a gate. The console shows the suit under the mouse as a hologram beside its window, and a frame in the colour of the charge round each stored suit piece. Client option armory_fx.
 - Since 0.1.11.290 the Armory is a one-block holo table (the upper half from an old save is removed when it loads; the stored suits are kept): a small hologram of one stored suit stands on the iris, turns once in 10 s, then the next suit comes up; six lights on the front rim stand for the six suits (cyan stored, amber out as a Wingman, green being serviced, dark empty), the light of the shown suit is larger; the front screen has a row per suit with its status and how many pieces are stored. While it repairs and charges, two arms on the back reach over the hologram with sparks and a scan ring moves up and down it; when a unit is installed at the table the arms put it into the chest of that suit's hologram, the chest flashes, and that suit stays on the table for 5 s. For a summon the hologram steps aside and the pieces fly out of the iris.
+- Since 0.1.11.291 the Armory has 3 upgrade slots, under the modification bay at the left of its screen, with the input, buffer and repair speed below them: each transformer upgrade raises the input one tier (HV 512 → EV 2,048 → IV 8,192 → LuV 32,768 EU/t), each energy storage upgrade adds 1,000,000 EU of buffer, each overclocker upgrade doubles the repair (1, 2, 4, 8 points a piece per tick). Each piece charges at its own charge rate (quantum 12,000 EU/t a piece; before, every piece took 256 EU/t), and a tick spends at most 4 times the input, from the buffer first. An empty quantum suit (40 million EU): about 65 minutes without upgrades (the HV input is the limit), about 1 minute with 3 transformer upgrades. The machine overclock slider does not show for the Armory.
 
 ## Wingmen
 

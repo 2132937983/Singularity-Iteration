@@ -21,6 +21,8 @@ public class ArmoryMenu extends mio_icif_machine_menu {
     public static final int BATTERY_X = 8, BATTERY_Y = 130;
     public static final int MOD_SLOT_X = -112, MOD_SLOT_Y = 34;
     public static final int GUI_HEIGHT = 232;
+    /** 0.1.11.291: the upgrade panel under the modification bay and its three slots. */
+    public static final int UPGRADE_X = -112, UPGRADE_Y = 186;
 
     @Nullable private final BlockPos pos;
 
@@ -59,6 +61,17 @@ public class ArmoryMenu extends mio_icif_machine_menu {
         addSlot(new SlotItemHandler(itemHandler, mio_icif_armory.MOD_SLOT, MOD_SLOT_X, MOD_SLOT_Y) {
             @Override public boolean mayPlace(ItemStack stack) { return mio_icif_armory.isModItem(stack); }
         });
+        for (int i = 0; i < mio_icif_armory.UPGRADES; i++) {
+            addSlot(new SlotItemHandler(itemHandler, mio_icif_armory.UPGRADE_SLOT + i, UPGRADE_X + i * 18, UPGRADE_Y) {
+                @Override public boolean mayPlace(ItemStack stack) { return mio_icif_armory.isArmoryUpgrade(stack); }
+            });
+        }
+    }
+
+    /** 0.1.11.291: overclockers speed up the repair here; the machine overclock slider does not apply. */
+    @Override
+    public OverclockInfo overclockInfo() {
+        return null;
     }
 
     /** Vanilla empty-slot silhouettes so each column reads at a glance. */
@@ -88,6 +101,14 @@ public class ArmoryMenu extends mio_icif_machine_menu {
                 if (mio_icif_armory.isModItem(stack)) {
                     ItemStack copy = stack.copy();
                     if (moveItemStackTo(stack, mio_icif_armory.MOD_SLOT, mio_icif_armory.MOD_SLOT + 1, false)) {
+                        if (stack.isEmpty()) source.setByPlayer(ItemStack.EMPTY); else source.setChanged();
+                        source.onTake(player, stack);
+                        return copy;
+                    }
+                }
+                if (mio_icif_armory.isArmoryUpgrade(stack)) {
+                    ItemStack copy = stack.copy();
+                    if (moveItemStackTo(stack, mio_icif_armory.UPGRADE_SLOT, mio_icif_armory.UPGRADE_SLOT + mio_icif_armory.UPGRADES, false)) {
                         if (stack.isEmpty()) source.setByPlayer(ItemStack.EMPTY); else source.setChanged();
                         source.onTake(player, stack);
                         return copy;

@@ -7299,6 +7299,12 @@ public final class CaptureDirector {
         }
         // the GUI
         server(5, sp -> { sp.serverLevel().setDayTime(6000); sp.connection.teleport(x, -60, z - 3, 0, 20); });
+        server(2, sp -> {   // 0.1.11.291: two transformers and an overclocker in the upgrade slots
+            var inv = ((mio_icif_armory) sp.serverLevel().getBlockEntity(at)).getItemHandler();
+            String[] ups = {"transformer_upgrade", "transformer_upgrade", "overclocker_upgrade"};
+            for (int i = 0; i < ups.length; i++)
+                inv.insertItem(mio_icif_armory.UPGRADE_SLOT + i, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mio_icif:upgrade/" + ups[i]))), false);
+        });
         server(5, sp -> sp.openMenu((mio_icif_armory) sp.serverLevel().getBlockEntity(at), buf -> buf.writeBlockPos(at)));
         client(1, () -> Minecraft.getInstance().options.hideGui = false);
         shot(30, "armory_look/gui");

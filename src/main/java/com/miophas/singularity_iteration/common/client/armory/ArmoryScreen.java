@@ -160,7 +160,40 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         }
         chargeFrames(g);
         renderModBay(g, mouseX, mouseY);
+        renderUpgrades(g);
         renderPreview(g, mouseX, mouseY);
+    }
+
+    /** 0.1.11.291: the upgrade panel under the modification bay: three slots, then input, buffer and repair speed. */
+    private void renderUpgrades(GuiGraphics g) {
+        int px = leftPos + MOD_X, py = topPos + MOD_Y + MOD_H + 4, h = 58;
+        g.fill(px - 1, py - 1, px + MOD_W + 1, py + h + 1, 0xFF3A4E5E);
+        g.fill(px, py, px + MOD_W, py + h, 0xEE141A22);
+        g.fill(px, py, px + MOD_W, py + 13, 0xFF1E2834);
+        g.drawString(font, Component.translatable("gui.mio_icif.armory.upgrades"), px + 5, py + 3, 0xFF78EEFF, false);
+        int transformers = 0, storage = 0, overclockers = 0;
+        for (int i = 0; i < mio_icif_armory.UPGRADES; i++) {
+            int sx = leftPos + ArmoryMenu.UPGRADE_X + i * 18, sy = topPos + ArmoryMenu.UPGRADE_Y;
+            g.fill(sx - 1, sy - 1, sx + 17, sy + 17, 0xFF4A6274);
+            g.fill(sx, sy, sx + 16, sy + 16, 0xFF0C1218);
+            var stack = menu.getSlot(mio_icif_armory.UPGRADE_SLOT + i).getItem();
+            if (stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade up) {
+                switch (up.getLocalUpgradeType()) {
+                    case TRANSFORMER -> transformers += stack.getCount();
+                    case ENERGY_STORAGE -> storage += stack.getCount();
+                    case OVERCLOCKER -> overclockers += stack.getCount();
+                    default -> { }
+                }
+            }
+        }
+        long input = com.miophas.singularity_iteration.common.armory.ArmoryRules.inputRating(transformers);
+        long buffer = com.miophas.singularity_iteration.common.armory.ArmoryRules.capacity(storage);
+        int repair = com.miophas.singularity_iteration.common.armory.ArmoryRules.repairPerTick(overclockers);
+        String n = java.text.NumberFormat.getIntegerInstance().format(input);
+        small(g, Component.translatable("gui.mio_icif.armory.upgrade_input", n).getString(), px + 5, py + 36, 0xFFBFE6F2);
+        small(g, Component.translatable("gui.mio_icif.armory.upgrade_buffer",
+            java.text.NumberFormat.getIntegerInstance().format(buffer)).getString(), px + 5, py + 44, 0xFFBFE6F2);
+        small(g, Component.translatable("gui.mio_icif.armory.upgrade_repair", repair).getString(), px + 5, py + 52 - 1, 0xFFBFE6F2);
     }
 
     private void ensureSelectedModSlot() {

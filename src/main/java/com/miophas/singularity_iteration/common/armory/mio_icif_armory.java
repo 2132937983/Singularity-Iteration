@@ -58,7 +58,11 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     public static final int SUIT_SLOT_END = FIRST_SUIT_SLOT + SETS * PIECES;
     /** Integrated modification bay slot: accepts modules, frame cores, densifiers and bay expanders. */
     public static final int MOD_SLOT = SUIT_SLOT_END;
-    public static final int SLOT_COUNT = MOD_SLOT + 1;
+    /** 0.1.11.291: three upgrade slots (transformer, energy storage, overclocker) after the modification slot. */
+    public static final int UPGRADE_SLOT = MOD_SLOT + 1, UPGRADES = 3;
+    public static final int SLOT_COUNT = UPGRADE_SLOT + UPGRADES;
+    /** 0.1.11.291: buffer added by each energy storage upgrade (the machine-wide 10,000 would not matter here). */
+    public static final long STORAGE_UPGRADE_EU = ArmoryRules.STORAGE_EU;
     /** EU cost of one integrated modification operation inside the Armory. */
     public static final long MOD_INSTALL_EU = 1_280L;
 
@@ -89,7 +93,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         public Automation next() { return values()[(ordinal() + 1) % values().length]; }
     }
 
-    private static final SlotLayout LAYOUT = SlotLayout.builder().battery().extra(SETS * PIECES + 1).build();
+    private static final SlotLayout LAYOUT = SlotLayout.builder().battery().extra(SETS * PIECES + 1).upgrade(UPGRADES).build();
 
     @Nullable private UUID owner;
     private String ownerName = "";
@@ -298,6 +302,39 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (pieces <= 0) return 0;
         if (!sameDimension) return pieces * COST_PER_PIECE_CROSS_DIMENSION;
         return pieces * (COST_PER_PIECE + Math.round(COST_PER_PIECE_PER_BLOCK * Math.max(0, straightDistance)));
+    }
+
+    // ------------------------------------------------------------------ 0.1.11.291: upgrades
+    /** Transformer, energy storage and overclocker upgrades fit the Armory. */
+    public static boolean isArmoryUpgrade(ItemStack stack) {
+        if (!(stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade up)) return false;
+        var type = up.getLocalUpgradeType();
+        return type == com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade.UpgradeType.TRANSFORMER
+            || type == com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade.UpgradeType.ENERGY_STORAGE
+            || type == com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade.UpgradeType.OVERCLOCKER;
+    }
+
+    /** Buffer: 1,000,000 EU and 1,000,000 more for each energy storage upgrade. */
+    @Override
+    protected long getProcessingCapacity() {
+        // called from recalculateUpgradeStats: the stats are fresh here
+        return ArmoryRules.capacity(upgradeStats.getEnergyStorageCount());
+    }
+
+    /** EU/t the Armory takes in: HV, one tier up for each transformer upgrade. */
+    public long inputRating() {
+        return getEffectiveMaxReceive();
+    }
+
+    /** EU the maintenance may spend in one tick (from the buffer): four times the input. */
+    public long maintenanceBudget() {
+        return ArmoryRules.budget(inputRating());
+    }
+
+    /** Durability points repaired per piece per tick: 1, doubled by each overclocker upgrade. */
+    public int repairPerTick() {
+        recalculateUpgradeStats();
+        return ArmoryRules.repairPerTick(upgradeStats.getOverclockerCount());
     }
 
     public Vec3 launchTop() {
@@ -786,6 +823,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == BATTERY_SLOT) return isBattery(stack);
         if (slot == MOD_SLOT) return isModItem(stack);
+        if (slot >= UPGRADE_SLOT && slot < UPGRADE_SLOT + UPGRADES) return isArmoryUpgrade(stack);
         if (slot < FIRST_SUIT_SLOT || slot >= SUIT_SLOT_END) return false;
         ArmoryPiece piece = ArmoryPiece.COLUMNS[(slot - FIRST_SUIT_SLOT) % PIECES];
         return ArmoryRules.fits(stack, piece);

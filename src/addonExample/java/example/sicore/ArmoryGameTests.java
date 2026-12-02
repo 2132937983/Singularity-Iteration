@@ -104,7 +104,7 @@ public final class ArmoryGameTests {
     public static void suitSlotsAcceptGearOfEveryMod(GameTestHelper h) {
         var armory = armory(h, 5_000);
         var inv = armory.getItemHandler();
-        h.assertTrue(inv.getSlots() == 38, "Battery + 6 suits x 6 pieces + mod slot, got " + inv.getSlots());
+        h.assertTrue(inv.getSlots() == 41, "Battery + 6 suits x 6 pieces + mod slot + 3 upgrade slots, got " + inv.getSlots());
         h.assertTrue(inv.isItemValid(HEAD_0, new ItemStack(Items.IRON_HELMET)), "Helmet column takes helmets");
         h.assertTrue(!inv.isItemValid(HEAD_0, new ItemStack(Items.IRON_BOOTS)), "Helmet column rejects boots");
         h.assertTrue(inv.isItemValid(FEET_0, new ItemStack(Items.IRON_BOOTS)), "Boots column takes boots");

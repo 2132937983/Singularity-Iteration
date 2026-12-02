@@ -23,6 +23,27 @@ public final class ArmoryItemEnergy {
 
     public static final int FE_PER_EU = com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage.FE_PER_EU;
 
+    /**
+     * 0.1.11.291: EU/t the item takes at most: its own charge rate for Singularity Iteration electric armour and items
+     * (quantum 12,000 EU/t a piece); other energy systems limit themselves, so the Armory offers them its whole budget.
+     */
+    public static long rate(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        if (stack.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) {
+            return Math.max(1, armor.getChargeRate(stack));
+        }
+        try {
+            var electric = stack.getCapability(com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities.ELECTRIC_ITEM);
+            if (electric != null) {
+                long r = electric.getTransferLimit(stack);
+                if (r > 0) return r;
+            }
+        } catch (RuntimeException | LinkageError ignored) {
+            // no capability: no own limit
+        }
+        return Long.MAX_VALUE;
+    }
+
     /** EU the item can still take. */
     public static long room(ItemStack stack) {
         if (stack.isEmpty() || stack.getCount() != 1) return 0;

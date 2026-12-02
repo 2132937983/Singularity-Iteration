@@ -52,4 +52,32 @@ public final class ArmoryRules {
         // hands take anything that is not body armour (weapons, tools, shields, totems...)
         return natural == null || natural.getType() == EquipmentSlot.Type.HAND || natural == piece.slot;
     }
+
+    // ------------------------------------------------------------------ 0.1.11.291: upgrade numbers
+    /** Base buffer and what each energy storage upgrade adds. */
+    public static final long BASE_CAPACITY = 1_000_000L, STORAGE_EU = 1_000_000L;
+    /** The maintenance may spend this many times the input in one tick (from the buffer). */
+    public static final int BUDGET_FACTOR = 4;
+    /** Lower bound of the maintenance budget (the 1,024 EU/t from before). */
+    public static final long MIN_BUDGET = 1_024L;
+    /** At most this many overclockers count for the repair speed (three slots). */
+    public static final int MAX_OVERCLOCKERS = 3;
+
+    /** Input EU/t: HV 512, four times more for each transformer upgrade (EV, IV, LuV). */
+    public static long inputRating(int transformers) {
+        return 512L << (2 * Math.max(0, Math.min(3, transformers)));
+    }
+
+    public static long capacity(int storageUpgrades) {
+        return BASE_CAPACITY + STORAGE_EU * Math.max(0, storageUpgrades);
+    }
+
+    public static long budget(long inputRating) {
+        long b = inputRating > Long.MAX_VALUE / BUDGET_FACTOR ? Long.MAX_VALUE : inputRating * BUDGET_FACTOR;
+        return Math.max(MIN_BUDGET, b);
+    }
+
+    public static int repairPerTick(int overclockers) {
+        return 1 << Math.max(0, Math.min(MAX_OVERCLOCKERS, overclockers));
+    }
 }

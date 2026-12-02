@@ -18,8 +18,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-
-
 /**
  * 风力发电机方块实体类
  * 通过风力发电，发电量取决于风力强度、高度和周围障碍物
@@ -53,8 +51,6 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
 
     // 高度阈值
     public static final int MIN_Y_FOR_GENERATION = 64;
-
-
 
     // 当前风力强度 (0-30)
     private int windStrength = 15;
@@ -241,39 +237,7 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
      */
     @Override
     protected void chargeItems() {
-        if (energyStorage.scexNetworkControlled()) {
-            if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
-            return;
-        }
-        ItemStack chargeStack = itemHandler.getStackInSlot(BATTERY_SLOT);
-        if (chargeStack.isEmpty()) {
-            return;
-        }
-
-         // 检查物品是否是电池
-        if (getItemAPI().isBattery(chargeStack)) {
-            var api = getItemAPI();
-            long currentEnergy = api.getBatteryStored(chargeStack);
-            long batteryMaxEnergy = api.getBatteryCapacity(chargeStack);
-            long batteryChargeRate = api.getChargeRate(chargeStack);
-
-            if (currentEnergy >= batteryMaxEnergy) {
-                return;
-            }
-
-            long availableEnergy = getEnergyStorage().getAmount();
-            if (availableEnergy <= 0) {
-                return;
-            }
-
-            long energyToCharge = Math.min(batteryChargeRate, batteryMaxEnergy - currentEnergy);
-            energyToCharge = Math.min(energyToCharge, availableEnergy);
-            energyToCharge = Math.min(energyToCharge, Math.max(0, api.chargeBattery(chargeStack, energyToCharge, true)));
-            long energyExtracted = energyToCharge > 0 ? getEnergyStorageInternal().extract(energyToCharge, false) : 0;
-            long energyStored = energyExtracted > 0 ? api.chargeBattery(chargeStack, energyExtracted, false) : 0;
-            if (energyStored < energyExtracted) getEnergyStorageInternal().generateEnergyInternal(energyExtracted - energyStored, false);
-            setChanged();
-        }
+        if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
     }
 
     /**
@@ -300,17 +264,10 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
             blockEntity.currentEnergyOutput = blockEntity.calculateEnergyOutput(level, pos);
         }
 
-        // 先给充电槽中的物品充电，再分配能量到相邻方块
-         // 这样可以确保电池和外部电器同时得到能量
+        // 先给充电槽中的物品充电（电网从储能取电）
         blockEntity.chargeItems();
-        
-        // 只有当发电机需要直接向相邻方块输出能量时，才调用distributeEnergy()
-        if (!blockEntity.energyStorage.scexNetworkControlled() && blockEntity.shouldDirectlyDistributeEnergy()) {
-            blockEntity.distributeEnergy();
-        }
 
-        // 分配完能量后再检查能量存储是否已满
-        // 只有在能量真正无法输出时（存储已满且无法分配），才停止发电
+        // 检查能量存储是否已满：已满时停止发电
         boolean isEnergyFull = blockEntity.getEnergyStorage().getAmount() >=
                               blockEntity.getEnergyStorage().getCapacity();
 
@@ -451,11 +408,9 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
         currentEnergyOutput = tag.getLong("CurrentEnergyOutput");
         obstacleCount = tag.getInt("ObstacleCount");
         effectiveHeight = tag.getInt("EffectiveHeight");
-        if (energyStorage.scexNetworkControlled()) {
-            windStrength = Math.clamp(windStrength, MIN_WIND_STRENGTH, MAX_WIND_STRENGTH);
-            ticksUntilUpdate = 0;
-            currentEnergyOutput = 0;
-        }
+        windStrength = Math.clamp(windStrength, MIN_WIND_STRENGTH, MAX_WIND_STRENGTH);
+        ticksUntilUpdate = 0;
+        currentEnergyOutput = 0;
     }
 
     @Override

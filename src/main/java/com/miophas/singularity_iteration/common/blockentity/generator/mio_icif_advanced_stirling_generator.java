@@ -20,15 +20,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
 public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, IEnergySource, IGeneratorBlock,
         com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource {
-
-    private boolean registered = false;
 
     private final CustomEUEnergyStorage energyStorage;
 
@@ -72,8 +69,6 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
         this.energyStorage.setAsPowerSource(MAX_ENERGY_EXTRACT);
     }
 
-    private boolean network() { return energyStorage.scexNetworkControlled(); }
-
     // ---- independent network: the stored EU is the offer (heat is converted every tick, as before)
     @Override public CustomEUEnergyStorage ownedEnergy() { return energyStorage; }
     @Override public int outputFaces() { return 63 ^ (1 << front().get3DDataValue()); }
@@ -115,37 +110,19 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && !level.isClientSide && network()) {
-            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
-            return;
-        }
-        if (level != null && !level.isClientSide && !registered) {
-            NeoForge.EVENT_BUS.post(new EnergyTileLoadEvent(this, level));
-            registered = true;
-        }
+        if (level != null && !level.isClientSide) com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
     }
 
     @Override
     public void setRemoved() {
-        if (level != null && !level.isClientSide && network()) com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
-        if (level != null && !level.isClientSide && registered) {
-            NeoForge.EVENT_BUS.post(new EnergyTileUnloadEvent(this, level));
-            registered = false;
-        }
+        if (level != null && !level.isClientSide) com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
         super.setRemoved();
     }
 
     @Override
     public void clearRemoved() {
         super.clearRemoved();
-        if (level != null && !level.isClientSide && network()) {
-            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
-            return;
-        }
-        if (level != null && !level.isClientSide && !registered) {
-            NeoForge.EVENT_BUS.post(new EnergyTileLoadEvent(this, level));
-            registered = true;
-        }
+        if (level != null && !level.isClientSide) com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
     }
 
     /**
@@ -205,8 +182,7 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
             long whole = (long) Math.floor(made);
             euCarry = made - whole;
             long eu = com.miophas.singularity_iteration.common.energy.GeneratorOutput.eu(this, whole);   // 0.1.8.4 output multiplier
-            if (network()) energyStorage.scexGenerateEnergy(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.of(eu), false);
-            else energyStorage.generateEnergyInternal(eu, false);
+            energyStorage.scexGenerateEnergy(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.of(eu), false);
             lastEu = eu;
             setChanged();
         }
@@ -248,17 +224,11 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
 
     @Override
     public double getOfferedEnergy() {
-        if (network()) return 0;
-        long available = Math.min(energyStorage.getAmount(), energyStorage.getMaxExtract());
-        return Math.min(available, CABLE_TIER.powerRating);
+        return 0;
     }
 
     @Override
     public void drawEnergy(double amount) {
-        if (!network() && amount > 0.0D) {
-            long request = Math.min((long) amount, CABLE_TIER.powerRating);
-            energyStorage.extract(request, false);
-        }
     }
 
     @Override
@@ -273,10 +243,7 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
 
     @Override
     public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) {
-        if (network()) return false;
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        Direction front = facing.getOpposite();
-        return direction != front;
+        return false;
     }
 
     @Override

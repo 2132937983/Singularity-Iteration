@@ -320,71 +320,7 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
         if (level.isClientSide()) {
             return;
         }
-        if (blockEntity.energyStorage.scexNetworkControlled()) {
-            blockEntity.tickControlledGeothermal(level, pos);
-            return;
-        }
-
-        // 检测周围的岩浆方块数量
-        blockEntity.checkNearbyLavaBlocks(level, pos);
-
-        // 记录之前的燃烧状态
-        boolean wasBurning = blockEntity.isBurning();
-
-        // 处理岩浆桶输入槽
-        blockEntity.handleLavaBucketSlot();
-
-        // 先给充电槽中的物品充电，再分配能量到相邻方块
-        // 这样可以确保电池和外部电器同时得到能量
-        blockEntity.chargeItems();
-        
-        // 只有当发电机需要直接向相邻方块输出能量时，才调用distributeEnergy()
-        if (blockEntity.shouldDirectlyDistributeEnergy()) {
-            blockEntity.distributeEnergy();
-        }
-
-        // 分配完能量后再检查能量存储是否已满
-        // 只有在能量真正无法输出时（存储已满且无法分配），才停止燃烧
-        boolean isEnergyFull = blockEntity.getEnergyStorage().getAmount() >=
-                              blockEntity.getEnergyStorage().getCapacity();
-
-        // 燃料推进与发电：对齐原版 TileEntityBaseGenerator.updateEntityServer() 的顺序
-        // （先 needsFuel() → gainFuel()，再 gainEnergy()），以及原版的判定条件：
-        // 只有储能还放得下这一次发电所需的空间时才取用并消耗岩浆。
-        // 储能满时完全冻结 —— 不发电、不推进燃烧进度、也不丢弃已取出但尚未发电的岩浆。
-        // （旧实现在储能满时让 burnTime 空转递减并在归零时清空 currentLavaBurning，
-        //  会把已从储罐扣除的岩浆无声丢弃，与原版「满仓不烧燃料」不符。）
-        if (!isEnergyFull) {
-            // 上一份岩浆彻底用完（或从未取过）时才领下一份；仍有余料则继续使用，
-            // 不覆盖尚未发电的余量。
-            if (blockEntity.currentLavaBurning <= 0) {
-                blockEntity.consumeFuel();
-            }
-            // 领到岩浆的同一 tick 即开始发电（包括邻接岩浆方块的额外发电）
-            blockEntity.generateEnergy();
-            // UI 与方块状态使用的燃烧计时器直接由真实燃料余量派生，满速时为 500 tick，
-            // 避免 burnTime 倒计时与岩浆实际扣除两套账脱节后提前补给燃料。
-            blockEntity.burnTime = blockEntity.currentLavaBurning > 0
-                ? (blockEntity.currentLavaBurning + LAVA_MB_PER_TICK - 1) / LAVA_MB_PER_TICK
-                : 0;
-        }
-
-        // 检查状态是否改变：燃着（有正在发电的岩浆）或邻接岩浆在供电时都视为激活
-        // （储能满、燃烧被冻结时这里仍为 true，这是 SI 原有行为，原版此时会转为 inactive）
-        boolean isBurning = blockEntity.isBurning() || blockEntity.getWorldHeat() > 0;
-        if (wasBurning != isBurning) {
-            // 更新方块状态
-            BlockState newState = level.getBlockState(pos);
-            // 使用 ACTIVE 属性更新状态
-            if (newState.hasProperty(mio_icif_Block_Geo_Generator.ACTIVE)) {
-                newState = newState.setValue(mio_icif_Block_Geo_Generator.ACTIVE, isBurning);
-                level.setBlock(pos, newState, 3);
-            }
-        }
-
-        // 标记方块实体已更新
-        // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        blockEntity.tickControlledGeothermal(level, pos);
     }
 
     /**

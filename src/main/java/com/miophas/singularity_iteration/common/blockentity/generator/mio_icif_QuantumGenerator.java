@@ -3,12 +3,9 @@ package com.miophas.singularity_iteration.common.blockentity.generator;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.api.energy.storage.EUApi;
-import com.miophas.singularity_iteration.core.api.energy.storage.IEUEnergyStorage;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -124,50 +121,8 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
             }
         }
 
-        // 分配能量到相邻方块
-        blockEntity.distributeEnergy();
-
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
         com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
-    }
-
-    /**
-     * 向相邻方块实体分配能量
-     * 发电机从六面输出能量
-     */
-    protected void distributeEnergy() {
-        if (energyStorage.scexNetworkControlled() || energyStorage.getAmount() <= 0) {
-            return;
-        }
-        
-        // 向六个方向输出能量
-        for (Direction direction : Direction.values()) {
-            outputEnergyToDirection(direction);
-        }
-    }
-
-    /**
-     * 向指定方向输出能量
-     */
-    private void outputEnergyToDirection(Direction direction) {
-        BlockPos adjacentPos = worldPosition.relative(direction);
-
-        try {
-            IEUEnergyStorage adjacentStorage = level.getCapability(EUApi.SIDED, adjacentPos, direction.getOpposite());
-            if (adjacentStorage != null) {
-                long energyToTransfer = Math.min(energyStorage.getAmount(), energyStorage.getMaxExtract());
-                if (energyToTransfer > 0) {
-                    long energyReceived = adjacentStorage.receive(energyToTransfer, false);
-                    if (energyReceived > 0) {
-                        energyStorage.extract(energyReceived, false);
-                        setChanged();
-                    }
-                }
-            }
-        } catch (Exception e) {
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report(
-                "quantum-generator-output", "Quantum generator output towards " + adjacentPos, e);
-        }
     }
 
     /**

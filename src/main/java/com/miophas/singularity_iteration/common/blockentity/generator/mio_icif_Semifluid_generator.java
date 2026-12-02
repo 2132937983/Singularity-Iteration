@@ -95,8 +95,7 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
         this.fuelTank = new FluidTank(fuelCapacity, fluidStack ->
             acceptsFuel(fluidStack.getFluid())) {
             @Override protected void onContentsChanged() {
-                if (energyStorage.scexNetworkControlled()) com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_Semifluid_generator.this);
-                else mio_icif_Semifluid_generator.this.setChanged();
+                com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_Semifluid_generator.this);
             }
         };
     }
@@ -183,57 +182,14 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
             if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, this::acceptsFuel)) setChanged();
             return;
         }
-        if (energyStorage.scexNetworkControlled()) { scexFillFuelContainer(); return; }
-        ItemStack fuelBucketStack = itemHandler.getStackInSlot(FUEL_BUCKET_SLOT);
-        FluidStack content = fuelContentOf(fuelBucketStack);
-        if (content == null) {
-            return;
-        }
-
-        // 检查流体存储是否还有空位
-        if (fuelTank.getFluidAmount() >= fuelTank.getCapacity()) {
-            return;
-        }
-
-        // 判断输入是桶还是单元
-        ItemStack emptyContainer = emptyContainerFor(fuelBucketStack);
-
-        // 检查空桶输出槽是否可以容纳
-        ItemStack emptyBucketStack = itemHandler.getStackInSlot(EMPTY_BUCKET_SLOT);
-        if (!emptyBucketStack.isEmpty()) {
-            // 检查槽位中是否已有相同类型的空容器，且未达到最大堆叠数
-            if (!ItemStack.isSameItem(emptyBucketStack, emptyContainer) || emptyBucketStack.getCount() >= emptyBucketStack.getMaxStackSize()) {
-                return;
-            }
-        }
-
-        // 转移燃料：按容器实际内容（整桶/整单元 = 1000 mB）
-        // 0.1.10.6: only a whole container; before, a nearly full tank kept the part it took and the container stayed
-        if (fuelTank.fill(content, IFluidHandler.FluidAction.SIMULATE) < content.getAmount()) return;
-        int filled = fuelTank.fill(content, IFluidHandler.FluidAction.EXECUTE);
-        if (filled >= content.getAmount()) {
-            // 消耗燃料桶/单元
-            // 0.1.11.11: written through the slots (changing the live stacks bypassed the handler)
-            itemHandler.setStackInSlot(FUEL_BUCKET_SLOT, fuelBucketStack.copyWithCount(fuelBucketStack.getCount() - 1));
-            // 添加空桶/空单元到空桶输出槽
-            if (emptyBucketStack.isEmpty()) {
-                itemHandler.setStackInSlot(EMPTY_BUCKET_SLOT, emptyContainer);
-            } else {
-                itemHandler.setStackInSlot(EMPTY_BUCKET_SLOT, emptyBucketStack.copyWithCount(emptyBucketStack.getCount() + 1));
-            }
-            setChanged();
-            // 通知客户端更新方块实体数据
-            if (level != null && !level.isClientSide()) {
-                com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle.request(this);   // 0.1.10.10 (D4): throttled
-            }
-        }
+        scexFillFuelContainer();
     }
 
     /**
      * 消耗燃料进行发电
      * 重写父类方法，使用燃料而不是物品燃烧
      */
-    /** 燃料不走物品燃烧路径，消耗逻辑见 {@link #legacyTickFuel} / {@link #scexTickFuel}。 */
+    /** 燃料不走物品燃烧路径，消耗逻辑见 {@link #scexTickFuel}。 */
     @Override
     protected void consumeFuel() {
     }
@@ -243,90 +199,12 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
     }
 
     /**
-     * 旧（非独立电网）路径：对齐 IC2 连续耗液——每 tick 按需消耗 mB，
-     * 内部储能满时暂停燃烧且不丢弃燃料（余量保留在 {@code scexFuelCredit}）。
-     */
-    private void legacyTickFuel(Level level, BlockPos pos) {
-        boolean wasBurning = burnTime > 0;
-        handleFuelBucketSlot();
-        chargeItems();
-        if (shouldDirectlyDistributeEnergy()) {
-            distributeEnergy();
-        } else {
-            distributeEnergyToCompatSinks();
-        }
-
-        long room = energyStorage.getCapacity() - energyStorage.getAmount();
-        beforeBurn();
-        FluidStack fuel = fuelTank.getFluid();
-        SemifluidFuels.GeneratorValue value = fuel.isEmpty() ? null : fuelValue(fuel.getFluid());
-        long generated = 0;
-        int unit = millibucketsPerUnit();
-        if (room > 0 && value != null && outputScale() > 0) {
-            var plan = com.miophas.singularity_iteration.core.runtime.energy.engine.ConsumableGeneration.plan(
-                fuelTank.getFluidAmount() / unit, scexFuelCredit, com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, value.energyPerMb()), com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, value.energyPerTick()), room, 0);   // 0.1.8.4
-            if (plan.fuelConsumed() > 0) {
-                fuelTank.drain((int) plan.fuelConsumed() * unit, IFluidHandler.FluidAction.EXECUTE);
-                afterBurn((int) plan.fuelConsumed() * unit);
-            }
-            scexFuelCredit = plan.bufferedEnergy();
-            generated = plan.generated();
-            if (generated > 0) {
-                apiGenerateEnergy(generated, false);
-            }
-        }
-        burnTime = generated > 0 ? 1 : 0;
-        burnDuration = 1;
-
-        boolean isBurning = burnTime > 0;
-        if (wasBurning != isBurning) {
-            BlockState newState = level.getBlockState(pos);
-            if (newState.hasProperty(mio_icif_Block_Semifluid_Generator.ACTIVE)) {
-                level.setBlock(pos, newState.setValue(mio_icif_Block_Semifluid_Generator.ACTIVE, isBurning), 3);
-            }
-        }
-        setChanged();
-    }
-
-    /**
      * 给充电槽中的物品充电
      * 重写父类方法，使用 BATTERY_SLOT
      */
     @Override
     protected void chargeItems() {
-        if (energyStorage.scexNetworkControlled()) {
-            if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
-            return;
-        }
-        ItemStack chargeStack = itemHandler.getStackInSlot(BATTERY_SLOT);
-        if (chargeStack.isEmpty()) {
-            return;
-        }
-
-        // 检查物品是否是电池
-        if (getItemAPI().isBattery(chargeStack)) {
-            var api = getItemAPI();
-            long currentEnergy = api.getBatteryStored(chargeStack);
-            long batteryMaxEnergy = api.getBatteryCapacity(chargeStack);
-            long batteryChargeRate = api.getChargeRate(chargeStack);
-
-            if (currentEnergy >= batteryMaxEnergy) {
-                return;
-            }
-
-            long availableEnergy = getEnergyStorage().getAmount();
-            if (availableEnergy <= 0) {
-                return;
-            }
-
-            long energyToCharge = Math.min(batteryChargeRate, batteryMaxEnergy - currentEnergy);
-            energyToCharge = Math.min(energyToCharge, availableEnergy);
-            energyToCharge = Math.min(energyToCharge, Math.max(0, api.chargeBattery(chargeStack, energyToCharge, true)));
-            long energyExtracted = energyToCharge > 0 ? getEnergyStorageInternal().extract(energyToCharge, false) : 0;
-            long energyStored = energyExtracted > 0 ? api.chargeBattery(chargeStack, energyExtracted, false) : 0;
-            if (energyStored < energyExtracted) getEnergyStorageInternal().generateEnergyInternal(energyExtracted - energyStored, false);
-            setChanged();
-        }
+        if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
     }
 
     /**
@@ -340,8 +218,7 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
         }
         // 0.1.11.15: the engine model, in both energy modes (the steam turbine keeps its own turbine behaviour)
         if (!(blockEntity instanceof mio_icif_steam_turbine)) { blockEntity.engineTick(level, pos); return; }
-        if (blockEntity.energyStorage.scexNetworkControlled()) { blockEntity.scexTickFuel(level, pos); return; }
-        blockEntity.legacyTickFuel(level, pos);
+        blockEntity.scexTickFuel(level, pos);
     }
 
     // ==================== WorldlyContainer 接口实现 ====================
@@ -447,7 +324,7 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         engine.save(tag);   // 0.1.11.15
-        if (energyStorage.scexNetworkControlled() || scexFuelCredit > 0) tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
+        tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
         // 保存燃料数据
         tag.put("FuelTank", fuelTank.writeToNBT(registries, new CompoundTag()));
         tag.putInt("CurrentFuelBurning", currentFuelBurning);
@@ -476,7 +353,7 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
-        if (energyStorage.scexNetworkControlled() || scexFuelCredit > 0) tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
+        tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
         tag.put("FuelTank", fuelTank.writeToNBT(registries, new CompoundTag()));
         tag.putInt("CurrentFuelBurning", currentFuelBurning);
         tag.putInt("CurrentFuelEnergyGenerated", currentFuelEnergyGenerated);
@@ -556,7 +433,7 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
     private void scexReadFuelCredit(CompoundTag tag) {
         if (tag.contains("scex_fuel_credit_eu", net.minecraft.nbt.Tag.TAG_LONG)) {
             scexFuelCredit = Math.clamp(tag.getLong("scex_fuel_credit_eu"), 0L, ENERGY_PER_BUCKET);
-        } else if (energyStorage.scexNetworkControlled()) {
+        } else {
             scexFuelCredit = com.miophas.singularity_iteration.core.runtime.energy.engine.ConsumableGeneration.legacyCredit(currentFuelBurning,
                 currentFuelEnergyGenerated, ENERGY_PER_BUCKET / FUEL_PER_BUCKET, FUEL_PER_BUCKET);
             currentFuelBurning = 0;
@@ -592,10 +469,6 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
         boolean wasBurning = burnTime > 0;
         handleFuelBucketSlot();
         chargeItems();
-        if (!energyStorage.scexNetworkControlled()) {
-            if (shouldDirectlyDistributeEnergy()) distributeEnergy();
-            else distributeEnergyToCompatSinks();
-        }
         double made = engine.tick(energyStorage.getAmount(), energyStorage.getCapacity(), engineRated(), engineEuPerMb(),
             n -> fuelTank.drain(n, IFluidHandler.FluidAction.EXECUTE).getAmount(), this::produce);
         burnTime = made > 0 ? 1 : 0;

@@ -61,7 +61,7 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
      */
     @Override
     public int getFuelBurnTime(ItemStack fuel) {
-        return fuelBurnTime(fuel, energyStorage.scexNetworkControlled());
+        return fuelBurnTime(fuel, true);
     }
 
     /** Shared fuel rule for the machine and its client menu prediction. */
@@ -100,7 +100,6 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
         return new com.miophas.singularity_iteration.common.menu.generator.ThermalGeneratorMenu(id, playerInventory, this, this.getItemHandler(), getContainerData());
     }
-
 
     // ---- 0.1.11.10: furnace temperature, the damper, the chart recorder, the comparator ----------------------------
 
@@ -150,7 +149,7 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
         double t = fuelTicksLeft();
         if (t <= 0) return 0;
         // a full stack of coal (under this energy mode's fuel rule) gives 15
-        double full = 64.0 * Math.max(1, fuelBurnTime(new ItemStack(net.minecraft.world.item.Items.COAL), energyStorage.scexNetworkControlled()));
+        double full = 64.0 * Math.max(1, fuelBurnTime(new ItemStack(net.minecraft.world.item.Items.COAL), true));
         return 1 + (int) Math.min(14, Math.floor(14 * t / full));
     }
 
@@ -163,15 +162,13 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     }
 
     /**
-     * One tick of the furnace, in both energy modes. The independent network keeps its fuel rule (a quarter of the
-     * furnace burn time) and does all wire transfers itself; the old grid also gets the compatible neighbours here.
+     * One tick of the furnace. The independent network keeps its fuel rule (a quarter of the furnace burn time) and does
+     * all wire transfers itself.
      */
     private void tickFurnace(net.minecraft.world.level.Level level, BlockPos pos) {
-        boolean network = energyStorage.scexNetworkControlled();
         chargeItems();
-        if (!network) distributeEnergyToCompatSinks();
         long stored = energyStorage.getAmount(), cap = energyStorage.getCapacity();
-        long room = network ? energyStorage.scexExactAmount().roomBelow(cap).whole() : cap - stored;
+        long room = energyStorage.scexExactAmount().roomBelow(cap).whole();
         // the damper: shut when the storage is full (the fuel waits instead of burning for nothing), open again below 85 %
         if (room <= 0) banked = true;
         else if (banked && stored < cap * REOPEN) banked = false;

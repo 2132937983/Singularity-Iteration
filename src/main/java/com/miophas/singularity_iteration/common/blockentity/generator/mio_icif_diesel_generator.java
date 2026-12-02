@@ -3,7 +3,6 @@ package com.miophas.singularity_iteration.common.blockentity.generator;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Diesel_Generator;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
-import com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess;
 import com.miophas.singularity_iteration.core.prefab.blockentity.GenericGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.api.registry.IMioIcifRegistries;
@@ -78,8 +77,7 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
         this.fuelTank = new FluidTank(FUEL_CAPACITY, fluidStack ->
             dieselFluid != null && fluidStack.getFluid() == dieselFluid) {
             @Override protected void onContentsChanged() {
-                if (energyStorage.scexNetworkControlled()) com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_diesel_generator.this);
-                else mio_icif_diesel_generator.this.setChanged();
+                com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_diesel_generator.this);
             }
         };
     }
@@ -133,50 +131,7 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
             if (diesel != null && com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, diesel)) setChanged();
             return;
         }
-        if (energyStorage.scexNetworkControlled()) { scexFillFuelContainer(); return; }
-        ItemStack fuelBucketStack = itemHandler.getStackInSlot(FUEL_BUCKET_SLOT);
-        if (fuelBucketStack.isEmpty() || !isFuelBucket(fuelBucketStack)) return;
-
-        if (fuelTank.getFluidAmount() >= fuelTank.getCapacity()) return;
-
-        IItemAPI itemAPI = MioIcifAPI.instance().getItemAPI();
-        Fluid dieselFluid = resolveDieselFluid();
-        if (dieselFluid == null) return;
-
-        boolean isCell = itemAPI.isFluidCell(fuelBucketStack);
-        ItemStack emptyContainer;
-        if (isCell) {
-            emptyContainer = itemAPI.getFluidCellEmptyContainer(fuelBucketStack);
-            if (emptyContainer.isEmpty()) {
-                emptyContainer = new ItemStack(com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_EMPTY.get());
-            }
-        } else {
-            emptyContainer = new ItemStack(Items.BUCKET);
-        }
-
-        ItemStack emptyBucketStack = itemHandler.getStackInSlot(EMPTY_BUCKET_SLOT);
-        if (!emptyBucketStack.isEmpty()) {
-            if (!ItemStack.isSameItem(emptyBucketStack, emptyContainer) || emptyBucketStack.getCount() >= emptyBucketStack.getMaxStackSize()) {
-                return;
-            }
-        }
-
-        // 0.1.10.6: only a whole container; before, a nearly full tank kept the part it took and the container stayed
-        if (fuelTank.fill(new FluidStack(dieselFluid, FUEL_PER_BUCKET), IFluidHandler.FluidAction.SIMULATE) < FUEL_PER_BUCKET) return;
-        int filled = fuelTank.fill(new FluidStack(dieselFluid, FUEL_PER_BUCKET), IFluidHandler.FluidAction.EXECUTE);
-        if (filled >= FUEL_PER_BUCKET) {
-            // 0.1.11.11: written through the slots (changing the live stacks bypassed the handler)
-            itemHandler.setStackInSlot(FUEL_BUCKET_SLOT, fuelBucketStack.copyWithCount(fuelBucketStack.getCount() - 1));
-            if (emptyBucketStack.isEmpty()) {
-                itemHandler.setStackInSlot(EMPTY_BUCKET_SLOT, emptyContainer);
-            } else {
-                itemHandler.setStackInSlot(EMPTY_BUCKET_SLOT, emptyBucketStack.copyWithCount(emptyBucketStack.getCount() + 1));
-            }
-            setChanged();
-            if (level != null && !level.isClientSide()) {
-                com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle.request(this);   // 0.1.10.10 (D4): throttled
-            }
-        }
+        scexFillFuelContainer();
     }
 
     @Override
@@ -189,35 +144,7 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
 
     @Override
     protected void chargeItems() {
-        if (energyStorage.scexNetworkControlled()) {
-            if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
-            return;
-        }
-        ItemStack chargeStack = itemHandler.getStackInSlot(BATTERY_SLOT);
-        if (chargeStack.isEmpty()) return;
-
-        IItemAPI itemAPI = MioIcifAPI.instance().getItemAPI();
-        if (itemAPI.isBattery(chargeStack)) {
-            long currentEnergy = itemAPI.getBatteryStored(chargeStack);
-            long batteryMaxEnergy = itemAPI.getBatteryCapacity(chargeStack);
-            long batteryChargeRate = itemAPI.getChargeRate(chargeStack);
-
-            if (currentEnergy >= batteryMaxEnergy) return;
-
-            IEnergyStorageAccess storage = getEnergyStorage();
-            long availableEnergy = storage.getAmount();
-            if (availableEnergy <= 0) return;
-
-            long energyToCharge = Math.min(batteryChargeRate, batteryMaxEnergy - currentEnergy);
-            energyToCharge = Math.min(energyToCharge, availableEnergy);
-
-            // 0.1.11.11: take only what the item accepts (the rest was lost)
-            long accepts = itemAPI.chargeBattery(chargeStack, energyToCharge, true);
-            if (accepts <= 0) return;
-            long energyExtracted = storage.useEnergy(accepts, false);
-            itemAPI.chargeBattery(chargeStack, energyExtracted, false);
-            setChanged();
-        }
+        if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_diesel_generator blockEntity) {
@@ -229,7 +156,7 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         engine.save(tag);   // 0.1.11.15
-        if (energyStorage.scexNetworkControlled() || scexFuelCredit > 0) tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
+        tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
         if (itemHandler != null) {
             tag.put("Items", itemHandler.serializeNBT(registries));
         }
@@ -258,7 +185,7 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
-        if (energyStorage.scexNetworkControlled() || scexFuelCredit > 0) tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
+        tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
         // 0.1.10.17 (E-2): the parent decides on the inventory (syncInventoryToClient).
         tag.putInt("BurnTime", burnTime);
         tag.putInt("BurnDuration", burnDuration);
@@ -431,7 +358,7 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
     private void scexReadFuelCredit(CompoundTag tag) {
         if (tag.contains("scex_fuel_credit_eu", net.minecraft.nbt.Tag.TAG_LONG)) {
             scexFuelCredit = Math.clamp(tag.getLong("scex_fuel_credit_eu"), 0L, ENERGY_GENERATION_RATE);
-        } else if (energyStorage.scexNetworkControlled()) {
+        } else {
             scexFuelCredit = 0;
         }
     }
@@ -462,10 +389,6 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
         boolean wasBurning = burnTime > 0;
         handleFuelBucketSlot();
         chargeItems();
-        if (!energyStorage.scexNetworkControlled()) {
-            if (shouldDirectlyDistributeEnergy()) distributeEnergy();
-            else distributeEnergyToCompatSinks();
-        }
         double made = engine.tick(energyStorage.getAmount(), energyStorage.getCapacity(), engineRated(), engineEuPerMb(),
             n -> fuelTank.drain(n, IFluidHandler.FluidAction.EXECUTE).getAmount(), this::produce);
         burnTime = made > 0 ? 1 : 0;

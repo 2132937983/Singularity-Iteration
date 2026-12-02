@@ -286,13 +286,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         if(--m.cycleRemaining<0){m.cycleRemaining=19;m.dropUnfittingComponents();if(!m.operational())return;m.operate();}
         if(!m.live())return;
         m.syncOutputGate();m.updateActive();
-        m.oldGridGenerate();
         if(m.live())m.dirty();
-    }
-    /** 0.1.11.11: the old grid (independent network off) pulls from the storage, so the reactor fills it at its rate each tick. */
-    private void oldGridGenerate(){
-        if(energyStorage.scexNetworkControlled()||!exportAllowed())return;
-        produce(rate.toDouble());   // 0.1.11.13: the framework's sink (whole EU, fraction carried)
     }
     /**
      * 对齐 IC2 {@code dropAllUnfittingStuff()}：每个循环开始时弹出所有不再适用的元件，
@@ -677,7 +671,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     private EnergyAmount allowance(){if(!exportAllowed())return EnergyAmount.ZERO;frame();return frameUsed.compareTo(rate)>=0?EnergyAmount.ZERO:rate.subtract(frameUsed);}
     @Override public EnergyAmount potentialEnergy(){if(!exportAllowed())return EnergyAmount.ZERO;var balance=energyStorage.scexExactAmount();return balance.add(allowance().min(balance.roomBelow(ENERGY_CAPACITY)));}
     @Override public void prepareEnergy(EnergyAmount requested){
-        if(!exportAllowed()||!energyStorage.scexNetworkControlled())return;var available=allowance();var balance=energyStorage.scexExactAmount();
+        if(!exportAllowed())return;var available=allowance();var balance=energyStorage.scexExactAmount();
         if(requested.compareTo(balance)<=0||available.isZero())return;
         var credit=requested.subtract(balance).min(available).min(balance.roomBelow(ENERGY_CAPACITY));
         var accepted=energyStorage.scexGenerateEnergy(credit,false);frameUsed=frameUsed.add(accepted);if(!accepted.isZero())dirty();
@@ -686,11 +680,11 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     @Override public void setRemoved(){closeAccess();super.setRemoved();IndependentSiEnergy.changed(this);}
     @Override public void clearRemoved(){ready=false;cycleVerified=false;energyStorage.setOutputEnabled(false);super.clearRemoved();IndependentSiEnergy.changed(this);}
     @Override public void onChunkUnloaded(){closeAccess();super.onChunkUnloaded();IndependentSiEnergy.changed(this);}
-    // 0.1.11.11: the old grid takes the stored energy (it made none before); the independent network keeps the demand path above
-    @Override public double getOfferedEnergy(){return energyStorage.scexNetworkControlled()||!exportAllowed()?0:Math.min(super.getOfferedEnergy(),MAX_EXTRACT);}
-    @Override public void drawEnergy(double amount){if(!energyStorage.scexNetworkControlled())super.drawEnergy(amount);}
-    @Override public boolean emitsEnergyTo(IEnergyAcceptor acceptor,Direction side){return !energyStorage.scexNetworkControlled()&&exportAllowed()&&super.emitsEnergyTo(acceptor,side);}
-    public long extractPowerForConsumer(long amount,boolean simulate){return energyStorage.scexNetworkControlled()||!exportAllowed()?0:energyStorage.extract(Math.min(amount,MAX_EXTRACT),simulate);}
+    // the independent network takes the energy through the demand path above
+    @Override public double getOfferedEnergy(){return 0;}
+    @Override public void drawEnergy(double amount){}
+    @Override public boolean emitsEnergyTo(IEnergyAcceptor acceptor,Direction side){return false;}
+    public long extractPowerForConsumer(long amount,boolean simulate){return 0;}
     public int getPacketCount(){return MAX_PACKETS;}   // 0.1.10.38: was 1 (8192 EU/t at most)
     /** 0.1.11.88: IV (tier 5, 8,192 EU packets) up to IV_CEILING EU/t of output, LuV (tier 6, 32,768 EU) above it. */
     @Override public int getSourceTier(){return rate.compareTo(EnergyAmount.of(IV_CEILING))>0?6:5;}

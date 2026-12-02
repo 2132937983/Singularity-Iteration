@@ -151,7 +151,7 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
         }
 
         // 如果有水在水槽中，根据水量发电
-        if (waterAmount > 0 || energyStorage.scexNetworkControlled() && scexBufferedWaterEnergy > 0) {
+        if (waterAmount > 0 || scexBufferedWaterEnergy > 0) {
             // 计算可以发多少电（每1000mb水发4000EU）
             // 每tick消耗1mb水，产生4EU
             output += 4;
@@ -165,34 +165,16 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
      */
     @Override
     protected void generateEnergy() {
-        if (energyStorage.scexNetworkControlled()) {
-            if (outputScale() == 0) return;                                  // 0.1.8.4: switched off in the config
-            long room = energyStorage.scexExactAmount().roomBelow(energyStorage.getCapacity()).whole();
-            var step = com.miophas.singularity_iteration.core.runtime.energy.engine.ConsumableGeneration.plan(waterAmount, scexBufferedWaterEnergy,
-                com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, ENERGY_PER_BUCKET / WATER_PER_BUCKET), com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, 4), room,
-                hasWaterInFront && faceOutput > 0 ? com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, faceOutput) : 0);   // 0.1.8.4 output multiplier
-            if (step.generated() > 0) {
-                long generated = apiGenerateEnergy(step.generated(), false);
-                if (generated != step.generated()) throw new IllegalStateException("Stable water-generation capacity changed");
-                waterAmount = Math.toIntExact(step.fuelRemaining());
-                scexBufferedWaterEnergy = Math.toIntExact(step.bufferedEnergy());
-            }
-            return;
-        }
-        if (currentEnergyOutput <= 0) {
-            return;
-        }
-
-        // 使用 CustomEUEnergyStorage 的 generateEnergyInternal 方法
-        long energyGenerated = Math.min(scaleOutput(currentEnergyOutput),   // 0.1.8.4 output multiplier
-            energyStorage.getCapacity() - energyStorage.getAmount());
-        if (energyGenerated > 0) {
-            apiGenerateEnergy(energyGenerated, false);
-
-            // 消耗水（如果是从水槽发电）
-            if (waterAmount > 0 && currentEnergyOutput > (hasWaterInFront ? faceOutput : 0)) {
-                waterAmount = Math.max(0, waterAmount - 1);
-            }
+        if (outputScale() == 0) return;                                  // 0.1.8.4: switched off in the config
+        long room = energyStorage.scexExactAmount().roomBelow(energyStorage.getCapacity()).whole();
+        var step = com.miophas.singularity_iteration.core.runtime.energy.engine.ConsumableGeneration.plan(waterAmount, scexBufferedWaterEnergy,
+            com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, ENERGY_PER_BUCKET / WATER_PER_BUCKET), com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, 4), room,
+            hasWaterInFront && faceOutput > 0 ? com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, faceOutput) : 0);   // 0.1.8.4 output multiplier
+        if (step.generated() > 0) {
+            long generated = apiGenerateEnergy(step.generated(), false);
+            if (generated != step.generated()) throw new IllegalStateException("Stable water-generation capacity changed");
+            waterAmount = Math.toIntExact(step.fuelRemaining());
+            scexBufferedWaterEnergy = Math.toIntExact(step.bufferedEnergy());
         }
     }
 
@@ -202,39 +184,7 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
      */
     @Override
     protected void chargeItems() {
-        if (energyStorage.scexNetworkControlled()) {
-            if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
-            return;
-        }
-        ItemStack chargeStack = itemHandler.getStackInSlot(BATTERY_SLOT);
-        if (chargeStack.isEmpty()) {
-            return;
-        }
-
-        // 检查物品是否是电池类
-        if (getItemAPI().isBattery(chargeStack)) {
-            var api = getItemAPI();
-            long currentEnergy = api.getBatteryStored(chargeStack);
-            long batteryMaxEnergy = api.getBatteryCapacity(chargeStack);
-            long batteryChargeRate = api.getChargeRate(chargeStack);
-
-            if (currentEnergy >= batteryMaxEnergy) {
-                return;
-            }
-
-            long availableEnergy = getEnergyStorage().getAmount();
-            if (availableEnergy <= 0) {
-                return;
-            }
-
-            long energyToCharge = Math.min(batteryChargeRate, batteryMaxEnergy - currentEnergy);
-            energyToCharge = Math.min(energyToCharge, availableEnergy);
-            energyToCharge = Math.min(energyToCharge, Math.max(0, api.chargeBattery(chargeStack, energyToCharge, true)));
-            long energyExtracted = energyToCharge > 0 ? getEnergyStorageInternal().extract(energyToCharge, false) : 0;
-            long energyStored = energyExtracted > 0 ? api.chargeBattery(chargeStack, energyExtracted, false) : 0;
-            if (energyStored < energyExtracted) getEnergyStorageInternal().generateEnergyInternal(energyExtracted - energyStored, false);
-            setChanged();
-        }
+        if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
     }
 
     /**
@@ -266,9 +216,8 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
             blockEntity.generateEnergy();
         }
 
-        // 先给充电槽中的物品充电，再分配能量到相邻方块
+        // 先给充电槽中的物品充电（电网从储能取电）
         blockEntity.chargeItems();
-        if (!blockEntity.energyStorage.scexNetworkControlled()) blockEntity.distributeEnergy();
 
         // 检查发电状态是否改变
         if (wasGenerating != blockEntity.isGenerating) {

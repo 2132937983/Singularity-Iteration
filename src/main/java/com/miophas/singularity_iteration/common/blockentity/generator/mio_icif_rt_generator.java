@@ -52,8 +52,7 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
     // 当前发电量
     private long currentGenerationRate = 0;
 
-    // 旧 SI 扩展的发电量表；不是受控路径的成品行为规格。
-    // 0.1.11.12: the old grid uses the IC2 table as well (it gave twice as much as the independent network)
+    /** The old grid's rates, the IC2 table (0.1.11.271: unused since the old grid went; kept for the test that compares them). */
     private static final long[] GENERATION_RATES = {0L, 1L, 2L, 4L, 8L, 16L, 32L};
     // R29 ordinary placement/inventory/save observations, 0..6 occupied fuel slots.
     private static final long[] INDEPENDENT_GENERATION_RATES = {0L, 1L, 2L, 4L, 8L, 16L, 32L};
@@ -84,8 +83,7 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
             return;
         }
 
-        if (blockEntity.energyStorage.scexNetworkControlled()
-                && blockEntity.energyStorage.scexExactAmount().compareTo(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.of(blockEntity.energyStorage.getCapacity())) > 0) {
+        if (blockEntity.energyStorage.scexExactAmount().compareTo(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.of(blockEntity.energyStorage.getCapacity())) > 0) {
             // R29 forward save-input observation: this generator normalizes an
             // oversized balance on its next natural tick, before generation.
             blockEntity.energyStorage.setEnergy(blockEntity.energyStorage.getCapacity());
@@ -97,8 +95,7 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
         // 如果靶丸数量改变，更新发电量
         if (pelletCount != blockEntity.cachedPelletCount) {
             blockEntity.cachedPelletCount = pelletCount;
-            blockEntity.currentGenerationRate = (blockEntity.energyStorage.scexNetworkControlled()
-                ? INDEPENDENT_GENERATION_RATES : GENERATION_RATES)[pelletCount];
+            blockEntity.currentGenerationRate = INDEPENDENT_GENERATION_RATES[pelletCount];
             // 更新电源输出功率
             blockEntity.setAsPowerSource(blockEntity.currentGenerationRate);
         }
@@ -113,8 +110,6 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
 
         blockEntity.chart.tick(level.getGameTime(), blockEntity.lastEu * 10);   // x10: tenths of an EU/t
 
-        // 分配能量到相邻方块
-        if (!blockEntity.energyStorage.scexNetworkControlled()) blockEntity.distributeEnergy();
 
         // 更新方块active状态（用于模型切换）
         boolean shouldBeActive = blockEntity.currentGenerationRate > 0;

@@ -133,13 +133,11 @@ public final class SolarGrid {
         balancedAt = gameTime;
         int n = panels.size();
         if (n < 2) return;
-        boolean exact = true;
         for (var p : panels) {
             if (p.isRemoved()) { valid = false; return; }
-            exact &= p.gridStorage().scexNetworkControlled();
         }
-        // in units of 2^-52 EU when every panel keeps exact balances (the independent network), else whole EU
-        int shift = exact ? EnergyAmount.FRACTION_BITS : 0;
+        // in units of 2^-52 EU: every panel keeps exact balances on the independent network
+        int shift = EnergyAmount.FRACTION_BITS;
         if (scratchHave == null) {
             scratchHave = new BigInteger[n];
             scratchRoom = new BigInteger[n];
@@ -155,16 +153,9 @@ public final class SolarGrid {
         for (int i = 0; i < n; i++) {
             var panel = panels.get(i);
             CustomEUEnergyStorage s = panel.gridStorage();
-            double heldDouble;
-            if (exact) {
-                EnergyAmount amount = s.scexExactAmount();
-                have[i] = amount.isZero() ? BigInteger.ZERO : amount.units();
-                heldDouble = amount.toDouble();
-            } else {
-                long whole = s.getAmount();
-                have[i] = whole == 0L ? BigInteger.ZERO : BigInteger.valueOf(whole);
-                heldDouble = whole;
-            }
+            EnergyAmount amount = s.scexExactAmount();
+            have[i] = amount.isZero() ? BigInteger.ZERO : amount.units();
+            double heldDouble = amount.toDouble();
             if (have[i].signum() > 0) total = total.add(have[i]);
             // what left the panel since the last balance: what it held then, plus what it made, less what it holds now
             draw[i] = Math.max(0, panel.gridAfter + panel.gridMade - heldDouble);
@@ -218,8 +209,7 @@ public final class SolarGrid {
                 if (pass == 0 ? c >= 0 : c <= 0) continue;
                 CustomEUEnergyStorage s = panels.get(i).gridStorage();
                 BigInteger diff = target[i].subtract(have[i]).abs();
-                if (!exact) s.setEnergy(target[i].longValueExact());
-                else if (pass == 0) s.scexConsumeEnergy(EnergyAmount.fromUnits(diff), false);
+                if (pass == 0) s.scexConsumeEnergy(EnergyAmount.fromUnits(diff), false);
                 else s.scexGenerateEnergy(EnergyAmount.fromUnits(diff), false);
             }
         }

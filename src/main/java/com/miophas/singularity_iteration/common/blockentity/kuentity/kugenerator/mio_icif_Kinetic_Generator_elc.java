@@ -123,55 +123,13 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
 
     @Override
     protected boolean canWork() {
-        if (energyStorage.scexNetworkControlled()) return true; // The paid source buffer exists even with zero motors.
-
-        // 需要至少一个马达、有电、且前方有需要动能的机器才能工作
-        return getMotorCount() > 0 && hasEnoughEnergy() && hasKineticConsumerInFront();
+        return true; // The paid source buffer exists even with zero motors.
     }
 
-    /**
-     * 检查前方是否有需要动能的机器
-     */
-    private boolean hasKineticConsumerInFront() {
-        if (level == null) return false;
-
-        // 获取方块朝向
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos frontPos = worldPosition.relative(facing);
-
-        // 获取前方方块的动能存储能
-        IMioIcifCapabilities.IKineticStorage frontKinetic = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, facing);
-        if (frontKinetic == null) {
-            BlockEntity be = level.getBlockEntity(frontPos);
-            frontKinetic = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(be);
-        }
-
-        if (frontKinetic != null && frontKinetic.canReceiveKinetic()) {
-            return frontKinetic.getKineticStored() < frontKinetic.getMaxKineticStored();
-        }
-
-        return false;
-    }
 
     @Override
     protected void doWork() {
-        if (energyStorage.scexNetworkControlled()) { scexConvertKinetic(); return; }
-        // 0.1.11.11 (old grid): 4 KU per EU like the independent network (was 1 KU per EU, so the rate depended on the
-        // energy mode), and the EU is paid for the KU the front actually took (it was paid in full first, whatever went out)
-        int want = getMotorCount() * KINETIC_PER_MOTOR;
-        long affordable = energyStorage.getAmount() * 4 + prepaidKu;
-        long accepted = deliver(Math.min(want, affordable));
-        if (accepted > 0) {
-            long owed = accepted - prepaidKu;
-            if (owed > 0) {
-                long eu = (owed + 3) / 4;
-                apiUseEnergy(eu, false);
-                prepaidKu = eu * 4 - owed;
-            } else {
-                prepaidKu = -owed;
-            }
-        }
-        isWorking = accepted > 0;
+        scexConvertKinetic();
     }
 
     /**
@@ -284,20 +242,6 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
     /** 0.1.11.11: KU paid for but not yet handed out (0..3, from rounding up to whole EU). */
     private long prepaidKu;
 
-    /** Hands up to {@code offer} KU to the front (old grid); returns what it took. */
-    private long deliver(long offer) {
-        if (level == null || offer <= 0) return 0;
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        IMioIcifCapabilities.IKineticStorage front = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, facing);
-        if (front == null) front = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(level.getBlockEntity(worldPosition.relative(facing)));
-        if (front == null || !front.canReceiveKinetic() || getMotorCount() * 1000 <= front.getRPM()) return 0;
-        long accepted = front.receiveKinetic(Math.min(offer, front.receiveKinetic(offer, true)), false);
-        if (accepted > 0) {
-            lastPushed = (int) Math.min(Integer.MAX_VALUE, accepted);
-            lastPushedAt = level.getGameTime();
-        }
-        return Math.max(0, accepted);
-    }
 
     protected void outputKinetic(int kineticAmount) {
         if (level == null) return;
@@ -384,8 +328,7 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
 
     /** KU the machine handed to the block in front in the last finished tick (both energy modes). */
     public int getKineticDeliveredLastTick() {
-        if (energyStorage.scexNetworkControlled()) return (int) Math.min(Integer.MAX_VALUE, scexMotor.deliveredLastTick());
-        return level != null && level.getGameTime() - lastPushedAt <= 1 ? lastPushed : 0;
+        return (int) Math.min(Integer.MAX_VALUE, scexMotor.deliveredLastTick());
     }
 
     /** IC2 getMaxKU: the KU/t the installed motors allow, 100 each. */
@@ -477,15 +420,7 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
      */
     @Nullable
     public IMioIcifCapabilities.IKineticStorage getKineticStorageCapability(@Nullable Direction side) {
-        if (energyStorage.scexNetworkControlled()) return scexMotor.port(side);
-        if (side != null) {
-            Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-            if (side == facing) {
-                return MioIcifAPI.instance().getCapabilities().adaptKineticStorage(kineticStorage);
-            }
-            return null;
-        }
-        return MioIcifAPI.instance().getCapabilities().adaptKineticStorage(kineticStorage);
+        return scexMotor.port(side);
     }
 
     /**

@@ -238,9 +238,6 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
         boolean wasGenerating = be.isGenerating;
         be.chargeItems();
         be.ejectHiddenSlots();
-        boolean network = be.energyStorage.scexNetworkControlled();
-        if (!network && be.shouldDirectlyDistributeEnergy()) be.distributeEnergy();
-        else if (!network) be.distributeEnergyToCompatSinks();
         if (be.refreshIn-- <= 0) {
             boolean first = !be.biomeCached;
             be.sense(level);
@@ -248,7 +245,7 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
         }
         boolean pooled = be.grid.size() > 1;
         // the basic panel's 2 EU buffer; in a grid it holds the grid's pool (0.1.11.155)
-        if (network && be.clampBasicBuffer && !pooled && be.output > 0
+        if (be.clampBasicBuffer && !pooled && be.output > 0
                 && be.energyStorage.scexExactAmount().compareTo(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.of(2)) > 0)
             be.energyStorage.setEnergy(2);
         // 0.1.11.155: a panel in a grid stops when the grid is full
@@ -310,24 +307,7 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
 
     @Override
     protected void chargeItems() {
-        if (energyStorage.scexNetworkControlled()) {
-            if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.charge(itemHandler, chargeSlots, energyStorage, getItemAPI())) setChanged();
-            return;
-        }
-        var api = getItemAPI();
-        for (int i = 0; i < chargeSlots; i++) {
-            ItemStack stack = itemHandler.getStackInSlot(i);
-            if (stack.isEmpty() || !api.isBattery(stack)) continue;
-            long stored = api.getBatteryStored(stack), max = api.getBatteryCapacity(stack);
-            long available = energyStorage.getAmount();
-            if (stored >= max || available <= 0) continue;
-            long offer = Math.min(Math.min(api.getChargeRate(stack), max - stored), available);
-            offer = Math.min(offer, Math.max(0, api.chargeBattery(stack, offer, true)));
-            long taken = offer > 0 ? getEnergyStorageInternal().extract(offer, false) : 0;
-            long accepted = taken > 0 ? api.chargeBattery(stack, taken, false) : 0;
-            if (accepted < taken) getEnergyStorageInternal().generateEnergyInternal(taken - accepted, false);
-            setChanged();
-        }
+        if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.charge(itemHandler, chargeSlots, energyStorage, getItemAPI())) setChanged();
     }
 
     /** Items left in hidden slots (the METS generators' old discharge slot) are dropped so nothing is lost. */
@@ -396,7 +376,7 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     /** 0.1.11.155: joins a grid: the storage takes {@code capacity} (the grid's, or its own alone); nothing drawn yet. */
     void joinGrid(long capacity) {
         if (energyStorage.getCapacity() != capacity) energyStorage.setCapacity(capacity);
-        gridAfter = energyStorage.scexNetworkControlled() ? energyStorage.scexExactAmount().toDouble() : energyStorage.getAmount();
+        gridAfter = energyStorage.scexExactAmount().toDouble();
         gridMade = 0;
     }
 

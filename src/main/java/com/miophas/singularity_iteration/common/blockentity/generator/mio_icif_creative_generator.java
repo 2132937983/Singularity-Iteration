@@ -71,8 +71,7 @@ public class mio_icif_creative_generator extends AbstractEnergyBlockEntity imple
         if (stored > target) {
             energyStorage.setEnergy(target);
         } else if (stored < target) {
-            if (energyStorage.scexNetworkControlled()) energyStorage.scexGenerateEnergy(EnergyAmount.of(target - stored), false);
-            else energyStorage.generateEnergyInternal(target - stored, false);
+            energyStorage.scexGenerateEnergy(EnergyAmount.of(target - stored), false);
         }
         refilledTo = energyStorage.getAmount();
     }

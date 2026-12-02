@@ -93,44 +93,16 @@ private int currentHeatRate = 0;
         }
         blockEntity.chart.tick(level.getGameTime(), blockEntity.currentHeatRate);
 
-        if (com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()) {
-            int count = blockEntity.countPellets();
-            boolean changed = count != blockEntity.cachedPelletCount;
-            blockEntity.cachedPelletCount = count;
-            blockEntity.currentHeatRate = HEAT_RATES[count];
-            com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.offer(com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(blockEntity), blockEntity.currentHeatRate);
-            // 对齐原版 IC2：激活状态只看“是否有靶丸在产热”，不看本 tick 是否真的输出出去了
-            boolean active = blockEntity.currentHeatRate > 0;
-            var property = com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_rt_heat_generator.ACTIVE;
-            if (state.getValue(property) != active) { level.setBlock(pos, state.setValue(property, active), 3); changed = true; }
-            if (changed) blockEntity.setChanged();
-            return;
-        }
-
-        // 计算当前放入的靶丸数
-    int pelletCount = blockEntity.countPellets();
-
-        // 如果靶丸数量改变，更新产热量
-        if (pelletCount != blockEntity.cachedPelletCount) {
-            blockEntity.cachedPelletCount = pelletCount;
-            blockEntity.currentHeatRate = HEAT_RATES[pelletCount];
-        }
-
-        // 对齐原版 IC2：只要有靶丸产热就持续输出（不检查正面是否需要热量）
-    if (blockEntity.currentHeatRate > 0) {
-            blockEntity.outputHeatToFront();
-        }
-
-        // 更新方块active状态（用于模型切换
-    boolean shouldBeActive = blockEntity.currentHeatRate > 0;
-        boolean currentActive = state.getValue(com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_rt_heat_generator.ACTIVE);
-        if (currentActive != shouldBeActive) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_rt_heat_generator.ACTIVE, shouldBeActive), 3);
-        }
-
-        // 标记方块实体已更新
-    // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-    com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        int count = blockEntity.countPellets();
+        boolean changed = count != blockEntity.cachedPelletCount;
+        blockEntity.cachedPelletCount = count;
+        blockEntity.currentHeatRate = HEAT_RATES[count];
+        com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.offer(com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(blockEntity), blockEntity.currentHeatRate);
+        // 对齐原版 IC2：激活状态只看“是否有靶丸在产热”，不看本 tick 是否真的输出出去了
+        boolean active = blockEntity.currentHeatRate > 0;
+        var property = com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_rt_heat_generator.ACTIVE;
+        if (state.getValue(property) != active) { level.setBlock(pos, state.setValue(property, active), 3); changed = true; }
+        if (changed) blockEntity.setChanged();
     }
 
     /**
@@ -145,30 +117,6 @@ private int currentHeatRate = 0;
             }
         }
         return count;
-    }
-
-    /**
-     * 向正面输出热
- */
-    private void outputHeatToFront() {
-        if (level == null || currentHeatRate <= 0) return;
-
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos frontPos = worldPosition.relative(facing);
-
-        IMioIcifCapabilities.IHeatStorage frontHeat = level.getCapability(
-                IMioIcifCapabilities.HEAT_STORAGE_BLOCK, frontPos, facing.getOpposite());
-        if (frontHeat == null) {
-            frontHeat = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.undeclared(level, frontPos);
-        }
-
-        if (frontHeat != null && frontHeat.canReceiveHeat()) {
-            long heatToOutput = Math.min((long)currentHeatRate,
-                    frontHeat.getMaxHeatStored() - frontHeat.getHeatStored());
-            if (heatToOutput > 0) {
-                frontHeat.receiveHeat(heatToOutput, false);
-            }
-        }
     }
 
     /**

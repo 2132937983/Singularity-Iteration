@@ -26,7 +26,7 @@ common 注册机器、线缆、电气参数
   → 电缆熔毁、触电、机器爆炸、NodeStats 统计
 ```
 
-默认启用 `scex.independent.energy=true`。仅修改 `common/blockentity/transformer/mio_icif_transformer.java` 的旧 ticker，不会修好默认引擎。应优先修改 core 分配、调度和平台适配，common 继续承担注册与具体内容。
+默认启用 `scex.independent.energy=true`。仅修改 `common/blockentity/transformer/mio_icif_transformer.java` 的旧 ticker，不会修好默认引擎（这个旧变压器类在 0.1.11.274 已删除，开关 `scex.independent.energy` 也在 0.1.11.270 去掉）。应优先修改 core 分配、调度和平台适配，common 继续承担注册与具体内容。
 
 原版主要路径：`energy/grid/EnergyNetGlobal` 选择 `energy/leg/EnergyCalculatorLeg`，由 `EnergyNetLocal`、`GridUpdater` 调度；变压器用 `block/comp/Energy` 提供收发接口。
 

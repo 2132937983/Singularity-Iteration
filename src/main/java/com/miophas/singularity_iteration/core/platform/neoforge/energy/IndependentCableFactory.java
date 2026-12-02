@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.platform.neoforge.energy;
 
-import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -18,12 +17,8 @@ public final class IndependentCableFactory {
 
     private IndependentCableFactory() { }
 
-    private static boolean enabled() {
-        return IndependentEnergyMode.feature("specialCables");
-    }
-
     public static boolean controls(BlockState state) {
-        return enabled() && IndependentSubstitutions.controlsCable(state);
+        return IndependentSubstitutions.controlsCable(state);
     }
 
     public static boolean detector(BlockState state) {
@@ -42,6 +37,6 @@ public final class IndependentCableFactory {
     }
 
     public static boolean suppressTicker(BlockEntity tile) {
-        return enabled() && tile instanceof IndependentSpecialCableBlockEntity;
+        return tile instanceof IndependentSpecialCableBlockEntity;
     }
 }

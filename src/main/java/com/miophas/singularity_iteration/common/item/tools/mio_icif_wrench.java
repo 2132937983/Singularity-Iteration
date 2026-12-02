@@ -12,7 +12,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyB
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_wire;
 import com.miophas.singularity_iteration.common.blockentity.pipe.mio_icif_pipe_default;
 import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber;
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity;
 import com.miophas.singularity_iteration.core.api.item.IWrenchItem;
 import com.miophas.singularity_iteration.common.util.mio_icif_tags;
@@ -360,7 +359,6 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
         if (blockEntity instanceof AbstractEnergyBlockEntity) return true;
         if (blockEntity instanceof AbstractHeatBlockEntity) return true;
         if (blockEntity instanceof AbstractKineticBlockEntity) return true;
-        if (blockEntity instanceof mio_icif_transformer) return true;
         if (blockEntity instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity) return true;
         if (blockEntity instanceof mio_icif_reactor_chamber) return true;
         if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity) return true;

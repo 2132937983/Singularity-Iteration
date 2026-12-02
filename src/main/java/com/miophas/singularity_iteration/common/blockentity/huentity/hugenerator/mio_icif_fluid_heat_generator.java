@@ -138,11 +138,9 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
                 scexHeatCredit += value.heatPerMb();
             }
         }
-        long accepted = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()
-            ? com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.offer(
-                com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(this),
-                Math.min(rate, scexHeatCredit))
-            : pushHeatToFront(rate);
+        long accepted = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.offer(
+            com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(this),
+            Math.min(rate, scexHeatCredit));
         scexHeatCredit -= accepted;
         // 输出读数用粘滞的“最近一次实际输出”，不要用实时 credit：
         // 1 mB = heatPerMb(=2×rate) HU，credit 每 tick 就在 0 与 rate 之间交替，直接显示会变成 0/32 方波。
@@ -161,64 +159,13 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
         if (previousCredit != scexHeatCredit || previousWorking != isWorking || accepted > 0) setChanged();
     }
 
-    /** 非独立电网模式：把热直接推给正面的用热方。 */
-    private long pushHeatToFront(long rate) {
-        if (level == null) return 0;
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos adjacentPos = worldPosition.relative(facing);
-        IMioIcifCapabilities.IHeatStorage adjacentHeat = level.getCapability(
-            IMioIcifCapabilities.HEAT_STORAGE_BLOCK, adjacentPos, facing.getOpposite());
-        if (adjacentHeat == null) {
-            adjacentHeat = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.undeclared(level, adjacentPos);
-        }
-        if (adjacentHeat == null || !adjacentHeat.canReceiveHeat()) return 0;
-        long room = Math.max(0, adjacentHeat.getMaxHeatStored() - adjacentHeat.getHeatStored());
-        long toOutput = Math.min(Math.min(rate, scexHeatCredit), room);
-        if (toOutput <= 0) return 0;
-        return adjacentHeat.receiveHeat(toOutput, false);
-    }
-
     private void handleFuelBucketSlot() {
         ItemStack held = itemHandler.getStackInSlot(FUEL_BUCKET_SLOT);
         if (!held.isEmpty() && fuelContentOf(held) == null) {
             if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, SemifluidFuels::accepts)) setChanged();
             return;
         }
-        if (com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()) { scexFillFuel(); return; }
-        ItemStack fuelBucketStack = itemHandler.getStackInSlot(FUEL_BUCKET_SLOT);
-        FluidStack content = fuelContentOf(fuelBucketStack);
-        if (content == null) {
-            return;
-        }
-
-        if (fuelTank.getFluidAmount() >= fuelTank.getCapacity()) {
-            return;
-        }
-
-        ItemStack emptyContainer = emptyContainerFor(fuelBucketStack);
-
-        ItemStack emptyBucketStack = itemHandler.getStackInSlot(EMPTY_BUCKET_SLOT);
-        if (!emptyBucketStack.isEmpty()) {
-            if (!ItemStack.isSameItem(emptyBucketStack, emptyContainer) || emptyBucketStack.getCount() >= emptyBucketStack.getMaxStackSize()) {
-                return;
-            }
-        }
-
-        // 0.1.10.6: only a whole container; before, a nearly full tank kept the part it took and the container stayed
-        if (fuelTank.fill(content, IFluidHandler.FluidAction.SIMULATE) < content.getAmount()) return;
-        int filled = fuelTank.fill(content, IFluidHandler.FluidAction.EXECUTE);
-        if (filled >= content.getAmount()) {
-            fuelBucketStack.shrink(1);
-            if (fuelBucketStack.isEmpty()) {
-                itemHandler.setStackInSlot(FUEL_BUCKET_SLOT, ItemStack.EMPTY);
-            }
-            if (emptyBucketStack.isEmpty()) {
-                itemHandler.setStackInSlot(EMPTY_BUCKET_SLOT, emptyContainer);
-            } else {
-                emptyBucketStack.grow(1);
-            }
-            setChanged();
-        }
+        scexFillFuel();
     }
 
     private boolean isFuelBucket(ItemStack stack) {
@@ -266,7 +213,7 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
         tag.putInt("burnTime", burnTime);
         tag.putInt("maxBurnTime", maxBurnTime);
         tag.putBoolean("isWorking", isWorking);
-        if (com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled() || scexHeatCredit > 0) tag.putLong("scex_heat_credit_hu", scexHeatCredit);
+        tag.putLong("scex_heat_credit_hu", scexHeatCredit);
         tag.put("fuelTank", fuelTank.writeToNBT(registries, new CompoundTag()));
         tag.putInt("currentFuelBurning", currentFuelBurning);
         tag.putInt("currentFuelHeatGenerated", currentFuelHeatGenerated);

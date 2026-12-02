@@ -1,7 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.wiring.terminal;
 
 import com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_energy_terminal;
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer;
 import com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;

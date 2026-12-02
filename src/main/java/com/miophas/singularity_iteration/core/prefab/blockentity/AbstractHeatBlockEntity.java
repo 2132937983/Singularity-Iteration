@@ -6,7 +6,6 @@ import com.miophas.singularity_iteration.core.api.tool.IWrenchable;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.core.BlockPos;
@@ -93,10 +92,7 @@ public class AbstractHeatBlockEntity extends BlockEntity implements MenuProvider
                                int capacity, int maxReceive, int maxExtract,
                                int baseTemp, int maxTemp, float lossFactor) {
         super(type, pos, state);
-        this.heatStorage = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()
-            ? new com.miophas.singularity_iteration.core.runtime.energy.PlatformHeatStorage(capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor)
-            : MioIcifAPI.instance().getCapabilities().createHeatStorage(
-            capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor);
+        this.heatStorage = new com.miophas.singularity_iteration.core.runtime.energy.PlatformHeatStorage(capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor);
         this.baseHeatCapacity = capacity;
     }
 
@@ -105,10 +101,7 @@ public class AbstractHeatBlockEntity extends BlockEntity implements MenuProvider
                                int capacity, int maxReceive, int maxExtract,
                                int baseTemp, int maxTemp, float lossFactor) {
         super(type, pos, state);
-        this.heatStorage = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()
-            ? new com.miophas.singularity_iteration.core.runtime.energy.PlatformHeatStorage(capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor)
-            : MioIcifAPI.instance().getCapabilities().createHeatStorage(
-            capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor);
+        this.heatStorage = new com.miophas.singularity_iteration.core.runtime.energy.PlatformHeatStorage(capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor);
         this.baseHeatCapacity = capacity;
         this.slotLayout = layout;
         this.itemHandler = createItemHandler(layout);

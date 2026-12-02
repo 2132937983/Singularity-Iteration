@@ -9,8 +9,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 变压器界面读取的数据源。
  *
- * <p>core 的独立变压器实体与遗留变压器实体是两种不同的 Java 类型，
- * 界面通过这个视图统一读取，避免菜单依赖某个具体实现。
+ * <p>界面通过这个视图读取，避免菜单依赖某个具体实现（0.1.11.274 起只剩 core 的独立变压器实体，
+ * 遗留变压器实体已删除）。
  */
 public interface TransformerView {
 

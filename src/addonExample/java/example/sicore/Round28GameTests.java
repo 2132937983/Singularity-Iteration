@@ -168,14 +168,15 @@ public final class Round28GameTests {
         Block xfmr = block("wiring/transformer_lv_mv");
         h.setBlock(at, xfmr);
         BlockEntity t = h.getBlockEntity(at);
-        boolean engine = t.getClass().getSimpleName().equals("IndependentTransformerBlockEntity");
-        if (engine) call(t, "setSavedMode", 2);
+        // 0.1.11.274: the independent transformer is the only one
+        h.assertTrue(t.getClass().getSimpleName().equals("IndependentTransformerBlockEntity"), "not the independent transformer: " + t.getClass());
+        call(t, "setSavedMode", 2);
         player.setPos(Vec3.atCenterOf(h.absolutePos(at.north(2))));
         wrench(h, at, player);
         ItemStack picked = pickUp(h, at, xfmr);
         place(h, player, picked, again);
         BlockEntity t2 = h.getBlockEntity(again);
-        if (engine) h.assertTrue((int) call(t2, "savedMode") == 2, "Transformer step mode restored, got " + call(t2, "savedMode"));
+        h.assertTrue((int) call(t2, "savedMode") == 2, "Transformer step mode restored, got " + call(t2, "savedMode"));
         h.succeed();
     }
 

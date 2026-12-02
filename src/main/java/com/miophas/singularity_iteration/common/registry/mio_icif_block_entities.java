@@ -31,14 +31,8 @@ import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_g
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_diesel_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_experience_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_experience_generator;
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer_lTom;
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer_mToh;
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer_hToe;
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer_eTos;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer_iv;
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer_luv;
 import com.miophas.singularity_iteration.common.blockentity.energy_converter.mio_icif_energy_converter_entity;
 import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_batbox_entity;
 import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_batbox_charger_entity;

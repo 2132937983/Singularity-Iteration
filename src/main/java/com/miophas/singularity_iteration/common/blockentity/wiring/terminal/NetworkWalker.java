@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.blockentity.wiring.terminal;
 
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer;
 import com.miophas.singularity_iteration.core.api.energy.ICableEnergyNode;
 import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
@@ -176,9 +175,9 @@ public final class NetworkWalker {
         return be instanceof IndependentSpecialCableBlockEntity special && special.conducts();
     }
 
-    /** Returns true for a legacy transformer or an engine transformer. */
+    /** Returns true for a transformer (only the engine transformer since 0.1.11.274). */
     public static boolean isTransformer(@Nullable BlockEntity be) {
-        return be instanceof mio_icif_transformer || be instanceof IndependentTransformerBlockEntity;
+        return be instanceof IndependentTransformerBlockEntity;
     }
 
     /** Transformers and storage boxes: they buffer energy and start a new voltage segment. */

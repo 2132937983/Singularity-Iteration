@@ -71,7 +71,6 @@ public final class MachineItemData {
         TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer", Set.of("currentRecipeEU", "consumedEU"));
         TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower", Set.of("TowerCooldown"));
         TYPE_STRIP.put("com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity", Set.of("active", "redstone_signal"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer", Set.of("active", "redstone_signal"));
     }
 
     private static boolean isA(BlockEntity be, String className) {

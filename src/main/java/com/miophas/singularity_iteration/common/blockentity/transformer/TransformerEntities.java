@@ -2,7 +2,6 @@ package com.miophas.singularity_iteration.common.blockentity.transformer;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
-import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -18,14 +17,14 @@ import java.util.function.Supplier;
  * through the chunk substitution hook ({@code IndependentTransformerFactory.placed})
  * and produced an {@link IndependentTransformerBlockEntity}, but chunk loading
  * goes through {@code BlockEntity.loadStatic → BlockEntityType.create}, whose
- * registered factory still built the legacy {@code mio_icif_transformer_*} class.
+ * registered factory still built the legacy {@code mio_icif_transformer_*} class (removed in 0.1.11.274).
  * After a restart the server therefore held a legacy entity that the independent
  * energy engine ignores, while clients rebuilt the independent class — the two
  * sides disagreed and the menu/engine both broke.
  *
  * <p>Every path (BlockEntityType factory, {@code newBlockEntity}, the chunk
  * substitution hook) now asks this class, so the entity class is identical for
- * placement, chunk load, client chunk rebuild and feature-flag state.
+ * placement, chunk load and client chunk rebuild.
  */
 public final class TransformerEntities {
 
@@ -46,22 +45,9 @@ public final class TransformerEntities {
 
     private TransformerEntities() {}
 
-    public static boolean independent() {
-        return IndependentEnergyMode.feature("transformers");
-    }
-
+    /** 0.1.11.274: always the independent transformer (the legacy classes and their switch are gone). */
     public static BlockEntity create(Tier tier, BlockPos pos, BlockState state) {
-        if (independent()) {
-            return new IndependentTransformerBlockEntity(type(tier).get(), pos, state, tier.lowPacket, 1);
-        }
-        return switch (tier) {
-            case LV_MV -> new mio_icif_transformer_lTom(pos, state);
-            case MV_HV -> new mio_icif_transformer_mToh(pos, state);
-            case HV_EV -> new mio_icif_transformer_hToe(pos, state);
-            case EV_SC -> new mio_icif_transformer_eTos(pos, state);
-            case IV_LUV -> new mio_icif_transformer_iv(pos, state);
-            case LUV_ZPMV -> new mio_icif_transformer_luv(pos, state);
-        };
+        return new IndependentTransformerBlockEntity(type(tier).get(), pos, state, tier.lowPacket, 1);
     }
 
     public static Supplier<BlockEntityType<BlockEntity>> type(Tier tier) {

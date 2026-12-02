@@ -54,8 +54,7 @@ public final class VoltageHud {
     private static boolean energyBlock(BlockEntity be) {
         return be instanceof AbstractEnergyBlockEntity || be instanceof EnergyTerminalBlockEntity
             || be instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity
-            || be instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity
-            || be instanceof com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer;
+            || be instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
     }
 
     @SubscribeEvent

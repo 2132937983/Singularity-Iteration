@@ -123,48 +123,6 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
     }
 
     /**
-     * 检查正面是否有方块需要热能
-     */
-    private boolean hasHeatConsumer() {
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos adjacentPos = worldPosition.relative(facing);
-
-        IMioIcifCapabilities.IHeatStorage adjacentHeat = level.getCapability(
-                IMioIcifCapabilities.HEAT_STORAGE_BLOCK, adjacentPos, facing.getOpposite());
-        if (adjacentHeat == null) {
-            adjacentHeat = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.undeclared(level, adjacentPos);
-        }
-
-        if (adjacentHeat != null && adjacentHeat.canReceiveHeat()) {
-            return adjacentHeat.getHeatStored() < adjacentHeat.getMaxHeatStored();
-        }
-
-        return false;
-    }
-
-    /**
-     * 向正面输出热能
-     */
-    private void outputHeat() {
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos adjacentPos = worldPosition.relative(facing);
-
-        IMioIcifCapabilities.IHeatStorage adjacentHeat = level.getCapability(
-                IMioIcifCapabilities.HEAT_STORAGE_BLOCK, adjacentPos, facing.getOpposite());
-        if (adjacentHeat == null) {
-            adjacentHeat = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.undeclared(level, adjacentPos);
-        }
-
-        if (adjacentHeat != null && adjacentHeat.canReceiveHeat()) {
-            long heatToOutput = Math.min((long)HEAT_GENERATION_RATE,
-                    adjacentHeat.getMaxHeatStored() - adjacentHeat.getHeatStored());
-            if (heatToOutput > 0) {
-                adjacentHeat.receiveHeat(heatToOutput, false);
-            }
-        }
-    }
-
-    /**
      * 处理燃烧逻辑
      */
     private boolean scexStoreAsh(boolean simulate) {
@@ -220,96 +178,7 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
     }
 
     private void handleBurning() {
-        if (com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()) { scexBurnSolid(); return; }
-        // 如果正在燃烧
-        if (burnTime > 0) {
-            // 检查前面是否还有方块需要热能
-            if (hasHeatConsumer()) {
-                burnTime--;
-                // 直接输出热能到前面
-                outputHeat();
-                isWorking = true;
-
-                // 燃烧结束，产生灰烬
-                if (burnTime <= 0) {
-                    produceAsh();
-                    // 尝试继续燃烧下一个燃料
-                    tryStartBurning();
-                }
-            } else {
-                // 前面没有需要热能的方块，暂停燃烧但不消耗燃料
-                isWorking = false;
-            }
-        } else {
-            // 没有在燃烧，尝试开始燃烧
-            tryStartBurning();
-        }
-
-        setChanged();
-    }
-
-    /**
-     * 尝试开始燃烧燃料
-     */
-    private void tryStartBurning() {
-        // If already burning, return directly
-        if (burnTime > 0) {
-            return;
-        }
-
-        // 检查前面是否有方块需要热能
-        if (!hasHeatConsumer()) {
-            isWorking = false;
-            return;
-        }
-
-        ItemStack fuelStack = itemHandler.getStackInSlot(FUEL_SLOT);
-        if (fuelStack.isEmpty()) {
-            isWorking = false;
-            return;
-        }
-
-        // 获取燃料燃烧时间（对齐原版 IC2：熔炉燃烧时间 / 4）
-        int fuelBurnTime = getBurnTime(fuelStack) / VANILLA_TICKS_PER_FUEL_UNIT;
-        if (fuelBurnTime > 0) {
-            // 检查灰烬槽是否有空间
-            ItemStack ashStack = itemHandler.getStackInSlot(ASH_SLOT);
-            if (!ashStack.isEmpty() && ashStack.getCount() >= ashStack.getMaxStackSize()) {
-                // 灰烬槽满了，无法开始燃烧
-                isWorking = false;
-                return;
-            }
-
-            // 开始燃烧
-            maxBurnTime = fuelBurnTime;
-            burnTime = fuelBurnTime;
-
-            // 消耗燃料
-            fuelStack.shrink(1);
-            if (fuelStack.isEmpty()) {
-                itemHandler.setStackInSlot(FUEL_SLOT, ItemStack.EMPTY);
-            }
-
-            isWorking = true;
-            setChanged();
-        } else {
-            isWorking = false;
-        }
-    }
-
-    /**
-     * 产生灰烬
-     */
-    private void produceAsh() {
-        ItemStack ashStack = itemHandler.getStackInSlot(ASH_SLOT);
-        ItemStack ashItem = new ItemStack(mio_icif_resources.ASH.get());
-
-        if (ashStack.isEmpty()) {
-            itemHandler.setStackInSlot(ASH_SLOT, ashItem);
-        } else if (ItemStack.isSameItem(ashStack, ashItem) && ashStack.getCount() < ashItem.getMaxStackSize()) {
-            ashStack.grow(1);
-        }
-        // 如果灰烬槽满了，不产出灰烬（燃料被浪费）
+        scexBurnSolid();
     }
 
     /**
@@ -357,10 +226,8 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
         tag.putInt("burnTime", burnTime);
         tag.putInt("maxBurnTime", maxBurnTime);
         tag.putBoolean("isWorking", isWorking);
-        if (com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled() || scexHeatCredit > 0 || scexAshPending) {
-            tag.putLong("scex_heat_credit_hu", scexHeatCredit);
-            tag.putBoolean("scex_ash_pending", scexAshPending);
-        }
+        tag.putLong("scex_heat_credit_hu", scexHeatCredit);
+        tag.putBoolean("scex_ash_pending", scexAshPending);
     }
 
     @Override
@@ -384,7 +251,7 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
         burnTime = Math.max(0, tag.getInt("burnTime"));
         scexHeatCredit = tag.contains("scex_heat_credit_hu", net.minecraft.nbt.Tag.TAG_LONG)
             ? com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(tag.getLong("scex_heat_credit_hu"), (long) Integer.MAX_VALUE * HEAT_GENERATION_RATE)
-            : (com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled() ? (long) burnTime * HEAT_GENERATION_RATE : 0);
+            : (long) burnTime * HEAT_GENERATION_RATE;
         scexAshPending = tag.contains("scex_ash_pending") ? tag.getBoolean("scex_ash_pending") : burnTime > 0;
         maxBurnTime = Math.max(0, tag.getInt("maxBurnTime"));
         isWorking = tag.getBoolean("isWorking");
@@ -635,10 +502,8 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
     @Override
     public void setBurnTime(int ticks) {
         this.burnTime = Math.max(0, ticks);
-        if (com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()) {
-            scexHeatCredit = (long) this.burnTime * HEAT_GENERATION_RATE;
-            scexAshPending |= this.burnTime > 0;
-        }
+        scexHeatCredit = (long) this.burnTime * HEAT_GENERATION_RATE;
+        scexAshPending |= this.burnTime > 0;
         setChanged();
     }
 }

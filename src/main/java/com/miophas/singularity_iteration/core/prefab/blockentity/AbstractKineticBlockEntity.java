@@ -43,10 +43,7 @@ public class AbstractKineticBlockEntity extends BlockEntity implements MenuProvi
                                    int capacity, int maxReceive, int maxExtract,
                                    int maxRPM, float frictionFactor) {
         super(type, pos, state);
-        this.kineticStorage = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()
-            ? new com.miophas.singularity_iteration.core.runtime.energy.PlatformKineticStorage(capacity, maxReceive, maxExtract, maxRPM, frictionFactor)
-            : MioIcifAPI.instance().getCapabilities().createKineticStorage(
-            capacity, maxReceive, maxExtract, maxRPM, frictionFactor);
+        this.kineticStorage = new com.miophas.singularity_iteration.core.runtime.energy.PlatformKineticStorage(capacity, maxReceive, maxExtract, maxRPM, frictionFactor);
     }
     
     public IMioIcifCapabilities.IKineticStorage getKineticStorage() {

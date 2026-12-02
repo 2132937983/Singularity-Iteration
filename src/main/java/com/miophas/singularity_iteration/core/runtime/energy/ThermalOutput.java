@@ -12,7 +12,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 /** Shared front-face HU output, without loading adjacent chunks. */
 public final class ThermalOutput {
     private ThermalOutput() { }
-    public static boolean enabled() { return com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode.feature("thermalGenerators"); }
+    /** @deprecated since 0.1.11.274: always true, the legacy implementation it switched to is gone. */
+    @Deprecated(since = "0.1.11.274", forRemoval = true)
+    public static boolean enabled() { return true; }
     public static IMioIcifCapabilities.IHeatStorage front(BlockEntity owner) {
         if (!(owner.getLevel() instanceof ServerLevel level) || !level.getServer().isSameThread()
                 || owner.isRemoved() || !owner.getBlockState().hasProperty(BlockStateProperties.FACING)) return null;

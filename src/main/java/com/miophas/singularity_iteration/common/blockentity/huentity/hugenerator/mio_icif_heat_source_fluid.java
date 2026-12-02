@@ -295,18 +295,9 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         int mbToProcess = Math.min(mbToFillHeatBuffer, Math.min(amountHotCoolant, outputTankFreeCap));
         if (mbToProcess <= 0) return;
 
-        if (com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()) {
-            var result = new FluidStack(outputFluidType, mbToProcess);
-            if (com.miophas.singularity_iteration.core.runtime.energy.OwnedHeatExchange.exchange(
-                    inputTank, outputTank, heatStorage, mbToProcess, result, (long) mbToProcess * HU_PER_MB)) setChanged();
-            return;
-        }
-
-        FluidStack drained = inputTank.drain(mbToProcess, IFluidHandler.FluidAction.EXECUTE);
-        if (drained.isEmpty()) return;
-        heatStorage.generateHeatInternal((long) drained.getAmount() * HU_PER_MB, false);
-        outputTank.fill(new FluidStack(outputFluidType, drained.getAmount()), IFluidHandler.FluidAction.EXECUTE);
-        setChanged();
+        var result = new FluidStack(outputFluidType, mbToProcess);
+        if (com.miophas.singularity_iteration.core.runtime.energy.OwnedHeatExchange.exchange(
+                inputTank, outputTank, heatStorage, mbToProcess, result, (long) mbToProcess * HU_PER_MB)) setChanged();
     }
 
     /**
@@ -328,40 +319,15 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
      */
     private void outputHeat() {
         if (carriedHeat <= 0) return;
-        if (com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()) {
-            long moved = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.move(
-                    heatStorage,
-                    com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(this),
-                    currentHeatOutput);
-            if (moved > 0) {
-                // 推出去的也是"实际输出"，一并记账，GUI/Jade 的读数才不会漏掉这一半
-                recordDrawnHeat((int) moved);
-                setChanged();
-            }
-            return;
+        long moved = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.move(
+                heatStorage,
+                com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(this),
+                currentHeatOutput);
+        if (moved > 0) {
+            // 推出去的也是"实际输出"，一并记账，GUI/Jade 的读数才不会漏掉这一半
+            recordDrawnHeat((int) moved);
+            setChanged();
         }
-        if (heatStorage.getHeatStored() <= 0 || currentHeatOutput <= 0) return;
-
-        Direction facing = getBlockState().getValue(
-            net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos adjacentPos = worldPosition.relative(facing);
-
-        IMioIcifCapabilities.IHeatStorage adjacentHeat = level.getCapability(
-                IMioIcifCapabilities.HEAT_STORAGE_BLOCK, adjacentPos, facing.getOpposite());
-        if (adjacentHeat == null) {
-            adjacentHeat = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.undeclared(level, adjacentPos);
-        }
-        if (adjacentHeat == null || !adjacentHeat.canReceiveHeat()) return;
-
-        long heatToOutput = Math.min(currentHeatOutput,
-                Math.min(heatStorage.getHeatStored(),
-                adjacentHeat.getMaxHeatStored() - adjacentHeat.getHeatStored()));
-        if (heatToOutput <= 0) return;
-
-        adjacentHeat.receiveHeat(heatToOutput, false);
-        heatStorage.consumeHeatInternal(heatToOutput, false);
-        recordDrawnHeat((int) heatToOutput);
-        setChanged();
     }
 
     /**
@@ -378,107 +344,18 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
     private void handleInputFluidSlot() {
         ItemStack held = itemHandler.getStackInSlot(INPUT_FLUID_BUCKET_SLOT);
         if (held.isEmpty()) return;
-        boolean thermal = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled();
-        boolean known = held.is(Items.LAVA_BUCKET) || (thermal ? mio_icif_cells.isFluidCell(held)
-            : mio_icif_cells.isCellContainingAnyFluid(held, Fluids.LAVA, mio_icif_fluids.HOTCOOLANT.get()));
+        boolean known = held.is(Items.LAVA_BUCKET) || mio_icif_cells.isFluidCell(held);
         if (!known) {
             if (emptyOtherHotContainer(held)) setChanged();
             return;
         }
-        if (thermal) {
-            var input = itemHandler.getStackInSlot(INPUT_FLUID_BUCKET_SLOT);
-            if (input.isEmpty()) return;
-            boolean cell = mio_icif_cells.isFluidCell(input);
-            var content = cell ? mio_icif_cells.getCellFluid(input.copyWithCount(1))
-                : input.is(Items.LAVA_BUCKET) ? new FluidStack(Fluids.LAVA, FLUID_PER_OPERATION) : FluidStack.EMPTY;
-            var empty = cell ? mio_icif_cells.getEmptyCellForStack(input.copyWithCount(1)) : new ItemStack(Items.BUCKET);
-            if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.transfer(itemHandler, INPUT_FLUID_BUCKET_SLOT, INPUT_EMPTY_BUCKET_SLOT, inputTank, content, empty)) setChanged();
-            return;
-        }
-        ItemStack bucketStack = itemHandler.getStackInSlot(INPUT_FLUID_BUCKET_SLOT);
-        if (bucketStack.isEmpty()) {
-            return;
-        }
-
-        // 输入槽只接受岩浆桶/岩浆单元/热冷却剂单元
-        boolean isLavaBucket = bucketStack.is(Items.LAVA_BUCKET);
-        boolean isLavaCell = mio_icif_cells.isCellContainingFluid(bucketStack, Fluids.LAVA);
-        boolean isHotCoolantCell = mio_icif_cells.isCellContainingFluid(bucketStack, mio_icif_fluids.HOTCOOLANT.get());
-
-        if (!isLavaBucket && !isLavaCell && !isHotCoolantCell) {
-            return;
-        }
-
-        // 检查输入槽是否还有足够空间容纳一整桶（1000 mB）
-        int remainingSpace = inputTank.getCapacity() - inputTank.getFluidAmount();
-        if (remainingSpace < FLUID_PER_OPERATION) {
-            return;
-        }
-
-        // 检查输入槽当前的流体类型
-        FluidStack currentFluid = inputTank.getFluid();
-        if (!currentFluid.isEmpty()) {
-            boolean currentIsLava = currentFluid.getFluid() == Fluids.LAVA;
-            boolean currentIsHotCoolant = currentFluid.getFluid() == mio_icif_fluids.HOTCOOLANT.get();
-            
-            // 当前是岩浆时，不再添加热冷却剂
-            if (currentIsLava && isHotCoolantCell) {
-                return;
-            }
-            // 当前是热冷却剂时，不再添加岩浆
-            if (currentIsHotCoolant && (isLavaBucket || isLavaCell)) {
-                return;
-            }
-        }
-        
-        // 检查输出槽的流体类型，避免输出槽混装
-        FluidStack outputFluid = outputTank.getFluid();
-        if (!outputFluid.isEmpty()) {
-            boolean outputIsPahoehoeLava = outputFluid.getFluid() == mio_icif_fluids.PAHOEHOELAVA.get();
-            boolean outputIsCoolant = outputFluid.getFluid() == mio_icif_fluids.COOLANT.get();
-            
-            // 输出槽是绳状熔岩时，不再添加热冷却剂
-            if (outputIsPahoehoeLava && isHotCoolantCell) {
-                return;
-            }
-            // 输出槽是冷却剂时，不再添加岩浆
-            if (outputIsCoolant && (isLavaBucket || isLavaCell)) {
-                return;
-            }
-        }
-
-        // 判断输入容器类型
-        boolean isCell = isLavaCell || isHotCoolantCell;
-        ItemStack emptyContainer = isCell ? mio_icif_cells.getEmptyCellForStack(bucketStack) : new ItemStack(Items.BUCKET);
-        if (isCell && emptyContainer.isEmpty()) emptyContainer = new ItemStack(mio_icif_cells.CELL_EMPTY.get());
-
-        // 检查空容器输出槽
-        ItemStack emptyStack = itemHandler.getStackInSlot(INPUT_EMPTY_BUCKET_SLOT);
-        if (!emptyStack.isEmpty()) {
-            if (!ItemStack.isSameItem(emptyStack, emptyContainer) ||
-                emptyStack.getCount() >= emptyStack.getMaxStackSize()) {
-                return;
-            }
-        }
-
-        // 填充输入槽
-        if (isLavaBucket || isLavaCell) {
-            inputTank.fill(new FluidStack(Fluids.LAVA, FLUID_PER_OPERATION), IFluidHandler.FluidAction.EXECUTE);
-        } else {
-            inputTank.fill(new FluidStack(mio_icif_fluids.HOTCOOLANT.get(), FLUID_PER_OPERATION), IFluidHandler.FluidAction.EXECUTE);
-        }
-
-        // 消耗输入容器
-        bucketStack.shrink(1);
-
-        // 把空容器放入空容器输出槽
-        if (emptyStack.isEmpty()) {
-            itemHandler.setStackInSlot(INPUT_EMPTY_BUCKET_SLOT, emptyContainer);
-        } else {
-            emptyStack.grow(1);
-        }
-
-        setChanged();
+        var input = itemHandler.getStackInSlot(INPUT_FLUID_BUCKET_SLOT);
+        if (input.isEmpty()) return;
+        boolean cell = mio_icif_cells.isFluidCell(input);
+        var content = cell ? mio_icif_cells.getCellFluid(input.copyWithCount(1))
+            : input.is(Items.LAVA_BUCKET) ? new FluidStack(Fluids.LAVA, FLUID_PER_OPERATION) : FluidStack.EMPTY;
+        var empty = cell ? mio_icif_cells.getEmptyCellForStack(input.copyWithCount(1)) : new ItemStack(Items.BUCKET);
+        if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.transfer(itemHandler, INPUT_FLUID_BUCKET_SLOT, INPUT_EMPTY_BUCKET_SLOT, inputTank, content, empty)) setChanged();
     }
 
     /** 输入罐接受的热流体：岩浆或热冷却液（含流动形态）。 */
@@ -503,75 +380,11 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
      * 处理输出液体容器
      */
     private void handleOutputFluidSlot() {
-        if (com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.enabled()) {
-            var empty = itemHandler.getStackInSlot(OUTPUT_FLUID_BUCKET_SLOT);
-            if (!mio_icif_cells.isEmptyCell(empty) || outputTank.isEmpty() || !outputTank.isFluidValid(outputTank.getFluid())) return;
-            var full = mio_icif_cells.getFilledCellForFluidStack(outputTank.getFluid().getFluid());
-            var content = mio_icif_cells.getCellFluid(full);
-            if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.drainToContainer(itemHandler, OUTPUT_FLUID_BUCKET_SLOT, OUTPUT_FULL_BUCKET_SLOT, outputTank, content, full)) setChanged();
-            return;
-        }
-        // 检查输出空容器槽是否有空单元可以填充
-        ItemStack emptyStack = itemHandler.getStackInSlot(OUTPUT_FLUID_BUCKET_SLOT);
-        if (emptyStack.isEmpty()) {
-            return;
-        }
-
-        // 检查输出流体槽是否有足够流体
-        if (outputTank.getFluidAmount() < FLUID_PER_OPERATION) {
-            return;
-        }
-
-        // 读取输出流体类型
-        FluidStack outputFluid = outputTank.getFluid();
-        if (outputFluid.isEmpty()) {
-            return;
-        }
-
-        boolean isPahoehoeLava = outputFluid.getFluid() == mio_icif_fluids.PAHOEHOELAVA.get();
-        boolean isCoolant = outputFluid.getFluid() == mio_icif_fluids.COOLANT.get();
-
-        // 判断输出槽里的空容器类型是否匹配
-        boolean isEmptyCell = mio_icif_cells.isEmptyCell(emptyStack);
-
-        ItemStack fullContainer = null;
-
-        if (isPahoehoeLava && isEmptyCell) {
-            fullContainer = mio_icif_cells.getFilledCellForFluidStack(mio_icif_fluids.PAHOEHOELAVA.get());
-        } else if (isCoolant && isEmptyCell) {
-            fullContainer = mio_icif_cells.getFilledCellForFluidStack(mio_icif_fluids.COOLANT.get());
-        }
-
-        if (fullContainer == null) {
-            return;
-        }
-
-        // 检查满容器输出槽
-        ItemStack fullStack = itemHandler.getStackInSlot(OUTPUT_FULL_BUCKET_SLOT);
-        if (!fullStack.isEmpty()) {
-            if (!ItemStack.isSameItem(fullStack, fullContainer) ||
-                fullStack.getCount() >= fullStack.getMaxStackSize()) {
-                return;
-            }
-        }
-
-        // 从输出槽抽出流体
-        FluidStack drained = outputTank.drain(FLUID_PER_OPERATION, IFluidHandler.FluidAction.EXECUTE);
-        if (drained.getAmount() < FLUID_PER_OPERATION) {
-            return;
-        }
-
-        // 消耗空容器
-        emptyStack.shrink(1);
-
-        // 把装满的容器放入满容器输出槽
-        if (fullStack.isEmpty()) {
-            itemHandler.setStackInSlot(OUTPUT_FULL_BUCKET_SLOT, fullContainer);
-        } else {
-            fullStack.grow(1);
-        }
-
-        setChanged();
+        var empty = itemHandler.getStackInSlot(OUTPUT_FLUID_BUCKET_SLOT);
+        if (!mio_icif_cells.isEmptyCell(empty) || outputTank.isEmpty() || !outputTank.isFluidValid(outputTank.getFluid())) return;
+        var full = mio_icif_cells.getFilledCellForFluidStack(outputTank.getFluid().getFluid());
+        var content = mio_icif_cells.getCellFluid(full);
+        if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.drainToContainer(itemHandler, OUTPUT_FLUID_BUCKET_SLOT, OUTPUT_FULL_BUCKET_SLOT, outputTank, content, full)) setChanged();
     }
 
     // ==================== 槽位访问 ====================

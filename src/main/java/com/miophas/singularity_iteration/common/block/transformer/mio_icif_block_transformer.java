@@ -2,7 +2,6 @@
 package com.miophas.singularity_iteration.common.block.transformer;
 
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer;
 import com.miophas.singularity_iteration.core.api.energy.storage.EUApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,8 +72,7 @@ public abstract class mio_icif_block_transformer extends mio_icif_entity_block {
     public abstract BlockEntity newBlockEntity(BlockPos pos, BlockState state);
 
     /**
-     * 变压器没有自己的 ticker：独立实现由能源引擎每世界帧驱动，
-     * 遗留档位（IV/LUV 及以上）的实体同样由引擎事件处理。
+     * 变压器没有自己的 ticker：独立实现由能源引擎每世界帧驱动。
      */
     @Nullable
     @Override
@@ -99,11 +97,8 @@ public abstract class mio_icif_block_transformer extends mio_icif_entity_block {
     /** 返回自身所属的变压器实体视图；无实体时返回 null。 */
     @Nullable
     protected com.miophas.singularity_iteration.common.menu.storage.TransformerView transformerView(BlockEntity entity) {
-        if (entity instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity independent) {
-            return new com.miophas.singularity_iteration.common.menu.storage.IndependentTransformerView(independent);
-        }
-        return entity instanceof com.miophas.singularity_iteration.common.menu.storage.TransformerView legacy
-            ? legacy : null;
+        return entity instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity independent
+            ? new com.miophas.singularity_iteration.common.menu.storage.IndependentTransformerView(independent) : null;
     }
 
     /**

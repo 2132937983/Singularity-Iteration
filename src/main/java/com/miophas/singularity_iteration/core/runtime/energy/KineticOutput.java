@@ -11,7 +11,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 /** Loaded-neighbor KU access; callers own a shared source budget across faces. */
 public final class KineticOutput {
     private KineticOutput() { }
-    public static boolean enabled() { return com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode.feature("kineticGenerators"); }
+    /** @deprecated since 0.1.11.274: always true, the legacy implementation it switched to is gone. */
+    @Deprecated(since = "0.1.11.274", forRemoval = true)
+    public static boolean enabled() { return true; }
     public static IMioIcifCapabilities.IKineticStorage front(BlockEntity owner) {
         return owner.getBlockState().hasProperty(BlockStateProperties.FACING)
             ? at(owner, owner.getBlockState().getValue(BlockStateProperties.FACING)) : null;

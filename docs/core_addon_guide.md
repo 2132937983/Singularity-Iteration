@@ -147,6 +147,8 @@ NBT 保留 `energy`、`scex_energy_fraction`、`scex_fe_uncertain_output`。只�
 
 0.1.11.273 起以下接口标为弃用（`@Deprecated(forRemoval = true)`），独立电网从不调用它们，以后会删除：`IEnergySource.drawEnergy`、`IEnergyEmitter.emitsEnergyTo`、`IEnergyAcceptor.acceptsEnergyFrom`（现在都有空的默认实现，不必再覆盖）、`IndependentEnergyMode.enabled()`（恒为 true）、`AbstractGeneratorBlockEntity` 的 `distributeEnergy()`、`distributeEnergyToCompatSinks()` 和 `shouldDirectlyDistributeEnergy()`、`AbstractEnergyStorageBlockEntity.requiresFullOutputPacket()`。仍在使用、不弃用的有：`getOfferedEnergy`、`getDemandedEnergy`、`injectEnergy`、`getSourceTier`、`getSinkTier`、`getPacketCount`，以及 `EnergyTileLoadEvent` / `EnergyTileUnloadEvent`（不是方块实体的附属能量节点仍用它们向独立电网登记）。
 
+0.1.11.274 起另外四个启动参数也不再起作用（设为 false 会被忽略并在日志里提示）：`scex.independent.transformers`、`scex.independent.specialCables`、`scex.independent.kineticGenerators`、`scex.independent.thermalGenerators`。它们选中的旧版实现（旧变压器 `mio_icif_transformer` 及各档子类、旧分线器方块实体、热能和动能发电机的旧推送路径）已删除；方块和方块实体的注册名不变，旧存档照常读取。`IndependentEnergyMode.feature(...)`、`ThermalOutput.enabled()`、`KineticOutput.enabled()` 恒为 true，标为弃用。`AbstractHeatBlockEntity` / `AbstractKineticBlockEntity` 始终使用平台的热能和动能储存（`createHeatStorage` / `createKineticStorage` 仍可供附属使用）。
+
 ## 4.1 原生 EU 多包输出
 
 默认电网现在读取已有 `IEnergySource.getPacketCount()`。继承能源实体的附属可以覆盖这个方法，例如返回 `8`；同时需要有足够库存，并将存储的 `maxExtract` 配置为至少 `8 × 单包大小`。默认仍为一包，旧接口返回值限制到 0～64，0 表示停止原生输出。完整例子见 [InheritedMultiSource](../src/addonExample/java/example/sicore/InheritedMultiSource.java)。

@@ -58,7 +58,6 @@ import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_s
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_stirling_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_semifluid_generator;
 import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_rt_heat_generator;
-import com.miophas.singularity_iteration.common.blockentity.transformer.mio_icif_transformer;
 import com.miophas.singularity_iteration.common.blockentity.energy_converter.mio_icif_energy_converter_entity;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -82,18 +81,6 @@ import com.miophas.singularity_iteration.common.energy.MekanismStrictEnergyBridg
 @SuppressWarnings("null")
 public class mio_icif_capacities {
 
-    /**
-     * Some transformer types use an independent entity in independent mode.
-     * Keep the callback parameter at BlockEntity so its generated adapter does
-     * not cast to a legacy subclass before the instanceof check. Higher tiers
-     * that still use the legacy entity retain their energy capability.
-     */
-    private static void registerLegacyTransformerCapability(RegisterCapabilitiesEvent event,
-            net.minecraft.world.level.block.entity.BlockEntityType<?> type) {
-        event.registerBlockEntity(EUApi.SIDED, type,
-            (blockEntity, direction) -> blockEntity instanceof mio_icif_transformer transformer
-                ? transformer.getEnergyStorage(direction) : null);
-    }
 
     // 0.1.10.42: no generic heat adapter any more. It wrapped the block entity and ignored the side, so a machine registered with it
     // took or gave heat on every face (the blast furnaces and the fermenter heated from the back). Each heat block registers its
@@ -1789,31 +1776,8 @@ public class mio_icif_capacities {
         registerAPIKineticCapability(event, mio_icif_block_entities.STIRLING_KINETIC_GENERATOR_ENTITY_TYPE.get());
         Singularity_Iteration.LOGGER.debug("Registered KU kinetic, item handler, fluid and HU heat capabilities for Stirling Kinetic Generator");
 
-        // Register capabilities for LV-MV Transformer (LV-MV 变压器)
-        // 注册 EU 能量存储能力（输入面和输出面有不同的电压等级）
-        registerLegacyTransformerCapability(event, mio_icif_block_entities.TRANSFORMER_LV_MV.get());
-
-        Singularity_Iteration.LOGGER.debug("Registered EU energy capabilities for LV-MV Transformer");
-
-        // Register capabilities for MV-HV Transformer (MV-HV 变压器)
-        registerLegacyTransformerCapability(event, mio_icif_block_entities.TRANSFORMER_MV_HV.get());
-        Singularity_Iteration.LOGGER.debug("Registered EU energy capabilities for MV-HV Transformer");
-
-        // Register capabilities for HV-EV Transformer (HV-EV 变压器)
-        registerLegacyTransformerCapability(event, mio_icif_block_entities.TRANSFORMER_HV_EV.get());
-        Singularity_Iteration.LOGGER.debug("Registered EU energy capabilities for HV-EV Transformer");
-
-        // Register capabilities for EV-SC Transformer (EV-SC 变压器)
-        registerLegacyTransformerCapability(event, mio_icif_block_entities.TRANSFORMER_EV_SC.get());
-        Singularity_Iteration.LOGGER.debug("Registered EU energy capabilities for EV-SC Transformer");
-
-        // Register capabilities for IV-LuV Transformer (IV-LuV 变压器)
-        registerLegacyTransformerCapability(event, mio_icif_block_entities.TRANSFORMER_IV_LUV.get());
-        Singularity_Iteration.LOGGER.debug("Registered EU energy capabilities for IV-LuV Transformer");
-
-        // Register capabilities for LuV-ZPMV Transformer (LuV-ZPMV 变压器)
-        registerLegacyTransformerCapability(event, mio_icif_block_entities.TRANSFORMER_LUV_ZPMV.get());
-        Singularity_Iteration.LOGGER.debug("Registered EU energy capabilities for LuV-ZPMV Transformer");
+        // 0.1.11.274: no transformer capability here any more. These providers answered only for the legacy transformer
+        // entity (removed); the independent transformer is served by the energy network itself.
 
         // Register capabilities for Voltage Checker (电压检测器)
         // 注册 EU 能量存储能力（检测器只检测不存储，使用自定义包装器）

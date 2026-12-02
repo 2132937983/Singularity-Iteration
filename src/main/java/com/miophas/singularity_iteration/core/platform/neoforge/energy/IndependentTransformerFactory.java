@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.platform.neoforge.energy;
 
-import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -24,12 +23,7 @@ public final class IndependentTransformerFactory {
 
     private IndependentTransformerFactory() { }
 
-    private static boolean enabled() {
-        return IndependentEnergyMode.feature("transformers");
-    }
-
     private static BlockEntityType<?> type(BlockState state) {
-        if (!enabled()) return null;
         var entry = IndependentSubstitutions.transformerFor(state);
         if (entry == null) return null;
         var type = BuiltInRegistries.BLOCK_ENTITY_TYPE
@@ -58,13 +52,13 @@ public final class IndependentTransformerFactory {
     }
 
     public static boolean suppressTicker(BlockEntity entity) {
-        if (!enabled() || !(entity instanceof IndependentTransformerBlockEntity)) return false;
+        if (!(entity instanceof IndependentTransformerBlockEntity)) return false;
         TICKERS.incrementAndGet();
         return true;
     }
 
     public static Map<String, Object> metrics() {
-        return Map.of("enabled", enabled(), "placed", PLACED.get(), "loaded", LOADED.get(),
+        return Map.of("enabled", true, "placed", PLACED.get(), "loaded", LOADED.get(),
             "suppressed_tickers", TICKERS.get());
     }
 }

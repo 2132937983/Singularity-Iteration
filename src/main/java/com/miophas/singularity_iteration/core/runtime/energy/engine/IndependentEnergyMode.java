@@ -3,7 +3,6 @@ package com.miophas.singularity_iteration.core.runtime.energy.engine;
 
 import com.miophas.singularity_iteration.core.runtime.CoreConfig;
 import java.util.Locale;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * One admission policy for numerical ownership and placement/load factories.
@@ -23,8 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * The energy settlement asks the overload switches once per conductor of every delivery path,
  * every tick. A server profile showed these config reads at 7 % of the server thread. The
  * switches are now computed once and kept until {@link CoreConfig#revision()} changes (a config
- * override) or a setter of this class runs. {@link #enabled()} and {@link #feature(String)} read
- * their launch properties once. The line loss model still reads its system property at each call
+ * override) or a setter of this class runs ({@link #enabled()} and {@link #feature(String)} are always true since
+ * 0.1.11.270 and 0.1.11.274). The line loss model still reads its system property at each call
  * (tests select it per batch); only its config part is cached.
  */
 public final class IndependentEnergyMode {
@@ -37,19 +36,31 @@ public final class IndependentEnergyMode {
      */
     private static final boolean ENABLED = true;
 
+    /**
+     * 0.1.11.274: the four switches that chose a legacy implementation of a part are gone too: {@code transformers},
+     * {@code specialCables}, {@code kineticGenerators} and {@code thermalGenerators}. Their properties are ignored (a warning
+     * says so) and the independent implementation always runs.
+     */
+    private static final String[] REMOVED_FEATURES = {"transformers", "specialCables", "kineticGenerators", "thermalGenerators"};
+
     static {
+        var log = com.mojang.logging.LogUtils.getLogger();
         if ("false".equalsIgnoreCase(System.getProperty("scex.independent.energy")))
-            com.mojang.logging.LogUtils.getLogger().warn("scex.independent.energy=false is ignored since 0.1.11.270: the independent energy network is the only one");
+            log.warn("scex.independent.energy=false is ignored since 0.1.11.270: the independent energy network is the only one");
+        for (String feature : REMOVED_FEATURES)
+            if ("false".equalsIgnoreCase(System.getProperty("scex.independent." + feature)))
+                log.warn("scex.independent.{}=false is ignored since 0.1.11.274: the legacy implementation was removed", feature);
     }
-    private static final ConcurrentHashMap<String, Boolean> FEATURES = new ConcurrentHashMap<>();
 
     /** @deprecated since 0.1.11.273: always true, the independent network is the only grid. */
     @Deprecated(since = "0.1.11.273", forRemoval = true)
     public static boolean enabled() { return ENABLED; }
-    public static boolean feature(String feature) {
-        return ENABLED && FEATURES.computeIfAbsent(feature,
-            name -> Boolean.parseBoolean(System.getProperty("scex.independent." + name, "true")));
-    }
+    /**
+     * @deprecated since 0.1.11.274: always true. The features it switched (transformers, special cables, kinetic and thermal
+     *             generators) have only their independent implementation left.
+     */
+    @Deprecated(since = "0.1.11.274", forRemoval = true)
+    public static boolean feature(String feature) { return true; }
 
     private static volatile Boolean voltageOverloadOverride = null;
     private static volatile String lineLossOverride = null;

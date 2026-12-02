@@ -53,8 +53,8 @@ import org.joml.Vector3f;
  */
 public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
     static final ResourceLocation IRIS = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory_iris.png");
-    private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory/armory_white_panel.png");
-    private static final ResourceLocation GUNMETAL = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory/armory_gunmetal.png");
+    static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory/armory_white_panel.png");
+    static final ResourceLocation GUNMETAL = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory/armory_gunmetal.png");
     /** Recessed inside the well (14.5 pixels, below the 15.6 px rim). */
     static final float TOP = 14.5F / 16F;
     private static final float PX = 1F / 16F;
@@ -288,7 +288,7 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
     }
 
     /** A textured box (block texture, unwrapped per face). */
-    private static void cuboid(MultiBufferSource buffers, ResourceLocation texture, PoseStack pose, float x0, float y0, float z0,
+    static void cuboid(MultiBufferSource buffers, ResourceLocation texture, PoseStack pose, float x0, float y0, float z0,
                                float x1, float y1, float z1, int light) {
         // fetched per box: an unbatched source ends the previous buffer when another type is asked for
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(texture));

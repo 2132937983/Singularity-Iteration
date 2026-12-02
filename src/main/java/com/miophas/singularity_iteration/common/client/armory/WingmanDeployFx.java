@@ -175,7 +175,7 @@ public final class WingmanDeployFx {
                 var chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) continue;
                 for (var be : chunk.getBlockEntities().values()) {
-                    if (!(be instanceof mio_icif_armory)) continue;
+                    if (!(be instanceof mio_icif_armory) && !(be instanceof com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity)) continue;   // 0.1.11.293: and hangar pads
                     double d = be.getBlockPos().distSqr(center);
                     if (d < bestDist) {
                         bestDist = d;

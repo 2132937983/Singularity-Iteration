@@ -964,6 +964,18 @@
     {
       "id": "mio_icif:wiring/block_tesu_relay_column",
       "required": false
+    },
+    {
+      "id": "mio_icif:producer/block_armory_hangar",
+      "required": false
+    },
+    {
+      "id": "mio_icif:producer/block_armory_hangar_deck",
+      "required": false
+    },
+    {
+      "id": "mio_icif:producer/block_armory_hangar_post",
+      "required": false
     }
   ]
 }

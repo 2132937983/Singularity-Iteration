@@ -102,6 +102,16 @@ navigation:
 
 页面: [蒸汽隧道涡轮机](generator_block_steam_tunnel.md)
 
+## 武装机库
+
+<GameScene zoom="4" interactive={true}>
+  <SiStructure id="mio_icif:armory_hangar" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:armory_hangar" />
+
+页面: [武装机库](producer_block_armory_hangar.md)
+
 ## 附属模组作者
 
 用 `StructureBlueprintRegistry.register(...)`（包 `core.api.multiblock`）注册建造图后，JEI 会显示它；本手册的页面可在 `GameScene` 中用 `<SiStructure id="mymod:plan" />`，并用 `<SiStructureInfo id="mymod:plan" />` 显示它。详见 API 指南第 20 节。

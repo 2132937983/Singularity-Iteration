@@ -102,6 +102,16 @@ navigation:
 
 ページ: [スチームトンネル](generator_block_steam_tunnel.md)
 
+## 武装庫ハンガー
+
+<GameScene zoom="4" interactive={true}>
+  <SiStructure id="mio_icif:armory_hangar" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:armory_hangar" />
+
+ページ: [武装庫ハンガー](producer_block_armory_hangar.md)
+
 ## アドオン作者向け
 
 `StructureBlueprintRegistry.register(...)`（パッケージ `core.api.multiblock`）で建造図を登録すると JEI に表示されます。このガイドのページでは `GameScene` の中の `<SiStructure id="mymod:plan" />` と `<SiStructureInfo id="mymod:plan" />` で表示できます。API ガイドの第 20 節を参照してください。

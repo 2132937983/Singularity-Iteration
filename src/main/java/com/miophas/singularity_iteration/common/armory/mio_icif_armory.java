@@ -558,17 +558,82 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         for (int i = 0; i < SETS; i++) if (pod.equals(pods[i])) { pods[i] = null; setChanged(); }
     }
 
-    /** 0.1.11.292: where suit {@code set} launches from: the iris of its pod (loaded and still linked), else the Armory. */
-    public Vec3 launchTopFor(int set) {
+    /** 0.1.11.292: the launch pod of suit {@code set} when it is loaded and still linked (a stale entry is dropped). */
+    @Nullable
+    public ArmorShowcaseBlockEntity podFor(int set) {
         BlockPos pod = podOf(set);
-        if (pod != null && level != null && level.isLoaded(pod)) {
-            if (level.getBlockEntity(pod) instanceof ArmorShowcaseBlockEntity showcase && showcase.isLaunchPodOf(worldPosition, set)) {
-                return showcase.launchTop();
-            }
+        if (pod == null || level == null || !level.isLoaded(pod)) return null;
+        if (level.getBlockEntity(pod) instanceof ArmorShowcaseBlockEntity showcase && showcase.isLaunchPodOf(worldPosition, set)) return showcase;
+        if (!level.isClientSide) {
             pods[set] = null;      // gone or linked elsewhere
             setChanged();
         }
+        return null;
+    }
+
+    /**
+     * Where the pieces of suit {@code set} launch from: the iris of its pod (0.1.11.292), else its rack in the hangar
+     * (0.1.11.293), else the Armory.
+     */
+    public Vec3 launchTopFor(int set) {
+        ArmorShowcaseBlockEntity pod = podFor(set);
+        if (pod != null) return pod.launchTop();
+        ArmoryHangarBlockEntity hangar = activeHangar();
+        if (hangar != null) return hangar.rackPoint(set);
         return launchTop();
+    }
+
+    // ------------------------------------------------------------------ 0.1.11.293: hangar
+    /** The hangar pad this Armory is linked to (same dimension; null: none). */
+    @Nullable private BlockPos hangar;
+
+    @Nullable public BlockPos hangarPos() { return hangar; }
+
+    /** {@code pad} becomes the hangar of this Armory (an earlier hangar unlinks itself). */
+    public void registerHangar(BlockPos pad) {
+        hangar = pad.immutable();
+        setChanged();
+    }
+
+    /** {@code pad} is no longer the hangar. */
+    public void releaseHangar(BlockPos pad) {
+        if (pad.equals(hangar)) {
+            hangar = null;
+            setChanged();
+        }
+    }
+
+    /** The hangar when it is loaded, built and linked to this Armory. */
+    @Nullable
+    public ArmoryHangarBlockEntity activeHangar() {
+        if (hangar == null || level == null || !level.isLoaded(hangar)) return null;
+        return level.getBlockEntity(hangar) instanceof ArmoryHangarBlockEntity h && h.formed() && h.linkedTo(worldPosition) ? h : null;
+    }
+
+    /** True when suit {@code set} hangs on its rack in the hangar (no display pod has it). */
+    public boolean onRack(int set) {
+        return activeHangar() != null && podFor(set) == null;
+    }
+
+    /** Repair and charge speed factor of suit {@code set}: {@link HangarRules#BOOST} on a rack, else 1. */
+    public int serviceBoost(int set) {
+        return onRack(set) ? HangarRules.BOOST : 1;
+    }
+
+    /** Where a Wingman of suit {@code set} takes off and lands: its pod, else the hangar pad, else the Armory. */
+    public Vec3 wingmanTopFor(int set) {
+        ArmorShowcaseBlockEntity pod = podFor(set);
+        if (pod != null) return pod.launchTop();
+        ArmoryHangarBlockEntity h = activeHangar();
+        return h != null ? h.padTop() : launchTop();
+    }
+
+    /** The block whose hatch opens for a Wingman of suit {@code set}. */
+    public BlockPos wingmanStation(int set) {
+        ArmorShowcaseBlockEntity pod = podFor(set);
+        if (pod != null) return pod.getBlockPos();
+        ArmoryHangarBlockEntity h = activeHangar();
+        return h != null ? h.getBlockPos() : worldPosition;
     }
     private long installTime = Long.MIN_VALUE;
 
@@ -639,6 +704,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         long[] podTag = new long[SETS];
         for (int i = 0; i < SETS; i++) podTag[i] = pods[i] == null ? Long.MAX_VALUE : pods[i].asLong();
         tag.putLongArray("ArmoryPods", podTag);
+        if (hangar != null) tag.putLong("ArmoryHangar", hangar.asLong());
         tag.putLong("ArmoryInstallTime", installTime);
     }
 
@@ -662,6 +728,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         installSet = tag.contains("ArmoryInstallSet") ? tag.getInt("ArmoryInstallSet") : -1;
         long[] podTag = tag.getLongArray("ArmoryPods");
         for (int i = 0; i < SETS; i++) pods[i] = i < podTag.length && podTag[i] != Long.MAX_VALUE ? BlockPos.of(podTag[i]) : null;
+        hangar = tag.contains("ArmoryHangar") ? BlockPos.of(tag.getLong("ArmoryHangar")) : null;
         installTime = tag.contains("ArmoryInstallTime") ? tag.getLong("ArmoryInstallTime") : Long.MIN_VALUE;
     }
 

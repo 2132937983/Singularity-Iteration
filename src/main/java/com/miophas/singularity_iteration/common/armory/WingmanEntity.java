@@ -2788,9 +2788,11 @@ public class WingmanEntity extends Mob {
 
     private void tickReturn(ServerLevel world) {
         mio_icif_armory home = loadedArmory(world);
-        boolean near = home != null && home.getLevel() == world && home.launchTop().distanceToSqr(position()) < 160 * 160;
+        // 0.1.11.293: back to the pod or the hangar pad of this suit, else the Armory
+        Vec3 dock = home == null ? null : home.wingmanTopFor(set);
+        boolean near = home != null && home.getLevel() == world && dock.distanceToSqr(position()) < 160 * 160;
         if (near) {
-            Vec3 top = home.launchTop();
+            Vec3 top = dock;
             steer(top, CRUISE, null);
             if (top.distanceToSqr(position()) < 2.0 * 2.0 || stateTicks > 400) {
                 world.playSound(null, top.x, top.y, top.z, mio_icif_sounds.ARMORY_LATCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);

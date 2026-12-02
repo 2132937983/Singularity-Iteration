@@ -30,6 +30,7 @@ public final class BuiltinStructureBlueprints {
         heated("fermenter", block("producer/block_fermenter_elc"));
         fusionReactor();   // 0.1.11.92
         tesu();            // 0.1.11.157
+        armoryHangar();    // 0.1.11.293
     }
 
     /**
@@ -233,6 +234,24 @@ public final class BuiltinStructureBlueprints {
             .note(KEY + "fusion_reactor.note.plasma")
             .note(KEY + "fusion_reactor.note.ports")
             .note(KEY + "fusion_reactor.note.turn"));
+    }
+
+    /**
+     * 0.1.11.293: the Armory hangar: the pad in the middle of 8 decks, a post 2 high on each corner; the cross above the pad stays
+     * clear for the racks (ArmoryHangarBlockEntity checks the same positions, HangarRules#decks/#posts/#inside).
+     */
+    private static void armoryHangar() {
+        register(StructureBlueprint.builder(id("armory_hangar"))
+            .layer("DDD", "DKD", "DDD")
+            .layer("P.P", "...", "P.P")
+            .layer("P.P", "...", "P.P")
+            .key('K', block("producer/block_armory_hangar").with("facing", "north"))
+            .key('D', KEY + "armory_hangar.deck", block("producer/block_armory_hangar_deck"))
+            .key('P', KEY + "armory_hangar.post", block("producer/block_armory_hangar_post"))
+            .controller('K')
+            .note(KEY + "armory_hangar.note.inside")
+            .note(KEY + "armory_hangar.note.link")
+            .note(KEY + "armory_hangar.note.racks"));
     }
 
     private static BlockRef block(String path) {

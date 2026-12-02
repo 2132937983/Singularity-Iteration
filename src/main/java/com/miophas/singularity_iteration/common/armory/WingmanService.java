@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -246,10 +247,13 @@ public final class WingmanService {
                 player, armory.getBlockPos(), set, mode.name())).isCanceled()) return Component.translatable("message.mio_icif.armory.cancelled");
 
         boolean sameDimension = player.level() == home;
-        double straight = sameDimension ? player.position().distanceTo(armory.launchTop()) : -1;
+        // 0.1.11.293: a suit with a pod or on a hangar rack takes off from there
+        Vec3 station = armory.wingmanTopFor(set);
+        BlockPos stationPos = armory.wingmanStation(set);
+        double straight = sameDimension ? player.position().distanceTo(station) : -1;
         boolean launch = sameDimension && straight >= 0 && straight < LAUNCH_RANGE;
         int deploySlot = of(player).size();
-        Vec3 at = launch ? armory.launchTop().add(0, 0.5, 0) : dropInPoint(player, deploySlot);
+        Vec3 at = launch ? station.add(0, 0.5, 0) : dropInPoint(player, deploySlot);
         if (at == null) return Component.translatable("message.mio_icif.wingman.no_room");   // 0.1.11.39 (G-4): before the payment
         long cost = mio_icif_armory.cost(pieces, straight, sameDimension);
         var payment = armory.getEnergyStorageInternal().scexReserveInternal(cost);
@@ -287,8 +291,8 @@ public final class WingmanService {
         if (launch) {
             double fanAngle = (salvoIdx - 1.5) * 0.45;
             w.setDeltaMovement(Math.sin(fanAngle) * 0.28, 1.30, Math.cos(fanAngle) * 0.28);
-            home.playSound(null, armory.getBlockPos(), mio_icif_sounds.ARMORY_HATCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-            home.playSound(null, armory.getBlockPos(), mio_icif_sounds.ARMORY_LAUNCH.get(), SoundSource.BLOCKS, 1.0F, pitch);
+            home.playSound(null, stationPos, mio_icif_sounds.ARMORY_HATCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            home.playSound(null, stationPos, mio_icif_sounds.ARMORY_LAUNCH.get(), SoundSource.BLOCKS, 1.0F, pitch);
         } else {
             if (dropHeight >= 5.0F) w.setDeltaMovement(0, -1.05, 0);
             player.serverLevel().playSound(null, at.x, at.y, at.z, mio_icif_sounds.ARMORY_FLYBY.get(), SoundSource.NEUTRAL, 1.4F, pitch);
@@ -296,7 +300,7 @@ public final class WingmanService {
         }
         boolean livingLining = SuitModules.hasLivingLining(w.getItemBySlot(EquipmentSlot.CHEST));
         WingmanDeployFxPacket fxPacket = new WingmanDeployFxPacket(
-            w.getId(), at.x, at.y + 0.9, at.z, armory.getBlockPos(), launch, (byte) mode.ordinal(),
+            w.getId(), at.x, at.y + 0.9, at.z, stationPos, launch, (byte) mode.ordinal(),
             livingLining, WingmanDeployRules.staggerDelayTicks(salvoIdx), dropHeight);
         for (ServerPlayer viewer : player.serverLevel().players()) {
             if (viewer.connection != null && viewer.connection.hasChannel(WingmanDeployFxPacket.TYPE)

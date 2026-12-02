@@ -1057,6 +1057,9 @@ public class mio_icif_creativeTabs {
         // the armory
         o.accept(ArmoryRegistry.ARMORY_ITEM.get());
         o.accept(ArmoryRegistry.SHOWCASE_ITEM.get());
+        o.accept(ArmoryRegistry.HANGAR_ITEM.get());          // 0.1.11.293
+        o.accept(ArmoryRegistry.HANGAR_DECK_ITEM.get());
+        o.accept(ArmoryRegistry.HANGAR_POST_ITEM.get());
         o.accept(BuilderRegistry.MATERIAL_INTERFACE_ITEM.get());
         o.accept(BuilderRegistry.INFINITE_MATERIAL_INTERFACE_ITEM.get());   // 0.1.11.187
         // trade and futures

@@ -63,6 +63,24 @@ public final class ArmoryRegistry {
     public static final DeferredItem<BlockItem> SHOWCASE_ITEM = ITEMS.register("producer/block_armor_showcase",
         () -> new BlockItem(SHOWCASE.get(), new Item.Properties()));
 
+    // 0.1.11.293: the hangar (HangarRules): the pad (controller), decks and posts
+    public static final DeferredBlock<ArmoryHangarBlock> HANGAR = BLOCKS.register("producer/block_armory_hangar",
+        () -> new ArmoryHangarBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(4.0F, 30.0F)
+            .sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops().lightLevel(state -> 4)
+            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final DeferredItem<BlockItem> HANGAR_ITEM = ITEMS.register("producer/block_armory_hangar",
+        () -> new BlockItem(HANGAR.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final DeferredBlock<ArmoryHangarPartBlock> HANGAR_DECK = BLOCKS.register("producer/block_armory_hangar_deck",
+        () -> new ArmoryHangarPartBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 20.0F)
+            .sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops(), false));
+    public static final DeferredItem<BlockItem> HANGAR_DECK_ITEM = ITEMS.register("producer/block_armory_hangar_deck",
+        () -> new BlockItem(HANGAR_DECK.get(), new Item.Properties()));
+    public static final DeferredBlock<ArmoryHangarPartBlock> HANGAR_POST = BLOCKS.register("producer/block_armory_hangar_post",
+        () -> new ArmoryHangarPartBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 20.0F)
+            .sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), true));
+    public static final DeferredItem<BlockItem> HANGAR_POST_ITEM = ITEMS.register("producer/block_armory_hangar_post",
+        () -> new BlockItem(HANGAR_POST.get(), new Item.Properties()));
+
     public static final DeferredItem<ArmoryRemoteItem> REMOTE = ITEMS.register("normal/item_armory_remote",
         () -> new ArmoryRemoteItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
     static {
@@ -77,6 +95,9 @@ public final class ArmoryRegistry {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ArmorShowcaseBlockEntity>> SHOWCASE_ENTITY =
         BLOCK_ENTITIES.register("armor_showcase", () -> BlockEntityType.Builder.of(ArmorShowcaseBlockEntity::new, SHOWCASE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ArmoryHangarBlockEntity>> HANGAR_ENTITY =
+        BLOCK_ENTITIES.register("armory_hangar", () -> BlockEntityType.Builder.of(ArmoryHangarBlockEntity::new, HANGAR.get()).build(null));
 
     public static final DeferredHolder<MenuType<?>, MenuType<ArmoryMenu>> ARMORY_MENU = MENUS.register("armory_menu",
         () -> new MenuType<>((IContainerFactory<ArmoryMenu>) ArmoryMenu::new, FeatureFlags.VANILLA_SET));

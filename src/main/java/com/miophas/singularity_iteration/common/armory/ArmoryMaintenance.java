@@ -73,13 +73,15 @@ public final class ArmoryMaintenance {
         spentThisTick = 0;
         manaSpentThisTick = 0;
         repairedThisTick = false;
-        long budget = Math.min(armory.maintenanceBudget(), Math.max(0, curEnergy - SUMMON_RESERVE));
+        // 0.1.11.293: suits on the racks of a hangar are serviced eight times faster (the budget grows with them)
+        int[] boosts = boosts();
+        long budget = Math.min(armory.maintenanceBudget() * maxBoost(boosts), Math.max(0, curEnergy - SUMMON_RESERVE));
         repairStep = armory.repairPerTick();
         for (int set = 0; set < mio_icif_armory.SETS; set++) {
             for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
                 ItemStack stack = armory.piece(set, piece);
                 if (stack.isEmpty()) continue;
-                budget -= service(stack, budget);
+                budget -= service(stack, budget, boosts[set]);
             }
         }
         if (spentThisTick > 0) armory.spendEnergy(spentThisTick);
@@ -105,10 +107,10 @@ public final class ArmoryMaintenance {
     }
 
     /** Services one piece within {@code budget} EU; returns the EU it spent. */
-    private long service(ItemStack stack, long budget) {
+    private long service(ItemStack stack, long budget, int boost) {
         long spent = 0;
         if (needsRepair(stack)) {
-            int points = Math.min(repairStep, stack.getDamageValue());
+            int points = Math.min(repairStep * boost, stack.getDamageValue());
             if (ArmoryMana.isManaGear(stack)) {
                 int cost = points * ArmoryMana.MANA_PER_DURABILITY;
                 if (armory.mana() - manaSpentThisTick >= cost) {
@@ -126,7 +128,7 @@ public final class ArmoryMaintenance {
                 afterRepair.accept(stack);
             }
         }
-        long offer = Math.min(ArmoryItemEnergy.rate(stack), budget - spent);
+        long offer = Math.min(boosted(ArmoryItemEnergy.rate(stack), boost), budget - spent);
         if (offer > 0 && ArmoryItemEnergy.room(stack) > 0) {
             long took = ArmoryItemEnergy.charge(stack, offer, false);
             spent += took;
@@ -148,6 +150,24 @@ public final class ArmoryMaintenance {
      */
     public static volatile java.util.function.Consumer<ItemStack> afterRepair = stack -> { };
 
+    /** 0.1.11.293: the service speed factor of each suit ({@link mio_icif_armory#serviceBoost}). */
+    private int[] boosts() {
+        int[] out = new int[mio_icif_armory.SETS];
+        for (int set = 0; set < out.length; set++) out[set] = armory.serviceBoost(set);
+        return out;
+    }
+
+    private static int maxBoost(int[] boosts) {
+        int m = 1;
+        for (int b : boosts) m = Math.max(m, b);
+        return m;
+    }
+
+    /** {@code rate} times {@code boost}, without overflow. */
+    static long boosted(long rate, int boost) {
+        return rate > Long.MAX_VALUE / Math.max(1, boost) ? Long.MAX_VALUE : rate * boost;
+    }
+
     static boolean needsRepair(ItemStack stack) {
         return stack.isDamageableItem() && stack.isDamaged() && stack.getCount() == 1;
     }
@@ -165,6 +185,8 @@ public final class ArmoryMaintenance {
         long eu = 0;
         int mana = 0, pending = 0;
         long slowest = 0;
+        int[] boosts = boosts();
+        long budget = armory.maintenanceBudget() * maxBoost(boosts);
         for (int set = 0; set < mio_icif_armory.SETS; set++) {
             for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
                 ItemStack stack = armory.piece(set, piece);
@@ -175,13 +197,13 @@ public final class ArmoryMaintenance {
                     int points = stack.getDamageValue();
                     if (ArmoryMana.isManaGear(stack)) mana += points * ArmoryMana.MANA_PER_DURABILITY;
                     else eu += points * REPAIR_EU_PER_POINT;
-                    ticks = Math.max(ticks, ceil(points, armory.repairPerTick()));
+                    ticks = Math.max(ticks, ceil(points, (long) armory.repairPerTick() * boosts[set]));
                     work = true;
                 }
                 long room = ArmoryItemEnergy.room(stack);
                 if (room > 0) {
                     eu += room;
-                    ticks = Math.max(ticks, ceil(room, Math.min(ArmoryItemEnergy.rate(stack), armory.maintenanceBudget())));
+                    ticks = Math.max(ticks, ceil(room, Math.min(boosted(ArmoryItemEnergy.rate(stack), boosts[set]), budget)));
                     work = true;
                 }
                 int manaRoom = ArmoryMana.itemRoom(stack);
@@ -202,7 +224,7 @@ public final class ArmoryMaintenance {
             etaTicks = 0;
             return;
         }
-        long eta = Math.max(slowest, ceil(eu, armory.maintenanceBudget()));
+        long eta = Math.max(slowest, ceil(eu, budget));
         state = WORKING;
         long euAvailable = Math.max(0, armory.storedEnergy() - SUMMON_RESERVE);
         if (eu > euAvailable) {

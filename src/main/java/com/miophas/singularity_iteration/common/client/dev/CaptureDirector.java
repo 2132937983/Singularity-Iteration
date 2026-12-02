@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.client.dev;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.area.AreaPreviewService;
 import com.miophas.singularity_iteration.common.armory.ArmoryComponents;
+import com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
 import com.miophas.singularity_iteration.common.armory.ArmoryRemoteItem;
@@ -7417,6 +7418,97 @@ public final class CaptureDirector {
         shot(8, "armory_pod/launch_c");
         shot(20, "armory_pod/launch_d");
         client(20, () -> Minecraft.getInstance().stop());
+    }
+
+    /**
+     * Scene "armory_hangar" (-Dsi.capture.scene=armory_hangar), 0.1.11.293: the hangar next to the Armory: three suits on the
+     * racks (quantum, nano being repaired, diamond), day and night, close, and a launch from a rack.
+     */
+    private static void sceneArmoryHangar() {
+        BlockPos at = new BlockPos(8, -60, 12);
+        BlockPos pad = at.east(5);
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            sp.setGameMode(GameType.CREATIVE);
+            place(level, at, "producer/block_armory", Direction.NORTH);
+            place(level, pad, "producer/block_armory_hangar", Direction.NORTH);
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dz == 0) continue;
+                    place(level, pad.offset(dx, 0, dz), "producer/block_armory_hangar_deck", Direction.NORTH);
+                    if (dx != 0 && dz != 0) {
+                        place(level, pad.offset(dx, 1, dz), "producer/block_armory_hangar_post", Direction.NORTH);
+                        place(level, pad.offset(dx, 2, dz), "producer/block_armory_hangar_post", Direction.NORTH);
+                    }
+                }
+            if (level.getBlockEntity(at) instanceof mio_icif_armory armory) {
+                armory.getEnergyStorageInternal().setStored(900_000);
+                armory.tryBind(sp);
+                String[] q = {"helmet", "chestplate", "leggings", "boots"};
+                for (int c = 0; c < 4; c++) {
+                    ItemStack st = item("armor/item_armor_quantum_" + q[c]);
+                    com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.charge(st, Long.MAX_VALUE / 4, false);
+                    armory.getItemHandler().insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), st, false);
+                    ItemStack n = item("armor/item_armor_nano_" + q[c]);
+                    armory.getItemHandler().insertItem(mio_icif_armory.slotOf(1, ArmoryPiece.COLUMNS[c]), n, false);
+                    ItemStack d = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("minecraft:diamond_" + q[c])));
+                    if (c == 1) d.setDamageValue(500);
+                    armory.getItemHandler().insertItem(mio_icif_armory.slotOf(2, ArmoryPiece.COLUMNS[c]), d, false);
+                }
+                armory.rename(sp, 0, "Quantum");
+            }
+        });
+        server(25, sp -> {
+            var level = sp.serverLevel();
+            if (level.getBlockEntity(pad) instanceof ArmoryHangarBlockEntity hangar) {
+                ItemStack remote = new ItemStack(ArmoryRegistry.REMOTE.get());
+                remote.set(ArmoryComponents.TARGET.get(), GlobalPos.of(level.dimension(), at));
+                sp.setItemInHand(InteractionHand.MAIN_HAND, remote);
+                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pad), Direction.UP, pad, false);
+                level.getBlockState(pad).useItemOn(remote, level, sp, InteractionHand.MAIN_HAND, hit);
+                sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                sp.displayClientMessage(net.minecraft.network.chat.Component.literal("hangar formed=" + hangar.formed() + " racks=" + hangar.rackMask()), false);
+                System.out.println("[capture] hangar formed=" + hangar.formed() + " racks=" + hangar.rackMask() + " armory=" + hangar.armoryPos());
+            }
+            sp.teleportTo(level, pad.getX() + 0.5, -60, pad.getZ() - 7, 0, 10);
+            sp.getAbilities().flying = true;   // the views hang in the air
+            sp.onUpdateAbilities();
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        double x = pad.getX() + 0.5, z = pad.getZ() + 0.5;
+        Object[][] views = {
+            {"front", x, -59.4, z - 6.5, 0f, 8f},
+            {"three_quarter", x - 5.5, -58.4, z - 5.0, -45f, 14f},
+            {"close", x, -59.6, z - 2.9, 0f, 12f},
+            {"with_armory", x - 9, -58.0, z - 7.5, -40f, 10f},
+            {"top", x - 3.6, -55.6, z - 3.6, -45f, 42f}};
+        for (String time : new String[]{"day", "night"}) {
+            server(5, sp -> sp.serverLevel().setDayTime("day".equals(time) ? 6000 : 18000));
+            for (Object[] v : views) {
+                server(2, sp -> sp.connection.teleport((double) v[1], (double) v[2], (double) v[3], (float) v[4], (float) v[5]));
+                shot(30, "armory_hangar/" + time + "_" + v[0]);
+            }
+        }
+        // a launch from the quantum rack
+        server(5, sp -> {
+            sp.connection.teleport(x - 2, -59.2, z - 6, 0, 0);
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_armory armory) armory.summon(sp, 0);
+        });
+        shot(6, "armory_hangar/launch_a");
+        shot(6, "armory_hangar/launch_b");
+        shot(8, "armory_hangar/launch_c");
+        shot(20, "armory_hangar/launch_d");
+        client(20, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "armory_hangar".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneArmoryHangar();
+        }
     }
 
     static {

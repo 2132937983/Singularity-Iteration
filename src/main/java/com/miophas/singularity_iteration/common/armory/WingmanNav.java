@@ -156,6 +156,7 @@ public final class WingmanNav {
                 WingmanPathing.Status s = search.step(budget);
                 if (s == WingmanPathing.Status.FOUND) {
                     path = WingmanPathing.waypoints(search);
+                    lastAim = -1;
                     pathCost = search.cost();
                     pathGoal = goalCell;
                     pathAt = now;
@@ -179,6 +180,10 @@ public final class WingmanNav {
         failed++;
     }
 
+    /** 0.1.11.297: ticks a full look at the path ahead is kept; the waypoint it chose and when. */
+    static final int AIM_KEEP = 3;
+    private int lastAim = -1, lastAimAt;
+
     private Vec3 follow(Level level) {
         List<Vec3> p = path;
         // progress: the nearest waypoint ahead (a fast Wingman passes the early ones without touching them)
@@ -191,9 +196,18 @@ public final class WingmanNav {
         index = near;
         if (index < p.size() - 1 && nearD < REACHED * REACHED) index++;
         int last = Math.min(p.size() - 1, index + LOOK_AHEAD);
-        for (int i = last; i >= index; i--) {
-            if (WingmanSpace.reaches(level, w, p.get(i))) { aimed = i; return p.get(i); }
+        // 0.1.11.297: for AIM_KEEP ticks after a full look the waypoint aimed at and the two after it are tried first (the
+        // full look sweeps the body to up to nine waypoints, about 180 collision checks, every tick)
+        int now = w.tickCount;
+        if (lastAim >= index && lastAim <= last && now >= lastAimAt && now - lastAimAt <= AIM_KEEP) {
+            for (int i = Math.min(last, lastAim + 2); i >= lastAim; i--) {
+                if (WingmanSpace.reaches(level, w, p.get(i))) { aimed = i; return p.get(i); }
+            }
         }
+        for (int i = last; i >= index; i--) {
+            if (WingmanSpace.reaches(level, w, p.get(i))) { aimed = i; lastAim = i; lastAimAt = now; return p.get(i); }
+        }
+        lastAim = -1;
         // off the path (pushed, knocked back): search again next tick
         path = null;
         return p.get(index);

@@ -442,6 +442,7 @@ public final class WingmanService {
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        DEPLOY_SALVO.remove(player.getUUID());   // 0.1.11.297: kept until the server stopped
         for (WingmanEntity w : of(player)) {
             w.secure();
             w.discard();

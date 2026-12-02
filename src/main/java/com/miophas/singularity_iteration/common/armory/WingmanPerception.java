@@ -42,6 +42,10 @@ public final class WingmanPerception {
     public static final double CONFINED_VERTICAL = 8, SQUAD_RANGE = 48, DETOUR = 2.5, DETOUR_MIN = 32;
     /** Nodes one travel search may expand (fewer than a navigation search: it only has to tell near from far). */
     public static final int REACH_NODES = 900;
+    /** 0.1.11.297: reach searches the whole server runs in one tick at most. */
+    public static final int REACH_SEARCHES = 4;
+    private static long reachTick = Long.MIN_VALUE;
+    private static int reachLeft;
 
     /** One known creature. */
     public static final class Contact {
@@ -104,6 +108,26 @@ public final class WingmanPerception {
         return false;
     }
 
+    /**
+     * 0.1.11.297: whether the owner sees {@code e}, worked out once per {@link #SCAN_EVERY} ticks for the whole squad (each
+     * Wingman cast the same three rays from the owner's eyes: with four Wingmen and thirty mobs hidden in a cave, some 140
+     * rays a tick per player).
+     */
+    private static boolean ownerSees(Level level, ServerPlayer owner, Vec3 ownerEye, LivingEntity e, long now) {
+        var sight = OWNER_SIGHT.computeIfAbsent(owner, o -> new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap());
+        if (sight.size() > 1024) sight.clear();
+        long known = sight.getOrDefault(e.getId(), Long.MIN_VALUE);
+        if (known != Long.MIN_VALUE) {
+            long at = known >> 1;
+            if (now >= at && now - at < SCAN_EVERY) return (known & 1) != 0;
+        }
+        boolean seen = sees(level, ownerEye, e, owner);
+        sight.put(e.getId(), now << 1 | (seen ? 1 : 0));
+        return seen;
+    }
+
+    private static final java.util.Map<ServerPlayer, it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap> OWNER_SIGHT = new java.util.WeakHashMap<>();
+
     /** True when {@code e} is tracked: it hunts the owner or one of the owner's Wingmen, fought the owner, or is marked. */
     static boolean tracked(LivingEntity e, ServerPlayer owner) {
         int now = owner.tickCount;
@@ -132,7 +156,7 @@ public final class WingmanPerception {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e instanceof Mob && e.isAlive() && !(e instanceof WingmanEntity))) {
                 boolean track = tracked(e, owner);
                 if (confined && !track && Math.abs(e.getY() - around.y) > CONFINED_VERTICAL) continue;
-                boolean seen = sees(level, eye, e, w) || sees(level, ownerEye, e, owner);
+                boolean seen = sees(level, eye, e, w) || ownerSees(level, owner, ownerEye, e, now);
                 if (!seen) {
                     for (WingmanEntity o : squad) {
                         Contact theirs = o.perception.contact(e);
@@ -181,6 +205,11 @@ public final class WingmanPerception {
             return straight;
         }
         if (now - reachAt < REACH_EVERY && now >= reachAt) return c.travel;   // NaN or the old value until the next slot
+        // 0.1.11.297: at most REACH_SEARCHES of these a server tick (they had no limit; the flight paths have their own
+        // budget, which these do not take from); none left: measured on a later tick
+        if (now != reachTick) { reachTick = now; reachLeft = REACH_SEARCHES; }
+        if (reachLeft <= 0) return c.travel;
+        reachLeft--;
         reachAt = now;
         double heightCost = WingmanSpace.of(w).kind().confined() ? WingmanNav.HEIGHT_COST : 0;
         WingmanPathing.Search s = WingmanPathing.search(w.level(), w, goal, heightCost);

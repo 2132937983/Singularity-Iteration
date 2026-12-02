@@ -1065,7 +1065,7 @@ public class WingmanEntity extends Mob {
         double leash = WingmanConfig.leash();
         LivingEntity focus = ownerFocus(player);
         if (focus != null && focus != target) target = focus;          // the owner's new target first, at once
-        else if (tickCount % 5 == 0 || !valid(target, player, leash)) {
+        else if (due(5) || lost(target, player, leash)) {
             // 0.1.9.1: threat scoring (owner's call, fusing creepers, attackers, hunters, focus fire)
             target = WingmanTactics.select(this, player, player.position(), WingmanConfig.scanRange(), valid(target, player, leash) ? target : null,
                 e -> valid(e, player, leash));
@@ -1078,7 +1078,7 @@ public class WingmanEntity extends Mob {
         double angle = Math.toRadians(player.getYRot()) + slot * (Math.PI * 2 / slotCount);
         Vec3 station = player.position().add(-Math.sin(angle) * 10, 3.5, Math.cos(angle) * 10);
         double leash = WingmanConfig.leash();
-        if (tickCount % 10 == 0 || !valid(target, player, leash)) {
+        if (due(10) || lost(target, player, leash)) {
             target = WingmanTactics.select(this, player, station, 14, valid(target, player, leash) ? target : null, e -> valid(e, player, leash));
             // decoy: the mobs near the station that hunt the owner turn to this Wingman
             for (Mob mob : level().getEntitiesOfClass(Mob.class, new AABB(station, station).inflate(12),
@@ -1112,7 +1112,7 @@ public class WingmanEntity extends Mob {
             }
             return;
         }
-        if (tickCount % 5 == 0 || !valid(target, player, 10)) {
+        if (due(5) || lost(target, player, 10)) {
             // 0.1.9.1: escort scores only the threats at the owner (attackers, hunters, creepers within 10 blocks)
             target = WingmanTactics.select(this, player, player.position(), 10, valid(target, player, 10) ? target : null,
                 e -> valid(e, player, 10) && (e instanceof Mob m && m.getTarget() == player || e == player.getLastHurtByMob()
@@ -1663,6 +1663,31 @@ public class WingmanEntity extends Mob {
     }
 
     // ---- targets
+    /**
+     * 0.1.11.297: true every {@code n} ticks, at a different tick for each Wingman (the squad does not search at once).
+     */
+    private boolean due(int n) {
+        return Math.floorMod(tickCount + getId(), n) == 0;
+    }
+
+    /**
+     * 0.1.11.297: a target this Wingman had and may no longer chase: look again at once. Without one it looks every tick
+     * for {@link #HUNT_TICKS} ticks after its last target, then waits for its next search ({@link #due}): {@code !valid(null)}
+     * was true, so a Wingman with nothing to fight searched a 48-block box and scored every mob in it every tick.
+     */
+    private boolean lost(@Nullable LivingEntity e, ServerPlayer player, double leash) {
+        if (e != null) {
+            if (valid(e, player, leash)) { hadTargetAt = tickCount; return false; }
+            return true;
+        }
+        // in a fight (a target within the last HUNT_TICKS ticks) it still looks every tick
+        return tickCount - hadTargetAt < HUNT_TICKS && tickCount >= hadTargetAt;
+    }
+
+    /** 0.1.11.297: ticks after its last target that a Wingman keeps looking every tick. */
+    static final int HUNT_TICKS = 20;
+    private int hadTargetAt = Integer.MIN_VALUE / 2;
+
     private boolean valid(@Nullable LivingEntity e, ServerPlayer player, double leash) {
         return e != null && e.isAlive() && e.level() == level() && !e.isRemoved() && e != player
             && !(e instanceof Player) && !(e instanceof WingmanEntity) && e.distanceToSqr(player) < leash * leash
@@ -2185,9 +2210,20 @@ public class WingmanEntity extends Mob {
         return best;
     }
 
+    /** 0.1.11.297: the fusing creeper near and the enemies round this Wingman, as last looked for (blade combat). */
+    @Nullable private net.minecraft.world.entity.monster.Creeper bladeFusing;
+    private int bladeNearby, bladeLooked = -1;
+
     private void engageBlade(LivingEntity enemy, ServerPlayer player) {
         // Evade fusing Creepers before committing to a grounded or close-range chain
-        var fusing = WingmanTactics.fusingCreeper(this, 4.5);
+        // 0.1.11.297: the creeper and the crowd are looked for every 4 ticks (two entity searches each tick before)
+        if (due(4) || bladeLooked < 0) {
+            bladeLooked = tickCount;
+            bladeFusing = WingmanTactics.fusingCreeper(this, 4.5);
+            bladeNearby = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(WingmanBladeStyle.SWARM_RADIUS),
+                e -> e instanceof net.minecraft.world.entity.monster.Enemy && e.isAlive()).size();
+        }
+        var fusing = bladeFusing != null && bladeFusing.isAlive() ? bladeFusing : null;
         if (fusing != null && boostCooldown == 0) {
             chain.end(level().getGameTime(), 0);
             skateTicks = 0;
@@ -2201,8 +2237,7 @@ public class WingmanEntity extends Mob {
         }
         long now = level().getGameTime();
         // Update adaptive blade style (Swarm Dragon vs Duelist) with hysteresis
-        int nearby = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(WingmanBladeStyle.SWARM_RADIUS),
-            e -> e instanceof net.minecraft.world.entity.monster.Enemy && e.isAlive()).size();
+        int nearby = bladeNearby;
         WingmanBladeStyle.Style style = bladeStyle.update(now, nearby, enemy.getMaxHealth(), order == WingmanOrder.FOCUS);
         if (enemy != chainTarget) { chainTarget = enemy; firstChain = true; planned = null; driftedThisChain = false; restElapsed = 0; chain.end(now, 0); }
         double d = distanceTo(enemy);

@@ -22,19 +22,30 @@ public final class WirelessInduction {
     private WirelessInduction() {}
 
     /**
+     * 0.1.11.296: players are charged every {@value} ticks with that many ticks' worth: charged every tick, each item that
+     * took energy was sent to its player again every tick, and worn armour and held items to every player near them.
+     */
+    public static final int CHARGE_TICKS = 10;
+    private static final java.util.Map<Player, Long> CHARGED = new java.util.WeakHashMap<>();
+
+    /**
      * Charges every player within {@code range} blocks of {@code at} (a cube) from {@code source}, at most {@code perItem} EU an
-     * item a tick; a charged player gives off a few sparks now and then. Returns the EU moved.
+     * item a tick (paid every {@link #CHARGE_TICKS} ticks); a charged player gives off a few sparks now and then. Returns the EU moved.
      */
     public static long chargePlayers(ServerLevel level, BlockPos at, int range, ChargepadHelper.Source source, long perItem) {
-        if (source.available() <= 0) return 0;
+        long now = level.getGameTime();
+        if (now % CHARGE_TICKS != 0 || source.available() <= 0) return 0;
         long total = 0;
         for (Player player : level.getEntitiesOfClass(Player.class, new AABB(at).inflate(range), p -> p.isAlive() && !p.isSpectator())) {
             if (source.available() <= 0) break;
-            long moved = ChargepadHelper.chargePlayer(player, source, perItem);
+            // 0.1.11.296: a player in reach of several ports is charged by the first one (each charged the same items again)
+            Long last = CHARGED.get(player);
+            if (last != null && last == now) continue;
+            long moved = ChargepadHelper.chargePlayer(player, source, perItem * CHARGE_TICKS);
+            if (moved > 0) CHARGED.put(player, now);
             if (moved <= 0) continue;
             total += moved;
-            if (level.getGameTime() % 10 == 0)
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0, player.getZ(), 3, 0.3, 0.5, 0.3, 0.02);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0, player.getZ(), 3, 0.3, 0.5, 0.3, 0.02);
         }
         return total;
     }

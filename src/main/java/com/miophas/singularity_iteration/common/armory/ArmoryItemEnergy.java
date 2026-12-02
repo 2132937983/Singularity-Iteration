@@ -61,6 +61,21 @@ public final class ArmoryItemEnergy {
         return -1F;
     }
 
+    /**
+     * 0.1.11.296: true when {@code a} and {@code b} are the same but for their stored energy (Singularity Iteration
+     * batteries, armour and tools; any other item must match fully). A display pod resends its suit only when more than the
+     * charge changed, or when its charge lights change.
+     */
+    public static boolean sameButCharge(ItemStack a, ItemStack b) {
+        if (ItemStack.matches(a, b)) return true;
+        if (a.isEmpty() || b.isEmpty() || !ItemStack.isSameItem(a, b) || a.getCount() != b.getCount()) return false;
+        ItemStack probe = a.copy();
+        // batteries, electric armour and electric tools all keep their charge through IBatteryItem
+        if (!(a.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem battery)) return false;
+        battery.setEnergy(probe, battery.getEnergy(b));
+        return ItemStack.matches(probe, b);
+    }
+
     /** EU the item can still take. */
     public static long room(ItemStack stack) {
         if (stack.isEmpty() || stack.getCount() != 1) return 0;

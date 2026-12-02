@@ -65,10 +65,11 @@ public final class Round111291GameTests {
             h.assertTrue((long) call(armory, "maintenanceBudget") == 131_072L, "budget " + call(armory, "maintenanceBudget"));
             ItemStack chest = si("armor/item_armor_quantum_chestplate");
             inv.insertItem(CHEST_0, chest, false);
-            h.runAfterDelay(5, () -> {
+            h.runAfterDelay(25, () -> {
                 ItemStack in = inv.getStackInSlot(CHEST_0);
                 long e = ((IBatteryItem) in.getItem()).getEnergy(in);
-                h.assertTrue(e >= 3 * 12_000L && e <= 6 * 12_000L, "quantum piece charges at its own 12,000 EU/t: " + e);
+                // 0.1.11.296: the service runs every 10 ticks with 10 ticks of work (120,000 EU a service)
+                h.assertTrue(e % 120_000L == 0 && e >= 240_000L && e <= 360_000L, "quantum piece charges at its own 12,000 EU/t: " + e);
                 // overclockers double the repair
                 for (int i = 0; i < 3; i++) inv.extractItem(UPGRADE_SLOT + i, 64, false);
                 inv.insertItem(UPGRADE_SLOT, si("upgrade/overclocker_upgrade"), false);

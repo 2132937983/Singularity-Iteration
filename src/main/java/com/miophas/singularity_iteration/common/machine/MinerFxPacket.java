@@ -96,7 +96,9 @@ public record MinerFxPacket(BlockPos machine, int layer, boolean scanning, boole
 
         /** Near enough, and its connection takes the packet (that of a fake player may not: sending it anyway is a crash). */
         private boolean sees(ServerPlayer player) {
+            // 0.1.11.296: and the player has the machine's chunk loaded (else its client dropped every packet)
             return player.distanceToSqr(machine.getX() + 0.5, machine.getY() + 0.5, machine.getZ() + 0.5) < DISTANCE * DISTANCE
+                && player.getChunkTrackingView().contains(machine.getX() >> 4, machine.getZ() >> 4)
                 && player.connection != null && player.connection.hasChannel(TYPE);
         }
 

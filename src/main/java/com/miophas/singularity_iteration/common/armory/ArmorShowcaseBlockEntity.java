@@ -378,12 +378,22 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
                 changed(null);
                 return;
             }
+            // 0.1.11.296: a suit that only charged is kept quietly; it is sent when its charge lights change (the Armory
+            // charges all six pieces, and the pod sent all six whole stacks to every player near it each second)
+            int ledsBefore = chargeLeds();
+            boolean charged = false;
             for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
                 ItemStack now = armory.piece(linkedSuit, piece);
-                if (!ItemStack.matches(now, display.get(piece.column()))) {
+                ItemStack shown = display.get(piece.column());
+                if (!ItemStack.matches(now, shown)) {
+                    if (ArmoryItemEnergy.sameButCharge(now, shown)) charged = true;
+                    else changed = true;
                     display.set(piece.column(), now.copy());
-                    changed = true;
                 }
+            }
+            if (charged && !changed) {
+                if (chargeLeds() != ledsBefore) changed = true;
+                else setChanged();
             }
             String name = armory.setName(linkedSuit);
             if (!name.equals(label)) { label = name; changed = true; }
@@ -392,6 +402,19 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
             setChanged();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
+    }
+
+    /** 0.1.11.296: the charge lights of the base (as the renderer draws them: the average of the armour pieces). */
+    private int chargeLeds() {
+        float charge = 0;
+        int charged = 0;
+        for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
+            ItemStack stack = display.get(piece.column());
+            if (stack.isEmpty() || piece.slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) continue;
+            float f = ArmoryItemEnergy.fraction(stack);
+            if (f >= 0) { charge += f; charged++; }
+        }
+        return ShowcasePodRules.leds(charged == 0 ? -1F : charge / charged);
     }
 
     void dropContents() {

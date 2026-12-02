@@ -47,6 +47,12 @@ public final class SuitShield {
         boolean booting = true;
         /** Last value sent: points × 10 rounded, and the max. */
         int sentPoints = -1, sentMax = -1;
+        /**
+         * 0.1.11.296: EU of the points refilled since the last payment. Paid every {@link SuitModules#DRAIN_INTERVAL}
+         * ticks with the other drains, and when the pool is full: paid every tick, the armour changed every tick and was sent again to every
+         * player near the wearer (up to four pieces a tick).
+         */
+        long owed;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -119,13 +125,17 @@ public final class SuitShield {
         float step = regenStep(s.points, s.max, s.booting, now - s.lastHit);
         if (step > 0) {
             long cost = (long) Math.ceil(step * euPerPoint(tier));
-            if (SuitModules.canPay(player, piece, cost)) {
-                SuitModules.extract(player, piece, cost);
+            if (SuitModules.canPay(player, piece, s.owed + cost)) {
+                s.owed += cost;
                 s.points = Math.min(s.max, s.points + step);
             }
         }
+        if (s.owed > 0 && (now % SuitModules.DRAIN_INTERVAL == 0 || s.points >= s.max)) {   // and when the pool is full
+            SuitModules.extract(player, piece, s.owed);
+            s.owed = 0;
+        }
         if (s.points >= s.max) s.booting = false;
-        sync(player, s);
+        sync(player, s, false);
     }
 
     /**
@@ -140,7 +150,7 @@ public final class SuitShield {
         if (s.points < 0.01F) s.points = 0F;
         s.lastHit = player.serverLevel().getGameTime();
         s.booting = false;
-        sync(player, s);
+        sync(player, s, true);
         return taken;
     }
 
@@ -150,9 +160,15 @@ public final class SuitShield {
         return s == null || s.max <= 0 ? 0F : s.points / s.max;
     }
 
-    private static void sync(ServerPlayer player, State s) {
+    /**
+     * Sends the pool when it changed. 0.1.11.296: a refill ({@code hit} false, not booting, not full) is sent once a whole
+     * point (4 times a second), not every tick.
+     */
+    private static void sync(ServerPlayer player, State s, boolean hit) {
         int shown = Math.round(s.points * 10);
         if (shown == s.sentPoints && s.max == s.sentMax) return;
+        if (!hit && !s.booting && s.max == s.sentMax && s.points < s.max && s.sentPoints >= 0
+            && Math.floorDiv(shown, 10) == Math.floorDiv(s.sentPoints, 10)) return;
         s.sentPoints = shown;
         s.sentMax = s.max;
         SuitPackets.send(player, new SuitPackets.ShieldState(s.points, s.max, s.booting));

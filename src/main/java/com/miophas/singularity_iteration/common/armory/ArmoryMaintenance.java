@@ -61,12 +61,27 @@ public final class ArmoryMaintenance {
 
     void markDirty() { dirty = true; }
 
+    /**
+     * 0.1.11.296: the service runs every {@value} ticks and does that many ticks of work at once (the same EU, points and
+     * mana a second). Run every tick, it changed every stored piece every tick: a player with the Armory open got up to
+     * 36 whole item stacks a tick.
+     */
+    public static final int SERVICE_TICKS = 10;
+
     /** Runs one tick of service. Returns a finished-session report, or null. */
     Report tick(long gameTime) {
         sampleIncome();
         long curEnergy = armory.storedEnergy();
         int curMana = armory.mana();
-        if (!dirty && state == IDLE && !session && pendingPieces == 0 && curEnergy == lastEnergy && curMana == lastMana) {
+        if (Math.floorMod(gameTime + armory.getBlockPos().asLong(), SERVICE_TICKS) != 0) {
+            lastEnergy = curEnergy;
+            lastMana = curMana;
+            return null;
+        }
+        // 0.1.11.296: idle needs no work whatever the energy does (a powered Armory's energy changes every tick, so the
+        // old check never let it rest)
+        if (!dirty && state == IDLE && !session && pendingPieces == 0 && curMana == lastMana) {
+            lastEnergy = curEnergy;
             return null;
         }
         dirty = false;
@@ -75,8 +90,8 @@ public final class ArmoryMaintenance {
         repairedThisTick = false;
         // 0.1.11.293: suits on the racks of a hangar are serviced eight times faster (the budget grows with them)
         int[] boosts = boosts();
-        long budget = Math.min(armory.maintenanceBudget() * maxBoost(boosts), Math.max(0, curEnergy - SUMMON_RESERVE));
-        repairStep = armory.repairPerTick();
+        long budget = Math.min(armory.maintenanceBudget() * maxBoost(boosts) * SERVICE_TICKS, Math.max(0, curEnergy - SUMMON_RESERVE));
+        repairStep = armory.repairPerTick() * SERVICE_TICKS;
         for (int set = 0; set < mio_icif_armory.SETS; set++) {
             for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
                 ItemStack stack = armory.piece(set, piece);
@@ -91,7 +106,7 @@ public final class ArmoryMaintenance {
         lastMana = armory.mana();
 
         boolean worked = spentThisTick > 0 || manaSpentThisTick > 0;
-        if (gameTime % 10 == 0 || (worked && pendingPieces == 0)) estimate();
+        estimate();   // 0.1.11.296: every service (every SERVICE_TICKS ticks, as before)
         if (pendingPieces > 0) {
             if (repairedPoints > 0 || chargedEu > 0 || manaUsed > 0) session = true;
             return null;
@@ -128,7 +143,7 @@ public final class ArmoryMaintenance {
                 afterRepair.accept(stack);
             }
         }
-        long offer = Math.min(boosted(ArmoryItemEnergy.rate(stack), boost), budget - spent);
+        long offer = Math.min(boosted(boosted(ArmoryItemEnergy.rate(stack), boost), SERVICE_TICKS), budget - spent);
         if (offer > 0 && ArmoryItemEnergy.room(stack) > 0) {
             long took = ArmoryItemEnergy.charge(stack, offer, false);
             spent += took;
@@ -136,7 +151,7 @@ public final class ArmoryMaintenance {
         }
         int manaLeft = armory.mana() - manaSpentThisTick;
         if (manaLeft > 0 && ArmoryMana.itemRoom(stack) > 0) {
-            int took = ArmoryMana.fillItem(stack, Math.min(MANA_CHARGE_PER_TICK, manaLeft));
+            int took = ArmoryMana.fillItem(stack, Math.min(MANA_CHARGE_PER_TICK * SERVICE_TICKS, manaLeft));
             manaSpentThisTick += took;
             manaUsed += took;
         }

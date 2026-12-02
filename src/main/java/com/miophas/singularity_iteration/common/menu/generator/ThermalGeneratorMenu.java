@@ -64,8 +64,7 @@ import org.jetbrains.annotations.Nullable;
         if (blockEntity instanceof mio_icif_Thermal_Generator gen) {
             return gen.getFuelBurnTime(stack) > 0;
         }
-        return mio_icif_Thermal_Generator.fuelBurnTime(stack,
-                com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode.enabled()) > 0;
+        return mio_icif_Thermal_Generator.fuelBurnTime(stack) > 0;
     }
 
     protected boolean isValidFuel(ItemStack stack) {

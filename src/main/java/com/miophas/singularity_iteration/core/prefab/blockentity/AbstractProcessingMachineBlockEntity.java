@@ -2051,20 +2051,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         return Math.max(baseMaxReceive, getEffectiveCableTier().getPowerRating());
     }
 
-    /**
-     * Gets the energy that this machine demands in this tick.
-     * Same as original IC2 behavior: it returns all the free space of the internal buffer (capacity - stored).
-     * In original IC2, the machine capacity = energyPerTick x operationLength. Thus the demand stays in a sensible range.
-     * For example: a capacity of 100 EU, or a macerator capacity of 600 EU, does not cause a too large demand.
-     */
-    @Override
-    public double getDemandedEnergy() {
-        if (energyStorage.scexNetworkControlled()) return 0.0D;
-        if (isPowerSource) return 0.0D;
-        long spaceAvailable = getEffectiveCapacity() - apiGetStoredEnergy();
-        if (spaceAvailable <= 0) return 0.0D;
-        return spaceAvailable;
-    }
+    // 0.1.11.272: getDemandedEnergy (the old grid's demand: the free buffer) is gone; the independent network reads the
+    // machine's storage itself, and the base class answers 0.
 
     // ==================== Container interface implementation ====================
 

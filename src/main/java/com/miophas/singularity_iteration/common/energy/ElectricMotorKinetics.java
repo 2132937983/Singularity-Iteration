@@ -32,7 +32,7 @@ public final class ElectricMotorKinetics {
     private void frame(){long now=owner.getLevel()==null?0:owner.getLevel().getGameTime();if(frame!=now){lastExtracted=frame==now-1?extracted:0;frame=now;extracted=0;}}
     /** KU handed to consumers (pushed or pulled) in the last finished tick, for the GUI. */
     public long deliveredLastTick(){long now=owner.getLevel()==null?0:owner.getLevel().getGameTime();return frame==now?lastExtracted:frame==now-1?extracted:0;}
-    private boolean enabled(){return live()&&!transferring&&uncertain==0&&hold.isEmpty()&&owner.getEnergyStorageInternal().scexNetworkControlled();}
+    private boolean enabled(){return live()&&!transferring&&uncertain==0&&hold.isEmpty();}
     public static EnergyAmount cost(long ku){return new EnergyAmount(ku/4,(ku%4)*(EnergyAmount.UNITS/4));}
     public boolean tick(){
         if(!enabled())return false;frame();var energy=owner.getEnergyStorageInternal();var available=energy.scexExactAmount();

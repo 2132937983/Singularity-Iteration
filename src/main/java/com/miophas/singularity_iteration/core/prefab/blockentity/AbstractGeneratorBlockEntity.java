@@ -5,10 +5,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.api.energy.storage.EUApi;
-import com.miophas.singularity_iteration.core.api.energy.storage.IEUEnergyStorage;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyTile;
-import com.miophas.singularity_iteration.core.platform.neoforge.energy.EnergyCompatibility;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -301,82 +297,16 @@ protected static final int CHARGE_SLOT = 1;
     }
     
     /**
-     * Runs the update logic each tick and generates energy. Server side only.
-     *
-     * <p>Important: energy distribution must run before the burn check.
-     * The generator first tries to send energy out, and then decides whether to stop burning.
-     * This prevents a stop when the internal storage is full but the grid can still take the energy.
-     *
-     * <p>Note: if the generator distributes energy through the grid
-     * ({@link #shouldDirectlyDistributeEnergy()} returns false), the direct distribution is skipped.
-     * The grid then extracts energy through extractPowerForConsumer.
-     *
-     * <p>Burn stop logic: when the energy storage is full and the grid has no demand,
-     * the current fuel continues until burnTime decreases to 0. The burn does not stop immediately.
+     * Runs the update logic each tick and generates energy. Server side only: the thermal cycle of
+     * {@link #tickIndependentThermal}; the independent network moves the energy out.
      */
     public static void tick(Level level, BlockPos pos, BlockState state, AbstractGeneratorBlockEntity blockEntity) {
         if (level.isClientSide()) {
             return;
         }
 
-        if (blockEntity.energyStorage.scexNetworkControlled()) {
-            blockEntity.tickIndependentThermal(level, pos);
-            return;
-        }
-        
-        // Record the burn state before this tick.
-    boolean wasBurning = blockEntity.isBurning();
-        
-        // First, charge the item in the charge slot.
-    blockEntity.chargeItems();
-        
-        if (blockEntity.shouldDirectlyDistributeEnergy()) {
-            blockEntity.distributeEnergy();
-        } else {
-            blockEntity.distributeEnergyToCompatSinks();
-        }
-        
-        // After distribution, check whether the energy storage is full.
-        // Stop burning only when the energy really cannot go out (the storage is full and distribution failed).
-    boolean isEnergyFull = blockEntity.apiGetStoredEnergy() >= 
-                              blockEntity.apiGetMaxEnergy();
-        
-        // If the generator burns, let the current fuel finish.
-        if (blockEntity.isBurning()) {
-            if (isEnergyFull) {
-                // Storage full and no grid demand: decrease the burn time to 0. Do not generate energy. Do not use new fuel.
-                blockEntity.burnTime--;
-                // When the current fuel ends, do not use new fuel (the storage is full and cannot output).
-                if (blockEntity.burnTime <= 0) {
-                    blockEntity.burnTime = 0;
-                }
-            } else {
-                // Storage not full: generate energy and decrease the burn time.
-                blockEntity.generateEnergy();
-                blockEntity.burnTime--;
-                
-                // When the burn ends, try to use new fuel.
-            if (blockEntity.burnTime <= 0) {
-                    blockEntity.consumeFuel();
-                }
-            }
-        } else {
-            // If the generator does not burn and the storage is not full, try to use new fuel.
-        if (!isEnergyFull) {
-                blockEntity.consumeFuel();
-            }
-        }
-        
-        // Check whether the burn state changed.
-    boolean isBurning = blockEntity.isBurning();
-        if (wasBurning != isBurning) {
-            // Update the block state.
-            blockEntity.updateActiveState(level, pos, isBurning);
-        }
-        
-        // Mark the block entity as changed.
-    // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-    com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        // 0.1.11.272: the independent network is the only one; the old grid's burn-and-push loop is gone
+        blockEntity.tickIndependentThermal(level, pos);
     }
     
     /**
@@ -415,60 +345,13 @@ protected static final int CHARGE_SLOT = 1;
     }
 
     /**
-     * Sends energy to adjacent block entities.
-     * The generator outputs energy on all six sides.
+     * 0.1.11.272: the old grid pushed energy into the neighbours here. The independent network now moves every
+     * generator's energy, so this does nothing; kept for the generators that still call it.
      */
-    protected void distributeEnergy() {
-        // The independent network owns all neighbour transfers for controlled generators.
-        if (energyStorage.scexNetworkControlled() || apiGetStoredEnergy() <= 0) {
-            return;
-        }
-        
-        // Output energy in all six directions.
-    for (Direction direction : Direction.values()) {
-            outputEnergyToDirection(direction);
-        }
-    }
-    
-    /**
-     * Sends energy to adjacent compatible blocks that are not an {@link IEnergyTile}.
-     * When the generator distributes energy through the grid ({@link #shouldDirectlyDistributeEnergy()} returns false),
-     * the grid can only send energy to IEnergySink nodes. It cannot find energy receivers of other mods, such as AE2.
-     * This method fills that gap. It pushes energy to adjacent blocks that are not an IEnergyTile
-     * but have a compatible energy storage.
-     */
-    protected void distributeEnergyToCompatSinks() {
-        if (energyStorage.scexNetworkControlled() || apiGetStoredEnergy() <= 0) {
-            return;
-        }
-        for (Direction direction : Direction.values()) {
-            if (apiGetStoredEnergy() <= 0) break;
-            outputEnergyToCompatSink(direction);
-        }
-    }
+    protected void distributeEnergy() { }
 
-    /**
-     * Outputs energy to a compatible block in the given direction that is not an {@link IEnergyTile}.
-     * It skips IEnergyTile blocks (the grid handles them). It only pushes energy to energy storages of external mods, such as AE2.
-     */
-    private void outputEnergyToCompatSink(Direction direction) {
-        BlockPos adjacentPos = worldPosition.relative(direction);
-
-        if (level.getBlockEntity(adjacentPos) instanceof IEnergyTile) {
-            return;
-        }
-
-        try {
-            long energyToTransfer = Math.min(energyStorage.getAmount(), energyStorage.getMaxExtract());
-            long pushed = EnergyCompatibility.get().push(level, adjacentPos, direction, energyToTransfer);
-            if (pushed > 0) {
-                energyStorage.extract(pushed, false);
-            }
-        } catch (Exception e) {
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report(
-                "generator-push:" + getClass().getName(), "Generator energy push into " + adjacentPos, e);
-        }
-    }
+    /** 0.1.11.272: as {@link #distributeEnergy()}, kept as a no-op for its callers. */
+    protected void distributeEnergyToCompatSinks() { }
 
     /**
      * Returns whether the generator sends energy directly to adjacent blocks.
@@ -481,38 +364,6 @@ protected static final int CHARGE_SLOT = 1;
      */
     protected boolean shouldDirectlyDistributeEnergy() {
         return true;
-    }
-    
-    /**
-     * Outputs energy in the given direction.
-     */
-    private void outputEnergyToDirection(Direction direction) {
-        BlockPos adjacentPos = worldPosition.relative(direction);
-
-        try {
-            IEUEnergyStorage adjacentStorage = level.getCapability(EUApi.SIDED, adjacentPos, direction.getOpposite());
-
-            if (adjacentStorage == null) adjacentStorage = EnergyCompatibility.get().findEuStorage(level, adjacentPos, direction.getOpposite());
-
-            if (adjacentStorage != null) {
-                long energyToTransfer = Math.min(energyStorage.getAmount(), energyStorage.getMaxExtract());
-                long energyReceived = adjacentStorage.receive(energyToTransfer, false);
-                if (energyReceived > 0) {
-                    energyStorage.extract(energyReceived, false);
-                }
-                return;
-            }
-
-            long energyToTransfer = Math.min(energyStorage.getAmount(), energyStorage.getMaxExtract());
-            long pushed = EnergyCompatibility.get().pushDirect(level, adjacentPos, direction, energyToTransfer, energyStorage.getCableTier());
-            if (pushed > 0) {
-                energyStorage.extract(pushed, false);
-            }
-        } catch (Exception e) {
-            // Safe fallback: do not crash. Skip only this output, but report it.
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report(
-                "generator-output:" + getClass().getName(), "Generator output towards " + adjacentPos, e);
-        }
     }
     
     /**

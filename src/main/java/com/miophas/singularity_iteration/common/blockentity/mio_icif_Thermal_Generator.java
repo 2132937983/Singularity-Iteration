@@ -61,22 +61,17 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
      */
     @Override
     public int getFuelBurnTime(ItemStack fuel) {
-        return fuelBurnTime(fuel, true);
+        return fuelBurnTime(fuel);
     }
 
-    /** Shared fuel rule for the machine and its client menu prediction. */
-    public static int fuelBurnTime(ItemStack fuel, boolean independentNetwork) {
-        if (fuel.isEmpty()) {
+    /** Shared fuel rule for the machine and its client menu prediction (0.1.11.272: the old grid's rule is gone). */
+    public static int fuelBurnTime(ItemStack fuel) {
+        if (fuel.isEmpty() || fuel.is(net.minecraft.world.item.Items.LAVA_BUCKET)) {
             return 0;
         }
-
-        if (independentNetwork && fuel.is(net.minecraft.world.item.Items.LAVA_BUCKET)) {
-            return 0;
-        }
-        int burnTime = fuel.getBurnTime(null);
         // R12 public game observations: coal/charcoal 400, stick 25, planks 75,
         // carpet 16 and slab 37 ticks. New-platform/addon fuels remain extensions.
-        if (independentNetwork) burnTime /= 4;
+        int burnTime = fuel.getBurnTime(null) / 4;
         return burnTime > 0 ? burnTime : 0;
     }
     
@@ -148,8 +143,8 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     public int comparatorSignal() {
         double t = fuelTicksLeft();
         if (t <= 0) return 0;
-        // a full stack of coal (under this energy mode's fuel rule) gives 15
-        double full = 64.0 * Math.max(1, fuelBurnTime(new ItemStack(net.minecraft.world.item.Items.COAL), true));
+        // a full stack of coal gives 15
+        double full = 64.0 * Math.max(1, fuelBurnTime(new ItemStack(net.minecraft.world.item.Items.COAL)));
         return 1 + (int) Math.min(14, Math.floor(14 * t / full));
     }
 

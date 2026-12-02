@@ -97,7 +97,7 @@ public final class StorageBank {
             if (m.bank != null && m.bank != bank) m.bank.invalidate();
             m.bank = bank;
             var s = m.bankStorage();
-            m.bankAfter = s.scexNetworkControlled() ? s.scexExactAmount().toDouble() : s.getAmount();
+            m.bankAfter = s.scexExactAmount().toDouble();
         }
         return bank;
     }
@@ -118,12 +118,9 @@ public final class StorageBank {
         if (balancedAt == gameTime) return;
         balancedAt = gameTime;
         int n = members.size();
-        boolean exact = true;
-        for (var m : members) {
-            if (m.isRemoved()) { valid = false; return; }
-            exact &= m.bankStorage().scexNetworkControlled();
-        }
-        int shift = exact ? EnergyAmount.FRACTION_BITS : 0;
+        for (var m : members) if (m.isRemoved()) { valid = false; return; }
+        // in units of 2^-52 EU (0.1.11.272: the old grid's whole-EU path is gone)
+        int shift = EnergyAmount.FRACTION_BITS;
         BigInteger[] have = new BigInteger[n], room = new BigInteger[n], target = new BigInteger[n], weight = new BigInteger[n];
         double[] draw = new double[n];
         BigInteger total = BigInteger.ZERO;
@@ -132,16 +129,9 @@ public final class StorageBank {
         for (int i = 0; i < n; i++) {
             var m = members.get(i);
             CustomEUEnergyStorage s = m.bankStorage();
-            double held;
-            if (exact) {
-                EnergyAmount amount = s.scexExactAmount();
-                have[i] = amount.isZero() ? BigInteger.ZERO : amount.units();
-                held = amount.toDouble();
-            } else {
-                long whole = s.getAmount();
-                have[i] = BigInteger.valueOf(whole);
-                held = whole;
-            }
+            EnergyAmount amount = s.scexExactAmount();
+            have[i] = amount.isZero() ? BigInteger.ZERO : amount.units();
+            double held = amount.toDouble();
             total = total.add(have[i]);
             double change = held - m.bankAfter;
             draw[i] = Math.max(0, -change);
@@ -194,8 +184,7 @@ public final class StorageBank {
                 if (pass == 0 ? c >= 0 : c <= 0) continue;
                 CustomEUEnergyStorage s = members.get(i).bankStorage();
                 BigInteger diff = target[i].subtract(have[i]).abs();
-                if (!exact) s.setEnergy(target[i].longValueExact());
-                else if (pass == 0) s.scexConsumeEnergy(EnergyAmount.fromUnits(diff), false);
+                if (pass == 0) s.scexConsumeEnergy(EnergyAmount.fromUnits(diff), false);
                 else s.scexGenerateEnergy(EnergyAmount.fromUnits(diff), false);
             }
         }

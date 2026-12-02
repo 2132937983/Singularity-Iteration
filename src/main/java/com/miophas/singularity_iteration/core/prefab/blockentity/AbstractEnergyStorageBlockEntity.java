@@ -4,8 +4,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandle
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyAcceptor;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyEmitter;
 import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -442,42 +440,15 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
 
     // ==================== IC2 energy grid overrides ====================
     // A storage block is both a sink (it receives energy from the sides that are not the front) and a source (it outputs energy from the front).
-    // The parent class AbstractEnergyBlockEntity outputs energy only when isPowerSource=true.
-    // A storage block has isPowerSource=false. Thus these methods must be overridden.
+    // 0.1.11.272: the old grid's endpoint methods (emitsEnergyTo, acceptsEnergyFrom, getOfferedEnergy, drawEnergy) are
+    // gone: the independent network reads the faces from canProvidePowerFromSide / canConsumePowerFromSide.
 
-    @Override
-    public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) {
-        return !energyStorage.scexNetworkControlled() && direction == getOutputSide() && !bankMemberAt(direction);
-    }
-
-    @Override
-    public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) {
-        return !energyStorage.scexNetworkControlled() && direction != getOutputSide();
-    }
-
-    @Override
-    public double getOfferedEnergy() {
-        if (!canTransferGridEnergy()) return 0.0D;
-        if (!energyStorage.isOutputEnabled()) return 0.0D;
-        long available = energyStorage.getAmount();
-        long packet = energyStorage.getMaxExtract();
-        if (available <= 0 || packet <= 0) return 0.0D;
-        if (requiresFullOutputPacket() && available < packet) return 0.0D;
-        return Math.min(available, packet);
-    }
-
-    /** Storage variants opt in after their packet threshold has been measured. */
+    /**
+     * Storage variants opt in after their packet threshold has been measured. 0.1.11.272: only the old grid read this (a
+     * box offered nothing below a full packet); kept because the battery boxes still override it.
+     */
     protected boolean requiresFullOutputPacket() {
         return false;
-    }
-
-    @Override
-    public void drawEnergy(double amount) {
-        if (!canTransferGridEnergy()) return;
-        if (!energyStorage.isOutputEnabled()) return;
-        if (amount > 0.0D) {
-            energyStorage.extract((long) amount, false);
-        }
     }
 
     @Override
@@ -766,7 +737,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
 
     /** In a bank on the independent network a box sends and takes one packet a tick for every box (at most 64). */
     private void updateBankRates() {
-        int packets = pooled() && energyStorage.scexNetworkControlled()
+        int packets = pooled()
             ? bank.packets(com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND) : 1;
         long extract = baseExtract * packets, receive = baseReceive * packets;
         if (energyStorage.getMaxExtract() != extract) energyStorage.setMaxExtract(extract);
@@ -775,7 +746,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
 
     @Override
     public int getPacketCount() {
-        return pooled() && energyStorage.scexNetworkControlled()
+        return pooled()
             ? bank.packets(com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND) : super.getPacketCount();
     }
 

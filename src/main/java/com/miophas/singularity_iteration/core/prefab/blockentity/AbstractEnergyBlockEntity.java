@@ -26,7 +26,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -65,28 +64,17 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
     /** Legacy implementation field. Addons should use getEnergyStorage() and the protected api* operations. */
     @org.jetbrains.annotations.ApiStatus.Internal
     /**
-     * 0.1.11.13: generates {@code eu} EU (already scaled) into the storage, in either energy mode: as an exact amount on
-     * the independent network, in whole EU with the fraction carried on the old grid. Never more than the room left.
-     * Generators each branched on the energy mode themselves before (and some made nothing in one of them).
+     * 0.1.11.13: generates {@code eu} EU (already scaled) into the storage as an exact amount on the independent network.
+     * Never more than the room left. 0.1.11.272: the old grid's whole-EU path with its carried fraction is gone.
      *
      * @return the EU stored
      */
     protected double produce(double eu) {
         if (!(eu > 0)) return 0;
-        double stored;
-        if (energyStorage.scexNetworkControlled()) {
-            stored = energyStorage.scexGenerateEnergy(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.fromDouble(eu), false).toDouble();
-        } else {
-            double v = eu + produceCarry;
-            long whole = (long) Math.floor(v);
-            long room = Math.max(0, energyStorage.getCapacity() - energyStorage.getAmount());
-            if (whole > room) { whole = room; produceCarry = 0; } else produceCarry = v - whole;
-            stored = whole > 0 ? energyStorage.generateEnergyInternal(whole, false) : 0;
-        }
+        double stored = energyStorage.scexGenerateEnergy(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.fromDouble(eu), false).toDouble();
         com.miophas.singularity_iteration.core.api.energy.EnergyProductionListeners.fire(this, stored);   // 0.1.11.80
         return stored;
     }
-    private double produceCarry;
 
     protected final CustomEUEnergyStorage energyStorage;
     private com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge scexFe;
@@ -234,23 +222,15 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
         super.onLoad();
         if (level != null && !level.isClientSide && STATUS_LIFECYCLE != null) STATUS_LIFECYCLE.accept(this, true);
         boolean isClient = level != null && level.isClientSide;
-        if (level != null && !isClient) {
-            if (energyStorage.scexNetworkControlled()) {
-                com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
-            } else if (!registered) {
-                NeoForge.EVENT_BUS.post(new EnergyTileLoadEvent(this, level));
-                registered = true;
-            }
-        }
+        // 0.1.11.272: a block that is not network owned (only the two zero-capacity fluid distributors) no longer posts
+        // the old grid's tile events
+        if (level != null && !isClient && energyStorage.scexNetworkControlled())
+            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
     }
     
     @Override
     public void setRemoved() {
         if (level != null && !level.isClientSide && STATUS_LIFECYCLE != null) STATUS_LIFECYCLE.accept(this, false);
-        if (level != null && !level.isClientSide && registered) {
-            NeoForge.EVENT_BUS.post(new EnergyTileUnloadEvent(this, level));
-            registered = false;
-        }
         if (level != null && !level.isClientSide && energyStorage.scexNetworkControlled()) {
             com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
             energyStorage.scexRetireNetworkCell();
@@ -263,22 +243,12 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
     public void clearRemoved() {
         super.clearRemoved();
         boolean isClient = level != null && level.isClientSide;
-        if (level != null && !isClient) {
-            if (energyStorage.scexNetworkControlled()) {
-                com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
-            } else if (!registered) {
-                NeoForge.EVENT_BUS.post(new EnergyTileLoadEvent(this, level));
-                registered = true;
-            }
-        }
+        if (level != null && !isClient && energyStorage.scexNetworkControlled())
+            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
     }
 
     public void refreshRegistration() {
-        if (energyStorage.scexNetworkControlled()) { com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this); return; }
-        if (level != null && !level.isClientSide && registered) {
-            NeoForge.EVENT_BUS.post(new EnergyTileUnloadEvent(this, level));
-            NeoForge.EVENT_BUS.post(new EnergyTileLoadEvent(this, level));
-        }
+        if (energyStorage.scexNetworkControlled()) com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
     }
     
     protected void setAsPowerSource(long powerOutput) {
@@ -563,7 +533,6 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
     public CustomEUEnergyStorage getEnergyStorageCapability(@Nullable Direction side) {
         // Keep the historical JVM descriptor without exposing the controlled
         // balance directly. All external EU faces share the native/item/FE ledger.
-        if (!energyStorage.scexNetworkControlled()) return energyStorage;
         if (scexEuPorts == null) scexEuPorts = new CustomEUEnergyStorage[7];
         int index = side == null ? 6 : side.ordinal();
         if (scexEuPorts[index] == null) scexEuPorts[index] = new LedgerEuPort(side);
@@ -647,28 +616,15 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
         @Override public void triggerOverloadExplosion() { throw readOnlyPolicy(); }
     }
 
-    /** Query the platform's existing ticking state without loading a chunk. */
-    protected final boolean canTransferGridEnergy() {
-        return !energyStorage.scexNetworkControlled() && !isRemoved() && level instanceof net.minecraft.server.level.ServerLevel serverLevel
-                && serverLevel.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(worldPosition));
-    }
-
-    // ==================== grid.IEnergySource implementation ====================
+    /**
+     * 0.1.11.272: the old grid's endpoint methods. The independent network moves the energy of every owned block itself, so
+     * these answer as a block outside it: nothing offered, nothing wanted.
+     */
+    @Override
+    public double getOfferedEnergy() { return 0.0D; }
 
     @Override
-    public double getOfferedEnergy() {
-        if (!canTransferGridEnergy()) return 0.0D;
-        if (!isPowerSource) return 0.0D;
-        return energyStorage.getAmount();
-    }
-
-    @Override
-    public void drawEnergy(double amount) {
-        if (!canTransferGridEnergy()) return;
-        if (isPowerSource && amount > 0.0D) {
-            energyStorage.extract((long) amount, false);
-        }
-    }
+    public void drawEnergy(double amount) { }
 
     @Override
     public int getSourceTier() {
@@ -676,16 +632,8 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
         return EnergyNetGlobal.cableTierToSourceTier((CableTier) getEffectiveCableTier());
     }
 
-    // ==================== grid.IEnergySink implementation ====================
-
     @Override
-    public double getDemandedEnergy() {
-        if (!canTransferGridEnergy()) return 0.0D;
-        if (isPowerSource) return 0.0D;
-        long spaceAvailable = getEffectiveCapacity() - energyStorage.getAmount();
-        if (spaceAvailable <= 0) return 0.0D;
-        return spaceAvailable;
-    }
+    public double getDemandedEnergy() { return 0.0D; }
 
     @Override
     public int getSinkTier() {
@@ -693,24 +641,13 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
     }
 
     @Override
-    public double injectEnergy(Direction direction, double amount, double voltage) {
-        if (!canTransferGridEnergy()) return amount;
-        if (isPowerSource) return amount;
-        long accepted = energyStorage.generateEnergyInternal((long) amount, false);
-        return amount - accepted;
-    }
-
-    // ==================== grid.IEnergyAcceptor / IEnergyEmitter ====================
+    public double injectEnergy(Direction direction, double amount, double voltage) { return amount; }
 
     @Override
-    public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) {
-        return !energyStorage.scexNetworkControlled() && !isPowerSource;
-    }
+    public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) { return false; }
 
     @Override
-    public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) {
-        return !energyStorage.scexNetworkControlled() && isPowerSource;
-    }
+    public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) { return false; }
 
     // ==================== IUpgradableBlock implementation ====================
 

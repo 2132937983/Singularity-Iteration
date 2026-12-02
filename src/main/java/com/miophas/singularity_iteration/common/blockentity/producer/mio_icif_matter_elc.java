@@ -177,13 +177,10 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity {
     private void fabricate(){
         var offered=energyStorage.scexExactAmount();
         if(!offered.isZero()){
-            // Mode-off compatibility consumes only whole EU; exact fractions stay pending there.
-            if(!energyStorage.scexNetworkControlled())offered=EnergyAmount.of(offered.whole());
             var boosted=offered.min(amplifier);
             var next=work.add(offered);
             for(int i=1;i<AMPLIFIER_MULTIPLIER;i++)next=next.add(boosted);
-            var paid=energyStorage.scexNetworkControlled()?energyStorage.scexConsumeEnergy(offered,false)
-                :EnergyAmount.of(energyStorage.consumeEnergyInternal(offered.whole(),false));
+            var paid=energyStorage.scexConsumeEnergy(offered,false);
             if(!paid.equals(offered))throw new IllegalStateException("Owned input changed during fabrication");
             work=next;amplifier=amplifier.subtract(boosted);amplifying=!boosted.isZero();lastInput=offered.whole();dirty();
         }

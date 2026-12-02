@@ -6,9 +6,6 @@ import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.grid.*;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
-import com.miophas.singularity_iteration.common.integration.ae2.AE2Compat;
-import com.miophas.singularity_iteration.common.integration.ae2.Ae2EnergySink;
-import com.miophas.singularity_iteration.common.integration.mi.EnergyBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -32,10 +29,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Wire block entity implementing IC2-style IEnergyConductor.
- * Registers to the energy grid via EnergyTileLoadEvent/EnergyTileUnloadEvent.
- * Uses EnergyBridge from the integration layer to push energy to adjacent
- * non-IEnergyTile storages (e.g. Modern Industrialization machines).
+ * Wire block entity implementing IC2-style IEnergyConductor. The independent network finds it through the conductor
+ * topology and routes energy, FE and AE2 neighbours included (0.1.11.272: the old grid's EnergyBridge push is gone).
  *
  * <h3>电线参数说明</h3>
  * <p>所有电气参数均从 {@link CableTier} 读取，在构造时一次性确定并存储在 final 字段中。</p>
@@ -102,10 +97,6 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
 
     // ============ 字段 ============
 
-    private static final int FE_COMPAT_SCAN_INTERVAL = 20;
-
-    private int ticksUntilFECompatScan = 0;
-
     // Waterlogged wires can receive one entityInside callback per entity. Keep
     // the bounded flood-fill and entity sweep once per wire/tick instead of
     // repeating both operations for every callback.
@@ -113,7 +104,6 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
     private Set<BlockPos> waterConnectivityCache;
     private long waterDamageTick = Long.MIN_VALUE;
 
-    private final EnergyBridge energyBridge = new EnergyBridge();
     private final EnumSet<Direction> blockedDirections = EnumSet.noneOf(Direction.class);
 
     private static final String TAG_DISGUISED_BLOCK = "DisguisedBlockId";
@@ -153,11 +143,6 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
         }
         return block;
     }
-
-    /** 相邻FE机器的电网代理，key为电线指向邻居的方向 */
-    private final Map<Direction, FECompatTile> feCompatTiles = new HashMap<>();
-    /** 相邻AE2能源接收器的电网代理，key为电线指向邻居的方向 */
-    private final Map<Direction, Ae2EnergySink> ae2Sinks = new HashMap<>();
 
     // ============ 类型注册表 ============
 
@@ -283,40 +268,9 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
         }
     }
 
-    // ============ IEnergyEmitter / IEnergyAcceptor ============
-
-    @Override
-    public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) {
-        return !energyStorage.scexNetworkControlled() && !blockedDirections.contains(direction)
-            && com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile.connects(this, acceptor, direction);
-    }
-
-    @Override
-    public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) {
-        return !energyStorage.scexNetworkControlled() && !blockedDirections.contains(direction)
-            && com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile.connects(this, emitter, direction);
-    }
-
-    // ============ IEnergySink override for bridge ============
-
-    @Override
-    public double getDemandedEnergy() {
-        if (energyStorage.scexNetworkControlled()) return 0.0D;
-        if (!energyBridge.hasAdjacentCompatSinks()) return 0.0D;
-        long spaceAvailable = getEffectiveCapacity() - energyStorage.getAmount();
-        if (spaceAvailable <= 0) return 0.0D;
-        return spaceAvailable;
-    }
-
-    @Override
-    public double injectEnergy(Direction direction, double amount, double voltage) {
-        if (energyStorage.scexNetworkControlled()) return amount;
-        if (!energyBridge.hasAdjacentCompatSinks()) return amount;
-        long spaceAvailable = getEffectiveCapacity() - energyStorage.getAmount();
-        long accepted = Math.min((long) amount, spaceAvailable);
-        energyStorage.setEnergy(energyStorage.getAmount() + accepted);
-        return amount - accepted;
-    }
+    // 0.1.11.272: the old grid's endpoint overrides (emitsEnergyTo, acceptsEnergyFrom, getDemandedEnergy, injectEnergy)
+    // and its energy bridge to neighbouring FE machines are gone: the independent network routes every wire, and FE and AE2
+    // neighbours through its own foreign endpoints.
 
     // ============ Server Tick ============
 
@@ -325,20 +279,8 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
 
         blockEntity.tickPoweredState();
 
-        // Native committed paths own all electrical damage, including wet cables.
-        if (blockEntity.energyStorage.scexNetworkControlled()) return;
-
-        if (state.getBlock() instanceof mio_icif_block_wire) {
-            blockEntity.tickElectricCheck(level, pos, state);
-        }
-
-        blockEntity.energyBridge.tick(level, pos, blockEntity.getCableTier(), blockEntity.energyStorage);
-
-        blockEntity.ticksUntilFECompatScan--;
-        if (blockEntity.ticksUntilFECompatScan <= 0) {
-            blockEntity.ticksUntilFECompatScan = FE_COMPAT_SCAN_INTERVAL;
-            blockEntity.updateFECompatTiles(level, pos);
-        }
+        // Native committed paths own all electrical damage, including wet cables (0.1.11.272: the old grid's electric check,
+        // energy bridge and FE/AE2 proxies are gone).
     }
 
     /** Returns null unless the topology snapshot was built in this game tick. */
@@ -358,135 +300,6 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
         if (waterDamageTick == gameTime) return false;
         waterDamageTick = gameTime;
         return true;
-    }
-
-    // ============ FE兼容代理管理 ============
-
-    /**
-     * 扫描相邻方块，管理FE机器的电网代理tile。
-     * 每tick调用，但只在有变化时才注册/注销。
-     */
-    private void updateFECompatTiles(Level level, BlockPos pos) {
-        for (Direction dir : ALL_DIRECTIONS) {
-            if (blockedDirections.contains(dir)) {
-                // Direction filters can change while a proxy is registered.
-                // Drop both compatibility views before skipping the probe.
-                unregisterFeCompatTile(dir);
-                unregisterAe2Sink(dir);
-                continue;
-            }
-
-            BlockPos neighborPos = pos.relative(dir);
-            if (!level.isLoaded(neighborPos)) {
-                // A proxy retains the foreign endpoint and the energy-net
-                // registration.  Do not let an unloaded chunk keep either
-                // object alive until the next capability refresh.
-                unregisterFeCompatTile(dir);
-                unregisterAe2Sink(dir);
-                continue;
-            }
-
-            if (level.getBlockEntity(neighborPos) instanceof IEnergyTile) {
-                // Native grid endpoints supersede both compatibility views.
-                // A replacement can still expose FE, so validity alone cannot
-                // distinguish it from the proxy's former foreign neighbour.
-                unregisterFeCompatTile(dir);
-                unregisterAe2Sink(dir);
-                continue;
-            }
-
-            if (AE2Compat.isAE2Loaded() && AE2Compat.isAe2NetworkBlock(level, neighborPos)) {
-                Ae2EnergySink ae2Sink = ae2Sinks.get(dir);
-                if (ae2Sink == null) {
-                    ae2Sink = new Ae2EnergySink(level, neighborPos);
-                    ae2Sinks.put(dir, ae2Sink);
-                    EnergyNetGlobal.addTile(ae2Sink, level, neighborPos);
-                    ae2Sink.setRegistered(true);
-                } else if (!ae2Sink.isValid()) {
-                    unregisterAe2Sink(dir);
-                }
-                unregisterFeCompatTile(dir);
-                continue;
-            }
-
-            // A neighbour may switch from AE2 to FE (or to no capability).
-            // Removing only the map entry leaves the old proxy registered in
-            // the energy net and makes it retain this wire indefinitely.
-            unregisterAe2Sink(dir);
-
-            boolean isFEMachine = EnergyBridge.hasCompatEnergyStorage(level, neighborPos, dir);
-            if (isFEMachine) {
-                FECompatTile compat = feCompatTiles.get(dir);
-                if (compat == null) {
-                    compat = new FECompatTile(level, neighborPos, dir).retain();
-                    feCompatTiles.put(dir, compat);
-                    EnergyNetGlobal.addTile(compat, level, neighborPos);
-                    compat.setRegistered(true);
-                } else if (!compat.isValid()) {
-                    unregisterFeCompatTile(dir);
-                }
-            } else {
-                // The endpoint can remain loaded while its capability is
-                // removed or replaced.  Remove the old proxy immediately;
-                // the final sweep is only a fallback for stale registrations.
-                unregisterFeCompatTile(dir);
-            }
-        }
-
-        feCompatTiles.entrySet().removeIf(entry -> {
-            FECompatTile compat = entry.getValue();
-            if (!compat.isValid()) {
-                if (compat.isRegistered()) {
-                    EnergyNetGlobal.removeTile(compat);
-                    compat.setRegistered(false);
-                }
-                return true;
-            }
-            return false;
-        });
-
-        ae2Sinks.entrySet().removeIf(entry -> {
-            Ae2EnergySink sink = entry.getValue();
-            if (!sink.isValid()) {
-                if (sink.isRegistered()) {
-                    EnergyNetGlobal.removeTile(sink);
-                    sink.setRegistered(false);
-                }
-                return true;
-            }
-            return false;
-        });
-    }
-
-    private void unregisterFeCompatTile(Direction direction) {
-        FECompatTile compat = feCompatTiles.remove(direction);
-        if (compat != null && compat.isRegistered()) {
-            EnergyNetGlobal.removeTile(compat);
-            compat.setRegistered(false);
-        }
-    }
-
-    private void unregisterAe2Sink(Direction direction) {
-        Ae2EnergySink sink = ae2Sinks.remove(direction);
-        if (sink != null && sink.isRegistered()) {
-            EnergyNetGlobal.removeTile(sink);
-            sink.setRegistered(false);
-        }
-    }
-
-    private void unregisterAllCompatTiles() {
-        for (Direction direction : ALL_DIRECTIONS) {
-            unregisterFeCompatTile(direction);
-            unregisterAe2Sink(direction);
-        }
-    }
-
-    @Override
-    public void setRemoved() {
-        if (level != null && !level.isClientSide) {
-            unregisterAllCompatTiles();
-        }
-        super.setRemoved();
     }
 
     // ============ 方向控制 ============

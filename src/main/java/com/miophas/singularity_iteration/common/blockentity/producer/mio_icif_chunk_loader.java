@@ -855,14 +855,6 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     }
 
     @Override
-    public double getDemandedEnergy() {
-        if (energyStorage.scexNetworkControlled() || isPowerSource) return 0.0D;
-        long spaceAvailable = getEffectiveCapacity() - energyStorage.getAmount();
-        if (spaceAvailable <= 0) return 0.0D;
-        return spaceAvailable;
-    }
-
-    @Override
     public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
         java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> out = new java.util.ArrayList<>();
         int y = worldPosition.getY();

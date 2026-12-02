@@ -422,6 +422,12 @@ tick 更新逻辑
         return temperature() >= requiredTemperature();
     }
 
+    /** 0.1.11.294: a cold chamber does not run parallel yet, but the buffer is sized as if it did (not 1.6^n EU/t). */
+    @Override
+    protected boolean parallelByOverclock() {
+        return true;
+    }
+
     /** 0.1.11.286: a parallel operation is a paid, hot tick: the chamber keeps its heat as in a normal working tick. */
     @Override
     protected boolean beforeParallelOperation() {

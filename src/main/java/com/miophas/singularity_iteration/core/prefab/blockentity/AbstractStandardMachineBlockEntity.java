@@ -127,7 +127,7 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
     @Override
     protected double overclockOperationsPerTick() {
         if (timing == null) return super.overclockOperationsPerTick();
-        return 1.0 / Math.max(1e-12, operationTicks * getCycleDurationFactor());
+        return 1.0 / Math.max(1e-300, operationTicks * getCycleDurationFactor());   // 0.1.11.294: no clamp at 10^12 (it broke the frozen energy)
     }
 
     /**
@@ -157,6 +157,12 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
         // Invalid input and a blocked output are handled by tickProduction above.
     }
 
+    /** 0.1.11.294: the cost's power with no overclocker. */
+    @Override
+    protected long unclockedEnergyPerTick() {
+        return cycleScaledEnergy(processCost().power());
+    }
+
     @Override
     public long getEffectiveEnergyPerTick() {
         return cycleScaledEnergy(timing == null ? energyPerTick : timing.energyPerTick());   // 0.1.11.2: cycle energy factor
@@ -164,7 +170,9 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
 
     @Override
     protected long getProcessingCapacity() {
-        return timing == null ? baseCapacity : timing.bufferWithStorage(baseCapacity, upgradeStats.getEnergyStorageCount());
+        if (timing == null) return baseCapacity;
+        if (pastOneTick()) return parallelCapacity();   // 0.1.11.294: one tick of operations, not the 1.6^n EU/t of the overclock
+        return timing.bufferWithStorage(baseCapacity, upgradeStats.getEnergyStorageCount());
     }
 
     @Override

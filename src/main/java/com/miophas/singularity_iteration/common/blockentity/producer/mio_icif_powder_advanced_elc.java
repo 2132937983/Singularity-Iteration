@@ -178,7 +178,8 @@ public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEn
     /** The stock 750 EU plus the hardest operation at the current overclock; it does not change with the input. */
     @Override
     protected long getProcessingCapacity() {
-        double perOperation = MAX_OPERATION_ENERGY * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier();
+        double perOperation = frozenOperationEnergy(   // 0.1.11.294: no larger past one operation a tick
+            MAX_OPERATION_ENERGY * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier());
         return baseCapacity + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS
             + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());   // 0.1.11.286: or one tick of parallel operations
     }

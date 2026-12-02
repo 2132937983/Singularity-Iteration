@@ -252,7 +252,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
      * continuously instead - heat builds up and converts into progress this many times faster.
      */
     private double overclockSpeed() {
-        return 1.0 / Math.max(1.0e-3, upgradeStats.getProcessTimeMultiplier());
+        return 1.0 / Math.max(1.0e-300, upgradeStats.getProcessTimeMultiplier());   // 0.1.11.294: no clamp at 1,000x (it broke the frozen energy)
     }
 
     /** Energy cost scaled by the overclockers' energy multiplier (rounded up, at least the base). */
@@ -363,7 +363,8 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     protected void doWork() {
         if (prepareWorkingLanes().isEmpty()) { stopWork(); return; }
         if (progress < PROGRESS_TARGET) {
-            long workCost = scaledCost(WORK_ENERGY_COST);
+            // 0.1.11.294: past one smelting a tick (a cold melt) a tick pays one smelting at its frozen energy, not 15 x 1.6^n
+            long workCost = pastOneTick() ? parallelEnergyPerOperation() : scaledCost(WORK_ENERGY_COST);
             if (apiGetStoredEnergy() < workCost || apiUseEnergy(workCost, false) != workCost) {
                 stopWork(); return;
             }
@@ -468,7 +469,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     /** 0.1.11.286: the melt's work energy of a tick for one smelting (the heater pays for itself; 0.1.11.287: as at one a tick). */
     @Override
     protected long parallelEnergyPerOperation() {
-        return parallelEnergyFor(scaledCost(WORK_ENERGY_COST));
+        return parallelEnergyFor(scaledCost(WORK_ENERGY_COST), WORK_ENERGY_COST);   // 0.1.11.294: unclocked cost for huge overclocks
     }
 
     @Override
@@ -532,7 +533,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
 
     /** Energy per tick now: the melt (15 EU/t at the overclock's multiplier while working) plus the heater. */
     public long getCurrentEnergyCost() {
-        return (isWorking ? scaledCost(WORK_ENERGY_COST) : 0) + heaterDraw;
+        return (isWorking ? (pastOneTick() ? parallelEnergyPerOperation() : scaledCost(WORK_ENERGY_COST)) : 0) + heaterDraw;   // 0.1.11.294
     }
 
     @Override

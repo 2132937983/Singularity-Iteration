@@ -148,7 +148,7 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
     /** The accumulator: 20,000 EU at the current overclock (it holds the hardest stroke), plus storage upgrades. */
     @Override
     protected long getProcessingCapacity() {
-        double scale = Math.max(1.0, upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier());
+        double scale = Math.max(1.0, frozenOperationEnergy(upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier()));   // 0.1.11.294
         return Math.max((long) Math.ceil(Pressing.ACCUMULATOR_ENERGY * scale), parallelBufferExtra())   // 0.1.11.286
             + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS;
     }

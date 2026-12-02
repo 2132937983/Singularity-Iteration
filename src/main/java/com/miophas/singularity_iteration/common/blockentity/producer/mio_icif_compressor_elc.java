@@ -354,8 +354,8 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
      */
     @Override
     protected long getProcessingCapacity() {
-        double perOperation = com.miophas.singularity_iteration.common.processing.Pressing.MAX_OPERATION_ENERGY
-            * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier();
+        double perOperation = frozenOperationEnergy(com.miophas.singularity_iteration.common.processing.Pressing.MAX_OPERATION_ENERGY
+            * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier());   // 0.1.11.294: frozen past one tick
         return baseCapacity + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS
             + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());   // 0.1.11.286: or one tick of parallel operations
     }

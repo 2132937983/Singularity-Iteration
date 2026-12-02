@@ -972,10 +972,24 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /** 0.1.11.286: energy for one tick of parallel operations (0 in normal mode). */
     protected final long parallelBufferExtra() {
-        if (!runsParallel()) return 0;
+        // 0.1.11.294: sized by the overclock alone (a slow rotor or a cold chamber does not make it 1.6^n EU/t again)
+        return pastOneTick() ? fullTickEnergy() : 0;
+    }
+
+    /**
+     * 0.1.11.294: the energy of a tick at full overclock past one operation a tick: its operations (at most 64) at the
+     * frozen energy of one. A tick that runs the normal way while past that point (a rotor spinning up) pays this, not the
+     * overclock's 1.6^n EU/t.
+     */
+    protected final long fullTickEnergy() {
         long perOperation = parallelEnergyPerOperation();
-        int operations = bufferedOperations();
-        return perOperation > Long.MAX_VALUE / operations ? Long.MAX_VALUE / 2 : perOperation * operations;
+        int operations = (int) Math.min(MAX_OPERATIONS_PER_TICK, Math.max(1, Math.ceil(overclockOperationsPerTick() - 1e-9)));
+        return perOperation > Long.MAX_VALUE / 2 / operations ? Long.MAX_VALUE / 2 : perOperation * operations;
+    }
+
+    /** 0.1.11.294: the energy a normal (not parallel) working tick pays. */
+    protected final long normalTickEnergy() {
+        return pastOneTick() ? fullTickEnergy() : getEffectiveEnergyPerTick();
     }
 
     // ------------------------------------------------------------------ 0.1.11.286: overclock parallel
@@ -1028,8 +1042,61 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /** 0.1.11.287: the energy of one parallel operation for a tick's power {@code power} (see {@link #PARALLEL_ENERGY_EXPONENT}). */
     protected final long parallelEnergyFor(long power) {
+        return parallelEnergyFor(power, unclockedEnergyPerTick());
+    }
+
+    /**
+     * 0.1.11.294: as {@link #parallelEnergyFor(long)}, with {@code unclocked} the same power with no overclocker. Past about
+     * 88 overclockers the overclocked power no longer fits a long and stops at its limit, which made an operation cheaper
+     * the more overclockers there were; then the power is taken from {@code unclocked} times the overclock's factor.
+     */
+    protected final long parallelEnergyFor(long power, double unclocked) {
         double ops = Math.max(1.0, overclockOperationsPerTick());
-        return Math.max(0L, (long) Math.ceil(power / Math.pow(ops, PARALLEL_ENERGY_EXPONENT) - 1e-9));
+        double p = power;
+        if (power >= SATURATED_POWER && unclocked > 0) p = unclocked * upgradeStats.getEnergyUsageMultiplier();
+        double e = Math.exp(Math.log(Math.max(1e-300, p)) - PARALLEL_ENERGY_EXPONENT * Math.log(ops));
+        return Math.max(0L, (long) Math.ceil(e - 1e-9));
+    }
+
+    /** 0.1.11.294: an overclocked power at or above this may have stopped at the long limit. */
+    private static final long SATURATED_POWER = 1L << 52;
+
+    /** 0.1.11.294: the machine's EU/t with no overclocker (the work cycle factor included). */
+    protected long unclockedEnergyPerTick() {
+        return cycleScaledEnergy(getEnergyPerTick());
+    }
+
+    /**
+     * 0.1.11.294: the energy of one operation {@code raw} (at the current overclock, 1.12 times more per overclocker) as at
+     * the overclock that makes it one tick: past that point it does not grow any more ({@link #PARALLEL_ENERGY_EXPONENT}).
+     * Buffers sized from it stop growing there, so more overclockers no longer make a buffer the grid can never fill.
+     */
+    protected final double frozenOperationEnergy(double raw) {
+        double ops = Math.max(1.0, overclockOperationsPerTick());
+        return raw / Math.pow(ops, PARALLEL_ENERGY_EXPONENT - 1);
+    }
+
+    /** 0.1.11.294: true when the overclock alone makes an operation shorter than a tick (a slow rotor or a cold melt aside). */
+    protected final boolean pastOneTick() {
+        return parallelByOverclock() && overclockOperationsPerTick() > 1 + 1e-9;
+    }
+
+    /**
+     * 0.1.11.294: whether this kind of machine runs several operations a tick once overclocked (a furnace does even while
+     * its chamber is still cold, when {@link #parallelCapable()} says no for now). Sizes the buffer.
+     */
+    protected boolean parallelByOverclock() {
+        return parallelCapable();
+    }
+
+    /**
+     * 0.1.11.294: the buffer past one operation a tick: the stock buffer, the storage upgrades and one tick of operations
+     * (at least one operation at its frozen energy, so it does not jump while a rotor spins up).
+     */
+    protected final long parallelCapacity() {
+        long fixed = baseCapacity + (long) upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS;
+        long extra = Math.max(parallelEnergyPerOperation(), parallelBufferExtra());
+        return extra > Long.MAX_VALUE - fixed ? Long.MAX_VALUE : fixed + extra;
     }
 
     /** 0.1.11.286: true when this machine runs several operations a tick now. */
@@ -2130,7 +2197,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         if (isWorking || runFlag()) return com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING;
         if (!canWorkRedstone()) return com.miophas.singularity_iteration.core.api.machine.MachineStatus.BLOCKED;
         long stored = apiGetStoredEnergy();
-        long need = Math.max(1, getEffectiveEnergyPerTick());
+        long need = Math.max(1, runsParallel() ? parallelEnergyPerOperation() : normalTickEnergy());   // 0.1.11.294
         int[] inputs = getInputSlots();
         boolean hasInput = false;
         for (int slot : inputs) {
@@ -2257,7 +2324,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      */
     protected boolean hasEnoughEnergy() {
         if (parallelPaid) return true;   // 0.1.11.286: the batch checks and pays each operation itself
-        return apiGetStoredEnergy() >= (runsParallel() ? parallelEnergyPerOperation() : getEffectiveEnergyPerTick());
+        return apiGetStoredEnergy() >= (runsParallel() ? parallelEnergyPerOperation() : normalTickEnergy());   // 0.1.11.294
     }
 
     /**
@@ -2266,7 +2333,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      */
     protected boolean consumeEnergy() {
         if (parallelPaid) return true;   // 0.1.11.286: paid per operation by the batch
-        long effectiveEnergy = getEffectiveEnergyPerTick();
+        long effectiveEnergy = normalTickEnergy();   // 0.1.11.294: not 1.6^n EU/t past one operation a tick
         long used = getEnergyAPI().useEnergy(effectiveEnergy, false);
         return used >= effectiveEnergy;
     }
@@ -2495,7 +2562,20 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         recalculateUpgradeStats();
         // The energy base class loads before the upgrade inventory. Restore against
         // the final capacity so a reload does not truncate an upgraded machine's EU.
-        if (tag.contains("energy", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) apiSetEnergy(tag.getLong("energy"));
+        if (tag.contains("energy", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
+            long saved = tag.getLong("energy");
+            IEnergyTileAccess api = getEnergyAPI();
+            long cap = api.getMaxEnergy();
+            if (saved > cap) {
+                // 0.1.11.294: a buffer that shrank (overclockers no longer grow it past one tick) keeps the energy it
+                // holds: the machine spends it and takes no more until it is below the new size
+                api.setCapacity(saved);
+                apiSetEnergy(saved);
+                api.setCapacity(cap);
+            } else {
+                apiSetEnergy(saved);
+            }
+        }
         energyStorage.scexLoadFraction(tag.getLong("scex_energy_fraction"));
     }
 

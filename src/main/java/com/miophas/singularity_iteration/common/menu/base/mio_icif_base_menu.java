@@ -275,7 +275,8 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
      * active overclockers, progress per tick, ticks per operation, EU per tick. The server reads
      * it from the machine; the client from the synced binding data.
      */
-    public record OverclockInfo(int installed, int throttle, int active, int progressPerTick, int ticksPerOperation, int energyPerTick) { }
+    public record OverclockInfo(int installed, int throttle, int active, int progressPerTick, int ticksPerOperation, int energyPerTick,
+                                int baseMilliTicks, int baseEnergyPerTick, int baseTier, int transformers) { }   // 0.1.11.287: the last four
 
     /** The overclock state, or null when the machine has no overclocker (or no throttle). */
     @org.jetbrains.annotations.Nullable
@@ -284,7 +285,9 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
         int installed = machineBinding.get(MachineBinding.OC_INSTALLED);
         if (installed <= 0) return null;
         return new OverclockInfo(installed, machineBinding.get(MachineBinding.OC_THROTTLE), machineBinding.get(MachineBinding.OC_ACTIVE),
-            machineBinding.get(MachineBinding.OC_PER_TICK), machineBinding.get(MachineBinding.OC_TICKS), machineBinding.get(MachineBinding.OC_EU));
+            machineBinding.get(MachineBinding.OC_PER_TICK), machineBinding.get(MachineBinding.OC_TICKS), machineBinding.get(MachineBinding.OC_EU),
+            machineBinding.get(MachineBinding.OC_BASE_MT), machineBinding.get(MachineBinding.OC_BASE_EU),
+            machineBinding.get(MachineBinding.OC_BASE_TIER), machineBinding.get(MachineBinding.OC_TRANSFORMERS));
     }
 
     /** Server: sets the throttle of the bound machine for {@code player} (from the overclock slider packet). */
@@ -295,10 +298,11 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
     }
 
     private static final class MachineBinding implements ContainerData {
-        static final int OC_INSTALLED = 5, OC_THROTTLE = 6, OC_ACTIVE = 7, OC_PER_TICK = 8, OC_TICKS = 9, OC_EU = 10;
+        static final int OC_INSTALLED = 5, OC_THROTTLE = 6, OC_ACTIVE = 7, OC_PER_TICK = 8, OC_TICKS = 9, OC_EU = 10,
+            OC_BASE_MT = 11, OC_BASE_EU = 12, OC_BASE_TIER = 13, OC_TRANSFORMERS = 14;   // 0.1.11.287
         private final Level level;
         private final Supplier<?> owner;
-        private final int[] received = new int[11];
+        private final int[] received = new int[15];
         private int receivedMask;
         MachineBinding(Level level, Supplier<?> owner) { this.level = level; this.owner = owner; }
         @Override public int getCount() { return received.length; }
@@ -322,6 +326,10 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
                 case OC_ACTIVE -> m.getActiveOverclockers();
                 case OC_PER_TICK -> m.getDisplayProgressPerTick();
                 case OC_TICKS -> m.getTicksPerOperation();
+                case OC_BASE_MT -> (int) Math.min(Integer.MAX_VALUE, Math.round(m.baseOperationTicks() * 1000));
+                case OC_BASE_EU -> (int) Math.min(Integer.MAX_VALUE, Math.round(m.baseEnergyPerTick()));
+                case OC_BASE_TIER -> m.baseCableTierIndex();
+                case OC_TRANSFORMERS -> m.getTransformerUpgrades();
                 default -> (int) Math.min(Integer.MAX_VALUE, m.getDisplayedEnergyPerTick());   // 0.1.11.35
             };
         }

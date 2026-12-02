@@ -389,8 +389,8 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     }
 
     @Override
-    public double operationsPerTick() {
-        return super.operationsPerTick() * rotorSpeed;
+    protected double speedShare() {
+        return rotorSpeed;
     }
 
     /** Rotor speed (rpm). */

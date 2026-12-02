@@ -455,14 +455,20 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     }
 
     @Override
-    public double operationsPerTick() {
-        return FULL_SPEED_PROGRESS * smeltRate() * overclockSpeed() / PROGRESS_TARGET;
+    protected double overclockOperationsPerTick() {
+        return FULL_SPEED_PROGRESS * overclockSpeed() / PROGRESS_TARGET;
     }
 
-    /** 0.1.11.286: the melt's work energy of a tick spread over that tick's smeltings (the heater pays for itself). */
+    /** The melt temperature scales the smeltings, not the energy of one. */
+    @Override
+    protected double speedShare() {
+        return smeltRate();
+    }
+
+    /** 0.1.11.286: the melt's work energy of a tick for one smelting (the heater pays for itself; 0.1.11.287: as at one a tick). */
     @Override
     protected long parallelEnergyPerOperation() {
-        return Math.max(0L, (long) Math.ceil(scaledCost(WORK_ENERGY_COST) / Math.max(1.0, operationsPerTick()) - 1e-9));
+        return parallelEnergyFor(scaledCost(WORK_ENERGY_COST));
     }
 
     @Override

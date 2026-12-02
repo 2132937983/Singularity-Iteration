@@ -187,8 +187,8 @@ public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEn
 
     /** 0.1.11.286: past one operation a tick, the operations follow the rotor speed too. */
     @Override
-    public double operationsPerTick() {
-        return super.operationsPerTick() * speed;
+    protected double speedShare() {
+        return speed;
     }
 
     /** Runs on the share of the ticks equal to the rotor speed (none at rest). */

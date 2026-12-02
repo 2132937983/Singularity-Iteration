@@ -125,8 +125,8 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
 
     /** 0.1.11.286: from the unrounded operation length (the timing rounds the ticks of a cycle). */
     @Override
-    public double operationsPerTick() {
-        if (timing == null) return super.operationsPerTick();
+    protected double overclockOperationsPerTick() {
+        if (timing == null) return super.overclockOperationsPerTick();
         return 1.0 / Math.max(1e-12, operationTicks * getCycleDurationFactor());
     }
 

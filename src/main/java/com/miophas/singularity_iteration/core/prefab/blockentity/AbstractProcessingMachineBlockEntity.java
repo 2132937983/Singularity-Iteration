@@ -998,8 +998,38 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     }
 
     /** 0.1.11.286: operations per tick at the current speed; 1 or less means one operation takes a tick or longer. */
-    public double operationsPerTick() {
+    public final double operationsPerTick() {
+        return overclockOperationsPerTick() * speedShare();
+    }
+
+    /** 0.1.11.287: operations per tick from the overclock alone (the length of one operation at full speed). */
+    protected double overclockOperationsPerTick() {
         return exactProgressPerTick() / Math.max(1, maxProgress);
+    }
+
+    /**
+     * 0.1.11.287: the share of full speed the machine runs at now (a rotor spinning up, a cool melt): 1 by default. It
+     * scales the operations, not the energy of one.
+     */
+    protected double speedShare() {
+        return 1;
+    }
+
+    /**
+     * 0.1.11.287: past one operation a tick the energy of an operation stops rising. Each overclocker multiplies the time by
+     * 0.7 and the power by 1.6, so one operation costs 1.12 times more per overclocker; beyond the overclock that makes an
+     * operation exactly one tick long, further overclockers only add operations at that energy. In closed form: the tick's
+     * power divided by {@code ops^(1 + ln(1.6 x 0.7) / -ln 0.7)}, ops being the overclock's operations a tick.
+     */
+    public static final double PARALLEL_ENERGY_EXPONENT = 1 + Math.log(
+        com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER
+            * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER)
+        / -Math.log(com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER);
+
+    /** 0.1.11.287: the energy of one parallel operation for a tick's power {@code power} (see {@link #PARALLEL_ENERGY_EXPONENT}). */
+    protected final long parallelEnergyFor(long power) {
+        double ops = Math.max(1.0, overclockOperationsPerTick());
+        return Math.max(0L, (long) Math.ceil(power / Math.pow(ops, PARALLEL_ENERGY_EXPONENT) - 1e-9));
     }
 
     /** 0.1.11.286: true when this machine runs several operations a tick now. */
@@ -1007,10 +1037,43 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         return parallelCapable() && operationsPerTick() > 1 + 1e-9;
     }
 
-    /** 0.1.11.286: the energy of one operation in parallel mode: the draw of a tick spread over that tick's operations. */
+    /** 0.1.11.286: the energy of one operation in parallel mode (0.1.11.287: as at one operation a tick). */
     protected long parallelEnergyPerOperation() {
-        double ops = operationsPerTick();
-        return Math.max(0L, (long) Math.ceil(getEffectiveEnergyPerTick() / Math.max(1.0, ops) - 1e-9));
+        return parallelEnergyFor(getEffectiveEnergyPerTick());   // 0.1.11.287: no dearer than at one operation a tick
+    }
+
+    /** 0.1.11.287: ticks of one operation with no overclocker at full speed (for the overclock slider's estimate). */
+    public final double baseOperationTicks() {
+        double ops = overclockOperationsPerTick() * upgradeStats.getProcessTimeMultiplier();
+        return ops > 0 ? 1.0 / ops : 0;
+    }
+
+    /** 0.1.11.287: the power with no overclocker (EU/t; for the overclock slider's estimate). */
+    public final double baseEnergyPerTick() {
+        return getEffectiveEnergyPerTick() / Math.max(1e-12, upgradeStats.getEnergyUsageMultiplier());
+    }
+
+    /** 0.1.11.287: the voltage tier the machine has without transformer upgrades (index into CableTier.allTiers()). */
+    public final int baseCableTierIndex() {
+        var tiers = com.miophas.singularity_iteration.core.api.energy.storage.CableTier.allTiers();
+        long rating = ((ICableTier) energyStorage.getCableTier()).getPowerRating();
+        for (int i = 0; i < tiers.size(); i++) if (tiers.get(i).powerRating >= rating) return i;
+        return tiers.size() - 1;
+    }
+
+    /** 0.1.11.287: the installed transformer upgrades. */
+    public final int getTransformerUpgrades() {
+        recalculateUpgradeStats();
+        return upgradeStats.getTransformerCount();
+    }
+
+    /** 0.1.11.287: in parallel mode the power the machine draws (the tick's operations at their energy), not the overclock's EU/t. */
+    @Override
+    public long getDisplayedEnergyPerTick() {
+        if (!runsParallel()) return getEffectiveEnergyPerTick();
+        long perOperation = parallelEnergyPerOperation();
+        int operations = (int) Math.min(MAX_OPERATIONS_PER_TICK, Math.floor(operationsPerTick() + 1e-9));
+        return perOperation > Long.MAX_VALUE / Math.max(1, operations) ? Long.MAX_VALUE : perOperation * operations;
     }
 
     /** 0.1.11.286: operations the buffer must hold for one tick: 1, or up to 64 in parallel mode. */

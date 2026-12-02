@@ -498,10 +498,46 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         List<Component> own = overclockLines(k, info.active(), info.energyPerTick());
         lines.add(Component.translatable("gui.mio_icif.overclock.title", percent, k, info.installed()).withStyle(ChatFormatting.AQUA));
         if (own != null) lines.addAll(own);
-        else lines.add(Component.translatable("gui.mio_icif.overclock.speed", approx + perTick, approx + ticks));
-        if (own == null) lines.add(Component.translatable("gui.mio_icif.overclock.energy", approx + String.format(java.util.Locale.ROOT, "%.1f", energyFactor), approx + eu));
+        else if (info.baseMilliTicks() > 0 && info.baseEnergyPerTick() > 0) lines.addAll(overclockPlan(info, k, approx));   // 0.1.11.287
+        else {
+            lines.add(Component.translatable("gui.mio_icif.overclock.speed", approx + perTick, approx + ticks));
+            lines.add(Component.translatable("gui.mio_icif.overclock.energy", approx + String.format(java.util.Locale.ROOT, "%.1f", energyFactor), approx + eu));
+        }
         lines.add(Component.translatable("gui.mio_icif.overclock.hint").withStyle(ChatFormatting.GRAY));
         g.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+    }
+
+    /**
+     * 0.1.11.287: speed, power and the voltage they need with {@code k} overclockers, from the machine's operation at no
+     * overclock: an operation takes base x 0.7^k ticks at base x 1.6^k EU/t; shorter than a tick, the machine runs that many
+     * operations a tick (at most 64), each at the energy of one tick-long operation.
+     */
+    private List<Component> overclockPlan(com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu.OverclockInfo info, int k, String approx) {
+        List<Component> lines = new ArrayList<>();
+        double baseTicks = info.baseMilliTicks() / 1000.0, basePower = info.baseEnergyPerTick();
+        double opTicks = baseTicks * Math.pow(0.7, k), rate = basePower * Math.pow(1.6, k), power;
+        java.util.Locale root = java.util.Locale.ROOT;
+        if (opTicks >= 1) {
+            power = rate;
+            lines.add(Component.translatable("gui.mio_icif.overclock.ticks", approx + String.format(root, "%,.1f", opTicks)));
+        } else {
+            double ops = 1 / opTicks, done = Math.min(64, ops);
+            double perOperation = rate / Math.pow(ops,
+                com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity.PARALLEL_ENERGY_EXPONENT);
+            power = done * perOperation;
+            lines.add(Component.translatable("gui.mio_icif.overclock.parallel", approx + String.format(root, "%.1f", done),
+                approx + String.format(root, "%,d", Math.round(done * 20)), String.format(root, "%,d", Math.round(perOperation))));
+            if (ops > 64) lines.add(Component.translatable("gui.mio_icif.overclock.capped").withStyle(ChatFormatting.GOLD));
+        }
+        lines.add(Component.translatable("gui.mio_icif.overclock.power", approx + String.format(root, "%,d", Math.round(power))));
+        var tiers = com.miophas.singularity_iteration.core.api.energy.storage.CableTier.allTiers();
+        int need = tiers.size() - 1;
+        for (int i = 0; i < tiers.size(); i++) if (tiers.get(i).powerRating >= power) { need = i; break; }
+        int transformers = Math.max(0, need - info.baseTier());
+        boolean short_ = info.transformers() < transformers;
+        lines.add(Component.translatable("gui.mio_icif.overclock.voltage", tiers.get(need).getDisplayName(), transformers, info.transformers())
+            .withStyle(short_ ? ChatFormatting.RED : ChatFormatting.GRAY));
+        return lines;
     }
 
     @Override

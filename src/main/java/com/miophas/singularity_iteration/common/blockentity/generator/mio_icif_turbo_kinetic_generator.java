@@ -124,11 +124,6 @@ public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEnti
             || be instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
     }
 
-    @Override
-    protected boolean shouldDirectlyDistributeEnergy() {
-        return false;
-    }
-
     private void pullKineticFromFront() {
         long space = kineticStorage.getMaxKineticStored() - kineticStorage.getKineticStored();
         if (space <= 0) return;
@@ -242,13 +237,6 @@ public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEnti
     public int getSourceTier() {
         double potentialEuPerTick = lastKuInputRate * EU_PER_KU * effectivePercent;
         return Math.max(EnergyNetGlobal.getTierFromPower(potentialEuPerTick), 3);
-    }
-
-    @Override
-    public void drawEnergy(double amount) {
-        if (amount > 0.0D) {
-            apiUseEnergy((long) amount, false);
-        }
     }
 
     @Override

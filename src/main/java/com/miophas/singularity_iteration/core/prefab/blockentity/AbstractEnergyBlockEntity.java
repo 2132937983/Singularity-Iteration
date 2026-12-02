@@ -128,7 +128,6 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
         com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
     }
     
-    protected boolean registered = false;
 
     public AbstractEnergyBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         this(pos, state, type, 10000, 100, 100, CableTier.LV);
@@ -624,9 +623,6 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
     public double getOfferedEnergy() { return 0.0D; }
 
     @Override
-    public void drawEnergy(double amount) { }
-
-    @Override
     public int getSourceTier() {
         if (!isPowerSource) return -1;
         return EnergyNetGlobal.cableTierToSourceTier((CableTier) getEffectiveCableTier());
@@ -642,12 +638,6 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
 
     @Override
     public double injectEnergy(Direction direction, double amount, double voltage) { return amount; }
-
-    @Override
-    public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) { return false; }
-
-    @Override
-    public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) { return false; }
 
     // ==================== IUpgradableBlock implementation ====================
 

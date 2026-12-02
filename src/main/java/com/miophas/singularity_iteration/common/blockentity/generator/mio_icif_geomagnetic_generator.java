@@ -215,12 +215,6 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
 
         blockEntity.chargeItems();
 
-        if (blockEntity.shouldDirectlyDistributeEnergy()) {
-            blockEntity.distributeEnergy();
-        } else {
-            blockEntity.distributeEnergyToCompatSinks();
-        }
-
         IEnergyStorageAccess storage = blockEntity.getEnergyStorage();
         boolean isEnergyFull = storage.getAmount() >= storage.getCapacity();
 

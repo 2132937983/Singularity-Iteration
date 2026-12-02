@@ -19,6 +19,8 @@ public class mio_icif_wire_splitter extends mio_icif_wire {
     public static final double CONDUCTION_LOSS = 0.5D;
 
     private boolean addedToEnergyNet = false;
+    /** 0.1.11.273: its own (the energy block base class no longer keeps one); the legacy splitter registers itself as a tile. */
+    private boolean registered = false;
 
     public mio_icif_wire_splitter(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.WIRE_SPLITTER.get(), CABLE_TIER, false,

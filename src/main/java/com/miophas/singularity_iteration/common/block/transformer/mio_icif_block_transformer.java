@@ -90,7 +90,6 @@ public abstract class mio_icif_block_transformer extends mio_icif_entity_block {
      */
     protected void notifyTopology(Level level, BlockPos pos, BlockState before, BlockState after) {
         if (level instanceof net.minecraft.server.level.ServerLevel server
-                && com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode.enabled()
                 && before != null && before.getBlock() != after.getBlock()) {
             com.miophas.singularity_iteration.core.platform.neoforge.energy.PlatformTopology
                 .physicalBlockChanged(server, pos, before, after);

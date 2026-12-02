@@ -210,11 +210,6 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
         return EnergyNetGlobal.cableTierToSourceTier(CableTier.LV);
     }
 
-    @Override
-    public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) {
-        return true;
-    }
-
 
     @Override
     protected boolean canConnectTo(BlockPos pos, Direction direction) {

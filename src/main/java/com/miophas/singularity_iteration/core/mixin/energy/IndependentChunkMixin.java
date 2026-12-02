@@ -26,7 +26,7 @@ public abstract class IndependentChunkMixin {
         if(before!=null && before.getBlock()!=state.getBlock() && (before.hasBlockEntity()||state.hasBlockEntity())
                 && ((LevelChunk)(Object)this).getLevel() instanceof net.minecraft.server.level.ServerLevel clockLevel)
             com.miophas.singularity_iteration.core.runtime.energy.TopologyClock.bump(clockLevel);
-        if(com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode.enabled() && before!=null && before.getBlock()!=state.getBlock()
+        if(before!=null && before.getBlock()!=state.getBlock()
                 && ((LevelChunk)(Object)this).getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
             com.miophas.singularity_iteration.core.platform.neoforge.energy.PlatformTopology.physicalBlockChanged(level,position,before,state);
         }

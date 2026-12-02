@@ -1,8 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyAcceptor;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyEmitter;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
@@ -94,10 +92,7 @@ public abstract class GesuOutputPort extends MultiblockEnergyPart implements com
 
     // ---- legacy grid API (used only when the independent engine is disabled)
     @Override public double getOfferedEnergy() { return isPowerSource() ? Math.min(rate, getStoredEnergy()) : 0.0D; }
-    @Override public void drawEnergy(double amount) { if (isPowerSource() && amount > 0) consumeEnergy((long) amount, false); }
     @Override public int getSourceTier() { return isPowerSource() ? EnergyNetGlobal.cableTierToSourceTier((CableTier) tier) : -1; }
-    @Override public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) { return isPowerSource(); }
     @Override public double getDemandedEnergy() { return 0.0D; }
     @Override public double injectEnergy(Direction direction, double amount, double voltage) { return amount; }
-    @Override public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) { return false; }
 }

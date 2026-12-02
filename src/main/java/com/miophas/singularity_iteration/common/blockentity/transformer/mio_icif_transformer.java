@@ -157,16 +157,6 @@ public enum TransformerMode {
     }
 
     /**
-     * 电网从本变压器Source node 抽取能量时调用
- */
-    @Override
-    public void drawEnergy(double amount) {
-        if (!Double.isFinite(amount) || amount <= 0) return;
-        double available = normalizedBuffer();
-        internalBuffer = available - Math.min(available, amount);
-    }
-
-    /**
      * Source 的电压等级 = 输出侧额定电压
  */
     @Override
@@ -234,22 +224,6 @@ public enum TransformerMode {
     }
 
     // ==================== IEnergyEmitter / IEnergyAcceptor（面感知）====================
-
-    /**
-     * Source node 只从输出侧方向发射能量
- */
-    @Override
-    public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) {
-        return canProvidePowerFromSide(direction);
-    }
-
-    /**
-     * Sink node 只从输入侧方向接受能量
- */
-    @Override
-    public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) {
-        return canConsumePowerFromSide(direction);
-    }
 
     // ==================== 方向感知旧接口（保持兼容性） ====================
 

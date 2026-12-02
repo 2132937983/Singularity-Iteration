@@ -43,6 +43,8 @@ public final class IndependentEnergyMode {
     }
     private static final ConcurrentHashMap<String, Boolean> FEATURES = new ConcurrentHashMap<>();
 
+    /** @deprecated since 0.1.11.273: always true, the independent network is the only grid. */
+    @Deprecated(since = "0.1.11.273", forRemoval = true)
     public static boolean enabled() { return ENABLED; }
     public static boolean feature(String feature) {
         return ENABLED && FEATURES.computeIfAbsent(feature,

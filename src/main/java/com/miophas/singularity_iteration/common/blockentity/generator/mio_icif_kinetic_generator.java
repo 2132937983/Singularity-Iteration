@@ -88,11 +88,6 @@ public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity {
         com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
     }
 
-    @Override
-    protected boolean shouldDirectlyDistributeEnergy() {
-        return false;
-    }
-
     private void pullKineticFromFront() {
         long space = kineticStorage.getMaxKineticStored() - kineticStorage.getKineticStored();
         if (space <= 0) return;
@@ -185,13 +180,6 @@ public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity {
     public int getSourceTier() {
         double potentialEuPerTick = lastKuInputRate / (double) KU_TO_EU_RATIO;
         return Math.max(EnergyNetGlobal.getTierFromPower(potentialEuPerTick), 2);
-    }
-
-    @Override
-    public void drawEnergy(double amount) {
-        if (amount > 0.0D) {
-            apiUseEnergy((long) amount, false);
-        }
     }
 
     public double getLastProduction() {

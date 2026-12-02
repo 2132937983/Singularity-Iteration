@@ -39,20 +39,7 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
             SlotLayout.builder().input(1).battery().build(), 10L, 4000L, 0L, 32L, CableTier.LV);
     }
     
-    /**
-     * The block entity registers to the grid when it loads.
-     * The base class AbstractEnergyBlockEntity does the registration automatically through EnergyTileLoadEvent.
-     */
 
-    /**
-     * The thermal generator sends energy through the grid. It does not send energy directly to adjacent blocks.
-     * The grid uses extractPowerForConsumer to take energy from the storage of the generator.
-     */
-    @Override
-    protected boolean shouldDirectlyDistributeEnergy() {
-        return false;
-    }
-    
     /**
      * Gets the burn time of the fuel.
  * Like the vanilla furnace, it burns the item to make energy if the item is a fuel.

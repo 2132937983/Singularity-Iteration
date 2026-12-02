@@ -1296,6 +1296,7 @@ NeoForge.EVENT_BUS.addListener((MultiblockFormedEvent event) -> {
 - 外部 EU/FE 端口共享其输入额度；原生 EU 的单包电压规则与整 tick 吞吐量仍需区分。外部输出与原生电网输出共用输出账本。
 - 使用组件 `save/load` 保存完整状态，不只写一个整数余额；内部小数精度及未结算 FE 状态由组件负责，不建议依赖其 NBT 字段自行修改余额。
 - 只有独立电网一种模式：0.1.11.270 起启动参数 `scex.independent.energy` 不再起作用（设为 false 也会被忽略并在日志里提示）。
+- 0.1.11.273 起以下接口标为弃用（`@Deprecated(forRemoval = true)`），独立电网从不调用它们，以后会删除：`IEnergySource.drawEnergy`、`IEnergyEmitter.emitsEnergyTo`、`IEnergyAcceptor.acceptsEnergyFrom`（现在都有空的默认实现，不必再覆盖）、`IndependentEnergyMode.enabled()`（恒为 true）、`AbstractGeneratorBlockEntity` 的 `distributeEnergy()`、`distributeEnergyToCompatSinks()` 和 `shouldDirectlyDistributeEnergy()`、`AbstractEnergyStorageBlockEntity.requiresFullOutputPacket()`。仍在使用、不弃用的有：`getOfferedEnergy`、`getDemandedEnergy`、`injectEnergy`、`getSourceTier`、`getSinkTier`、`getPacketCount`，以及 `EnergyTileLoadEvent` / `EnergyTileUnloadEvent`（不是方块实体的附属能量节点仍用它们向独立电网登记）。
 
 ### 15.2 FluidAutomationComponent
 

@@ -13,7 +13,6 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.util.RadiationProtectionUtil;
 import com.miophas.singularity_iteration.common.util.RadiationShielding;
 import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyEmitter;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
@@ -819,5 +818,4 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
     }
 
     // ---- legacy grid API: it only takes EU
-    @Override public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) { return true; }
 }

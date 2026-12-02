@@ -6,7 +6,6 @@ import com.miophas.singularity_iteration.core.api.item.IReactorChamber;
 import com.miophas.singularity_iteration.core.api.energy.storage.IEUEnergyStorage;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergySource;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyAcceptor;
 import com.miophas.singularity_iteration.core.api.heat.IHeatStorage;
 import com.miophas.singularity_iteration.core.runtime.reactor.GuardedReactorHeat;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
@@ -104,9 +103,7 @@ public class mio_icif_reactor_chamber extends BlockEntity implements MenuProvide
   };
  }
  // The independent grid settles every core once using all its contact positions.
- @Override public boolean emitsEnergyTo(IEnergyAcceptor acceptor,Direction side){return false;}
  @Override public double getOfferedEnergy(){return 0;}
- @Override public void drawEnergy(double amount){}
  @Override public int getSourceTier(){var core=getConnectedReactor();return core==null?-1:core.getSourceTier();}
  @Override public int getPacketCount(){var core=getConnectedReactor();return core==null?1:core.getPacketCount();}   // 0.1.10.38: the reactor's
     private void spawnHeatParticles(Level level, BlockPos pos) {

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.runtime.energy.grid;
 
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyEmitter;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergySink;
 import com.miophas.singularity_iteration.core.api.energy.grid.ILocatableTile;
 
@@ -158,8 +157,6 @@ public final class FECompatTile implements IEnergySink, ILocatableTile, IEnergyS
     public Direction inputSide() { return input; }
     @Override public Level getWorld() { return world; }
     @Override public BlockPos getPos() { return pos; }
-    /** Accepts energy only on the input face, and only while some layer can receive. */
-    @Override public boolean acceptsEnergyFrom(IEnergyEmitter source, Direction side) { return side == input && canReceive(); }
     /** Returns the demand in EU: a simulated FE receive of the maximum amount, divided by 4. */
     @Override public double getDemandedEnergy() { return receiveEnergy(Integer.MAX_VALUE, true) / (double) FE_PER_EU; }
     /** Returns 14, the highest sink tier. The adapter accepts any packet size. */

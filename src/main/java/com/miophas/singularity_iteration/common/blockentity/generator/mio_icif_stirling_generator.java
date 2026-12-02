@@ -10,7 +10,6 @@ import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.storage.IEUEnergyStorage;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyAcceptor;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergySource;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
@@ -203,9 +202,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     public long extractPowerForConsumer(long request,boolean simulate){return live()?energy.extract(request,simulate):0;}
     // ABI retained; all actual grid traffic belongs to IndependentSiEnergy.
     @Override public double getOfferedEnergy(){return 0;}
-    @Override public void drawEnergy(double amount){}
     @Override public int getSourceTier(){return CableTier.MV.getTier();}
-    @Override public boolean emitsEnergyTo(IEnergyAcceptor acceptor,Direction side){return false;}
     @Override public CableTier getCableTier(){return CableTier.MV;}
     @Override public boolean isBurning(){return isWorking();}
     @Override public int getBurnTime(){return 0;}

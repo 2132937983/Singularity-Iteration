@@ -26,10 +26,6 @@ public class mio_icif_cesu_entity extends AbstractEnergyStorageBlockEntity {
         return getType() == mio_icif_block_entities.CESU.get();
     }
 
-    @Override
-    protected boolean requiresFullOutputPacket() {
-        return true;
-    }
 
     private static final long MV_IO_RATE = CableTier.MV.powerRating;
 

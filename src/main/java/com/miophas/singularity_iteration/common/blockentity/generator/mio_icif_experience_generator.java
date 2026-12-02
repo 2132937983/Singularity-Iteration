@@ -8,7 +8,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -116,17 +115,8 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
     }
 
     @Override
-    public void drawEnergy(double amount) {
-    }
-
-    @Override
     public int getSourceTier() {
         return 0;
-    }
-
-    @Override
-    public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) {
-        return false;
     }
 
     public long getEnergyStored() {

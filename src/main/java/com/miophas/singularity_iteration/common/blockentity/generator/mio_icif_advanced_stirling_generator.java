@@ -228,10 +228,6 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     }
 
     @Override
-    public void drawEnergy(double amount) {
-    }
-
-    @Override
     public int getSourceTier() {
         return EnergyNetGlobal.cableTierToSourceTier(CABLE_TIER);
     }
@@ -239,11 +235,6 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     public long extractPowerForConsumer(long amount, boolean simulate) {
         long request = Math.min(amount, CABLE_TIER.powerRating);
         return energyStorage.extract(request, simulate);
-    }
-
-    @Override
-    public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) {
-        return false;
     }
 
     @Override

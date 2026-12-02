@@ -4,7 +4,12 @@ package com.miophas.singularity_iteration.core.api.energy.grid;
 /** Public offer/debit contract implemented by the admitted SI generators. */
 public interface IEnergySource extends IEnergyEmitter {
     double getOfferedEnergy();
-    void drawEnergy(double amount);
+    /**
+     * @deprecated since 0.1.11.273: the independent network is the only grid and never calls this; it was part of the old
+     *             packet grid. Kept so that addons that override it still compile; it will be removed later.
+     */
+    @Deprecated(since = "0.1.11.273", forRemoval = true)
+    default void drawEnergy(double amount) { }
     int getSourceTier();
 
     /**

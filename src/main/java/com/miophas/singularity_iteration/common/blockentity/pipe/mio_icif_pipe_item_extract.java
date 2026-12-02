@@ -144,12 +144,6 @@ public class mio_icif_pipe_item_extract extends mio_icif_pipe_item implements IE
     }
 
     @Override
-    public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) {
-        // 接受来自任何方向的能
-        return true;
-    }
-
-    @Override
     public String getPipeTypeString() {
         return PIPE_TYPE;
     }

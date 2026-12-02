@@ -13,7 +13,6 @@ import com.miophas.singularity_iteration.core.api.reactor.IReactorController;
 import com.miophas.singularity_iteration.core.api.reactor.IReactorAPI;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyAcceptor;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyTile;
 import com.miophas.singularity_iteration.core.runtime.heat.HeatStorage;
 import com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager;
@@ -682,8 +681,6 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     @Override public void onChunkUnloaded(){closeAccess();super.onChunkUnloaded();IndependentSiEnergy.changed(this);}
     // the independent network takes the energy through the demand path above
     @Override public double getOfferedEnergy(){return 0;}
-    @Override public void drawEnergy(double amount){}
-    @Override public boolean emitsEnergyTo(IEnergyAcceptor acceptor,Direction side){return false;}
     public long extractPowerForConsumer(long amount,boolean simulate){return 0;}
     public int getPacketCount(){return MAX_PACKETS;}   // 0.1.10.38: was 1 (8192 EU/t at most)
     /** 0.1.11.88: IV (tier 5, 8,192 EU packets) up to IV_CEILING EU/t of output, LuV (tier 6, 32,768 EU) above it. */

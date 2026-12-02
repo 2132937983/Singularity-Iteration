@@ -445,8 +445,11 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
 
     /**
      * Storage variants opt in after their packet threshold has been measured. 0.1.11.272: only the old grid read this (a
-     * box offered nothing below a full packet); kept because the battery boxes still override it.
+     * box offered nothing below a full packet).
+     * @deprecated since 0.1.11.273: nothing reads it; the independent network sets the packet rules. Kept so that addons that
+     *             override it still compile.
      */
+    @Deprecated(since = "0.1.11.273", forRemoval = true)
     protected boolean requiresFullOutputPacket() {
         return false;
     }

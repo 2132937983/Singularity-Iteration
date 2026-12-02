@@ -145,6 +145,8 @@ public EnergyComponent energyComponent() { return energy; }
 
 NBT 保留 `energy`、`scex_energy_fraction`、`scex_fe_uncertain_output`。只有独立电网一种模式：0.1.11.270 起启动参数 `scex.independent.energy` 不再起作用（设为 false 也会被忽略并在日志里提示）。附属模组中继承 `AbstractEnergyBlockEntity` 的方块即使没有登记电网配置，也会自动接入独立电网。
 
+0.1.11.273 起以下接口标为弃用（`@Deprecated(forRemoval = true)`），独立电网从不调用它们，以后会删除：`IEnergySource.drawEnergy`、`IEnergyEmitter.emitsEnergyTo`、`IEnergyAcceptor.acceptsEnergyFrom`（现在都有空的默认实现，不必再覆盖）、`IndependentEnergyMode.enabled()`（恒为 true）、`AbstractGeneratorBlockEntity` 的 `distributeEnergy()`、`distributeEnergyToCompatSinks()` 和 `shouldDirectlyDistributeEnergy()`、`AbstractEnergyStorageBlockEntity.requiresFullOutputPacket()`。仍在使用、不弃用的有：`getOfferedEnergy`、`getDemandedEnergy`、`injectEnergy`、`getSourceTier`、`getSinkTier`、`getPacketCount`，以及 `EnergyTileLoadEvent` / `EnergyTileUnloadEvent`（不是方块实体的附属能量节点仍用它们向独立电网登记）。
+
 ## 4.1 原生 EU 多包输出
 
 默认电网现在读取已有 `IEnergySource.getPacketCount()`。继承能源实体的附属可以覆盖这个方法，例如返回 `8`；同时需要有足够库存，并将存储的 `maxExtract` 配置为至少 `8 × 单包大小`。默认仍为一包，旧接口返回值限制到 0～64，0 表示停止原生输出。完整例子见 [InheritedMultiSource](../src/addonExample/java/example/sicore/InheritedMultiSource.java)。

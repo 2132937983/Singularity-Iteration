@@ -1,7 +1,6 @@
 package com.miophas.singularity_iteration.common.integration.ae2;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyEmitter;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergySink;
 import com.miophas.singularity_iteration.core.api.energy.grid.ILocatableTile;
 import net.minecraft.core.BlockPos;
@@ -60,11 +59,6 @@ public class Ae2EnergySink implements IEnergySink, ILocatableTile {
     @Override
     public BlockPos getPos() {
         return pos;
-    }
-
-    @Override
-    public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) {
-        return true;
     }
 
     @Override

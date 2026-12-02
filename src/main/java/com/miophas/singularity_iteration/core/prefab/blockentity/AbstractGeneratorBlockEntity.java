@@ -346,24 +346,23 @@ protected static final int CHARGE_SLOT = 1;
 
     /**
      * 0.1.11.272: the old grid pushed energy into the neighbours here. The independent network now moves every
-     * generator's energy, so this does nothing; kept for the generators that still call it.
+     * generator's energy, so this does nothing.
+     * @deprecated since 0.1.11.273: nothing calls it any more; kept so that addons that override it still compile.
      */
+    @Deprecated(since = "0.1.11.273", forRemoval = true)
     protected void distributeEnergy() { }
 
-    /** 0.1.11.272: as {@link #distributeEnergy()}, kept as a no-op for its callers. */
+    /** 0.1.11.272: as {@link #distributeEnergy()}, a no-op. @deprecated since 0.1.11.273: nothing calls it any more. */
+    @Deprecated(since = "0.1.11.273", forRemoval = true)
     protected void distributeEnergyToCompatSinks() { }
 
     /**
-     * Returns whether the generator sends energy directly to adjacent blocks.
-     *
-     * <p>The default is true: the generator outputs energy directly to adjacent blocks.
-     * A generator that uses the grid to distribute energy (for example, the thermal generator) must override this method and return false.
-     * The grid then extracts energy from the generator storage through extractPowerForConsumer.
-     *
-     * @return true = distribute energy directly (default), false = distribute energy through the grid
+     * @deprecated since 0.1.11.273: nothing reads it any more. It chose between pushing energy into the neighbours and
+     *             leaving it to the grid; the independent network always moves the energy.
      */
+    @Deprecated(since = "0.1.11.273", forRemoval = true)
     protected boolean shouldDirectlyDistributeEnergy() {
-        return true;
+        return false;
     }
     
     /**

@@ -367,8 +367,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      *         {@link EnergyNodeRegistry} admits the block
      */
     public static boolean controls(BlockState state) {
-        return com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode.enabled()
-            && EnergyNodeRegistry.admits(state);
+        return EnergyNodeRegistry.admits(state);
     }
 
     /**
@@ -379,7 +378,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     public static synchronized void install() {
         if (installed) return; installed = true;
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> {
-            if (com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode.enabled()) attach(event.getServer());
+            attach(event.getServer());
         });
     }
 

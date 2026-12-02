@@ -3,8 +3,6 @@ package com.miophas.singularity_iteration.common.blockentity.batbox;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyAcceptor;
-import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyEmitter;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
 import com.miophas.singularity_iteration.core.runtime.machine.ChargepadHelper;
 import net.minecraft.core.BlockPos;
@@ -52,9 +50,6 @@ public class GesuInductionPortBlockEntity extends MultiblockEnergyPart {
 
     // ---- no part in the energy grid: it charges players only
     @Override public double getOfferedEnergy() { return 0.0D; }
-    @Override public void drawEnergy(double amount) { }
-    @Override public boolean emitsEnergyTo(IEnergyAcceptor acceptor, Direction direction) { return false; }
     @Override public double getDemandedEnergy() { return 0.0D; }
     @Override public double injectEnergy(Direction direction, double amount, double voltage) { return amount; }
-    @Override public boolean acceptsEnergyFrom(IEnergyEmitter emitter, Direction direction) { return false; }
 }

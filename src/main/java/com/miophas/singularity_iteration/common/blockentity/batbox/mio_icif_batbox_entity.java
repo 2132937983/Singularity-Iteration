@@ -26,10 +26,6 @@ public class mio_icif_batbox_entity extends AbstractEnergyStorageBlockEntity {
         return getType() == mio_icif_block_entities.BATBOX.get();
     }
 
-    @Override
-    protected boolean requiresFullOutputPacket() {
-        return true;
-    }
 
     private static final long LV_IO_RATE = CableTier.LV.powerRating;
 

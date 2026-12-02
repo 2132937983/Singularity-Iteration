@@ -26,10 +26,6 @@ public class mio_icif_mfe_entity extends AbstractEnergyStorageBlockEntity {
         return getType() == mio_icif_block_entities.MFE.get();
     }
 
-    @Override
-    protected boolean requiresFullOutputPacket() {
-        return true;
-    }
 
     private static final long HV_IO_RATE = CableTier.HV.powerRating;
 

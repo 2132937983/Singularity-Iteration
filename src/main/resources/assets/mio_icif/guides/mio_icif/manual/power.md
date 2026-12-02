@@ -23,8 +23,8 @@ Storage blocks keep EU and charge items.
 | Superconducting | any | no limit | never shocks | none |
 | Detector, splitter, breaker, fuse | IV | 8,192 EU | never shock | 0.5 EU |
 
-- **The rating is the largest packet, not a flow limit.** A tin cable carries any number of packets of up to 32 EU each tick. A larger packet melts the cable, and a machine explodes on a packet above its input tier. Use a transformer between tiers.
-- **No line loss by default.** *With the server option `lineLossModel = proportional` each packet loses the amount in the table per block; a packet that would lose all of it on the way is not sent. Without it the loss values only choose between two routes.
+- **The rating is the largest packet, not a flow limit.** A tin cable carries any number of packets of up to 32 EU each tick. A larger packet melts the cable, and then the machine behind it does not explode; a machine explodes on a packet above its input tier. Use a transformer between tiers.
+- **No line loss by default.** *With the server option `lineLossModel = proportional` each full packet loses the amount in the table per block, and a partial packet loses proportionally less; a packet that would lose all of it on the way is not sent. Without it the loss values only choose between two routes.
 - **Shock.** A bare or partly insulated cable hurts living things within 1.5 blocks while it carries a packet above what its insulation absorbs: bare tin 8 EU, bare iron, copper and gold 32 EU, each layer four times more (1 layer 32 / 128, 2 layers 512, 3 layers 2,048). The damage is (packet − absorption) / 64, rounded up, per tick. The item tooltip of each cable says when it shocks.
 - **Insulation.** Rubber on a cable adds a layer; the Cable Cutter takes one off and gives the rubber back. Neither works through construction foam or a wall.
 - **Colours.** Dye an insulated cable to keep two lines apart: two dyed cables connect only when they have the same colour; an undyed (black) cable connects to every colour.
@@ -52,7 +52,7 @@ The priority input per tick is not a limit: when there is surplus, a block can t
 
 The order of the sources is the server config `dispatchMode`:
 
-- `merit` (default): must-run sources first (solar, wind, water, nuclear...), then fuel generators, storage last; fuel generators also charge storage. So batteries do not discharge while a fuel generator runs.
+- `merit` (default): must-run sources first (solar, wind, water, nuclear...), then fuel generators, storage last; fuel generators also charge storage. So batteries only cover what the must-run sources and the fuel generators together cannot.
 - `economic`: must-run sources, then storage, then fuel generators; fuel only covers the shortfall and never charges storage. Good for a generator kept as a backup.
 
 ## Why a machine has no power
@@ -70,7 +70,7 @@ The checks run in this order, and the first one that holds is the answer:
 - **Sources not producing**: the generators make nothing right now, and the storage is empty.
 - **Line loss**: only with proportional line loss, when the loss on the way eats the whole packet.
 - **Outranked**: power is short, and loads of a higher priority took it first.
-- **Not enough power**: over the last second the machine received less than 90 % of what it needed, and power is shared by need.
+- **Not enough power**: over the last second the machine received less than 90 % of what it needed. Within a stage the grid first fills the blocks that need little and splits the rest evenly, not in proportion to need.
 
 A machine whose store is full and that is not using power shows "Store full". This is not a fault.
 
@@ -84,5 +84,13 @@ The SI grid exchanges Forge Energy (FE) with the blocks of other mods next to it
 - SI cables do not connect to the cables of other mods (block tag `mio_icif:foreign_energy_cables`, or a block id with cable, duct, conduit, transmitter, wire or energy_pipe). To connect a network of another mod, use a grid-tie interface (export, import or bidirectional). GregTech and Modern Industrialization cables stay connected (EU, 1 EU = 1 EU).
 - A machine with a Joule view (Mekanism) keeps the part of a transfer below 1 EU for the next transfer. Small flows arrive in full.
 - `/mio_icif perf` shows the FE per tick moved by grid-tie interfaces, given to and taken from the blocks of other mods, and the neighbour probes.
+
+## Server options
+
+- Common config `EnergyNet.enableVoltageOverload` (on by default): when off, cables no longer melt, insulation is not stripped, nothing shocks and machines do not explode; power still flows.
+- In the core config `core.ini`, section `[energynet]`, machine explosions (`enableEnetExplosions`), cable meltdown (`enableEnetCableMeltdown`) and shocks (`enableEnetShockDamage`) can be turned off one by one; with the main switch off none of them happen.
+- `EnergyNet.lineLossModel`: `lossless` (default) or `proportional`.
+- `EnergyNet.dispatchMode`: `merit` (default), `economic`, or `rotation` (the order before 0.1.10.22, kept only for old worlds).
+- Each dimension has at most 65,536 grid endpoints and 100,000 cable blocks; anything past that is not connected.
 
 <SubPages id="power.md" icons={true} alphabetical={true} />

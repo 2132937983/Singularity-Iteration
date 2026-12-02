@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "低压–中压–高压–超高压变压器"
+  title: "低压–中压变压器"
   icon: mio_icif:wiring/transformer_lv_mv
   parent: power.md
   position: 34
@@ -8,7 +8,7 @@ item_ids:
   - mio_icif:wiring/transformer_lv_mv
 ---
 
-# 低压–中压–高压–超高压变压器
+# 低压–中压变压器
 
 <Row>
   <BlockImage id="mio_icif:wiring/transformer_lv_mv" scale="3" />
@@ -35,6 +35,7 @@ item_ids:
 ## 注意
 
 - 升压模式下，EU从LV面输入，以MV从正面输出。
+- 每 tick 最多转送 4 个低压侧满包，即 128 EU/t（降压时送出 4 个低压包，升压时送出 1 个高压包）。电源更大时并联多台变压器。
 
 > **警告：** 输入超过输入侧电压等级时，变压器爆炸。
 

@@ -145,7 +145,7 @@ public EnergyComponent energyComponent() { return energy; }
 
 NBT 保留 `energy`、`scex_energy_fraction`、`scex_fe_uncertain_output`。只有独立电网一种模式：0.1.11.270 起启动参数 `scex.independent.energy` 不再起作用（设为 false 也会被忽略并在日志里提示）。附属模组中继承 `AbstractEnergyBlockEntity` 的方块即使没有登记电网配置，也会自动接入独立电网。
 
-0.1.11.273 起以下接口标为弃用（`@Deprecated(forRemoval = true)`），独立电网从不调用它们，以后会删除：`IEnergySource.drawEnergy`、`IEnergyEmitter.emitsEnergyTo`、`IEnergyAcceptor.acceptsEnergyFrom`（现在都有空的默认实现，不必再覆盖）、`IndependentEnergyMode.enabled()`（恒为 true）、`AbstractGeneratorBlockEntity` 的 `distributeEnergy()`、`distributeEnergyToCompatSinks()` 和 `shouldDirectlyDistributeEnergy()`、`AbstractEnergyStorageBlockEntity.requiresFullOutputPacket()`。仍在使用、不弃用的有：`getOfferedEnergy`、`getDemandedEnergy`、`injectEnergy`、`getSourceTier`、`getSinkTier`、`getPacketCount`，以及 `EnergyTileLoadEvent` / `EnergyTileUnloadEvent`（不是方块实体的附属能量节点仍用它们向独立电网登记）。
+0.1.11.273 起以下接口标为弃用（`@Deprecated(forRemoval = true)`），独立电网从不调用它们，以后会删除：`IEnergySource.drawEnergy`、`IEnergyEmitter.emitsEnergyTo`、`IEnergyAcceptor.acceptsEnergyFrom`（现在都有空的默认实现，不必再覆盖）、`IndependentEnergyMode.enabled()`（恒为 true）、`AbstractGeneratorBlockEntity` 的 `distributeEnergy()`、`distributeEnergyToCompatSinks()` 和 `shouldDirectlyDistributeEnergy()`、`AbstractEnergyStorageBlockEntity.requiresFullOutputPacket()`。仍在使用、不弃用的有：`getOfferedEnergy`、`getDemandedEnergy`、`injectEnergy`、`getSourceTier`、`getPacketCount`（`getSinkTier` 仍保留，但电网判断过压时不读它，见下文“过压”），以及 `EnergyTileLoadEvent` / `EnergyTileUnloadEvent`（不是方块实体的附属能量节点仍用它们向独立电网登记）。
 
 0.1.11.274 起另外四个启动参数也不再起作用（设为 false 会被忽略并在日志里提示）：`scex.independent.transformers`、`scex.independent.specialCables`、`scex.independent.kineticGenerators`、`scex.independent.thermalGenerators`。它们选中的旧版实现（旧变压器 `mio_icif_transformer` 及各档子类、旧分线器方块实体、热能和动能发电机的旧推送路径）已删除；方块和方块实体的注册名不变，旧存档照常读取。`IndependentEnergyMode.feature(...)`、`ThermalOutput.enabled()`、`KineticOutput.enabled()` 恒为 true，标为弃用。`AbstractHeatBlockEntity` / `AbstractKineticBlockEntity` 始终使用平台的热能和动能储存（`createHeatStorage` / `createKineticStorage` 仍可供附属使用）。
 
@@ -190,7 +190,11 @@ EnergyDiagnostics snapshot = MioIcifAPI.instance().getEnergyNetAPI().diagnostics
 - `recovery()`：整个服务器的重建次数、隔离次数、正在恢复的维度数、隔离区块数及最近原因。
 - `timing()`：指定维度最近最多 256 个已完成 tick 的结算耗时，p50/p95/p99/max 均为纳秒，START/END 合并；不代表整个服务器 tick 的耗时。
 
-默认 `energynet.roundEnetLoss=true` 对完整路径损耗取整；关闭后使用毫 EU 路损的定点表示。FE 自动桥接则向上量化到整数 FE。自动桥接与原生 EU 共享初始包额度，0 包不执行自动输出，8/64 包不再受旧四次尝试限制，完整包必须凑齐；第三方通过暴露能力主动拉取 FE 仍按端口和每 tick FE 账本处理。
+线损由通用配置 `EnergyNet.lineLossModel` 决定：`lossless`（默认，损耗只用来在路线之间挑选）或 `proportional`（满包每格损失导线的损耗值，不满一包按比例）。旧的 `energynet.roundEnetLoss` 已删除。FE 怎样进出电网见 API 指南 §26.1。
+
+**过压**：电包超过接收方的等级时机器爆炸。接收方的等级只从这些地方取：`EnergyComponentHost` 的组件等级、`IEnergyBlock` 的导线等级、登记的储电配置、变压器、登记为标准加工机的 `maxReceive`；其他方块（包括只覆盖了 `getSinkTier()` 的）不会过压爆炸。路上导线先熔毁时，后面的机器不爆炸。`IOverloadHandler.onOverload` 返回 true 可以接管；`IExplosionPowerOverride.shouldExplode()` 返回 false 可以不炸，`getExplosionPower` 不起作用（爆炸大小固定）。服务器开关：通用配置 `EnergyNet.enableVoltageOverload`，以及 jar 内 `core.ini` `[energynet]` 的 `enableEnetExplosions`、`enableEnetCableMeltdown`、`enableEnetShockDamage`。
+
+**储电组与没电原因**：同档储电箱相邻时由 `StorageBank` 连成一组（0.1.11.268；每 tick 整组台数那么多个包，由正在送电的几台平分，0.1.11.275）。机器没电的原因由 `common.energy.PowerDiagnosis` 判断（0.1.11.277），电网侧的读数来自 `IndependentSiEnergy.readSupply`，只为有人在看的机器记录。
 
 ## 5. 可运行示例与验证
 

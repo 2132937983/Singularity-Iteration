@@ -18,8 +18,9 @@ import net.minecraft.world.level.Level;
  *       exactly, to the boxes it is drawn from (by cables, charged items or a charge pad), in proportion to what each gave;
  *       while nothing draws (or for {@link #FOLLOW_TICKS} after the last draw) it is spread by capacity, so a box that
  *       is fed passes it on;</li>
- *   <li>each box may send and take as many packets a tick as there are boxes (at most the network's
- *       {@code MAX_PACKETS_PER_ROUND}), each of its own tier's size.</li>
+ *   <li>the whole bank sends as many packets a tick as there are boxes (at most the network's
+ *       {@code MAX_PACKETS_PER_ROUND} from one face), shared by the boxes that are sending, each packet of its own tier's
+ *       size (0.1.11.275; before, each box could send that many, so a bank sent the square of its size).</li>
  * </ul>
  * Energy is moved, never made or lost; breaking a box takes only what it holds. A bank is found by a walk over joining
  * neighbours in loaded chunks and kept until a box joins (placed or loaded next to it) or leaves (broken or unloaded).

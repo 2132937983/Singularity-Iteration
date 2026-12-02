@@ -242,7 +242,7 @@ if (SuitSynergies.active(player, DEEP_SCAN)) { /* 协同效果 */ }
 
 1. 用 `EnergyNodeRegistry.register(id, profile)` 注册每个方块的角色。使用 `EnergyNodeProfile.generator(packet)`、`storage(packet)` 或 `consumer()`。
 2. 提供方块能力 `EUApi.SIDED`。对于预制方块实体，调用 `CoreCapabilityRegistration.registerEntity(event, type)`。
-3. 网络分四个阶段供电：先按额定输入向用电器供电，再填满用电器的剩余空间，然后按额定输入向储能设备供电，最后填满储能设备的剩余空间。每个阶段内，接收方按其剩余需求的比例获得能量。发电机先于储能设备供电。
+3. 网络按负荷优先级（重要、普通、可延后）逐级供电，一级分完才到下一级。同一级内分四个阶段：用电器的额定份额 → 储能设备的额定份额 → 用电器的剩余空间 → 储能设备的剩余空间（0.1.11.276 起；之前是用电器的两个阶段在前）。每个阶段内按最大最小公平（注水）分配（0.1.10.12 起）。额定输入（`maxReceive`）是每 tick 优先分到的份额，不是上限；每个电包仍不能超过方块的电压等级。电源的先后见第 21 节。
 
 ### 6.1 电池堆叠（`core.prefab.item.AbstractBattery`，0.1.10.3）
 
@@ -442,7 +442,7 @@ if (SuitSynergies.active(player, DEEP_SCAN)) { /* 协同效果 */ }
 
 ### 14.1 电网
 
-* `IndependentEnergyMode`：过载开关（`voltageOverload`、`enetExplosions`、`enetCableMeltdown`、`enetShockDamage`）在 `CoreConfig.revision()` 变化（每次 `CoreConfig.overrideBool` 都计入）或本类的设置方法运行之前保持缓存。`enabled()` 与 `feature(String)` 只读取一次启动属性。分配模式、线损模型与损耗取整仍在每次调用时读取系统属性。
+* `IndependentEnergyMode`：过载开关（`voltageOverload`、`enetExplosions`、`enetCableMeltdown`、`enetShockDamage`）在 `CoreConfig.revision()` 变化（每次 `CoreConfig.overrideBool` 都计入）或本类的设置方法运行之前保持缓存。`enabled()` 与 `feature(String)` 是常量（0.1.11.270 起独立电网是唯一的电网）。线损模型与 `dispatchMode` 在每次调用时读取系统属性；分配模式与损耗取整已移除。
 * 路径档案：每个导线快照、每条送电路径，引擎保存该路径的最低熔断上限、绝缘击穿值与绝缘吸收值。不高于全部限值的送电无需逐格遍历；其他送电，以及有未加载区块或缺少方块实体的路径，照旧遍历。发生熔断或绝缘烧毁时清空档案。
 * 电表采样（`IEnergyNetAPI#getNodeStats`）：一个 tick 的采样先排队，读取电表时按采样顺序加入（数值与以前相同）。
 * 若原生结算中没有任何电源还有配额，则复用之前 tick 同一轮结算的结果（快照、路由代次、端点编辑次数与起始游标都相同）。
@@ -451,7 +451,7 @@ if (SuitSynergies.active(player, DEEP_SCAN)) { /* 协同效果 */ }
 
 ### 14.2 电缆
 
-* 独立电网的电缆没有方块实体 ticker。`AbstractWireBlockEntity#isPowered()` 用游戏时间与最近一次 `onEnergyPass()` 的时间比较（20 tick）；`poweredTicksRemaining` 仍会设置，只由仍在 tick 的电线（旧电网）递减。
+* 独立电网的电缆没有方块实体 ticker。`AbstractWireBlockEntity#isPowered()` 用游戏时间与最近一次 `onEnergyPass()` 的时间比较（20 tick）；`poweredTicksRemaining` 仍会设置，只由仍在 tick 的电线递减。
 * 方块实体继承 `AbstractWireBlockEntity` 的附属电缆方块，在 `IndependentSiEnergy.controls(state)` 为真时应返回空 ticker。
 
 ### 14.3 机器与自动化
@@ -501,7 +501,7 @@ if (SuitSynergies.active(player, DEEP_SCAN)) { /* 协同效果 */ }
 
 ## 18. 最大最小公平分配与反应堆事故调查（0.1.10.12）
 
-* 公平模式在每个阶段内按最大最小公平（注水）分配：每个接收端得到 `min(需求, 水位)`，水位是预算能支付的最高值。需求小的接收端先被完全满足，需求大的才得到更多。0.1.10.12 之前每个接收端得到相同的需求满足比例，因此额定输入无上限的接收端（分子重组仪，剩余空间 1.2 亿 EU）几乎拿走全部输出，储电设备后面的机器断电。`maxReceive` 极大的附属模组机器仍至少得到水位，但不再占用其他设备的份额。阶段顺序不变：先负载与变压器，后储电设备。
+* 公平模式在每个阶段内按最大最小公平（注水）分配：每个接收端得到 `min(需求, 水位)`，水位是预算能支付的最高值。需求小的接收端先被完全满足，需求大的才得到更多。0.1.10.12 之前每个接收端得到相同的需求满足比例，因此额定输入无上限的接收端（分子重组仪，剩余空间 1.2 亿 EU）几乎拿走全部输出，储电设备后面的机器断电。`maxReceive` 极大的附属模组机器仍至少得到水位，但不再占用其他设备的份额。当时阶段顺序不变：先负载与变压器，后储电设备（0.1.11.276 改为额定份额在前，见第 6 节）。
 * `core.runtime.energy.engine.FairShareDistributor.Receiver` 新增第四个分量 `relay`（本 tick 的 EU）。带有 relay 的储电设备（类别 1）在阶段 0 与负载一起请求 `min(额定, relay)`。引擎把 relay 设为一 tick 输出（数据包大小乘以包数）中储电设备无法用自身储量提供的部分，并且只在其输出能到达其他接收端时设置。不向任何设备供电的储电设备照旧在负载之后充电。三参数构造器保留（relay 为 0）。
 * 接收端窗口（每个最多 128 个接收端）轮换：每个 tick 的第一个窗口从上一 tick 停下的接收端之后开始，长母线上的接收端轮流分配。
 * `core.runtime.energy.OverloadBlastLog`：最近 64 次接收端过电压爆炸（维度、坐标、游戏时间），`near(dimension, x, y, z, radius, since)`。服务器停止时清空。反应堆事故调查用它判断外部过电压原因。
@@ -547,8 +547,8 @@ StructureBlueprintRegistry.register(StructureBlueprint.builder(ResourceLocation.
 
 ## 21. 经济次序、负荷优先级与电网保护（0.1.10.22）
 
-* `core.api.energy.grid.DispatchClass` / `IGridDispatch`：发电机方块实体声明 `MUST_RUN`（无人取用时其输出损失：太阳能、风力、水力、核能）或 `DISPATCHABLE`（只在能量被取用时消耗燃料）。公平分配每一轮读取该类别。次序由通用配置 `EnergyNet.dispatchMode` 决定：`merit`（默认：必须运行的电源与变压器 → 可调度发电机 → 储能，燃料为储能充电）、`economic`（必须运行 → 储能 → 燃料，燃料不为储能充电）或 `rotation`（0.1.10.22 之前）。未实现该接口的发电机视为必须运行，附属的行为不变。
-* `core.api.energy.grid.LoadPriority` / `ILoadPriority`：用电器或储能的 `CRITICAL`、`NORMAL`（默认）或 `DEFERRABLE`。公平分配的每个阶段按优先级各执行一次，重要的先：电力不足时先停可延后的负荷。`AbstractEnergyBlockEntity` 实现该接口并保存该值（`load_priority`）；玩家在能源管理终端的监控面板中设置。修改是下一轮的输入，不是拓扑变化。
+* `core.api.energy.grid.DispatchClass` / `IGridDispatch`：发电机方块实体声明 `MUST_RUN`（无人取用时其输出损失：太阳能、风力、水力、核能）或 `DISPATCHABLE`（只在能量被取用时消耗燃料）。公平分配每一轮读取该类别。次序由通用配置 `EnergyNet.dispatchMode` 决定：`merit`（默认：必须运行的电源与变压器 → 可调度发电机 → 储能，燃料为储能充电，所以储能只补必须运行的电源和燃料加起来都供不上的部分）、`economic`（必须运行 → 储能 → 燃料，燃料不为储能充电）或 `rotation`（0.1.10.22 之前）。未实现该接口的发电机视为必须运行，附属的行为不变。
+* `core.api.energy.grid.LoadPriority` / `ILoadPriority`：用电器或储能的 `CRITICAL`、`NORMAL`（默认）或 `DEFERRABLE`。按优先级逐级分配，重要的先，每一级各走完第 6 节的四个阶段（0.1.11.276 起）：电力不足时先停可延后的负荷。`AbstractEnergyBlockEntity` 实现该接口并保存该值（`load_priority`）；玩家在能源管理终端的监控面板中设置。修改是下一轮的输入，不是拓扑变化。
 * 断路器导线与保险丝导线是引擎的特殊导线（带保护继电器的 `IndependentSpecialCableBlockEntity`），属于内部实现；对附属而言，它们只是导通或不导通的导线。
 
 ```java
@@ -701,7 +701,7 @@ ReactorTransformationRegistry.register(ReactorTransformation.of(
 ### 26.1 外部方块是公平轮次的端口
 
 * SI 电网旁每个带有能量能力的其他模组方块都是原生结算中的一个端口：与 SI 端点使用相同的窗口、路由与公平分配轮次。一个电源每 tick 只有一个输出额度，SI 接收端与外部接收端共用。0.1.11.0 之前，原生结算之后的两次传递按对（先输出，后输入）以原生结算剩下的能量移动 FE。
-* 只接收的方块属于蓄电类：在 SI 负载之后接收余量。引擎每帧每个面询问一次（`receiveEnergy(max, true)`）。入账先进入引擎的暂存单元，然后引擎把单元中的全部 FE 交给方块。方块拒收的部分留在单元中等到下一 tick（端口的空间扣除这部分）。tick 之间单元中只留下不到 1 FE。
+* 只接收的方块是负载（0.1.11.276 起；之前属于蓄电类，在 SI 负载之后接收余量）。引擎每帧每个面询问一次（`receiveEnergy(max, true)`）。入账先进入引擎的暂存单元，然后引擎把单元中的全部 FE 交给方块。方块拒收的部分留在单元中等到下一 tick（端口的空间扣除这部分）。tick 之间单元中只留下不到 1 FE。
 * 只输出的方块是发电机。引擎只为已规划、可路由的输送从它提取 FE。
 * 端口列表把外部端口均匀地插在 SI 端口之间（每 n 个 SI 端口之后一个），所以原生结算的每个窗口（最多 128 个接收端）中SI 负载与外部接收端的比例与整个电网相同。若接在全部 SI 端口之后，只有外部接收端的窗口会拿走其电源的全部额度，而其他窗口中的负载仍然不足。
 * 既接收又输出的方块是电池（26.3）。
@@ -716,16 +716,11 @@ ReactorTransformationRegistry.register(ReactorTransformation.of(
 * 随收件箱删除：`IndependentSiEnergy.offerFe` 与 `feInputTotal`、`FECompatTile.INBOX_FE`、`offerInbox` 与 `inbox`。随两次 FE 传递删除：`RoutedFeTarget` 与 `FeMachineBridge.pushRouted` / `pullRouted`。它们都在 `core.runtime` 中，不是公共 API。
 * 只推送 FE（不提供提取）的方块现在不能向 SI 线缆供电。请把它连接到 SI 机器（机器仍把 FE 收入自己的储能）或输入模式的并网接口。
 
-### 26.3 电池：`StorageHysteresis`
+### 26.3 电池的角色
 
-`StorageHysteresis`（引擎包，纯函数）按充电率为其他模组的电池每 tick 给出一个角色，并设有死区：
+其他模组的电池每 tick 只有一个角色：`CHARGE`（接收余量，不供电）或 `DISCHARGE`（为 SI 负载供电，蓄电顺位；它的能量不会给蓄电充电）。因此电池不会在同一 tick 内既充电又放电，两个电池之间也不会来回传递能量。
 
-* 90%（`DISCHARGE_PERCENT`）及以上：`DISCHARGE`。电池为 SI 负载供电（蓄电顺位），不接收能量；它的能量不会给蓄电充电。
-* 10%（`CHARGE_PERCENT`）及以下：`CHARGE`。电池接收余量，不供电。
-* 两者之间保持原角色。第一个角色（`initial`）在半满及以上为 `DISCHARGE`，否则为 `CHARGE`。
-
-因此电池不会在同一 tick 内既充电又放电，两个电池之间也不会来回传递能量。
-角色在每个 tick 开始时决定；一个 tick 内的数量只受方块自身速率的限制，所以速率大的电池在越过边沿的那个 tick 结束时可能低于 10% 或高于 90%。
+0.1.11.276 起，角色按实际情况切换：充电时连续 3 帧（`FOREIGN_IDLE_FRAMES`）什么都没收到且有存电，就改为供电；供电时连续 3 帧什么都没给出且未满，就改为充电。所以电池一直充到满、一直放到空。第一个角色仍由 `StorageHysteresis.initial` 决定（半满及以上为 `DISCHARGE`）。0.1.11.276 之前是 90% / 10% 的死区（`StorageHysteresis` 的另外两个边沿已不再使用）。
 
 ### 26.4 并网接口：`GridExchangePort`
 

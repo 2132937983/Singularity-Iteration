@@ -292,10 +292,12 @@ distribution (the only distribution since 0.1.11.32; `distributionMode` was remo
    Use `EnergyNodeProfile.generator(packet)`, `storage(packet)` or `consumer()`.
 2. Expose the block capability `EUApi.SIDED`. For a prefab block entity, call
    `CoreCapabilityRegistration.registerEntity(event, type)`.
-3. The network gives energy in four stages: loads up to their rated input, then the remaining room
-   of the loads, then storages up to their rated input, then the remaining room of the storages.
-   In each stage, a receiver gets energy in proportion to its remaining demand. Generators give
-   before storages.
+3. The network serves one load priority (critical, normal, deferrable) completely before the next.
+   Within a priority there are four stages: the loads' rated share, the storages' rated share, the
+   remaining room of the loads, then the remaining room of the storages (since 0.1.11.276; before,
+   both load stages came first). Each stage is a max-min (water-filling) share (since 0.1.10.12).
+   The rated input (`maxReceive`) is a share per tick that comes first, not a cap; each packet still
+   stays within the block's voltage tier. For the order of the sources see section 21.
 
 ### 6.1 Battery stacking (`core.prefab.item.AbstractBattery`, 0.1.10.3)
 
@@ -528,7 +530,7 @@ same work cheaper. Addons need to change nothing unless a point says so.
 
 ### 14.1 Energy network
 
-* `IndependentEnergyMode`: the overload switches (`voltageOverload`, `enetExplosions`, `enetCableMeltdown`, `enetShockDamage`) are cached until `CoreConfig.revision()` changes (every `CoreConfig.overrideBool` counts) or a setter of the class runs. `enabled()` and `feature(String)` read their launch property once. The distribution mode, line loss model and loss rounding still read their system property at each call.
+* `IndependentEnergyMode`: the overload switches (`voltageOverload`, `enetExplosions`, `enetCableMeltdown`, `enetShockDamage`) are cached until `CoreConfig.revision()` changes (every `CoreConfig.overrideBool` counts) or a setter of the class runs. `enabled()` and `feature(String)` are constants (since 0.1.11.270 the independent network is the only one). The line loss model and `dispatchMode` read their system property at each call; the distribution mode and the loss rounding were removed.
 * Path profiles: per conductor snapshot and delivery path, the engine keeps the lowest fuse limit, insulation breakdown and insulation absorption of the path. A delivery at or below all of them is settled without visiting the path cable by cable; any other delivery, and any path with an unloaded chunk or a missing block entity, is visited as before. A fuse or stripped insulation clears the profiles.
 * Meter samples (`IEnergyNetAPI#getNodeStats`): the samples of a tick are queued and added when a meter reads, in the order they were taken (same values as before).
 * A native pass in which no source has an allowance replays the result of the same pass of an earlier tick (same snapshot, routing generation, endpoint edits and start cursor).
@@ -537,7 +539,7 @@ same work cheaper. Addons need to change nothing unless a point says so.
 
 ### 14.2 Cables
 
-* A cable of the independent network has no block entity ticker. `AbstractWireBlockEntity#isPowered()` compares the game time with the time of the last `onEnergyPass()` (20 ticks); `poweredTicksRemaining` is still set and is counted down only by wires that tick (legacy network).
+* A cable of the independent network has no block entity ticker. `AbstractWireBlockEntity#isPowered()` compares the game time with the time of the last `onEnergyPass()` (20 ticks); `poweredTicksRemaining` is still set and is counted down only by wires that tick.
 * An addon cable block whose block entity extends `AbstractWireBlockEntity` should return no ticker when `IndependentSiEnergy.controls(state)` is true.
 
 ### 14.3 Machines and automation
@@ -636,8 +638,8 @@ The results do not change; the changes remove work that had no effect.
   gets more. Before 0.1.10.12 every receiver got the same fraction of its demand, so a receiver with an
   unlimited rated input (the Molecular Transformer, 120M EU of room) took almost the whole output and
   the machines behind storage blocks starved. An addon machine with a huge `maxReceive` still gets at
-  least the level, but it no longer takes the share of the others. The stage order is unchanged: loads
-  and transformers first, then storage.
+  least the level, but it no longer takes the share of the others. The stage order did not change then: loads
+  and transformers first, then storage (0.1.11.276 put the rated shares first, see section 6).
 * `core.runtime.energy.engine.FairShareDistributor.Receiver` has a fourth component, `relay` (EU in this
   tick). A storage block (class 1) with a relay asks for `min(rated, relay)` in stage 0, together with
   the loads. The engine sets the relay to the part of one tick of output (packet size times packets)
@@ -739,11 +741,11 @@ StructureBlueprintRegistry.register(StructureBlueprint.builder(ResourceLocation.
   lost when nobody takes it: solar, wind, water, nuclear) or `DISPATCHABLE` (it burns fuel only while its energy is
   taken). The fair distribution reads the class in every round. The order follows the common config
   `EnergyNet.dispatchMode`: `merit` (default: must-run sources and transformers, then dispatchable generators, then
-  storage; fuel charges storage), `economic` (must-run, storage, then fuel; fuel does not charge storage) or `rotation`
+  storage; fuel charges storage, so storage only supplies what must-run sources and fuel together cannot), `economic` (must-run, storage, then fuel; fuel does not charge storage) or `rotation`
   (before 0.1.10.22). A generator without the interface is must-run, so an addon keeps its old behaviour.
 * `core.api.energy.grid.LoadPriority` / `ILoadPriority`: `CRITICAL`, `NORMAL` (default) or `DEFERRABLE` for a load or
-  a storage block. Each stage of the fair round runs once per priority, critical first: a shortage stops the
-  deferrable loads first. `AbstractEnergyBlockEntity` implements the interface and saves the value (`load_priority`);
+  a storage block. The priorities are served one after another, critical first, each with all four stages of section 6
+  (since 0.1.11.276): a shortage stops the deferrable loads first. `AbstractEnergyBlockEntity` implements the interface and saves the value (`load_priority`);
   the player sets it in the monitoring panel of the energy management terminal. A change is an input of the next
   round, not a topology change.
 * Breaker and fuse cables are special cables of the engine (`IndependentSpecialCableBlockEntity` with a protection
@@ -967,7 +969,7 @@ behaviour changes; 26.2 lists what an addon may have to change.
   windows, routes and fair round as an SI endpoint. A source has one output budget per tick for SI and foreign receivers
   together. Until 0.1.11.0 two passes after the native pass moved FE pair by pair (export, then import) with what the
   native pass left.
-* A block that only receives is in the storage class: it takes the surplus after the SI loads. The engine asks it once per
+* A block that only receives is a load (since 0.1.11.276; before, it was in the storage class and took the surplus after the SI loads). The engine asks it once per
   frame and face (`receiveEnergy(max, true)`). A credit goes to a staging cell of the engine, and the engine then hands the
   whole FE of the cell to the block. What the block refuses waits in the cell for the next tick (the room of the port counts
   it). Less than one FE stays in the cell between ticks.
@@ -1000,19 +1002,17 @@ behaviour changes; 26.2 lists what an addon may have to change.
 * A block that only pushes FE (it offers no extraction) gives nothing to SI cables now. Connect it to an SI machine
   (machines still take FE into their storage) or to a grid-tie interface in import mode.
 
-### 26.3 Batteries: `StorageHysteresis`
+### 26.3 Batteries: their role
 
-`StorageHysteresis` (engine package, pure functions) gives a battery of another mod one role per tick, with a dead band on
-its state of charge:
+A battery of another mod has one role per tick: `CHARGE` (it takes the surplus and supplies nothing) or `DISCHARGE` (it
+supplies SI loads at storage rank; its energy never charges storage). So a battery never charges and discharges in the
+same tick, and two batteries cannot pass energy back and forth.
 
-* At 90 % (`DISCHARGE_PERCENT`) or more: `DISCHARGE`. The battery supplies SI loads (storage rank) and takes nothing. Its
-  energy never charges storage.
-* At 10 % (`CHARGE_PERCENT`) or less: `CHARGE`. The battery takes the surplus and supplies nothing.
-* In between it keeps its role. The first role (`initial`) is `DISCHARGE` at half charge or more, else `CHARGE`.
-
-So a battery never charges and discharges in the same tick, and two batteries cannot pass energy back and forth.
-The role is chosen at the start of each tick; within the tick the amount is limited only by the block's own rate, so a
-fast battery can end the tick that crosses an edge below 10 % or above 90 %.
+Since 0.1.11.276 the role follows what happens: a charging battery that took nothing for 3 frames in a row
+(`FOREIGN_IDLE_FRAMES`) and holds energy starts to supply; a supplying battery that gave nothing for 3 frames in a row and
+is not full starts to charge. So a battery charges until full and supplies until empty. The first role still comes from
+`StorageHysteresis.initial` (`DISCHARGE` at half charge or more). Before 0.1.11.276 the role had a 90 % / 10 % dead band
+(the other two edges of `StorageHysteresis` are no longer used).
 
 ### 26.4 The grid-tie interface: `GridExchangePort`
 

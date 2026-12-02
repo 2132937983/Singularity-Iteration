@@ -14,6 +14,8 @@
 
 ## 2. 当前实际执行链
 
+> 这是 2026-09 审计时的执行链。`FractionalDistributor`、`PacketDistributor`、`IndependentTransformerFactory` 等已不存在；现在是 `FairShareDistributor` 按优先级做最大最小分配，见 [API 指南](api/API_GUIDE.zh_cn.md) §6。
+
 ```text
 common 注册机器、线缆、电气参数
   → IndependentTransformerFactory 替换变压器实体、停用旧 ticker

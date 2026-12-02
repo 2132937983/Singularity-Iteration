@@ -1,5 +1,7 @@
 # 机器生产方块创建流程文档
 
+> **本文已过时**：写于模组早期，包名 `com.Industrial_Craft_In_Future.mio_icif`、`energy.EnergyUnit.CableTier` 等都已不存在。现在的包是 `com.miophas.singularity_iteration`，电压等级是 `core.api.energy.storage.CableTier`，机器还要在 `EnergyNodeRegistry` 登记电网配置。新机器请以 [附属开发指南](addon_development_guide.md)、[core 附属指南](core_addon_guide.md) 和 [API 指南](api/API_GUIDE.zh_cn.md) 为准，本文只作流程参考。
+
 ## 概述
 
 本文档介绍如何在 Industrial Craft in Future (mio_icif) 模组中创建一个新的机器生产方块。

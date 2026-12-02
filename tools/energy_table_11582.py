@@ -131,7 +131,7 @@ def guide_rows(path):
     return rows
 
 
-def extra(path, skip=('输出电压等级', '输入电压等级', '输出', '储能', '最大输入')):
+def extra(path, skip=('输出电压等级', '输入电压等级', '输出', '储能', '最大输入', '每 tick 优先输入')):
     return '；'.join('%s：%s' % (k, v) for k, v in guide_rows(path) if k not in skip)
 
 
@@ -198,7 +198,7 @@ def build(dump):
                      [Col('name', '等级', lambda t: t['name'].upper(), width=10),
                       Col('eu', '单包上限 EU', lambda t: t['eu'] if t['eu'] < 10 ** 15 else '无上限', 'int', width=18)],
                      tiers,
-                     intro=['单个电力包的上限，也是导线和机器的耐受等级。超过导线上限会熔毁导线，超过机器输入等级会让机器爆炸。']))
+                     intro=['单个电力包的上限，也是导线和机器的耐受等级。超过导线上限会熔毁导线（这时后面的机器不会爆炸），超过机器输入等级会让机器爆炸。其他模组的 FE 以 0 电压进入电网，不会烧毁导线，也不会让机器爆炸。']))
 
     S.append(Section('2. 导线', '导线',
                      [Col('c%d' % i, h, (lambda i: lambda r: r[i])(i), width=w) for i, (h, w) in
@@ -247,12 +247,13 @@ def build(dump):
     storage = sorted((b for b in blocks if b['kind'] == 'storage' and 'charger' not in b['id']), key=lambda b: b.get('capacity') or 0)
     gesu = [b for b in blocks if 'gesu' in b['id'] and b['kind'] != 'storage']
     io_cols = [Col('cap', '储能 EU', lambda b: b.get('capacity', ''), 'int', width=16),
-               Col('rec', '每 tick 最大输入 EU', lambda b: b.get('maxReceive', ''), 'int', width=18),
+               Col('rec', '每 tick 优先输入 EU', lambda b: b.get('maxReceive', ''), 'int', width=18),
                Col('ext', '每 tick 最大输出 EU', lambda b: b.get('maxExtract', ''), 'int', width=18)]
     S.append(Section('5. 储电方块', '储电方块',
                      [Col('name', '名称', lambda b: name('block', b['id']), width=30),
                       Col('id', 'ID', lambda b: b['id'], 'code', width=34)] + tier_cols() + io_cols,
                      storage + gesu,
+                     intro=['0.1.11.276 起，“每 tick 优先输入”是电网每 tick 先分给它的份额，不是上限：电网按优先级（重要 → 普通 → 可延后）逐级分电，同一优先级里先满足所有用电器和储电的这一份，余下的电再分给还有空间的方块。每个电包仍不能超过方块的电压等级。'],
                      outro=['GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输出模块各自按等级收发。模块的储能是它们的缓冲。']))
 
     chargers = sorted((b for b in blocks if 'charger' in b['id']), key=lambda b: b.get('capacity') or 0)

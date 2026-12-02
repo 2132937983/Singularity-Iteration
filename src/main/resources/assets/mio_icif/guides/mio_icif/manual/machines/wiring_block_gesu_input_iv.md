@@ -24,7 +24,7 @@ Each input module adds to the input rate of the core.
 
 | Item | Value |
 |---|---|
-| Input voltage tier | MAX (2,147,483,648 EU) |
+| Input voltage tier | MAX (2,147,483,647 EU) |
 | Priority input per tick | 2,147,483,647 EU/t |
 | Energy storage | 4,294,967,294 EU |
 

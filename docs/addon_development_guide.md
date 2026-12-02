@@ -400,7 +400,7 @@ EnergyPortPolicy.source();                      // 六面输出，标记为电�
 - **对外传输**：`euPort(side)` / `fePort(side)`（遵守方向、生命周期、共享额度）。
 - 不要强转返回对象、访问 `energyStorage` 字段或内部账本。
 
-**电压、吞吐量与共享预算要分开理解**：原生 EU 输入的 `maxReceive` 用于单包电压约束，不能直接解释为整 tick 的总 EU 输入上限。多个合规包可以在同一 tick 输入；FE 等外部端口仍有各自的额度约束。输出侧原生 EU 与 FE 提取共享 `maxExtract` 账本，不能分别设置预算后叠加输出。
+**电压、吞吐量与共享预算要分开理解**：单包上限是方块的电压等级（导线等级），不是 `maxReceive`。`maxReceive` 是电网每 tick 先分给它的份额（“每 tick 优先输入”），也不是整 tick 的总输入上限。多个合规包可以在同一 tick 输入；FE 等外部端口仍有各自的额度约束。输出侧原生 EU 与 FE 提取共享 `maxExtract` 账本，不能分别设置预算后叠加输出。
 
 ### 5.4 原生 EU 多包输出
 
@@ -483,8 +483,8 @@ IMioIcifCapabilities.ICapabilityElectricItem item = caps.createElectricItem(1000
 | `IEnergyConductiveEndpoint` | 声明同一实体既是可穿过的导体又是原生能源端点；对应方块 ID 还必须注册为 CONDUCTOR，标记本身不会提供存储或注册节点 |
 | `IEnergyEmissionSource` | `electricalContactPositions()` 声明一个权威电源的多个电气接触位置；不能把同一库存当作多个独立电源重复报价 |
 | `IRemoteSwitchable` | `isRemotelyDisabled/setRemotelyDisabled` 用于能源终端远程开关；禁用保留库存，切断网络收发，机器工作逻辑也需遵守状态 |
-| `energy.tile.IOverloadHandler` | `onOverload(int tier)` 在原生电网过压处理前调用，返回 true 可阻止该默认爆炸；参数为等级索引，不是 EU 数量 |
-| `energy.tile.IExplosionPowerOverride` | `shouldExplode/getExplosionPower(tier, basePower)` 控制相关能源过压爆炸；不是第 21.5 节的核爆触发器 |
+| `energy.tile.IOverloadHandler` | `onOverload(int tier)` 在原生电网过压处理前调用，返回 true 可阻止该默认爆炸；参数为等级索引，不是 EU 数量。只有电网能判断等级的方块才会过压（`EnergyComponentHost`、`IEnergyBlock`、登记的储电配置、变压器、标准加工机），`getSinkTier()` 不参与 |
+| `energy.tile.IExplosionPowerOverride` | `shouldExplode()` 返回 false 可以不炸；`getExplosionPower` 目前不起作用（爆炸大小固定）；不是第 21.5 节的核爆触发器 |
 
 `AbstractEnergyBlockEntity` 已实现 `IRemoteSwitchable` 的状态保存与电气更新，加工基类会检查停用状态。使用自有工作引擎或组合组件时，附属自行停止做功、保存开关并更新端口。导体端点与多接触位置属于更复杂的接入形式，应同时验证导体描述、端口、颜色、唯一余额和卸载行为，不仅验证某次能力查询成功。
 
@@ -1296,7 +1296,7 @@ NeoForge.EVENT_BUS.addListener((MultiblockFormedEvent event) -> {
 - 外部 EU/FE 端口共享其输入额度；原生 EU 的单包电压规则与整 tick 吞吐量仍需区分。外部输出与原生电网输出共用输出账本。
 - 使用组件 `save/load` 保存完整状态，不只写一个整数余额；内部小数精度及未结算 FE 状态由组件负责，不建议依赖其 NBT 字段自行修改余额。
 - 只有独立电网一种模式：0.1.11.270 起启动参数 `scex.independent.energy` 不再起作用（设为 false 也会被忽略并在日志里提示）。
-- 0.1.11.273 起以下接口标为弃用（`@Deprecated(forRemoval = true)`），独立电网从不调用它们，以后会删除：`IEnergySource.drawEnergy`、`IEnergyEmitter.emitsEnergyTo`、`IEnergyAcceptor.acceptsEnergyFrom`（现在都有空的默认实现，不必再覆盖）、`IndependentEnergyMode.enabled()`（恒为 true）、`AbstractGeneratorBlockEntity` 的 `distributeEnergy()`、`distributeEnergyToCompatSinks()` 和 `shouldDirectlyDistributeEnergy()`、`AbstractEnergyStorageBlockEntity.requiresFullOutputPacket()`。仍在使用、不弃用的有：`getOfferedEnergy`、`getDemandedEnergy`、`injectEnergy`、`getSourceTier`、`getSinkTier`、`getPacketCount`，以及 `EnergyTileLoadEvent` / `EnergyTileUnloadEvent`（不是方块实体的附属能量节点仍用它们向独立电网登记）。
+- 0.1.11.273 起以下接口标为弃用（`@Deprecated(forRemoval = true)`），独立电网从不调用它们，以后会删除：`IEnergySource.drawEnergy`、`IEnergyEmitter.emitsEnergyTo`、`IEnergyAcceptor.acceptsEnergyFrom`（现在都有空的默认实现，不必再覆盖）、`IndependentEnergyMode.enabled()`（恒为 true）、`AbstractGeneratorBlockEntity` 的 `distributeEnergy()`、`distributeEnergyToCompatSinks()` 和 `shouldDirectlyDistributeEnergy()`、`AbstractEnergyStorageBlockEntity.requiresFullOutputPacket()`。仍在使用、不弃用的有：`getOfferedEnergy`、`getDemandedEnergy`、`injectEnergy`、`getSourceTier`、`getPacketCount`（`getSinkTier` 仍保留，但电网判断过压时不读它），以及 `EnergyTileLoadEvent` / `EnergyTileUnloadEvent`（不是方块实体的附属能量节点仍用它们向独立电网登记）。
 - 0.1.11.274 起另外四个启动参数也不再起作用（设为 false 会被忽略并在日志里提示）：`scex.independent.transformers`、`scex.independent.specialCables`、`scex.independent.kineticGenerators`、`scex.independent.thermalGenerators`。它们选中的旧版实现（旧变压器 `mio_icif_transformer` 及各档子类、旧分线器方块实体、热能和动能发电机的旧推送路径）已删除；方块和方块实体的注册名不变，旧存档照常读取。`IndependentEnergyMode.feature(...)`、`ThermalOutput.enabled()`、`KineticOutput.enabled()` 恒为 true，标为弃用。`AbstractHeatBlockEntity` / `AbstractKineticBlockEntity` 始终使用平台的热能和动能储存（`createHeatStorage` / `createKineticStorage` 仍可供附属使用）。
 
 ### 15.2 FluidAutomationComponent

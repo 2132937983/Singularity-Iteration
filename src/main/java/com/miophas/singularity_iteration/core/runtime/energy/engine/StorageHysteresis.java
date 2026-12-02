@@ -4,6 +4,10 @@ package com.miophas.singularity_iteration.core.runtime.energy.engine;
 /**
  * 0.1.11.1: the role of a battery of another mod on the SI grid, with a dead band on its state of charge.
  *
+ * <p><b>Since 0.1.11.276 only {@link #initial} is used.</b> The grid now switches a battery when it has been idle for 3
+ * frames (charging and nothing came while it holds energy, or supplying and nothing went while it is not full), so a
+ * battery charges until full and supplies until empty. The dead band below is the old rule.
+ *
  * <ul>
  *   <li>At {@value #DISCHARGE_PERCENT} % or more the battery becomes a provider: it supplies SI loads and takes nothing.</li>
  *   <li>At {@value #CHARGE_PERCENT} % or less it becomes an acceptor: it takes the surplus and supplies nothing.</li>

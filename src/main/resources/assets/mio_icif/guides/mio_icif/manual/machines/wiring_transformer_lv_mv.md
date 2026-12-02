@@ -35,6 +35,7 @@ This block uses no EU.
 ## Notes
 
 - In step-up mode, EU enters the LV faces and leaves the front face at MV.
+- It passes at most 4 full low-side packets a tick, 128 EU/t (4 low packets when stepping down, 1 high packet when stepping up). For a larger source, put several transformers side by side.
 
 > **WARNING:** An input above the input voltage tier makes the transformer explode.
 

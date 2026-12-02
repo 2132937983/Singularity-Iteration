@@ -35,7 +35,7 @@ This block uses no EU.
 
 1. Place the terminal next to a cable of the network.
 2. Right-click the terminal to open the GUI.
-3. Select Local to show this network or Global to include networks behind transformers.
+3. Select Local to show only this network; Global (the default) goes through transformers and storage blocks and shows the networks behind them. A device's tooltip says why it has no power, and the alarm for a critical load that is short names the reason.
 4. Click the switch of a device to cut the device from the network.
 5. Click Panel for the monitoring panel. Click the priority of a device to change it.
 

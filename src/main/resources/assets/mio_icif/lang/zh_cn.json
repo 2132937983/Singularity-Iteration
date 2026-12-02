@@ -6630,5 +6630,20 @@
   "gui.mio_icif.power.hint.not_reached": "电网太大，每 tick 算不完全部电源。把电网分成几个互不相连的小电网，或减少导线分叉",
   "gui.mio_icif.power.meter": "供电：%s",
   "hud.mio_icif.shield.down": "护盾失效",
-  "hud.mio_icif.shield.recharging": "护盾回充"
+  "hud.mio_icif.shield.recharging": "护盾回充",
+  "hud.mio_icif.suitup.check": "自检",
+  "hud.mio_icif.suitup.piece.feet": "靴甲",
+  "hud.mio_icif.suitup.piece.legs": "腿甲",
+  "hud.mio_icif.suitup.piece.chest": "胸甲",
+  "hud.mio_icif.suitup.piece.head": "头甲",
+  "hud.mio_icif.suitup.locked": "锁定",
+  "hud.mio_icif.suitup.energy": "能量",
+  "hud.mio_icif.suitup.shield": "护盾",
+  "hud.mio_icif.suitup.modules": "— 模块 —",
+  "hud.mio_icif.suitup.online": "上线",
+  "hud.mio_icif.suitup.sealed": "密封",
+  "hud.mio_icif.suitup.set.quantum": "量子套装",
+  "hud.mio_icif.suitup.set.nano": "纳米套装",
+  "hud.mio_icif.suitup.title": "%s 上线",
+  "hud.mio_icif.suitup.subtitle": "全部系统在线"
 }

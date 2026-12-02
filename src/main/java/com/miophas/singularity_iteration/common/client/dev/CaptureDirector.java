@@ -7375,6 +7375,72 @@ public final class CaptureDirector {
         client(10, () -> Minecraft.getInstance().stop());
     }
 
+    /**
+     * Scene "suitup" (-Dsi.capture.scene=suitup), 0.1.11.289: the first-person suit-up: piece impacts, the helmet lids, the
+     * self-check list with the units coming online, the set title; then the short version after a hit.
+     */
+    private static void sceneSuitUp() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        String[] pieces = {"boots", "leggings", "chestplate", "helmet"};
+        EquipmentSlot[] slots = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
+        com.miophas.singularity_iteration.common.suit.SuitModuleType[][] units = {
+            {}, {}, {com.miophas.singularity_iteration.common.suit.SuitModuleType.DEFLECTOR, com.miophas.singularity_iteration.common.suit.SuitModuleType.THREAT_SENSOR},
+            {com.miophas.singularity_iteration.common.suit.SuitModuleType.ENTITY_ESP, com.miophas.singularity_iteration.common.suit.SuitModuleType.BALLISTIC,
+                com.miophas.singularity_iteration.common.suit.SuitModuleType.HOLOMAP, com.miophas.singularity_iteration.common.suit.SuitModuleType.ORE_SCANNER}};
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            sp.teleportTo(level, 0.5, -60, 0.5, 0, 0);
+            for (int i = 0; i < 3; i++) {
+                var z = new net.minecraft.world.entity.monster.Zombie(level);
+                z.setNoAi(true);
+                z.setSilent(true);
+                z.moveTo(-3 + i * 3.2, -60, 9 + i, 180, 0);
+                level.addFreshEntity(z);
+            }
+            for (int k = 0; k < 4; k++) sp.setItemSlot(slots[k], ItemStack.EMPTY);
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        java.util.function.IntFunction<Consumer<ServerPlayer>> put = k -> sp -> {
+            ItemStack st = item("armor/item_armor_quantum_" + pieces[k]);
+            for (var u : units[k]) com.miophas.singularity_iteration.common.suit.SuitModules.install(st, u);
+            if (st.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(st, armor.getMaxEnergy(st) * 9 / 10);
+            sp.setItemSlot(slots[k], st);
+        };
+        server(20, put.apply(0));
+        shot(1, "suitup/01_boots_impact");
+        server(7, put.apply(1));
+        server(8, put.apply(2));
+        shot(1, "suitup/02_chest_impact");
+        server(7, put.apply(3));
+        shot(2, "suitup/03_lids_closing");
+        shot(3, "suitup/04_sealed");
+        shot(4, "suitup/05_boot_open");
+        shot(8, "suitup/06_list_pieces");
+        shot(14, "suitup/07_list_shield");
+        shot(20, "suitup/08_units_coming");
+        shot(14, "suitup/09_title");
+        shot(30, "suitup/10_list_fading");
+        shot(40, "suitup/11_settled");
+        // the short version: a hit, the helmet off and on again
+        server(5, sp -> { sp.invulnerableTime = 0; sp.hurt(sp.damageSources().generic(), 2); sp.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY); });
+        server(5, put.apply(3));
+        shot(3, "suitup/12_short_boot");
+        shot(7, "suitup/13_short_title");
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "suitup".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneSuitUp();
+        }
+    }
+
     static {
         if (OUT != null && "shield".equals(System.getProperty("si.capture.scene"))) {
             new File(OUT).mkdirs();

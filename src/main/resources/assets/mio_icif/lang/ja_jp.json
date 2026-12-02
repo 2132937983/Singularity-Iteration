@@ -6630,5 +6630,20 @@
   "gui.mio_icif.power.hint.not_reached": "電力網が大きすぎて毎 tick すべての電源を精算できない。つながっていない小さな電力網に分けるか、ケーブルの分岐を減らす",
   "gui.mio_icif.power.meter": "給電：%s",
   "hud.mio_icif.shield.down": "シールド消失",
-  "hud.mio_icif.shield.recharging": "シールド再充填"
+  "hud.mio_icif.shield.recharging": "シールド再充填",
+  "hud.mio_icif.suitup.check": "セルフチェック",
+  "hud.mio_icif.suitup.piece.feet": "ブーツ",
+  "hud.mio_icif.suitup.piece.legs": "レギンス",
+  "hud.mio_icif.suitup.piece.chest": "チェストプレート",
+  "hud.mio_icif.suitup.piece.head": "ヘルメット",
+  "hud.mio_icif.suitup.locked": "ロック",
+  "hud.mio_icif.suitup.energy": "エネルギー",
+  "hud.mio_icif.suitup.shield": "シールド",
+  "hud.mio_icif.suitup.modules": "— ユニット —",
+  "hud.mio_icif.suitup.online": "オンライン",
+  "hud.mio_icif.suitup.sealed": "密閉",
+  "hud.mio_icif.suitup.set.quantum": "量子スーツ",
+  "hud.mio_icif.suitup.set.nano": "ナノスーツ",
+  "hud.mio_icif.suitup.title": "%s オンライン",
+  "hud.mio_icif.suitup.subtitle": "全システム稼働"
 }

@@ -6630,5 +6630,20 @@
   "gui.mio_icif.power.hint.not_reached": "The network is too large to settle every source each tick; split it into separate smaller networks, or use fewer cable branches",
   "gui.mio_icif.power.meter": "Supply: %s",
   "hud.mio_icif.shield.down": "SHIELD DOWN",
-  "hud.mio_icif.shield.recharging": "Shield recharging"
+  "hud.mio_icif.shield.recharging": "Shield recharging",
+  "hud.mio_icif.suitup.check": "SELF-CHECK",
+  "hud.mio_icif.suitup.piece.feet": "Boots",
+  "hud.mio_icif.suitup.piece.legs": "Leggings",
+  "hud.mio_icif.suitup.piece.chest": "Chestplate",
+  "hud.mio_icif.suitup.piece.head": "Helmet",
+  "hud.mio_icif.suitup.locked": "LOCKED",
+  "hud.mio_icif.suitup.energy": "Energy",
+  "hud.mio_icif.suitup.shield": "Shield",
+  "hud.mio_icif.suitup.modules": "— UNITS —",
+  "hud.mio_icif.suitup.online": "ONLINE",
+  "hud.mio_icif.suitup.sealed": "SEALED",
+  "hud.mio_icif.suitup.set.quantum": "QUANTUM SUIT",
+  "hud.mio_icif.suitup.set.nano": "NANO SUIT",
+  "hud.mio_icif.suitup.title": "%s ONLINE",
+  "hud.mio_icif.suitup.subtitle": "all systems online"
 }

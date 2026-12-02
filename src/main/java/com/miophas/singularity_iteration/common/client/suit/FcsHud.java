@@ -61,7 +61,7 @@ public final class FcsHud {
             }
         }
         if (hud) {
-            if (FcsState.active(SuitModuleType.ORE_SCANNER)) {
+            if (on(SuitModuleType.ORE_SCANNER)) {
                 float pulse = 0.8F + 0.2F * (float) Math.sin(System.currentTimeMillis() / 320.0);
                 OreScanner.renderHud(g, FcsProjection.camera(), pulse);
             }
@@ -71,15 +71,15 @@ public final class FcsHud {
                 FcsDraw.brackets(g, 8 - 2 * glitch, 8, w - 16, h - 16, 22, 1.2F, FcsDraw.argb(0xFF2050, 0.4F * glitch));
                 FcsDraw.brackets(g, 8 + 2 * glitch, 8, w - 16, h - 16, 22, 1.2F, FcsDraw.argb(0x20E0FF, 0.4F * glitch));
             }
-            if (FcsState.active(SuitModuleType.ENTITY_ESP) || FcsState.active(SuitModuleType.BEHAVIOR_PREDICTOR)) tags(g, primary);
-            if (FcsState.active(SuitModuleType.BALLISTIC)) ballistic(g, w, h, primary, partial);
-            if (FcsState.active(SuitModuleType.BLAST_WARNING)) blast(g, w, h, primary, partial);
+            if (on(SuitModuleType.ENTITY_ESP) || on(SuitModuleType.BEHAVIOR_PREDICTOR)) tags(g, primary);
+            if (on(SuitModuleType.BALLISTIC)) ballistic(g, w, h, primary, partial);
+            if (on(SuitModuleType.BLAST_WARNING)) blast(g, w, h, primary, partial);
             // in flight the aircraft HUD owns the middle band: the status and telemetry panels step aside
             // 0.1.11.5: while the detail view is held, the large holomap is the only panel
-            boolean detail = FcsClient.detailHeld() && FcsState.active(SuitModuleType.HOLOMAP);
-            if (FcsState.active(SuitModuleType.GRID_TELEMETRY) && !flight && !detail) telemetry(g, w, h, primary);
-            if (FcsState.active(SuitModuleType.THREAT_SENSOR)) threats(g, mc, w, h, partial);
-            if (FcsState.active(SuitModuleType.HOLOMAP)) holomap(g, w, h, primary, player, partial);
+            boolean detail = FcsClient.detailHeld() && on(SuitModuleType.HOLOMAP);
+            if (on(SuitModuleType.GRID_TELEMETRY) && !flight && !detail) telemetry(g, w, h, primary);
+            if (on(SuitModuleType.THREAT_SENSOR)) threats(g, mc, w, h, partial);
+            if (on(SuitModuleType.HOLOMAP)) holomap(g, w, h, primary, player, partial);
             if (detail) detailPanel(g, player, w, h);
             else HudMessages.status(g, h, 0.85F);
             HudMessages.render(g, w, flight || detail ? 46 : 16, 0.9F);
@@ -91,6 +91,11 @@ public final class FcsHud {
         }
         if (boot < 1 && hud) bootOverlay(g, w, h, primary, boot);
         g.flush();
+    }
+
+    /** 0.1.11.289: a unit's HUD shows once it is active and, during a suit-up, once its self-check line ticked. */
+    private static boolean on(SuitModuleType type) {
+        return FcsState.active(type) && SuitUpHud.online(type);
     }
 
     // ------------------------------------------------------------------ 0.1.10.0 visor boot sequence
@@ -136,7 +141,8 @@ public final class FcsHud {
                     cx + (float) Math.sin(ang) * (r + 5), cy - (float) Math.cos(ang) * (r + 5), 1F, FcsDraw.argb(primary, a));
             }
         }
-        // boot log
+        // boot log (0.1.11.289: the suit-up self-check list takes its place)
+        if (SuitUpHud.listShowing()) return;
         String[] log = {"FCS VISOR // BOOT", "OPTICS ........ OK", "SENSOR BUS ..... OK", "QUANTUM LINK ... OK", "CALIBRATING AIM", "READY"};
         int lines = (int) Math.min(log.length, Math.floor(k * (log.length + 1)));
         for (int i = 0; i < lines; i++) {

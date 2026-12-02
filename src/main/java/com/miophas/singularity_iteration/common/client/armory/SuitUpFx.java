@@ -318,6 +318,8 @@ public final class SuitUpFx {
     @SubscribeEvent
     static void renderHud(RenderGuiEvent.Post event) {
         if (localVisorBootMs == 0L) return;
+        // 0.1.11.289: the first-person suit-up (SuitUpHud) replaces the corner scan
+        if (com.miophas.singularity_iteration.common.client.suit.SuitUpHud.active()) { localVisorBootMs = 0L; return; }
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !mc.options.getCameraType().isFirstPerson() || !FcsClientConfig.armoryFx()) {
             localVisorBootMs = 0L;

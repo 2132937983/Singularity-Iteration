@@ -117,6 +117,7 @@ public final class FcsClient {
         OreScanner.reset();
         SuitSensorData.clear();
         ShieldHud.clear();                                  // 0.1.11.288
+        SuitUpHud.clear();                                  // 0.1.11.289
         SmartGuidanceClient.clear();
         ProjectileWatch.clear();
     }
@@ -143,10 +144,11 @@ public final class FcsClient {
         LearnedBallistics.tick(player);                    // 0.1.8.0: learn the ballistics of any fired weapon
         SmartGuidanceClient.tick(mc, player);              // 0.1.8.0: smart trajectory guidance lock frame
         FcsState.update(player);
+        SuitUpHud.tick(mc, player);                        // 0.1.11.289: first-person suit-up (before the visor boot check)
         boolean hud = FcsClientConfig.hudEnabled();
         // 0.1.10.0: the visor boots when the HUD comes on (helmet on, HUD key, first HUD unit)
         boolean visor = hud && FcsState.anyHud();
-        if (visor && !visorOn && FcsClientConfig.visorBoot()) {
+        if (visor && !visorOn && FcsClientConfig.visorBoot() && !SuitUpHud.ownsBoot()) {
             FcsHud.boot();
             SuitBoot.visor(player);                                     // 0.1.10.32 the visor lights from its centre
             play(mc, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.VISOR_BOOT.get(), 1.0F, 0.5F);

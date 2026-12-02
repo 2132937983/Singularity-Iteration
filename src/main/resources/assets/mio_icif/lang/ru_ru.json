@@ -6630,5 +6630,20 @@
   "gui.mio_icif.power.hint.not_reached": "Сеть слишком велика, чтобы за тик рассчитать все источники; разделите её на несколько несвязанных сетей или уменьшите ветвления кабелей",
   "gui.mio_icif.power.meter": "Питание: %s",
   "hud.mio_icif.shield.down": "ЩИТ ПРОБИТ",
-  "hud.mio_icif.shield.recharging": "Щит восстанавливается"
+  "hud.mio_icif.shield.recharging": "Щит восстанавливается",
+  "hud.mio_icif.suitup.check": "САМОТЕСТ",
+  "hud.mio_icif.suitup.piece.feet": "Ботинки",
+  "hud.mio_icif.suitup.piece.legs": "Поножи",
+  "hud.mio_icif.suitup.piece.chest": "Нагрудник",
+  "hud.mio_icif.suitup.piece.head": "Шлем",
+  "hud.mio_icif.suitup.locked": "ЗАФИКС.",
+  "hud.mio_icif.suitup.energy": "Энергия",
+  "hud.mio_icif.suitup.shield": "Щит",
+  "hud.mio_icif.suitup.modules": "— МОДУЛИ —",
+  "hud.mio_icif.suitup.online": "В СЕТИ",
+  "hud.mio_icif.suitup.sealed": "ГЕРМЕТИЧНО",
+  "hud.mio_icif.suitup.set.quantum": "КВАНТОВЫЙ КОСТЮМ",
+  "hud.mio_icif.suitup.set.nano": "НАНОКОСТЮМ",
+  "hud.mio_icif.suitup.title": "%s В СЕТИ",
+  "hud.mio_icif.suitup.subtitle": "все системы в работе"
 }

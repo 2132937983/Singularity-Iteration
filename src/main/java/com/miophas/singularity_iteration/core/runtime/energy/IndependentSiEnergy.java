@@ -331,6 +331,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     private static final int SETTLE_CAP_AFTER_WINDOWS = 8;
     /** Maximum route array cells (one {@code long} loss and one path slot each) per grid per tick. */
     private static final long MAX_ROUTE_ARRAY_CELLS_PER_TICK = 2_000_000L;
+    /** 0.1.11.285: the most deliveries a window of proportional line loss is sized for (32 sources x 32 receivers). */
+    private static final int PROPORTIONAL_WINDOW_DELIVERIES = 1024;
     /** Maximum sources and maximum sinks in one native window. */
     private static final int MAX_PLAN_SOURCES = 32, MAX_PLAN_RECEIVERS = 128;
     /** Maximum sum of search weights of all origins of one native plan. */
@@ -1079,6 +1081,11 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         final HashMap<Object, IslandFacts> islandFacts = new HashMap<>();
         /** 0.1.11.283: deliveries that needed no path profile because their whole island was quiet for them. */
         long quietIslandDeliveries;
+        /**
+         * 0.1.11.285: rises when an island turns out quiet ({@link IslandFacts}); plans sized before (for deliveries that
+         * visit their paths) are not taken from or kept in the plan cache, so the next plans take the larger windows.
+         */
+        int sizing;
         /** 0.1.11.284: the last tick whose settlement stopped early ({@link #cutShort}), how many did, and when (by tick modulo the window). */
         long cutAt = Long.MIN_VALUE, cutTicks;
         final long[] cutRing = new long[CUT_WINDOW];
@@ -2168,7 +2175,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             boolean exhausted = true;
             for (var endpoint : plan.sources) {
                 var allowance = allowances.get(endpoint.tile);
-                exhausted &= allowance == null || allowance.remaining().isZero();
+                exhausted &= spent(allowance);
             }
             if (exhausted || plan.nextReceiver == plan.firstReceiver)
                 visited.addAll(plan.sources.stream().map(RouteEndpoint::position).toList());
@@ -2431,11 +2438,17 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 return false;
             }
         }
-        // Each delivery visits its path twice: once for effects, once for meter samples.
+        // Each delivery visits its path twice: once for effects, once for meter samples. 0.1.11.285: a delivery over a quiet
+        // island (0.1.11.283) visits nothing and counts 1.
         long pathWork = 0;
+        boolean shockOn = IndependentEnergyMode.enetShockDamage();
         for (var delivery : round.deliveries()) {
             var path = effectPaths.get(delivery.domain()).get(delivery.entry())[delivery.receiver()];
-            if (path != null) pathWork += 2L * path.vertexCount();
+            if (path == null) continue;
+            var island = grid.islandFacts.get(path.component());
+            double voltage = delivery.voltage();
+            pathWork += island != null && island.plain() && voltage <= island.weakest() && (!shockOn || voltage <= island.minAbsorption())
+                ? 1 : 2L * path.vertexCount();
         }
         // No debit or world effect is committed until BOTH path passes fit.
         // The constructor limits each window so it can fit a fresh tick.
@@ -4588,6 +4601,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         var built = new IslandFacts(plain[0], Math.min(limits[0], limits[1]), limits[2],
             complete[0] ? 0 : Math.max(1, tick + PATH_PROFILE_RETRY));
         grid.islandFacts.put(island, built);
+        if (built.plain()) grid.sizing++;   // 0.1.11.285: windows over this island can be sized larger
         return built;
     }
 
@@ -4696,11 +4710,30 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             limits[0], limits[1], limits[2]);
     }
 
+    /**
+     * 0.1.11.285: the smallest amounts a fair round can move: one step of its fixed-point grid (2^-24 EU), and with line loss
+     * two (a credit of one step costs it and its loss, so one step left can never move).
+     */
+    private static final EnergyAmount SMALLEST_SHARE = new EnergyAmount(0, 1L << (EnergyAmount.FRACTION_BITS - FairShareDistributor.COARSE_BITS)),
+        SMALLEST_LOSSY_SHARE = SMALLEST_SHARE.add(SMALLEST_SHARE);
+
+    /**
+     * 0.1.11.285: whether an allowance has nothing a round can move. A fair round reads budgets rounded down to 2^-24 EU and,
+     * with proportional line loss, moves nothing from one step; until 0.1.11.284 such a remainder still counted as energy left,
+     * and its source group walked every receiver window of the tick for it (on a 5,000-cable base 95 of 118 windows a tick
+     * moved nothing, and the 128-window stop ended almost every tick). The remainder (at most 1.2e-7 EU) stays with the source.
+     */
+    private static boolean spent(PacketAllowance allowance) {
+        if (allowance == null) return true;
+        var smallest = IndependentEnergyMode.lineLoss() == FairShareDistributor.LineLoss.PROPORTIONAL ? SMALLEST_LOSSY_SHARE : SMALLEST_SHARE;
+        return allowance.remaining().compareTo(smallest) < 0;
+    }
+
     /** True when no source has an allowance left: then no window of the native pass can offer energy. */
     private static boolean noAllowance(List<Port> sources, IdentityHashMap<BlockEntity, PacketAllowance> allowances) {
         for (var source : sources) {
             var allowance = allowances.get(source.tile);
-            if (allowance != null && !allowance.remaining().isZero()) return false;
+            if (!spent(allowance)) return false;
         }
         return true;
     }
@@ -4881,7 +4914,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         grid.planCacheCells -= plan.cachedCells; grid.planCacheVertices -= plan.routeVertices;
         if (plan.firstSource != start || plan.firstReceiver != firstReceiver || plan.receiverCount != count
                 || plan.portsGeneration != grid.portsGeneration || plan.allSources != grid.routingView.sources
-                || plan.allSinks != grid.routingView.sinks || !plan.rebase(snapshot)) return null;
+                || plan.allSinks != grid.routingView.sinks || plan.sizing != grid.sizing || !plan.rebase(snapshot)) return null;
         planCacheHits++;
         return plan;
     }
@@ -4900,7 +4933,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         var view = grid.routingView;
         if (view == null || plan.allSources != view.sources || plan.allSinks != view.sinks
                 || plan.portsGeneration != grid.portsGeneration || !view.isCurrent(plan.graph, grid.portsGeneration)
-                || !grid.conductors.isCurrent(plan.graph)) return;
+                || !grid.conductors.isCurrent(plan.graph) || plan.sizing != grid.sizing) return;
         if (!planCacheCurrent(grid)) {
             clearPlanCache(grid);
             grid.planCacheSources = view.sources; grid.planCacheGeneration = grid.portsGeneration;
@@ -4947,6 +4980,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         }
         /** The conductor snapshot that this plan was built for, or (0.1.11.0) a later one it was bound to ({@link #rebase}). */
         ConductorRegistry.Snapshot graph;
+        /** 0.1.11.285: {@code grid.sizing} when the window was sized. */
+        final int sizing;
         /** {@code allSources}, {@code allSinks}: the full lists of the routing view. {@code sources}, {@code sinks}: this window. */
         final List<RouteEndpoint> allSources, allSinks, sources, sinks;
         /** All search start points of the window sources, in source order. */
@@ -5063,9 +5098,25 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             // receiver over the whole island: on a 5,000-cable base a window took 6 receivers. A window whose round still
             // does not fit a fresh tick halves the budget of the next windows (grid.windowShrink, see settlePlan). With
             // proportional line loss each pool member pays its own route, so a round makes about S x R deliveries.
-            long deliveryBudget = MAX_NATIVE_PATH_VISITS_PER_TICK / Math.max(1, grid.windowShrink) / (2L * largestComponent);
+            // 0.1.11.285: on quiet islands (every origin's island plain, and the largest packet of the window at or below its
+            // limits) a delivery visits nothing (0.1.11.283), so it costs 1 instead of its path twice. With proportional line
+            // loss the windows were 5 receivers on a 5,000-cable base: a rotation needed about 1,000 plans, more than the
+            // cache holds, and the route records of the rebuilt plans used up the budget every tick.
+            sizing = grid.sizing;
+            long maxPacket = sources.stream().mapToLong(p -> p.packets.packetSize()).max().orElse(0);
+            boolean shocks = IndependentEnergyMode.enetShockDamage(), quiet = true;
+            for (var origin : origins) {
+                if (origin.component < 0) continue;
+                var facts = grid.islandFacts.get(graph.island(origin.position));
+                if (facts == null || !facts.plain() || maxPacket > facts.weakest() || shocks && maxPacket > facts.minAbsorption()) { quiet = false; break; }
+            }
+            long deliveryCost = quiet ? 1 : 2L * largestComponent;
+            long deliveryBudget = MAX_NATIVE_PATH_VISITS_PER_TICK / Math.max(1, grid.windowShrink) / deliveryCost;
             long perReceiver = IndependentEnergyMode.lineLoss() == FairShareDistributor.LineLoss.PROPORTIONAL ? Math.max(2, sources.size()) : 2;
             int receiverLimit = (int) Math.max(1, Math.min(MAX_PLAN_RECEIVERS, (deliveryBudget - sources.size()) / perReceiver));
+            // 0.1.11.285: with proportional line loss a round splits each source's packet over every receiver of the window
+            // (S x R deliveries, each with its bookkeeping): at most PROPORTIONAL_WINDOW_DELIVERIES per window
+            if (perReceiver > 2) receiverLimit = (int) Math.max(1, Math.min(receiverLimit, PROPORTIONAL_WINDOW_DELIVERIES / Math.max(1, sources.size())));
             // Take reachable sinks in index order, skip the first firstReceiver of them,
             // and stop at receiverLimit. The selection does not wrap to the start.
             var selected = new ArrayList<RouteEndpoint>(); int ordinal = 0;

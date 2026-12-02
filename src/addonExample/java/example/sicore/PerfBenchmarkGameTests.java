@@ -487,6 +487,7 @@ public final class PerfBenchmarkGameTests {
             int total = WARMUP + WINDOWS * WINDOW;
             long[] all = new long[WINDOWS * WINDOW], starts = new long[WINDOWS * WINDOW];
             long[] pending = {-1}, delivered = {0};
+            long[] stores = {0, 0};
             int[] tick = {0};
             Object[] before = new Object[3];
             timedLevel = level;
@@ -527,6 +528,18 @@ public final class PerfBenchmarkGameTests {
                     sampler.setDaemon(true);
                     sampler.start();
                 }
+                // 0.1.11.285: where the energy goes besides the sinks: the BatBoxes' charge and the sources' own stores
+                if (now == WARMUP || now == total) {
+                    long banked = 0, held = 0;
+                    for (BlockPos at : banks) {
+                        var be = level.getBlockEntity(at);
+                        if (be != null) banked += ((Number) Round33GameTests.call(Round33GameTests.call(be, "getEnergyStorage"), "getAmount")).longValue();
+                    }
+                    for (BlockPos at : sources) if (level.getBlockEntity(at) instanceof InheritedSource src) held += src.stored();
+                    if (now == WARMUP) { stores[0] = banked; stores[1] = held; }
+                    else LOG.info("[bench] big base | BatBoxes charged {} EU/t, source stores {} -> {} EU, engine loss {}",
+                        (banked - stores[0]) / (WINDOWS * WINDOW), stores[1], held, engine == null ? "-" : engine.metrics().dissipated());
+                }
                 if (now == WARMUP && engine != null) {
                     before[0] = engine.settleCounters(level);
                     before[1] = engine.optimizationCounters();
@@ -564,10 +577,11 @@ public final class PerfBenchmarkGameTests {
                         var b = engine.settleCounters(level);
                         long[] oa = (long[]) before[1], ob = engine.optimizationCounters(), ra = (long[]) before[2], rb = engine.gridReuseCounters();
                         counters = String.format(java.util.Locale.ROOT,
-                            "per tick: windows %.1f, plans built %.2f, plan cache hits %.2f, steady replays %.2f, path profiles built %.1f, quiet island deliveries %.1f | in %d ticks: time capped %d, 128-window stops %d, budget yields %d, port list identity changes %d, window shrinks %d",
+                            "per tick: windows %.1f, plans built %.2f, plan cache hits %.2f, steady replays %.2f, path profiles built %.1f, quiet island deliveries %.1f, full windows %.1f | in %d ticks: time capped %d, 128-window stops %d, budget yields %d, port list identity changes %d, window shrinks %d",
                             (b.batchesRun() - a.batchesRun()) / (double) ticks, (b.plansBuilt() - a.plansBuilt()) / (double) ticks,
                             (ob[4] - oa[4]) / (double) ticks, (rb[2] - ra[2]) / (double) ticks, (b.profilesBuilt() - a.profilesBuilt()) / (double) ticks,
-                            (b.quietIslandDeliveries() - a.quietIslandDeliveries()) / (double) ticks, ticks,
+                            (b.quietIslandDeliveries() - a.quietIslandDeliveries()) / (double) ticks,
+                            (ob[5] - oa[5]) / (double) ticks, ticks,
                             b.timeCapped() - a.timeCapped(), b.batchLimited() - a.batchLimited(), b.budgetYields() - a.budgetYields(),
                             b.portsGeneration() - a.portsGeneration(), b.windowShrinks() - a.windowShrinks());
                     }

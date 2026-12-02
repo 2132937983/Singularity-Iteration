@@ -740,9 +740,10 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
 
     /** In a bank on the independent network a box sends and takes one packet a tick for every box (at most 64). */
     private void updateBankRates() {
-        int packets = pooled()
-            ? bank.packets(com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND) : 1;
-        long extract = baseExtract * packets, receive = baseReceive * packets;
+        // 0.1.11.275: the bank's packets are shared by the boxes that use them (see StorageBank#packetsFor)
+        int limit = com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND;
+        long extract = baseExtract * (pooled() ? bank.packetsFor(this, true, limit) : 1);
+        long receive = baseReceive * (pooled() ? bank.packetsFor(this, false, limit) : 1);
         if (energyStorage.getMaxExtract() != extract) energyStorage.setMaxExtract(extract);
         if (energyStorage.getMaxReceive() != receive) energyStorage.setMaxReceive(receive);
     }
@@ -750,7 +751,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     @Override
     public int getPacketCount() {
         return pooled()
-            ? bank.packets(com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND) : super.getPacketCount();
+            ? bank.packetsFor(this, true, com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND) : super.getPacketCount();
     }
 
     /** The bank's stored EU and capacity (its own alone), for the redstone modes and the screen. */

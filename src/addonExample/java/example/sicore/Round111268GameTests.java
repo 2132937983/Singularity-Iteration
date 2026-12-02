@@ -155,4 +155,46 @@ public final class Round111268GameTests {
             h.succeed();
         });
     }
+
+    /** 0.1.11.275: a bank's packets are shared: two cables on a bank of four take four packets a tick in all, not eight. */
+    @GameTest(template = "empty", batch = "round111268_flow", timeoutTicks = 200)
+    public static void twoFacesShareTheBank(GameTestHelper h) {
+        List<BlockEntity> bank = place(h, "wiring/block_mfsu", Direction.EAST, new BlockPos(1, 1, 1), new BlockPos(1, 1, 2), new BlockPos(1, 1, 3), new BlockPos(1, 1, 4));
+        h.setBlock(new BlockPos(2, 1, 1), block("wiring/cable/block_glass_cable"));
+        h.setBlock(new BlockPos(2, 1, 4), block("wiring/cable/block_glass_cable"));
+        h.setBlock(new BlockPos(3, 1, 1), box("wiring/block_eesu", Direction.EAST));
+        h.setBlock(new BlockPos(3, 1, 4), box("wiring/block_eesu", Direction.EAST));
+        BlockEntity a = h.getBlockEntity(new BlockPos(3, 1, 1)), b = h.getBlockEntity(new BlockPos(3, 1, 4));
+        h.runAfterDelay(3, () -> {
+            for (BlockEntity be : bank) set(be, 10_000_000L);
+            set(a, 0L);
+            set(b, 0L);
+        });
+        h.runAfterDelay(83, () -> {
+            long got = stored(a) + stored(b);
+            // four packets of 2,048 EU a tick for 80 ticks at most (a tick or two of start-up aside)
+            h.assertTrue(got <= 4L * 2048 * 82, "the bank sent " + got + " EU through two faces: more than its four packets a tick");
+            h.assertTrue(got >= 4L * 2048 * 60, "the bank sent only " + got + " EU");
+            h.assertTrue(sum(bank) + got == 40_000_000L, "energy made or lost");
+            h.succeed();
+        });
+    }
+
+    /** 0.1.11.275: a cable from one box of a bank to another box of the same bank moves nothing. */
+    @GameTest(template = "empty", batch = "round111268_flow", timeoutTicks = 120)
+    public static void aBankDoesNotChargeItself(GameTestHelper h) {
+        List<BlockEntity> bank = place(h, "wiring/block_mfsu", Direction.UP, new BlockPos(1, 1, 1), new BlockPos(2, 1, 1));
+        for (BlockPos p : new BlockPos[]{new BlockPos(1, 2, 1), new BlockPos(1, 2, 0), new BlockPos(1, 1, 0), new BlockPos(2, 1, 0)})
+            h.setBlock(p, block("wiring/cable/block_glass_cable"));
+        h.runAfterDelay(3, () -> {
+            set(bank.get(0), 30_000_000L);
+            set(bank.get(1), 0L);
+        });
+        h.runAfterDelay(60, () -> {
+            h.assertTrue((Long) call(bank.get(0), "getBankOut") == 0L && (Long) call(bank.get(0), "getBankIn") == 0L,
+                "the bank moved power through its own cable: out " + call(bank.get(0), "getBankOut") + ", in " + call(bank.get(0), "getBankIn"));
+            h.assertTrue(sum(bank) == 30_000_000L, "energy made or lost: " + sum(bank));
+            h.succeed();
+        });
+    }
 }

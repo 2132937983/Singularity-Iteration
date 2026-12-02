@@ -6579,5 +6579,5 @@
   "gui.mio_icif.battery.lamp.out": "Yellow: sending power",
   "gui.mio_icif.battery.lamp.off": "Blinking red: redstone shut this one's output",
   "gui.mio_icif.battery.map.hint": "The bank seen from above: each column lights by its charge, the number counts stacked boxes, the white frame is this one. A large bank is drawn only round this one.",
-  "gui.mio_icif.battery.bank.hint": "Boxes of one tier next to each other (on any face) are one bank: their capacity adds up, any input face charges the bank, and any output face can send as many packets a tick as there are boxes (at most 64)."
+  "gui.mio_icif.battery.bank.hint": "Boxes of one tier next to each other (on any face) are one bank: their capacity adds up and any input face charges the bank; the bank sends as many packets a tick as there are boxes, shared by the boxes that are sending (at most 64 from one face), and its boxes never charge each other."
 }

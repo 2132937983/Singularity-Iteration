@@ -2670,9 +2670,20 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 case ROTATION -> storage ? 1 : 0;
             };
             boolean charges = !(mode == IndependentEnergyMode.DispatchMode.ECONOMIC && fuel);
-            fairSources.add(new FairShareDistributor.Source(budgets.get(i), Math.max(1, source.packet), storage ? 1 : 0, rank, charges));
+            fairSources.add(new FairShareDistributor.Source(budgets.get(i), Math.max(1, source.packet), storage ? 1 : 0, rank, charges, bankGroup(source)));
         }
         return List.copyOf(fairSources);
+    }
+
+    /**
+     * 0.1.11.275: the battery bank a port belongs to (its identity), or -1: the boxes of a bank share their energy already,
+     * so the round does not let them charge each other.
+     */
+    private static int bankGroup(Port port) {
+        if (port.foreign != null || port.transformer != null
+                || !(port.tile instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity box)) return -1;
+        var bank = box.getBank();
+        return bank != null && bank.valid() && bank.size() > 1 ? System.identityHashCode(bank) & Integer.MAX_VALUE : -1;
     }
 
     /** The receivers of a fair round: room, rated input, class (1 for storage) and relay demand. */
@@ -2699,7 +2710,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             int tier = sink.transformer == null && sink.tile instanceof com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority prioritized
                 ? prioritized.loadPriority().ordinal() : FairShareDistributor.NORMAL_TIER;
             fairReceivers.add(new FairShareDistributor.Receiver(room.get(r), ratedInput(grid, sink),
-                storage ? 1 : 0, relay, tier));
+                storage ? 1 : 0, relay, tier, true, bankGroup(sink)));
         }
         return List.copyOf(fairReceivers);
     }

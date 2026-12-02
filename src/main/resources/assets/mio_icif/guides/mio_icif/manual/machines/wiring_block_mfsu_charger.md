@@ -49,7 +49,7 @@ The game measured these values from the block entity of this version.
 Battery boxes of the same tier next to each other (on any of the six faces, stacked too) join into one bank of up to 1024. A charge-pad version joins its plain tier; other tiers, the GESU and the TESU do not join.
 
 - The bank's capacity is the sum of its boxes. The energy moves by itself to the box that is sending power out; when nothing takes power, it is spread by capacity.
-- Any box's input faces charge the whole bank. Any box's output face can send as many packets a tick as there are boxes (each packet still this tier's size, at most 64). An output face that points at another box of the bank sends nothing.
+- Any box's input faces charge the whole bank. The whole bank can send as many packets a tick as there are boxes (each packet still this tier's size), shared by the boxes that are sending: if only one box has a cable, that box can send them all (at most 64 from one face). An output face that points at another box of the bank sends nothing, and the boxes of a bank never charge each other through a cable.
 - Redstone modes that signal by charge read the whole bank; redstone modes that control output control only this box's own output face.
 - The charge slot, the discharge slot and the charge pad take from and give to the whole bank.
 - Linked blocks draw no frame between them, so a bank reads as one piece; where they do not link, the frame stays.

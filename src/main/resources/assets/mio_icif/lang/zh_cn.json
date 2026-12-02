@@ -6579,5 +6579,5 @@
   "gui.mio_icif.battery.lamp.out": "黄灯：在输出",
   "gui.mio_icif.battery.lamp.off": "红灯闪烁：红石关闭了这一台的输出",
   "gui.mio_icif.battery.map.hint": "从上往下看这一组：每格按存电亮起，数字是叠放的台数，白框是这一台。阵列太大时只画这一台附近。",
-  "gui.mio_icif.battery.bank.hint": "同档的储电箱相邻（六个面都算）就并成一组：容量相加，任意一台的输入面都给整组充电，任意一台的输出面每 tick 可以送出整组那么多个包（最多 64 个）。"
+  "gui.mio_icif.battery.bank.hint": "同档的储电箱相邻（六个面都算）就并成一组：容量相加，任意一台的输入面都给整组充电；整组每 tick 一共可以送出台数那么多个包，由正在送电的几台平分（一个面最多 64 个），组里的几台不会互相充电。"
 }

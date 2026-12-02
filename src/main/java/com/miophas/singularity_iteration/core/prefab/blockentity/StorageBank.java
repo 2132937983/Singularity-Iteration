@@ -105,6 +105,31 @@ public final class StorageBank {
     /** Packets a tick a box of the bank may send or take: one for every box, at most {@code limit}. */
     int packets(int limit) { return (int) Math.max(1, Math.min(limit, valid ? members.size() : 1)); }
 
+    /** 0.1.11.275: the game time each box last sent power out of the bank, and last took power in. */
+    private long[] outAt, inAt;
+
+    /**
+     * 0.1.11.275: the packets a tick {@code member} may send ({@code out}) or take: the bank has one packet a tick for each
+     * box, shared by the boxes that sent (took) power in the last {@link #FOLLOW_TICKS} ticks; a box that did not keeps one,
+     * so it can start. At most {@code limit} a face. (0.1.11.268 gave every box the whole bank's packets, so a bank with
+     * cables on many boxes sent the square of its size.)
+     */
+    int packetsFor(AbstractEnergyStorageBlockEntity member, boolean out, int limit) {
+        int n = members.size(), me = members.indexOf(member);
+        long[] at = out ? outAt : inAt;
+        if (!valid || n < 2 || me < 0 || at == null) return 1;
+        long now = balancedAt;
+        int active = 0, rank = -1;
+        for (int i = 0; i < n; i++) {
+            if (now - at[i] > FOLLOW_TICKS) continue;
+            if (i == me) rank = active;
+            active++;
+        }
+        if (rank < 0) return 1;
+        int share = n / active + (rank < n % active ? 1 : 0);
+        return Math.max(1, Math.min(limit, share));
+    }
+
     private static long saturatingAdd(long a, long b) {
         long r = a + b;
         return ((a ^ r) & (b ^ r)) < 0 ? Long.MAX_VALUE : r;
@@ -115,6 +140,12 @@ public final class StorageBank {
      * the others take.
      */
     void balance(long gameTime) {
+        if (outAt == null || outAt.length != members.size()) {
+            outAt = new long[members.size()];
+            inAt = new long[members.size()];
+            java.util.Arrays.fill(outAt, Long.MIN_VALUE / 2);
+            java.util.Arrays.fill(inAt, Long.MIN_VALUE / 2);
+        }
         if (balancedAt == gameTime) return;
         balancedAt = gameTime;
         int n = members.size();
@@ -134,6 +165,8 @@ public final class StorageBank {
             double held = amount.toDouble();
             total = total.add(have[i]);
             double change = held - m.bankAfter;
+            if (change < -1e-6) outAt[i] = gameTime;
+            else if (change > 1e-6) inAt[i] = gameTime;
             draw[i] = Math.max(0, -change);
             if (change > 0) in += change; else out -= change;
             if (draw[i] > 1e-6) drawn = true;

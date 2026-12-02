@@ -234,7 +234,7 @@ public final class FairShareDistributor {
      * @param rank 0.1.10.22: the visit order in each stage (0 first, at most {@link #MAX_RANK})
      * @param chargesStorage 0.1.10.22: false when the source gives nothing in the storage stages
      */
-    public record Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage) {
+    public record Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group) {
         public Source {
             Objects.requireNonNull(budget, "budget");
             if (packet <= 0 || sourceClass < 0 || sourceClass > 1 || rank < 0 || rank > MAX_RANK)
@@ -244,6 +244,11 @@ public final class FairShareDistributor {
         /** The order before 0.1.10.22: rank = class, charges storage. */
         public Source(EnergyAmount budget, long packet, int sourceClass) {
             this(budget, packet, sourceClass, sourceClass, true);
+        }
+
+        /** A source in no group (the sources before 0.1.11.275). */
+        public Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage) {
+            this(budget, packet, sourceClass, rank, chargesStorage, -1);
         }
     }
 
@@ -258,8 +263,10 @@ public final class FairShareDistributor {
      *        ignored for class 0. Zero for none.
      * @param tier 0.1.10.22: 0 critical, 1 normal, 2 deferrable
      * @param fromStorage 0.1.11.1: false when the receiver takes nothing from class 1 (storage) sources
+     * @param group 0.1.11.275: a source and a receiver of the same group (&ge; 0) are not linked: the boxes of one battery
+     *        bank share their energy already and must not charge each other; -1 for none
      */
-    public record Receiver(EnergyAmount room, EnergyAmount rated, int receiverClass, EnergyAmount relay, int tier, boolean fromStorage) {
+    public record Receiver(EnergyAmount room, EnergyAmount rated, int receiverClass, EnergyAmount relay, int tier, boolean fromStorage, int group) {
         public Receiver {
             Objects.requireNonNull(room, "room");
             if (receiverClass < 0 || receiverClass > 1 || tier < 0 || tier >= TIERS)
@@ -270,6 +277,11 @@ public final class FairShareDistributor {
         /** A receiver that takes energy from every source (the receivers before 0.1.11.1). */
         public Receiver(EnergyAmount room, EnergyAmount rated, int receiverClass, EnergyAmount relay, int tier) {
             this(room, rated, receiverClass, relay, tier, true);
+        }
+
+        /** A receiver in no group (the receivers before 0.1.11.275). */
+        public Receiver(EnergyAmount room, EnergyAmount rated, int receiverClass, EnergyAmount relay, int tier, boolean fromStorage) {
+            this(room, rated, receiverClass, relay, tier, fromStorage, -1);
         }
 
         /** A normal-tier receiver. */
@@ -359,6 +371,7 @@ public final class FairShareDistributor {
         long[] packet = new long[sourceCount];
         int[] sourceClass = new int[sourceCount], rank = new int[sourceCount];
         boolean[] charges = new boolean[sourceCount];
+        int[] sourceGroup = new int[sourceCount], receiverGroup = new int[receiverCount];
         long[] budget = new long[sourceCount], initialBudget = new long[sourceCount];
         for (int i = 0; i < sourceCount; i++) {
             var source = sources.get(i);
@@ -366,6 +379,7 @@ public final class FairShareDistributor {
             sourceClass[i] = source.sourceClass();
             rank[i] = source.rank();
             charges[i] = source.chargesStorage();
+            sourceGroup[i] = source.group();
             budget[i] = toCoarse(source.budget());
             initialBudget[i] = budget[i];
         }
@@ -377,6 +391,7 @@ public final class FairShareDistributor {
             var receiver = receivers.get(r);
             receiverClass[r] = receiver.receiverClass();
             fromStorage[r] = receiver.fromStorage();
+            receiverGroup[r] = receiver.group();
             tier[r] = receiver.tier();
             tierUsed[tier[r]] = true;
             room[r] = toCoarse(receiver.room());
@@ -404,6 +419,8 @@ public final class FairShareDistributor {
                 long den = Math.multiplyExact(1000L, packet[source]);
                 for (int r = 0; r < receiverCount; r++) {
                     if (r == ownReceiver[source] || !route.reaches(contacts[r])) continue;
+                    // 0.1.11.275: never inside one battery bank
+                    if (sourceGroup[source] >= 0 && sourceGroup[source] == receiverGroup[r]) continue;
                     // 0.1.11.1: a receiver that refuses storage energy has no link from a storage source
                     if (sourceClass[source] == 1 && !fromStorage[r]) continue;
                     long milli = route.lossMilliTo(contacts[r]);

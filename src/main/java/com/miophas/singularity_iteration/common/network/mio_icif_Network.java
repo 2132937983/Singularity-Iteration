@@ -34,6 +34,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><td>{@code SuitPackets.ManeuverState}</td><td>S2C</td><td>throttle and stick of a different flyer, for visuals</td></tr>
  *   <tr><td>{@code SuitPackets.Threats}</td><td>S2C</td><td>threat sensor list: entities that watch or target the wearer</td></tr>
  *   <tr><td>{@code SuitPackets.ShieldHit}</td><td>S2C</td><td>one hit that the suit deflector stopped</td></tr>
+ *   <tr><td>{@code SuitPackets.ShieldState}</td><td>S2C</td><td>0.1.11.288: the wearer's shield points</td></tr>
  *   <tr><td>{@code SuitPackets.ChunkGrid}</td><td>S2C</td><td>EU grid summary of the player's chunk</td></tr>
  *   <tr><td>{@code SuitPackets.ChunkGridRequest}</td><td>C2S</td><td>asks for {@code ChunkGrid}</td></tr>
  *   <tr><td>{@code MetalFormerModePacket}</td><td>C2S</td><td>sets the mode of a Metal Former</td></tr>

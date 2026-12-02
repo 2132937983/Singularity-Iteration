@@ -32,7 +32,7 @@ HUDユニットは量子ヘルメット着用時だけデータを表示する�
 | <ItemLink id="mio_icif:module/item_module_behavior_predictor" /> | ヘルメット | 8 EU/t（オン時） |
 | <ItemLink id="mio_icif:module/item_module_holomap" /> | ヘルメット | 10 EU/t（オン時） |
 | <ItemLink id="mio_icif:module/item_module_threat_sensor" /> | チェストプレート | 6 EU/t（オン時） |
-| <ItemLink id="mio_icif:module/item_module_deflector" /> | チェストプレート | ダメージ1点につき4000 EU、1回最大12点 |
+| <ItemLink id="mio_icif:module/item_module_deflector" /> | チェストプレート | シールド 20 点、1 点回復ごとに 4000 EU |
 | <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> | レギンス / ブーツ | アクション：量子転移（コヒーレンス） |
 | <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | チェストプレート | アクション：位相シフト（コヒーレンス） |
 | <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> | チェストプレート / レギンス | アクション：一斉射撃（コヒーレンス） |

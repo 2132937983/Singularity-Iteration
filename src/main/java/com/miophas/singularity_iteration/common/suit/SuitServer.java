@@ -52,6 +52,7 @@ public final class SuitServer {
         if (age % SuitModules.DRAIN_INTERVAL == 0) SuitModules.drain(player);
         SuitModules.tickAddons(player);                       // 0.1.8.0: addon unit behaviors (public API)
         if (age % THREAT_INTERVAL == 0) tickThreats(player);
+        SuitShield.tick(player);                              // 0.1.11.288: deflector shield points
         if (age % PathLink.INTERVAL == 2) PathLink.tick(player);  // 0.1.10.23 (P2): path nodes for Behavior Predictor Mk.II
         com.miophas.singularity_iteration.common.suit.nano.NanoSuit.tick(player);   // 0.1.8.5: nano core and passive nano units
         com.miophas.singularity_iteration.common.suit.core.FrameCores.tick(player); // 0.1.9.0: frame cores
@@ -64,6 +65,13 @@ public final class SuitServer {
         threatLast.remove(event.getEntity().getUUID());
         gridAsked.remove(event.getEntity().getUUID());
         PathLink.forget(event.getEntity().getUUID());
+        SuitShield.forget(event.getEntity().getUUID());
+    }
+
+    /** 0.1.11.288: a respawned wearer charges the shield again. */
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        SuitShield.forget(event.getEntity().getUUID());
     }
 
     // ------------------------------------------------------------------ threat sensor
@@ -128,37 +136,31 @@ public final class SuitServer {
 
     // ------------------------------------------------------------------ deflector
 
-    /** Runs after the armour handler (normal priority) has taken its share. */
-    @SubscribeEvent(priority = EventPriority.LOW)
+    /**
+     * 0.1.11.288: the shield points ({@link SuitShield}) take the damage first, before the electric armour
+     * (normal priority) and the health; the EU is paid when the pool refills. (Before 0.1.11.288 the deflector ran
+     * after the armour, LOW, and a powered full quantum suit, which takes all of a hit, never left it anything.)
+     * Radiation is left to the hazmat rule.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onDamage(LivingDamageEvent.Pre event) {
-        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!SuitModules.isActive(player, SuitModuleType.DEFLECTOR)) return;
         DamageSource source = event.getSource();
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if ("mio_icif_killed_by_uranium".equals(source.getMsgId())) return;
         boolean explosion = source.is(DamageTypeTags.IS_EXPLOSION);
         if (!explosion && (source.is(DamageTypeTags.BYPASSES_ARMOR) || source.is(DamageTypeTags.BYPASSES_EFFECTS))) return;
-        float original = event.getOriginalDamage();
         float damage = event.getNewDamage();
-        var piece = SuitModules.wornPieceWith(player, SuitModuleType.DEFLECTOR);
-        // 0.1.10.0: a Mk.II deflector pays 3 000 EU per point instead of 4 000
-        long perPoint = SuitModules.tier(piece, SuitModuleType.DEFLECTOR.id()) >= 2 ? SuitModules.DEFLECTOR_EU_PER_DAMAGE_MK2 : SuitModules.DEFLECTOR_EU_PER_DAMAGE;
-        float cancel = Math.min(Math.max(0, damage), SuitModules.DEFLECTOR_MAX_PER_HIT);
-        // 0.1.10.5: Energy Saving lowers the EU per point, so the same charge stops more damage
-        double paidPerPoint = perPoint * com.miophas.singularity_iteration.core.api.item.EnergySaving.factor(
-            com.miophas.singularity_iteration.core.api.item.EnergySaving.level(piece));
-        cancel = Math.min(cancel, (float) (SuitModules.energy(player, piece) / paidPerPoint));
-        if (cancel > 0) {
-            SuitModules.extract(player, piece, (long) Math.ceil(cancel * perPoint));
-            event.setNewDamage(damage - cancel);
-        }
-        float stopped = original - event.getNewDamage();
+        float stopped = SuitShield.absorb(player, Math.max(0, damage));
         if (stopped <= 0) return;
+        event.setNewDamage(damage - stopped);
         // 0.1.10.1 Resonant Deflection synergy: a share of the stopped damage charges the resonance burst
-        if (player instanceof ServerPlayer sp) com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.deflected(sp, stopped);
+        com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.deflected(player, stopped);
         Vec3 dir = hitDirection(player, source);
         float strength = Math.min(1.0F, 0.25F + stopped / 10.0F);
-        // 0.1.10.1: the suit charge goes along (the hex cell shield cracks and changes colour as it falls)
-        var hit = new SuitPackets.ShieldHit(player.getId(), (float) dir.x, (float) dir.y, (float) dir.z, strength, suitCharge(player));
+        // 0.1.10.1: the hex cell shield cracks and changes colour as it falls; 0.1.11.288: by the shield points left
+        var hit = new SuitPackets.ShieldHit(player.getId(), (float) dir.x, (float) dir.y, (float) dir.z, strength, SuitShield.share(player));
         // the wearer and everyone close enough to see the effect (channel-checked: no fake players)
         for (ServerPlayer viewer : ((ServerLevel) player.level()).players()) {
             if (viewer.distanceToSqr(player) <= 96 * 96) SuitPackets.send(viewer, hit);

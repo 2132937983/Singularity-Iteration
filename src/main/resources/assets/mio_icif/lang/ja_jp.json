@@ -317,7 +317,7 @@
   "module.mio_icif.slot.feet": "ブーツ",
   "module.mio_icif.tooltip.slots": "装着部位：%s",
   "module.mio_icif.tooltip.drain": "消費電力：オン時 %s EU/t",
-  "module.mio_icif.tooltip.deflector_cost": "消費電力：ダメージ1点あたり %s EU、1回最大 %s 点",
+  "module.mio_icif.tooltip.deflector_cost": "シールド：%s 点。被弾 3 秒後から毎秒 4 点回復、1 点あたり %s EU",
   "module.mio_icif.tooltip.visor": "データ表示にはスーツのバイザーが必要（量子ヘルメット。ナノ対応ユニットはナノヘルメットでも可）",
   "module.mio_icif.tooltip.station": "武装庫のモジュール整備ベイで装着",
   "gui.mio_icif.station.units": "ユニット %s/%s",
@@ -383,7 +383,7 @@
   "module.mio_icif.threat_sensor.desc": "生物が着用者を注視すると黄色警告を出す。標的にすると赤色警告を出す。飛んでくる矢や火の玉をカウントダウン付きで警告し、よける方向を示す。",
   "item.mio_icif.module.item_module_deflector": "量子偏向器",
   "module.mio_icif.deflector": "量子偏向器",
-  "module.mio_icif.deflector.desc": "EUを使い、防具が防げなかったダメージを打ち消す。命中を局所力場に表示する。",
+  "module.mio_icif.deflector.desc": "被弾を防具や体力より先に受け止める 20 点のシールド。最後の被弾から 3 秒で回復を始め、回復した点ごとに EU を使う。",
   "tooltip.mio_icif.armor.feature_special_maneuver": "特殊機動モード",
   "mio_icif.configuration.show_compass": "コンパステープ",
   "screen.mio_icif.hud_layout.compass": "方位テープ：%s",
@@ -1311,7 +1311,7 @@
   "module.mio_icif.entanglement_relay": "量子もつれ中継器",
   "module.mio_icif.entanglement_relay.desc": "量子僚機の戦術指揮コア。部隊 HUD、データリンク、X 短押しスマートピン（集中攻撃／地点防衛／帰隊）、X 長押し 8 扇区戦術ホイール、量子回収を有効化。アクション：一斉射撃で同ディメンションの全僚機がロック・照準目標へ同時着弾。",
   "item.mio_icif.module.item_module_deflector_mk2": "量子偏向器 Mk.II",
-  "module.mio_icif.deflector.desc.mk2": "Mk.II：1 ダメージあたり 3,000 EU。アクション：力場展開。敵の投射物を空中で止め、敵対生物を外へ押し出すドームを張る（トグル）。",
+  "module.mio_icif.deflector.desc.mk2": "Mk.II：シールド 30 点、1 点あたり 3,000 EU。アクション：力場展開。敵の投射物を空中で止め、敵対生物を外へ押し出すドームを張る（トグル）。",
   "item.mio_icif.module.item_module_behavior_predictor_mk2": "行動予測器 Mk.II",
   "module.mio_icif.behavior_predictor.desc.mk2": "Mk.II：アクション：時間歪曲。周囲の敵対生物と投射物を 4 秒間減速させ、自分は速く動ける。データリンク：近くの生物の経路が実際に歩くルートに沿って表示される（LINK）。",
   "item.mio_icif.module.item_quantum_bay_expander": "量子拡張ベイ",
@@ -6628,5 +6628,7 @@
   "gui.mio_icif.power.hint.outranked": "この機械は「%s」負荷。エネルギー管理端末で優先度を変える",
   "gui.mio_icif.power.hint.short": "必要量に応じて分配中。発電機を足すか、急がない機械を後回しにする",
   "gui.mio_icif.power.hint.not_reached": "電力網が大きすぎて毎 tick すべての電源を精算できない。つながっていない小さな電力網に分けるか、ケーブルの分岐を減らす",
-  "gui.mio_icif.power.meter": "給電：%s"
+  "gui.mio_icif.power.meter": "給電：%s",
+  "hud.mio_icif.shield.down": "シールド消失",
+  "hud.mio_icif.shield.recharging": "シールド再充填"
 }

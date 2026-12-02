@@ -7247,6 +7247,141 @@ public final class CaptureDirector {
         }
     }
 
+    /**
+     * Scene "armory_look" (-Dsi.capture.scene=armory_look), 0.1.11.288 review: the Armory as it stands today, by day and by
+     * night, from the front, the side and close up, idle with six stored suits, then repairing (worn pieces) and launching.
+     */
+    private static void sceneArmoryLook() {
+        BlockPos at = new BlockPos(8, -60, 12);
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            sp.setGameMode(GameType.CREATIVE);
+            place(level, at, "producer/block_armory", Direction.NORTH);
+            if (level.getBlockEntity(at) instanceof mio_icif_armory armory) {
+                armory.getEnergyStorageInternal().setStored(900_000);
+                armory.tryBind(sp);
+                var inv = armory.getItemHandler();
+                String[][] suits = {
+                    {"minecraft:diamond_helmet", "minecraft:diamond_chestplate", "minecraft:diamond_leggings", "minecraft:diamond_boots", "minecraft:diamond_sword", "minecraft:shield"},
+                    {"minecraft:netherite_helmet", "minecraft:netherite_chestplate", "minecraft:netherite_leggings", "minecraft:netherite_boots", "minecraft:netherite_axe", ""},
+                    {"mio_icif:armor/item_armor_nano_helmet", "mio_icif:armor/item_armor_nano_chestplate", "mio_icif:armor/item_armor_nano_leggings", "mio_icif:armor/item_armor_nano_boots", "", ""},
+                    {"mio_icif:armor/item_armor_quantum_helmet", "mio_icif:armor/item_armor_quantum_chestplate", "mio_icif:armor/item_armor_quantum_leggings", "mio_icif:armor/item_armor_quantum_boots", "", ""},
+                    {"minecraft:iron_helmet", "minecraft:iron_chestplate", "minecraft:iron_leggings", "minecraft:iron_boots", "minecraft:bow", ""},
+                    {"minecraft:golden_helmet", "minecraft:golden_chestplate", "", "", "minecraft:trident", ""}};
+                for (int s = 0; s < suits.length; s++)
+                    for (int c = 0; c < 6; c++) {
+                        if (suits[s][c].isEmpty()) continue;
+                        ItemStack st = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(suits[s][c])));
+                        if (st.isDamageableItem() && s == 4) st.setDamageValue(st.getMaxDamage() / 2);   // worn: the Armory repairs it
+                        inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), st, false);
+                    }
+            }
+            sp.teleportTo(level, at.getX() + 0.5, -60, at.getZ() - 5.5, 0, 10);
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        double x = at.getX() + 0.5, z = at.getZ() + 0.5;
+        Object[][] views = {
+            {"front", x, -59.4, z - 4.5, 0f, 8f},
+            {"three_quarter", x - 3.5, -58.8, z - 3.5, -45f, 14f},
+            {"side", x - 4.5, -59.4, z, -90f, 8f},
+            {"close_top", x - 1.6, -57.2, z - 1.6, -45f, 42f},
+            {"far", x - 7, -58, z - 9, -38f, 8f}};
+        for (String time : new String[]{"day", "night"}) {
+            server(5, sp -> sp.serverLevel().setDayTime("day".equals(time) ? 6000 : 18000));
+            for (Object[] v : views) {
+                server(2, sp -> sp.connection.teleport((double) v[1], (double) v[2], (double) v[3], (float) v[4], (float) v[5]));
+                shot(30, "armory_look/" + time + "_" + v[0]);
+            }
+        }
+        // the GUI
+        server(5, sp -> { sp.serverLevel().setDayTime(6000); sp.connection.teleport(x, -60, z - 3, 0, 20); });
+        server(5, sp -> sp.openMenu((mio_icif_armory) sp.serverLevel().getBlockEntity(at), buf -> buf.writeBlockPos(at)));
+        client(1, () -> Minecraft.getInstance().options.hideGui = false);
+        shot(30, "armory_look/gui");
+        server(1, ServerPlayer::closeContainer);
+        client(1, () -> Minecraft.getInstance().options.hideGui = true);
+        // a launch: the suit flies out of the hatch
+        server(5, sp -> {
+            sp.serverLevel().setDayTime(18000);
+            sp.connection.teleport(x - 3.5, -59, z - 6.5, -25, 10);
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_armory armory) armory.summon(sp, 0);
+        });
+        shot(6, "armory_look/launch_a");
+        shot(6, "armory_look/launch_b");
+        shot(8, "armory_look/launch_c");
+        shot(20, "armory_look/launch_d");
+        client(20, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "armory_look".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneArmoryLook();
+        }
+    }
+
+    /**
+     * Scene "shield" (-Dsi.capture.scene=shield), 0.1.11.288: the deflector shield points in survival, first person: the
+     * boot charge, the full row, a hit from the left, a hit from ahead, low, broken, and the refill start.
+     */
+    private static void sceneShield() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        String[] pieces = {"helmet", "chestplate", "leggings", "boots"};
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        net.minecraft.world.entity.monster.Zombie[] mobs = new net.minecraft.world.entity.monster.Zombie[2];
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);   // peaceful zeroes mob hits
+            sp.setGameMode(GameType.SURVIVAL);
+            sp.teleportTo(level, 0.5, -60, 0.5, 0, 0);
+            for (int i = 0; i < 2; i++) {
+                var z = new net.minecraft.world.entity.monster.Zombie(level);
+                z.setNoAi(true);
+                z.moveTo(i == 0 ? 4.5 : 0.5, -60, i == 0 ? 0.5 : 5.5, i == 0 ? 90 : 180, 0);
+                level.addFreshEntity(z);
+                mobs[i] = z;
+            }
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        server(20, sp -> {
+            for (int k = 0; k < 4; k++) {
+                ItemStack st = item("armor/item_armor_quantum_" + pieces[k]);
+                if (k == 1) com.miophas.singularity_iteration.common.suit.SuitModules.install(st,
+                    com.miophas.singularity_iteration.common.suit.SuitModuleType.DEFLECTOR);
+                if (st.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(st, Long.MAX_VALUE / 4);
+                sp.setItemSlot(slots[k], st);
+            }
+        });
+        shot(8, "shield/1_boot_charge");
+        shot(40, "shield/2_full");
+        java.util.function.Consumer<ServerPlayer> hitLeft = sp -> { sp.invulnerableTime = 0; sp.setHealth(20); sp.hurt(sp.damageSources().mobAttack(mobs[0]), 36); };
+        java.util.function.Consumer<ServerPlayer> hitAhead = sp -> { sp.invulnerableTime = 0; sp.setHealth(20); sp.hurt(sp.damageSources().mobAttack(mobs[1]), 36); };
+        server(1, hitLeft::accept);
+        shot(2, "shield/3_hit_left");
+        server(12, hitAhead::accept);
+        shot(2, "shield/4_hit_ahead");
+        shot(14, "shield/5_low");
+        server(1, hitLeft::accept);
+        shot(3, "shield/6_break");
+        shot(12, "shield/7_down");
+        shot(52, "shield/8_recharge_start");
+        shot(30, "shield/9_recharging");
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "shield".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneShield();
+        }
+    }
+
     static {
         if (OUT != null && "14".equals(System.getProperty("si.capture.scene"))) {
             new File(OUT).mkdirs();

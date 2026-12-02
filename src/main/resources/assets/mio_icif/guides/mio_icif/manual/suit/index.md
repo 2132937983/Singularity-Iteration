@@ -32,7 +32,7 @@ Since 0.1.10.32: when the quantum armour absorbs a hit (with or without the defl
 | <ItemLink id="mio_icif:module/item_module_behavior_predictor" /> | Helmet | 8 EU/t while on |
 | <ItemLink id="mio_icif:module/item_module_holomap" /> | Helmet | 10 EU/t while on |
 | <ItemLink id="mio_icif:module/item_module_threat_sensor" /> | Chestplate | 6 EU/t while on |
-| <ItemLink id="mio_icif:module/item_module_deflector" /> | Chestplate | 4000 EU per damage point, max 12 points per hit |
+| <ItemLink id="mio_icif:module/item_module_deflector" /> | Chestplate | 20 shield points, 4000 EU per point refilled |
 | <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> | Leggings / Boots | Action: Quantum Blink (coherence) |
 | <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | Chestplate | Action: Phase Shift (coherence) |
 | <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> | Chestplate / Leggings | Action: Entangled Volley (coherence) |

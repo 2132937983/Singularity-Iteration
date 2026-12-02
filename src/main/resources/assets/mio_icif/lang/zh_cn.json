@@ -2386,7 +2386,7 @@
   "module.mio_icif.slot.feet": "靴子",
   "module.mio_icif.tooltip.slots": "适用部位：%s",
   "module.mio_icif.tooltip.drain": "功耗：开启时 %s EU/t",
-  "module.mio_icif.tooltip.deflector_cost": "功耗：每点伤害 %s EU，每次最多 %s 点",
+  "module.mio_icif.tooltip.deflector_cost": "护盾：%s 点；受伤 3 秒后每秒回 4 点，每点 %s EU",
   "module.mio_icif.tooltip.visor": "需要套装面罩才能显示数据（量子头盔；可装于纳米的单元也可用纳米头盔）",
   "module.mio_icif.tooltip.station": "在武装库模块整备舱中安装",
   "gui.mio_icif.station.units": "单元 %s/%s",
@@ -2452,7 +2452,7 @@
   "module.mio_icif.threat_sensor.desc": "生物注视你时发出黄色警告。生物锁定你时发出红色警告。对飞来的箭与火球发出带倒计时的警告，并指示闪避方向。",
   "item.mio_icif.module.item_module_deflector": "量子偏转器",
   "module.mio_icif.deflector": "量子偏转器",
-  "module.mio_icif.deflector.desc": "消耗EU抵消护甲未挡住的伤害。在局部力场上显示每次命中。",
+  "module.mio_icif.deflector.desc": "20 点护盾，挨打时先扣护盾，打穿了才轮到护甲和血。最后一次受伤 3 秒后开始回充，每回 1 点付一次 EU。",
   "tooltip.mio_icif.armor.feature_special_maneuver": "特殊机动模式",
   "mio_icif.configuration.show_compass": "罗盘带",
   "screen.mio_icif.hud_layout.compass": "航向带：%s",
@@ -3278,7 +3278,7 @@
   "module.mio_icif.entanglement_relay": "量子纠缠中继器",
   "module.mio_icif.entanglement_relay.desc": "量子僚机战术指挥核心。启用小队 HUD、数据链协同、轻按 X 智能标点（集火 / 驻守 / 归队）、长按 X 八扇区战术轮盘与量子回收。主动行动：纠缠齐射，本维度全部僚机同步打击锁定或注视的目标。",
   "item.mio_icif.module.item_module_deflector_mk2": "量子偏转器 Mk.II",
-  "module.mio_icif.deflector.desc.mk2": "Mk.II：每点伤害 3,000 EU。行动：力场展开，展开一个让敌方投射物停在空中并把敌对生物推出去的力场罩（开关式）。",
+  "module.mio_icif.deflector.desc.mk2": "Mk.II：护盾 30 点，每点 3,000 EU。行动：力场展开，展开一个让敌方投射物停在空中并把敌对生物推出去的力场罩（开关式）。",
   "item.mio_icif.module.item_module_behavior_predictor_mk2": "行为预测器 Mk.II",
   "module.mio_icif.behavior_predictor.desc.mk2": "Mk.II：行动：时间扭曲，在你周围形成 4 秒的力场，使敌对生物与投射物减速，同时你的移动加快。数据链：附近生物的路径沿其实际行走路线显示（LINK）。",
   "item.mio_icif.module.item_quantum_bay_expander": "量子扩展槽",
@@ -6628,5 +6628,7 @@
   "gui.mio_icif.power.hint.outranked": "这台是“%s”负荷；在能源管理终端里改优先级",
   "gui.mio_icif.power.hint.short": "大家按需要的比例分；加发电机，或把不急的机器设为可延后",
   "gui.mio_icif.power.hint.not_reached": "电网太大，每 tick 算不完全部电源。把电网分成几个互不相连的小电网，或减少导线分叉",
-  "gui.mio_icif.power.meter": "供电：%s"
+  "gui.mio_icif.power.meter": "供电：%s",
+  "hud.mio_icif.shield.down": "护盾失效",
+  "hud.mio_icif.shield.recharging": "护盾回充"
 }

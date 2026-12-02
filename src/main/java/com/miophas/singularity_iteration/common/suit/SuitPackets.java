@@ -24,6 +24,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><th>Payload</th><th>Direction</th><th>Purpose</th></tr>
  *   <tr><td>{@link Threats}</td><td>server to client</td><td>entities that watch or target the wearer</td></tr>
  *   <tr><td>{@link ShieldHit}</td><td>server to client</td><td>one hit that the deflector stopped</td></tr>
+ *   <tr><td>{@link ShieldState}</td><td>server to client</td><td>0.1.11.288: the wearer's shield points</td></tr>
  *   <tr><td>{@link ChunkGridRequest}</td><td>client to server</td><td>asks for the EU grid summary of the player's chunk</td></tr>
  *   <tr><td>{@link ChunkGrid}</td><td>server to client</td><td>EU grid summary of one chunk</td></tr>
  *   <tr><td>{@link ManeuverInput}</td><td>client to server</td><td>throttle and stick of the local flyer</td></tr>
@@ -100,7 +101,7 @@ public final class SuitPackets {
      *   <li>{@code strength}: effect size, 0.25..1. The server calculates
      *       {@code min(1, 0.25 + stopped damage / 10)}.</li>
      *   <li>{@code charge}: 0.1.10.1, stored share 0..1 of the worn electric armour (the hex cell
-     *       shield changes colour and cracks as it falls).</li>
+     *       shield changes colour and cracks as it falls). 0.1.11.288: the share 0..1 of the shield points left.</li>
      * </ul>
      *
      * <p>Receiver: the client stores at most 32 hits. Each hit shows for
@@ -114,6 +115,30 @@ public final class SuitPackets {
         }, b -> {
             FriendlyByteBuf f = new FriendlyByteBuf(b);
             return new ShieldHit(f.readVarInt(), f.readFloat(), f.readFloat(), f.readFloat(), f.readFloat(), f.readFloat());
+        });
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * 0.1.11.288, server to client: the shield points of the wearer's own deflector ({@link SuitShield}).
+     *
+     * <p>When: {@code SuitShield} sends it when the shown value (one decimal) or the pool size changes, and once with
+     * {@code max == 0} when the deflector goes offline. Receiver: the wearer only.
+     *
+     * <ul>
+     *   <li>{@code points}: shield points now, 0..max.</li>
+     *   <li>{@code max}: pool size (20, Mk.II 30; 0: no online deflector).</li>
+     *   <li>{@code booting}: true while the first charge after coming online runs.</li>
+     * </ul>
+     */
+    public record ShieldState(float points, int max, boolean booting) implements CustomPacketPayload {
+        public static final Type<ShieldState> TYPE = new Type<>(id("suit_shield_state"));
+        public static final StreamCodec<ByteBuf, ShieldState> CODEC = StreamCodec.of((b, p) -> {
+            FriendlyByteBuf f = new FriendlyByteBuf(b);
+            f.writeFloat(p.points); f.writeVarInt(p.max); f.writeBoolean(p.booting);
+        }, b -> {
+            FriendlyByteBuf f = new FriendlyByteBuf(b);
+            return new ShieldState(f.readFloat(), f.readVarInt(), f.readBoolean());
         });
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
@@ -306,6 +331,7 @@ public final class SuitPackets {
         registrar.playToClient(ManeuverState.TYPE, ManeuverState.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptManeuver(p)));
         registrar.playToClient(Threats.TYPE, Threats.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptThreats(p.ids, p.levels)));
         registrar.playToClient(ShieldHit.TYPE, ShieldHit.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptShieldHit(p)));
+        registrar.playToClient(ShieldState.TYPE, ShieldState.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptShieldState(p)));
         registrar.playToClient(ChunkGrid.TYPE, ChunkGrid.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptChunkGrid(p)));
         // 0.1.10.23 (FCS P2): path nodes of the nearby creatures for Behavior Predictor Mk.II
         registrar.playToClient(PathNodes.TYPE, PathNodes.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptPathNodes(p.ids(), p.nodes())));

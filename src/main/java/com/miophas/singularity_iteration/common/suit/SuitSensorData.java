@@ -97,6 +97,32 @@ public final class SuitSensorData {
         hits.add(new Hit(hit.entityId(), hit.dx(), hit.dy(), hit.dz(), hit.strength(), now, hit.charge()));
     }
 
+    /**
+     * 0.1.11.288: the own shield points from {@link SuitPackets.ShieldState}: points, max (0: no online deflector),
+     * booting, and the wall time (ms) of the last state.
+     */
+    private static float shieldPoints, shieldPrevPoints;
+    private static int shieldMax;
+    private static boolean shieldBooting;
+
+    /** Stores the own shield state; {@code ShieldHud} reads the change (break, refill start) from it. */
+    public static synchronized void acceptShieldState(SuitPackets.ShieldState state) {
+        shieldPrevPoints = shieldPoints;
+        shieldPoints = Math.max(0F, state.points());
+        shieldMax = Math.max(0, state.max());
+        shieldBooting = state.booting();
+        Runnable hook = SHIELD_HOOK;
+        if (hook != null) hook.run();
+    }
+
+    /** 0.1.11.288: the client shield HUD listens here (common code cannot name client classes). */
+    public static volatile Runnable SHIELD_HOOK;
+
+    public static synchronized float shieldPoints() { return shieldPoints; }
+    public static synchronized float shieldPrevPoints() { return shieldPrevPoints; }
+    public static synchronized int shieldMax() { return shieldMax; }
+    public static synchronized boolean shieldBooting() { return shieldBooting; }
+
     /** A copy of the hits that did not expire. Removes the expired hits. */
     public static synchronized List<Hit> shieldHits() {
         long now = System.currentTimeMillis();
@@ -167,6 +193,9 @@ public final class SuitSensorData {
         maneuverAt.clear();
         threats.clear();
         hits.clear();
+        shieldPoints = shieldPrevPoints = 0F;
+        shieldMax = 0;
+        shieldBooting = false;
         chunkGrid = null;
         pathNodes.clear();
     }

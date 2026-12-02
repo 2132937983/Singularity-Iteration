@@ -2359,7 +2359,7 @@
   "module.mio_icif.slot.feet": "Boots",
   "module.mio_icif.tooltip.slots": "Fits: %s",
   "module.mio_icif.tooltip.drain": "Power: %s EU/t while on",
-  "module.mio_icif.tooltip.deflector_cost": "Power: %s EU per damage point, max %s per hit",
+  "module.mio_icif.tooltip.deflector_cost": "Shield: %s points; refills 4 points a second 3 s after a hit, %s EU per point",
   "module.mio_icif.tooltip.visor": "Needs a suit visor to show data (quantum helmet; the nano helmet for nano-ready units)",
   "module.mio_icif.tooltip.station": "Install in the Armory Modification Bay",
   "gui.mio_icif.station.units": "UNITS %s/%s",
@@ -2425,7 +2425,7 @@
   "module.mio_icif.threat_sensor.desc": "Gives a yellow warning when a creature looks at you. Gives a red warning when it targets you. Warns of incoming arrows and fireballs with a countdown and shows which way to step aside.",
   "item.mio_icif.module.item_module_deflector": "Quantum Deflector",
   "module.mio_icif.deflector": "Quantum Deflector",
-  "module.mio_icif.deflector.desc": "Uses EU to stop the damage that the armor lets through. Shows each hit on a local field.",
+  "module.mio_icif.deflector.desc": "A shield of 20 points that takes each hit first, before the armor and your health. Refills 3 s after the last hit; pays EU for each point it refills.",
   "tooltip.mio_icif.armor.feature_special_maneuver": "Special Maneuver Mode",
   "mio_icif.configuration.show_compass": "Compass tape",
   "screen.mio_icif.hud_layout.compass": "Heading tape: %s",
@@ -3251,7 +3251,7 @@
   "module.mio_icif.entanglement_relay": "Entanglement Relay",
   "module.mio_icif.entanglement_relay.desc": "Quantum Wingman tactical command core. Enables Squad HUD, Fleet Datalink, tap-X Smart Ping (focus / move & hold / form up), hold-X 8-sector command wheel, and Quantum Recall. Action: Entangled Volley — all Wingmen in this dimension strike your locked or aimed targets simultaneously.",
   "item.mio_icif.module.item_module_deflector_mk2": "Quantum Deflector Mk.II",
-  "module.mio_icif.deflector.desc.mk2": "Mk.II: 3,000 EU per damage point. Action: Force Field, a dome that stops hostile projectiles in the air and pushes hostile creatures out (toggle).",
+  "module.mio_icif.deflector.desc.mk2": "Mk.II: 30 shield points, 3,000 EU per point. Action: Force Field, a dome that stops hostile projectiles in the air and pushes hostile creatures out (toggle).",
   "item.mio_icif.module.item_module_behavior_predictor_mk2": "Behavior Predictor Mk.II",
   "module.mio_icif.behavior_predictor.desc.mk2": "Mk.II: Action: Time Dilation, a field that slows hostile creatures and projectiles around you for 4 s while you move faster. Data link: the paths of nearby creatures follow the route they really walk (LINK).",
   "item.mio_icif.module.item_quantum_bay_expander": "Quantum Bay Expander",
@@ -6628,5 +6628,7 @@
   "gui.mio_icif.power.hint.outranked": "This is a \"%s\" load; change its priority at the energy terminal",
   "gui.mio_icif.power.hint.short": "Power is shared by need; add generators, or make machines that can wait deferrable",
   "gui.mio_icif.power.hint.not_reached": "The network is too large to settle every source each tick; split it into separate smaller networks, or use fewer cable branches",
-  "gui.mio_icif.power.meter": "Supply: %s"
+  "gui.mio_icif.power.meter": "Supply: %s",
+  "hud.mio_icif.shield.down": "SHIELD DOWN",
+  "hud.mio_icif.shield.recharging": "Shield recharging"
 }

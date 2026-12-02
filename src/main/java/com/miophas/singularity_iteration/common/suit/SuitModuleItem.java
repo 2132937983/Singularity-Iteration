@@ -81,7 +81,7 @@ public class SuitModuleItem extends Item {
             .withStyle(nano && !quantum ? ChatFormatting.AQUA : quantum && !nano ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GREEN));
         if (type == SuitModuleType.DEFLECTOR) {
             tooltip.add(Component.translatable("module.mio_icif.tooltip.deflector_cost",
-                tier >= 2 ? SuitModules.DEFLECTOR_EU_PER_DAMAGE_MK2 : SuitModules.DEFLECTOR_EU_PER_DAMAGE, (int) SuitModules.DEFLECTOR_MAX_PER_HIT)
+                SuitShield.maxFor(Math.max(1, tier)), SuitShield.euPerPoint(tier))
                 .withStyle(ChatFormatting.DARK_AQUA));
         } else if (type.drainPerTick() > 0 || type.burst() == null && com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.kind(UnitRef.of(type)) == null
                 && type != SuitModuleType.COHERENCE_CAPACITOR) {

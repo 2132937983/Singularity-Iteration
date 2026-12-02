@@ -57,11 +57,9 @@ public final class ShieldFieldRenderer {
             Vec3 centre = e.getPosition(partial).add(0, e.getBbHeight() * 0.55, 0);
             float rx = e.getBbWidth() * 0.5F + 0.45F, ry = e.getBbHeight() * 0.62F + 0.15F;
             Vec3 n = new Vec3(hit.dx(), hit.dy(), hit.dz());
-            if (firstPerson && e == mc.player) {
-                // seen from inside: pull the patch forward of the eye so it is not clipped by the near plane
-                rx += 0.35F;
-            }
-            drawPatch(vc, m, centre, n, rx, ry, age, hit.strength());
+            // 0.1.11.288: the own hit in first person is the screen patch of ShieldHud (the shell around the eye read as
+            // big hexes on the ground)
+            if (!(firstPerson && e == mc.player)) drawPatch(vc, m, centre, n, rx, ry, age, hit.strength());
             long key = ((long) hit.entityId() << 32) ^ hit.startMs();
             if (sparked.add(key)) {
                 Vec3 p = surface(centre, n, rx, ry);

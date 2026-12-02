@@ -32,7 +32,7 @@ HUD单元只在穿戴量子头盔时显示数据。头盔就是面罩。
 | <ItemLink id="mio_icif:module/item_module_behavior_predictor" /> | 头盔 | 8 EU/t（开启时） |
 | <ItemLink id="mio_icif:module/item_module_holomap" /> | 头盔 | 10 EU/t（开启时） |
 | <ItemLink id="mio_icif:module/item_module_threat_sensor" /> | 胸甲 | 6 EU/t（开启时） |
-| <ItemLink id="mio_icif:module/item_module_deflector" /> | 胸甲 | 每点伤害4000 EU，每次最多12点 |
+| <ItemLink id="mio_icif:module/item_module_deflector" /> | 胸甲 | 护盾 20 点，每回充 1 点 4000 EU |
 | <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> | 护腿 / 靴子 | 行动：量子跃迁（相干度） |
 | <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | 胸甲 | 行动：相位偏移（相干度） |
 | <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> | 胸甲 / 护腿 | 行动：纠缠齐射（相干度） |

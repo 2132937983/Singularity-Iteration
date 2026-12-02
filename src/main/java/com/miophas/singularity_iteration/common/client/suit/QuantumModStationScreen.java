@@ -310,7 +310,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
                 if (SuitModules.tier(menu.suit(), type.key()) >= 2) tip.add(Component.translatable("module.mio_icif.tooltip.mk2").withStyle(ChatFormatting.LIGHT_PURPLE));
                 tip.add(Component.translatable(type.descriptionKey()).withStyle(ChatFormatting.GRAY));
                 tip.add(type.builtin() == SuitModuleType.DEFLECTOR
-                    ? Component.translatable("module.mio_icif.tooltip.deflector_cost", SuitModules.DEFLECTOR_EU_PER_DAMAGE, (int) SuitModules.DEFLECTOR_MAX_PER_HIT)
+                    ? Component.translatable("module.mio_icif.tooltip.deflector_cost", com.miophas.singularity_iteration.common.suit.SuitShield.POINTS, SuitModules.DEFLECTOR_EU_PER_DAMAGE)
                     : Component.translatable("module.mio_icif.tooltip.drain", type.drainPerTick()));
                 if (SuitModules.isNanoPiece(menu.suit()))
                     tip.add(Component.translatable("gui.mio_icif.station.lp_cost", type.latticePoints()).withStyle(ChatFormatting.AQUA));

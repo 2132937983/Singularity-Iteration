@@ -2355,7 +2355,7 @@
   "module.mio_icif.slot.feet": "Ботинки",
   "module.mio_icif.tooltip.slots": "Подходящие части: %s",
   "module.mio_icif.tooltip.drain": "Расход: %s EU/t при включении",
-  "module.mio_icif.tooltip.deflector_cost": "Расход: %s EU за единицу урона, до %s единиц за раз",
+  "module.mio_icif.tooltip.deflector_cost": "Щит: %s ед.; через 3 с после удара восполняет 4 ед. в секунду, %s EU за единицу",
   "module.mio_icif.tooltip.visor": "Для отображения данных нужен визор комплекта (квантовый шлем; для блоков, устанавливаемых на нано — также нано-шлем)",
   "module.mio_icif.tooltip.station": "Устанавливается в отсеке модификации арсенала",
   "gui.mio_icif.station.units": "Модули %s/%s",
@@ -2420,7 +2420,7 @@
   "module.mio_icif.threat_sensor.desc": "Жёлтое предупреждение, когда существо смотрит на вас. Красное — когда оно берёт вас на прицел.",
   "item.mio_icif.module.item_module_deflector": "Квантовый дефлектор",
   "module.mio_icif.deflector": "Квантовый дефлектор",
-  "module.mio_icif.deflector.desc": "Тратит EU, чтобы погасить урон, не поглощённый бронёй. Показывает каждое попадание на локальном силовом поле.",
+  "module.mio_icif.deflector.desc": "Щит на 20 единиц первым принимает каждый удар — раньше брони и здоровья. Через 3 с после последнего удара восполняется, платя EU за каждую единицу.",
   "tooltip.mio_icif.armor.feature_special_maneuver": "Режим специального манёвра",
   "mio_icif.configuration.show_compass": "Полоса компаса",
   "screen.mio_icif.hud_layout.compass": "Полоса курса: %s",
@@ -2927,7 +2927,7 @@
   "module.mio_icif.entanglement_relay": "Ретранслятор квантовой запутанности",
   "module.mio_icif.entanglement_relay.desc": "Тактическое ядро командования ведомыми. Открывает HUD отряда, канал данных, умную метку по нажатию X (фокус / удержание точки / построение), 8-секторное колесо по удержанию X и квантовый возврат. Действие: запутанный залп — все ведомые в измерении одновременно бьют по целям.",
   "item.mio_icif.module.item_module_deflector_mk2": "Квантовый дефлектор Mk.II",
-  "module.mio_icif.deflector.desc.mk2": "Mk.II: 3 000 EU за единицу урона. Действие: развёртывание поля — купол, останавливающий вражеские снаряды в воздухе и отталкивающий враждебных мобов (переключаемое).",
+  "module.mio_icif.deflector.desc.mk2": "Mk.II: щит 30 единиц, 3 000 EU за единицу. Действие: развёртывание поля — купол, останавливающий вражеские снаряды в воздухе и отталкивающий враждебных мобов (переключаемое).",
   "item.mio_icif.module.item_module_behavior_predictor_mk2": "Предиктор поведения Mk.II",
   "module.mio_icif.behavior_predictor.desc.mk2": "Mk.II: действие «Искажение времени» — вокруг вас на 4 секунды возникает поле, замедляющее враждебных мобов и снаряды, а вы двигаетесь быстрее.",
   "item.mio_icif.module.item_quantum_bay_expander": "Квантовый расширитель слотов",
@@ -6628,5 +6628,7 @@
   "gui.mio_icif.power.hint.outranked": "Это нагрузка «%s»; смените приоритет в терминале",
   "gui.mio_icif.power.hint.short": "Энергия делится по потребности; добавьте генераторы или сделайте нагрузки отложенными",
   "gui.mio_icif.power.hint.not_reached": "Сеть слишком велика, чтобы за тик рассчитать все источники; разделите её на несколько несвязанных сетей или уменьшите ветвления кабелей",
-  "gui.mio_icif.power.meter": "Питание: %s"
+  "gui.mio_icif.power.meter": "Питание: %s",
+  "hud.mio_icif.shield.down": "ЩИТ ПРОБИТ",
+  "hud.mio_icif.shield.recharging": "Щит восстанавливается"
 }

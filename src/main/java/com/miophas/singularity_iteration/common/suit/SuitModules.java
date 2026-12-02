@@ -30,12 +30,10 @@ public final class SuitModules {
     public static final TagKey<Item> QUANTUM_SUIT = TagKey.create(Registries.ITEM,
         ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "quantum_suit"));
 
-    /** EU the deflector spends for one point of damage it cancels. */
+    /** EU the deflector spends for one point of damage it cancels; 0.1.11.288: for one shield point it refills ({@link SuitShield}). */
     public static final long DEFLECTOR_EU_PER_DAMAGE = 4_000;
     /** 0.1.10.0: the same for a Mk.II deflector. */
     public static final long DEFLECTOR_EU_PER_DAMAGE_MK2 = 3_000;
-    /** Damage the deflector can cancel in one hit (two hearts more than a diamond sword crit). */
-    public static final float DEFLECTOR_MAX_PER_HIT = 12.0F;
     /** Station work per unit: 1 second (20 ticks) at 64 EU/t for snappy loadout swaps. */
     public static final int INSTALL_TICKS = 20;
     public static final long INSTALL_EU_PER_TICK = 64;

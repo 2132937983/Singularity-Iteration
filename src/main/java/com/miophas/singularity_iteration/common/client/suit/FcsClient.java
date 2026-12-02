@@ -116,6 +116,7 @@ public final class FcsClient {
         SensorTracker.clear();
         OreScanner.reset();
         SuitSensorData.clear();
+        ShieldHud.clear();                                  // 0.1.11.288
         SmartGuidanceClient.clear();
         ProjectileWatch.clear();
     }

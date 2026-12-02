@@ -229,7 +229,10 @@ public final class Round33GameTests {
         h.succeed();
     }
 
-    /** The deflector cancels damage the armour lets through and pays for it in EU. */
+    /**
+     * The deflector cancels damage the armour lets through. 0.1.11.288: from its shield points, which it charges
+     * (and pays for in EU) when it comes online.
+     */
     @GameTest(batch = "round33_deflector", template = "empty", timeoutTicks = 20)
     public static void deflectorCancelsDamage(GameTestHelper h) {
         ServerPlayer plain = survivalPlayer(h);
@@ -239,16 +242,17 @@ public final class Round33GameTests {
         install(chest, "deflector");
         shielded.setItemSlot(EquipmentSlot.CHEST, chest);
         {
+            ItemStack worn = shielded.getItemBySlot(EquipmentSlot.CHEST);
+            long before = ((AbstractElectricArmor) worn.getItem()).getEnergy(worn);
+            for (int i = 0; i < 16; i++) call(common("suit.SuitShield"), "tick", shielded);    // the boot charge
+            long paid = before - ((AbstractElectricArmor) worn.getItem()).getEnergy(worn);
             plain.setHealth(20);
             shielded.setHealth(20);
             plain.invulnerableTime = 0;
             shielded.invulnerableTime = 0;
             plain.hurt(h.getLevel().damageSources().cactus(), 10);
-            ItemStack worn = shielded.getItemBySlot(EquipmentSlot.CHEST);
-            long before = ((AbstractElectricArmor) worn.getItem()).getEnergy(worn);
             shielded.hurt(h.getLevel().damageSources().cactus(), 10);
             float lostPlain = 20 - plain.getHealth(), lostShielded = 20 - shielded.getHealth();
-            long paid = before - ((AbstractElectricArmor) worn.getItem()).getEnergy(worn);
             remove(plain);
             remove(shielded);
             h.assertTrue(lostPlain > 0.5F, "reference player took no damage (" + lostPlain + ")");

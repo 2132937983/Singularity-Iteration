@@ -129,7 +129,18 @@ public class mio_icif_solar_distiller extends BlockEntity implements MenuProvide
                 case 1 -> progress;
                 case 2 -> waterTank.getFluidAmount();
                 case 3 -> distilledTank.getFluidAmount();
-                default -> 0;
+                // 0.1.11.266: the group (see SolarDistillerMenu)
+                case 4 -> getGroupSize();
+                case 5 -> getGroupWorking();
+                case 6, 7 -> half(getGroupWater(), index - 6);
+                case 8, 9 -> half(getGroupWaterCapacity(), index - 8);
+                case 10, 11 -> half(getGroupDistilled(), index - 10);
+                case 12, 13 -> half(getGroupDistilledCapacity(), index - 12);
+                case com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.SELF -> map()[0];
+                case com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.REASON -> reason;
+                default -> index > com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.SELF
+                    && index < com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.REASON
+                    ? map()[index - com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.SELF] : 0;
             };
         }
 
@@ -137,7 +148,9 @@ public class mio_icif_solar_distiller extends BlockEntity implements MenuProvide
         public void set(int index, int value) {}
 
         @Override
-        public int getCount() { return 4; }
+        public int getCount() { return com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.DATA_COUNT; }
+
+        private int half(int value, int which) { return which == 0 ? value & 0xFFFF : value >>> 16; }
     };
 
     // Upgrade slot configuration
@@ -206,6 +219,9 @@ public class mio_icif_solar_distiller extends BlockEntity implements MenuProvide
                 || !server.getServer().isSameThread() || blockEntity.isRemoved()) return;
 
         blockEntity.recalculateUpgradeStats();
+        // 0.1.11.266: the group shares its water and distilled water
+        if (blockEntity.group == null || !blockEntity.group.valid()) DistillerGroup.build(blockEntity);
+        blockEntity.group.tick(level.getGameTime());
 
         blockEntity.handleWaterBucketSlot();
         blockEntity.handleDistilledBucketSlot();
@@ -236,20 +252,30 @@ public class mio_icif_solar_distiller extends BlockEntity implements MenuProvide
      * Checks if the machine can operate.
      */
     private boolean canWork(Level level, BlockPos pos) {
-        if (prepareDistillation().isEmpty()) return false;
+        reason = why(level, pos);
+        return reason == REASON_WORKING;
+    }
+
+    /** 0.1.11.266: why it does not work (shown on the screen), or {@link #REASON_WORKING}. */
+    public static final int REASON_WORKING = 0, REASON_DRY = 1, REASON_FULL = 2, REASON_DIMENSION = 3, REASON_WEATHER = 4, REASON_NIGHT = 5, REASON_COVERED = 6;
+    private int reason = REASON_WORKING;
+    public int getReason() { return reason; }
+
+    private int why(Level level, BlockPos pos) {
+        if (prepareDistillation().isEmpty()) return waterTank.getFluidAmount() < FLUID_PER_CYCLE ? REASON_DRY : REASON_FULL;
 
         // Check the dimension.
-        if (level.dimension() != Level.OVERWORLD) return false;
+        if (level.dimension() != Level.OVERWORLD) return REASON_DIMENSION;
 
         // Check the weather.
-        if (level.isRaining() || level.isThundering()) return false;
+        if (level.isRaining() || level.isThundering()) return REASON_WEATHER;
 
         // Check the time of day.
         long timeOfDay = level.getDayTime() % 24000;
-        if (timeOfDay < GENERATION_START_TIME || timeOfDay > GENERATION_END_TIME) return false;
+        if (timeOfDay < GENERATION_START_TIME || timeOfDay > GENERATION_END_TIME) return REASON_NIGHT;
 
         // Check if a block blocks the sky.
-        return level.canSeeSky(pos.above());
+        return level.canSeeSky(pos.above()) ? REASON_WORKING : REASON_COVERED;
     }
 
     /**
@@ -277,12 +303,14 @@ public class mio_icif_solar_distiller extends BlockEntity implements MenuProvide
         boolean cell = mio_icif_cells.isCellContainingFluid(input, Fluids.WATER);
         if (!cell && !input.is(Items.WATER_BUCKET)) {
             // 0.1.10.6: partly filled cells and water containers of other mods
-            if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, WATER_INPUT_SLOT, WATER_OUTPUT_SLOT, waterTank, Fluids.WATER)) setChanged();
+            if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, WATER_INPUT_SLOT, WATER_OUTPUT_SLOT, pooled() ? group.water() : waterTank, Fluids.WATER)) setChanged();
             return;
         }
         var single = input.copyWithCount(1);
         var content = cell ? mio_icif_cells.getCellFluid(single) : new FluidStack(Fluids.WATER, 1000);
         var empty = cell ? mio_icif_cells.getEmptyCellForStack(single) : new ItemStack(Items.BUCKET);
+        // 0.1.11.266: in a group, the others take some of its water first, so the container fits when the group has room
+        if (pooled()) group.makeRoom(this, mio_icif_solar_distiller::getWaterTank, content.getAmount());
         if (ContainerToTank.transfer(itemHandler, WATER_INPUT_SLOT, WATER_OUTPUT_SLOT, waterTank, content, empty)) setChanged();
     }
 
@@ -298,6 +326,8 @@ public class mio_icif_solar_distiller extends BlockEntity implements MenuProvide
             : new ItemStack(mio_icif_fluids.DISTILLEDWATER_BUCKET.get());
         if (filled.isEmpty()) return;
         var content = cell ? mio_icif_cells.getCellFluid(filled.copyWithCount(1)) : new FluidStack(mio_icif_fluids.DISTILLEDWATER.get(), 1000);
+        // 0.1.11.266: in a group, the container is filled from the whole group
+        if (pooled()) group.gather(this, mio_icif_solar_distiller::getDistilledTank, content.getAmount());
         if (ContainerToTank.drainToContainer(itemHandler, DISTILLED_INPUT_SLOT, DISTILLED_OUTPUT_SLOT, distilledTank, content, filled)) setChanged();
     }
 
@@ -384,7 +414,112 @@ public class mio_icif_solar_distiller extends BlockEntity implements MenuProvide
     }
 
     public IFluidHandler getFluidHandlerCapability(@Nullable Direction side) {
-        return com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.inputOutput(waterTank, distilledTank);
+        return fluidHandler;
+    }
+
+    // ==================== 0.1.11.266: the group ====================
+
+    /** The group this one is in (server; rebuilt when it is invalid). */
+    DistillerGroup group;
+    private IFluidHandler ownHandler;
+    private DistillerGroup handlerGroup;
+    private IFluidHandler groupHandler;
+
+    /** Its own tanks alone, or the group's when it is in one: water in, distilled water out. */
+    private IFluidHandler target() {
+        DistillerGroup g = group;
+        if (g == null || !g.valid() || g.size() < 2) {
+            if (ownHandler == null) ownHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.inputOutput(waterTank, distilledTank);
+            return ownHandler;
+        }
+        if (handlerGroup != g) {
+            handlerGroup = g;
+            groupHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.inputOutput(g.water(), g.distilled());
+        }
+        return groupHandler;
+    }
+
+    /** One handler for pipes to keep: it always goes to {@link #target()}, so a pipe that cached it follows the group. */
+    private final IFluidHandler fluidHandler = new IFluidHandler() {
+        @Override public int getTanks() { return target().getTanks(); }
+        @Override public FluidStack getFluidInTank(int tank) { return target().getFluidInTank(tank); }
+        @Override public int getTankCapacity(int tank) { return target().getTankCapacity(tank); }
+        @Override public boolean isFluidValid(int tank, FluidStack stack) { return target().isFluidValid(tank, stack); }
+        @Override public int fill(FluidStack resource, FluidAction action) { return target().fill(resource, action); }
+        @Override public FluidStack drain(FluidStack resource, FluidAction action) { return target().drain(resource, action); }
+        @Override public FluidStack drain(int maxDrain, FluidAction action) { return target().drain(maxDrain, action); }
+    };
+
+    /** 0.1.11.266: map cells: nothing, a member at rest, one at work, one with no open sky above. */
+    public static final int CELL_NONE = 0, CELL_IDLE = 1, CELL_WORKING = 2, CELL_COVERED = 3;
+    private long mapAt = Long.MIN_VALUE;
+    private final int[] mapWords = new int[1 + com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.MAP_WORDS];
+
+    /**
+     * The map of the group for the screen, worked out once a tick: word 0 is this one's cell (x + 16 y), then two bits a
+     * cell, {@link com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu#MAP_W} by
+     * {@link com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu#MAP_H}, north up. The whole group
+     * when it fits, else the cells round this one.
+     */
+    private int[] map() {
+        long now = level == null ? 0 : level.getGameTime();
+        if (now == mapAt) return mapWords;
+        mapAt = now;
+        java.util.Arrays.fill(mapWords, 0);
+        int mw = com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.MAP_W, mh = com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.MAP_H;
+        DistillerGroup g = group;
+        List<mio_icif_solar_distiller> all = g != null && g.valid() ? g.members() : List.of(this);
+        int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (var m : all) {
+            minX = Math.min(minX, m.worldPosition.getX()); maxX = Math.max(maxX, m.worldPosition.getX());
+            minZ = Math.min(minZ, m.worldPosition.getZ()); maxZ = Math.max(maxZ, m.worldPosition.getZ());
+        }
+        int ox = maxX - minX < mw ? minX : worldPosition.getX() - mw / 2 + 1;
+        int oz = maxZ - minZ < mh ? minZ : worldPosition.getZ() - mh / 2 + 1;
+        mapWords[0] = (worldPosition.getX() - ox) + mw * (worldPosition.getZ() - oz);
+        for (var m : all) {
+            int cx = m.worldPosition.getX() - ox, cz = m.worldPosition.getZ() - oz;
+            if (cx < 0 || cz < 0 || cx >= mw || cz >= mh) continue;
+            int cell = m.isWorking ? CELL_WORKING : m.reason == REASON_COVERED ? CELL_COVERED : CELL_IDLE;
+            int i = cx + mw * cz;
+            mapWords[1 + i / 8] |= cell << (2 * (i % 8));
+        }
+        return mapWords;
+    }
+
+    private boolean pooled() { DistillerGroup g = group; return g != null && g.valid() && g.size() > 1; }
+
+    /** How many are in its group (1 alone). */
+    public int getGroupSize() { DistillerGroup g = group; return g != null && g.valid() ? g.size() : 1; }
+    /** How many of its group worked in the last tick. */
+    public int getGroupWorking() { DistillerGroup g = group; return g != null && g.valid() && g.size() > 1 ? g.working() : isWorking ? 1 : 0; }
+    public @Nullable DistillerGroup getGroup() { return group; }
+    /** The group's water and distilled water, and room for how much (its own alone). */
+    public int getGroupWater() { return target().getFluidInTank(0).getAmount(); }
+    public int getGroupWaterCapacity() { return target().getTankCapacity(0); }
+    public int getGroupDistilled() { return target().getFluidInTank(1).getAmount(); }
+    public int getGroupDistilledCapacity() { return target().getTankCapacity(1); }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide) regroup();
+    }
+
+    @Override
+    public void setRemoved() {
+        if (group != null) group.invalidate();
+        super.setRemoved();
+    }
+
+    /** Its group and its neighbours' groups are looked for again on their next tick. */
+    private void regroup() {
+        if (group != null) group.invalidate();
+        group = null;
+        for (Direction side : DistillerGroup.SIDES) {
+            BlockPos next = worldPosition.relative(side);
+            if (level.isLoaded(next) && level.getBlockEntity(next) instanceof mio_icif_solar_distiller other && other.group != null) other.group.invalidate();
+        }
     }
 
     /**

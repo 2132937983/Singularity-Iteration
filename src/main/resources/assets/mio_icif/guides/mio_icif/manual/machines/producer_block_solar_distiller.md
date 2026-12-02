@@ -29,6 +29,16 @@ This block uses no EU.
 2. Put Water Buckets or Water Cells into the water input slot, or connect a water pipe.
 3. Put Empty Cells or buckets into the distilled water slot to collect the product.
 
+## Parallel connection
+
+Solar Distillers next to each other (north, south, east or west) join into one group of up to 1024. Stacked ones do not join.
+
+- The group shares its water and Distilled Water. A pipe, a Water Bucket or a Water Cell on any of them fills the whole group; a pipe, an empty bucket or an Empty Cell on any of them takes from the whole group. The group's capacity is the sum of its machines.
+- Every second the water and the Distilled Water are levelled out over the group, so each machine has water to work with.
+- Fluid Ejector and Fluid Pulling Upgrades on any of them work on the group's tanks.
+- No speed change: each machine works by its own sky, and the group makes what its working machines make.
+- Breaking one takes only what is in its own tanks.
+
 ## Recipe
 
 <RecipesFor id="mio_icif:producer/block_solar_distiller" fallbackText="-" />

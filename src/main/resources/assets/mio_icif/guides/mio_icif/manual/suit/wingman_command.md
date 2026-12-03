@@ -161,7 +161,7 @@ With a boss (the Ender Dragon, the Wither, an elder guardian, or any creature ta
 
 ## Reinforcement
 
-On the console's Armory tab, with "Wingman" as the deploy target, each suit has a reinforce switch beside its name (off by default). A suit with it on flies in 3 s after a Wingman of the same Armory is shot down: the first that is home, not under repair and has armour, at the usual cost and within the cap. It calls "reinforcing".
+On the console's Armory tab, each suit at home has a "Fill" button on its card (off by default, cyan when on). A suit with it on flies in 3 s after a Wingman of the same Armory is shot down: the first that is home, not under repair and has armour, at the usual cost and within the cap. It calls "reinforcing".
 
 ## Working with you
 

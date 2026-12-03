@@ -1,5 +1,16 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.armory.ArmoryConsolePacket;
+import com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket;
+import com.miophas.singularity_iteration.common.armory.ArmoryRemoteService;
+import com.miophas.singularity_iteration.common.armory.ArmorySnapshot;
+import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
+import com.miophas.singularity_iteration.common.armory.WingmanCommands;
+import com.miophas.singularity_iteration.common.armory.WingmanMode;
+import com.miophas.singularity_iteration.common.armory.WingmanRank;
+import com.miophas.singularity_iteration.common.armory.WingmanService;
+import com.miophas.singularity_iteration.common.armory.WingmanStatCard;
+import com.miophas.singularity_iteration.common.client.armory.SquadClient;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.item.armor.ArmorFeatureSlots;
 import com.miophas.singularity_iteration.common.item.tuning.ITunableItem;
@@ -934,48 +945,93 @@ public class mio_icif_gui_armor_features extends Screen {
         }
     }
 
-    // ================================================================== ARMORY: remote summon / return / showcases
-    private static final int AROW = 18, AROWS = 7;
-    // kind: 0 header-suits, 1 suit, 2 header-showcases, 3 showcase, 4 empty hint,
-    //       5 header-wingmen (0.1.8.0), 6 wingman
-    private record ARow(int kind, int index) { }
-
-    // ---- 0.1.8.0 Wingman: the suit button deploys a Wingman instead of a summon; mode for deploy and for all Wingmen
-    /** What the suit button does: 0 = wear (summon), 1 = deploy a Wingman, 2 = equip a companion. */
-    private int deployTarget;
+    // ================================================================== ARMORY: one card per suit (0.1.11.315)
+    // 0.1.11.315: the page is a list of suit cards whose buttons follow the suit's state (home: wear, deploy, companion and
+    // the fill-in switch; out: recall; shot down: deploy greyed with the repair time). The old wear / Wingman / companion
+    // switch and the second list of Wingmen are gone; what the player wears is one row at the top with the return button.
+    // One colour, one meaning (ConsoleUi): cyan main action or chosen option, grey-blue other actions, amber a missing
+    // condition, grey unavailable, gold the rank.
+    private static final int CARD_H = 26, SQUAD_H = 18, LINE_H = 12, SHOW_H = 20;
+    // kind: 1 suit card, 2 projectors header, 3 projector, 4 no-projector line, 5 squad strip, 6 Wingman without a card,
+    //       7 empty suits line
+    private record ARow(int kind, int index, int h) { }
+    private record Placed(ARow row, int y) { }
     private int wingmanMode;
-    private static final int TOGGLE_W = 46, TOGGLE_H = 11;
-    private static final String[] TOGGLE_KEYS = {"gui.mio_icif.wingman.toggle.wear", "gui.mio_icif.wingman.toggle.wingman", "gui.mio_icif.wingman.toggle.companion"};
-    /** Left edge of toggle button {@code i} (0 = wear, 1 = Wingman, 2 = companion), right-aligned in the header row. */
-    private int toggleX(int i) { return left + EX + EW - 4 - (3 - i) * (TOGGLE_W + 2) + 2; }
+    // the buttons of a card
+    private static final int B_WEAR = 0, B_DEPLOY = 1, B_COMPANION = 2, B_REINFORCE = 3, B_RECALL = 4;
+    private record CardButton(int act, int x, int w) { }
 
-    private List<ARow> armoryRows(com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket data) {
+    private List<ARow> armoryRows(ArmoryConsoleSyncPacket data) {
         List<ARow> rows = new ArrayList<>();
         var snap = data.snapshot();
-        rows.add(new ARow(0, 0));
-        if (snap != null && snap.status() == com.miophas.singularity_iteration.common.armory.ArmorySnapshot.OK) {
-            // stocked suits, plus the first empty one (a target to fill); the rest stay folded away
-            boolean emptyShown = false;
+        boolean ok = snap != null && snap.status() == ArmorySnapshot.OK;
+        int empty = 0;
+        if (ok) {
             for (int s = 0; s < snap.suits().size(); s++) {
-                // 0.1.11.39: a suit out as a Wingman keeps its row ("out") and is not the empty target
-                if (snap.pieces(s) == 0 && !snap.deployed(s)) { if (emptyShown) continue; emptyShown = true; }
-                rows.add(new ARow(1, s));
+                if (snap.pieces(s) == 0 && !snap.deployed(s)) { empty++; continue; }
+                rows.add(new ARow(1, s, CARD_H));
             }
         }
-        if (deployTarget == 1 || data.wingmanCount() > 0) {
-            rows.add(new ARow(5, 0));
-            for (int i = 0; i < data.wingmen().size(); i++) rows.add(new ARow(6, i));
+        // Wingmen whose suit has no card (a suit slot that is gone, or the Armory is not ready)
+        for (int i = 0; i < data.wingmen().size(); i++) {
+            int set = data.wingmen().get(i).set();
+            if (!ok || set < 0 || set >= snap.suits().size()) rows.add(new ARow(6, i, SHOW_H));
         }
-        rows.add(new ARow(2, 0));
-        if (data.showcases().isEmpty()) rows.add(new ARow(4, 0));
-        for (int i = 0; i < data.showcases().size(); i++) rows.add(new ARow(3, i));
+        if (empty > 0) rows.add(new ARow(7, empty, LINE_H));
+        rows.add(new ARow(5, 0, SQUAD_H));
+        if (data.showcases().isEmpty()) rows.add(new ARow(4, 0, LINE_H));
+        else {
+            rows.add(new ARow(2, 0, LINE_H));
+            for (int i = 0; i < data.showcases().size(); i++) rows.add(new ARow(3, i, SHOW_H));
+        }
         return rows;
+    }
+
+    private int listTop() { return top + EY + 42; }
+    private int listBottom() { return top + EY + EH - 10; }
+
+    /** The rows on screen from the scroll position, with their top edges; clamps the scroll so the end of the list fits. */
+    private List<Placed> placedRows(ArmoryConsoleSyncPacket data) {
+        List<ARow> rows = armoryRows(data);
+        int room = listBottom() - listTop(), maxScroll = rows.size(), sum = 0;
+        while (maxScroll > 0 && sum + rows.get(maxScroll - 1).h() <= room) sum += rows.get(--maxScroll).h();
+        armoryScroll = Mth.clamp(armoryScroll, 0, maxScroll);
+        List<Placed> out = new ArrayList<>();
+        int y = listTop();
+        for (int i = armoryScroll; i < rows.size() && y + rows.get(i).h() <= listBottom(); i++) {
+            out.add(new Placed(rows.get(i), y));
+            y += rows.get(i).h();
+        }
+        return out;
+    }
+
+    private boolean scrollable(ArmoryConsoleSyncPacket data) {
+        int sum = 0;
+        for (ARow r : armoryRows(data)) sum += r.h();
+        return sum > listBottom() - listTop();
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static WingmanService.View wingmanOf(ArmoryConsoleSyncPacket data, int set) {
+        for (var w : data.wingmen()) if (w.set() == set) return w;
+        return null;
+    }
+
+    private int cardX() { return left + EX + 4; }
+    private int cardW() { return EW - 8 - 3; }
+
+    /** The buttons of the card of {@code set}, right-aligned on the card. */
+    private List<CardButton> cardButtons(ArmorySnapshot snap, int set) {
+        int r = cardX() + cardW() - 3;
+        if (snap.deployed(set)) return List.of(new CardButton(B_RECALL, r - 30, 30));
+        return List.of(new CardButton(B_REINFORCE, r - 110, 22), new CardButton(B_WEAR, r - 86, 26),
+            new CardButton(B_DEPLOY, r - 58, 30), new CardButton(B_COMPANION, r - 26, 26));
     }
 
     private void renderArmory(GuiGraphics g, int mouseX, int mouseY) {
         int x0 = left + EX, y0 = top + EY;
         DspUi.screen(g, x0, y0, EW, EH);
-        var data = com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket.latest();
+        var data = ArmoryConsoleSyncPacket.latest();
         if (data == null) {
             DspUi.small(g, font, Component.translatable("gui.mio_icif.armory_console.connecting").getString(), x0 + 8, y0 + 10, DspUi.TEXT_DIM);
             return;
@@ -995,306 +1051,376 @@ public class mio_icif_gui_armor_features extends Screen {
             return;
         }
         var snap = data.snapshot();
-        // ---- header: link, status, energy, return button
+        // ---- header: link and status on the left, the Armory's charge on the right
         String where = snap.armory().pos().toShortString() + "  " + snap.armory().dimension().location().getPath();
-        DspUi.small(g, font, font.plainSubstrByWidth(Component.translatable("gui.mio_icif.armory_console.linked", where).getString(), (int) (140 / 0.75F)),
+        DspUi.small(g, font, font.plainSubstrByWidth(Component.translatable("gui.mio_icif.armory_console.linked", where).getString(), (int) (170 / 0.75F)),
             x0 + 5, y0 + 4, DspUi.CYAN);
         String status = Component.translatable("gui.mio_icif.armory_console.status." + snap.status()).getString() + (snap.busy() ? " · " + Component.translatable("gui.mio_icif.armory_console.busy").getString() : "");
         DspUi.small(g, font, status, x0 + 5, y0 + 12, snap.status() == 0 ? (snap.busy() ? DspUi.ORANGE : DspUi.GREEN) : DspUi.RED);
-        DspUi.meter(g, x0 + 150, y0 + 6, 62, 3, snap.capacity() > 0 ? (float) snap.energy() / snap.capacity() : 0, DspUi.CYAN);
-        DspUi.small(g, font, DspUi.compact(snap.energy()) + " / " + DspUi.compact(snap.capacity()) + " EU", x0 + 150, y0 + 12, DspUi.TEXT_DIM);
-        int rbx = x0 + EW - 68, rby = y0 + 4;
-        dspButton(g, rbx, rby, 64, 14, Component.translatable("gui.mio_icif.armory_console.return").getString(), in(mouseX, mouseY, rbx, rby, 64, 14), DspUi.VIOLET, snap.status() == 0);
+        String charge = DspUi.compact(snap.energy()) + " / " + DspUi.compact(snap.capacity()) + " EU";
+        DspUi.meter(g, x0 + EW - 72, y0 + 5, 66, 3, snap.capacity() > 0 ? (float) snap.energy() / snap.capacity() : 0, DspUi.CYAN);
+        DspUi.small(g, font, charge, x0 + EW - 6 - DspUi.smallWidth(font, charge), y0 + 12, DspUi.TEXT_DIM);
 
-        // ---- list
-        List<ARow> rows = armoryRows(data);
-        armoryScroll = Mth.clamp(armoryScroll, 0, Math.max(0, rows.size() - AROWS));
-        int ly = y0 + 24;
-        for (int i = armoryScroll; i < Math.min(rows.size(), armoryScroll + AROWS); i++) {
-            ARow r = rows.get(i);
-            int yy = ly + (i - armoryScroll) * AROW;
+        // ---- what you wear, and the return button
+        int wy = y0 + 22;
+        DspUi.small(g, font, Component.translatable("gui.mio_icif.armory_console.worn").getString(), x0 + 6, wy + 4, DspUi.TEXT_DIM);
+        List<ItemStack> worn = wornArmor();
+        boolean wearing = worn.stream().anyMatch(s -> !s.isEmpty());
+        if (wearing) miniIcons(g, worn, x0 + 34, wy + 2, false);
+        else DspUi.small(g, font, Component.translatable("gui.mio_icif.armory_console.worn.none").getString(), x0 + 34, wy + 4, ConsoleUi.OFF);
+        int rbx = x0 + EW - 46;
+        ConsoleUi.button(g, font, rbx, wy, 40, 13, Component.translatable("gui.mio_icif.armory_console.return").getString(),
+            in(mouseX, mouseY, rbx, wy, 40, 13), ConsoleUi.NORMAL, snap.status() == 0 && wearing);
+        g.fill(x0 + 5, y0 + 38, x0 + EW - 5, y0 + 39, DspUi.FRAME);
+
+        // ---- the list
+        for (Placed p : placedRows(data)) {
+            ARow r = p.row();
+            int yy = p.y();
             switch (r.kind()) {
-                case 0, 2 -> {
-                    String head = Component.translatable(r.kind() == 0 ? "gui.mio_icif.armory_console.suits" : "gui.mio_icif.armory_console.showcases").getString();
-                    DspUi.small(g, font, head, x0 + 5, yy + 8, DspUi.CYAN);
-                    int lineEnd = r.kind() == 0 ? toggleX(0) - 4 : x0 + EW - 5;
-                    g.fill(x0 + 8 + DspUi.smallWidth(font, head), yy + 11, lineEnd, yy + 12, DspUi.FRAME);
-                    if (r.kind() == 0) {
-                        // 0.1.8.0: what the suit button does: wear the suit, deploy it as a Wingman, or equip a companion
-                        int[] colors = {DspUi.CYAN, DspUi.GREEN, DspUi.ORANGE};
-                        for (int t = 0; t < 3; t++) {
-                            dspButton(g, toggleX(t), yy + 4, TOGGLE_W, TOGGLE_H, Component.translatable(TOGGLE_KEYS[t]).getString(),
-                                in(mouseX, mouseY, toggleX(t), yy + 4, TOGGLE_W, TOGGLE_H), deployTarget == t ? colors[t] : DspUi.TEXT_DIM, true);
-                        }
-                    }
+                case 1 -> renderCard(g, data, r.index(), yy, mouseX, mouseY);
+                case 6 -> renderLoneWingman(g, data, data.wingmen().get(r.index()), yy, mouseX, mouseY);
+                case 7 -> DspUi.small(g, font, Component.translatable("gui.mio_icif.armory_console.empty_slots", r.index()).getString(), x0 + 6, yy + 3, ConsoleUi.OFF);
+                case 5 -> renderSquad(g, data, yy, mouseX, mouseY);
+                case 2 -> {
+                    String head = Component.translatable("gui.mio_icif.armory_console.showcases").getString();
+                    DspUi.small(g, font, head, x0 + 6, yy + 3, DspUi.CYAN);
+                    g.fill(x0 + 9 + DspUi.smallWidth(font, head), yy + 6, x0 + EW - 6, yy + 7, DspUi.FRAME);
                 }
-                case 5 -> {
-                    // 0.1.11.39: every Wingman (unloaded ones too) against the server's limit
-                    String head = Component.translatable("gui.mio_icif.wingman.header", data.wingmanCount(), data.wingmanLimit()).getString();
-                    DspUi.small(g, font, head, x0 + 5, yy + 8, DspUi.GREEN);
-                    g.fill(x0 + 8 + DspUi.smallWidth(font, head), yy + 11, x0 + EW - 208, yy + 12, DspUi.FRAME);
-                    // 0.1.11.311 (P8): the automatic squad finisher
-                    boolean auto = com.miophas.singularity_iteration.common.client.armory.SquadClient.finisher().auto();
-                    dspButton(g, x0 + EW - 204, yy + 2, 66, 13, Component.translatable(auto ? "gui.mio_icif.finisher.auto_on" : "gui.mio_icif.finisher.auto_off").getString(),
-                        in(mouseX, mouseY, x0 + EW - 204, yy + 2, 66, 13), auto ? DspUi.VIOLET : DspUi.TEXT_DIM,
-                        com.miophas.singularity_iteration.common.client.armory.SquadClient.commander());
-                    var mode = com.miophas.singularity_iteration.common.armory.WingmanMode.byId(wingmanMode);
-                    dspButton(g, x0 + EW - 136, yy + 2, 66, 13, Component.translatable(mode.key()).getString(),
-                        in(mouseX, mouseY, x0 + EW - 136, yy + 2, 66, 13), DspUi.GREEN, true);
-                    dspButton(g, x0 + EW - 68, yy + 2, 64, 13, Component.translatable("gui.mio_icif.wingman.recall_all").getString(),
-                        in(mouseX, mouseY, x0 + EW - 68, yy + 2, 64, 13), DspUi.VIOLET, data.wingmanCount() > 0);
-                }
-                case 6 -> {
-                    var w = data.wingmen().get(r.index());
-                    boolean hot = in(mouseX, mouseY, x0 + 3, yy, EW - 6, AROW - 1);
-                    if (hot) g.fill(x0 + 3, yy, x0 + EW - 3, yy + AROW - 1, 0x3050E080);
-                    String name = w.set() >= 0 && w.set() < snap.names().size() ? snap.names().get(w.set()) : "#" + (w.set() + 1);
-                    g.drawString(font, font.plainSubstrByWidth(name, 70), x0 + 6, yy + 2, DspUi.TEXT, false);
-                    if (w.unloaded()) {
-                        // 0.1.11.309 (audit U5): an unloaded Wingman: its dimension and last place (the quantum recall reaches it)
-                        DspUi.small(g, font, font.plainSubstrByWidth(com.miophas.singularity_iteration.common.client.armory.SquadClient.lastSeenText(w.where()), EW - 90),
-                            x0 + 6, yy + 11, DspUi.ORANGE);
-                        break;
-                    }
-                    String wingState = w.state() == 0
-                        ? Component.translatable(com.miophas.singularity_iteration.common.armory.WingmanMode.byId(w.mode()).key()).getString()
-                        : Component.translatable("gui.mio_icif.wingman.state." + w.state()).getString();
-                    // 0.1.11.41: the flight time left from the suit charge and the upkeep reserve
-                    String left = com.miophas.singularity_iteration.common.client.armory.SquadClient.enduranceText(w.endurance());
-                    if (w.state() == 0 && !left.isEmpty()) wingState = Component.translatable("gui.mio_icif.wingman.endurance", wingState, left).getString();
-                    DspUi.small(g, font, font.plainSubstrByWidth(wingState, 96), x0 + 6, yy + 11,
-                        w.state() != 0 ? DspUi.ORANGE : w.endurance() >= 0 && w.endurance() < 60 ? DspUi.RED : DspUi.GREEN);
-                    icons(g, w.items(), x0 + 80, yy + 1);
-                    DspUi.meter(g, x0 + 192, yy + 4, 22, 3, w.health(), w.health() > 0.35F ? DspUi.GREEN : DspUi.RED);
-                    if (w.energy() >= 0) DspUi.meter(g, x0 + 192, yy + 10, 22, 3, w.energy(), DspUi.CYAN);
-                    dspButton(g, x0 + EW - 68, yy + 2, 64, 13, Component.translatable("gui.mio_icif.wingman.recall").getString(),
-                        in(mouseX, mouseY, x0 + EW - 68, yy + 2, 64, 13), DspUi.VIOLET, w.state() != 1);
-                }
-                case 4 -> DspUi.small(g, font, Component.translatable("gui.mio_icif.armory_console.no_showcases",
-                    com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.PLAYER_RANGE,
-                    com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.ARMORY_RANGE).getString(), x0 + 8, yy + 6, DspUi.TEXT_DIM);
-                case 1 -> {
-                    int pieces = snap.pieces(r.index());
-                    boolean hot = in(mouseX, mouseY, x0 + 3, yy, EW - 6, AROW - 1);
-                    if (hot) g.fill(x0 + 3, yy, x0 + EW - 3, yy + AROW - 1, 0x305FD3F5);
-                    g.drawString(font, font.plainSubstrByWidth(snap.names().get(r.index()), deployTarget == 1 ? 56 : 70), x0 + 6, yy + 5, pieces > 0 ? DspUi.TEXT : DspUi.TEXT_DIM, false);
-                    if (deployTarget == 1) reinforceChip(g, x0 + 64, yy + 3, snap.reinforce(r.index()), in(mouseX, mouseY, x0 + 64, yy + 3, 12, 11));   // 0.1.11.311 (P5)
-                    int rank = com.miophas.singularity_iteration.common.armory.WingmanRank.of(snap.career(r.index(), com.miophas.singularity_iteration.common.armory.WingmanRank.KILL));
-                    for (int k = 0; k < rank; k++) g.fill(x0 + 6 + k * 4, yy + 14, x0 + 9 + k * 4, yy + 15, 0xFFFFC94D);   // 0.1.11.312 (P12): the rank
-                    icons(g, snap.suits().get(r.index()), x0 + 80, yy + 1);
-                    boolean out = snap.deployed(r.index()) && pieces == 0;
-                    int repair = snap.repairLeft(r.index());   // 0.1.11.304 (C1): shot down, under repair
-                    if (out) DspUi.small(g, font, Component.translatable("gui.mio_icif.armory_console.deployed").getString(), x0 + 192, yy + 6, DspUi.GREEN);
-                    else if (repair > 0) DspUi.small(g, font, Component.translatable("gui.mio_icif.armory_console.repairing",
-                        com.miophas.singularity_iteration.common.armory.WingmanService.formatSeconds((repair + 19) / 20)).getString(), x0 + 192, yy + 6, DspUi.ORANGE);
-                    else DspUi.small(g, font, pieces + "/6", x0 + 192, yy + 6, DspUi.TEXT_DIM);
-                    boolean ok = pieces > 0 && !snap.busy();
-                    if (deployTarget == 1) {
-                        ok &= data.wingmanCount() < data.wingmanLimit() && repair == 0;
-                        dspButton(g, x0 + EW - 68, yy + 2, 64, 13, Component.translatable("gui.mio_icif.wingman.deploy").getString(),
-                            in(mouseX, mouseY, x0 + EW - 68, yy + 2, 64, 13), DspUi.GREEN, ok);
-                    } else if (deployTarget == 2) {
-                        dspButton(g, x0 + EW - 68, yy + 2, 64, 13, Component.translatable("gui.mio_icif.companion.equip").getString(),
-                            in(mouseX, mouseY, x0 + EW - 68, yy + 2, 64, 13), DspUi.ORANGE, ok);
-                    } else {
-                        dspButton(g, x0 + EW - 68, yy + 2, 64, 13, Component.translatable("gui.mio_icif.armory_console.summon").getString(),
-                            in(mouseX, mouseY, x0 + EW - 68, yy + 2, 64, 13), DspUi.CYAN, ok);
-                    }
+                case 4 -> {
+                    String line = Component.translatable("gui.mio_icif.armory_console.no_showcases",
+                        ArmoryRemoteService.PLAYER_RANGE, ArmoryRemoteService.ARMORY_RANGE).getString();
+                    DspUi.small(g, font, font.plainSubstrByWidth(line, (int) ((EW - 14) / 0.75F)), x0 + 6, yy + 3, ConsoleUi.OFF);
                 }
                 case 3 -> {
                     var view = data.showcases().get(r.index());
-                    boolean hot = in(mouseX, mouseY, x0 + 3, yy, EW - 6, AROW - 1);
-                    if (hot) g.fill(x0 + 3, yy, x0 + EW - 3, yy + AROW - 1, 0x30F5A23C);
+                    int cx = cardX(), cw = cardW();
+                    cardBox(g, cx, yy, cw, SHOW_H - 2, in(mouseX, mouseY, cx, yy, cw, SHOW_H - 2));
                     String label = view.label().isEmpty() ? Component.translatable("gui.mio_icif.armory_console.showcase").getString() : view.label();
-                    g.drawString(font, font.plainSubstrByWidth(label, 70), x0 + 6, yy + 2, DspUi.TEXT, false);
+                    g.drawString(font, font.plainSubstrByWidth(label, 88), cx + 4, yy + 2, DspUi.TEXT, false);
                     double dist = minecraft != null && minecraft.player != null ? Math.sqrt(view.pos().distToCenterSqr(minecraft.player.position())) : 0;
-                    DspUi.small(g, font, view.pos().toShortString() + "  " + Math.round(dist) + "m", x0 + 6, yy + 11, DspUi.TEXT_DIM);
-                    icons(g, view.items(), x0 + 80, yy + 1);
-                    dspButton(g, x0 + EW - 68, yy + 2, 64, 13, Component.translatable("gui.mio_icif.armory_console.exchange").getString(),
-                        in(mouseX, mouseY, x0 + EW - 68, yy + 2, 64, 13), DspUi.ORANGE, !snap.busy());
+                    DspUi.small(g, font, view.pos().toShortString() + "  " + Math.round(dist) + "m", cx + 4, yy + 11, DspUi.TEXT_DIM);
+                    miniIcons(g, view.items(), cx + 96, yy + 4, true);
+                    int bx = cx + cw - 3 - 36;
+                    ConsoleUi.button(g, font, bx, yy + 3, 36, 12, Component.translatable("gui.mio_icif.armory_console.exchange").getString(),
+                        in(mouseX, mouseY, bx, yy + 3, 36, 12), ConsoleUi.NORMAL, !snap.busy());
                 }
                 default -> { }
             }
         }
-        if (rows.size() > AROWS) {
-            int barH = AROWS * AROW, knob = Math.max(8, barH * AROWS / rows.size());
-            int ky = ly + (barH - knob) * armoryScroll / Math.max(1, rows.size() - AROWS);
-            g.fill(x0 + EW - 3, ly, x0 + EW - 2, ly + barH, DspUi.FRAME);
-            g.fill(x0 + EW - 3, ky, x0 + EW - 2, ky + knob, DspUi.CYAN_DIM);
+        if (scrollable(data)) {
+            List<ARow> rows = armoryRows(data);
+            int ly = listTop(), barH = listBottom() - ly, knob = Math.max(8, barH * 4 / Math.max(4, rows.size()));
+            int ky = ly + (barH - knob) * armoryScroll / Math.max(1, rows.size() - 1);
+            g.fill(x0 + EW - 4, ly, x0 + EW - 3, ly + barH, DspUi.FRAME);
+            g.fill(x0 + EW - 4, ky, x0 + EW - 3, ky + knob, DspUi.CYAN_DIM);
         }
         String msg = data.message().getString();
         if (!msg.isEmpty()) DspUi.small(g, font, font.plainSubstrByWidth(msg, (int) ((EW - 10) / 0.75F)), x0 + 5, y0 + EH - 8, DspUi.TEXT);
     }
 
-    private void icons(GuiGraphics g, List<ItemStack> items, int x, int y) {
-        for (int c = 0; c < items.size(); c++) {
-            int ix = x + c * 18;
-            g.fill(ix, y, ix + 17, y + 16, 0x40000000);
-            g.fill(ix, y + 15, ix + 17, y + 16, DspUi.FRAME);
-            if (!items.get(c).isEmpty()) g.renderItem(items.get(c), ix, y);
+    private void cardBox(GuiGraphics g, int x, int y, int w, int h, boolean hot) {
+        g.fill(x, y, x + w, y + h, 0xFF0F2430);
+        g.renderOutline(x, y, w, h, hot ? 0xFF3D7F92 : 0xFF1F3B4A);
+    }
+
+    private void renderCard(GuiGraphics g, ArmoryConsoleSyncPacket data, int set, int y, int mouseX, int mouseY) {
+        var snap = data.snapshot();
+        int x = cardX(), w = cardW(), h = CARD_H - 2;
+        cardBox(g, x, y, w, h, in(mouseX, mouseY, x, y, w, h));
+        boolean out = snap.deployed(set);
+        var wing = out ? wingmanOf(data, set) : null;
+        // name and rank
+        // state
+        String state;
+        int color;
+        int repair = snap.repairLeft(set);
+        if (out && wing != null && wing.unloaded()) {
+            state = SquadClient.lastSeenText(wing.where());
+            color = ConsoleUi.WARN;
+        } else if (out && wing != null && wing.state() != 0) {
+            state = Component.translatable("gui.mio_icif.wingman.state." + wing.state()).getString();
+            color = ConsoleUi.MAIN;
+        } else if (out) {
+            String what = Component.translatable("gui.mio_icif.armory_console.deployed").getString();
+            if (wing != null) {
+                what += " · " + Component.translatable(WingmanMode.byId(wing.mode()).key()).getString();
+                String leftText = SquadClient.enduranceText(wing.endurance());
+                if (!leftText.isEmpty()) what = Component.translatable("gui.mio_icif.wingman.endurance", what, leftText).getString();
+            }
+            state = what;
+            color = wing != null && wing.endurance() >= 0 && wing.endurance() < 60 ? ConsoleUi.DANGER : DspUi.GREEN;
+        } else if (repair > 0) {
+            state = Component.translatable("gui.mio_icif.armory_console.repairing", WingmanService.formatSeconds((repair + 19) / 20)).getString();
+            color = ConsoleUi.WARN;
+        } else {
+            state = Component.translatable("gui.mio_icif.armory_console.home", snap.pieces(set)).getString();
+            color = ConsoleUi.NORMAL;
+        }
+        state = font.plainSubstrByWidth(state, (int) (88 / 0.75F));
+        DspUi.small(g, font, state, x + 4, y + 14, color);
+        // the rank in gold after the name, or after the state when a long name needs the room
+        String rankText = Component.translatable(WingmanRank.key(WingmanRank.of(snap.career(set, WingmanRank.KILL)))).getString();
+        int rankW = DspUi.smallWidth(font, rankText);
+        String name = font.plainSubstrByWidth(snap.names().get(set), 88);
+        g.drawString(font, name, x + 4, y + 3, DspUi.TEXT, false);
+        if (font.width(name) + 3 + rankW <= 88) DspUi.small(g, font, rankText, x + 7 + font.width(name), y + 4, 0xFFE8C35A);
+        else if (DspUi.smallWidth(font, state) + 4 + rankW <= 88) DspUi.small(g, font, rankText, x + 8 + DspUi.smallWidth(font, state), y + 14, 0xFFE8C35A);
+        // pieces, and the Wingman's health and charge
+        List<ItemStack> items = out && wing != null ? wing.items() : snap.suits().get(set);
+        miniIcons(g, items, x + 96, y + 3, true);
+        if (out && wing != null && !wing.unloaded()) {
+            DspUi.meter(g, x + 96, y + 16, 64, 2, wing.health(), wing.health() > 0.35F ? DspUi.GREEN : ConsoleUi.DANGER);
+            if (wing.energy() >= 0) DspUi.meter(g, x + 96, y + 19, 64, 2, wing.energy(), DspUi.CYAN);
+        }
+        // buttons
+        for (CardButton b : cardButtons(snap, set)) {
+            int by = y + 6;
+            boolean hot = in(mouseX, mouseY, b.x(), by, b.w(), 13);
+            switch (b.act()) {
+                case B_REINFORCE -> ConsoleUi.button(g, font, b.x(), by, b.w(), 13, Component.translatable("gui.mio_icif.armory_console.card.reinforce").getString(),
+                    hot, snap.reinforce(set) ? ConsoleUi.MAIN : ConsoleUi.NORMAL, true);
+                case B_WEAR -> ConsoleUi.button(g, font, b.x(), by, b.w(), 13, Component.translatable("gui.mio_icif.armory_console.card.wear").getString(),
+                    hot, ConsoleUi.MAIN, cardUsable(snap, set));
+                case B_DEPLOY -> ConsoleUi.button(g, font, b.x(), by, b.w(), 13, Component.translatable("gui.mio_icif.armory_console.card.deploy").getString(),
+                    hot, data.wingmanCount() >= data.wingmanLimit() ? ConsoleUi.WARN : ConsoleUi.NORMAL, cardUsable(snap, set) && repair == 0);
+                case B_COMPANION -> ConsoleUi.button(g, font, b.x(), by, b.w(), 13, Component.translatable("gui.mio_icif.armory_console.card.companion").getString(),
+                    hot, ConsoleUi.NORMAL, cardUsable(snap, set));
+                default -> ConsoleUi.button(g, font, b.x(), by, b.w(), 13, Component.translatable("gui.mio_icif.wingman.recall").getString(),
+                    hot, ConsoleUi.NORMAL, wing != null && !wing.unloaded() && wing.state() != 1);
+            }
         }
     }
 
-    private void dspButton(GuiGraphics g, int x, int y, int w, int h, String label, boolean hot, int color, boolean enabled) {
-        int c = enabled ? color : DspUi.TEXT_DIM;
-        g.fill(x, y, x + w, y + h, (c & 0x00FFFFFF) | (hot && enabled ? 0x70000000 : 0x30000000));
-        g.renderOutline(x, y, w, h, c);
-        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, (c & 0x00FFFFFF) | 0xA0000000);
-        int tw = DspUi.smallWidth(font, label);
-        DspUi.small(g, font, label, x + (w - tw) / 2, y + (h - 6) / 2, enabled ? DspUi.TEXT : DspUi.TEXT_DIM);
+    private static boolean cardUsable(ArmorySnapshot snap, int set) { return snap.pieces(set) > 0 && !snap.busy(); }
+
+    /** A Wingman whose suit has no card: its name, state, bars and the recall button. */
+    private void renderLoneWingman(GuiGraphics g, ArmoryConsoleSyncPacket data, WingmanService.View w, int y, int mouseX, int mouseY) {
+        int x = cardX(), cw = cardW();
+        cardBox(g, x, y, cw, SHOW_H - 2, in(mouseX, mouseY, x, y, cw, SHOW_H - 2));
+        var snap = data.snapshot();
+        String name = snap != null && w.set() >= 0 && w.set() < snap.names().size() ? snap.names().get(w.set()) : "#" + (w.set() + 1);
+        g.drawString(font, font.plainSubstrByWidth(name, 88), x + 4, y + 2, DspUi.TEXT, false);
+        String state = w.unloaded() ? SquadClient.lastSeenText(w.where())
+            : w.state() == 0 ? Component.translatable(WingmanMode.byId(w.mode()).key()).getString() : Component.translatable("gui.mio_icif.wingman.state." + w.state()).getString();
+        DspUi.small(g, font, font.plainSubstrByWidth(state, (int) (90 / 0.75F)), x + 4, y + 11, w.unloaded() ? ConsoleUi.WARN : DspUi.GREEN);
+        miniIcons(g, w.items(), x + 96, y + 2, true);
+        if (!w.unloaded()) DspUi.meter(g, x + 96, y + 14, 64, 2, w.health(), w.health() > 0.35F ? DspUi.GREEN : ConsoleUi.DANGER);
+        int bx = x + cw - 3 - 30;
+        ConsoleUi.button(g, font, bx, y + 3, 30, 12, Component.translatable("gui.mio_icif.wingman.recall").getString(),
+            in(mouseX, mouseY, bx, y + 3, 30, 12), ConsoleUi.NORMAL, !w.unloaded() && w.state() != 1);
+    }
+
+    // the squad strip: count, mode for the next deploy and for everyone out, automatic finisher, recall all
+    private int squadModeX() { return cardX() + 56; }
+    private int squadAutoX() { return cardX() + 136; }
+    private int squadRecallX() { return cardX() + cardW() - 3 - 50; }
+
+    private void renderSquad(GuiGraphics g, ArmoryConsoleSyncPacket data, int y, int mouseX, int mouseY) {
+        int x = cardX();
+        g.fill(x, y + 1, x + cardW(), y + 2, DspUi.FRAME);
+        DspUi.small(g, font, Component.translatable("gui.mio_icif.wingman.header", data.wingmanCount(), data.wingmanLimit()).getString(), x + 2, y + 8, DspUi.GREEN);
+        String mode = Component.translatable("gui.mio_icif.armory_console.squad.mode", Component.translatable(WingmanMode.byId(wingmanMode).key())).getString();
+        ConsoleUi.button(g, font, squadModeX(), y + 5, 76, 13, mode, in(mouseX, mouseY, squadModeX(), y + 5, 76, 13), ConsoleUi.NORMAL, true);
+        boolean auto = SquadClient.finisher().auto();
+        ConsoleUi.button(g, font, squadAutoX(), y + 5, 76, 13, Component.translatable(auto ? "gui.mio_icif.finisher.auto_on" : "gui.mio_icif.finisher.auto_off").getString(),
+            in(mouseX, mouseY, squadAutoX(), y + 5, 76, 13), auto ? ConsoleUi.MAIN : ConsoleUi.NORMAL, SquadClient.commander());
+        ConsoleUi.button(g, font, squadRecallX(), y + 5, 50, 13, Component.translatable("gui.mio_icif.wingman.recall_all").getString(),
+            in(mouseX, mouseY, squadRecallX(), y + 5, 50, 13), ConsoleUi.NORMAL, data.wingmanCount() > 0);
+    }
+
+    /** The armour the player wears, head to feet. */
+    private List<ItemStack> wornArmor() {
+        List<ItemStack> out = new ArrayList<>();
+        if (minecraft == null || minecraft.player == null) return out;
+        for (var slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+            net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) out.add(minecraft.player.getItemBySlot(slot));
+        return out;
+    }
+
+    /** Items drawn at 10 pixels, 11 apart; an empty place is a faint square when {@code slots} is set. */
+    private void miniIcons(GuiGraphics g, List<ItemStack> items, int x, int y, boolean slots) {
+        for (int c = 0; c < items.size(); c++) {
+            int ix = x + c * 11;
+            if (items.get(c).isEmpty()) {
+                if (slots) g.fill(ix + 1, y + 1, ix + 9, y + 9, 0x30FFFFFF);
+                continue;
+            }
+            g.pose().pushPose();
+            g.pose().translate(ix, y, 0);
+            g.pose().scale(10 / 16F, 10 / 16F, 1);
+            g.renderItem(items.get(c), 0, 0);
+            g.pose().popPose();
+        }
     }
 
     private boolean armoryClick(double mouseX, double mouseY) {
-        var data = com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket.latest();
+        var data = ArmoryConsoleSyncPacket.latest();
         if (data == null || data.snapshot() == null) return false;
+        var snap = data.snapshot();
         int x0 = left + EX, y0 = top + EY;
-        if (in(mouseX, mouseY, x0 + EW - 68, y0 + 4, 64, 14)) {
-            sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.RETURN, 0);
+        if (in(mouseX, mouseY, x0 + EW - 46, y0 + 22, 40, 13)) {
+            sendArmory(ArmoryRemoteService.RETURN, 0);
             return true;
         }
-        List<ARow> rows = armoryRows(data);
-        int ly = y0 + 24;
-        for (int i = armoryScroll; i < Math.min(rows.size(), armoryScroll + AROWS); i++) {
-            ARow r = rows.get(i);
-            int yy = ly + (i - armoryScroll) * AROW;
-            if (r.kind() == 0) {
-                for (int t = 0; t < 3; t++) {
-                    if (in(mouseX, mouseY, toggleX(t), yy + 4, TOGGLE_W, TOGGLE_H)) { deployTarget = t; sound(false); return true; }
+        for (Placed p : placedRows(data)) {
+            ARow r = p.row();
+            int yy = p.y();
+            switch (r.kind()) {
+                case 1 -> {
+                    for (CardButton b : cardButtons(snap, r.index())) {
+                        if (!in(mouseX, mouseY, b.x(), yy + 6, b.w(), 13)) continue;
+                        switch (b.act()) {
+                            case B_REINFORCE -> sendArmory(ArmoryRemoteService.REINFORCE, r.index());
+                            case B_WEAR -> sendArmory(ArmoryRemoteService.SUMMON, r.index());
+                            case B_DEPLOY -> sendArmory(ArmoryRemoteService.WINGMAN_DEPLOY, r.index() | (wingmanMode << 8));
+                            case B_COMPANION -> sendArmory(ArmoryRemoteService.COMPANION_EQUIP, r.index());
+                            default -> {
+                                var w = wingmanOf(data, r.index());
+                                if (w != null && !w.unloaded()) sendArmory(ArmoryRemoteService.WINGMAN_RECALL_ID, w.entityId());   // by entity id (0.1.11.39)
+                            }
+                        }
+                        return true;
+                    }
                 }
-                continue;
+                case 6 -> {
+                    var w = data.wingmen().get(r.index());
+                    if (in(mouseX, mouseY, cardX() + cardW() - 33, yy + 3, 30, 12) && !w.unloaded()) {
+                        sendArmory(ArmoryRemoteService.WINGMAN_RECALL_ID, w.entityId());
+                        return true;
+                    }
+                }
+                case 5 -> {
+                    if (in(mouseX, mouseY, squadModeX(), yy + 5, 76, 13)) {
+                        wingmanMode = (wingmanMode + 1) % WingmanMode.VALUES.length;
+                        if (data.wingmanCount() > 0) sendArmory(ArmoryRemoteService.WINGMAN_MODE, wingmanMode);
+                        else sound(false);
+                        return true;
+                    }
+                    if (in(mouseX, mouseY, squadAutoX(), yy + 5, 76, 13)) {   // 0.1.11.311 (P8)
+                        if (!SquadClient.commander()) return true;
+                        SquadClient.send(WingmanCommands.A_AUTO_FINISH, WingmanCommandPackets.ALL, (byte) (SquadClient.finisher().auto() ? 0 : 1), null, -1);
+                        refreshTimer = 10;
+                        sound(true);
+                        return true;
+                    }
+                    if (in(mouseX, mouseY, squadRecallX(), yy + 5, 50, 13) && data.wingmanCount() > 0) {
+                        sendArmory(ArmoryRemoteService.WINGMAN_RECALL, ArmoryRemoteService.ALL);
+                        return true;
+                    }
+                }
+                case 3 -> {
+                    if (in(mouseX, mouseY, cardX() + cardW() - 39, yy + 3, 36, 12)) {
+                        sendArmory(ArmoryRemoteService.SHOWCASE, r.index());
+                        return true;
+                    }
+                }
+                default -> { }
             }
-            if (r.kind() == 5 && in(mouseX, mouseY, x0 + EW - 204, yy + 2, 66, 13)) {   // 0.1.11.311 (P8)
-                if (!com.miophas.singularity_iteration.common.client.armory.SquadClient.commander()) return true;
-                com.miophas.singularity_iteration.common.client.armory.SquadClient.send(com.miophas.singularity_iteration.common.armory.WingmanCommands.A_AUTO_FINISH,
-                    com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.ALL,
-                    (byte) (com.miophas.singularity_iteration.common.client.armory.SquadClient.finisher().auto() ? 0 : 1), null, -1);
-                refreshTimer = 10;
-                sound(true);
-                return true;
-            }
-            if (r.kind() == 1 && deployTarget == 1 && in(mouseX, mouseY, x0 + 64, yy + 3, 12, 11)) {   // 0.1.11.311 (P5)
-                sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.REINFORCE, r.index());
-                return true;
-            }
-            if (r.kind() == 5 && in(mouseX, mouseY, x0 + EW - 136, yy + 2, 66, 13)) {
-                wingmanMode = (wingmanMode + 1) % com.miophas.singularity_iteration.common.armory.WingmanMode.VALUES.length;
-                if (data.wingmanCount() > 0) sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.WINGMAN_MODE, wingmanMode);
-                else sound(false);
-                return true;
-            }
-            if (!in(mouseX, mouseY, x0 + EW - 68, yy + 2, 64, 13)) continue;
-            if (r.kind() == 1 && deployTarget == 1) {
-                sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.WINGMAN_DEPLOY, r.index() | (wingmanMode << 8));
-                return true;
-            }
-            if (r.kind() == 1 && deployTarget == 2) {
-                sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.COMPANION_EQUIP, r.index());
-                return true;
-            }
-            if (r.kind() == 1) { sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.SUMMON, r.index()); return true; }
-            if (r.kind() == 3) { sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.SHOWCASE, r.index()); return true; }
-            if (r.kind() == 5) {
-                sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.WINGMAN_RECALL,
-                    com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.ALL);
-                return true;
-            }
-            if (r.kind() == 6 && !data.wingmen().get(r.index()).unloaded()) {   // 0.1.11.39 (G-12): by entity id, not by row
-                sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.WINGMAN_RECALL_ID, data.wingmen().get(r.index()).entityId());
+        }
+        return false;
+    }
+
+    /** A titled tooltip of a wrapped grey text. */
+    private void tipLines(GuiGraphics g, int mouseX, int mouseY, String title, String body) {
+        tipText(g, mouseX, mouseY, Component.translatable(title).withStyle(ChatFormatting.WHITE), Component.translatable(body).getString());
+    }
+
+    private void tipText(GuiGraphics g, int mouseX, int mouseY, Component title, String body) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(title);
+        for (var line : font.getSplitter().splitLines(body, 220, net.minecraft.network.chat.Style.EMPTY))
+            lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
+        g.renderComponentTooltip(font, lines, mouseX, mouseY);
+    }
+
+    private void sendArmory(int action, int index) {
+        PacketDistributor.sendToServer(new ArmoryConsolePacket(action, index));
+        refreshTimer = 10;
+        sound(true);
+    }
+
+    private boolean itemTip(GuiGraphics g, List<ItemStack> items, int x, int y, int mouseX, int mouseY) {
+        for (int c = 0; c < items.size(); c++) {
+            if (in(mouseX, mouseY, x + c * 11, y, 10, 10) && !items.get(c).isEmpty()) {
+                g.renderTooltip(font, items.get(c), mouseX, mouseY);
                 return true;
             }
         }
         return false;
     }
 
-    /** 0.1.11.311 (P5): the reinforcement chip of a suit row: lit with a plus when the suit fills in for a shot-down Wingman. */
-    private void reinforceChip(GuiGraphics g, int x, int y, boolean on, boolean hot) {
-        g.fill(x, y, x + 12, y + 11, hot ? 0xFF6A7480 : DspUi.FRAME);
-        g.fill(x + 1, y + 1, x + 11, y + 10, on ? 0xFF2E6B3C : 0xFF1A2028);
-        int c = on ? DspUi.GREEN : 0xFF5A646E;
-        g.fill(x + 3, y + 5, x + 9, y + 6, c);
-        g.fill(x + 5, y + 3, x + 7, y + 8, c);
-    }
-
-    /** A titled tooltip of a wrapped grey text. */
-    private void tipLines(GuiGraphics g, int mouseX, int mouseY, String title, String body) {
-        List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable(title).withStyle(ChatFormatting.WHITE));
-        for (var line : font.getSplitter().splitLines(Component.translatable(body).getString(), 220, net.minecraft.network.chat.Style.EMPTY))
-            lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
-        g.renderComponentTooltip(font, lines, mouseX, mouseY);
-    }
-
-    private void sendArmory(int action, int index) {
-        PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.armory.ArmoryConsolePacket(action, index));
-        refreshTimer = 10;
-        sound(true);
-    }
-
     private void armoryTooltips(GuiGraphics g, int mouseX, int mouseY) {
-        var data = com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket.latest();
+        var data = ArmoryConsoleSyncPacket.latest();
         if (data == null || data.snapshot() == null) return;
+        var snap = data.snapshot();
         int x0 = left + EX, y0 = top + EY;
-        if (in(mouseX, mouseY, x0 + EW - 68, y0 + 4, 64, 14)) {
-            g.renderComponentTooltip(font, List.of(Component.translatable("gui.mio_icif.armory_console.return.tip").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+        if (in(mouseX, mouseY, x0 + EW - 46, y0 + 22, 40, 13)) {
+            tipLines(g, mouseX, mouseY, "gui.mio_icif.armory_console.return", "gui.mio_icif.armory_console.return.tip");
             return;
         }
-        List<ARow> rows = armoryRows(data);
-        int ly = y0 + 24;
-        for (int i = armoryScroll; i < Math.min(rows.size(), armoryScroll + AROWS); i++) {
-            ARow r = rows.get(i);
-            int yy = ly + (i - armoryScroll) * AROW;
-            if (r.kind() == 5 && in(mouseX, mouseY, x0 + EW - 136, yy + 2, 66, 13)) {
-                var mode = com.miophas.singularity_iteration.common.armory.WingmanMode.byId(wingmanMode);
-                List<Component> lines = new ArrayList<>();
-                lines.add(Component.translatable(mode.key()).withStyle(ChatFormatting.GREEN));
-                for (var line : font.getSplitter().splitLines(Component.translatable(mode.key() + ".tip").getString(), 200, net.minecraft.network.chat.Style.EMPTY))
-                    lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
-                lines.add(Component.translatable("gui.mio_icif.wingman.mode.cycle").withStyle(ChatFormatting.DARK_GRAY));
-                g.renderComponentTooltip(font, lines, mouseX, mouseY);
-                return;
-            }
-            // 0.1.11.312 (audit P7, P12): the card of a suit on its name or its state
-            if (r.kind() == 1 && (in(mouseX, mouseY, x0 + 3, yy, deployTarget == 1 ? 59 : 75, AROW - 1) || in(mouseX, mouseY, x0 + 190, yy, 26, AROW - 1))) {
-                var snap = data.snapshot();
-                int set = r.index();
-                g.renderComponentTooltip(font, com.miophas.singularity_iteration.common.armory.WingmanStatCard.lines(snap.names().get(set), snap.suits().get(set),
-                    snap.career(set, com.miophas.singularity_iteration.common.armory.WingmanRank.KILL),
-                    snap.career(set, com.miophas.singularity_iteration.common.armory.WingmanRank.SORTIE),
-                    snap.career(set, com.miophas.singularity_iteration.common.armory.WingmanRank.DOWN)), mouseX, mouseY);
-                return;
-            }
-            // 0.1.11.311: the reinforcement chip and the automatic finisher
-            if (r.kind() == 1 && deployTarget == 1 && in(mouseX, mouseY, x0 + 64, yy + 3, 12, 11)) {
-                tipLines(g, mouseX, mouseY, data.snapshot().reinforce(r.index()) ? "gui.mio_icif.armory_console.reinforce_on" : "gui.mio_icif.armory_console.reinforce_off",
-                    "gui.mio_icif.armory_console.reinforce.tip");
-                return;
-            }
-            if (r.kind() == 5 && in(mouseX, mouseY, x0 + EW - 204, yy + 2, 66, 13)) {
-                tipLines(g, mouseX, mouseY, "gui.mio_icif.finisher.name", "gui.mio_icif.finisher.auto.tip");
-                return;
-            }
-            if (r.kind() == 0) {
-                for (int t = 1; t < 3; t++) {
-                    if (!in(mouseX, mouseY, toggleX(t), yy + 4, TOGGLE_W, TOGGLE_H)) continue;
-                    List<Component> lines = new ArrayList<>();
-                    for (var line : font.getSplitter().splitLines(Component.translatable(TOGGLE_KEYS[t].replace(".toggle.", ".toggle.tip.")).getString(),
-                            220, net.minecraft.network.chat.Style.EMPTY)) lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
-                    g.renderComponentTooltip(font, lines, mouseX, mouseY);
-                    return;
+        if (itemTip(g, wornArmor(), x0 + 34, y0 + 24, mouseX, mouseY)) return;
+        for (Placed p : placedRows(data)) {
+            ARow r = p.row();
+            int yy = p.y();
+            switch (r.kind()) {
+                case 1 -> {
+                    int set = r.index();
+                    // 0.1.11.312 (audit P7, P12): the card of a suit on its name and state
+                    if (in(mouseX, mouseY, cardX(), yy, 94, CARD_H - 2)) {
+                        g.renderComponentTooltip(font, WingmanStatCard.lines(snap.names().get(set), snap.suits().get(set),
+                            snap.career(set, WingmanRank.KILL), snap.career(set, WingmanRank.SORTIE), snap.career(set, WingmanRank.DOWN)), mouseX, mouseY);
+                        return;
+                    }
+                    var wing = snap.deployed(set) ? wingmanOf(data, set) : null;
+                    if (itemTip(g, wing != null ? wing.items() : snap.suits().get(set), cardX() + 96, yy + 3, mouseX, mouseY)) return;
+                    for (CardButton b : cardButtons(snap, set)) {
+                        if (!in(mouseX, mouseY, b.x(), yy + 6, b.w(), 13)) continue;
+                        String k = "gui.mio_icif.armory_console.card.";
+                        switch (b.act()) {
+                            case B_REINFORCE -> tipLines(g, mouseX, mouseY, snap.reinforce(set) ? "gui.mio_icif.armory_console.reinforce_on"
+                                : "gui.mio_icif.armory_console.reinforce_off", "gui.mio_icif.armory_console.reinforce.tip");
+                            case B_WEAR -> tipLines(g, mouseX, mouseY, k + "wear", k + "wear.tip");
+                            case B_DEPLOY -> {
+                                int repair = snap.repairLeft(set);
+                                String body = repair > 0 ? Component.translatable(k + "deploy.repair", WingmanService.formatSeconds((repair + 19) / 20)).getString()
+                                    : data.wingmanCount() >= data.wingmanLimit() ? Component.translatable(k + "deploy.full", data.wingmanLimit()).getString()
+                                    : Component.translatable(k + "deploy.tip", Component.translatable(WingmanMode.byId(wingmanMode).key())).getString();
+                                tipText(g, mouseX, mouseY, Component.translatable(k + "deploy").withStyle(ChatFormatting.WHITE), body);
+                            }
+                            case B_COMPANION -> tipLines(g, mouseX, mouseY, k + "companion", k + "companion.tip");
+                            default -> tipLines(g, mouseX, mouseY, "gui.mio_icif.wingman.recall", k + "recall.tip");
+                        }
+                        return;
+                    }
                 }
-            }
-            if (r.kind() != 1 && r.kind() != 3 && r.kind() != 6) continue;
-            List<ItemStack> items = r.kind() == 1 ? data.snapshot().suits().get(r.index())
-                : r.kind() == 6 ? data.wingmen().get(r.index()).items() : data.showcases().get(r.index()).items();
-            for (int c = 0; c < items.size(); c++) {
-                if (in(mouseX, mouseY, x0 + 80 + c * 18, yy + 1, 17, 16) && !items.get(c).isEmpty()) {
-                    g.renderTooltip(font, items.get(c), mouseX, mouseY);
-                    return;
+                case 6 -> {
+                    if (itemTip(g, data.wingmen().get(r.index()).items(), cardX() + 96, yy + 2, mouseX, mouseY)) return;
                 }
-            }
-            if (r.kind() == 3 && in(mouseX, mouseY, x0 + EW - 68, yy + 2, 64, 13)) {
-                g.renderComponentTooltip(font, List.of(Component.translatable("gui.mio_icif.armory_console.exchange.tip").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
-                return;
+                case 3 -> {
+                    if (itemTip(g, data.showcases().get(r.index()).items(), cardX() + 96, yy + 4, mouseX, mouseY)) return;
+                    if (in(mouseX, mouseY, cardX() + cardW() - 39, yy + 3, 36, 12)) {
+                        g.renderComponentTooltip(font, List.of(Component.translatable("gui.mio_icif.armory_console.exchange.tip").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+                        return;
+                    }
+                }
+                case 5 -> {
+                    if (in(mouseX, mouseY, squadModeX(), yy + 5, 76, 13)) {
+                        var mode = WingmanMode.byId(wingmanMode);
+                        List<Component> lines = new ArrayList<>();
+                        lines.add(Component.translatable(mode.key()).withStyle(ChatFormatting.GREEN));
+                        for (var line : font.getSplitter().splitLines(Component.translatable(mode.key() + ".tip").getString(), 200, net.minecraft.network.chat.Style.EMPTY))
+                            lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
+                        lines.add(Component.translatable("gui.mio_icif.wingman.mode.cycle").withStyle(ChatFormatting.DARK_GRAY));
+                        g.renderComponentTooltip(font, lines, mouseX, mouseY);
+                        return;
+                    }
+                    if (in(mouseX, mouseY, squadAutoX(), yy + 5, 76, 13)) {
+                        tipLines(g, mouseX, mouseY, "gui.mio_icif.finisher.name", "gui.mio_icif.finisher.auto.tip");
+                        return;
+                    }
+                }
+                default -> { }
             }
         }
     }

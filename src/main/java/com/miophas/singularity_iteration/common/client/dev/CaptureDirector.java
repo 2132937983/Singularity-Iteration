@@ -4113,7 +4113,7 @@ public final class CaptureDirector {
 
     /**
      * Scene "wheel_gear" (-Dsi.capture.scene=wheel_gear), 0.1.11.230 (key consolidation): a player without Wingmen or a relay
-     * opens the command wheel (the squad sectors grey), then its gear fan and its favourites fan.
+     * opens the command wheel (the squad sectors grey), then its gear page and its suit page (0.1.11.313: pages, no fans).
      */
     private static void sceneWheelGear() {
         client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
@@ -4124,11 +4124,11 @@ public final class CaptureDirector {
             mc.setScreen(new com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen(target));
         });
         shot(15, "wheel_gear/0_wheel");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("GEAR"); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("GEAR", 0); });
         shot(5, "wheel_gear/1_gear");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("FAVORITES"); });
-        shot(5, "wheel_gear/2_favorites");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("SUIT"); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SUIT", 5); });
+        shot(5, "wheel_gear/2_clean_slate");
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SUIT", -1); });
         shot(5, "wheel_gear/3_suit");
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -6088,15 +6088,15 @@ public final class CaptureDirector {
             var screen = new com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen(
                 new com.miophas.singularity_iteration.common.client.armory.CommandWheelClient.Target(mc.player.position(), false, -1, null, 0));
             mc.setScreen(screen);
-            screen.previewFan("CONTROL");
+            screen.previewPage("MODE", 0);
         });
-        shot(20, "wheel_fans/1_control");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("SUIT"); });
+        shot(20, "wheel_fans/1_mode");
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SUIT", 2); });
         shot(10, "wheel_fans/2_suit");
         // 0.1.11.310 (Wingman audit batch 4): the orders fan and the gear fan, then the same with a paired remote and no relay
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("FORM_UP"); });
-        shot(10, "wheel_fans/3_orders");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("GEAR"); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SQUAD", 0); });
+        shot(10, "wheel_fans/3_squad");
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("GEAR", 3); });
         shot(10, "wheel_fans/4_gear");
         server(1, sp -> {
             ItemStack plain = item("armor/item_armor_quantum_chestplate");
@@ -6107,10 +6107,10 @@ public final class CaptureDirector {
                 net.minecraft.core.GlobalPos.of(sp.level().dimension(), armoryAt));
             sp.getInventory().add(remote);
         });
-        client(40, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("SUIT"); });
+        client(40, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SUIT", 5); });
         shot(10, "wheel_fans/5_remote_suit");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("FORM_UP"); });
-        shot(10, "wheel_fans/6_remote_orders");
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SQUAD", 1); });
+        shot(10, "wheel_fans/6_remote_squad");
         // 0.1.11.311 (Wingman audit batch 5): a full finisher with a target near (the orders fan names its style), then the
         // squad panel with the finisher strip and the boss card of a Wither
         server(1, sp -> {
@@ -6129,7 +6129,7 @@ public final class CaptureDirector {
             wither.setHealth(wither.getMaxHealth() * 0.7F);
             level.addFreshEntity(wither);
         });
-        client(40, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("FORM_UP"); });
+        client(40, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SQUAD", 4); });
         shot(10, "wheel_fans/7_finisher_ready");
         client(1, () -> Minecraft.getInstance().setScreen(null));
         shot(20, "wheel_fans/8_squad_finisher_boss");

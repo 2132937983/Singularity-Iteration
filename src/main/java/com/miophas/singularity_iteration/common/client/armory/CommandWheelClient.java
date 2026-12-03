@@ -130,6 +130,12 @@ public final class CommandWheelClient {
             }
         }
 
+        /** 0.1.11.313: the HUD (vanilla bars, the hotbar, the suit's own) stays hidden while the wheel is open. */
+        @SubscribeEvent
+        static void hideHud(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre event) {
+            if (Minecraft.getInstance().screen instanceof CommandWheelScreen) event.setCanceled(true);
+        }
+
         @SubscribeEvent
         static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
             SquadClient.clear();

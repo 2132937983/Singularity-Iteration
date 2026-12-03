@@ -47,11 +47,11 @@ public final class Round111230GameTests {
         h.succeed();
     }
 
-    private static final String[] KEYS = {"gui.mio_icif.command.entry.gear", "gui.mio_icif.command.entry.favorites",
+    private static final String[] KEYS = {"gui.mio_icif.command.page.gear", "gui.mio_icif.command.page.suit",
         "gui.mio_icif.command.sub.piece_call", "gui.mio_icif.command.sub.quantum_recall", "gui.mio_icif.command.sub.map",
         "gui.mio_icif.command.sub.holo", "gui.mio_icif.command.sub.jetpack", "gui.mio_icif.command.sub.hud", "gui.mio_icif.command.sub.hud_layout",
-        "gui.mio_icif.command.sub.panel", "gui.mio_icif.command.fav_hint", "gui.mio_icif.command.fav_added", "gui.mio_icif.command.fav_removed",
-        "gui.mio_icif.command.fav_full", "gui.mio_icif.equipment_console.burst_core", "message.mio_icif.keys_consolidated",
+        "gui.mio_icif.command.sub.panel", "gui.mio_icif.command.select_hint",
+        "gui.mio_icif.equipment_console.burst_core", "message.mio_icif.keys_consolidated",
         "gui.mio_icif.command.sub.stance_auto", "gui.mio_icif.command.sub.stance_air", "gui.mio_icif.command.sub.stance_ground"};
 
     @GameTest(template = "empty", batch = "round111230_lang", timeoutTicks = 20)

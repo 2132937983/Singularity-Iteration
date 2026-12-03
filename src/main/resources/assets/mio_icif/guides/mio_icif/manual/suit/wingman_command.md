@@ -10,37 +10,34 @@ navigation:
 
 Since 0.1.10.2 a quantum suit with an active <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> commands its Wingmen directly: orders by point, focus fire, a data link and an emergency recall. Orders reach your Wingmen at any distance in your dimension.
 
-Since 0.1.11.310 a paired Armory Remote (worn or carried) gives the basic orders without the relay: HOLD POINT, FOCUS, every order of the ORDERS fan, the modes and stances, Send one more and Deploy all; the squad HUD shows as well. Area suppression, the quantum actions, the data link, the quantum recall and Suit up, Send the suit, Remote pilot and Clean Slate still need the relay; without it those items are grey.
+Since 0.1.11.310 a paired Armory Remote (worn or carried) gives the basic orders without the relay: HOLD POINT, FOCUS, the other orders of the SQUAD page, the modes and stances, Send one more and Deploy all; the squad HUD shows as well. Area suppression, the quantum actions, the data link, the quantum recall and Suit up, Send the suit, Remote pilot and Clean Slate on the SUIT page still need the relay; without it those slots are amber.
 
 ## Command wheel
 
-Hold **X** to open the wheel, move the mouse to a sector or an item and let go; a click works too, and the centre cancels. A tap on **X** (without opening the wheel) is the Smart Ping: a focus attack on the creature in your crosshair, or a HOLD POINT order on the ground there. Since 0.1.11.230 the wheel opens without Wingmen or an Entanglement Relay as well: the squad sectors are grey, Gear and Favorites work. **G** only switches the mode of an electric tool.
+Hold **X** to open the wheel, move the mouse to a slot and let go; a click works too, and the centre cancels. A tap on **X** (without opening the wheel) is the Smart Ping: a focus attack on the creature in your crosshair, or a HOLD POINT order on the ground there. The wheel opens without Wingmen or an Entanglement Relay as well: the slots that need Wingmen are grey, the Gear page works. **G** only switches the mode of an electric tool.
 
-When the wheel opens, it takes the point and the creature in your crosshair (up to 256 blocks; a look at the sky gives a point 48 blocks ahead in the air). The tags above the wheel choose all Wingmen or one; the mouse wheel cycles them too.
+Since 0.1.11.313 the wheel has three pages of up to 8 slots, each slot one click: **Squad**, **Suit** and **Gear**. Scroll the mouse wheel or click the tabs on top to turn pages. It opens on Squad when you have Wingmen to order, else on Suit. While it is open the vanilla HUD is hidden; the line at the bottom says what the slot under the mouse does, or why it can't be used. Grey means not now, amber means it needs the relay, red is a dangerous action, and the gold rim is the squad finisher's charge.
 
-| Sector | What it holds |
+When the wheel opens, it takes the point and the creature in your crosshair (up to 256 blocks; a look at the sky gives a point 48 blocks ahead in the air). The Wingman cards on top choose all Wingmen or one: click a card, or press a number key (0 for all, 1–6 for the nth).
+
+| Squad page | What it does |
 |---|---|
-| HOLD POINT | Fly to the point, then guard it: engage hostile creatures within the hold radius (10 blocks). No fighting on the way. |
-| SUPPRESS | Patrol a ring above the area and clear every hostile creature in it (14 blocks). Needs the relay. |
-| FOCUS | Attack the creature in your crosshair until it is down (up to 128 blocks from the Wingman), then form up. |
-| ORDERS ▸ | Form up, Fall back, Hold position, Cease fire / Weapons free, roles (see below). Let go on the sector itself and Wingmen on an order form up at once. |
-| MODE ▸ | The three tactical modes, return home, and the stance: Auto stance, In the air, On foot (see Wingman tactics on the Armory page), and Follow squad (a Wingman with a mode of its own takes the squad's mode again). A mode set for one Wingman is its own. |
-| SUIT ▸ | Suit up, send the suit, remote pilot, Clean Slate, call a piece, quantum recall, Send one more, Deploy all (see below). |
-| GEAR ▸ | Tactical map, holo table, jetpack mode, HUD on/off, HUD layout, Singularity panel, data link on/off. |
-| FAVORITES ★ | Up to 3 items of your choice. Right-click an item in any fan to pin it here or unpin it. At first: tactical map, jetpack mode, remote pilot. |
+| Focus | Attack the creature in your crosshair until it is down (up to 128 blocks from the Wingman), then form up. Grey when no creature is in the crosshair. |
+| Suppress | Patrol a ring above the area and clear every hostile creature in it (14 blocks). Needs the relay. |
+| Hold point | Fly to the point, then guard it: engage hostile creatures within the hold radius (10 blocks). No fighting on the way. Looking at the sky, each Wingman holds the place where it is now instead (the former Hold position). |
+| Form up | Ends the orders: back to formation and the tactical mode. |
+| Squad finisher | Can be picked when the finisher is charged and off cooldown; its label names the style it will use. See below. |
+| Fall back | Ends the orders; for 5 seconds no new targets, full speed back to the formation by you. Then the mode goes on. |
+| Cease fire / Weapons free | Under cease fire a Wingman picks no target of its own, answers no squadmate's call and draws no mobs; a focus order still runs, and an escort still shoots down projectiles at you. Choose it again (it reads Weapons free) to lift it. Cease fire stays through saves and recalls. |
+| Mode ▸ | Opens the mode page (below). The centre or a right click goes back to Squad. |
 
-## Orders fan
+**Mode page:** the three tactical modes (offensive, dispersal, escort), Follow squad (a Wingman with a mode of its own takes the squad's mode again), the stance (Auto stance, In the air, On foot; see Wingman tactics on the Armory page) and the role. A mode set for one Wingman is its own. **Roles:** with one Wingman selected, steps its role: automatic, vanguard, flanker, guard (melee) or automatic, suppressor, guard (ranged); a role you set has a * on the squad HUD. With all selected, every Wingman goes back to automatic roles. A role that no longer fits the weapon in hand is not used. The others share out the roles as before.
 
-Since 0.1.11.310 the ORDERS ▸ fan holds these orders; each can be pinned to the favourites:
+**Suit page:** Suit up, Send suit, Pilot, Quantum recall, Call a piece, Clean Slate (red), Send one more and Recall all (see Suit actions below). **Send one more** deploys the next suit that can fly from the Armory paired with your remote; Shift-click it for **Deploy all**, every suit that can (in the squad mode, else offensive). **Recall all** sends the Wingmen home to the Armory (with one selected, only that one).
 
-- **Form up:** ends the orders: back to formation and the tactical mode.
-- **Fall back:** ends the orders; for 5 seconds no new targets, full speed back to the formation by you. Then the mode goes on.
-- **Hold position:** each Wingman holds the place where it is now (it engages hostile creatures within 10 blocks).
-- **Cease fire / Weapons free:** under cease fire a Wingman picks no target of its own, answers no squadmate's call and draws no mobs; a focus order still runs, and an escort still shoots down projectiles at you. Choose it again (it reads Weapons free) to lift it. Cease fire stays through saves and recalls.
-- **Roles:** with one Wingman selected, steps its role: automatic, vanguard, flanker, guard (melee) or automatic, suppressor, guard (ranged); a role you set has a * on the squad HUD. With all selected, every Wingman goes back to automatic roles. A role that no longer fits the weapon in hand is not used. The others share out the roles as before.
-- **Squad finisher:** can be picked when the finisher is charged and off cooldown; its label names the style it will use. See below.
+**Gear page:** tactical map, holo table, jetpack mode, data link on/off, HUD on/off, HUD layout, Singularity panel.
 
-In the SUIT fan, **Send one more** deploys the next suit that can fly from the Armory paired with your remote, **Deploy all** every suit that can (in the squad mode, else offensive).
+Favorites and Hold position are gone: every item sits on a page of its own.
 
 ## Keys
 
@@ -48,7 +45,7 @@ Since 0.1.11.230 the keys are consolidated; by default only these are taken:
 
 | Key | Does |
 |---|---|
-| **X** | Hold: the command wheel. Tap: the Smart Ping. |
+| **X** | Hold: the command wheel (scroll for pages, number keys pick Wingmen). Tap: the Smart Ping. |
 | **V** / **B** | Action keys (primary / secondary): a nano burst, a quantum action or the core burst, assigned in the Singularity panel. |
 | **G** | With an electric tool in hand: switch its mode. |
 | **Left Alt** | Tap: open the Singularity panel. Hold: the suit detail view. |
@@ -68,7 +65,7 @@ Every Wingman you own folds back into its Armory at once: in any dimension, load
 
 ## Suit actions
 
-The actions of the wheel's SUIT fan (they can go into Favorites too):
+The actions of the wheel's Suit page:
 
 - **Suit up:** the selected Wingman (else the nearest) flies in front of you; its pieces fly onto you one by one, then your old pieces fly onto it, and it goes back to the squad in your old gear. A slot with Curse of Binding is left alone; with fewer than two armor pieces left the Wingman goes home.
 - **Eject:** the suit you wear leaves your body and assembles into a Wingman in front of you (Escort mode). It needs at least two armor pieces, none in need of repair; there is no launch cost, only the upkeep reserve is charged. It belongs to the Armory of your paired remote and takes that Armory's first free suit position when it goes home.
@@ -142,7 +139,7 @@ While the command link works, a squad panel on the left lists each Wingman by it
 
 ## Squad finisher
 
-Since 0.1.11.311 the squad's combos (hits on the mob you just hit), staggers and kills charge the squad finisher; at 100% it can be released. Out of combat for 20 s the charge runs down slowly; it costs no energy. Release it with **Squad finisher** in the wheel's "Orders ▸" fan, or set V/B to "Squad finisher" in the Singularity panel. With **Auto finisher** on (console, Armory tab; off by default) the squad releases it by itself when it is full and a fitting target is near.
+Since 0.1.11.311 the squad's combos (hits on the mob you just hit), staggers and kills charge the squad finisher; at 100% it can be released. Out of combat for 20 s the charge runs down slowly; it costs no energy. Release it with **Squad finisher** on the wheel's Squad page, or set V/B to "Squad finisher" in the Singularity panel. With **Auto finisher** on (console, Armory tab; off by default) the squad releases it by itself when it is full and a fitting target is near.
 
 Each release picks one of the styles that fit the fight, at random, never the same twice in a row:
 
@@ -173,7 +170,7 @@ On the console's Armory tab, with "Wingman" as the deploy target, each suit has 
 
 ## 3D holo table
 
-With a <ItemLink id="mio_icif:module/item_module_holomap_mk2" />, choose Holo table in the wheel's Gear fan. A hologram of the terrain around you rises in front of you: the columns grow out from the centre, interference bands and a scan line run over it. It shows you, your Wingmen with their numbers and orders, hostile creatures (the ones in the data link with a ring), other players and, with Ore Hologram, the scanned ores.
+With a <ItemLink id="mio_icif:module/item_module_holomap_mk2" />, choose Holo table on the wheel's Gear page. A hologram of the terrain around you rises in front of you: the columns grow out from the centre, interference bands and a scan line run over it. It shows you, your Wingmen with their numbers and orders, hostile creatures (the ones in the data link with a ring), other players and, with Ore Hologram, the scanned ores.
 
 - Drag: turn the table. Mouse wheel: 24, 48 or 96 blocks.
 - Left click on the terrain: HOLD POINT there. Right click: SUPPRESS there. Left click on a creature: FOCUS.

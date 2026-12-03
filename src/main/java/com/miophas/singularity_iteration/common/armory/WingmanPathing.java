@@ -37,6 +37,10 @@ public final class WingmanPathing {
 
     /** Expanded nodes after which a search fails. */
     public static final int MAX_NODES = 1500;
+    /** 0.1.11.316 (N6): blocks nearer to the goal a failed search must get for its partial path to count. */
+    public static final double PARTIAL_GAIN = 2.0;
+    /** 0.1.11.316 (N6): weight of the estimate in the flight searches (the reach checks of the target choice keep 1). */
+    public static final double FLIGHT_WEIGHT = 1.3;
     /** Highest block (a slab, a carpet, a snow layer) that the feet stand on inside a cell. */
     public static final double LOW_BLOCK = 0.6;
     /** Blocks of air under the feet that count for the height cost at most. */
@@ -95,7 +99,7 @@ public final class WingmanPathing {
                 if (floor > LOW_BLOCK) return NO;
             }
             AABB box = new AABB(x + 0.5 - halfWidth, y + floor + 1.0E-3, z + 0.5 - halfWidth, x + 0.5 + halfWidth, y + floor + height, z + 0.5 + halfWidth);
-            if (!level.noCollision(who, box)) return NO;
+            if (!level.noBlockCollision(who, box)) return NO;   // 0.1.11.316 (N9): blocks only
             return (byte) (2 + Math.round(floor * 20));
         }
 
@@ -139,7 +143,11 @@ public final class WingmanPathing {
     }
 
     /** Where a search stands. */
-    public enum Status { RUNNING, FOUND, FAILED }
+    public enum Status {
+        RUNNING, FOUND, FAILED,
+        /** 0.1.11.316 (N6): no way to the goal within the node limit; {@link Search#path} leads to the cell nearest to it. */
+        PARTIAL
+    }
 
     private static final class Node implements Comparable<Node> {
         final int x, y, z;
@@ -160,6 +168,10 @@ public final class WingmanPathing {
         final double heightCost;
         /** 0.1.11.224 (G5): extra cost of a cell (the cells round a stall); zero for none. */
         final java.util.function.LongToDoubleFunction penalty;
+        /** 0.1.11.316 (N6): weight of the estimate (1: shortest path; more reaches farther with the same nodes). */
+        final double weight;
+        @Nullable private Node closest;
+        private double closestH = Double.MAX_VALUE;
         private final PriorityQueue<Node> open = new PriorityQueue<>();
         private final Long2ObjectOpenHashMap<Node> nodes = new Long2ObjectOpenHashMap<>();
         private int expanded;
@@ -168,6 +180,11 @@ public final class WingmanPathing {
         private double cost;
 
         Search(Cells cells, BlockPos start, BlockPos goal, double heightCost, java.util.function.LongToDoubleFunction penalty) {
+            this(cells, start, goal, heightCost, penalty, 1.0);
+        }
+
+        Search(Cells cells, BlockPos start, BlockPos goal, double heightCost, java.util.function.LongToDoubleFunction penalty, double weight) {
+            this.weight = weight;
             this.cells = cells;
             this.start = start;
             this.goal = goal;
@@ -178,7 +195,7 @@ public final class WingmanPathing {
                 return;
             }
             Node n = new Node(start.getX(), start.getY(), start.getZ());
-            n.f = estimate(n);
+            n.f = weight * estimate(n);
             nodes.put(key(n.x, n.y, n.z), n);
             open.add(n);
         }
@@ -203,11 +220,13 @@ public final class WingmanPathing {
         public Status step(int budget) {
             while (status == Status.RUNNING && budget-- > 0) {
                 Node n = open.poll();
-                if (n == null) { status = Status.FAILED; break; }
+                if (n == null) { fail(); break; }
                 if (n.closed) continue;
                 n.closed = true;
                 if (n.x == goal.getX() && n.y == goal.getY() && n.z == goal.getZ()) { finish(n); break; }
-                if (++expanded >= MAX_NODES) { status = Status.FAILED; break; }
+                double h = estimate(n);
+                if (h < closestH) { closestH = h; closest = n; }
+                if (++expanded >= MAX_NODES) { fail(); break; }
                 for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                     if (dx == 0 && dy == 0 && dz == 0) continue;
                     int x = n.x + dx, y = n.y + dy, z = n.z + dz;
@@ -225,12 +244,26 @@ public final class WingmanPathing {
                         nodes.put(k, m);
                     } else if (g >= m.g) continue;
                     m.g = g;
-                    m.f = g + estimate(m);
+                    m.f = g + weight * estimate(m);
                     m.parent = n;
                     open.add(m);
                 }
             }
             return status;
+        }
+
+        /**
+         * 0.1.11.316 (N6): no way found. When some cell came at least {@link #PARTIAL_GAIN} blocks nearer to the goal than the
+         * start, the path to it is kept (the Wingman flies round as far as it can instead of pressing on the wall).
+         */
+        private void fail() {
+            Node start0 = nodes.get(key(start.getX(), start.getY(), start.getZ()));
+            if (closest != null && start0 != null && closest != start0 && closestH < estimate(start0) - PARTIAL_GAIN) {
+                finish(closest);
+                status = Status.PARTIAL;
+            } else {
+                status = Status.FAILED;
+            }
         }
 
         private void finish(Node end) {
@@ -252,11 +285,17 @@ public final class WingmanPathing {
     /** The same, with an extra cost for some cells (0.1.11.224: the cells round a stall). */
     @Nullable
     public static Search search(Level level, Entity who, Vec3 goal, double heightCost, java.util.function.LongToDoubleFunction penalty) {
+        return search(level, who, goal, heightCost, penalty, 1.0);
+    }
+
+    /** The same, with the estimate weighted by {@code weight} (0.1.11.316, N6). */
+    @Nullable
+    public static Search search(Level level, Entity who, Vec3 goal, double heightCost, java.util.function.LongToDoubleFunction penalty, double weight) {
         Cells cells = new Cells(level, who);
         BlockPos from = cellNear(cells, who.position(), 1);
         BlockPos to = cellNear(cells, goal, 2);
         if (from == null || to == null) return null;
-        return new Search(cells, from, to, heightCost, penalty);
+        return new Search(cells, from, to, heightCost, penalty, weight);
     }
 
     /** The feet places along a found path (one per cell). */

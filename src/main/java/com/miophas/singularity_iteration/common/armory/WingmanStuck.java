@@ -26,6 +26,9 @@ public final class WingmanStuck {
     public static final double PROGRESS = 0.5, NEAR = 2.5, NEW_GOAL = 3.0;
 
     @Nullable private Vec3 goal;
+    /** 0.1.11.316 (N7): what the goal belongs to (a target's id, an order), or {@link #NO_KEY}. */
+    private int key = NO_KEY;
+    public static final int NO_KEY = Integer.MIN_VALUE;
     private double best = Double.MAX_VALUE;
     private int stall, level, backOff;
     /** Places of the last {@link #CRUMBS} x {@link #CRUMB_EVERY} ticks, oldest first once full. */
@@ -38,6 +41,7 @@ public final class WingmanStuck {
     /** Forgets the goal (a teleport, a new state). */
     public void reset() {
         goal = null;
+        key = NO_KEY;
         best = Double.MAX_VALUE;
         stall = 0;
         level = 0;
@@ -54,15 +58,28 @@ public final class WingmanStuck {
     /**
      * One tick of a steer: the Wingman at {@code at} flies to {@code to} with {@code left} blocks to go. Returns what to do.
      */
-    public Action track(Vec3 at, Vec3 to, double left) {
+    public Action track(Vec3 at, Vec3 to, double left) { return track(at, to, left, NO_KEY); }
+
+    /**
+     * The same for a goal that belongs to {@code key} (0.1.11.316, N7): while the key stays, a goal that moves on (the approach
+     * point of a target that runs round a pillar, a firing spot picked again) does not start the steps again; only the
+     * best distance is measured anew from there.
+     */
+    public Action track(Vec3 at, Vec3 to, double left, int key) {
         if (tick++ % CRUMB_EVERY == 0) {
             crumbs[crumbNext] = at;
             crumbNext = (crumbNext + 1) % CRUMBS;
             crumbCount = Math.min(CRUMBS, crumbCount + 1);
         }
         if (goal == null || goal.distanceToSqr(to) > NEW_GOAL * NEW_GOAL) {
-            reset();
-            goal = to;
+            if (goal != null && key != NO_KEY && key == this.key) {
+                goal = to;
+                best = left;
+            } else {
+                reset();
+                goal = to;
+                this.key = key;
+            }
         }
         if (backOff > 0) { backOff--; return Action.NONE; }
         if (left <= NEAR) { best = left; stall = 0; level = 0; return Action.NONE; }

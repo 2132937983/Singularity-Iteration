@@ -213,7 +213,10 @@ public final class WingmanPerception {
         reachAt = now;
         double heightCost = WingmanSpace.of(w).kind().confined() ? WingmanNav.HEIGHT_COST : 0;
         WingmanPathing.Search s = WingmanPathing.search(w.level(), w, goal, heightCost);
-        if (s != null) s.step(REACH_NODES);
+        if (s != null) {
+            s.step(REACH_NODES);
+            WingmanNav.charge(w.level(), s.expanded());   // 0.1.11.316 (N9): out of the shared server budget
+        }
         c.travel = s != null && s.status() == WingmanPathing.Status.FOUND ? s.cost() : Double.POSITIVE_INFINITY;
         c.travelAt = now;
         return c.travel;

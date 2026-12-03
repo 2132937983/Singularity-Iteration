@@ -54,7 +54,8 @@ public final class WingmanSpace {
         double done = 0;
         while (done < length) {
             double next = Math.min(length, done + SWEEP_STEP);
-            if (!level.noCollision(who, box.move(dir.scale(next)))) return done;
+            // 0.1.11.316 (N9): blocks only (noCollision also asks every entity near and the world border)
+            if (!level.noBlockCollision(who, box.move(dir.scale(next)))) return done;
             done = next;
         }
         return length;
@@ -68,12 +69,44 @@ public final class WingmanSpace {
         return sweep(level, who, who.getBoundingBox(), d.scale(1 / len), len) >= len;
     }
 
+    /**
+     * 0.1.11.316 (N1): true when no cell along the straight line from {@code who} to {@code to} (the cell of the feet, the one
+     * above and the one below) holds lava, fire or another block the path search never enters ({@link WingmanPathing#dangerous}).
+     * The body sweep alone let a Wingman fly or walk straight into a lava pool: lava and fire have no collision shape.
+     */
+    public static boolean hazardFree(Level level, Entity who, Vec3 to) {
+        Vec3 from = who.position(), d = to.subtract(from);
+        double len = d.length();
+        int steps = Math.max(1, (int) Math.ceil(len / 0.5));
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        long last = Long.MIN_VALUE;
+        for (int i = 0; i <= steps; i++) {
+            double t = (double) i / steps;
+            if (t * len < 0.75) continue;   // where it is now: it leaves from there
+            int x = net.minecraft.util.Mth.floor(from.x + d.x * t), y = net.minecraft.util.Mth.floor(from.y + d.y * t + 1.0E-3),
+                z = net.minecraft.util.Mth.floor(from.z + d.z * t);
+            long k = BlockPos.asLong(x, y, z);
+            if (k == last) continue;
+            last = k;
+            for (int dy = -1; dy <= 1; dy++) {
+                p.set(x, y + dy, z);
+                if (level.isLoaded(p) && WingmanPathing.dangerous(level.getBlockState(p))) return false;
+            }
+        }
+        return true;
+    }
+
+    /** 0.1.11.316 (N1): the body fits all along the line to {@code to} and no hazard lies on it. */
+    public static boolean safeLine(Level level, Entity who, Vec3 to) {
+        return reaches(level, who, to) && hazardFree(level, who, to);
+    }
+
     /** Air above the head of {@code who} before a block, at most {@link #HEADROOM_MAX} (in quarter blocks). */
     public static double headroom(Level level, Entity who) {
         AABB box = who.getBoundingBox();
         double free = 0;
         for (double d = 0.25; d <= HEADROOM_MAX + 1.0E-6; d += 0.25) {
-            if (!level.noCollision(who, box.move(0, d, 0))) return free;
+            if (!level.noBlockCollision(who, box.move(0, d, 0))) return free;
             free = d;
         }
         return HEADROOM_MAX;

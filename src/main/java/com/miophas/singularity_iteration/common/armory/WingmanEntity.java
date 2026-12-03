@@ -129,7 +129,9 @@ public class WingmanEntity extends Mob {
     @Nullable private LivingEntity target;
     private int attackCooldown, deflectCooldown, lowPowerSeconds, stateTicks, slot, slotCount = 1;
     // 0.1.8.4 combat state: circling direction (+1/-1), melee peel-off, blade dash, Slash Art timer, blocked line
-    private int strafeSign = 1, retreatTicks, artsCooldown, blockedTicks, blockedReplans;
+    // 0.1.11.316 (N4): half the squad circles one way, half the other (all began on the same side and came in stacked)
+    private int strafeSign = (getId() & 1) == 0 ? 1 : -1;
+    private int retreatTicks, artsCooldown, blockedTicks, blockedReplans;
     /** Ticks between two Slash Arts of a blade-wielding Wingman. */
     private static final int ARTS_INTERVAL = 200;
     /** 0.1.11.243: ticks a Wingman waits for the last motion to run out when its art is refused, and then before it tries again. */
@@ -1130,6 +1132,8 @@ public class WingmanEntity extends Mob {
         Vec3 want = dist < 1.0E-3 ? Vec3.ZERO : flat.scale(Math.min(top, brake * 0.3) / dist);
         Vec3 push = separation();
         want = want.add(push.x, 0, push.z);
+        // 0.1.11.316 (N1): no step into lava or fire, nor off a drop the goal is not down at (the stall then finds a path)
+        if (onGround() && edgeAhead(want, to.y)) want = Vec3.ZERO;
         Vec3 v = getDeltaMovement();
         double ax = want.x - v.x, az = want.z - v.z, a = Math.sqrt(ax * ax + az * az);
         if (a > GROUND_ACCEL) { ax *= GROUND_ACCEL / a; az *= GROUND_ACCEL / a; }
@@ -1145,6 +1149,29 @@ public class WingmanEntity extends Mob {
         Vec3 nv = new Vec3(v.x + ax, vy, v.z + az);
         setDeltaMovement(nv);
         faceFlight(new Vec3(nv.x, 0, nv.z), player);
+    }
+
+    /** 0.1.11.316 (N1): blocks of drop ahead a Wingman on foot does not walk off unless its goal is that far down. */
+    static final double EDGE_DROP = 3.0;
+
+    /**
+     * 0.1.11.316 (N1): true when the step ahead along {@code want} leads into lava, fire or another hazard, or off an edge of
+     * more than {@link #EDGE_DROP} blocks while the goal is not as far down ({@code rise}: the goal's height above the feet).
+     */
+    private boolean edgeAhead(Vec3 want, double rise) {
+        double flat = Math.sqrt(want.x * want.x + want.z * want.z);
+        if (flat < 1.0E-3) return false;
+        Vec3 ahead = position().add(want.x / flat * 0.7, 0, want.z / flat * 0.7);
+        BlockPos at = BlockPos.containing(ahead.x, ahead.y + 1.0E-3, ahead.z);
+        for (int dy = -1; dy <= 1; dy++) if (WingmanPathing.dangerous(level().getBlockState(at.above(dy)))) return true;
+        double drop = WingmanSpace.floorGap(level(), ahead);
+        if (drop > EDGE_DROP && rise > -drop + 1.0) return true;
+        // what it would land on
+        if (drop > 0.5) {
+            BlockPos below = BlockPos.containing(ahead.x, ahead.y - drop - 0.5, ahead.z);
+            if (WingmanPathing.dangerous(level().getBlockState(below)) || WingmanPathing.dangerous(level().getBlockState(below.above()))) return true;
+        }
+        return false;
     }
 
     /** The upward speed of a jump or a thruster hop to {@code rise} blocks above the feet (and the sound, the counter). */
@@ -1972,18 +1999,25 @@ public class WingmanEntity extends Mob {
         }
         // 0.1.9.1: come in from the flank / behind the target's back while far, straight in the last blocks
         Vec3 approach = aim.add(enemy.getDeltaMovement().scale(4));
-        if (distanceToSqr(enemy) > 4.5 * 4.5) {
+        double far = Math.sqrt(distanceToSqr(enemy));
+        // 0.1.11.316 (N2): the flank offset fades out between FLANK_FAR and FLANK_NEAR blocks (it was dropped at once at 4.5,
+        // a kink in the course, and a target at that distance made the goal jump every tick)
+        double flank = Mth.clamp((far - FLANK_NEAR) / (FLANK_FAR - FLANK_NEAR), 0, 1);
+        if (flank > 0) {
             Vec3 look = enemy.getViewVector(1.0F);
             if (role == WingmanRole.VANGUARD) {
                 // 0.1.11.305 (A2): the vanguard goes at it head on, from the owner's side
                 Vec3 front = player.position().subtract(enemy.position()).multiply(1, 0, 1);
-                if (front.lengthSqr() > 1.0E-4) approach = approach.add(front.normalize().scale(1.5));
+                if (front.lengthSqr() > 1.0E-4) approach = approach.add(front.normalize().scale(1.5 * flank));
             } else {
                 // a flanker swings wide round to the back
                 double back = role == WingmanRole.FLANKER ? 3.0 : 1.5;
-                approach = approach.add(new Vec3(-look.x, 0, -look.z).scale(back)).add(sideOf(enemy).scale(1.5));
+                approach = approach.add(new Vec3(-look.x, 0, -look.z).scale(back * flank)).add(sideOf(enemy).scale(1.5 * flank));
             }
         }
+        // 0.1.11.316 (N2): not the target's middle but a stand-off point in reach on this side of it: the Wingman stopped
+        // short of nothing and flew through the mob's body before it turned back
+        approach = standOff(approach, enemy);
         armElectric();                                          // 0.1.10.4: switch the nanosaber on
         double d = distanceTo(enemy);
         // 0.1.11.229: a dive slam from above in open air, a dash stab from a few blocks off
@@ -2008,6 +2042,23 @@ public class WingmanEntity extends Mob {
             strikeOn = enemy;
             startStrike(pickStrike(enemy, player));
         }
+    }
+
+    /** 0.1.11.316 (N2): blocks from the target where the flank offset is whole, and where it is gone. */
+    static final double FLANK_FAR = 6.0, FLANK_NEAR = 2.5;
+
+    /**
+     * 0.1.11.316 (N2): the place in melee reach of {@code enemy} on the line from this Wingman to {@code point} (the target's
+     * aim point with its lead and the flank offset): the two bodies' half widths and half a block apart, horizontally.
+     */
+    private Vec3 standOff(Vec3 point, LivingEntity enemy) {
+        Vec3 from = position().subtract(point);
+        Vec3 flat = new Vec3(from.x, 0, from.z);
+        double gap = (enemy.getBbWidth() + getBbWidth()) / 2 + 0.5;
+        if (flat.lengthSqr() < 1.0E-4) return point;
+        double d = flat.length();
+        if (d <= gap) return new Vec3(getX(), point.y, getZ());   // in reach already: hold there
+        return point.add(flat.scale(gap / d));
     }
 
     // ---- strikes with a wind-up (0.1.11.229, Wingman motion, AN1 part 2)
@@ -2678,8 +2729,15 @@ public class WingmanEntity extends Mob {
         steer(stand, CRUISE * 1.15, player);
         Vec3 muzzle = getEyePosition();
         Vec3 aim = lead(enemy, muzzle, projectileSpeed(weapon));
+        // 0.1.11.316 (N8): the shot line itself must be clear (the check was eye to eye while the shot went at the body: over a
+        // half wall the shots hit the wall); when only the head shows, the aim goes up to it; and no squadmate in the line
+        boolean seen = hasLineOfSight(enemy);
+        if (seen && !lineClear(muzzle, aim)) {
+            Vec3 head = aim.add(0, enemy.getEyeY() - (enemy.getY() + enemy.getBbHeight() * 0.5), 0);
+            if (lineClear(muzzle, head)) aim = head;
+        }
         faceSmooth(aim, 40);
-        boolean clear = hasLineOfSight(enemy) && !ownerInLine(player, muzzle, aim);
+        boolean clear = seen && lineClear(muzzle, aim) && !ownerInLine(player, muzzle, aim) && !squadInLine(player, muzzle, aim);
         if (!clear) {
             aimTicks = 0;
             entityData.set(DATA_AIM, (byte) 0);
@@ -2843,6 +2901,27 @@ public class WingmanEntity extends Mob {
         return at.add(v.x * t, Math.max(-0.5, v.y) * t, v.z * t);
     }
 
+    /** 0.1.11.316 (N8): no block with a collision shape between {@code from} and {@code to}. */
+    private boolean lineClear(Vec3 from, Vec3 to) {
+        return level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    /** 0.1.11.316 (N8): true if another Wingman of the owner is near the shot line (the shot thudded into a squadmate). */
+    private boolean squadInLine(ServerPlayer owner, Vec3 from, Vec3 to) {
+        Vec3 seg = to.subtract(from);
+        double len2 = seg.lengthSqr();
+        if (len2 < 1.0E-4) return false;
+        for (WingmanEntity w : WingmanService.of(owner)) {
+            if (w == this || w.level() != level()) continue;
+            Vec3 c = w.getBoundingBox().getCenter();
+            double t = c.subtract(from).dot(seg) / len2;
+            if (t <= 0 || t >= 1) continue;
+            if (from.add(seg.scale(t)).distanceToSqr(c) < 0.8 * 0.8) return true;
+        }
+        return false;
+    }
+
     /** True if the owner stands near the shot line from {@code from} to {@code to}. */
     private static boolean ownerInLine(ServerPlayer owner, Vec3 from, Vec3 to) {
         Vec3 seg = to.subtract(from);
@@ -2964,14 +3043,31 @@ public class WingmanEntity extends Mob {
 
     private Vec3 measureSeparation() {
         Vec3 push = Vec3.ZERO;
+        // 0.1.11.316 (N4): twice as firm near a target, where two blades on one mob met at the same place
+        double gain = target != null && distanceToSqr(target) < 5 * 5 ? 0.16 : 0.08;
         for (WingmanEntity other : level().getEntitiesOfClass(WingmanEntity.class, getBoundingBox().inflate(2.2), w -> w != this)) {
             Vec3 away = position().subtract(other.position());
             double d = away.length();
             if (d < 1.0E-3) away = new Vec3(getId() % 2 == 0 ? 1 : -1, 0, 0);
-            push = push.add(away.normalize().scale((2.2 - Math.min(2.2, d)) * 0.08));
+            push = push.add(away.normalize().scale((2.2 - Math.min(2.2, d)) * gain));
+        }
+        // 0.1.11.316 (N3): in a fight, clear of the owner's body and head (it flew through the player's camera on its way in)
+        ServerPlayer owner = target != null ? ownerPlayer() : null;
+        if (owner != null && owner.level() == level()) {
+            Vec3 me = getBoundingBox().getCenter();
+            Vec3 near = new Vec3(owner.getX(), Mth.clamp(me.y, owner.getY(), owner.getEyeY() + 0.3), owner.getZ());
+            Vec3 away = me.subtract(near);
+            double d = away.length();
+            if (d < OWNER_CLEAR) {
+                if (d < 1.0E-3) away = new Vec3(0, 1, 0);
+                push = push.add(away.normalize().scale((OWNER_CLEAR - d) * 0.22));
+            }
         }
         return push;
     }
+
+    /** 0.1.11.316 (N3): blocks a fighting Wingman keeps from its owner's body. */
+    static final double OWNER_CLEAR = 1.8;
 
     /**
      * Escort place of this Wingman: behind and to the side of the owner, at shoulder height; 0.1.11.51 (F2): with speed it
@@ -2997,7 +3093,8 @@ public class WingmanEntity extends Mob {
         Vec3 aim = nav.aim(goal);
         double left = aim == goal ? -1 : nav.remaining(goal);
         // 0.1.11.224 (G5): the stall monitor of every steer (before, only the formation flight had one)
-        unstick(stuck.track(position(), goal, left < 0 ? position().distanceTo(goal) : left), player);
+        // 0.1.11.316 (N7): a goal of a target keeps the steps while it moves with the target
+        unstick(stuck.track(position(), goal, left < 0 ? position().distanceTo(goal) : left, target != null ? target.getId() : WingmanStuck.NO_KEY), player);
         Vec3 back = stuck.backOff();
         if (back != null) { steerTo(back, speed, player); return; }
         steerTo(aim, speed, player, left);
@@ -3033,7 +3130,11 @@ public class WingmanEntity extends Mob {
         Vec3 to = goal.subtract(position());
         double dist = to.length();
         double brake = left > dist ? left : dist;
-        Vec3 want = dist < 1.0E-3 ? Vec3.ZERO : to.scale(Math.min(speed, brake * 0.3) / dist);
+        double top = Math.min(speed, brake * 0.3);
+        // 0.1.11.316 (N2): in a fight, no faster than it can stop in the distance left (at combat speed it overshot a target by
+        // a block or two and flew through it)
+        if (target != null) top = Math.min(top, Math.sqrt(2 * ACCEL * 0.8 * brake));
+        Vec3 want = dist < 1.0E-3 ? Vec3.ZERO : to.scale(top / dist);
         want = WingmanTactics.avoid(this, want.add(separation()));   // 0.1.9.1: look ahead, climb or slide past walls
         Vec3 v = getDeltaMovement();
         Vec3 dv = want.subtract(v);
@@ -3133,14 +3234,32 @@ public class WingmanEntity extends Mob {
         if (id >= 0) world.playSound(null, getX(), getY(), getZ(), mio_icif_sounds.WINGMAN_LOCK.get(), SoundSource.NEUTRAL, 0.5F, 1.0F);
     }
 
+    /** 0.1.11.316 (N5): blocks behind the owner where a catch-up jump comes out. */
+    static final double CATCH_UP_BACK = 3.0;
+
+    private void catchUpFlash(Vec3 at) {
+        if (!(level() instanceof ServerLevel world)) return;
+        world.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + getBbHeight() * 0.5, at.z, 14, 0.3, 0.4, 0.3, 0.15);
+        world.sendParticles(ParticleTypes.FLASH, at.x, at.y + getBbHeight() * 0.5, at.z, 1, 0, 0, 0, 0);
+        world.playSound(null, at.x, at.y, at.z, mio_icif_sounds.WINGMAN_BOOST.get(), SoundSource.NEUTRAL, 0.5F, 1.3F);
+    }
+
     private void catchUp(ServerPlayer player) {
-        Vec3 at = formation(player).add(0, 1.5, 0);
+        // 0.1.11.316 (N5): it comes in from behind the owner's back, out of sight, and flies on into its place, with a flash
+        // and the thruster sound where it left and where it comes out (it popped up beside the owner without a sound)
+        Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-CATCH_UP_BACK);
+        Vec3 at = player.position().add(back).add(0, 1.5, 0);
+        boolean open = level().clip(new net.minecraft.world.level.ClipContext(player.getEyePosition(), at, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE, player)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+        if (!open || !level().noCollision(getType().getDimensions().makeBoundingBox(at)) || !WingmanSpace.hazardFree(level(), player, at)) at = formation(player).add(0, 1.5, 0);
         if (!level().noCollision(getType().getDimensions().makeBoundingBox(at))) {
             Vec3 safe = WingmanService.dropInPoint(player);
             if (safe == null) return;
             at = safe;
         }
+        catchUpFlash(position());
         teleportTo(at.x, at.y, at.z);
+        catchUpFlash(at);
         nav.reset();   // 0.1.11.222: the old path starts somewhere else
         stuck.reset();
         setDeltaMovement(ownerVelocity);   // 0.1.11.50: it arrives at the owner's speed (it stopped dead before and fell behind again)

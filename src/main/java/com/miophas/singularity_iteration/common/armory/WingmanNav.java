@@ -127,8 +127,10 @@ public final class WingmanNav {
     Vec3 aim(Vec3 goal) {
         Level level = w.level();
         int now = w.tickCount;
-        if (directGoal == null || now - directAt >= DIRECT_TICKS || now < directAt || directGoal.distanceToSqr(goal) > 0.5 * 0.5) {
-            direct = goal.distanceToSqr(w.position()) <= DIRECT_MAX * DIRECT_MAX && WingmanSpace.reaches(level, w, goal);
+        // 0.1.11.316 (N9): kept while the goal stays in its cell (a melee goal moves a little every tick); (N1) a line over lava
+        // or fire is no straight way
+        if (directGoal == null || now - directAt >= DIRECT_TICKS || now < directAt || !sameCell(directGoal, goal)) {
+            direct = goal.distanceToSqr(w.position()) <= DIRECT_MAX * DIRECT_MAX && WingmanSpace.safeLine(level, w, goal);
             directGoal = goal;
             directAt = now;
         }
@@ -147,14 +149,14 @@ public final class WingmanNav {
                 double heightCost = WingmanSpace.of(w).kind().confined() ? HEIGHT_COST : 0;
                 long now0 = level.getGameTime();
                 penalties.long2LongEntrySet().removeIf(en -> en.getLongValue() <= now0);
-                search = WingmanPathing.search(level, w, goal, heightCost, this::penalty);
+                search = WingmanPathing.search(level, w, goal, heightCost, this::penalty, WingmanPathing.FLIGHT_WEIGHT);
                 searches++;
                 if (search == null) { lose(goalCell); return goal; }
             }
             int budget = take(level, WingmanConfig.pathNodesPerTick());
             if (budget > 0) {
                 WingmanPathing.Status s = search.step(budget);
-                if (s == WingmanPathing.Status.FOUND) {
+                if (s == WingmanPathing.Status.FOUND || s == WingmanPathing.Status.PARTIAL) {
                     path = WingmanPathing.waypoints(search);
                     lastAim = -1;
                     pathCost = search.cost();
@@ -163,6 +165,8 @@ public final class WingmanNav {
                     index = 0;
                     search = null;
                     found++;
+                    // 0.1.11.316 (N6): only part of the way: it flies there, and the goal counts as unreachable meanwhile
+                    if (s == WingmanPathing.Status.PARTIAL) lose(goalCell);
                 } else if (s == WingmanPathing.Status.FAILED) {
                     lose(goalCell);
                     search = null;
@@ -173,6 +177,13 @@ public final class WingmanNav {
         if (path == null) return goal;
         return follow(level);
     }
+
+    private static boolean sameCell(Vec3 a, Vec3 b) {
+        return Math.floor(a.x) == Math.floor(b.x) && Math.floor(a.y) == Math.floor(b.y) && Math.floor(a.z) == Math.floor(b.z);
+    }
+
+    /** 0.1.11.316 (N9): nodes another search spent (the reach checks of the target choice) come off this tick's server budget. */
+    static void charge(Level level, int nodes) { take(level, nodes); }
 
     private void lose(BlockPos goalCell) {
         lostGoal = goalCell;
@@ -201,11 +212,11 @@ public final class WingmanNav {
         int now = w.tickCount;
         if (lastAim >= index && lastAim <= last && now >= lastAimAt && now - lastAimAt <= AIM_KEEP) {
             for (int i = Math.min(last, lastAim + 2); i >= lastAim; i--) {
-                if (WingmanSpace.reaches(level, w, p.get(i))) { aimed = i; return p.get(i); }
+                if (WingmanSpace.safeLine(level, w, p.get(i))) { aimed = i; return p.get(i); }
             }
         }
         for (int i = last; i >= index; i--) {
-            if (WingmanSpace.reaches(level, w, p.get(i))) { aimed = i; lastAim = i; lastAimAt = now; return p.get(i); }
+            if (WingmanSpace.safeLine(level, w, p.get(i))) { aimed = i; lastAim = i; lastAimAt = now; return p.get(i); }
         }
         lastAim = -1;
         // off the path (pushed, knocked back): search again next tick

@@ -96,7 +96,7 @@ public final class Round111222GameTests {
         ServerPlayer[] owner = new ServerPlayer[1];
         Mob w = still(h, new Vec3(6.5, 2, 5.5), owner);
         Object s = find(h, w, new Vec3(24.5, 2, 5.5), WingmanNavCost.CONFINED);
-        h.assertTrue(status(s).equals("FAILED"), "a way through the glass: " + status(s));
+        h.assertTrue(!status(s).equals("FOUND"), "a way through the glass: " + status(s));
         done(h, w, owner[0]);
     }
 

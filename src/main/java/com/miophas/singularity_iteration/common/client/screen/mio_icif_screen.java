@@ -714,6 +714,13 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     /** Whether the strip shows also when the supply is fine (the EU meter: it is a reading). */
     protected boolean alwaysShowPower() { return false; }
 
+    /**
+     * 0.1.11.314: {x, y, width} (relative to the window) of a place in the screen's title row for the power answer, instead
+     * of the strip above the window; null keeps the strip.
+     */
+    @org.jetbrains.annotations.Nullable
+    protected int[] powerInTitle() { return null; }
+
     /** The server's answer why this screen's machine has the power it has (null: no such machine, or no answer yet). */
     @org.jetbrains.annotations.Nullable
     protected com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result powerReason() {
@@ -751,6 +758,17 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         }
         boolean show = alwaysShowPower() || r.missing() || r.reason() == com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.REMOTE_OFF;
         if (!show) return lampHover;
+        int[] title = powerInTitle();
+        if (title != null) {
+            // 0.1.11.314: the answer in the screen's own title row, a lamp and one line in the vanilla font
+            int tx = leftPos + title[0], ty = topPos + title[1];
+            SiGuiTheme.led(g, tx, ty + 1, com.miophas.singularity_iteration.common.client.energy.PowerReasonText.color(r));
+            String text = com.miophas.singularity_iteration.common.client.energy.PowerReasonText.line(r).getString();
+            int room = (int) ((title[2] - 9) / 0.75F);
+            if (this.font.width(text) > room) text = this.font.plainSubstrByWidth(text, room - this.font.width("…")) + "…";
+            DspUi.small(g, this.font, text, tx + 9, ty + 1, 0xFF8A5A00);
+            return lampHover || mouseX >= tx && mouseX < tx + title[2] && mouseY >= ty - 1 && mouseY < ty + 9;
+        }
         int h = 14, w = imageWidth;
         int x = leftPos, y = topPos >= h + 2 ? topPos - h - 1 : topPos + imageHeight + 1;
         g.pose().pushPose();

@@ -19,10 +19,13 @@ public class ArmoryMenu extends mio_icif_machine_menu {
     public static final int DATA_COUNT = 12;
     public static final int GRID_X = 66, GRID_Y = 19, ROW_H = 18;
     public static final int BATTERY_X = 8, BATTERY_Y = 130;
-    public static final int MOD_SLOT_X = -112, MOD_SLOT_Y = 34;
+    /** 0.1.11.314: the module slot sits on the side panel's Modify page, the upgrade slots on its Settings page. */
+    public static final int MOD_SLOT_X = 181, MOD_SLOT_Y = 197;
     public static final int GUI_HEIGHT = 232;
-    /** 0.1.11.291: the upgrade panel under the modification bay and its three slots. */
-    public static final int UPGRADE_X = -112, UPGRADE_Y = 186;
+    public static final int UPGRADE_X = 181, UPGRADE_Y = 100;
+    /** 0.1.11.314: the side panel pages; the client menu shows only the slots of the open page (-1, the server: all). */
+    public static final int SIDE_VIEW = 0, SIDE_MOD = 1, SIDE_SET = 2;
+    public int sideTab = -1;
 
     @Nullable private final BlockPos pos;
 
@@ -64,10 +67,12 @@ public class ArmoryMenu extends mio_icif_machine_menu {
         // Integrated modification bay slot (sits in the left-side modification panel)
         addSlot(new SlotItemHandler(itemHandler, mio_icif_armory.MOD_SLOT, MOD_SLOT_X, MOD_SLOT_Y) {
             @Override public boolean mayPlace(ItemStack stack) { return mio_icif_armory.isModItem(stack); }
+            @Override public boolean isActive() { return sideTab < 0 || sideTab == SIDE_MOD; }
         });
         for (int i = 0; i < mio_icif_armory.UPGRADES; i++) {
             addSlot(new SlotItemHandler(itemHandler, mio_icif_armory.UPGRADE_SLOT + i, UPGRADE_X + i * 18, UPGRADE_Y) {
                 @Override public boolean mayPlace(ItemStack stack) { return mio_icif_armory.isArmoryUpgrade(stack); }
+                @Override public boolean isActive() { return sideTab < 0 || sideTab == SIDE_SET; }
             });
         }
     }

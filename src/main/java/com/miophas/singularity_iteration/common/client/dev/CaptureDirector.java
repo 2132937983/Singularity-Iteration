@@ -7641,6 +7641,11 @@ public final class CaptureDirector {
         server(5, sp -> sp.openMenu((mio_icif_armory) sp.serverLevel().getBlockEntity(at), buf -> buf.writeBlockPos(at)));
         client(1, () -> Minecraft.getInstance().options.hideGui = false);
         shot(30, "armory_look/gui");
+        // 0.1.11.314: the side panel's Modify and Settings pages
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.ArmoryScreen a) { a.select(2); a.showSide(1); } });
+        shot(5, "armory_look/gui_mod");
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.ArmoryScreen a) a.showSide(2); });
+        shot(5, "armory_look/gui_set");
         server(1, ServerPlayer::closeContainer);
         client(1, () -> Minecraft.getInstance().options.hideGui = true);
         // 0.1.11.290: the table arms put a unit into the quantum suit (the hologram switches to it)

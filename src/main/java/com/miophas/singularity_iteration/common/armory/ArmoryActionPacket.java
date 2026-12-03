@@ -80,7 +80,11 @@ public record ArmoryActionPacket(int containerId, int action, int index, String 
                             player.closeContainer();
                         }
                     }
-                    case AUTOMATION -> armory.cycleAutomation(player);
+                    case AUTOMATION -> {
+                        // 0.1.11.314: index 1..3 picks a mode (the screen's three buttons); 0 steps to the next as before
+                        if (packet.index > 0) armory.setAutomation(player, packet.index - 1);
+                        else armory.cycleAutomation(player);
+                    }
                     case MOD_INSTALL -> {
                         Component msg = armory.installMod(player, packet.index);
                         if (msg != null) player.displayClientMessage(msg, true);

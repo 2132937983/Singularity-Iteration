@@ -327,6 +327,15 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     // ------------------------------------------------------------------ automation access
     public Automation automation() { return automation; }
 
+    /** 0.1.11.314: sets the access mode by its number (ignored when out of range or not the owner's). */
+    public void setAutomation(Player player, int mode) {
+        if (!isOwner(player) && !player.hasPermissions(2)) return;
+        if (mode < 0 || mode >= Automation.values().length || automation == Automation.values()[mode]) return;
+        automation = Automation.values()[mode];
+        setChanged();
+        invalidateCapabilities();
+    }
+
     public void cycleAutomation(Player player) {
         if (!isOwner(player) && !player.hasPermissions(2)) return;
         automation = automation.next();

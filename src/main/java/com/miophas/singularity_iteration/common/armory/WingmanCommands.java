@@ -70,7 +70,12 @@ public final class WingmanCommands {
 
     public static final byte A_MOVE = 0, A_HOLD = 1, A_SUPPRESS = 2, A_FOCUS = 3, A_FORM_UP = 4, A_MODE = 5, A_SQUAD = 6,
         A_VOLLEY = 7, A_DATALINK = 8, A_RETURN = 9, A_QUANTUM_RECALL = 10, A_SUIT_UP = 11, A_EJECT = 12, A_CLEAN_SLATE = 13,
-        A_PILOT = 14, A_PILOT_EXIT = 15, A_STANCE = 16;
+        A_PILOT = 14, A_PILOT_EXIT = 15, A_STANCE = 16,
+        // 0.1.11.310 (audit P2, P3, P4): retreat; cease fire (arg 1) or free fire (0); role (arg -1 automatic, -2 the next one, else a
+        // WingmanRole ordinal); deploy from the paired remote's Armory (arg 0 the next ready suit, 1 all of them)
+        A_RETREAT = 17, A_CEASE = 18, A_ROLE = 19, A_DEPLOY = 20;
+    /** 0.1.11.310 (audit P1, D4): the command link: none, basic (a paired Armory remote), full (an entanglement relay). */
+    public static final int LINK_NONE = 0, LINK_BASIC = 1, LINK_FULL = 2;
     /** Cooldown key of the quantum recall in the nano core cooldown map. */
     public static final String RECALL_KEY = "mio_icif:quantum_recall";
     /** Ticks of the chunk ticket of an unloaded Wingman's recall. */
@@ -93,6 +98,23 @@ public final class WingmanCommands {
         return !piece.isEmpty() && SuitModules.isQuantumPiece(piece) && SuitModules.isActive(player, SuitModuleType.ENTANGLEMENT_RELAY);
     }
 
+    /**
+     * 0.1.11.310 (audit P1, D4): the command link of {@code player}. The relay gives the full command; without it a paired Armory
+     * remote gives the basic orders ({@link #basic}): where to go, what to attack, modes, retreat, cease fire, roles, deploy.
+     */
+    public static int link(ServerPlayer player) {
+        if (commander(player)) return LINK_FULL;
+        return ArmoryRemoteService.findRemote(player).isEmpty() ? LINK_NONE : LINK_BASIC;
+    }
+
+    /** 0.1.11.310: true for the orders a paired remote gives without the relay. */
+    public static boolean basic(byte action) {
+        return switch (action) {
+            case A_MOVE, A_HOLD, A_FOCUS, A_FORM_UP, A_MODE, A_SQUAD, A_STANCE, A_RETURN, A_RETREAT, A_CEASE, A_ROLE, A_DEPLOY, A_PILOT_EXIT -> true;
+            default -> false;
+        };
+    }
+
     /** True when the data link works (the command link and the data link setting). */
     public static boolean datalink(ServerPlayer player) {
         return commander(player) && player.getData(SuitRegistry.WINGMAN_COMMAND).datalink;
@@ -107,12 +129,22 @@ public final class WingmanCommands {
             WingmanPilot.stop(player, Component.translatable("message.mio_icif.wingman.pilot.off"));
             return;
         }
-        if (!commander(player)) {
-            refuse(player, "message.mio_icif.command.no_relay");
+        int link = link(player);
+        if (link == LINK_NONE) {
+            refuse(player, "message.mio_icif.command.no_link");
+            return;
+        }
+        if (link < LINK_FULL && !basic(c.action())) {   // 0.1.11.310 (audit P1)
+            refuse(player, "message.mio_icif.command.needs_relay");
             return;
         }
         WingmanCommandState state = player.getData(SuitRegistry.WINGMAN_COMMAND);
         switch (c.action()) {
+            case A_DEPLOY -> {   // 0.1.11.310 (audit P2): from the Armory the remote is paired with
+                deployFromRemote(player, state, c.arg() == 1);
+                state.syncTimer = 100;
+                return;
+            }
             case A_VOLLEY -> {
                 QuantumActions.request(player, NanoSuit.state(player), UnitRef.of(SuitModuleType.ENTANGLEMENT_RELAY), Vec3.ZERO);
                 return;
@@ -187,6 +219,12 @@ public final class WingmanCommands {
                 name = "STANCE";
             }
             case A_RETURN -> name = "RETURN";
+            case A_RETREAT -> name = "RETREAT";
+            case A_CEASE -> name = c.arg() == 1 ? "CEASE_FIRE" : "FREE_FIRE";
+            case A_ROLE -> {
+                if (c.arg() < -2 || c.arg() >= WingmanRole.VALUES.length) return;
+                name = "ROLE";
+            }
             case A_PILOT -> {
                 // 0.1.11.60 (P8): the owner flies one Wingman: the selected one, or with "all" the nearest
                 WingmanEntity one = units.stream().min(java.util.Comparator.comparingDouble(w -> w.distanceToSqr(player))).orElse(null);
@@ -232,6 +270,21 @@ public final class WingmanCommands {
                     w.setMode(squad, false);
                 }
                 case A_RETURN -> w.startReturn(null);
+                case A_RETREAT -> w.retreat();
+                case A_CEASE -> w.setHoldFire(c.arg() == 1);
+                case A_ROLE -> {
+                    if (c.arg() == -2) {
+                        WingmanRole now = w.cycleRoleLock();
+                        player.displayClientMessage(Component.translatable("message.mio_icif.command.role", w.getName(),
+                            Component.translatable(now == null ? "gui.mio_icif.wingman.role.auto" : now.key())), true);
+                        player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.7F, 1.1F);
+                        state.syncTimer = 100;
+                        return;
+                    }
+                    WingmanRole r = WingmanRole.byId(c.arg());
+                    if (r != null && !WingmanEntity.fits(r, w.weaponKind() == WingmanEntity.WeaponKind.RANGED)) continue;
+                    w.setRoleLock(r);
+                }
                 case A_SUIT_UP -> {
                     String refused = w.suitUp(player);
                     if (refused != null) { refuse(player, refused); return; }
@@ -247,9 +300,45 @@ public final class WingmanCommands {
         SuitPackets.send(player, new NanoPackets.Fx(player.getId(), QuantumPackets.FX_ORDER, (float) at.x, (float) at.y, (float) at.z,
             c.action(), c.arg(), focus == null ? -1 : focus.getId(), ids, new float[0]));
         player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
-        Component what = Component.translatable("gui.mio_icif.command.action." + c.action());
+        Component what = Component.translatable("gui.mio_icif.command.action." + c.action() + (c.action() == A_CEASE && c.arg() == 0 ? ".off" : ""));
         player.displayClientMessage(Component.translatable("message.mio_icif.command.done", what, done), true);
         state.syncTimer = 100;                                         // send the squad view at once
+    }
+
+    /**
+     * 0.1.11.310 (audit P2): deploys from the Armory the paired remote points at, in the squad mode (or offensive): the next
+     * suit that can fly, or every one of them. The message says how many went or why none could.
+     */
+    static void deployFromRemote(ServerPlayer player, WingmanCommandState state, boolean all) {
+        mio_icif_armory armory = ArmoryRemoteService.armory(player, ArmoryRemoteService.target(player));
+        if (armory == null) { refuse(player, "message.mio_icif.command.no_armory"); return; }
+        WingmanMode mode = state.squadMode >= 0 ? WingmanMode.byId(state.squadMode) : WingmanMode.OFFENSIVE;
+        int sent = 0;
+        Component last = null;
+        for (int set = 0; set < mio_icif_armory.SETS; set++) {
+            if (armory.deployed(set) || !hasArmor(armory, set)) continue;
+            int before = WingmanService.count(player);
+            Component result = WingmanService.deploy(player, armory, set, mode);
+            if (WingmanService.count(player) > before) {
+                sent++;
+                if (!all) break;
+            } else {
+                last = result;
+                if (WingmanService.count(player) >= WingmanConfig.maxPerPlayer()) break;
+            }
+        }
+        if (sent > 0) {
+            player.displayClientMessage(Component.translatable("message.mio_icif.command.deployed", sent), true);
+            player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
+        } else {
+            player.displayClientMessage(last != null ? last : Component.translatable("message.mio_icif.command.none_ready"), true);
+            player.playNotifySound(mio_icif_sounds.NANO_DENIED.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
+        }
+    }
+
+    private static boolean hasArmor(mio_icif_armory armory, int set) {
+        for (ArmoryPiece p : ArmoryPiece.VALUES) if (p.isArmor() && !armory.piece(set, p).isEmpty()) return true;
+        return false;
     }
 
     /** The owner's loaded Wingmen in the owner's dimension that can take an order: all, or the one with the UUID. */
@@ -413,9 +502,9 @@ public final class WingmanCommands {
         // 0.1.11.39 (G-15): the link is checked every 10 ticks, not in every tick of every player
         if (++st.syncTimer < 10) return;
         st.syncTimer = 0;
-        if (!commander(player)) {
+        if (link(player) == LINK_NONE) {   // 0.1.11.310 (audit P1): a paired remote keeps the squad view too
             if (st.sentActive) {
-                SuitPackets.send(player, new WingmanCommandPackets.Squad(false, st.datalink, (byte) st.squadMode, 0, 0, 0, 0, List.of()));
+                SuitPackets.send(player, new WingmanCommandPackets.Squad(false, false, st.datalink, (byte) st.squadMode, 0, 0, 0, 0, List.of()));
                 st.sentActive = false;
             }
             return;
@@ -436,7 +525,8 @@ public final class WingmanCommands {
                 (byte) w.order().ordinal(), o == null ? 0 : (float) o.x, o == null ? 0 : (float) o.y, o == null ? 0 : (float) o.z,
                 w.orderTargetId(), w.getHealth() / Math.max(1, w.getMaxHealth()), w.energyFraction(), w.state(), (byte) (here ? 0 : 1),
                 (float) w.getX(), (float) w.getY(), (float) w.getZ(), w.enduranceSeconds(), w.kills(),
-                (byte) (Math.min(15, w.interceptMax()) << 4 | Math.min(15, w.interceptCharges())), (byte) (w.role() == null ? -1 : w.role().ordinal())));
+                (byte) (Math.min(15, w.interceptMax()) << 4 | Math.min(15, w.interceptCharges())), (byte) (w.role() == null ? -1 : w.role().ordinal()),
+                w.commandFlags()));
         }
         WingmanRoster roster = WingmanRoster.get(player.server);
         if (roster != null) {
@@ -445,7 +535,7 @@ public final class WingmanCommands {
                 // 0.1.11.309 (audit U5): unloaded here (with its last place), or in another dimension
                 byte where = e.dimension() == player.level().dimension() ? WingmanCommandPackets.WHERE_UNLOADED : WingmanCommandPackets.WHERE_OTHER_DIM;
                 units.add(new WingmanCommandPackets.Unit(e.wingman(), -1, (byte) e.set(), (byte) -1, false, (byte) 0, 0, 0, 0, -1, 1, -1,
-                    WingmanEntity.ACTIVE, where, (float) e.pos().x, (float) e.pos().y, (float) e.pos().z, -3, 0, (byte) 0, (byte) -1));
+                    WingmanEntity.ACTIVE, where, (float) e.pos().x, (float) e.pos().y, (float) e.pos().z, -3, 0, (byte) 0, (byte) -1, (byte) 0));
             }
         }
         // 0.1.11.309 (audit U4): a shot-down Wingman keeps a dark card; its endurance field carries the repair seconds left
@@ -453,10 +543,10 @@ public final class WingmanCommands {
         for (Down d : down(player, flying)) {
             if (units.size() >= WingmanCommandPackets.Squad.MAX_UNITS) break;
             units.add(new WingmanCommandPackets.Unit(d.wingman(), -1, (byte) d.set(), (byte) -1, false, (byte) 0, 0, 0, 0, -1, 0, -1,
-                WingmanEntity.DOWNED, WingmanCommandPackets.WHERE_REPAIR, 0, 0, 0, (int) ((d.until() - now + 19) / 20), 0, (byte) 0, (byte) -1));
+                WingmanEntity.DOWNED, WingmanCommandPackets.WHERE_REPAIR, 0, 0, 0, (int) ((d.until() - now + 19) / 20), 0, (byte) 0, (byte) -1, (byte) 0));
         }
         int cooldown = NanoSuit.state(player).cooldown(RECALL_KEY);
-        return new WingmanCommandPackets.Squad(true, st.datalink, (byte) st.squadMode, cooldown, QuantumConfig.recallCooldown(), QuantumConfig.holdRadius(),
+        return new WingmanCommandPackets.Squad(true, commander(player), st.datalink, (byte) st.squadMode, cooldown, QuantumConfig.recallCooldown(), QuantumConfig.holdRadius(),
             QuantumConfig.suppressRadius(), units);
     }
 }

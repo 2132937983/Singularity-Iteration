@@ -96,7 +96,7 @@ public final class Round111302GameTests {
             Class<?> unit = Round33GameTests.common("armory.WingmanCommandPackets$Unit");
             var ctor = unit.getConstructors()[0];
             Object u = ctor.newInstance(java.util.UUID.randomUUID(), 7, (byte) 0, (byte) 0, false, (byte) 0, 0F, 0F, 0F, -1,
-                1F, -1F, (byte) 0, (byte) 0, 0F, 0F, 0F, -3, 5, (byte) 0x64, (byte) -1);
+                1F, -1F, (byte) 0, (byte) 0, 0F, 0F, 0F, -3, 5, (byte) 0x64, (byte) -1, (byte) 5);
             var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
             var write = unit.getDeclaredMethod("write", net.minecraft.network.FriendlyByteBuf.class);
             write.setAccessible(true);
@@ -105,6 +105,7 @@ public final class Round111302GameTests {
             read.setAccessible(true);
             Object back = read.invoke(null, buf);
             h.assertTrue((Integer) unit.getMethod("kills").invoke(back) == 5, "kills " + unit.getMethod("kills").invoke(back));
+            h.assertTrue((Byte) unit.getMethod("flags").invoke(back) == 5, "flags " + unit.getMethod("flags").invoke(back));   // 0.1.11.310
             h.assertTrue(buf.readableBytes() == 0, "bytes left: " + buf.readableBytes());
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);

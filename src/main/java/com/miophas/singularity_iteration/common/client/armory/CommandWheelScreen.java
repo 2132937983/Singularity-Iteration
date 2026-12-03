@@ -57,12 +57,13 @@ public final class CommandWheelScreen extends Screen {
             case CONTROL -> WheelAction.of(WheelAction.Group.CONTROL);
             case SUIT -> WheelAction.of(WheelAction.Group.SUIT);
             case GEAR -> WheelAction.of(WheelAction.Group.GEAR);
+            case FORM_UP -> WheelAction.of(WheelAction.Group.ORDERS);   // 0.1.11.310 (audit P4)
             case FAVORITES -> WheelAction.favorites();
             default -> List.of();
         };
     }
 
-    private static boolean hasFan(Entry e) { return e == Entry.CONTROL || e == Entry.SUIT || e == Entry.GEAR || e == Entry.FAVORITES; }
+    private static boolean hasFan(Entry e) { return e != Entry.MOVE && e != Entry.SUPPRESS && e != Entry.FOCUS; }
 
     private static final float SUB_STEP = (float) Math.toRadians(23);
 
@@ -137,11 +138,12 @@ public final class CommandWheelScreen extends Screen {
         List<Unit> sel = selection();
         boolean anyOrderable = !sel.isEmpty();
         return switch (e) {
-            case MOVE, SUPPRESS -> anyOrderable;
+            case MOVE -> anyOrderable;
+            case SUPPRESS -> anyOrderable && SquadClient.full();   // 0.1.11.310 (audit P1): the relay's order
             case CONTROL -> anyOrderable;
             case SUIT -> true;   // suit fan holds suit eject, which needs no Wingman
             case FOCUS -> anyOrderable && target.entityId() >= 0;
-            case FORM_UP -> sel.stream().anyMatch(u -> SquadClient.order(u) != WingmanOrder.NONE);
+            case FORM_UP -> anyOrderable;   // 0.1.11.310: the orders fan (released on the sector itself it forms up)
             case GEAR -> true;                                  // 0.1.11.230: the suit's own screens, for anyone
             case FAVORITES -> !WheelAction.favorites().isEmpty();
         };
@@ -281,9 +283,9 @@ public final class CommandWheelScreen extends Screen {
                 FcsDraw.arc(g, cx, cy, R_SUB_IN + 2, a0, a1, 2F, FcsDraw.argb(0xFFFFFF, 0.8F));
             float am = (a0 + a1) / 2, rm = (R_SUB_IN + R_SUB_OUT) / 2;
             float x = cx + (float) Math.sin(am) * rm, y = cy - (float) Math.cos(am) * rm;
-            String label = label(it.key);
+            String labelKey = it.label(), label = label(labelKey);
             // 0.1.11.40 (U-9): a label longer than its fan sector (about 44 units) is drawn smaller
-            float size = labelSize.computeIfAbsent(it.key, k -> Math.min(0.45F, 44F / Math.max(1F, FcsDraw.width(label, 1F))));
+            float size = labelSize.computeIfAbsent(labelKey, k -> Math.min(0.45F, 44F / Math.max(1F, FcsDraw.width(label, 1F))));
             FcsDraw.textCentered(g, label, x, y - 2, FcsDraw.argb(hot ? 0xFFFFFF : col, 1F), size);
             if (fanOwner != Entry.FAVORITES && it.favorite()) {   // 0.1.11.230: a pinned item carries a star
                 float sx = cx + (float) Math.sin(am) * (R_SUB_OUT - 5), sy = cy - (float) Math.cos(am) * (R_SUB_OUT - 5);
@@ -302,7 +304,7 @@ public final class CommandWheelScreen extends Screen {
         FcsDraw.textCentered(g, who, cx, cy - 10, FcsDraw.argb(0xDFFBFF, a), 0.55F);
         String what;
         if (hover < 0) what = Component.translatable("gui.mio_icif.command.cancel").getString();
-        else if (sub >= 0 && hover >= 0) what = Component.translatable(fanItems(Entry.values()[hover]).get(sub).key).getString();
+        else if (sub >= 0 && hover >= 0) what = Component.translatable(fanItems(Entry.values()[hover]).get(sub).label()).getString();
         else what = Component.translatable(Entry.values()[hover].key()).getString();
         FcsDraw.textCentered(g, what, cx, cy - 2, FcsDraw.argb(hover >= 0 ? Entry.values()[hover].color : 0x9AA8B0, a), 0.5F);
         String tgt = target.entityId() >= 0 && target.entityName() != null
@@ -458,8 +460,12 @@ public final class CommandWheelScreen extends Screen {
             case MOVE -> SquadClient.send(WingmanCommands.A_MOVE, unit, (byte) 0, target.point(), -1);
             case SUPPRESS -> SquadClient.send(WingmanCommands.A_SUPPRESS, unit, (byte) 0, target.point(), -1);
             case FOCUS -> SquadClient.send(WingmanCommands.A_FOCUS, unit, (byte) 0, null, target.entityId());
-            case FORM_UP -> SquadClient.send(WingmanCommands.A_FORM_UP, unit, (byte) 0, null, -1);
-            case CONTROL, SUIT, GEAR, FAVORITES -> {
+            case CONTROL, SUIT, GEAR, FAVORITES, FORM_UP -> {
+                // 0.1.11.310: released on the form-up sector itself, Wingmen on an order form up as before
+                if (sub < 0 && e == Entry.FORM_UP && selection().stream().anyMatch(u -> SquadClient.order(u) != WingmanOrder.NONE || u.retreating())) {
+                    SquadClient.send(WingmanCommands.A_FORM_UP, unit, (byte) 0, null, -1);
+                    break;
+                }
                 if (sub < 0) { done = false; return; }                     // the fan stays open until a choice
                 // 0.1.11.230: a fan item (WheelAction): the wheel closes first, then it runs (it may open a screen)
                 WheelAction it = fanItems(e).get(sub);

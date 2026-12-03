@@ -6093,6 +6093,24 @@ public final class CaptureDirector {
         shot(20, "wheel_fans/1_control");
         client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("SUIT"); });
         shot(10, "wheel_fans/2_suit");
+        // 0.1.11.310 (Wingman audit batch 4): the orders fan and the gear fan, then the same with a paired remote and no relay
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("FORM_UP"); });
+        shot(10, "wheel_fans/3_orders");
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("GEAR"); });
+        shot(10, "wheel_fans/4_gear");
+        server(1, sp -> {
+            ItemStack plain = item("armor/item_armor_quantum_chestplate");
+            if (plain.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(plain, armor.getMaxEnergy(plain));
+            sp.setItemSlot(EquipmentSlot.CHEST, plain);
+            ItemStack remote = item("normal/item_armory_remote");
+            remote.set(com.miophas.singularity_iteration.common.armory.ArmoryComponents.TARGET.get(),
+                net.minecraft.core.GlobalPos.of(sp.level().dimension(), armoryAt));
+            sp.getInventory().add(remote);
+        });
+        client(40, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("SUIT"); });
+        shot(10, "wheel_fans/5_remote_suit");
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("FORM_UP"); });
+        shot(10, "wheel_fans/6_remote_orders");
         client(10, () -> Minecraft.getInstance().stop());
     }
 

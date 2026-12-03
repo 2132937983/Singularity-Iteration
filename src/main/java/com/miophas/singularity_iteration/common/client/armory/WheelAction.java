@@ -45,10 +45,20 @@ public enum WheelAction {
     JETPACK("gear.jetpack", "gui.mio_icif.command.sub.jetpack", 0xFFB333, Group.GEAR),
     HUD("gear.hud", "gui.mio_icif.command.sub.hud", 0x8FD3FF, Group.GEAR),
     HUD_LAYOUT("gear.hud_layout", "gui.mio_icif.command.sub.hud_layout", 0x8FD3FF, Group.GEAR),
-    PANEL("gear.panel", "gui.mio_icif.command.sub.panel", 0xDDE7EC, Group.GEAR);
+    PANEL("gear.panel", "gui.mio_icif.command.sub.panel", 0xDDE7EC, Group.GEAR),
+    // 0.1.11.310 (Wingman audit batch 4: P2, P4, P15), after the older items (the modes and stances count from their ordinals)
+    FOLLOW_SQUAD("squad.follow", "gui.mio_icif.command.sub.follow_squad", 0xB98CFF, Group.CONTROL),
+    DEPLOY_ONE("suit.deploy_one", "gui.mio_icif.command.sub.deploy_one", 0x5CFF9A, Group.SUIT),
+    DEPLOY_ALL("suit.deploy_all", "gui.mio_icif.command.sub.deploy_all", 0x5CFF9A, Group.SUIT),
+    DATALINK("gear.datalink", "gui.mio_icif.command.sub.datalink_on", 0x6FF3D6, Group.GEAR),
+    FORM_UP("order.form_up", "gui.mio_icif.command.sub.form_up", 0xB8D8FF, Group.ORDERS),
+    RETREAT("order.retreat", "gui.mio_icif.command.sub.retreat", 0xFFB333, Group.ORDERS),
+    HOLD_HERE("order.hold_here", "gui.mio_icif.command.sub.hold_here", 0x5CEBFF, Group.ORDERS),
+    CEASE("order.cease", "gui.mio_icif.command.sub.cease_fire", 0xFF6A4D, Group.ORDERS),
+    ROLE("order.role", "gui.mio_icif.command.sub.role_next", 0xC8D2DC, Group.ORDERS);
 
-    /** Which fan an item is in. */
-    public enum Group { CONTROL, SUIT, GEAR }
+    /** Which fan an item is in (0.1.11.310: ORDERS, the fan of the form-up sector). */
+    public enum Group { CONTROL, SUIT, GEAR, ORDERS }
 
     public static final int MAX_FAVORITES = 3;
     /** Favourites of a new player. */
@@ -110,10 +120,40 @@ public enum WheelAction {
 
     public boolean favorite() { return favorites().contains(this); }
 
+    /** 0.1.11.310 (audit P1, D4): items only the entanglement relay gives (a paired remote gives the rest). */
+    public boolean needsRelay() {
+        return switch (this) {
+            case SUIT_UP, EJECT, PILOT, CLEAN_SLATE, QUANTUM_RECALL, DATALINK -> true;
+            default -> false;
+        };
+    }
+
+    /** 0.1.11.310: the label now (cease or free fire, the data link on or off, one Wingman's role or all automatic). */
+    public String label() {
+        return switch (this) {
+            case CEASE -> !selected().isEmpty() && selected().stream().allMatch(WingmanCommandPackets.Unit::holdFire)
+                ? "gui.mio_icif.command.sub.free_fire" : key;
+            case DATALINK -> SquadClient.datalink() ? "gui.mio_icif.command.sub.datalink_off" : key;
+            case ROLE -> SquadClient.selectedUnit() == null ? "gui.mio_icif.command.sub.role_auto" : key;
+            default -> key;
+        };
+    }
+
+    /** The orderable Wingmen of the selection. */
+    private static List<WingmanCommandPackets.Unit> selected() {
+        WingmanCommandPackets.Unit one = SquadClient.selectedUnit();
+        List<WingmanCommandPackets.Unit> out = new ArrayList<>();
+        for (WingmanCommandPackets.Unit u : SquadClient.orderable()) if (one == null || u.id().equals(one.id())) out.add(u);
+        return out;
+    }
+
     /** True when the item works now ({@code orderable}: the selection has a Wingman that takes orders). */
     public boolean enabled(boolean orderable) {
+        if (needsRelay() && !SquadClient.full()) return false;
         return switch (this) {
-            case MODE_OFFENSIVE, MODE_DISPERSAL, MODE_ESCORT, RETURN, STANCE_AUTO, STANCE_AIR, STANCE_GROUND, SUIT_UP, PILOT, CLEAN_SLATE -> orderable;
+            case MODE_OFFENSIVE, MODE_DISPERSAL, MODE_ESCORT, RETURN, STANCE_AUTO, STANCE_AIR, STANCE_GROUND, SUIT_UP, PILOT, CLEAN_SLATE,
+                 FOLLOW_SQUAD, FORM_UP, RETREAT, HOLD_HERE, CEASE, ROLE -> orderable;
+            case DEPLOY_ONE, DEPLOY_ALL -> SquadClient.commander();
             case QUANTUM_RECALL -> SquadClient.recallCooldown() <= 0 && !SquadClient.units().isEmpty();
             case MAP -> FcsState.active(SuitModuleType.HOLOMAP);
             case HOLO -> HoloTable.available();
@@ -143,14 +183,24 @@ public enum WheelAction {
             }
             case HUD_LAYOUT -> mc.setScreen(new com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen(null));
             case PANEL -> mc.setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features());
+            case FOLLOW_SQUAD -> SquadClient.send(WingmanCommands.A_SQUAD, unit, (byte) 0, null, -1);
+            case DEPLOY_ONE, DEPLOY_ALL -> SquadClient.send(WingmanCommands.A_DEPLOY, WingmanCommandPackets.ALL, (byte) (this == DEPLOY_ALL ? 1 : 0), null, -1);
+            case DATALINK -> SquadClient.send(WingmanCommands.A_DATALINK, WingmanCommandPackets.ALL, (byte) (SquadClient.datalink() ? 0 : 1), null, -1);
+            case FORM_UP -> SquadClient.send(WingmanCommands.A_FORM_UP, unit, (byte) 0, null, -1);
+            case RETREAT -> SquadClient.send(WingmanCommands.A_RETREAT, unit, (byte) 0, null, -1);
+            case HOLD_HERE -> SquadClient.send(WingmanCommands.A_HOLD, unit, (byte) 1, null, -1);
+            case CEASE -> SquadClient.send(WingmanCommands.A_CEASE, unit, (byte) (label().equals(key) ? 1 : 0), null, -1);
+            case ROLE -> SquadClient.send(WingmanCommands.A_ROLE, unit, (byte) (WingmanCommandPackets.ALL.equals(unit) ? -1 : -2), null, -1);
         }
     }
 
     /** Why the item does not work now (for the action bar). */
     public Component refusal() {
+        if (needsRelay() && !SquadClient.full()) return Component.translatable("message.mio_icif.command.needs_relay");
         return switch (this) {
             case MAP -> Component.translatable("gui.mio_icif.tactical_map.need_unit");
             case QUANTUM_RECALL -> Component.translatable("gui.mio_icif.command.recall_cd", (SquadClient.recallCooldown() + 19) / 20);
+            case DEPLOY_ONE, DEPLOY_ALL -> Component.translatable("message.mio_icif.command.no_link");
             default -> Component.translatable("message.mio_icif.command.no_unit");
         };
     }

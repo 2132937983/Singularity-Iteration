@@ -155,7 +155,7 @@ public final class CommandWheelClient {
     /** Instant context-sensitive Smart Ping (tap command key without opening the wheel). */
     static void smartPing(LocalPlayer player) {
         if (!SquadClient.commander()) {
-            if (wearsQuantum(player)) player.displayClientMessage(Component.translatable("message.mio_icif.command.no_relay"), true);
+            if (wearsQuantum(player)) player.displayClientMessage(Component.translatable("message.mio_icif.command.no_link"), true);
             return;
         }
         WingmanCommandPackets.Unit one = SquadClient.selectedUnit();

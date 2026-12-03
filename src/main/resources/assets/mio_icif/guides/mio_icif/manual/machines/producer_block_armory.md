@@ -40,7 +40,7 @@ The game measured these values from the block entity of this version.
 2. Right-click the powered Armory to become its owner.
 3. Put your gear into the suit slots in the GUI.
 4. Sneak and right-click the Armory with an Armory Remote Controller to pair the remote.
-5. Wear the remote in a charm or belt accessory slot.
+5. Wear the remote in a charm or belt accessory slot. A paired remote is also a basic command link: without an Entanglement Relay the command wheel still gives HOLD POINT, FOCUS, Fall back, Cease fire, roles and deployment (since 0.1.11.310, see Quantum command).
 6. Open the Armory section of the Equipment Console and click SUMMON.
 
 ## Notes

@@ -10,6 +10,8 @@ navigation:
 
 Since 0.1.10.2 a quantum suit with an active <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> commands its Wingmen directly: orders by point, focus fire, a data link and an emergency recall. Orders reach your Wingmen at any distance in your dimension.
 
+Since 0.1.11.310 a paired Armory Remote (worn or carried) gives the basic orders without the relay: HOLD POINT, FOCUS, every order of the ORDERS fan, the modes and stances, Send one more and Deploy all; the squad HUD shows as well. Area suppression, the quantum actions, the data link, the quantum recall and Suit up, Send the suit, Remote pilot and Clean Slate still need the relay; without it those items are grey.
+
 ## Command wheel
 
 Hold **X** to open the wheel, move the mouse to a sector or an item and let go; a click works too, and the centre cancels. A tap on **X** (without opening the wheel) is the Smart Ping: a focus attack on the creature in your crosshair, or a HOLD POINT order on the ground there. Since 0.1.11.230 the wheel opens without Wingmen or an Entanglement Relay as well: the squad sectors are grey, Gear and Favorites work. **G** only switches the mode of an electric tool.
@@ -19,13 +21,25 @@ When the wheel opens, it takes the point and the creature in your crosshair (up 
 | Sector | What it holds |
 |---|---|
 | HOLD POINT | Fly to the point, then guard it: engage hostile creatures within the hold radius (10 blocks). No fighting on the way. |
-| SUPPRESS | Patrol a ring above the area and clear every hostile creature in it (14 blocks). |
+| SUPPRESS | Patrol a ring above the area and clear every hostile creature in it (14 blocks). Needs the relay. |
 | FOCUS | Attack the creature in your crosshair until it is down (up to 128 blocks from the Wingman), then form up. |
-| FORM UP | End the orders: back to formation and the tactical mode. |
-| MODE ▸ | The three tactical modes, return home, and the stance: Auto stance, In the air, On foot (see Wingman tactics on the Armory page). A mode set for one Wingman is its own. |
-| SUIT ▸ | Suit up, send the suit, remote pilot, Clean Slate, call a piece, quantum recall (see below). |
-| GEAR ▸ | Tactical map, holo table, jetpack mode, HUD on/off, HUD layout, Singularity panel. |
+| ORDERS ▸ | Form up, Fall back, Hold position, Cease fire / Weapons free, roles (see below). Let go on the sector itself and Wingmen on an order form up at once. |
+| MODE ▸ | The three tactical modes, return home, and the stance: Auto stance, In the air, On foot (see Wingman tactics on the Armory page), and Follow squad (a Wingman with a mode of its own takes the squad's mode again). A mode set for one Wingman is its own. |
+| SUIT ▸ | Suit up, send the suit, remote pilot, Clean Slate, call a piece, quantum recall, Send one more, Deploy all (see below). |
+| GEAR ▸ | Tactical map, holo table, jetpack mode, HUD on/off, HUD layout, Singularity panel, data link on/off. |
 | FAVORITES ★ | Up to 3 items of your choice. Right-click an item in any fan to pin it here or unpin it. At first: tactical map, jetpack mode, remote pilot. |
+
+## Orders fan
+
+Since 0.1.11.310 the ORDERS ▸ fan holds these orders; each can be pinned to the favourites:
+
+- **Form up:** ends the orders: back to formation and the tactical mode.
+- **Fall back:** ends the orders; for 5 seconds no new targets, full speed back to the formation by you. Then the mode goes on.
+- **Hold position:** each Wingman holds the place where it is now (it engages hostile creatures within 10 blocks).
+- **Cease fire / Weapons free:** under cease fire a Wingman picks no target of its own, answers no squadmate's call and draws no mobs; a focus order still runs, and an escort still shoots down projectiles at you. Choose it again (it reads Weapons free) to lift it. Cease fire stays through saves and recalls.
+- **Roles:** with one Wingman selected, steps its role: automatic, vanguard, flanker, guard (melee) or automatic, suppressor, guard (ranged); a role you set has a * on the squad HUD. With all selected, every Wingman goes back to automatic roles. A role that no longer fits the weapon in hand is not used. The others share out the roles as before.
+
+In the SUIT fan, **Send one more** deploys the next suit that can fly from the Armory paired with your remote, **Deploy all** every suit that can (in the squad mode, else offensive).
 
 ## Keys
 

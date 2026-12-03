@@ -384,11 +384,13 @@ public class WingmanEntity extends Mob {
         orderAge = 0;
         target = order == WingmanOrder.FOCUS ? focus : null;
         station = null;
+        fallBackTicks = 0;   // 0.1.11.310 (audit P4): a new order ends a retreat
     }
 
     /** 0.1.10.2 "form up": the order ends and the tactical mode applies again. */
     public void clearOrder() {
         deathGuard = false;
+        fallBackTicks = 0;   // 0.1.11.310: forming up ends a retreat
         order = WingmanOrder.NONE;
         orderPos = null;
         orderTarget = -1;
@@ -585,6 +587,7 @@ public class WingmanEntity extends Mob {
                     if (rescuing()) { tickRescue(player, ownerHere); return; }             // 0.1.11.56: an emergency rescue
                     if (swapPhase != SWAP_NONE) { tickSwap(player, ownerHere); return; }   // 0.1.11.54: a suit swap
                     updateGround(player);   // 0.1.11.226 (G3, decision three A): on foot in a low place
+                    if (fallBackTicks > 0) { tickRetreat(player); return; }   // 0.1.11.310 (audit P4)
                     // 0.1.10.2 quantum command: an order replaces the mode and the owner leash
                     if (order != WingmanOrder.NONE) { tickOrder(world, player); return; }
                     if (distanceToSqr(player) > CATCH_UP * CATCH_UP) catchUp(player);
@@ -1099,6 +1102,7 @@ public class WingmanEntity extends Mob {
         // 0.1.11.305 (A2): the guard of the squad stays by the owner as an escort does
         if (role == WingmanRole.GUARD && level() instanceof ServerLevel world) { tickEscort(world, player); return; }
         double leash = WingmanConfig.leash();
+        if (holdFire) { target = null; idle(formation(player), player, false); return; }   // 0.1.11.310 (audit P4): cease fire
         LivingEntity focus = ownerFocus(player);
         if (focus != null) {                                           // the owner's new target first, at once
             LivingEntity mine = relayTarget(focus, player, leash);     // 0.1.11.303 (A1): at most two blades on it
@@ -1116,6 +1120,7 @@ public class WingmanEntity extends Mob {
         double angle = Math.toRadians(player.getYRot()) + slot * (Math.PI * 2 / slotCount);
         Vec3 station = player.position().add(-Math.sin(angle) * 10, 3.5, Math.cos(angle) * 10);
         double leash = WingmanConfig.leash();
+        if (holdFire) { target = null; idle(station, player, false); return; }   // 0.1.11.310: cease fire
         if (due(10) || lost(target, player, leash)) {
             target = WingmanTactics.select(this, player, station, 14, valid(target, player, leash) ? target : null, e -> valid(e, player, leash));
             // decoy: the mobs near the station that hunt the owner turn to this Wingman
@@ -1152,7 +1157,8 @@ public class WingmanEntity extends Mob {
             }
             return;
         }
-        if (due(5) || lost(target, player, 10)) {
+        if (holdFire) target = null;   // 0.1.11.310: cease fire (projectiles at the owner are still shot down)
+        else if (due(5) || lost(target, player, 10)) {
             // 0.1.9.1: escort scores only the threats at the owner (attackers, hunters, creepers within 10 blocks)
             target = WingmanTactics.select(this, player, player.position(), 10, valid(target, player, 10) ? target : null,
                 e -> valid(e, player, 10) && (e instanceof Mob m && (m.getTarget() == player || m.getTarget() == this)   // 0.1.11.307 (C2)
@@ -1679,7 +1685,8 @@ public class WingmanEntity extends Mob {
         }
         if (ground()) post = groundPost(post, player);   // 0.1.11.226 (G3): on foot the post is on the floor
         boolean travelling = order == WingmanOrder.MOVE && target == null && position().distanceToSqr(post) > 6 * 6;
-        if (!travelling && (tickCount % 5 == 0 || !guards(target, player, anchor, radius + 6))) {
+        if (holdFire) target = null;   // 0.1.11.310: cease fire holds the place without shooting (a focus order still fights)
+        else if (!travelling && (tickCount % 5 == 0 || !guards(target, player, anchor, radius + 6))) {
             target = WingmanTactics.select(this, player, anchor, radius, guards(target, player, anchor, radius + 6) ? target : null,
                 e -> guards(e, player, anchor, radius + 6), anchor);
         }
@@ -3646,6 +3653,8 @@ public class WingmanEntity extends Mob {
         tag.putLong("GuardUntil", guardUntil);
         // 0.1.10.2 (absent in older saves: squad mode, no order); a focus order is not saved
         tag.putBoolean("Individual", individual);
+        if (holdFire) tag.putBoolean("HoldFire", true);   // 0.1.11.310
+        if (roleLock != null) tag.putByte("RoleLock", (byte) roleLock.ordinal());
         // 0.1.11.54: the pieces of a swap in flight (they go back to the suit when the Wingman loads)
         if (swapPhase != SWAP_NONE) {
             var provider = registryAccess();
@@ -3682,6 +3691,8 @@ public class WingmanEntity extends Mob {
         guardUntil = tag.getLong("GuardUntil");
         protectedReturn = tag.getBoolean("Protected");
         individual = tag.getBoolean("Individual");
+        holdFire = tag.getBoolean("HoldFire");   // 0.1.11.310
+        roleLock = tag.contains("RoleLock") ? WingmanRole.byId(tag.getByte("RoleLock")) : null;
         WingmanOrder saved = tag.contains("Order") ? WingmanOrder.byId(tag.getByte("Order")) : WingmanOrder.NONE;
         if (saved.anchored() && tag.contains("OrderX")) {
             order = saved;
@@ -3846,7 +3857,7 @@ public class WingmanEntity extends Mob {
     /** C3: goes for the mob that hurt a squadmate who called; true while it does. */
     private boolean tickAssist(ServerPlayer player) {
         if (assist == null) return false;
-        if (tickCount > assistUntil || !assist.isAlive() || order != WingmanOrder.NONE || !valid(assist, player, WingmanConfig.leash())) {
+        if (holdFire || tickCount > assistUntil || !assist.isAlive() || order != WingmanOrder.NONE || !valid(assist, player, WingmanConfig.leash())) {
             assist = null;
             return false;
         }
@@ -3892,7 +3903,7 @@ public class WingmanEntity extends Mob {
     void drawAggro() {
         // 0.1.11.307 (audit C2): not an escort or the guard (they stay at the owner and would bring the mobs there), nor a
         // Wingman busy with an order, a swap, a rescue or the Clean Slate
-        if (state() != ACTIVE || pilot != null || mode() == WingmanMode.ESCORT || role == WingmanRole.GUARD || busy() || !WingmanConfig.drawAggro()) return;
+        if (state() != ACTIVE || pilot != null || mode() == WingmanMode.ESCORT || role == WingmanRole.GUARD || busy() || holdFire || !WingmanConfig.drawAggro()) return;
         ServerPlayer player = ownerPlayer();
         // 0.1.11.307 (audit C1): calm neutral creatures are not provoked
         java.util.List<Mob> near = level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(AGGRO_RANGE),
@@ -3931,11 +3942,81 @@ public class WingmanEntity extends Mob {
         return order != WingmanOrder.NONE || deathGuard || swapPhase != SWAP_NONE || rescuing() || cleanSlate >= 0;
     }
 
+    // ---- the owner's standing orders (0.1.11.310, Wingman audit batch 4: P3, P4)
+
+    /** Ticks a retreat lasts: no new targets, in formation by the owner. */
+    static final int RETREAT_TICKS = 100;
+    /** Cease fire: no target of its own (a focus order still fights, an escort still shoots down projectiles). */
+    private boolean holdFire;
+    private int fallBackTicks;
+    /** The role the owner set (null: automatic). */
+    @Nullable private WingmanRole roleLock;
+
+    public boolean holdFire() { return holdFire; }
+
+    void setHoldFire(boolean on) {
+        holdFire = on;
+        if (on && order != WingmanOrder.FOCUS) target = null;
+        if (on) assist = null;
+    }
+
+    public boolean retreating() { return fallBackTicks > 0; }
+
+    /** Breaks off: the order ends, no target for {@link #RETREAT_TICKS}, back in formation by the owner. */
+    void retreat() {
+        clearOrder();
+        assist = null;
+        fallBackTicks = RETREAT_TICKS;
+    }
+
+    private void tickRetreat(ServerPlayer player) {
+        fallBackTicks--;
+        target = null;
+        Vec3 post = formation(player);
+        if (position().distanceToSqr(post) > 3 * 3) steer(post, COMBAT, player);
+        else idle(post, player, false);
+    }
+
+    @Nullable public WingmanRole roleLock() { return roleLock; }
+
+    /** The role the owner set when it fits the weapon in hand, else null. */
+    @Nullable
+    WingmanRole lockedRole() { return roleLock != null && fits(roleLock, weaponKind() == WeaponKind.RANGED) ? roleLock : null; }
+
+    /** True when a Wingman with (or without) a ranged weapon can take {@code r}: melee vanguard or flanker, ranged suppressor, any the guard. */
+    public static boolean fits(WingmanRole r, boolean ranged) {
+        return r == WingmanRole.GUARD || (ranged ? r == WingmanRole.SUPPRESSOR : r == WingmanRole.VANGUARD || r == WingmanRole.FLANKER);
+    }
+
+    void setRoleLock(@Nullable WingmanRole r) {
+        roleLock = r;
+        if (level() instanceof ServerLevel && ownerPlayer() != null) updateRole(ownerPlayer());
+    }
+
+    /** Steps the set role: automatic, then each role that fits the weapon, then automatic again. Returns the new lock. */
+    @Nullable
+    WingmanRole cycleRoleLock() {
+        boolean ranged = weaponKind() == WeaponKind.RANGED;
+        java.util.List<WingmanRole> options = new java.util.ArrayList<>();
+        options.add(null);
+        for (WingmanRole r : WingmanRole.VALUES) if (fits(r, ranged)) options.add(r);
+        int i = options.indexOf(lockedRole());
+        setRoleLock(options.get((i + 1) % options.size()));
+        return roleLock;
+    }
+
+    /** The standing orders for the squad view: 1 cease fire, 2 retreating, 4 role set by the owner. */
+    byte commandFlags() {
+        return (byte) ((holdFire ? 1 : 0) | (fallBackTicks > 0 ? 2 : 0) | (lockedRole() != null ? 4 : 0));
+    }
+
     /** Once a second: the roles of the attackers of {@code player}, given out again (they follow the weapons and the squad). */
     void updateRole(ServerPlayer player) {
         if (!attacking()) { role = null; return; }
+        // 0.1.11.310 (audit P3, D5): a role the owner set wins while it fits the weapon; the others share out the rest
+        if (lockedRole() != null) { role = lockedRole(); return; }
         java.util.List<WingmanEntity> squad = new java.util.ArrayList<>();
-        for (WingmanEntity w : WingmanService.of(player)) if (w.level() == level() && w.attacking()) squad.add(w);
+        for (WingmanEntity w : WingmanService.of(player)) if (w.level() == level() && w.attacking() && w.lockedRole() == null) squad.add(w);
         java.util.List<WingmanRole.Fighter> fighters = new java.util.ArrayList<>();
         for (WingmanEntity w : squad) fighters.add(new WingmanRole.Fighter(w.weaponKind() == WeaponKind.RANGED, heftRank(w.getMainHandItem())));
         java.util.List<WingmanRole> roles = WingmanRole.assign(fighters);

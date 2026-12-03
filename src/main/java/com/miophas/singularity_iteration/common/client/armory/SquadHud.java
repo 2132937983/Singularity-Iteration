@@ -143,7 +143,8 @@ public final class SquadHud {
             String order = switch (o) {
                 case NONE -> tr(u.state() == WingmanEntity.DOWNED ? "gui.mio_icif.wingman.order.down"
                     : u.state() == WingmanEntity.RETURNING ? "gui.mio_icif.wingman.order.rtb"
-                    : role != null ? role.key() : o.key());   // 0.1.11.305 (A2): the role in place of "formation"
+                    : u.retreating() ? "gui.mio_icif.wingman.order.retreat"   // 0.1.11.310 (audit P4)
+                    : role != null ? role.key() : o.key()) + (u.roleLocked() && role != null && !u.retreating() ? "*" : "");   // the role in place of "formation", * set by the owner
                 case FOCUS -> tr(o.key());
                 default -> {
                     Vec3 p = SquadClient.orderPoint(u);
@@ -151,8 +152,9 @@ public final class SquadHud {
                     yield d > 6 ? String.format(Locale.ROOT, "%s %.0fm", tr(o.key()), d) : tr(o.key());
                 }
             };
+            if (u.holdFire()) order += " \u00b7 " + tr("gui.mio_icif.wingman.order.hold_fire");   // 0.1.11.310: cease fire
             float[] oc = CommandFx.orderColor(o);
-            int orderCol = u.state() == WingmanEntity.DOWNED ? 0xFF5A4C : o == WingmanOrder.NONE && role != null && u.state() == WingmanEntity.ACTIVE
+            int orderCol = u.retreating() && o == WingmanOrder.NONE ? 0xFFB333 : u.state() == WingmanEntity.DOWNED ? 0xFF5A4C : o == WingmanOrder.NONE && role != null && u.state() == WingmanEntity.ACTIVE
                 ? roleColor(role) : o == WingmanOrder.NONE ? 0x9AA8B0 : ((int) (oc[0] * 255) << 16 | (int) (oc[1] * 255) << 8 | (int) (oc[2] * 255));
             return new Texts(SquadClient.label(u), order, orderCol, String.format(Locale.ROOT, "%.0fm", at.distanceTo(player.position())),
                 SquadClient.enduranceText(u.endurance()), where);

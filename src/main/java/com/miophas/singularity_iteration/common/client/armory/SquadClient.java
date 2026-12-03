@@ -48,6 +48,12 @@ public final class SquadClient {
         return s != null && s.commander() && ticks - receivedAt < 60;
     }
 
+    /** 0.1.11.310 (audit P1, D4): true with the full command of the relay (false: a paired remote's basic orders only). */
+    public static boolean full() {
+        WingmanCommandPackets.Squad s = squad;
+        return commander() && s.full();
+    }
+
     public static boolean datalink() {
         WingmanCommandPackets.Squad s = squad;
         return s != null && s.datalink();

@@ -82,6 +82,17 @@ public final class WingmanTactics {
         private final WingmanEntity self;
         private final ServerPlayer owner;
         @Nullable private java.util.Set<LivingEntity> engaged;
+        /** 0.1.11.307 (audit C18): the candidates of this target choice (the suppressor counts groups among them). */
+        @Nullable java.util.List<LivingEntity> pool;
+
+        /** Hostile creatures within 4 blocks of {@code e}, from the candidates when known (one query per candidate before). */
+        int pack(LivingEntity e) {
+            if (pool == null)
+                return self.level().getEntitiesOfClass(Mob.class, e.getBoundingBox().inflate(4), m -> m != e && m instanceof Enemy && m.isAlive()).size();
+            int n = 0;
+            for (LivingEntity m : pool) if (m != e && m instanceof Enemy && m.isAlive() && m.distanceToSqr(e) < 4.5 * 4.5 && ++n >= 4) break;
+            return n;
+        }
 
         Squad(WingmanEntity self, ServerPlayer owner) { this.self = self; this.owner = owner; }
 
@@ -112,16 +123,20 @@ public final class WingmanTactics {
                                             Vec3 guard, Squad squad, double toSelf, boolean keep) {
         double score = 0;
         int now = owner.tickCount;
+        // 0.1.11.307 (audit C1, decision two): a neutral creature (zombified piglin, enderman, piglin, wolf...) is not an enemy
+        // until it is angry at the owner or the squad: the Nether and the End no longer start a fight with every herd
+        boolean calm = calm(e, owner);
         // 0.1.11.43 (G-7): the owner's call and the Fleet Datalink mark count for hostile creatures only; a neutral one
         // is a target when it attacks or hunts the owner (or by an explicit focus order)
-        boolean called = e instanceof Enemy && e == owner.getLastHurtMob() && now - owner.getLastHurtMobTimestamp() < 60;
+        boolean called = e instanceof Enemy && !calm && e == owner.getLastHurtMob() && now - owner.getLastHurtMobTimestamp() < 60;
         boolean attacker = e == owner.getLastHurtByMob() && now - owner.getLastHurtByMobTimestamp() < 100;
         boolean hunter = e instanceof Mob mob && mob.getTarget() == owner;
         // 0.1.10.2: the Fleet Datalink mark (the creature in the owner's sights) counts as a call
-        boolean marked = e instanceof Enemy && e == com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.mark(owner);
+        boolean marked = e instanceof Enemy && !calm && e == com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.mark(owner);
         if (marked) called = true;
+        if (!leaveAlone(self, e, called, attacker, hunter)) return Double.NEGATIVE_INFINITY;   // 0.1.11.307 (audit C13–C15)
         double toOwner = Math.sqrt(e.distanceToSqr(guard));
-        if (e instanceof Enemy) score += 20;
+        if (e instanceof Enemy && !calm) score += 20;
         else if (!called && !attacker && !hunter) return Double.NEGATIVE_INFINITY;   // a neutral mob is a target only when it fights
         // 0.1.10.42: the owner's call outweighs a fusing creeper beside the owner (up to about 210 before the distance terms), as the
         // class comment ranks it; it was 120, so every Wingman left the owner's target for the creeper. The sight mark stays 90.
@@ -159,10 +174,49 @@ public final class WingmanTactics {
             if (hunter && !(e instanceof RangedAttackMob)) score += 10;   // and the ones coming for the owner
         } else if (role == WingmanRole.SUPPRESSOR) {
             if (e instanceof RangedAttackMob) score += 30;   // the archers first
-            int pack = self.level().getEntitiesOfClass(Mob.class, e.getBoundingBox().inflate(4), m -> m != e && m instanceof Enemy && m.isAlive()).size();
-            score += 4 * Math.min(4, pack);                  // and the groups
+            score += 4 * Math.min(4, squad.pack(e));         // and the groups
         }
         return score;
+    }
+
+    /**
+     * 0.1.11.307 (audit C1, decision two): a neutral creature that is not angry at the owner or one of the owner's Wingmen.
+     * Zombified piglins, endermen, wolves, bees, polar bears... ({@link NeutralMob}) and piglins (they hunt players without
+     * gold, which their target shows).
+     */
+    public static boolean calm(LivingEntity e, ServerPlayer owner) {
+        if (!(e instanceof net.minecraft.world.entity.NeutralMob) && !(e instanceof net.minecraft.world.entity.monster.piglin.Piglin)) return false;
+        if (e instanceof net.minecraft.world.entity.NeutralMob n && n.isAngryAt(owner)) return false;
+        return !(e instanceof Mob m && hunts(m, owner));
+    }
+
+    /** True when {@code m} goes for the owner or one of the owner's Wingmen. */
+    static boolean hunts(Mob m, ServerPlayer owner) {
+        LivingEntity t = m.getTarget();
+        return t == owner || t instanceof WingmanEntity w && owner.getUUID().equals(w.owner());
+    }
+
+    /**
+     * 0.1.11.307 (audit C13–C15): creatures a Wingman leaves alone unless the owner called them or they fight: a Warden (it
+     * shoots down the squad and its noise brings it to the owner); an enderman for a gun or a bow (it dodges every shot); a
+     * charged Wither for a bow (its armour turns arrows); a creature without AI, a zombie villager being cured, a name-tagged
+     * creature, one riding a boat or cart, or one on a lead (farms, pets, displays).
+     */
+    static boolean leaveAlone(WingmanEntity self, LivingEntity e, boolean called, boolean attacker, boolean hunter) {
+        boolean ranged = self.weaponKind() == WingmanEntity.WeaponKind.RANGED;
+        if (e instanceof net.minecraft.world.entity.monster.warden.Warden) return called;
+        if (ranged && e instanceof net.minecraft.world.entity.monster.EnderMan) return called;
+        if (e instanceof net.minecraft.world.entity.boss.wither.WitherBoss wither && wither.isPowered()
+            && self.getMainHandItem().getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem) return false;
+        // 0.1.11.308 (audit C10): a rocket or plasma gun does not fire next to the owner, so it picks a target farther off
+        ServerPlayer owner = self.ownerPlayer();
+        if (owner != null && WingmanEntity.heavyGun(self.getMainHandItem()) && e.distanceToSqr(owner) < WingmanEntity.SPLASH_CLEAR * WingmanEntity.SPLASH_CLEAR)
+            return false;
+        if (called || attacker || hunter) return true;
+        if (e.isInvulnerable() || e instanceof Mob m && m.isLeashed()) return false;
+        if (e instanceof net.minecraft.world.entity.monster.ZombieVillager z && z.isConverting()) return false;
+        if (e.hasCustomName()) return false;
+        return !(e.isPassenger() && !(e.getVehicle() instanceof LivingEntity));
     }
 
     /** Best target among the mobs within {@code range} of {@code around}, or null. */
@@ -192,8 +246,10 @@ public final class WingmanTactics {
         Squad squad = new Squad(self, owner);
         LivingEntity best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
-        for (LivingEntity e : self.level().getEntitiesOfClass(LivingEntity.class, new AABB(around, around).inflate(range),
-                e -> e instanceof Mob && e.isAlive())) {
+        java.util.List<LivingEntity> pool = self.level().getEntitiesOfClass(LivingEntity.class, new AABB(around, around).inflate(range),
+            e -> e instanceof Mob && e.isAlive());
+        squad.pool = pool;
+        for (LivingEntity e : pool) {
             if (!valid.test(e) || known.banned(e)) continue;
             WingmanPerception.Contact c = known.contact(e);
             if (c == null || known.rejects(e)) continue;

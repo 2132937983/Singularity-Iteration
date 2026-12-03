@@ -138,15 +138,28 @@ public final class WingmanSuitSynergy {
         if (weapon.isEmpty()) return false;
         long room = ArmoryItemEnergy.room(weapon);
         if (room <= 0) return false;
-        long want = Math.min(room, maxEu);
+        // 0.1.11.308 (audit C12): the gun never takes the last WEAPON_FLOOR_SECONDS of upkeep (it drained the reserve and the
+        // Wingman flew home "out of power" after a few rockets)
+        long spare = w.suitStored() + w.reserve() - weaponFloor();
+        long want = Math.min(Math.min(room, maxEu), spare);
+        if (want <= 0) return false;
         long drawn = drawSuitOrReserve(w, want);
         if (drawn <= 0) return false;
         long charged = ArmoryItemEnergy.charge(weapon, drawn, false);
         if (charged < drawn) {
-            // Return any unused EU to reserve so nothing is wasted
-            w.setReserve(w.reserve() + (drawn - charged));
+            // Return any unused EU to reserve so nothing is wasted; 0.1.11.308 (audit C12): never above the full reserve
+            long cap = Math.max(WingmanConfig.reserveEu(), w.reserve());
+            w.setReserve(Math.min(cap, w.reserve() + (drawn - charged)));
         }
         return charged > 0;
+    }
+
+    /** 0.1.11.308 (audit C12): seconds of upkeep the weapon feed leaves in the suit and the reserve. */
+    public static final int WEAPON_FLOOR_SECONDS = 120;
+
+    /** EU the weapon feed leaves for upkeep (at most the full reserve). */
+    static long weaponFloor() {
+        return Math.min(WingmanConfig.reserveEu(), WingmanConfig.upkeepEuPerSecond() * WEAPON_FLOOR_SECONDS);
     }
 
     public static boolean hasSuitPiece(WingmanEntity w) {

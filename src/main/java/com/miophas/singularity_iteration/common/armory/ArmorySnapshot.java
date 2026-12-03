@@ -71,7 +71,7 @@ public record ArmorySnapshot(GlobalPos armory, int status, String owner, long en
         int mana = buf.readVarInt(), state = buf.readVarInt(), eta = buf.readInt(), pending = buf.readVarInt();
         int deployed = buf.readVarInt() & ((1 << mio_icif_armory.SETS) - 1);
         int[] repairs = new int[Math.min(mio_icif_armory.SETS, buf.readVarInt())];
-        for (int i = 0; i < repairs.length; i++) repairs[i] = Math.min(mio_icif_armory.REPAIR_TICKS, buf.readVarInt());
+        for (int i = 0; i < repairs.length; i++) repairs[i] = Math.min(mio_icif_armory.MAX_REPAIR_TICKS, buf.readVarInt());
         return new ArmorySnapshot(pos, status, owner, energy, capacity, busy, names, suits, log, mana, state, eta, pending, deployed, repairs);
     }
 

@@ -354,7 +354,7 @@ public final class WingmanService {
         ItemStack needsRepair = WingmanEntity.wornPiece(suit);
         if (!needsRepair.isEmpty()) return Component.translatable("message.mio_icif.wingman.needs_repair", needsRepair.getHoverName());
         // 0.1.11.307 (audit S5): the repair after a shoot-down goes with the gear, worn or not
-        int repair = Math.min(mio_icif_armory.REPAIR_TICKS, WingmanRepair.left(suit, level0(player)));
+        int repair = Math.min(mio_icif_armory.MAX_REPAIR_TICKS, WingmanRepair.left(suit, level0(player)));
         if (repair > 0) return Component.translatable("message.mio_icif.wingman.repairing.worn", formatSeconds((repair + 19) / 20));
         if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.miophas.singularity_iteration.core.api.armory.ArmoryEvent.WingmanDeploy(
                 player, armory.getBlockPos(), set, WingmanMode.ESCORT.name())).isCanceled()) return Component.translatable("message.mio_icif.armory.cancelled");

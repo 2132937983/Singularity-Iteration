@@ -114,6 +114,8 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     private final long[] repairUntil = new long[SETS];
     /** 0.1.11.304 (C1): ticks a suit shot down as a Wingman is repaired before it can fly again (2 minutes). */
     public static final int REPAIR_TICKS = 2400;
+    /** 0.1.11.308 (audit C20): the longest repair the config allows (synced counts are clamped to it). */
+    public static final int MAX_REPAIR_TICKS = 600 * 20;
 
     private final ContainerData data = new ContainerData() {
         @Override public int get(int index) {
@@ -254,7 +256,8 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
      */
     public void startRepair(int set) {
         if (set < 0 || set >= SETS || level == null) return;
-        long until = level.getGameTime() + REPAIR_TICKS;
+        long until = level.getGameTime() + WingmanConfig.repairTicks();
+        if (until <= level.getGameTime()) return;
         for (ArmoryPiece p : ArmoryPiece.VALUES) WingmanRepair.stamp(piece(set, p), until);
         repairUntil[set] = Math.max(repairUntil[set], until);
         setChanged();
@@ -268,9 +271,9 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
      */
     public int repairLeft(int set) {
         if (set < 0 || set >= SETS || level == null) return 0;
-        if (!level.isClientSide) return Math.min(REPAIR_TICKS, WingmanRepair.left(suit(set), level.getGameTime()));
+        if (!level.isClientSide) return Math.min(MAX_REPAIR_TICKS, WingmanRepair.left(suit(set), level.getGameTime()));
         long left = repairUntil[set] - level.getGameTime();
-        return left > 0 ? (int) Math.min(REPAIR_TICKS, left) : 0;
+        return left > 0 ? (int) Math.min(MAX_REPAIR_TICKS, left) : 0;
     }
 
     /** The pieces of suit {@code set} (empty stacks included). */

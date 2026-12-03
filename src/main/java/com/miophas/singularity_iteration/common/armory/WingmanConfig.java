@@ -15,7 +15,8 @@ public final class WingmanConfig {
     public static final int MAX_LIMIT = 8;
 
     private static ModConfigSpec spec;
-    private static ModConfigSpec.BooleanValue emergencyRescue, groundForm;
+    private static ModConfigSpec.BooleanValue emergencyRescue, groundForm, stagger, drawAggro;
+    private static ModConfigSpec.IntValue comboPercent, backstabPercent, heavyShotPercent, repairSeconds, helpPercent, aggroCap;
     private static ModConfigSpec.IntValue maxPerPlayer, upkeep, lowPowerSeconds, scanRange, leash, reserveMinutes, speedCostPercent, pathNodes;
 
     /** Defines the section entries (called once while the common spec is built). */
@@ -54,6 +55,26 @@ public final class WingmanConfig {
                 "Fewer costs less server time; a long way round then takes more ticks to find.",
                 "0.1.11.228：单架僚机寻路每 tick 最多展开多少格（全服所有僚机合计为它的 8 倍）。越少越省服务器时间，但绕远路时要多花几 tick 才找到路线。")
             .translation("mio_icif.configuration.wingmen.pathNodesPerTick").defineInRange("pathNodesPerTick", 256, 32, 2048);
+        // 0.1.11.308 (audit C20): the combat numbers of 0.1.11.302-305
+        b.comment("0.1.11.308: Wingmen combat. 0.1.11.308：僚机战斗。").translation("mio_icif.configuration.wingmen.combat").push("combat");
+        comboPercent = b.comment("Damage in percent of a Wingman's blow on a mob its owner hit in the last second. 100 = no combo.",
+                "主人 1 秒内打过的怪，僚机打它造成的伤害百分比。100 = 没有连携。")
+            .translation("mio_icif.configuration.wingmen.comboPercent").defineInRange("comboPercent", 130, 100, 300);
+        backstabPercent = b.comment("Damage in percent of a flanker's blow in a mob's back. 侧翼从背后攻击的伤害百分比。")
+            .translation("mio_icif.configuration.wingmen.backstabPercent").defineInRange("backstabPercent", 125, 100, 300);
+        heavyShotPercent = b.comment("Damage in percent of a heavy gun's shot (rockets, plasma). 重型枪（火箭、等离子）射击的伤害百分比。")
+            .translation("mio_icif.configuration.wingmen.heavyShotPercent").defineInRange("heavyShotPercent", 125, 100, 300);
+        stagger = b.comment("Heavy blows, kicks and slams stagger mobs under 100 health (they cannot strike for a moment). 重击、踢和下砸让 100 血以下的怪硬直（短时间不能攻击）。")
+            .translation("mio_icif.configuration.wingmen.stagger").define("stagger", true);
+        repairSeconds = b.comment("Seconds a suit is under repair after its Wingman was shot down (0 = none). 僚机被击落后这套装备维修多少秒（0 = 不维修）。")
+            .translation("mio_icif.configuration.wingmen.repairSeconds").defineInRange("repairSeconds", 120, 0, 600);
+        helpPercent = b.comment("Health in percent under which a Wingman calls its squad for help (0 = never). 僚机血量低于百分之几时呼救（0 = 从不）。")
+            .translation("mio_icif.configuration.wingmen.helpPercent").defineInRange("helpPercent", 30, 0, 90);
+        drawAggro = b.comment("Idle hostile mobs near a Wingman attack it. 附近空闲的敌对生物会主动攻击僚机。")
+            .translation("mio_icif.configuration.wingmen.drawAggro").define("drawAggro", true);
+        aggroCap = b.comment("Most mobs drawn onto one Wingman (a vanguard: 2 more). 每架僚机最多吸引几只怪（先锋多 2 只）。")
+            .translation("mio_icif.configuration.wingmen.aggroCap").defineInRange("aggroCap", 3, 1, 16);
+        b.pop();
     }
 
     /** Called after the spec is built. */
@@ -87,4 +108,14 @@ public final class WingmanConfig {
     public static boolean groundForm() { return get(groundForm, true); }
     /** 0.1.11.228: grid cells one Wingman's path search may expand per tick. */
     public static int pathNodesPerTick() { return get(pathNodes, 256); }
+    /** 0.1.11.308 (audit C20): the combo, backstab and heavy-shot damage factors. */
+    public static float comboFactor() { return get(comboPercent, 130) / 100F; }
+    public static float backstabFactor() { return get(backstabPercent, 125) / 100F; }
+    public static float heavyShotFactor() { return get(heavyShotPercent, 125) / 100F; }
+    public static boolean stagger() { return get(stagger, true); }
+    /** Ticks of the repair after a shoot-down. */
+    public static int repairTicks() { return get(repairSeconds, 120) * 20; }
+    public static float helpAt() { return get(helpPercent, 30) / 100F; }
+    public static boolean drawAggro() { return get(drawAggro, true); }
+    public static int aggroCap() { return get(aggroCap, 3); }
 }

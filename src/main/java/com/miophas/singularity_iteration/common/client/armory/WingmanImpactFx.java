@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanImpact;
 import com.miophas.singularity_iteration.common.armory.WingmanStrikes;
+import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.PhaseFx;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -50,14 +51,16 @@ public final class WingmanImpactFx {
 
     private static final List<Flash> FLASHES = new ArrayList<>();
     private static final Int2ObjectOpenHashMap<Shake> SHAKES = new Int2ObjectOpenHashMap<>();
-    private static int ticks, lastShotTone = -100;
+    /** 0.1.11.303: staggered mobs, the tick their stagger began and its length. */
+    private static final Int2ObjectOpenHashMap<float[]> STAGGERS = new Int2ObjectOpenHashMap<>();
+    private static int ticks, lastShotTone = -100, lastComboTone = -100;
 
     /** Ticks each kind of flash lasts. */
     static int life(byte kind) {
         return switch (kind) {
             case WingmanImpact.SHOT -> 3;
             case WingmanImpact.STRIKE -> 5;
-            case WingmanImpact.HEAVY -> 7;
+            case WingmanImpact.HEAVY, WingmanImpact.COMBO -> 7;
             default -> 9;
         };
     }
@@ -80,6 +83,10 @@ public final class WingmanImpactFx {
         WingmanEntity w = e instanceof WingmanEntity we ? we : null;
         if (w != null && p.stop() > 0) w.hitStop(p.stop());
         Entity victim = p.victim() >= 0 ? mc.level.getEntity(p.victim()) : null;
+        if (p.kind() == WingmanImpact.STAGGER) {
+            if (victim != null) STAGGERS.put(victim.getId(), new float[]{ticks, p.stop() & 0xFF});
+            return;
+        }
         float amp = amplitude(p.kind());
         if (victim != null && amp > 0) {
             Vec3 d = w == null ? Vec3.ZERO : victim.position().subtract(w.position()).multiply(1, 0, 1);
@@ -90,6 +97,7 @@ public final class WingmanImpactFx {
             float[] rgb = switch (p.kind()) {
                 case WingmanImpact.SHOT -> new float[]{1.0F, 0.85F, 0.5F};
                 case WingmanImpact.KILL -> w != null ? WingmanFx.modeColour(w.mode()) : PhaseRules.CYAN;
+                case WingmanImpact.COMBO -> PhaseRules.VIOLET;
                 default -> w != null ? java.util.Arrays.copyOf(WingmanFx.slashPalette(w), 3) : PhaseRules.CYAN;
             };
             FLASHES.add(new Flash(p.at(), p.kind(), rgb, ticks));
@@ -99,6 +107,10 @@ public final class WingmanImpactFx {
         if (p.kind() == WingmanImpact.SHOT && ticks - lastShotTone >= 3) {
             lastShotTone = ticks;
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ARROW_HIT_PLAYER, 1.35F, 0.22F));
+        } else if (p.kind() == WingmanImpact.COMBO && ticks - lastComboTone >= 6) {
+            lastComboTone = ticks;
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                com.miophas.singularity_iteration.common.registry.mio_icif_sounds.COMBO.get(), 1.35F, 0.4F));
         } else if (p.kind() == WingmanImpact.KILL) {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ARROW_HIT_PLAYER, 0.7F, 0.45F));
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.3F, 0.55F));
@@ -113,10 +125,11 @@ public final class WingmanImpactFx {
     }
 
     public static void tick(Minecraft mc) {
-        if (mc.level == null) { FLASHES.clear(); SHAKES.clear(); return; }
+        if (mc.level == null) { FLASHES.clear(); SHAKES.clear(); STAGGERS.clear(); return; }
         ticks++;
         FLASHES.removeIf(f -> ticks - f.start() > life(f.kind()));
         SHAKES.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue().start() > en.getValue().length());
+        STAGGERS.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue()[0] > en.getValue()[1]);
     }
 
     // ---- the target's shake
@@ -156,6 +169,10 @@ public final class WingmanImpactFx {
         var buffers = mc.renderBuffers().bufferSource();
         VertexConsumer vc = SiFxBuffers.glow(buffers);
         for (Flash f : FLASHES) flash(vc, f, now - f.start(), cam, flash);
+        for (var en : STAGGERS.int2ObjectEntrySet()) {
+            Entity e = mc.level.getEntity(en.getIntKey());
+            if (e != null && e.isAlive()) reel(vc, e, now - en.getValue()[0], en.getValue()[1], partial, cam, flash);
+        }
         for (WingmanEntity w : WingmanFx.near(mc)) {
             if (!w.isAlive()) continue;
             cues(vc, w, partial, cam, flash);
@@ -188,6 +205,13 @@ public final class WingmanImpactFx {
                 PhaseFx.ring(vc, ground, UP, 0.5F + 2.8F * k, 0.08F, f.rgb(), fade);
                 PhaseFx.ring(vc, ground, UP, 0.3F + 1.6F * k, 0.05F, PhaseRules.WHITE, fade * 0.7F);
             }
+            case WingmanImpact.COMBO -> {
+                // 0.1.11.303 (A1): a blow the owner set up: a violet cross of two rings and a hot heart
+                PhaseFx.blob(vc, at, 0.5F * (1 - k), f.rgb(), fade);
+                Vec3 side = FxDraw.perp(view);
+                PhaseFx.ring(vc, at, side, 0.25F + 0.75F * k, 0.05F, f.rgb(), fade);
+                PhaseFx.ring(vc, at, view.cross(side), 0.25F + 0.75F * k, 0.05F, PhaseRules.WHITE, fade * 0.8F);
+            }
             case WingmanImpact.KILL -> {
                 PhaseFx.blob(vc, at, 0.9F * (1 - k * 0.7F), f.rgb(), fade);
                 PhaseFx.ring(vc, at, view, 0.3F + 1.4F * k, 0.05F, PhaseRules.WHITE, fade);
@@ -197,8 +221,41 @@ public final class WingmanImpactFx {
         }
     }
 
-    /** The cues before a blow: the blade gathering light, the warning ring of a dive slam. */
+    /** 0.1.11.303 (A3): a staggered mob: three sparks circling over its head, fading at the end. */
+    private static void reel(VertexConsumer vc, Entity e, float age, float length, float partial, Vec3 cam, float scale) {
+        if (age < 0 || age > length) return;
+        float fade = Mth.clamp((length - age) / 6F, 0, 1) * scale;
+        Vec3 top = e.getPosition(partial).add(0, e.getBbHeight() + 0.25, 0).subtract(cam);
+        float r = e.getBbWidth() * 0.55F + 0.12F;
+        for (int i = 0; i < 3; i++) {
+            double a = age * 0.45 + i * Math.PI * 2 / 3;
+            PhaseFx.blob(vc, top.add(Math.cos(a) * r, Math.sin(age * 0.6 + i) * 0.04, Math.sin(a) * r), 0.09F, STAR, 0.9F * fade);
+        }
+        PhaseFx.ring(vc, top, UP, r, 0.02F, STAR, 0.45F * fade);
+    }
+
+    private static final float[] STAR = {1.0F, 0.9F, 0.45F};
+
+    /** 0.1.11.303 (A4): the sight of a ranged Wingman holding its aim: a laser from the muzzle, brighter to the shot. */
+    private static void aimLaser(VertexConsumer vc, WingmanEntity w, float partial, Vec3 cam, float scale) {
+        int left = w.aimLeft();
+        if (left <= 0) return;
+        Entity t = w.lockedTargetId() >= 0 ? w.level().getEntity(w.lockedTargetId()) : null;
+        if (!(t instanceof LivingEntity target) || !target.isAlive()) return;
+        int need = WingmanEntity.aimTicks(w.getMainHandItem());
+        float p = Mth.clamp(1 - (left - partial) / need, 0, 1);
+        if (p <= 0) return;
+        float[] rgb = WingmanFx.modeColour(w.mode());
+        Vec3 from = WingmanFx.muzzle(w, partial).subtract(cam);
+        Vec3 to = target.getPosition(partial).add(0, target.getBbHeight() * 0.55, 0).subtract(cam);
+        float a = (0.15F + 0.6F * p) * scale, last = left <= 2 ? 1.0F : 0.0F;
+        FxDraw.beam(vc, new org.joml.Matrix4f(), from, to, Vec3.ZERO, 0.008F + 0.014F * p + 0.01F * last, rgb[0], rgb[1], rgb[2], a, a * 0.6F);
+        PhaseFx.blob(vc, to.add(from.subtract(to).normalize().scale(target.getBbWidth() * 0.5 + 0.1)), 0.06F + 0.1F * p, rgb, a + 0.2F * last);
+    }
+
+    /** The cues before a blow: the blade gathering light, the warning ring of a dive slam, the aim of a shot. */
     private static void cues(VertexConsumer vc, WingmanEntity w, float partial, Vec3 cam, float scale) {
+        aimLaser(vc, w, partial, cam, scale);
         WingmanStrikes.Action a = w.action();
         float since = w.sinceAction(partial);
         if (since < 0 || since >= a.length) return;

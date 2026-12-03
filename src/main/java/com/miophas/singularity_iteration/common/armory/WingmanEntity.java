@@ -105,6 +105,8 @@ public class WingmanEntity extends Mob {
     /** 0.1.11.229 (AN1 part 2): the combat action counter (low bits: {@link WingmanStrikes.Action}), and the cover side (0 none, 1 left, 2 right). */
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_COVER = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.BYTE);
+    /** 0.1.11.303 (A4): ticks to the next shot while a ranged Wingman holds its aim on the target (0: not aiming). */
+    private static final EntityDataAccessor<Byte> DATA_AIM = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.BYTE);
     public static final int SLASH_COMBO = 0, SLASH_DASH = 1, SLASH_ARTS = 2;
 
     // server state (saved)
@@ -236,6 +238,7 @@ public class WingmanEntity extends Mob {
         builder.define(DATA_HOPS, 0);
         builder.define(DATA_ACTION, 0);
         builder.define(DATA_COVER, (byte) 0);
+        builder.define(DATA_AIM, (byte) 0);
     }
 
     // ------------------------------------------------------------------ accessors
@@ -1077,8 +1080,10 @@ public class WingmanEntity extends Mob {
     private void tickOffensive(ServerPlayer player) {
         double leash = WingmanConfig.leash();
         LivingEntity focus = ownerFocus(player);
-        if (focus != null && focus != target) target = focus;          // the owner's new target first, at once
-        else if (due(5) || lost(target, player, leash)) {
+        if (focus != null) {                                           // the owner's new target first, at once
+            LivingEntity mine = relayTarget(focus, player, leash);     // 0.1.11.303 (A1): at most two blades on it
+            if (mine != target) target = mine;
+        } else if (due(5) || lost(target, player, leash)) {
             // 0.1.9.1: threat scoring (owner's call, fusing creepers, attackers, hunters, focus fire)
             target = WingmanTactics.select(this, player, player.position(), WingmanConfig.scanRange(), valid(target, player, leash) ? target : null,
                 e -> valid(e, player, leash));
@@ -1823,6 +1828,7 @@ public class WingmanEntity extends Mob {
 
     /** Melee: close in on the predicted position, strike, then peel off sideways and come back. */
     private void engageMelee(LivingEntity enemy, ServerPlayer player) {
+        entityData.set(DATA_AIM, (byte) 0);   // 0.1.11.303: no aim laser in melee (a ranged Wingman out of charge)
         // Emergency evade: thruster-boost clear of a fusing Creeper within 4.5 blocks
         var fusing = WingmanTactics.fusingCreeper(this, 4.5);
         if (fusing != null && boostCooldown == 0) {
@@ -1879,7 +1885,8 @@ public class WingmanEntity extends Mob {
             return;
         }
         steer(approach, COMBAT, player);
-        if (attackCooldown == 0 && isWithinMeleeAttackRange(enemy)) startStrike(pickStrike(enemy, player));
+        if (attackCooldown == 0 && isWithinMeleeAttackRange(enemy) && !wasted(enemy, WingmanStrikes.Action.MELEE_1.impact))
+            startStrike(pickStrike(enemy, player));
     }
 
     // ---- strikes with a wind-up (0.1.11.229, Wingman motion, AN1 part 2)
@@ -2029,6 +2036,7 @@ public class WingmanEntity extends Mob {
                     m -> m instanceof net.minecraft.world.entity.monster.Enemy && m.isAlive() && !isAlliedTo(m))) {
                 Vec3 away = m.position().subtract(position());
                 m.knockback(WingmanStrikes.Action.SLAM_IMPACT.knockback, -away.x, -away.z);
+                if (m != enemy) WingmanImpact.stagger(this, m, WingmanStrikes.SLAM_RING_STAGGER);   // 0.1.11.303 (A3)
             }
         }
         setDeltaMovement(Vec3.ZERO);
@@ -2092,6 +2100,8 @@ public class WingmanEntity extends Mob {
         int stop = WingmanStrikes.hitStop(a, crit, !enemy.isAlive());
         freeze = stop;
         WingmanImpact.send(this, enemy, WingmanImpact.kindOf(a), stop, WingmanImpact.hitPoint(enemy, position()));
+        int stagger = WingmanStrikes.stagger(a);                       // 0.1.11.303 (A3)
+        if (stagger > 0 && enemy.isAlive()) WingmanImpact.stagger(this, enemy, stagger);
     }
 
     /** Ticks a melee Wingman stays at its target after a hit before it boosts away (0.1.11.46). */
@@ -2516,12 +2526,21 @@ public class WingmanEntity extends Mob {
         faceSmooth(aim, 40);
         boolean clear = hasLineOfSight(enemy) && !ownerInLine(player, muzzle, aim);
         if (!clear) {
+            aimTicks = 0;
+            entityData.set(DATA_AIM, (byte) 0);
             if (++blockedTicks > 20) { strafeSign = -strafeSign; blockedTicks = 0; }
             return;
         }
         blockedTicks = 0;
-        if (attackCooldown > 0 || facingError(aim) > 12) return;
+        // 0.1.11.303 (A4): a shot is aimed: the sight holds on the target for aimTicks(weapon) (on the clients, a laser from the
+        // muzzle that brightens), alongside the weapon's cooldown, so only the first shot of a fight comes later
+        boolean onTarget = facingError(aim) <= 12;
+        aimTicks = onTarget ? aimTicks + 1 : Math.max(0, aimTicks - 2);
+        int need = aimTicks(weapon), toShot = Math.max(attackCooldown, need - aimTicks);
+        entityData.set(DATA_AIM, (byte) (onTarget ? Mth.clamp(toShot, 1, 100) : 0));
+        if (attackCooldown > 0 || !onTarget || aimTicks < need) return;
         if (splash(weapon) && enemy.distanceToSqr(player) < 5.5 * 5.5) return;   // no blast next to the owner
+        aimTicks = 0;
         int cooldown = fire(weapon, aim.subtract(muzzle), enemy);
         if (cooldown >= 0) entityData.set(DATA_SHOTS, entityData.get(DATA_SHOTS) + 1);   // muzzle flash on the clients
         if (cooldown >= 0) {
@@ -2545,13 +2564,14 @@ public class WingmanEntity extends Mob {
     /** Fires the held ranged weapon along {@code dir}. Returns the cooldown, or -1. */
     private int fire(ItemStack weapon, Vec3 dir, LivingEntity enemy) {
         var item = weapon.getItem();
+        float spread = spread(distanceTo(enemy));                       // 0.1.11.303 (A4): wider the farther
         if (item instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem gun) {
             // 0.1.10.13: no arm swing per shot (see entangledShot); the clients show the recoil
-            return gun.fireFrom(weapon, this, dir, true);
+            return gun.fireFrom(weapon, this, scatter(dir, spread), true);
         }
         if (item instanceof net.minecraft.world.item.TridentItem) {
             var trident = new net.minecraft.world.entity.projectile.ThrownTrident(level(), this, weapon.copyWithCount(1));
-            trident.shoot(dir.x, dir.y, dir.z, 2.5F, 1.0F);
+            trident.shoot(dir.x, dir.y, dir.z, 2.5F, spread);
             trident.pickup = AbstractArrow.Pickup.DISALLOWED;
             level().addFreshEntity(trident);
             playSound(SoundEvents.TRIDENT_THROW.value(), 1.0F, 1.0F);
@@ -2561,7 +2581,7 @@ public class WingmanEntity extends Mob {
         AbstractArrow arrow = ProjectileUtil.getMobArrow(this, new ItemStack(Items.ARROW), 1.0F, weapon);
         double flat = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
         float speed = item instanceof CrossbowItem ? 3.15F : 2.4F;
-        arrow.shoot(dir.x, dir.y + flat * (item instanceof CrossbowItem ? 0.05 : 0.11), dir.z, speed, 1.0F);
+        arrow.shoot(dir.x, dir.y + flat * (item instanceof CrossbowItem ? 0.05 : 0.11), dir.z, speed, spread);
         arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
         level().addFreshEntity(arrow);
         playSound(item instanceof CrossbowItem ? SoundEvents.CROSSBOW_SHOOT : SoundEvents.ARROW_SHOOT, 1.0F,
@@ -2583,6 +2603,59 @@ public class WingmanEntity extends Mob {
         if (item instanceof CrossbowItem) return 3.15;
         if (item instanceof net.minecraft.world.item.TridentItem) return 2.5;
         return 2.4;
+    }
+
+    // ---- 0.1.11.303 (A5): the volley by the weapon
+
+    /** The weapon damage the volley is set for (an iron sword in a Wingman's hand, or a bow's arrow). */
+    public static final double VOLLEY_BASE = 6;
+
+    /**
+     * The damage of the weapon in hand for the entangled volley: a melee weapon its attack damage (as it strikes), a gun its
+     * shot, a bow 6, a crossbow 7, a trident 8.
+     */
+    public double weaponPower() {
+        ItemStack weapon = getMainHandItem();
+        var item = weapon.getItem();
+        if (weaponKind() == WeaponKind.RANGED) {
+            if (item instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem gun) return gun.getDamage();
+            if (item instanceof CrossbowItem) return 7;
+            if (item instanceof net.minecraft.world.item.TridentItem) return 8;
+            return 6;
+        }
+        return getAttributeValue(Attributes.ATTACK_DAMAGE);
+    }
+
+    /** 0.1.11.303 (A5): the volley's damage factor for this Wingman's weapon, {@link #weaponPower} over {@link #VOLLEY_BASE}, 0.5 to 2.5. */
+    public double volleyFactor() { return Mth.clamp(weaponPower() / VOLLEY_BASE, 0.5, 2.5); }
+
+    // ---- 0.1.11.303 (A4): aimed shots
+
+    private int aimTicks;
+
+    /** Ticks a ranged Wingman holds its sight on the target before a shot: a crossbow 6, a bow 8, a trident 10, a gun 6, a heavy gun 12. */
+    public static int aimTicks(ItemStack weapon) {
+        var item = weapon.getItem();
+        if (item instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem) return heavyGun(weapon) ? 12 : 6;
+        if (item instanceof CrossbowItem) return 6;
+        if (item instanceof net.minecraft.world.item.TridentItem) return 10;
+        return 8;
+    }
+
+    /** Client: ticks to the next shot while the Wingman holds its aim (0: not aiming). */
+    public int aimLeft() { return entityData.get(DATA_AIM); }
+
+    /**
+     * The spread of a shot {@code distance} blocks off (the vanilla inaccuracy, 1 = a skeleton's at normal difficulty, about
+     * 0.0075 x 1 rad per side): 0.6 point blank, 2.2 at 16 blocks. Before, every shot had 1, so far shots hit as often as near.
+     */
+    public static float spread(double distance) { return (float) (0.6 + Math.max(0, distance) * 0.1); }
+
+    /** {@code dir} turned by a random spread as a vanilla projectile's (for guns, which take a direction). */
+    private Vec3 scatter(Vec3 dir, float spread) {
+        Vec3 d = dir.normalize();
+        double k = 0.0172275 * spread;
+        return d.add(getRandom().triangle(0, k), getRandom().triangle(0, k), getRandom().triangle(0, k)).scale(dir.length());
     }
 
     /** True for a weapon whose shot explodes (rockets, the plasma gun). */
@@ -2643,6 +2716,38 @@ public class WingmanEntity extends Mob {
 
     /** The mob the owner hit in the last 2 s, if it is a valid target (0.1.8.4: owner focus). */
     @Nullable
+    /** 0.1.11.303 (A1): melee Wingmen on the owner's called target at once; the others take the threats round it. */
+    static final int RELAY_BLADES = 2;
+
+    /**
+     * 0.1.11.303 (A1, relay focus): the owner's call no longer turns the whole squad on one mob. Ranged Wingmen all fire on it;
+     * of the melee Wingmen, the {@link #RELAY_BLADES} nearest to it take it (their blows wait for its hurt time, see {@link
+     * #wasted}), the rest take the next threat round the owner, and only go on the called target when there is none.
+     */
+    private LivingEntity relayTarget(LivingEntity focus, ServerPlayer player, double leash) {
+        if (weaponKind() == WeaponKind.RANGED) return focus;
+        double mine = distanceToSqr(focus);
+        int closer = 0;
+        for (WingmanEntity w : WingmanService.of(player)) {
+            if (w == this || w.level() != level() || w.state() != ACTIVE || w.mode() != WingmanMode.OFFENSIVE || w.weaponKind() == WeaponKind.RANGED) continue;
+            double d = w.distanceToSqr(focus);
+            if (d < mine || d == mine && w.getId() < getId()) closer++;
+        }
+        if (closer < RELAY_BLADES) return focus;
+        if (target != null && target != focus && !due(5) && valid(target, player, leash)) return target;
+        LivingEntity other = WingmanTactics.select(this, player, player.position(), WingmanConfig.scanRange(), null,
+            e -> e != focus && valid(e, player, leash));
+        return other != null ? other : focus;
+    }
+
+    /**
+     * 0.1.11.303 (A1): a blow started now would land while {@code enemy} still shakes off the last one (its hurt time) and be
+     * lost; the Wingman waits for it instead (two blades on one mob take turns, and a cut right after the owner's waits).
+     */
+    static boolean wasted(LivingEntity enemy, int impact) {
+        return enemy.invulnerableTime - impact > enemy.invulnerableDuration / 2;
+    }
+
     private LivingEntity ownerFocus(ServerPlayer player) {
         LivingEntity marked = player.getLastHurtMob();
         double leash = WingmanConfig.leash();
@@ -2842,6 +2947,8 @@ public class WingmanEntity extends Mob {
         station = null;
         hitPause = 0;   // 0.1.11.46: a new target starts without the pause of the last hit
         freeze = 0;     // 0.1.11.302: nor its hit-stop
+        aimTicks = 0;   // 0.1.11.303: nor its aim
+        entityData.set(DATA_AIM, (byte) 0);
         strike = WingmanStrikes.Action.NONE;   // 0.1.11.229: a wind-up does not carry over to the next target
         if (id < 0) entityData.set(DATA_COVER, (byte) 0);
         slamPhase = 0;

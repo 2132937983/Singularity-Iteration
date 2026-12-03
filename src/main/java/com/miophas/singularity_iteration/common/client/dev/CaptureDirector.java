@@ -3908,6 +3908,71 @@ public final class CaptureDirector {
     }
 
     /**
+     * Scene "wingman_relay" (-Dsi.capture.scene=wingman_relay), 0.1.11.303 (Wingman combat batch 2): four Wingmen (two
+     * swords, an axe, a bow) and three tough husks; the owner keeps calling the middle one (as if hitting it every 10 ticks):
+     * two blades take turns on it, the third takes another husk, the bow aims (its laser) and fires on the called one; the
+     * owner's call makes the blows combos (violet), the axe's heavy blows stagger. Seen from above, a frame every 2 ticks.
+     */
+    private static void sceneWingmanRelay() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        BlockPos armoryAt = new BlockPos(-10, -60, -10);
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            look(sp, 0.5, -60, -6.5, 0, 8);
+            sp.getAbilities().flying = false;
+            sp.getAbilities().invulnerable = true;
+            sp.onUpdateAbilities();
+            sp.setItemSlot(EquipmentSlot.CHEST, suitPiece("armor/item_armor_quantum_chestplate", "entanglement_relay"));
+            place(level, armoryAt, "producer/block_armory", Direction.NORTH);
+            if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
+                armory.getEnergyStorageInternal().setStored(900_000);
+                armory.tryBind(sp);
+                var inv = armory.getItemHandler();
+                net.minecraft.world.item.Item[] weapons = {Items.IRON_SWORD, Items.IRON_SWORD, Items.IRON_AXE, Items.BOW};
+                for (int s = 0; s < 4; s++) {
+                    ItemStack[] set = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
+                        new ItemStack(Items.IRON_BOOTS), new ItemStack(weapons[s]), ItemStack.EMPTY};
+                    for (int c = 0; c < 6; c++) if (!set[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), set[c], false);
+                }
+                for (int s = 0; s < 4; s++)
+                    com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, s, com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+            }
+            lightTrailCamera(sp, 8.5, -51.0, -1.5, 8.5, -60.0, 9.0);
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; });
+        client(3, CaptureDirector::attachCaptureCamera);
+        server(30, sp -> {
+            double[][] at = {{8.5, 10.5}, {13.5, 8.0}, {4.0, 12.0}};
+            for (double[] p : at) {
+                var m = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], true, sp);
+                tough(m);
+                m.addTag("si_relay");
+            }
+        });
+        client(2, CaptureDirector::attachCaptureCamera);
+        for (int f = 0; f < 110; f++) {
+            if (f % 5 == 0) server(0, sp -> {
+                for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(60)))
+                    if (e.getTags().contains("si_relay") && Math.abs(e.getX() - 8.5) < 0.6 && Math.abs(e.getZ() - 10.5) < 0.6) sp.setLastHurtMob(e);
+            });
+            shot(2, String.format("wingman_relay/f_%03d", f));
+        }
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "wingman_relay".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneWingmanRelay();
+        }
+    }
+
+    /**
      * Scene "wheel_gear" (-Dsi.capture.scene=wheel_gear), 0.1.11.230 (key consolidation): a player without Wingmen or a relay
      * opens the command wheel (the squad sectors grey), then its gear fan and its favourites fan.
      */

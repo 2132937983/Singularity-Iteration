@@ -39,7 +39,7 @@ When it reaches 0 the core **decoheres**: for 4 s no action works, a running for
 - **Phase Shift:** for 1 s (Mk.II: 1.5 s) creature attacks, projectiles and blasts pass through you. You cannot attack or mine meanwhile. Lava, fire, drowning and the void still hurt. The Mk.II ends with a shock wave.
 - **Force Field:** press once to raise a dome of 4 blocks, press again to drop it. Hostile projectiles stop in the air and fall when the dome falls; fireballs burst on it. Hostile creatures are pushed out.
 - **Time Dilation:** for 4 s hostile creatures within 10 blocks move 70 % slower (bosses half as much) and their projectiles fly at a quarter of their speed, while you move 20 % faster. The game has one clock for everybody, so this is a local slow. A server option (single player only, off by default) slows the whole game instead.
-- **Entangled Volley:** every Wingman in your dimension fires at your Smart Guidance locks, or at the creature you look at. The bolts are timed so that they all strike at the same moment.
+- **Entangled Volley:** every Wingman in your dimension fires at your Smart Guidance locks, or at the creature you look at. The bolts are timed so that they all strike at the same moment. Since 0.1.11.303 each Wingman's bolts hit as hard as its weapon: an iron sword or a bow deals the configured damage (8 by default), other weapons in proportion, from x0.5 to x2.5.
 
 A Mk.I deflector and a Mk.I behavior predictor keep their old effect; the Mk.II items add the action. Actions affect other players only with PvP on (server config section QuantumSuit has one switch per action).
 

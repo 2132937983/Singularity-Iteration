@@ -35,6 +35,14 @@ public final class WingmanImpact {
 
     /** The kinds of impact. */
     public static final byte STRIKE = 0, HEAVY = 1, SLAM = 2, SHOT = 3, KILL = 4;
+    /** 0.1.11.303: a blow that the owner set up (the combo), and a mob staggered (its {@code stop} is the ticks it lasts). */
+    public static final byte COMBO = 5, STAGGER = 6;
+
+    /** 0.1.11.303 (A1): a Wingman's blow on the mob its owner hit this many ticks before does {@link #COMBO_FACTOR} the damage. */
+    public static final int COMBO_TICKS = 20;
+    public static final float COMBO_FACTOR = 1.3F;
+    /** 0.1.11.303 (A4): a shot of a heavy gun (rockets, plasma), aimed longer, hits harder. */
+    public static final float HEAVY_SHOT_FACTOR = 1.25F;
 
     /** Lines of the kill callout of one Wingman closer than this (ticks) are one line (a slam that kills three). */
     public static final int KILL_LINE_GAP = 20;
@@ -88,7 +96,7 @@ public final class WingmanImpact {
     public static void send(WingmanEntity w, @Nullable Entity victim, byte kind, int stop, Vec3 at) {
         if (w.level().isClientSide) return;
         PacketDistributor.sendToPlayersTrackingEntity(w, new Packet(w.getId(), victim == null ? -1 : victim.getId(), kind,
-            (byte) Math.max(0, Math.min(WingmanStrikes.MAX_STOP, stop)), (float) at.x, (float) at.y, (float) at.z));
+            (byte) Math.max(0, Math.min(kind == STAGGER ? 100 : WingmanStrikes.MAX_STOP, stop)), (float) at.x, (float) at.y, (float) at.z));
     }
 
     /** The impact kind of a melee strike. */
@@ -99,6 +107,69 @@ public final class WingmanImpact {
     /** The Wingman behind a damage source, or null. */
     @Nullable
     static WingmanEntity wingmanOf(@Nullable Entity e) { return e instanceof WingmanEntity w ? w : null; }
+
+    // ---- 0.1.11.303 (Wingman combat batch 2)
+
+    /** True when {@code owner} hit {@code victim} at most {@link #COMBO_TICKS} ago (a Wingman's blow on it is a combo). */
+    public static boolean combo(@Nullable net.minecraft.server.level.ServerPlayer owner, LivingEntity victim) {
+        return owner != null && owner.getLastHurtMob() == victim && owner.tickCount - owner.getLastHurtMobTimestamp() <= COMBO_TICKS;
+    }
+
+    /** Staggered mobs and the game tick their stagger ends (server). */
+    private static final java.util.Map<LivingEntity, Long> STAGGERED = new java.util.WeakHashMap<>();
+
+    /** True for a mob a blow cannot stagger: a boss, or one of 100 health or more. */
+    public static boolean unshaken(LivingEntity e) {
+        return e.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES) || e.getMaxHealth() >= 100;
+    }
+
+    /**
+     * 0.1.11.303 (A3): {@code victim} reels for {@code ticks}: it cannot strike (its melee blows do nothing), it all but stops
+     * (slowness V), a fusing creeper's fuse goes back, a drawn bow is let down. A boss is not staggered.
+     */
+    public static void stagger(WingmanEntity w, LivingEntity victim, int ticks) {
+        if (ticks <= 0 || unshaken(victim) || victim.level().isClientSide) return;
+        long until = victim.level().getGameTime() + ticks;
+        STAGGERED.merge(victim, until, Math::max);
+        victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, ticks, 4,
+            false, false, false));
+        if (victim instanceof net.minecraft.world.entity.Mob m) m.getNavigation().stop();
+        if (victim instanceof net.minecraft.world.entity.monster.Creeper c) c.setSwellDir(-1);
+        if (victim.isUsingItem()) victim.stopUsingItem();
+        send(w, victim, STAGGER, ticks, victim.position().add(0, victim.getBbHeight(), 0));
+    }
+
+    /** True while {@code e} is staggered. */
+    public static boolean staggered(LivingEntity e) {
+        Long until = STAGGERED.get(e);
+        if (until == null) return false;
+        if (e.level().getGameTime() < until) return true;
+        STAGGERED.remove(e);
+        return false;
+    }
+
+    /**
+     * Before a hit: a staggered mob's own blow does nothing; a Wingman's blow on the mob its owner just hit does {@link
+     * #COMBO_FACTOR} (flashed, and a tone for the owner); a heavy gun's shot {@link #HEAVY_SHOT_FACTOR}.
+     */
+    @SubscribeEvent
+    static void onIncoming(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        Entity attacker = event.getSource().getEntity(), direct = event.getSource().getDirectEntity();
+        if (attacker instanceof LivingEntity mob && direct == mob && !(mob instanceof net.minecraft.world.entity.player.Player) && staggered(mob)) {
+            event.setCanceled(true);
+            return;
+        }
+        WingmanEntity w = wingmanOf(attacker);
+        if (w == null) return;
+        LivingEntity victim = event.getEntity();
+        float amount = event.getAmount();
+        if (direct != null && direct != w && WingmanEntity.heavyGun(w.getMainHandItem())) amount *= HEAVY_SHOT_FACTOR;
+        if (combo(w.ownerPlayer(), victim)) {
+            amount *= COMBO_FACTOR;
+            send(w, victim, COMBO, 0, hitPoint(victim, direct != null && direct != w ? direct.position() : w.position()));
+        }
+        event.setAmount(amount);
+    }
 
     /** A shot of a Wingman that hit (the direct entity is not the Wingman itself): the spark and the owner's hit tone. */
     @SubscribeEvent

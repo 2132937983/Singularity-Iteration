@@ -139,4 +139,22 @@ public final class WingmanStrikes {
             default -> 0;
         };
     }
+
+    // ---- 0.1.11.303 (Wingman combat batch 2)
+
+    /** Ticks of stagger of a hostile near a slam (not the one it lands on). */
+    public static final int SLAM_RING_STAGGER = 15;
+
+    /**
+     * Ticks a blow staggers its target (it cannot strike and hardly moves; not a boss): a heavy blow 20, a kick 15, the dive
+     * slam 25; 0 for the rest.
+     */
+    public static int stagger(Action a) {
+        return switch (a) {
+            case HEAVY -> 20;
+            case KICK -> 15;
+            case SLAM_IMPACT -> 25;
+            default -> 0;
+        };
+    }
 }

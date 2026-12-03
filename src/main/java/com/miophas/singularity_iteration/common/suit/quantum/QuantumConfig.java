@@ -109,7 +109,7 @@ public final class QuantumConfig {
             .translation("mio_icif.configuration.quantum.dilation_projectile").defineInRange("timeDilationProjectileFactor", 0.25, 0.05, 1.0);
         volleyCost = b.comment("Entangled volley: coherence per order.").translation("mio_icif.configuration.quantum.volley_cost").defineInRange("volleyCost", 20, 0, 100);
         volleyCooldown = b.comment("Entangled volley: cooldown ticks.").translation("mio_icif.configuration.quantum.volley_cooldown").defineInRange("volleyCooldownTicks", 200, 0, 2400);
-        volleyDamage = b.comment("Damage of the bolts of one Wingman.")
+        volleyDamage = b.comment("Damage of the bolts of one Wingman with a 6-damage weapon (an iron sword, a bow); scaled by its weapon, x0.5 to x2.5.")
             .translation("mio_icif.configuration.quantum.volley_damage").defineInRange("volleyDamagePerWingman", 8.0, 0.0, 200.0);
         volleyRange = b.comment("Wingmen within this distance of the target join the volley; targets within this distance of you can be aimed at.")
             .translation("mio_icif.configuration.quantum.volley_range").defineInRange("volleyRange", 128, 16, 512);

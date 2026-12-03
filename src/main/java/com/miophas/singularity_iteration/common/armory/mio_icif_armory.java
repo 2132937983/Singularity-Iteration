@@ -741,7 +741,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     public int shownMaintenance() { return shownMaintenance; }
 
     private long signature() {
-        long h = (maintenance.state() * 131L + deployedMask()) * 67L + repairMask();   // 0.1.11.304: a repair ends: sync
+        long h = ((maintenance.state() * 131L + deployedMask()) * 67L + repairMask()) * 71L + reinforceMask;   // 0.1.11.304: a repair ends: sync
         for (int set = 0; set < SETS; set++) {
             for (ArmoryPiece p : ArmoryPiece.COLUMNS) {
                 ItemStack s = piece(set, p);
@@ -780,6 +780,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         tag.putLong("ArmoryInstallTime", installTime);
         tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
         tag.putBoolean("ArmoryRepairOnItems", true);   // 0.1.11.307 (audit S5)
+        tag.putInt("ArmoryReinforce", reinforceMask);   // 0.1.11.311 (audit P5)
     }
 
     private void readIcons(CompoundTag tag, HolderLookup.Provider registries) {
@@ -811,6 +812,24 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         long[] repair = tag.getLongArray("ArmoryRepair");
         legacyRepair = !tag.getBoolean("ArmoryRepairOnItems");
         for (int i = 0; i < SETS; i++) repairUntil[i] = i < repair.length ? repair[i] : 0;
+        reinforceMask = tag.getInt("ArmoryReinforce") & ((1 << SETS) - 1);
+    }
+
+    // ---- 0.1.11.311 (Wingman audit P5, decision 7): reinforcements
+    /** Bit {@code set}: that suit flies on its own to take the place of a shot-down Wingman (off by default). */
+    private int reinforceMask;
+
+    public boolean reinforce(int set) { return set >= 0 && set < SETS && (reinforceMask >>> set & 1) != 0; }
+
+    public int reinforceMask() { return reinforceMask; }
+
+    /** The owner turns the reinforcement of suit {@code set} on or off; false when refused. */
+    public boolean toggleReinforce(Player player, int set) {
+        if (!isOwner(player) || set < 0 || set >= SETS) return false;
+        reinforceMask ^= 1 << set;
+        setChanged();
+        sync();
+        return true;
     }
 
     // ------------------------------------------------------------------ integrated suit modification bay
@@ -1133,6 +1152,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (!out.isEmpty()) tag.put("ArmorySorties", out);
         tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
         tag.putBoolean("ArmoryRepairOnItems", true);   // 0.1.11.307 (audit S5)
+        tag.putInt("ArmoryReinforce", reinforceMask);   // 0.1.11.311 (audit P5)
     }
 
     @Override

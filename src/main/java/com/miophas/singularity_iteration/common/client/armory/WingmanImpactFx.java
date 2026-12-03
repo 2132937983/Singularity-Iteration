@@ -64,6 +64,7 @@ public final class WingmanImpactFx {
             case WingmanImpact.SHOT -> 3;
             case WingmanImpact.STRIKE -> 5;
             case WingmanImpact.HEAVY, WingmanImpact.COMBO -> 7;
+            case WingmanImpact.FINISH -> 16;
             default -> 9;
         };
     }
@@ -75,6 +76,7 @@ public final class WingmanImpactFx {
             case WingmanImpact.STRIKE -> 0.05F;
             case WingmanImpact.HEAVY -> 0.08F;
             case WingmanImpact.SLAM -> 0.1F;
+            case WingmanImpact.FINISH -> 0.16F;
             default -> 0F;
         };
     }
@@ -101,7 +103,8 @@ public final class WingmanImpactFx {
             }
             return;
         }
-        if (p.kind() == WingmanImpact.SLAM) BladeShake.add(p.at(), 1.3F, 8);   // 0.1.11.304 (B4): the slam lands near you
+        if (p.kind() == WingmanImpact.SLAM) BladeShake.add(p.at(), 1.3F, 8);
+        if (p.kind() == WingmanImpact.FINISH) BladeShake.add(p.at(), 2.2F, 12);   // 0.1.11.311 (P8): the squad finisher   // 0.1.11.304 (B4): the slam lands near you
         if (w != null && p.stop() > 0) w.hitStop(p.stop());
         Entity victim = p.victim() >= 0 ? mc.level.getEntity(p.victim()) : null;
         if (p.kind() == WingmanImpact.STAGGER) {
@@ -119,6 +122,7 @@ public final class WingmanImpactFx {
                 case WingmanImpact.SHOT -> new float[]{1.0F, 0.85F, 0.5F};
                 case WingmanImpact.KILL -> w != null ? WingmanFx.modeColour(w.mode()) : PhaseRules.CYAN;
                 case WingmanImpact.COMBO -> PhaseRules.VIOLET;
+                case WingmanImpact.FINISH -> PhaseRules.WHITE;
                 default -> w != null ? java.util.Arrays.copyOf(WingmanFx.slashPalette(w), 3) : PhaseRules.CYAN;
             };
             FLASHES.add(new Flash(p.at(), p.kind(), rgb, ticks));
@@ -143,6 +147,9 @@ public final class WingmanImpactFx {
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.3F + rise, 0.55F));
             }
             SquadHud.onKill(p.wingman());
+        } else if (p.kind() == WingmanImpact.FINISH) {
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.TRIDENT_THUNDER.value(), 1.4F, 0.5F));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8F, 0.8F));
         }
     }
 
@@ -240,6 +247,16 @@ public final class WingmanImpactFx {
                 Vec3 side = FxDraw.perp(view);
                 PhaseFx.ring(vc, at, side, 0.25F + 0.75F * k, 0.05F, f.rgb(), fade);
                 PhaseFx.ring(vc, at, view.cross(side), 0.25F + 0.75F * k, 0.05F, PhaseRules.WHITE, fade * 0.8F);
+            }
+            case WingmanImpact.FINISH -> {
+                // 0.1.11.311 (P8): the closing blow of a squad finisher: a white core, a cyan cross and a wide ring on the ground
+                PhaseFx.blob(vc, at, 1.4F * (1 - k * 0.6F), PhaseRules.WHITE, fade);
+                Vec3 side = FxDraw.perp(view);
+                PhaseFx.ring(vc, at, side, 0.4F + 2.2F * k, 0.08F, PhaseRules.CYAN, fade);
+                PhaseFx.ring(vc, at, view.cross(side), 0.4F + 2.2F * k, 0.08F, PhaseRules.WHITE, fade * 0.9F);
+                Vec3 ground = at.add(0, -1.0, 0);
+                PhaseFx.ring(vc, ground, UP, 0.8F + 5.0F * k, 0.12F, PhaseRules.CYAN, fade);
+                PhaseFx.ring(vc, ground, UP, 0.5F + 3.2F * k, 0.06F, PhaseRules.WHITE, fade * 0.7F);
             }
             case WingmanImpact.KILL -> {
                 PhaseFx.blob(vc, at, 0.9F * (1 - k * 0.7F), f.rgb(), fade);

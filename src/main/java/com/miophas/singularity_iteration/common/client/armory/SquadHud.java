@@ -125,7 +125,7 @@ public final class SquadHud {
 
     /** 0.1.11.309 (audit U2): true when the full cards of {@code n} Wingmen do not fit above the hotbar. */
     static boolean compact(int n, int guiHeight) {
-        return PANEL_Y + 13 + n * (CARD_H + GAP) > guiHeight - BOTTOM_ROOM;
+        return PANEL_Y + 13 + n * (CARD_H + GAP) + 26 > guiHeight - BOTTOM_ROOM;   // 0.1.11.311: the finisher strip and the boss card
     }
 
     /** 0.1.11.309 (audit U13): the texts of a card, made once a tick (they were translated and formatted every frame). */
@@ -254,7 +254,47 @@ public final class SquadHud {
                 FcsDraw.argb(SquadClient.enduranceColor(u.endurance()), 0.88F), 0.44F);
             ry += cardH + GAP;
         }
+        ry = finisher(g, x, ry, pw, t, steady);
+        ry = boss(g, x, ry, pw);
         panelBottom = ry;
+    }
+
+    /** 0.1.11.311 (P8): the squad finisher strip: its charge, then the style it takes next (or the cooldown), and "auto". */
+    private static int finisher(GuiGraphics g, int x, int y, int pw, float t, boolean steady) {
+        var f = SquadClient.finisher();
+        if (SquadClient.units().size() < 2 && f.charge() == 0) return y;
+        boolean full = f.charge() >= 100 && f.cooldown() == 0;
+        g.fill(x, y, x + pw, y + 11, 0x70050E17);
+        g.fill(x, y, x + 2, y + 11, FcsDraw.argb(full ? 0xFFFFFF : 0x9B7CFF, 0.9F));
+        String label = tr("gui.mio_icif.finisher.name");
+        String right = f.cooldown() > 0 ? tr("gui.mio_icif.finisher.cooldown", f.cooldown())
+            : full && f.next() >= 0 ? tr("gui.mio_icif.finisher.style." + STYLES[f.next()])
+            : full ? tr("gui.mio_icif.finisher.ready") : f.charge() + "%";
+        if (f.auto()) right = tr("gui.mio_icif.finisher.auto") + " " + right;
+        FcsDraw.text(g, label, x + 5, y + 2, FcsDraw.argb(0xDFFBFF, 0.92F), 0.48F);
+        FcsDraw.textRight(g, fit(right, 70, 0.45F), x + pw - 4, y + 2, FcsDraw.argb(full ? 0xFFFFFF : 0xB9A8FF, 0.92F), 0.45F);
+        int bx = x + 5, bw = pw - 9;
+        g.fill(bx, y + 9, bx + bw, y + 10, 0x60000000);
+        float pulse = full && !steady ? 0.7F + 0.3F * Mth.sin(t * 0.3F) : 0.95F;
+        g.fill(bx, y + 9, bx + (int) (bw * Math.min(100, f.charge()) / 100F), y + 10, FcsDraw.argb(full ? 0xFFFFFF : 0x9B7CFF, pulse));
+        return y + 11 + GAP;
+    }
+
+    static final String[] STYLES = {"sync", "ring", "relay"};
+
+    /** 0.1.11.311 (P9): the boss of the fight: its name and health. */
+    private static int boss(GuiGraphics g, int x, int y, int pw) {
+        int id = SquadClient.finisher().bossId();
+        Minecraft mc = Minecraft.getInstance();
+        if (id < 0 || mc.level == null || !(mc.level.getEntity(id) instanceof net.minecraft.world.entity.LivingEntity boss)) return y;
+        float hp = Mth.clamp(boss.getHealth() / Math.max(1, boss.getMaxHealth()), 0, 1);
+        g.fill(x, y, x + pw, y + 13, 0x80140A0A);
+        g.fill(x, y, x + 2, y + 13, FcsDraw.argb(0xFF5A4C, 0.95F));
+        FcsDraw.text(g, fit(tr("gui.mio_icif.finisher.boss") + " " + boss.getName().getString(), 92, 0.48F), x + 5, y + 2, FcsDraw.argb(0xFFB3A6, 0.95F), 0.48F);
+        FcsDraw.textRight(g, Math.round(hp * 100) + "%", x + pw - 4, y + 2, FcsDraw.argb(0xFFDFDA, 0.85F), 0.45F);
+        g.fill(x + 5, y + 10, x + pw - 4, y + 11, 0x60000000);
+        g.fill(x + 5, y + 10, x + 5 + (int) ((pw - 9) * hp), y + 11, FcsDraw.argb(0xFF3B30, 0.92F));
+        return y + 13 + GAP;
     }
 
     /** 0.1.11.309 (audit U6): the marker colour of a Wingman: red when shot down, hit just now, or calling for help (pulsing). */

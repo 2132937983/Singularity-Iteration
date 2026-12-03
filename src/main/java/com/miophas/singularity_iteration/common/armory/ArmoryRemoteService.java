@@ -46,6 +46,8 @@ public final class ArmoryRemoteService {
     public static final int WINGMAN_RECALL_ID = 8;
     /** 0.1.11.57 (P5): call one piece ({@code index}: the {@link ArmoryPiece} ordinal), see {@link ArmoryPieceCall}. */
     public static final int PIECE_CALL = 9;
+    /** 0.1.11.311 (audit P5): the reinforcement switch of suit {@code index}. */
+    public static final int REINFORCE = 10;
     /**
      * Default ranges: showcases this close to the player, or to the paired Armory, belong to the
      * network. The live values come from {@code SiTuningValues.ARMORY_*_RANGE}
@@ -175,6 +177,11 @@ public final class ArmoryRemoteService {
             case COMPANION_EQUIP -> message = CompanionEquip.equip(player, armory, index);
             case WINGMAN_RECALL_ID -> message = WingmanService.recallById(player, index);
             case PIECE_CALL -> message = ArmoryPieceCall.call(player, armory, index);
+            case REINFORCE -> {
+                if (armory == null) message = Component.translatable("message.mio_icif.armory.missing");
+                else if (armory.toggleReinforce(player, index)) message = Component.translatable(armory.reinforce(index)
+                    ? "message.mio_icif.wingman.reinforce_on" : "message.mio_icif.wingman.reinforce_off", armory.setName(index));
+            }
             default -> { }
         }
         if (!message.getString().isEmpty()) player.displayClientMessage(message, true);

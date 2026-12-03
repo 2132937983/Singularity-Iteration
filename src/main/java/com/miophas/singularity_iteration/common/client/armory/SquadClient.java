@@ -54,6 +54,12 @@ public final class SquadClient {
         return commander() && s.full();
     }
 
+    /** 0.1.11.311 (P8, P9): the finisher and boss part of the last squad view. */
+    public static WingmanCommandPackets.Finisher finisher() {
+        WingmanCommandPackets.Squad s = squad;
+        return s == null || !commander() ? WingmanCommandPackets.Finisher.NONE : s.finisher();
+    }
+
     public static boolean datalink() {
         WingmanCommandPackets.Squad s = squad;
         return s != null && s.datalink();

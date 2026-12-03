@@ -55,7 +55,9 @@ public enum WheelAction {
     RETREAT("order.retreat", "gui.mio_icif.command.sub.retreat", 0xFFB333, Group.ORDERS),
     HOLD_HERE("order.hold_here", "gui.mio_icif.command.sub.hold_here", 0x5CEBFF, Group.ORDERS),
     CEASE("order.cease", "gui.mio_icif.command.sub.cease_fire", 0xFF6A4D, Group.ORDERS),
-    ROLE("order.role", "gui.mio_icif.command.sub.role_next", 0xC8D2DC, Group.ORDERS);
+    ROLE("order.role", "gui.mio_icif.command.sub.role_next", 0xC8D2DC, Group.ORDERS),
+    /** 0.1.11.311 (P8): the squad finisher (its label names the style it takes, or the charge). */
+    FINISHER("order.finisher", "gui.mio_icif.command.sub.finisher", 0xFFFFFF, Group.ORDERS);
 
     /** Which fan an item is in (0.1.11.310: ORDERS, the fan of the form-up sector). */
     public enum Group { CONTROL, SUIT, GEAR, ORDERS }
@@ -135,8 +137,16 @@ public enum WheelAction {
                 ? "gui.mio_icif.command.sub.free_fire" : key;
             case DATALINK -> SquadClient.datalink() ? "gui.mio_icif.command.sub.datalink_off" : key;
             case ROLE -> SquadClient.selectedUnit() == null ? "gui.mio_icif.command.sub.role_auto" : key;
+            case FINISHER -> finisherReady() && SquadClient.finisher().next() >= 0
+                ? "gui.mio_icif.finisher.style." + SquadHud.STYLES[SquadClient.finisher().next()] : key;
             default -> key;
         };
+    }
+
+    /** 0.1.11.311: the finisher is full and off cooldown. */
+    static boolean finisherReady() {
+        var f = SquadClient.finisher();
+        return SquadClient.commander() && f.charge() >= 100 && f.cooldown() == 0;
     }
 
     /** The orderable Wingmen of the selection. */
@@ -154,6 +164,7 @@ public enum WheelAction {
             case MODE_OFFENSIVE, MODE_DISPERSAL, MODE_ESCORT, RETURN, STANCE_AUTO, STANCE_AIR, STANCE_GROUND, SUIT_UP, PILOT, CLEAN_SLATE,
                  FOLLOW_SQUAD, FORM_UP, RETREAT, HOLD_HERE, CEASE, ROLE -> orderable;
             case DEPLOY_ONE, DEPLOY_ALL -> SquadClient.commander();
+            case FINISHER -> finisherReady();
             case QUANTUM_RECALL -> SquadClient.recallCooldown() <= 0 && !SquadClient.units().isEmpty();
             case MAP -> FcsState.active(SuitModuleType.HOLOMAP);
             case HOLO -> HoloTable.available();
@@ -191,6 +202,7 @@ public enum WheelAction {
             case HOLD_HERE -> SquadClient.send(WingmanCommands.A_HOLD, unit, (byte) 1, null, -1);
             case CEASE -> SquadClient.send(WingmanCommands.A_CEASE, unit, (byte) (label().equals(key) ? 1 : 0), null, -1);
             case ROLE -> SquadClient.send(WingmanCommands.A_ROLE, unit, (byte) (WingmanCommandPackets.ALL.equals(unit) ? -1 : -2), null, -1);
+            case FINISHER -> SquadClient.send(WingmanCommands.A_FINISHER, WingmanCommandPackets.ALL, (byte) 0, null, -1);
         }
     }
 
@@ -201,6 +213,9 @@ public enum WheelAction {
             case MAP -> Component.translatable("gui.mio_icif.tactical_map.need_unit");
             case QUANTUM_RECALL -> Component.translatable("gui.mio_icif.command.recall_cd", (SquadClient.recallCooldown() + 19) / 20);
             case DEPLOY_ONE, DEPLOY_ALL -> Component.translatable("message.mio_icif.command.no_link");
+            case FINISHER -> SquadClient.finisher().cooldown() > 0
+                ? Component.translatable("message.mio_icif.finisher.cooldown", SquadClient.finisher().charge(), SquadClient.finisher().cooldown())
+                : Component.translatable("message.mio_icif.finisher.charging", SquadClient.finisher().charge(), 0);
             default -> Component.translatable("message.mio_icif.command.no_unit");
         };
     }

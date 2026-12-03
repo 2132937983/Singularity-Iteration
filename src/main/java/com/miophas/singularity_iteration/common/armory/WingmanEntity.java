@@ -572,6 +572,7 @@ public class WingmanEntity extends Mob {
             upkeep(world, player);
             WingmanSuitSynergy.tickSecond(this, world, outOfCombatTicks);
         }
+        if (tickCount % 10 == 5 && state() == ACTIVE && ownerHere && pilot == null) WingmanSkills.tick(this, target);   // 0.1.11.311 (P10)
         if (ownerHere) trackOwner(player);
         idleThisTick = false;
         try {
@@ -587,6 +588,7 @@ public class WingmanEntity extends Mob {
                     if (rescuing()) { tickRescue(player, ownerHere); return; }             // 0.1.11.56: an emergency rescue
                     if (swapPhase != SWAP_NONE) { tickSwap(player, ownerHere); return; }   // 0.1.11.54: a suit swap
                     updateGround(player);   // 0.1.11.226 (G3, decision three A): on foot in a low place
+                    if (finisherTicks > 0) { tickFinisher(); return; }   // 0.1.11.311 (P8): a squad finisher
                     if (fallBackTicks > 0) { tickRetreat(player); return; }   // 0.1.11.310 (audit P4)
                     // 0.1.10.2 quantum command: an order replaces the mode and the owner leash
                     if (order != WingmanOrder.NONE) { tickOrder(world, player); return; }
@@ -1101,7 +1103,7 @@ public class WingmanEntity extends Mob {
     private void tickOffensive(ServerPlayer player) {
         // 0.1.11.305 (A2): the guard of the squad stays by the owner as an escort does
         if (role == WingmanRole.GUARD && level() instanceof ServerLevel world) { tickEscort(world, player); return; }
-        double leash = WingmanConfig.leash();
+        double leash = WingmanBoss.leash(player);   // 0.1.11.311 (P9): longer in a boss fight
         if (holdFire) { target = null; idle(formation(player), player, false); return; }   // 0.1.11.310 (audit P4): cease fire
         LivingEntity focus = ownerFocus(player);
         if (focus != null) {                                           // the owner's new target first, at once
@@ -1119,7 +1121,7 @@ public class WingmanEntity extends Mob {
     private void tickDispersal(ServerPlayer player) {
         double angle = Math.toRadians(player.getYRot()) + slot * (Math.PI * 2 / slotCount);
         Vec3 station = player.position().add(-Math.sin(angle) * 10, 3.5, Math.cos(angle) * 10);
-        double leash = WingmanConfig.leash();
+        double leash = WingmanBoss.leash(player);   // 0.1.11.311 (P9): longer in a boss fight
         if (holdFire) { target = null; idle(station, player, false); return; }   // 0.1.11.310: cease fire
         if (due(10) || lost(target, player, leash)) {
             target = WingmanTactics.select(this, player, station, 14, valid(target, player, leash) ? target : null, e -> valid(e, player, leash));
@@ -1845,6 +1847,17 @@ public class WingmanEntity extends Mob {
             faceSmooth(enemy.getEyePosition(), GAZE_TURN);
             setDeltaMovement(getDeltaMovement().scale(0.6));
             return;
+        }
+        // 0.1.11.311 (P9): in a boss fight the ranged Wingmen take the End crystals first, and melee goes in only while it is open
+        LivingEntity boss = WingmanBoss.near(player);
+        if (boss != null) {
+            if (weaponKind() == WeaponKind.RANGED && tickCount >= dryUntil) {
+                net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal = WingmanBoss.crystal(this, boss);
+                if (crystal != null) { tickCrystal(crystal, player); return; }
+            } else if (enemy == boss && !WingmanBoss.open(boss)) {
+                idle(formation(player), player, false);
+                return;
+            }
         }
         switch (weaponKind()) {
             case RANGED -> {
@@ -2596,6 +2609,7 @@ public class WingmanEntity extends Mob {
         if (side != entityData.get(DATA_COVER)) entityData.set(DATA_COVER, side);
         // drift around the station so the drone never hangs still (0.1.11.229: not when it holds a cover)
         Vec3 stand = side != 0 ? station : station.add(sideOf(enemy).scale(0.9 * Mth.sin(tickCount * 0.09F)));
+        if (side == 0 && !ground() && WingmanBoss.isBoss(enemy)) stand = WingmanBoss.orbit(this, enemy, slot, slotCount);   // 0.1.11.311 (P9)
         steer(stand, CRUISE * 1.15, player);
         Vec3 muzzle = getEyePosition();
         Vec3 aim = lead(enemy, muzzle, projectileSpeed(weapon));
@@ -2846,10 +2860,13 @@ public class WingmanEntity extends Mob {
 
     private LivingEntity ownerFocus(ServerPlayer player) {
         LivingEntity marked = player.getLastHurtMob();
-        double leash = WingmanConfig.leash();
+        double leash = WingmanBoss.leash(player);   // 0.1.11.311 (P9): longer in a boss fight
         // 0.1.11.43 (G-7): the owner's hit calls the squad only on a hostile creature (a stray hit on a villager, a golem or a
         // friend's horse no longer turns every Wingman on it); a neutral one is a target when it fights the owner
         if (marked != null && marked instanceof Enemy && player.tickCount - player.getLastHurtMobTimestamp() < 40 && valid(marked, player, leash)) return marked;
+        // 0.1.11.311 (P11): a mob the owner's landing shockwave or EMP marked
+        LivingEntity shocked = WingmanLinkage.focus(player, leash);
+        if (shocked != null && valid(shocked, player, leash)) return shocked;
         // 0.1.10.1 Fleet Datalink synergy: the creature in the owner's sights
         LivingEntity sighted = com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.mark(player);
         return sighted instanceof Enemy && valid(sighted, player, leash * 2) ? sighted : null;
@@ -3857,7 +3874,7 @@ public class WingmanEntity extends Mob {
     /** C3: goes for the mob that hurt a squadmate who called; true while it does. */
     private boolean tickAssist(ServerPlayer player) {
         if (assist == null) return false;
-        if (holdFire || tickCount > assistUntil || !assist.isAlive() || order != WingmanOrder.NONE || !valid(assist, player, WingmanConfig.leash())) {
+        if (holdFire || tickCount > assistUntil || !assist.isAlive() || order != WingmanOrder.NONE || !valid(assist, player, WingmanBoss.leash(player))) {
             assist = null;
             return false;
         }
@@ -3961,6 +3978,56 @@ public class WingmanEntity extends Mob {
     }
 
     public boolean retreating() { return fallBackTicks > 0; }
+
+    // ---- 0.1.11.311 (P8): the squad finisher moves the Wingman
+
+    private Vec3 finisherPost = Vec3.ZERO;
+    @Nullable private LivingEntity finisherFace;
+    private int finisherTicks;
+
+    /** For {@code ticks}, the Wingman dives to {@code post} (fast, flying) and faces {@code face}; the finisher calls it each step. */
+    void finisherMove(Vec3 post, @Nullable LivingEntity face, int ticks) {
+        finisherPost = post;
+        finisherFace = face;
+        finisherTicks = Math.max(finisherTicks, ticks);
+    }
+
+    private void tickFinisher() {
+        finisherTicks--;
+        setGround(false);
+        Vec3 to = finisherPost.subtract(position());
+        double d = to.length();
+        setDeltaMovement(d < 0.05 ? Vec3.ZERO : to.scale(Math.min(1.6, d * 0.45) / d));
+        hurtMarked = true;
+        if (finisherFace != null && finisherFace.isAlive()) {
+            getLookControl().setLookAt(finisherFace, 60, 60);
+            target = finisherFace;
+        }
+    }
+
+    private int crystalShotAt = -100;
+
+    /** 0.1.11.311 (P9): flies within shot of its End crystal and shoots it every {@link WingmanBoss#CRYSTAL_GAP} ticks. */
+    private void tickCrystal(net.minecraft.world.entity.boss.enderdragon.EndCrystal c, ServerPlayer player) {
+        Vec3 at = c.position().add(0, 1, 0);
+        Vec3 away = position().subtract(at).multiply(1, 0, 1);
+        Vec3 post = at.add(away.lengthSqr() < 1.0E-4 ? new Vec3(10, 3, 0) : away.normalize().scale(10).add(0, 3, 0));
+        steer(post, COMBAT, player);
+        faceSmooth(at, 40);
+        if (tickCount - crystalShotAt >= WingmanBoss.CRYSTAL_GAP && position().distanceToSqr(at) < 24 * 24 && hasLineOfSight(c)) {
+            crystalShotAt = tickCount;
+            entityData.set(DATA_SHOTS, entityData.get(DATA_SHOTS) + 1);
+            WingmanBoss.shootCrystal(this, c);
+        }
+    }
+
+
+    /** The weight of one blow for the finisher: the melee attack damage, or {@link #RANGED_STRIKE} with a ranged weapon. */
+    public float strikePower() {
+        return weaponKind() == WeaponKind.RANGED ? RANGED_STRIKE : (float) Math.max(2, getAttributeValue(Attributes.ATTACK_DAMAGE));
+    }
+
+    public static final float RANGED_STRIKE = 6;
 
     /** Breaks off: the order ends, no target for {@link #RETREAT_TICKS}, back in formation by the owner. */
     void retreat() {

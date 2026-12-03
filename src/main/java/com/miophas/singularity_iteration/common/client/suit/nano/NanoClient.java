@@ -348,6 +348,12 @@ public final class NanoClient {
             pressCore(mc, player);
             return;
         }
+        // 0.1.11.311 (P8): a key set to the squad finisher releases it (the command link is checked on the server)
+        if (s != null && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.SQUAD_FINISHER.equals(slot == 0 ? s.primaryChoice() : s.secondaryChoice())) {
+            com.miophas.singularity_iteration.common.client.armory.SquadClient.send(com.miophas.singularity_iteration.common.armory.WingmanCommands.A_FINISHER,
+                com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.ALL, (byte) 0, null, -1);
+            return;
+        }
         // 0.1.10.0: the keys also serve the quantum actions (no nano core needed for those)
         if (s == null || !s.online() && !s.quantum()) {
             player.displayClientMessage(Component.translatable("hud.mio_icif.nano.no_core"), true);

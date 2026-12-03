@@ -42,6 +42,8 @@ public final class WingmanImpact {
      * down, or calls for help (its health in percent).
      */
     public static final byte HURT = 7, DOWN = 8, HELP = 9;
+    /** 0.1.11.311 (P8): the closing blow of a squad finisher (a white flash and a ring; {@code stop}: the hit-stop). */
+    public static final byte FINISH = 10;
 
     /** 0.1.11.303 (A1): a Wingman's blow on the mob its owner hit this many ticks before does {@link #COMBO_FACTOR} the damage. */
     public static final int COMBO_TICKS = 20;
@@ -159,6 +161,7 @@ public final class WingmanImpact {
      */
     public static void stagger(WingmanEntity w, LivingEntity victim, int ticks) {
         if (ticks <= 0 || unshaken(victim) || victim.level().isClientSide || !WingmanConfig.stagger()) return;
+        if (WingmanLinkage.marked(victim)) ticks = ticks * 3 / 2;   // 0.1.11.311 (P11): the owner's shockwave or EMP marked it
         long now = victim.level().getGameTime();
         // 0.1.11.308 (audit C6): no chain: a mob cannot be staggered again while it reels or for STAGGER_GRACE ticks after
         Long immune = IMMUNE.get(victim);
@@ -172,6 +175,7 @@ public final class WingmanImpact {
         if (victim instanceof net.minecraft.world.entity.monster.Creeper c) c.setSwellDir(-1);
         if (victim.isUsingItem()) victim.stopUsingItem();
         send(w, victim, STAGGER, ticks, victim.position().add(0, victim.getBbHeight(), 0));
+        WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_STAGGER);
     }
 
     /** True while {@code e} is staggered. */
@@ -196,6 +200,8 @@ public final class WingmanImpact {
             event.setCanceled(true);
             return;
         }
+        // 0.1.11.311 (P10): a Wingman's force field takes most of a hit
+        if (event.getEntity() instanceof WingmanEntity shielded && WingmanSkills.shielded(shielded)) event.setAmount(event.getAmount() * WingmanSkills.FIELD_LETS);
         WingmanEntity w = wingmanOf(attacker);
         if (w == null) return;
         LivingEntity victim = event.getEntity();
@@ -212,8 +218,10 @@ public final class WingmanImpact {
         boolean shot = shot(w, event.getSource());
         if (shot && WingmanEntity.heavyGun(w.getMainHandItem())) amount *= WingmanConfig.heavyShotFactor();
         if (w.role() == WingmanRole.FLANKER && !shot && direct == w && behind(w, victim)) amount *= WingmanConfig.backstabFactor();   // 0.1.11.305 (A2)
+        if (WingmanSkills.bursting(w)) amount *= WingmanSkills.BURST_FACTOR;   // 0.1.11.311 (P10): nano burst
         if (combo(w.ownerPlayer(), victim)) {
             amount *= WingmanConfig.comboFactor();
+            WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_COMBO);
             send(w, victim, COMBO, 0, hitPoint(victim, direct != null && direct != w ? direct.position() : shot ? event.getSource().getSourcePosition() != null ? event.getSource().getSourcePosition() : w.position() : w.position()));
         }
         event.setAmount(amount);
@@ -273,5 +281,6 @@ public final class WingmanImpact {
         LivingEntity victim = event.getEntity();
         w.countKill(victim);
         send(w, victim, KILL, 0, hitPoint(victim, w.position()));
+        WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_KILL);
     }
 }

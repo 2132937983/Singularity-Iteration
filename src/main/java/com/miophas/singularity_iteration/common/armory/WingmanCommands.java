@@ -74,6 +74,8 @@ public final class WingmanCommands {
         // 0.1.11.310 (audit P2, P3, P4): retreat; cease fire (arg 1) or free fire (0); role (arg -1 automatic, -2 the next one, else a
         // WingmanRole ordinal); deploy from the paired remote's Armory (arg 0 the next ready suit, 1 all of them)
         A_RETREAT = 17, A_CEASE = 18, A_ROLE = 19, A_DEPLOY = 20;
+    /** 0.1.11.311 (P8): release the squad finisher; switch its automatic release ({@code arg} 1 on, 0 off). */
+    public static final byte A_FINISHER = 21, A_AUTO_FINISH = 22;
     /** 0.1.11.310 (audit P1, D4): the command link: none, basic (a paired Armory remote), full (an entanglement relay). */
     public static final int LINK_NONE = 0, LINK_BASIC = 1, LINK_FULL = 2;
     /** Cooldown key of the quantum recall in the nano core cooldown map. */
@@ -110,7 +112,8 @@ public final class WingmanCommands {
     /** 0.1.11.310: true for the orders a paired remote gives without the relay. */
     public static boolean basic(byte action) {
         return switch (action) {
-            case A_MOVE, A_HOLD, A_FOCUS, A_FORM_UP, A_MODE, A_SQUAD, A_STANCE, A_RETURN, A_RETREAT, A_CEASE, A_ROLE, A_DEPLOY, A_PILOT_EXIT -> true;
+            case A_MOVE, A_HOLD, A_FOCUS, A_FORM_UP, A_MODE, A_SQUAD, A_STANCE, A_RETURN, A_RETREAT, A_CEASE, A_ROLE, A_DEPLOY, A_FINISHER, A_AUTO_FINISH,
+                A_PILOT_EXIT -> true;
             default -> false;
         };
     }
@@ -140,6 +143,19 @@ public final class WingmanCommands {
         }
         WingmanCommandState state = player.getData(SuitRegistry.WINGMAN_COMMAND);
         switch (c.action()) {
+            case A_FINISHER -> {   // 0.1.11.311 (P8)
+                WingmanFinisher.release(player, true);
+                state.syncTimer = 100;
+                return;
+            }
+            case A_AUTO_FINISH -> {
+                state.autoFinisher = c.arg() != 0;
+                player.displayClientMessage(Component.translatable(state.autoFinisher ? "message.mio_icif.finisher.auto_on"
+                    : "message.mio_icif.finisher.auto_off"), true);
+                player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.6F, state.autoFinisher ? 1.2F : 0.8F);
+                state.syncTimer = 100;
+                return;
+            }
             case A_DEPLOY -> {   // 0.1.11.310 (audit P2): from the Armory the remote is paired with
                 deployFromRemote(player, state, c.arg() == 1);
                 state.syncTimer = 100;
@@ -336,7 +352,7 @@ public final class WingmanCommands {
         }
     }
 
-    private static boolean hasArmor(mio_icif_armory armory, int set) {
+    static boolean hasArmor(mio_icif_armory armory, int set) {
         for (ArmoryPiece p : ArmoryPiece.VALUES) if (p.isArmor() && !armory.piece(set, p).isEmpty()) return true;
         return false;
     }
@@ -472,6 +488,7 @@ public final class WingmanCommands {
         List<Down> list = DOWN.computeIfAbsent(owner, k -> new ArrayList<>());
         list.removeIf(d -> d.wingman().equals(wingman) || d.set() == set && java.util.Objects.equals(d.armory(), armory));
         list.add(new Down(wingman, set, armory, until));
+        WingmanReinforce.schedule(owner, armory);   // 0.1.11.311 (P5)
         while (list.size() > WingmanCommandPackets.Squad.MAX_UNITS) list.remove(0);
     }
 
@@ -504,13 +521,15 @@ public final class WingmanCommands {
         st.syncTimer = 0;
         if (link(player) == LINK_NONE) {   // 0.1.11.310 (audit P1): a paired remote keeps the squad view too
             if (st.sentActive) {
-                SuitPackets.send(player, new WingmanCommandPackets.Squad(false, false, st.datalink, (byte) st.squadMode, 0, 0, 0, 0, List.of()));
+                SuitPackets.send(player, new WingmanCommandPackets.Squad(false, false, st.datalink, (byte) st.squadMode, 0, 0, 0, 0, List.of(),
+                    WingmanCommandPackets.Finisher.NONE));
                 st.sentActive = false;
             }
             return;
         }
         // always sent while the link works (a few bytes without Wingmen): the client takes a silent link as lost
         st.sentActive = true;
+        WingmanFinisher.tickOwner(player, st);   // 0.1.11.311 (P8): the charge runs down, the next style, the automatic release
         SuitPackets.send(player, squad(player, st));
     }
 
@@ -547,6 +566,14 @@ public final class WingmanCommands {
         }
         int cooldown = NanoSuit.state(player).cooldown(RECALL_KEY);
         return new WingmanCommandPackets.Squad(true, commander(player), st.datalink, (byte) st.squadMode, cooldown, QuantumConfig.recallCooldown(), QuantumConfig.holdRadius(),
-            QuantumConfig.suppressRadius(), units);
+            QuantumConfig.suppressRadius(), units, finisher(player, st));
+    }
+
+    /** 0.1.11.311 (P8, P9): the finisher and boss part of the squad view. */
+    static WingmanCommandPackets.Finisher finisher(ServerPlayer player, WingmanCommandState st) {
+        long left = st.finisherReadyAt - player.serverLevel().getGameTime();
+        LivingEntity boss = WingmanBoss.near(player);
+        return new WingmanCommandPackets.Finisher((byte) Math.round(st.finisherCharge), (byte) st.finisherNext,
+            (int) Math.max(0, (left + 19) / 20), st.autoFinisher, boss == null ? -1 : boss.getId());
     }
 }

@@ -10,11 +10,12 @@ import java.util.List;
 /** Everything the remote controller shows, sent server -> client while the remote is open. */
 public record ArmorySnapshot(GlobalPos armory, int status, String owner, long energy, long capacity, boolean busy,
                              List<String> names, List<List<ItemStack>> suits, List<ArmoryLogEntry> log,
-                             int mana, int maintenanceState, int etaTicks, int pendingPieces, int deployedMask, int[] repairs) {
+                             int mana, int maintenanceState, int etaTicks, int pendingPieces, int deployedMask, int[] repairs,
+                             int reinforceMask) {
     public static final int OK = 0, MISSING = 1, NOT_OWNER = 2, UNBOUND = 3;
 
     public static ArmorySnapshot of(GlobalPos pos, int status) {
-        return new ArmorySnapshot(pos, status, "", 0, mio_icif_armory.CAPACITY, false, List.of(), List.of(), List.of(), 0, 0, 0, 0, 0, new int[0]);
+        return new ArmorySnapshot(pos, status, "", 0, mio_icif_armory.CAPACITY, false, List.of(), List.of(), List.of(), 0, 0, 0, 0, 0, new int[0], 0);
     }
 
     public static ArmorySnapshot of(GlobalPos pos, mio_icif_armory armory, int status) {
@@ -28,7 +29,7 @@ public record ArmorySnapshot(GlobalPos armory, int status, String owner, long en
         }
         return new ArmorySnapshot(pos, status, armory.ownerName(), armory.getEnergyStorage().getAmount(),
             armory.getEnergyStorage().getCapacity(), armory.isBusy(), names, suits, armory.log(), armory.mana(),
-            armory.maintenance().state(), armory.maintenance().etaTicks(), armory.maintenance().pendingPieces(), armory.deployedMask(), repairs(armory));
+            armory.maintenance().state(), armory.maintenance().etaTicks(), armory.maintenance().pendingPieces(), armory.deployedMask(), repairs(armory), armory.reinforceMask());
     }
 
     private static int[] repairs(mio_icif_armory armory) {
@@ -51,6 +52,7 @@ public record ArmorySnapshot(GlobalPos armory, int status, String owner, long en
         buf.writeVarInt(deployedMask);   // 0.1.11.39
         buf.writeVarInt(repairs.length);   // 0.1.11.304 (C1): ticks of repair left per suit
         for (int r : repairs) buf.writeVarInt(Math.max(0, r));
+        buf.writeVarInt(reinforceMask);   // 0.1.11.311 (audit P5)
     }
 
     public static ArmorySnapshot read(RegistryFriendlyByteBuf buf) {
@@ -72,7 +74,8 @@ public record ArmorySnapshot(GlobalPos armory, int status, String owner, long en
         int deployed = buf.readVarInt() & ((1 << mio_icif_armory.SETS) - 1);
         int[] repairs = new int[Math.min(mio_icif_armory.SETS, buf.readVarInt())];
         for (int i = 0; i < repairs.length; i++) repairs[i] = Math.min(mio_icif_armory.MAX_REPAIR_TICKS, buf.readVarInt());
-        return new ArmorySnapshot(pos, status, owner, energy, capacity, busy, names, suits, log, mana, state, eta, pending, deployed, repairs);
+        int reinforce = buf.readVarInt() & ((1 << mio_icif_armory.SETS) - 1);
+        return new ArmorySnapshot(pos, status, owner, energy, capacity, busy, names, suits, log, mana, state, eta, pending, deployed, repairs, reinforce);
     }
 
     /** 0.1.11.39: true while suit {@code set} flies as a Wingman. */
@@ -80,6 +83,9 @@ public record ArmorySnapshot(GlobalPos armory, int status, String owner, long en
 
     /** 0.1.11.304 (C1): ticks left of the repair of suit {@code set} after being shot down (0: ready). */
     public int repairLeft(int set) { return set >= 0 && set < repairs.length ? repairs[set] : 0; }
+
+    /** 0.1.11.311 (audit P5): true when suit {@code set} takes the place of a shot-down Wingman on its own. */
+    public boolean reinforce(int set) { return set >= 0 && set < 32 && (reinforceMask >>> set & 1) != 0; }
 
     public int pieces(int set) {
         if (set < 0 || set >= suits.size()) return 0;

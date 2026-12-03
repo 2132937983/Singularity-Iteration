@@ -38,6 +38,7 @@ Since 0.1.11.310 the ORDERS ▸ fan holds these orders; each can be pinned to th
 - **Hold position:** each Wingman holds the place where it is now (it engages hostile creatures within 10 blocks).
 - **Cease fire / Weapons free:** under cease fire a Wingman picks no target of its own, answers no squadmate's call and draws no mobs; a focus order still runs, and an escort still shoots down projectiles at you. Choose it again (it reads Weapons free) to lift it. Cease fire stays through saves and recalls.
 - **Roles:** with one Wingman selected, steps its role: automatic, vanguard, flanker, guard (melee) or automatic, suppressor, guard (ranged); a role you set has a * on the squad HUD. With all selected, every Wingman goes back to automatic roles. A role that no longer fits the weapon in hand is not used. The others share out the roles as before.
+- **Squad finisher:** can be picked when the finisher is charged and off cooldown; its label names the style it will use. See below.
 
 In the SUIT fan, **Send one more** deploys the next suit that can fly from the Armory paired with your remote, **Deploy all** every suit that can (in the squad mode, else offensive).
 
@@ -88,10 +89,45 @@ On the nano or quantum suit a Wingman wears, these modules work for it too; the 
 | Deflector | Escort intercept range 5 → 7.5 blocks (Mk II 8.5) with a shorter interval; intercepts 4 → 6 (Mk II 8). |
 | Solar Array Frame Core, Solar Skin | Charge the suit and the upkeep reserve under open sky. |
 | Any nano or quantum piece | After 5 s out of combat it heals every second, 160 EU each. An energy weapon in hand that runs dry is charged straight from the suit and the reserve, leaving 2 minutes of upkeep. |
+| Propulsion core (chest frame core) | With 3 or more hostiles within 5 blocks: arc discharge, 8 damage each and a knockback. Cooldown 15 s, 400k EU. |
+| Graviton core (chest frame core) | With 3 or more hostiles within 6 blocks of its target: a gravity well pulls them in and slows them for 2 s. Cooldown 20 s, 400k EU. |
+| Nano suit (any piece) | Against a target of 40 max health or more: nano burst, ×1.3 damage and faster for 4 s. Cooldown 30 s, 200k EU. |
+| Deflector Mk II or better | Below 40% health: a force field, hits do ×0.25 for 6 s. Cooldown 30 s, 500k EU. |
 
 ## Squad HUD
 
 While the command link works, a squad panel on the left lists each Wingman by its number (W1 to W6: the Armory suit it came from, so the number stays when other Wingmen come and go) with its mode (* = an individual mode), its order and distance, its health and its distance from you. Wingmen out of view get a chevron on the screen edge; it turns red, as the marker does, when a Wingman is hit, calls for help or is shot down. Since 0.1.11.309: a Wingman shot down keeps a dark card with its repair time; an unloaded Wingman gets a hollow marker and its distance at its last place, and the console lists its dimension and coordinates; when the cards do not fit they shrink to one line; the callouts sit under the panel, or to its right when there is no room. Only your own Wingmen leave a lasting lock marker on their targets; other players' Wingmen only flash. In the world, hold points, suppression rings and focus targets are marked for you alone.
+
+## Squad finisher
+
+Since 0.1.11.311 the squad's combos (hits on the mob you just hit), staggers and kills charge the squad finisher; at 100% it can be released. Out of combat for 20 s the charge runs down slowly; it costs no energy. Release it with **Squad finisher** in the wheel's "Orders ▸" fan, or set V/B to "Squad finisher" in the Singularity panel. With **Auto finisher** on (console, Armory tab; off by default) the squad releases it by itself when it is full and a fitting target is near.
+
+Each release picks one of the styles that fit the fight, at random, never the same twice in a row:
+
+- **Sync dive:** always fits (the only one against a flying target or with 2 Wingmen). Every Wingman dives at the target at once: one blow of 3 times their damage together; hostiles within 4 blocks take 50% and reel for 3 s.
+- **Encircle:** with 4 or more hostiles within 6 blocks of the target, the target over 8 blocks from you. The Wingmen ring the target, the ring closes and pulls the mobs in, then bursts.
+- **Role relay:** with 3 or more roles in the squad and a target of 40 max health or a boss. The vanguard slams and staggers, the flanker cuts from behind, the suppressor fires on every mob near and slows them, the guard shields you, then the closing blow.
+
+A boss takes half. It needs at least 2 Wingmen; Wingmen holding fire, retreating or on another order (except hold) stay out. Cooldown 60 s. The charge, the next style or the cooldown show under the squad panel.
+
+## Boss fights
+
+With a boss (the Ender Dragon, the Wither, an elder guardian, or any creature tagged as a boss) within 48 blocks of you:
+
+- The Wingmen may go up to 64 blocks from you instead of 28.
+- Ranged Wingmen circle the boss at 14 blocks; while End crystals stand, they shoot those first, one crystal each.
+- Melee Wingmen go in only while the dragon is perched or the Wither has no armour yet; otherwise they stay by you.
+- The Warden is no boss: it is still left alone.
+- The boss's name and health show under the squad panel.
+
+## Reinforcement
+
+On the console's Armory tab, with "Wingman" as the deploy target, each suit has a reinforce switch beside its name (off by default). A suit with it on flies in 3 s after a Wingman of the same Armory is shot down: the first that is home, not under repair and has armour, at the usual cost and within the cap. It calls "reinforcing".
+
+## Working with you
+
+- A mob your landing shockwave or nano EMP hits is marked for 5 s: the squad takes it as your called target, and its stagger lasts 1.5 times as long.
+- When you block a blow with a shield, a guard or escort Wingman near dashes in, shoves the attacker 3 blocks back and staggers it (once per 2 s per Wingman).
 
 ## 3D holo table
 

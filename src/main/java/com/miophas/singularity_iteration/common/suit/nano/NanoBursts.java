@@ -195,6 +195,8 @@ public final class NanoBursts {
                 hit = true;
             }
             if (hit && targets.size() < NanoPackets.Fx.MAX_TARGETS) targets.add(e.getId());
+            if (hit || e instanceof net.minecraft.world.entity.monster.Enemy)
+                com.miophas.singularity_iteration.common.armory.WingmanLinkage.mark(player, e);   // 0.1.11.311 (P11)
         }
         // own camouflage drops; locks on the wearer break for 3 s
         if (s.camoActive()) endCamo(player, s, 1);

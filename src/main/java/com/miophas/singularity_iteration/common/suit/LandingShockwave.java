@@ -79,6 +79,7 @@ public final class LandingShockwave {
             e.setDeltaMovement(e.getDeltaMovement().add(dir.scale(push[0] * (1 - resist))).add(0, push[1] * (1 - resist), 0));
             e.hasImpulse = true;
             e.hurtMarked = true;
+            com.miophas.singularity_iteration.common.armory.WingmanLinkage.mark(player, e);   // 0.1.11.311 (P11)
             moved++;
         }
         return moved;

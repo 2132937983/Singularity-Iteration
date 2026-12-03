@@ -39,7 +39,9 @@ public final class WingmanCallouts {
         LOCK, KILL, DAMAGED, REPAIR(true), RESERVE_LOW, LOW_POWER(true), SPEED_STARVED, OWNER_HIT, OWNER_HURT, INTERCEPT,
         SUITED(true), REJOINED, EJECTED, CAUGHT(true), RESCUE_SUIT(true), DEPLOYED,
         /** 0.1.11.304: low health, help wanted; shot down. */
-        HELP(true), DOWN(true);
+        HELP(true), DOWN(true),
+        /** 0.1.11.311: the squad finisher; the suit skills (arc discharge, gravity well, force field); a reserve suit flies in. */
+        FINISHER(true), ARC, WELL, FIELD(true), REINFORCE(true);
 
         public final boolean urgent;
 

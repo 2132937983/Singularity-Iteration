@@ -6111,6 +6111,28 @@ public final class CaptureDirector {
         shot(10, "wheel_fans/5_remote_suit");
         client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("FORM_UP"); });
         shot(10, "wheel_fans/6_remote_orders");
+        // 0.1.11.311 (Wingman audit batch 5): a full finisher with a target near (the orders fan names its style), then the
+        // squad panel with the finisher strip and the boss card of a Wither
+        server(1, sp -> {
+            var level = sp.serverLevel();
+            sp.getData(com.miophas.singularity_iteration.common.suit.SuitRegistry.WINGMAN_COMMAND).finisherCharge = 100;
+            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);   // peaceful removes the mobs
+            var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+            zombie.moveTo(4.5, -60, 6.5);
+            zombie.setNoAi(true);
+            zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+            zombie.setHealth(400);
+            level.addFreshEntity(zombie);
+            var wither = net.minecraft.world.entity.EntityType.WITHER.create(level);
+            wither.moveTo(-6.5, -58, 14.5);
+            wither.setNoAi(true);
+            wither.setHealth(wither.getMaxHealth() * 0.7F);
+            level.addFreshEntity(wither);
+        });
+        client(40, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewFan("FORM_UP"); });
+        shot(10, "wheel_fans/7_finisher_ready");
+        client(1, () -> Minecraft.getInstance().setScreen(null));
+        shot(20, "wheel_fans/8_squad_finisher_boss");
         client(10, () -> Minecraft.getInstance().stop());
     }
 

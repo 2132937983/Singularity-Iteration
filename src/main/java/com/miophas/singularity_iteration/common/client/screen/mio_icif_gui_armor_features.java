@@ -470,6 +470,8 @@ public class mio_icif_gui_armor_features extends Screen {
         // 0.1.11.230 (key consolidation): the frame core's arc discharge on this key
         if (com.miophas.singularity_iteration.common.suit.nano.NanoSuit.CORE_BURST.equals(choice))
             name = Component.translatable("gui.mio_icif.equipment_console.burst_core").getString();
+        if (com.miophas.singularity_iteration.common.suit.nano.NanoSuit.SQUAD_FINISHER.equals(choice))   // 0.1.11.311 (P8)
+            name = Component.translatable("gui.mio_icif.equipment_console.burst_finisher").getString();
         if (choice.isEmpty() && !effective.isEmpty()) name = name + " " + Component.translatable("gui.mio_icif.equipment_console.burst_auto").getString();
         String label = "\u25C0 " + font.plainSubstrByWidth(name, PW - 96) + " \u25B6";
         g.drawString(font, label, x + PW - 10 - font.width(label), ry + 1, SiGuiTheme.ACCENT, false);
@@ -549,6 +551,7 @@ public class mio_icif_gui_armor_features extends Screen {
         var chest = minecraft.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
         if (com.miophas.singularity_iteration.common.suit.core.FrameCores.core(chest) == com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION)
             options.add(com.miophas.singularity_iteration.common.suit.nano.NanoSuit.CORE_BURST);
+        options.add(com.miophas.singularity_iteration.common.suit.nano.NanoSuit.SQUAD_FINISHER);   // 0.1.11.311 (P8)
         options.add("-");
         String current = sync == null ? "" : slot == 0 ? sync.primaryChoice() : sync.secondaryChoice();
         int i = Math.max(0, options.indexOf(current));
@@ -1029,7 +1032,12 @@ public class mio_icif_gui_armor_features extends Screen {
                     // 0.1.11.39: every Wingman (unloaded ones too) against the server's limit
                     String head = Component.translatable("gui.mio_icif.wingman.header", data.wingmanCount(), data.wingmanLimit()).getString();
                     DspUi.small(g, font, head, x0 + 5, yy + 8, DspUi.GREEN);
-                    g.fill(x0 + 8 + DspUi.smallWidth(font, head), yy + 11, x0 + EW - 140, yy + 12, DspUi.FRAME);
+                    g.fill(x0 + 8 + DspUi.smallWidth(font, head), yy + 11, x0 + EW - 208, yy + 12, DspUi.FRAME);
+                    // 0.1.11.311 (P8): the automatic squad finisher
+                    boolean auto = com.miophas.singularity_iteration.common.client.armory.SquadClient.finisher().auto();
+                    dspButton(g, x0 + EW - 204, yy + 2, 66, 13, Component.translatable(auto ? "gui.mio_icif.finisher.auto_on" : "gui.mio_icif.finisher.auto_off").getString(),
+                        in(mouseX, mouseY, x0 + EW - 204, yy + 2, 66, 13), auto ? DspUi.VIOLET : DspUi.TEXT_DIM,
+                        com.miophas.singularity_iteration.common.client.armory.SquadClient.commander());
                     var mode = com.miophas.singularity_iteration.common.armory.WingmanMode.byId(wingmanMode);
                     dspButton(g, x0 + EW - 136, yy + 2, 66, 13, Component.translatable(mode.key()).getString(),
                         in(mouseX, mouseY, x0 + EW - 136, yy + 2, 66, 13), DspUi.GREEN, true);
@@ -1069,7 +1077,8 @@ public class mio_icif_gui_armor_features extends Screen {
                     int pieces = snap.pieces(r.index());
                     boolean hot = in(mouseX, mouseY, x0 + 3, yy, EW - 6, AROW - 1);
                     if (hot) g.fill(x0 + 3, yy, x0 + EW - 3, yy + AROW - 1, 0x305FD3F5);
-                    g.drawString(font, font.plainSubstrByWidth(snap.names().get(r.index()), 70), x0 + 6, yy + 5, pieces > 0 ? DspUi.TEXT : DspUi.TEXT_DIM, false);
+                    g.drawString(font, font.plainSubstrByWidth(snap.names().get(r.index()), deployTarget == 1 ? 56 : 70), x0 + 6, yy + 5, pieces > 0 ? DspUi.TEXT : DspUi.TEXT_DIM, false);
+                    if (deployTarget == 1) reinforceChip(g, x0 + 64, yy + 3, snap.reinforce(r.index()), in(mouseX, mouseY, x0 + 64, yy + 3, 12, 11));   // 0.1.11.311 (P5)
                     icons(g, snap.suits().get(r.index()), x0 + 80, yy + 1);
                     boolean out = snap.deployed(r.index()) && pieces == 0;
                     int repair = snap.repairLeft(r.index());   // 0.1.11.304 (C1): shot down, under repair
@@ -1152,6 +1161,19 @@ public class mio_icif_gui_armor_features extends Screen {
                 }
                 continue;
             }
+            if (r.kind() == 5 && in(mouseX, mouseY, x0 + EW - 204, yy + 2, 66, 13)) {   // 0.1.11.311 (P8)
+                if (!com.miophas.singularity_iteration.common.client.armory.SquadClient.commander()) return true;
+                com.miophas.singularity_iteration.common.client.armory.SquadClient.send(com.miophas.singularity_iteration.common.armory.WingmanCommands.A_AUTO_FINISH,
+                    com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.ALL,
+                    (byte) (com.miophas.singularity_iteration.common.client.armory.SquadClient.finisher().auto() ? 0 : 1), null, -1);
+                refreshTimer = 10;
+                sound(true);
+                return true;
+            }
+            if (r.kind() == 1 && deployTarget == 1 && in(mouseX, mouseY, x0 + 64, yy + 3, 12, 11)) {   // 0.1.11.311 (P5)
+                sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.REINFORCE, r.index());
+                return true;
+            }
             if (r.kind() == 5 && in(mouseX, mouseY, x0 + EW - 136, yy + 2, 66, 13)) {
                 wingmanMode = (wingmanMode + 1) % com.miophas.singularity_iteration.common.armory.WingmanMode.VALUES.length;
                 if (data.wingmanCount() > 0) sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.WINGMAN_MODE, wingmanMode);
@@ -1182,6 +1204,24 @@ public class mio_icif_gui_armor_features extends Screen {
         return false;
     }
 
+    /** 0.1.11.311 (P5): the reinforcement chip of a suit row: lit with a plus when the suit fills in for a shot-down Wingman. */
+    private void reinforceChip(GuiGraphics g, int x, int y, boolean on, boolean hot) {
+        g.fill(x, y, x + 12, y + 11, hot ? 0xFF6A7480 : DspUi.FRAME);
+        g.fill(x + 1, y + 1, x + 11, y + 10, on ? 0xFF2E6B3C : 0xFF1A2028);
+        int c = on ? DspUi.GREEN : 0xFF5A646E;
+        g.fill(x + 3, y + 5, x + 9, y + 6, c);
+        g.fill(x + 5, y + 3, x + 7, y + 8, c);
+    }
+
+    /** A titled tooltip of a wrapped grey text. */
+    private void tipLines(GuiGraphics g, int mouseX, int mouseY, String title, String body) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable(title).withStyle(ChatFormatting.WHITE));
+        for (var line : font.getSplitter().splitLines(Component.translatable(body).getString(), 220, net.minecraft.network.chat.Style.EMPTY))
+            lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
+        g.renderComponentTooltip(font, lines, mouseX, mouseY);
+    }
+
     private void sendArmory(int action, int index) {
         PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.armory.ArmoryConsolePacket(action, index));
         refreshTimer = 10;
@@ -1209,6 +1249,16 @@ public class mio_icif_gui_armor_features extends Screen {
                     lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
                 lines.add(Component.translatable("gui.mio_icif.wingman.mode.cycle").withStyle(ChatFormatting.DARK_GRAY));
                 g.renderComponentTooltip(font, lines, mouseX, mouseY);
+                return;
+            }
+            // 0.1.11.311: the reinforcement chip and the automatic finisher
+            if (r.kind() == 1 && deployTarget == 1 && in(mouseX, mouseY, x0 + 64, yy + 3, 12, 11)) {
+                tipLines(g, mouseX, mouseY, data.snapshot().reinforce(r.index()) ? "gui.mio_icif.armory_console.reinforce_on" : "gui.mio_icif.armory_console.reinforce_off",
+                    "gui.mio_icif.armory_console.reinforce.tip");
+                return;
+            }
+            if (r.kind() == 5 && in(mouseX, mouseY, x0 + EW - 204, yy + 2, 66, 13)) {
+                tipLines(g, mouseX, mouseY, "gui.mio_icif.finisher.name", "gui.mio_icif.finisher.auto.tip");
                 return;
             }
             if (r.kind() == 0) {

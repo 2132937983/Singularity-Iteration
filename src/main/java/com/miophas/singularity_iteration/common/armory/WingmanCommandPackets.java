@@ -109,7 +109,7 @@ public final class WingmanCommandPackets {
      * {@code suppressRadius}: the server's order radii (for the markers); {@code units}: at most {@link #MAX_UNITS}.
      */
     public record Squad(boolean commander, boolean full, boolean datalink, byte squadMode, int recallCooldown, int recallCooldownMax, int holdRadius,
-                        int suppressRadius, List<Unit> units) implements CustomPacketPayload {
+                        int suppressRadius, List<Unit> units, Finisher finisher) implements CustomPacketPayload {
         public static final int MAX_UNITS = 12;
         public static final Type<Squad> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_squad"));
         public static final StreamCodec<FriendlyByteBuf, Squad> CODEC = StreamCodec.of((b, p) -> {
@@ -118,6 +118,7 @@ public final class WingmanCommandPackets {
             b.writeVarInt(Math.max(0, p.holdRadius)); b.writeVarInt(Math.max(0, p.suppressRadius));
             int n = PacketLimits.writeCount(b, p.units.size(), MAX_UNITS);
             for (int i = 0; i < n; i++) p.units.get(i).write(b);
+            p.finisher.write(b);
         }, b -> {
             boolean commander = b.readBoolean(), full = b.readBoolean(), datalink = b.readBoolean();
             byte mode = b.readByte();
@@ -126,9 +127,25 @@ public final class WingmanCommandPackets {
             int n = PacketLimits.readCount(b, MAX_UNITS, "squad unit");
             List<Unit> units = new ArrayList<>(n);
             for (int i = 0; i < n; i++) units.add(Unit.read(b));
-            return new Squad(commander, full, datalink, mode, cooldown, cooldownMax, hold, suppress, units);
+            return new Squad(commander, full, datalink, mode, cooldown, cooldownMax, hold, suppress, units, Finisher.read(b));
         });
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * 0.1.11.311 (P8, P9): the squad finisher (its charge 0..100, the style it takes next or -1, the seconds of its cooldown,
+     * whether it goes by itself) and the boss of the fight (its entity id, -1 without one).
+     */
+    public record Finisher(byte charge, byte next, int cooldown, boolean auto, int bossId) {
+        public static final Finisher NONE = new Finisher((byte) 0, (byte) -1, 0, false, -1);
+        void write(FriendlyByteBuf b) {
+            b.writeByte(charge); b.writeByte(next); b.writeVarInt(Math.max(0, cooldown)); b.writeBoolean(auto); b.writeVarInt(bossId + 1);
+        }
+        static Finisher read(FriendlyByteBuf b) {
+            byte charge = (byte) Math.max(0, Math.min(100, b.readByte()));
+            byte next = b.readByte();
+            return new Finisher(charge, next < -1 || next > 2 ? -1 : next, Math.min(3600, b.readVarInt()), b.readBoolean(), b.readVarInt() - 1);
+        }
     }
 
     public static void register(PayloadRegistrar registrar) {

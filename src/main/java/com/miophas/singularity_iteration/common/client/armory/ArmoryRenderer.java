@@ -68,7 +68,7 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
     private static ModelResourceLocation part(String name) {
         return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("mio_icif", "block/producer/armory/" + name));
     }
-    private static final float[][] STATUS_RGB = {{0.22F, 0.27F, 0.32F}, {0.25F, 0.86F, 1F}, {1F, 0.70F, 0.28F}, {0.48F, 1F, 0.70F}};
+    private static final float[][] STATUS_RGB = {{0.22F, 0.27F, 0.32F}, {0.25F, 0.86F, 1F}, {1F, 0.70F, 0.28F}, {0.48F, 1F, 0.70F}, {0.48F, 1F, 0.55F}};
 
     private final float[] arm = new float[3];
     private final Map<mio_icif_armory, ArmorStand> stands = new WeakHashMap<>();
@@ -261,7 +261,7 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
     // ------------------------------------------------------------------ status lights and screen
 
     private static int status(mio_icif_armory armory, int stored, boolean servicing, int set) {
-        return ArmoryTableRules.status((stored >> set & 1) != 0, (armory.shownDeployed() >> set & 1) != 0, servicing);
+        return ArmoryTableRules.status((stored >> set & 1) != 0, (armory.shownDeployed() >> set & 1) != 0, servicing, armory.repairLeft(set) > 0);
     }
 
     /** Six lights on the front rim of the well. */
@@ -271,7 +271,8 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
             int s = status(armory, stored, servicing, set);
             float[] c = STATUS_RGB[s];
             float a = !lit ? 0.12F : s == ArmoryTableRules.EMPTY ? 0.35F
-                : s == ArmoryTableRules.WORKING ? 0.55F + 0.45F * (float) Math.sin(time * 0.3F + set) : 0.9F;
+                : s == ArmoryTableRules.WORKING ? 0.55F + 0.45F * (float) Math.sin(time * 0.3F + set)
+                : s == ArmoryTableRules.REPAIR ? 0.35F + 0.55F * (0.5F + 0.5F * (float) Math.sin(time * 0.08F + set)) : 0.9F;
             float x = (4.25F + set * 1.5F) * PX, r = (set == shown ? 0.62F : 0.42F) * PX;
             put(vc, m, x - r, y, z - r, c[0], c[1], c[2], a);
             put(vc, m, x - r, y, z + r, c[0], c[1], c[2], a);

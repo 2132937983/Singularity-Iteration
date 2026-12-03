@@ -37,7 +37,9 @@ public final class WingmanCallouts {
 
     public enum Kind {
         LOCK, KILL, DAMAGED, REPAIR(true), RESERVE_LOW, LOW_POWER(true), SPEED_STARVED, OWNER_HIT, OWNER_HURT, INTERCEPT,
-        SUITED(true), REJOINED, EJECTED, CAUGHT(true), RESCUE_SUIT(true), DEPLOYED;
+        SUITED(true), REJOINED, EJECTED, CAUGHT(true), RESCUE_SUIT(true), DEPLOYED,
+        /** 0.1.11.304: low health, help wanted; shot down. */
+        HELP(true), DOWN(true);
 
         public final boolean urgent;
 

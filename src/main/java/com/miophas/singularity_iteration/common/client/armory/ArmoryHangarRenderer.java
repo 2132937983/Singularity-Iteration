@@ -79,12 +79,14 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
             boolean any = false;
             if (shown) for (int c = 0; c < ArmoryPiece.COLUMNS.length; c++) any |= !armory.shownPiece(i, c).isEmpty();
             boolean out = shown && (armory.shownDeployed() >> i & 1) != 0;
-            colours[i] = !shown ? 0x2A3038 : out ? 0xFFB347 : !any ? 0x2A3038 : working ? 0x7CFF9A : 0x55D8FF;
+            boolean repair = shown && armory.repairLeft(i) > 0;   // 0.1.11.304 (C1): shot down, the rack breathes green
+            colours[i] = !shown ? 0x2A3038 : out ? 0xFFB347 : !any ? 0x2A3038 : repair ? breathe(time + i * 7) : working ? 0x7CFF9A : 0x55D8FF;
             double[] o = HangarRules.rackOffset(i);
             pose.pushPose();
             pose.translate(o[0], HangarRules.FLOOR, o[1]);
             pose.mulPose(Axis.YP.rotation((float) HangarRules.rackAngle(i)));
             rack(buffers, pose, inside);
+            if (repair && !IrisCompat.isShadowPass()) countdown(pose, buffers, armory.repairLeft(i));   // 0.1.11.304 (C1)
             if (any && suits) {
                 ArmorStand stand = st[i];
                 if (stand == null) st[i] = stand = mannequin(hangar);
@@ -203,4 +205,24 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
 
     @Override
     public int getViewDistance() { return 64; }
+
+    /** 0.1.11.304 (C1): the green of a rack whose suit is repaired after being shot down, breathing slowly. */
+    private static int breathe(float time) {
+        float k = 0.35F + 0.65F * (0.5F + 0.5F * (float) Math.sin(time * 0.08F));
+        return (int) (0x7C * k) << 16 | (int) (0xFF * k) << 8 | (int) (0x8C * k);
+    }
+
+    /** 0.1.11.304 (C1): the time left of the repair, small, over the rack (on its front, like the suit). */
+    private static void countdown(PoseStack pose, MultiBufferSource buffers, int ticks) {
+        var font = Minecraft.getInstance().font;
+        String text = com.miophas.singularity_iteration.common.armory.WingmanService.formatSeconds((ticks + 19) / 20);
+        pose.pushPose();
+        pose.translate(0, HangarRules.RACK_HEIGHT + 0.25, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(180F));
+        float s = 0.014F;
+        pose.scale(-s, -s, s);
+        font.drawInBatch(text, -font.width(text) / 2F, 0, 0xFF7CFF9A, false, pose.last().pose(), buffers,
+            net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0x60000000, 0xF000F0);
+        pose.popPose();
+    }
 }

@@ -3973,6 +3973,78 @@ public final class CaptureDirector {
     }
 
     /**
+     * Scene "wingman_down" (-Dsi.capture.scene=wingman_down), 0.1.11.304 (Wingman combat batch 3): two sword Wingmen and
+     * husks; W1 is hit again and again (its squad card flashes red, the lost health drains), under 30% it calls for help (W2
+     * turns on its attacker), then a fatal hit shoots it down: it spins and falls smoking and crashes. Then the Armory table:
+     * suit 1 breathes green while it is repaired.
+     */
+    private static void sceneWingmanDown() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        BlockPos armoryAt = new BlockPos(-10, -60, -10);
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            look(sp, 0.5, -60, -6.5, 0, 8);
+            sp.getAbilities().flying = false;
+            sp.getAbilities().invulnerable = true;
+            sp.onUpdateAbilities();
+            sp.setItemSlot(EquipmentSlot.CHEST, suitPiece("armor/item_armor_quantum_chestplate", "entanglement_relay"));
+            place(level, armoryAt, "producer/block_armory", Direction.NORTH);
+            if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
+                armory.getEnergyStorageInternal().setStored(900_000);
+                armory.tryBind(sp);
+                var inv = armory.getItemHandler();
+                for (int s = 0; s < 2; s++) {
+                    // W1 wears a leather helmet only (its health goes down fast and no piece wears out first)
+                    ItemStack[] set = s == 0 ? new ItemStack[]{new ItemStack(Items.LEATHER_HELMET), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
+                        new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY}
+                        : new ItemStack[]{new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
+                        new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY};
+                    for (int c = 0; c < 6; c++) if (!set[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), set[c], false);
+                }
+                for (int s = 0; s < 2; s++)
+                    com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, s, com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+            }
+            lightTrailCamera(sp, 6.0, -55.5, -15.0, 2.5, -58.5, 3.0);
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; });
+        client(3, CaptureDirector::attachCaptureCamera);
+        server(30, sp -> {
+            double[][] at = {{5.5, 6.5}, {-1.5, 8.0}};
+            for (double[] p : at) tough(mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], true, sp));
+        });
+        client(2, CaptureDirector::attachCaptureCamera);
+        for (int f = 0; f < 120; f++) {
+            final int frame = f;
+            if (f % 6 == 0 && f <= 60 || f == 72) server(0, sp -> {
+                var squad = com.miophas.singularity_iteration.common.armory.WingmanService.of(sp);
+                var husks = sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(60));
+                if (squad.isEmpty() || husks.isEmpty()) return;
+                var w = squad.stream().filter(x -> x.set() == 0).findFirst().orElse(null);
+                if (w == null) return;
+                w.invulnerableTime = 0;
+                w.hurt(sp.serverLevel().damageSources().mobAttack(husks.get(0)), frame == 72 ? 1000 : w.getMaxHealth() * 0.12F);
+            });
+            shot(2, String.format("wingman_down/f_%03d", f));
+        }
+        server(1, sp -> lightTrailCamera(sp, -9.5, -58.1, -11.3, -9.5, -59.0, -9.7));
+        client(2, () -> { Minecraft mc = Minecraft.getInstance(); attachCaptureCamera(); mc.options.hideGui = true; });
+        for (int f = 0; f < 30; f++) shot(3, String.format("wingman_down/table_%03d", f));
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "wingman_down".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneWingmanDown();
+        }
+    }
+
+    /**
      * Scene "wheel_gear" (-Dsi.capture.scene=wheel_gear), 0.1.11.230 (key consolidation): a player without Wingmen or a relay
      * opens the command wheel (the squad sectors grey), then its gear fan and its favourites fan.
      */

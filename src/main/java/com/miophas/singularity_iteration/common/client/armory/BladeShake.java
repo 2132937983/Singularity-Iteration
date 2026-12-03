@@ -16,7 +16,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
  * scaled (or turned off) by the impact camera shake option.
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
-final class BladeShake {
+public final class BladeShake {
     private BladeShake() {}
 
     private static final double RANGE = 24;
@@ -24,7 +24,7 @@ final class BladeShake {
     private static long start, length;
 
     /** Shakes by up to {@code degrees} for {@code ticks}, from {@code at}. A weaker shake does not replace a stronger one. */
-    static void add(Vec3 at, float degrees, int ticks) {
+    public static void add(Vec3 at, float degrees, int ticks) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         float s = degrees * FcsClientConfig.impactShake() * (float) Mth.clamp(1 - mc.player.position().distanceTo(at) / RANGE, 0, 1);

@@ -81,6 +81,24 @@ public final class WingmanImpactFx {
         if (mc.level == null) return;
         Entity e = mc.level.getEntity(p.wingman());
         WingmanEntity w = e instanceof WingmanEntity we ? we : null;
+        // 0.1.11.304 (batch 3): the owner's own Wingman was hit, calls for help, or is shot down (the squad card shows it)
+        if (p.kind() == WingmanImpact.HURT || p.kind() == WingmanImpact.HELP) {
+            SquadHud.onHurt(p.wingman(), (p.stop() & 0xFF) / 100F);
+            if (p.kind() == WingmanImpact.HELP) {
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BIT.value(), 0.75F, 0.7F));
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BIT.value(), 0.6F, 0.55F));
+            }
+            return;
+        }
+        if (p.kind() == WingmanImpact.DOWN) {
+            SquadHud.onHurt(p.wingman(), 0F);
+            if (mine(p.wingman())) {
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_BREAK, 0.6F, 0.7F));
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.5F, 0.8F));
+            }
+            return;
+        }
+        if (p.kind() == WingmanImpact.SLAM) BladeShake.add(p.at(), 1.3F, 8);   // 0.1.11.304 (B4): the slam lands near you
         if (w != null && p.stop() > 0) w.hitStop(p.stop());
         Entity victim = p.victim() >= 0 ? mc.level.getEntity(p.victim()) : null;
         if (p.kind() == WingmanImpact.STAGGER) {

@@ -74,6 +74,8 @@ public class WingmanEntity extends Mob {
 
     /** States; 2 was LIFTING (the Fulton lift, removed in 0.1.11.43): a saved one loads as ACTIVE. */
     public static final byte ACTIVE = 0, RETURNING = 1;
+    /** 0.1.11.304 (Wingman combat C1): shot down, falling (2 was the Fulton lift of older saves). */
+    public static final byte DOWNED = 3;
 
     private static final double CRUISE = 0.9, COMBAT = 1.15, ACCEL = 0.14;
     /** Follow-range attribute (the live target ranges are {@link WingmanConfig#scanRange()} and {@link WingmanConfig#leash()}). */
@@ -516,6 +518,7 @@ public class WingmanEntity extends Mob {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel world) || secured) return;
         stateTicks++;
+        if (state() == DOWNED) { tickDowned(world); return; }   // 0.1.11.304 (C1): it falls, nothing else
         // 0.1.9.0: a retired suit piece (legacy shell) turns into its suit piece with the frame core
         if (stateTicks % 20 == 1) {
             for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST}) {
@@ -531,6 +534,7 @@ public class WingmanEntity extends Mob {
         if (!getPassengers().isEmpty()) dropCargo();   // 0.1.11.43: a Fulton cargo of an older save is let go (slow falling)
         if (attackCooldown > 0) attackCooldown--;
         if (deflectCooldown > 0) deflectCooldown--;
+        tickInterceptCharge();   // 0.1.11.304 (C4)
         if (boostCooldown > 0) boostCooldown--;
         if (dashCooldown > 0) dashCooldown--;    // 0.1.11.229
         if (kickCooldown > 0) kickCooldown--;
@@ -552,6 +556,7 @@ public class WingmanEntity extends Mob {
         if (target != null) outOfCombatTicks = 0;
         else if (outOfCombatTicks < WingmanSuitSynergy.SELF_REPAIR_DELAY_TICKS + 40) outOfCombatTicks++;
         if (tickCount % 20 == 0 && state() != RETURNING) {
+            drawAggro();   // 0.1.11.304 (C2)
             upkeep(world, player);
             WingmanSuitSynergy.tickSecond(this, world, outOfCombatTicks);
         }
@@ -573,6 +578,7 @@ public class WingmanEntity extends Mob {
                     // 0.1.10.2 quantum command: an order replaces the mode and the owner leash
                     if (order != WingmanOrder.NONE) { tickOrder(world, player); return; }
                     if (distanceToSqr(player) > CATCH_UP * CATCH_UP) catchUp(player);
+                    if (tickAssist(player)) return;   // 0.1.11.304 (C3): a squadmate called for help
                     switch (mode()) {
                         case OFFENSIVE -> tickOffensive(player);
                         case DISPERSAL -> tickDispersal(player);
@@ -1108,7 +1114,7 @@ public class WingmanEntity extends Mob {
 
     private void tickEscort(ServerLevel world, ServerPlayer player) {
         // Point-defense laser intercept: shoots down projectiles flying at the owner within intercept radius
-        Projectile threat = deflectCooldown > 0 ? null : nearestThreat(player);
+        Projectile threat = deflectCooldown > 0 || interceptCharge < 1 ? null : nearestThreat(player);   // 0.1.11.304 (C4): the charge
         if (threat != null) {
             double radius = WingmanSuitSynergy.interceptRadius(this);
             faceSmooth(threat.position(), 60);
@@ -1122,6 +1128,8 @@ public class WingmanEntity extends Mob {
                 world.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 10, 0.15, 0.15, 0.15, 0.2);
                 world.playSound(null, to.x, to.y, to.z, SoundEvents.SHIELD_BLOCK, SoundSource.NEUTRAL, 0.8F, 1.3F);
                 threat.discard();
+                interceptCharge -= 1;   // 0.1.11.304 (C4)
+                interceptRest = 0;
                 act(WingmanStrikes.Action.INTERCEPT);   // 0.1.11.229: the arm snaps up at it
                 WingmanCallouts.say(this, WingmanCallouts.Kind.INTERCEPT);
                 deflectCooldown = WingmanSuitSynergy.interceptCooldown(this);
@@ -2973,7 +2981,7 @@ public class WingmanEntity extends Mob {
     // ---- return home
     /** Starts the flight home. A message, if any, goes to the owner. */
     void startReturn(@Nullable Component message) {
-        if (state() == RETURNING || secured) return;
+        if (state() == RETURNING || state() == DOWNED || secured) return;
         dropCargo();
         clearOrder();
         setState(RETURNING);
@@ -3060,6 +3068,7 @@ public class WingmanEntity extends Mob {
             home.getEnergyStorageInternal().generateEnergyInternal(reserve, false);
         }
         reserve = 0;
+        if (home != null && shotDown) home.startRepair(set);   // 0.1.11.304 (C1): 2 minutes before it flies again
         if (home != null) {
             home.releaseDeployed(set, sortie);   // 0.1.11.39 (G-1)
             home.markStorageChanged();
@@ -3129,6 +3138,7 @@ public class WingmanEntity extends Mob {
         outOfCombatTicks = 0;
         float scaled = amount * WingmanSuitSynergy.damageMultiplier(this);
         boolean hit = super.hurt(source, scaled);
+        if (hit && !level().isClientSide && isAlive() && state() != DOWNED) afterHit(attacker, scaled);   // 0.1.11.304 (C3, C5)
         // Reactive ground thruster side-dodge for SlashBlade Wingmen when taking a solid melee blow
         if (hit && !level().isClientSide && weaponKind() == WeaponKind.BLADE && onGround()
                 && skateTicks == 0 && boostCooldown == 0 && scaled >= 2.0F && attacker instanceof LivingEntity threat) {
@@ -3143,10 +3153,9 @@ public class WingmanEntity extends Mob {
     @Override
     public void die(DamageSource source) {
         if (!level().isClientSide && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !secured) {
-            // a fatal hit is not fatal: the suit breaks off and limps home
-            setHealth(1.0F);
-            protectedReturn = true;
-            startReturn(Component.translatable("message.mio_icif.wingman.damaged"));
+            // 0.1.11.304 (C1): a fatal hit shoots it down: it falls smoking, its gear goes home and is repaired for 2 minutes
+            // (it used to break off at 1 health and limp home)
+            shootDown(source);
             return;
         }
         secure();
@@ -3539,6 +3548,7 @@ public class WingmanEntity extends Mob {
         tag.putByte("Mode", entityData.get(DATA_MODE));
         tag.putByte("State", state());
         tag.putBoolean("Protected", protectedReturn);
+        tag.putBoolean("ShotDown", shotDown);   // 0.1.11.304 (C1)
         // 0.1.10.2 (absent in older saves: squad mode, no order); a focus order is not saved
         tag.putBoolean("Individual", individual);
         // 0.1.11.54: the pieces of a swap in flight (they go back to the suit when the Wingman loads)
@@ -3571,7 +3581,8 @@ public class WingmanEntity extends Mob {
         reserve = Math.max(0, tag.getLong("Reserve"));   // 0.1.11.41 (absent in older saves: no reserve)
         entityData.set(DATA_MODE, (byte) WingmanMode.byId(tag.getByte("Mode")).ordinal());   // 0.1.11.43: Fulton (3) loads as Escort
         byte state = tag.getByte("State");
-        entityData.set(DATA_STATE, state == RETURNING ? RETURNING : ACTIVE);                   // 0.1.11.43: a Fulton lift (2) is over
+        entityData.set(DATA_STATE, state == RETURNING ? RETURNING : state == DOWNED ? DOWNED : ACTIVE);   // 0.1.11.43: a Fulton lift (2) is over
+        shotDown = tag.getBoolean("ShotDown");
         protectedReturn = tag.getBoolean("Protected");
         individual = tag.getBoolean("Individual");
         WingmanOrder saved = tag.contains("Order") ? WingmanOrder.byId(tag.getByte("Order")) : WingmanOrder.NONE;
@@ -3623,5 +3634,157 @@ public class WingmanEntity extends Mob {
         var kind = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.of(blade);
         return kind == null || com.miophas.singularity_iteration.common.armory.blade.BladeResources.affordable(
             com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(blade), kind);
+    }
+
+    // ------------------------------------------------------------------ 0.1.11.304 (Wingman combat batch 3, the tension)
+
+    /** C1: ticks a Wingman shot down falls at most before it hits (it crashes on the ground, in water or on a wall first). */
+    public static final int DOWN_MAX_TICKS = 80;
+    /** C1: this Wingman was shot down (its suit is repaired at the Armory when it goes home). */
+    private boolean shotDown;
+
+    /** C1: true once this Wingman was shot down. */
+    public boolean shotDown() { return shotDown; }
+
+    /** C1: a fatal hit. The Wingman spins away from the blow and falls smoking; the owner is told at once. */
+    private void shootDown(DamageSource source) {
+        setHealth(1.0F);
+        protectedReturn = true;
+        shotDown = true;
+        dropCargo();
+        clearOrder();
+        target = null;
+        assist = null;
+        deathGuard = false;
+        setGround(false);
+        setState(DOWNED);
+        Entity attacker = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
+        Vec3 away = attacker == null ? Vec3.ZERO : position().subtract(attacker.position()).multiply(1, 0, 1);
+        away = away.lengthSqr() < 1.0E-4 ? Vec3.ZERO : away.normalize().scale(0.45);
+        setDeltaMovement(getDeltaMovement().scale(0.4).add(away).add(0, 0.35, 0));
+        if (level() instanceof ServerLevel world) {
+            world.playSound(null, getX(), getY(), getZ(), SoundEvents.ITEM_BREAK, SoundSource.NEUTRAL, 1.2F, 0.6F);
+            world.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 0.45F, 1.7F);
+            world.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(), 8, 0.3, 0.4, 0.3, 0.03);
+            world.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 16, 0.3, 0.4, 0.3, 0.25);
+        }
+        String time = WingmanService.formatSeconds(mio_icif_armory.REPAIR_TICKS / 20);
+        WingmanCallouts.say(this, WingmanCallouts.Kind.DOWN, Component.literal(time));
+        ServerPlayer player = ownerPlayer();
+        if (player != null) player.displayClientMessage(Component.translatable("message.mio_icif.wingman.shot_down",
+            Component.literal("W" + (Math.floorMod(set, 32) + 1)), time), false);
+        WingmanImpact.send(this, this, WingmanImpact.DOWN, 0, position().add(0, getBbHeight() * 0.6, 0));
+    }
+
+    /** C1: one tick of the fall: it spins and smokes; on the ground, in water, against a wall or after {@link #DOWN_MAX_TICKS} it crashes and its gear goes home. */
+    private void tickDowned(ServerLevel world) {
+        Vec3 v = getDeltaMovement();
+        setDeltaMovement(v.x * 0.92, Math.max(-1.6, v.y - 0.07), v.z * 0.92);
+        float yaw = getYRot() + 26;
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+        world.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.1, getZ(), 2, 0.15, 0.2, 0.15, 0.01);
+        if (stateTicks % 3 == 0) world.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2, getZ(), 4, 0.25, 0.3, 0.25, 0.15);
+        if (stateTicks % 5 == 0) world.sendParticles(ParticleTypes.LAVA, getX(), getY() + 1, getZ(), 1, 0.1, 0.1, 0.1, 0);
+        boolean crash = stateTicks > 3 && (onGround() || horizontalCollision || isInWater() || isInLava()) || stateTicks >= DOWN_MAX_TICKS;
+        if (!crash) return;
+        world.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 1, 0, 0, 0, 0);
+        world.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.5, getZ(), 14, 0.5, 0.3, 0.5, 0.04);
+        world.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1, getZ(), 1, 0, 0, 0, 0);
+        world.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 0.7F, 1.35F);
+        world.playSound(null, getX(), getY(), getZ(), mio_icif_sounds.ARMORY_LAUNCH.get(), SoundSource.NEUTRAL, 0.8F, 1.4F);
+        secure();   // the gear to the Armory (the owner, the ground), the repair starts
+        discard();
+    }
+
+    /** C3: health fraction under which a Wingman calls for help, and over which it may call again. */
+    public static final float HELP_AT = 0.3F, HELP_RESET = 0.6F;
+    /** C3: ticks the squadmates go for the one that hurt the caller. */
+    public static final int ASSIST_TICKS = 100;
+    /** C3: squadmates farther than this from the caller do not come. */
+    public static final double ASSIST_RANGE = 32;
+    private boolean calledHelp;
+    @Nullable private LivingEntity assist;
+    private int assistUntil;
+
+    /** C3 and C5: after a hit: the owner's squad card flashes; under {@link #HELP_AT} health the Wingman calls for help once. */
+    private void afterHit(@Nullable Entity attacker, float amount) {
+        float frac = getHealth() / Math.max(1, getMaxHealth());
+        ServerPlayer player = ownerPlayer();
+        if (player != null && amount > 0) WingmanImpact.sendOwner(this, player, WingmanImpact.HURT, Math.round(frac * 100));
+        if (frac > HELP_RESET) calledHelp = false;
+        if (calledHelp || frac >= HELP_AT || player == null) return;
+        calledHelp = true;
+        LivingEntity threat = attacker instanceof LivingEntity l && l != this && !isAlliedTo(l) ? l : null;
+        if (threat != null) WingmanCallouts.say(this, WingmanCallouts.Kind.HELP, threat.getName());
+        else WingmanCallouts.say(this, WingmanCallouts.Kind.HELP, Component.literal("?"));
+        WingmanImpact.sendOwner(this, player, WingmanImpact.HELP, Math.round(frac * 100));
+        if (threat == null) return;
+        for (WingmanEntity w : WingmanService.of(player)) {
+            if (w == this || w.level() != level() || w.state() != ACTIVE || w.distanceToSqr(this) > ASSIST_RANGE * ASSIST_RANGE) continue;
+            w.assist = threat;
+            w.assistUntil = w.tickCount + ASSIST_TICKS;
+        }
+    }
+
+    /** C3: goes for the mob that hurt a squadmate who called; true while it does. */
+    private boolean tickAssist(ServerPlayer player) {
+        if (assist == null) return false;
+        if (tickCount > assistUntil || !assist.isAlive() || order != WingmanOrder.NONE || !valid(assist, player, WingmanConfig.leash())) {
+            assist = null;
+            return false;
+        }
+        target = assist;
+        engage(assist, player);
+        return true;
+    }
+
+    /** C3: the mob this Wingman goes for at a squadmate's call, or null. */
+    @Nullable
+    public LivingEntity assist() { return assist; }
+
+    /** C4: intercept charges and the rest (ticks without an intercept) before they come back. */
+    public static final int INTERCEPT_BASE = 4, INTERCEPT_PER_TIER = 2, INTERCEPT_RECHARGE = 30, INTERCEPT_REST = 20;
+    private float interceptCharge = INTERCEPT_BASE;
+    private int interceptRest;
+
+    /** C4: the intercept charges of this Wingman's suit: 4, 6 with a Deflector, 8 with a Deflector Mk II. */
+    public int interceptMax() {
+        return INTERCEPT_BASE + INTERCEPT_PER_TIER * Math.min(2, WingmanSuitSynergy.deflectorTier(this));
+    }
+
+    /** C4: whole intercept charges left. */
+    public int interceptCharges() { return (int) Math.floor(interceptCharge); }
+
+    /**
+     * C4: an intercept spends a charge; after {@link #INTERCEPT_REST} ticks without one they come back, one per {@link
+     * #INTERCEPT_RECHARGE} ticks. Out of charges the escort cannot shoot projectiles down.
+     */
+    private void tickInterceptCharge() {
+        int max = interceptMax();
+        if (interceptCharge > max) interceptCharge = max;
+        if (interceptRest < INTERCEPT_REST) { interceptRest++; return; }
+        if (interceptCharge < max) interceptCharge = Math.min(max, interceptCharge + 1F / INTERCEPT_RECHARGE);
+    }
+
+    /** C2: at most this many mobs turn on one Wingman on their own (the ones it hits always may). */
+    public static final int AGGRO_CAP = 3;
+    /** C2: idle hostile mobs this close that see a Wingman turn on it. */
+    public static final double AGGRO_RANGE = 8;
+
+    /** C2 (once a second): idle hostile mobs near this Wingman that see it turn on it, as long as fewer than {@link #AGGRO_CAP} do. */
+    void drawAggro() {
+        if (state() != ACTIVE || pilot != null) return;
+        java.util.List<Mob> near = level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(AGGRO_RANGE),
+            m -> m instanceof Enemy && m.isAlive() && !m.isNoAi());
+        int on = 0;
+        for (Mob m : near) if (m.getTarget() == this) on++;
+        for (Mob m : near) {
+            if (on >= AGGRO_CAP) return;
+            if (m.getTarget() != null || !m.hasLineOfSight(this) || !m.canAttack(this)) continue;
+            m.setTarget(this);
+            on++;
+        }
     }
 }

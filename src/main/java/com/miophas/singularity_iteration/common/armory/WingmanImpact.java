@@ -37,6 +37,11 @@ public final class WingmanImpact {
     public static final byte STRIKE = 0, HEAVY = 1, SLAM = 2, SHOT = 3, KILL = 4;
     /** 0.1.11.303: a blow that the owner set up (the combo), and a mob staggered (its {@code stop} is the ticks it lasts). */
     public static final byte COMBO = 5, STAGGER = 6;
+    /**
+     * 0.1.11.304 (batch 3), to the owner only: the Wingman was hit ({@code stop}: its health in percent after the hit), shot
+     * down, or calls for help (its health in percent).
+     */
+    public static final byte HURT = 7, DOWN = 8, HELP = 9;
 
     /** 0.1.11.303 (A1): a Wingman's blow on the mob its owner hit this many ticks before does {@link #COMBO_FACTOR} the damage. */
     public static final int COMBO_TICKS = 20;
@@ -97,6 +102,14 @@ public final class WingmanImpact {
         if (w.level().isClientSide) return;
         PacketDistributor.sendToPlayersTrackingEntity(w, new Packet(w.getId(), victim == null ? -1 : victim.getId(), kind,
             (byte) Math.max(0, Math.min(kind == STAGGER ? 100 : WingmanStrikes.MAX_STOP, stop)), (float) at.x, (float) at.y, (float) at.z));
+    }
+
+    /** 0.1.11.304: an event of {@code w} for its owner alone ({@link #HURT}, {@link #HELP}); {@code value} 0 to 100. */
+    public static void sendOwner(WingmanEntity w, net.minecraft.server.level.ServerPlayer owner, byte kind, int value) {
+        if (owner.connection == null || !owner.connection.hasChannel(Packet.TYPE)) return;
+        Vec3 at = w.position().add(0, w.getBbHeight() * 0.6, 0);
+        PacketDistributor.sendToPlayer(owner, new Packet(w.getId(), w.getId(), kind, (byte) Math.max(0, Math.min(100, value)),
+            (float) at.x, (float) at.y, (float) at.z));
     }
 
     /** The impact kind of a melee strike. */
@@ -162,6 +175,9 @@ public final class WingmanImpact {
         WingmanEntity w = wingmanOf(attacker);
         if (w == null) return;
         LivingEntity victim = event.getEntity();
+        // 0.1.11.304 (C2): an idle mob a Wingman hits turns on the Wingman
+        if (victim instanceof net.minecraft.world.entity.Mob m && m instanceof net.minecraft.world.entity.monster.Enemy && m.getTarget() == null
+            && !m.isNoAi()) m.setTarget(w);
         float amount = event.getAmount();
         if (direct != null && direct != w && WingmanEntity.heavyGun(w.getMainHandItem())) amount *= HEAVY_SHOT_FACTOR;
         if (combo(w.ownerPlayer(), victim)) {

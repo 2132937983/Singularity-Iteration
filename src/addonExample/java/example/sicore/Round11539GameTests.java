@@ -160,7 +160,7 @@ public final class Round11539GameTests {
         h.succeed();
     }
 
-    /** A fatal hit leaves 1 health and sends the Wingman home, invulnerable; only a kill removes it. */
+    /** A fatal hit leaves 1 health and shoots the Wingman down (0.1.11.304; it went home before), invulnerable; only a kill removes it. */
     @GameTest(template = "empty", batch = "round11539_damage", timeoutTicks = 20)
     public static void fatalHitReturnsProtected(GameTestHelper h) {
         ServerPlayer owner = Round33GameTests.survivalPlayer(h);
@@ -168,9 +168,9 @@ public final class Round11539GameTests {
         var sources = h.getLevel().damageSources();
         w.hurt(sources.generic(), 1000);
         net.minecraft.world.entity.LivingEntity living = (net.minecraft.world.entity.LivingEntity) w;
-        h.assertTrue(living.getHealth() == 1.0F && state(w) == 1 && !w.isRemoved(), "health " + living.getHealth() + " state " + state(w));
+        h.assertTrue(living.getHealth() == 1.0F && state(w) == 3 && !w.isRemoved(), "health " + living.getHealth() + " state " + state(w));
         w.invulnerableTime = 0;
-        h.assertTrue(!w.hurt(sources.generic(), 5), "hurt on the protected way home");
+        h.assertTrue(!w.hurt(sources.generic(), 5), "hurt while it falls");
         w.invulnerableTime = 0;
         w.hurt(sources.genericKill(), 1000);
         h.assertTrue(!w.isAlive(), "a kill did not end it");

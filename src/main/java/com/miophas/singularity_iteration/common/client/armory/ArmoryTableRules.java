@@ -27,6 +27,8 @@ public final class ArmoryTableRules {
     public static final float ARM_RATE = 0.08F;
 
     public static final int EMPTY = 0, HOME = 1, OUT = 2, WORKING = 3;
+    /** 0.1.11.304 (Wingman combat C1): shot down, under repair (a slow green breath). */
+    public static final int REPAIR = 4;
 
     /**
      * Suit shown at game time {@code time}: the suit that got a unit within {@link #INSTALL_TICKS}, else the stored suits
@@ -46,7 +48,13 @@ public final class ArmoryTableRules {
 
     /** Status light of a suit: out as a Wingman, being serviced, stored, or empty. */
     public static int status(boolean stored, boolean wingman, boolean servicing) {
+        return status(stored, wingman, servicing, false);
+    }
+
+    /** 0.1.11.304: as {@link #status(boolean, boolean, boolean)}; a suit shot down shows {@link #REPAIR} while it is repaired. */
+    public static int status(boolean stored, boolean wingman, boolean servicing, boolean repairing) {
         if (wingman) return OUT;
+        if (repairing && stored) return REPAIR;
         if (!stored) return EMPTY;
         return servicing ? WORKING : HOME;
     }

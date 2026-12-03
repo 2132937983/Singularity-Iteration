@@ -238,6 +238,9 @@ public final class WingmanService {
             if (p.isArmor()) armor++;
         }
         if (armor == 0) return Component.translatable("message.mio_icif.wingman.no_armor", armory.setName(set));
+        // 0.1.11.304 (C1): a suit shot down is repaired for 2 minutes before it flies again (it can still be worn)
+        int repair = armory.repairLeft(set);
+        if (repair > 0) return Component.translatable("message.mio_icif.wingman.repairing", armory.setName(set), formatSeconds((repair + 19) / 20));
         // 0.1.11.42 (decision 2 C): a piece below the return threshold would send the Wingman home at its first wear
         List<ItemStack> suit = new ArrayList<>();
         for (ArmoryPiece p : ArmoryPiece.VALUES) suit.add(armory.piece(set, p));

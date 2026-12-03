@@ -182,6 +182,9 @@ public final class WingmanSuitSynergy {
         return maxModuleTier(w, type) > 0;
     }
 
+    /** 0.1.11.304 (C4): the Deflector tier of the suit (0 without, 1, 2 for the Mk II). */
+    public static int deflectorTier(WingmanEntity w) { return maxModuleTier(w, SuitModuleType.DEFLECTOR); }
+
     public static int maxModuleTier(WingmanEntity w, SuitModuleType type) {
         int best = 0;
         for (EquipmentSlot s : SuitEnergyPool.ARMOR_SLOTS) {

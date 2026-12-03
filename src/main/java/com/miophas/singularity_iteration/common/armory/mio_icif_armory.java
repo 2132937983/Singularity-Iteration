@@ -110,6 +110,10 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
      * ledger never saw) no longer reserves anything, so a lost Wingman cannot block a suit forever.
      */
     private final UUID[] sorties = new UUID[SETS];
+    /** 0.1.11.304 (Wingman combat C1): game time each suit's repair after being shot down ends (0: none). */
+    private final long[] repairUntil = new long[SETS];
+    /** 0.1.11.304 (C1): ticks a suit shot down as a Wingman is repaired before it can fly again (2 minutes). */
+    public static final int REPAIR_TICKS = 2400;
 
     private final ContainerData data = new ContainerData() {
         @Override public int get(int index) {
@@ -242,6 +246,28 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (set < 0 || set >= SETS || token == null || !token.equals(sorties[set])) return;
         sorties[set] = null;
         setChanged();
+    }
+
+    /** 0.1.11.304 (C1): suit {@code set} came home shot down; it cannot fly as a Wingman for {@link #REPAIR_TICKS}. */
+    public void startRepair(int set) {
+        if (set < 0 || set >= SETS || level == null) return;
+        repairUntil[set] = level.getGameTime() + REPAIR_TICKS;
+        setChanged();
+        sync();
+    }
+
+    /** 0.1.11.304 (C1): ticks left of the repair of suit {@code set} after being shot down (0: ready). Server and client. */
+    public int repairLeft(int set) {
+        if (set < 0 || set >= SETS || level == null) return 0;
+        long left = repairUntil[set] - level.getGameTime();
+        return left > 0 ? (int) Math.min(REPAIR_TICKS, left) : 0;
+    }
+
+    /** 0.1.11.304 (C1): bit {@code set} on while that suit is repaired after being shot down. */
+    public int repairMask() {
+        int mask = 0;
+        for (int set = 0; set < SETS; set++) if (repairLeft(set) > 0) mask |= 1 << set;
+        return mask;
     }
 
     /** 0.1.11.39: the first suit with no piece that is not out on a sortie, or -1. */
@@ -669,7 +695,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     public int shownMaintenance() { return shownMaintenance; }
 
     private long signature() {
-        long h = maintenance.state() * 131L + deployedMask();
+        long h = (maintenance.state() * 131L + deployedMask()) * 67L + repairMask();   // 0.1.11.304: a repair ends: sync
         for (int set = 0; set < SETS; set++) {
             for (ArmoryPiece p : ArmoryPiece.COLUMNS) {
                 ItemStack s = piece(set, p);
@@ -706,6 +732,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         tag.putLongArray("ArmoryPods", podTag);
         if (hangar != null) tag.putLong("ArmoryHangar", hangar.asLong());
         tag.putLong("ArmoryInstallTime", installTime);
+        tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
     }
 
     private void readIcons(CompoundTag tag, HolderLookup.Provider registries) {
@@ -730,6 +757,12 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         for (int i = 0; i < SETS; i++) pods[i] = i < podTag.length && podTag[i] != Long.MAX_VALUE ? BlockPos.of(podTag[i]) : null;
         hangar = tag.contains("ArmoryHangar") ? BlockPos.of(tag.getLong("ArmoryHangar")) : null;
         installTime = tag.contains("ArmoryInstallTime") ? tag.getLong("ArmoryInstallTime") : Long.MIN_VALUE;
+        readRepair(tag);
+    }
+
+    private void readRepair(CompoundTag tag) {
+        long[] repair = tag.getLongArray("ArmoryRepair");
+        for (int i = 0; i < SETS; i++) repairUntil[i] = i < repair.length ? repair[i] : 0;
     }
 
     // ------------------------------------------------------------------ integrated suit modification bay
@@ -1049,6 +1082,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             out.add(t);
         }
         if (!out.isEmpty()) tag.put("ArmorySorties", out);
+        tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
     }
 
     @Override
@@ -1070,6 +1104,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             if (raw instanceof CompoundTag t && t.hasUUID("Sortie") && t.getInt("Set") >= 0 && t.getInt("Set") < SETS) sorties[t.getInt("Set")] = t.getUUID("Sortie");
         }
         if (tag.contains("ArmoryIcons")) readIcons(tag, registries);
+        readRepair(tag);
     }
 
     private void writeShared(CompoundTag tag) {

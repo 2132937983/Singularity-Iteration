@@ -1066,11 +1066,14 @@ public class mio_icif_gui_armor_features extends Screen {
                     g.drawString(font, font.plainSubstrByWidth(snap.names().get(r.index()), 70), x0 + 6, yy + 5, pieces > 0 ? DspUi.TEXT : DspUi.TEXT_DIM, false);
                     icons(g, snap.suits().get(r.index()), x0 + 80, yy + 1);
                     boolean out = snap.deployed(r.index()) && pieces == 0;
+                    int repair = snap.repairLeft(r.index());   // 0.1.11.304 (C1): shot down, under repair
                     if (out) DspUi.small(g, font, Component.translatable("gui.mio_icif.armory_console.deployed").getString(), x0 + 192, yy + 6, DspUi.GREEN);
+                    else if (repair > 0) DspUi.small(g, font, Component.translatable("gui.mio_icif.armory_console.repairing",
+                        com.miophas.singularity_iteration.common.armory.WingmanService.formatSeconds((repair + 19) / 20)).getString(), x0 + 192, yy + 6, DspUi.ORANGE);
                     else DspUi.small(g, font, pieces + "/6", x0 + 192, yy + 6, DspUi.TEXT_DIM);
                     boolean ok = pieces > 0 && !snap.busy();
                     if (deployTarget == 1) {
-                        ok &= data.wingmanCount() < data.wingmanLimit();
+                        ok &= data.wingmanCount() < data.wingmanLimit() && repair == 0;
                         dspButton(g, x0 + EW - 68, yy + 2, 64, 13, Component.translatable("gui.mio_icif.wingman.deploy").getString(),
                             in(mouseX, mouseY, x0 + EW - 68, yy + 2, 64, 13), DspUi.GREEN, ok);
                     } else if (deployTarget == 2) {

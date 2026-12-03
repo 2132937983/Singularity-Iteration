@@ -383,6 +383,7 @@ final class QuantumActionFx {
                     Vec3 at = t.position().add(0, t.getBbHeight() * 0.55, 0);
                     IMPACTS.add(new Impact(at, now));
                     mc.level.addParticle(ParticleTypes.FLASH, at.x, at.y, at.z, 0, 0, 0);
+                    com.miophas.singularity_iteration.common.client.armory.BladeShake.add(at, 0.6F, 6);   // 0.1.11.304 (B4)
                     for (int k = 0; k < 18 * fx(); k++) mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z,
                         RNG.nextGaussian() * 0.35, RNG.nextGaussian() * 0.35, RNG.nextGaussian() * 0.35);
                 }

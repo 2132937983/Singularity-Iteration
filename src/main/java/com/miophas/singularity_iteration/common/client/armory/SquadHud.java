@@ -58,6 +58,33 @@ public final class SquadHud {
         if (KILL_FLASH.size() > 32) KILL_FLASH.clear();
     }
 
+    /** 0.1.11.304 (C5): the health each Wingman showed after its last hit and when ({@code {health, tick}}), by squad id. */
+    private static final java.util.Map<java.util.UUID, float[]> LIVE = new java.util.HashMap<>();
+    /** 0.1.11.304 (C5): the health a Wingman had before its hits (the bar that drains after them) and the last hit ({@code {health, tick}}). */
+    private static final java.util.Map<java.util.UUID, float[]> CHIP = new java.util.HashMap<>();
+    /** Ticks a card flashes red after a hit; ticks the lost health stays before it drains, and how fast it drains (per tick). */
+    static final float HURT_FLASH_TICKS = 8, CHIP_HOLD = 8, CHIP_DRAIN = 0.03F;
+
+    /** 0.1.11.304 (C5): the Wingman with entity id {@code entityId} was hit and has {@code health} (0 to 1) left. */
+    static void onHurt(int entityId, float health) {
+        for (Unit u : SquadClient.units()) {
+            if (u.entityId() != entityId) continue;
+            float before = shownHealth(u, SquadClient.ticks);
+            float[] chip = CHIP.get(u.id());
+            float from = chip != null && chip[0] > before && SquadClient.ticks - chip[1] < CHIP_HOLD + 30 ? chip[0] : before;
+            CHIP.put(u.id(), new float[]{from, SquadClient.ticks});
+            LIVE.put(u.id(), new float[]{health, SquadClient.ticks});
+        }
+        if (LIVE.size() > 32) { LIVE.clear(); CHIP.clear(); }
+    }
+
+    /** The health a card shows: the last hit's within 12 ticks (the squad view comes every 10), else the squad view's. */
+    static float shownHealth(Unit u, float t) {
+        float hp = Mth.clamp(u.health(), 0, 1);
+        float[] live = LIVE.get(u.id());
+        return live != null && t - live[1] < 12 ? Math.min(hp, live[0]) : hp;
+    }
+
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -108,7 +135,8 @@ public final class SquadHud {
             WingmanOrder o = SquadClient.order(u);
             Vec3 at = SquadClient.position(u, partial);
             String order = switch (o) {
-                case NONE -> tr(u.state() == WingmanEntity.RETURNING ? "gui.mio_icif.wingman.order.rtb" : o.key());
+                case NONE -> tr(u.state() == WingmanEntity.DOWNED ? "gui.mio_icif.wingman.order.down"
+                    : u.state() == WingmanEntity.RETURNING ? "gui.mio_icif.wingman.order.rtb" : o.key());
                 case FOCUS -> tr(o.key());
                 default -> {
                     Vec3 p = SquadClient.orderPoint(u);
@@ -117,7 +145,7 @@ public final class SquadHud {
                 }
             };
             float[] oc = CommandFx.orderColor(o);
-            int orderCol = o == WingmanOrder.NONE ? 0x9AA8B0 : ((int) (oc[0] * 255) << 16 | (int) (oc[1] * 255) << 8 | (int) (oc[2] * 255));
+            int orderCol = u.state() == WingmanEntity.DOWNED ? 0xFF5A4C : o == WingmanOrder.NONE ? 0x9AA8B0 : ((int) (oc[0] * 255) << 16 | (int) (oc[1] * 255) << 8 | (int) (oc[2] * 255));
             FcsDraw.text(g, fit(order, 62, 0.48F), x + 24, ry + 2, FcsDraw.argb(orderCol, 0.92F), 0.48F);
             FcsDraw.textRight(g, String.format(Locale.ROOT, "%.0fm", at.distanceTo(player.position())), x + pw - 4, ry + 2,
                 FcsDraw.argb(0xDFFBFF, 0.72F), 0.45F);
@@ -127,12 +155,38 @@ public final class SquadHud {
                 float k = 1 - (t - killAt) / KILL_FLASH_TICKS;
                 g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(col, 0.35F * k * k));
             }
+            // 0.1.11.304 (C5): a hit flashes the card red; under the help line it pulses red; shot down it stays red
+            float hp = shownHealth(u, t);
+            float[] live = LIVE.get(u.id());
+            if (live != null && t - live[1] < HURT_FLASH_TICKS) {
+                float k = 1 - (t - live[1]) / HURT_FLASH_TICKS;
+                g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(0xFF3B30, 0.32F * k));
+            }
+            if (u.state() == WingmanEntity.DOWNED) {
+                g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(0xFF3B30, 0.18F + 0.12F * Mth.sin(t * 0.5F)));
+            } else if (hp < WingmanEntity.HELP_AT) {
+                float pulse = 0.5F + 0.5F * Mth.sin(t * 0.4F);
+                g.fill(x, ry, x + 2, ry + cardH, FcsDraw.argb(0xFF3B30, 0.6F + 0.4F * pulse));
+                g.fill(x + 2, ry + cardH - 1, x + pw, ry + cardH, FcsDraw.argb(0xFF3B30, 0.35F + 0.4F * pulse));
+            }
             // Bottom line: thin HP bar + kills (0.1.11.302) + endurance readout
             int bx = x + 5, bw = 66;
             if (u.kills() > 0) FcsDraw.text(g, "\u00D7" + u.kills(), bx + bw + 3, ry + 9, FcsDraw.argb(col, 0.95F), 0.44F);
             g.fill(bx, ry + 10, bx + bw, ry + 12, 0x60000000);
-            g.fill(bx, ry + 10, bx + (int) (bw * Mth.clamp(u.health(), 0, 1)), ry + 12,
-                FcsDraw.argb(u.health() < 0.35F ? 0xFF5A4C : 0x5CFF9A, 0.92F));
+            float[] chip = CHIP.get(u.id());
+            if (chip != null) {
+                float since = t - chip[1];
+                float c = chip[0] - Math.max(0, since - CHIP_HOLD) * CHIP_DRAIN;
+                if (c > hp) g.fill(bx + (int) (bw * hp), ry + 10, bx + (int) (bw * Math.min(1, c)), ry + 12, FcsDraw.argb(0xFFF4E0, 0.85F));
+                else if (since > CHIP_HOLD) CHIP.remove(u.id());
+            }
+            g.fill(bx, ry + 10, bx + (int) (bw * hp), ry + 12,
+                FcsDraw.argb(hp < 0.35F ? 0xFF5A4C : 0x5CFF9A, 0.92F));
+            // 0.1.11.304 (C4): an escort's intercept charges, small marks under the bar
+            if (u.mode() == WingmanMode.ESCORT.ordinal() && u.shieldMax() > 0) {
+                for (int i = 0; i < u.shieldMax(); i++)
+                    g.fill(bx + i * 5, ry + 13, bx + i * 5 + 3, ry + 14, i < u.shieldLeft() ? FcsDraw.argb(0x6FE6FF, 0.9F) : 0x40FFFFFF);
+            }
             String left = SquadClient.enduranceText(u.endurance());
             if (!left.isEmpty()) FcsDraw.textRight(g, fit(left, 32, 0.44F), x + pw - 4, ry + 9,
                 FcsDraw.argb(SquadClient.enduranceColor(u.endurance()), 0.88F), 0.44F);

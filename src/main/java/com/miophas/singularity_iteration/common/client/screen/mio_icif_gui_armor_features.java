@@ -1079,6 +1079,8 @@ public class mio_icif_gui_armor_features extends Screen {
                     if (hot) g.fill(x0 + 3, yy, x0 + EW - 3, yy + AROW - 1, 0x305FD3F5);
                     g.drawString(font, font.plainSubstrByWidth(snap.names().get(r.index()), deployTarget == 1 ? 56 : 70), x0 + 6, yy + 5, pieces > 0 ? DspUi.TEXT : DspUi.TEXT_DIM, false);
                     if (deployTarget == 1) reinforceChip(g, x0 + 64, yy + 3, snap.reinforce(r.index()), in(mouseX, mouseY, x0 + 64, yy + 3, 12, 11));   // 0.1.11.311 (P5)
+                    int rank = com.miophas.singularity_iteration.common.armory.WingmanRank.of(snap.career(r.index(), com.miophas.singularity_iteration.common.armory.WingmanRank.KILL));
+                    for (int k = 0; k < rank; k++) g.fill(x0 + 6 + k * 4, yy + 14, x0 + 9 + k * 4, yy + 15, 0xFFFFC94D);   // 0.1.11.312 (P12): the rank
                     icons(g, snap.suits().get(r.index()), x0 + 80, yy + 1);
                     boolean out = snap.deployed(r.index()) && pieces == 0;
                     int repair = snap.repairLeft(r.index());   // 0.1.11.304 (C1): shot down, under repair
@@ -1249,6 +1251,16 @@ public class mio_icif_gui_armor_features extends Screen {
                     lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
                 lines.add(Component.translatable("gui.mio_icif.wingman.mode.cycle").withStyle(ChatFormatting.DARK_GRAY));
                 g.renderComponentTooltip(font, lines, mouseX, mouseY);
+                return;
+            }
+            // 0.1.11.312 (audit P7, P12): the card of a suit on its name or its state
+            if (r.kind() == 1 && (in(mouseX, mouseY, x0 + 3, yy, deployTarget == 1 ? 59 : 75, AROW - 1) || in(mouseX, mouseY, x0 + 190, yy, 26, AROW - 1))) {
+                var snap = data.snapshot();
+                int set = r.index();
+                g.renderComponentTooltip(font, com.miophas.singularity_iteration.common.armory.WingmanStatCard.lines(snap.names().get(set), snap.suits().get(set),
+                    snap.career(set, com.miophas.singularity_iteration.common.armory.WingmanRank.KILL),
+                    snap.career(set, com.miophas.singularity_iteration.common.armory.WingmanRank.SORTIE),
+                    snap.career(set, com.miophas.singularity_iteration.common.armory.WingmanRank.DOWN)), mouseX, mouseY);
                 return;
             }
             // 0.1.11.311: the reinforcement chip and the automatic finisher

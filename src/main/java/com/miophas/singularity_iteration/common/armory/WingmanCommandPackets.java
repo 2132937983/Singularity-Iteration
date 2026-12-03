@@ -76,6 +76,10 @@ public final class WingmanCommandPackets {
         public boolean retreating() { return (flags & F_RETREAT) != 0; }
 
         public boolean roleLocked() { return (flags & F_ROLE_LOCK) != 0; }
+        /** 0.1.11.312 (P12): the veteran rank (0 recruit .. 4 legend). */
+        public int rank() { return flags >> 3 & 7; }
+        /** 0.1.11.312 (P13): it finishes its fight, then flies home. */
+        public boolean departing() { return (flags & 64) != 0; }
 
         void write(FriendlyByteBuf b) {
             b.writeUUID(id); b.writeVarInt(entityId + 1); b.writeByte(set); b.writeByte(mode); b.writeBoolean(individual); b.writeByte(order);

@@ -41,7 +41,9 @@ public final class WingmanCallouts {
         /** 0.1.11.304: low health, help wanted; shot down. */
         HELP(true), DOWN(true),
         /** 0.1.11.311: the squad finisher; the suit skills (arc discharge, gravity well, force field); a reserve suit flies in. */
-        FINISHER(true), ARC, WELL, FIELD(true), REINFORCE(true);
+        FINISHER(true), ARC, WELL, FIELD(true), REINFORCE(true),
+        /** 0.1.11.312: promoted; the flight time is down to a minute, to 15 seconds; a piece is worn to a fifth; it finishes its fight before it goes home. */
+        RANK_UP(true), POWER_60, POWER_15(true), WORN_SOON, FINISHING(true);
 
         public final boolean urgent;
 

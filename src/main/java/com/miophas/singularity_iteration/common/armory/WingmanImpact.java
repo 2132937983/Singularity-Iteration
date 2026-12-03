@@ -161,7 +161,8 @@ public final class WingmanImpact {
      */
     public static void stagger(WingmanEntity w, LivingEntity victim, int ticks) {
         if (ticks <= 0 || unshaken(victim) || victim.level().isClientSide || !WingmanConfig.stagger()) return;
-        if (WingmanLinkage.marked(victim)) ticks = ticks * 3 / 2;   // 0.1.11.311 (P11): the owner's shockwave or EMP marked it
+        if (WingmanLinkage.marked(victim)) ticks = ticks * 3 / 2;
+        ticks = Math.round(ticks * w.modules().stagger());   // 0.1.11.312 (P6): EMP emitter   // 0.1.11.311 (P11): the owner's shockwave or EMP marked it
         long now = victim.level().getGameTime();
         // 0.1.11.308 (audit C6): no chain: a mob cannot be staggered again while it reels or for STAGGER_GRACE ticks after
         Long immune = IMMUNE.get(victim);
@@ -175,7 +176,7 @@ public final class WingmanImpact {
         if (victim instanceof net.minecraft.world.entity.monster.Creeper c) c.setSwellDir(-1);
         if (victim.isUsingItem()) victim.stopUsingItem();
         send(w, victim, STAGGER, ticks, victim.position().add(0, victim.getBbHeight(), 0));
-        WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_STAGGER);
+        WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_STAGGER * w.modules().charge());
     }
 
     /** True while {@code e} is staggered. */
@@ -213,15 +214,18 @@ public final class WingmanImpact {
         }
         // 0.1.11.304 (C2): an idle mob a Wingman hits turns on the Wingman
         if (victim instanceof net.minecraft.world.entity.Mob m && m instanceof net.minecraft.world.entity.monster.Enemy && m.getTarget() == null
-            && !m.isNoAi()) m.setTarget(w);
+            && !m.isNoAi() && !w.modules().stealth()) m.setTarget(w);   // 0.1.11.312 (P6): optical camouflage stays unseen
         float amount = event.getAmount();
         boolean shot = shot(w, event.getSource());
         if (shot && WingmanEntity.heavyGun(w.getMainHandItem())) amount *= WingmanConfig.heavyShotFactor();
         if (w.role() == WingmanRole.FLANKER && !shot && direct == w && behind(w, victim)) amount *= WingmanConfig.backstabFactor();   // 0.1.11.305 (A2)
-        if (WingmanSkills.bursting(w)) amount *= WingmanSkills.BURST_FACTOR;   // 0.1.11.311 (P10): nano burst
+        if (WingmanSkills.bursting(w)) amount *= WingmanSkills.BURST_FACTOR;
+        // 0.1.11.312 (P6): the modules: myofiber and behaviour predictor (melee), ballistic (shots), compute core, phase modulator (bosses)
+        WingmanModules.Profile mods = w.modules();
+        amount *= mods.all() * (shot ? mods.ranged() : mods.melee()) * (WingmanBoss.isBoss(victim) ? mods.boss() : 1);   // 0.1.11.311 (P10): nano burst
         if (combo(w.ownerPlayer(), victim)) {
             amount *= WingmanConfig.comboFactor();
-            WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_COMBO);
+            WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_COMBO * w.modules().charge());
             send(w, victim, COMBO, 0, hitPoint(victim, direct != null && direct != w ? direct.position() : shot ? event.getSource().getSourcePosition() != null ? event.getSource().getSourcePosition() : w.position() : w.position()));
         }
         event.setAmount(amount);
@@ -281,6 +285,6 @@ public final class WingmanImpact {
         LivingEntity victim = event.getEntity();
         w.countKill(victim);
         send(w, victim, KILL, 0, hitPoint(victim, w.position()));
-        WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_KILL);
+        WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_KILL * w.modules().charge());
     }
 }

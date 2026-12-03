@@ -76,7 +76,7 @@ public final class Round11558GameTests {
         helmet.setDamageValue(max - (int) (max * 0.30F));
         w.setItemSlot(EquipmentSlot.HEAD, helmet);
         long before = lastCallout(w);
-        Round33GameTests.call(w, "wear", helmet, EquipmentSlot.HEAD, (int) (max * 0.10F));
+        Round33GameTests.call(w, "wear", helmet, EquipmentSlot.HEAD, (int) (max * 0.15F));   // 0.1.11.312: the call is at a fifth now
         long first = lastCallout(w);
         h.assertTrue(first != before, "the damaged helmet was not called");
         Round33GameTests.call(w, "wear", helmet, EquipmentSlot.HEAD, 1);

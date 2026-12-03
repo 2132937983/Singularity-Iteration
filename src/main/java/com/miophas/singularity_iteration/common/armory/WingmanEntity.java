@@ -339,8 +339,13 @@ public class WingmanEntity extends Mob {
 
     /** 0.1.11.302 ({@link WingmanImpact}): a kill by this Wingman, counted and called. */
     void countKill(LivingEntity victim) {
+        int before = rank();
         kills++;
         WingmanCallouts.sayKill(this, victim.getName());
+        if (rank() > before) {   // 0.1.11.312 (P12): promoted
+            WingmanCallouts.say(this, WingmanCallouts.Kind.RANK_UP, net.minecraft.network.chat.Component.translatable(WingmanRank.key(rank())));
+            if (level() instanceof ServerLevel sl) sl.sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING, getX(), getY() + 1, getZ(), 30, 0.4, 0.6, 0.4, 0.3);
+        }
     }
     private boolean toldReserveLow;
 
@@ -442,6 +447,8 @@ public class WingmanEntity extends Mob {
 
     /** A piece below this fraction of its durability sends the Wingman home. */
     public static final float WORN_FRACTION = 0.10F;
+    /** 0.1.11.312 (P13): a piece below this fraction is called (it will go home soon). */
+    public static final float WORN_SOON_FRACTION = 0.20F;
 
     /**
      * True for a piece that wears: damageable, and not an electric item (an electric item spends charge instead, and
@@ -465,8 +472,9 @@ public class WingmanEntity extends Mob {
         float max = stack.getMaxDamage();
         // 0.1.11.244: by what it really lost (Unbreaking, or a collab blade with EU)
         int now = stack.isEmpty() ? 0 : stack.getMaxDamage() - stack.getDamageValue();
-        if (left >= max * WingmanPose.DAMAGED_FRACTION && now < max * WingmanPose.DAMAGED_FRACTION)
-            WingmanCallouts.say(this, WingmanCallouts.Kind.DAMAGED, stack.getHoverName());
+        // 0.1.11.312 (P13): at a fifth it says it will go home soon (at WORN_FRACTION)
+        if (left >= max * WORN_SOON_FRACTION && now < max * WORN_SOON_FRACTION)
+            WingmanCallouts.say(this, WingmanCallouts.Kind.WORN_SOON, stack.getHoverName());
         checkWorn();
     }
 
@@ -483,9 +491,9 @@ public class WingmanEntity extends Mob {
     private void checkWorn() {
         if (state() == RETURNING) return;
         ItemStack worn = wornPiece(items());
-        if (!worn.isEmpty()) {
+        if (!worn.isEmpty() && !departingSet) {
             WingmanCallouts.say(this, WingmanCallouts.Kind.REPAIR, worn.getHoverName());
-            startReturn(Component.translatable("message.mio_icif.wingman.worn", worn.getHoverName()));
+            leaveAfterFight(Component.translatable("message.mio_icif.wingman.worn", worn.getHoverName()));
         }
     }
 
@@ -574,6 +582,7 @@ public class WingmanEntity extends Mob {
         }
         if (tickCount % 10 == 5 && state() == ACTIVE && ownerHere && pilot == null) WingmanSkills.tick(this, target);   // 0.1.11.311 (P10)
         if (ownerHere) trackOwner(player);
+        if (!world.isClientSide) tickDeparture();   // 0.1.11.312 (P13)
         idleThisTick = false;
         try {
             switch (state()) {
@@ -865,7 +874,7 @@ public class WingmanEntity extends Mob {
         // 0.1.10.5: count the nominal EU that is covered. Energy Saving makes a piece pay less EU
         // for the same share; before, the saved EU counted as unpaid (the Armory paid it again, or
         // the Wingman flew home for low power).
-        long base = WingmanConfig.upkeepEuPerSecond();
+        long base = Math.round(WingmanConfig.upkeepEuPerSecond() * modules.upkeep());   // 0.1.11.312 (P6)
         // Landed standby mode: thrusters off, only 25% base upkeep and zero speed cost
         if (landed() && base > 0) base = Math.max(1, base / 4);
         // 0.1.11.50 (decision three B): the escort speed above cruise flown since the last upkeep is paid with it
@@ -904,12 +913,67 @@ public class WingmanEntity extends Mob {
         if (reserve > 0 && reserve < base * 60) {
             if (!toldReserveLow) toldReserveLow = WingmanCallouts.say(this, WingmanCallouts.Kind.RESERVE_LOW);
         } else if (reserve >= base * 60) toldReserveLow = false;
+        warnEndurance();   // 0.1.11.312 (P13)
         if (due <= speed) { lowPowerSeconds = 0; return; }   // only the speed went unpaid: the upkeep itself is covered
-        if (++lowPowerSeconds >= WingmanConfig.lowPowerSeconds()) {
+        if (++lowPowerSeconds >= WingmanConfig.lowPowerSeconds() && !departingSet) {
             WingmanCallouts.say(this, WingmanCallouts.Kind.LOW_POWER);
-            startReturn(player == null ? null : Component.translatable("message.mio_icif.wingman.low_power"));
+            leaveAfterFight(player == null ? null : Component.translatable("message.mio_icif.wingman.low_power"));
         }
     }
+
+    // ---- 0.1.11.312 (Wingman audit P13): warned before it goes, and it finishes its fight first
+
+    /** Seconds of flight left at which it says so (once each until it has more again). */
+    public static final int POWER_WARN = 60, POWER_LAST = 15, POWER_RESET = 90;
+    /** Health it needs to finish its fight before it goes home, and the longest it stays for it (ticks). */
+    public static final float FINISH_HEALTH = 0.5F;
+    public static final int FINISH_TICKS = 300;
+
+    private boolean toldPower60, toldPower15;
+    /** The message of a return put off until the fight is over, or null; the tick it goes anyway. */
+    @Nullable private Component departing;
+    private boolean departingSet;
+    private int departBy;
+
+    /** Once a second (upkeep): the flight time left is called at a minute and at 15 seconds. */
+    private void warnEndurance() {
+        int e = enduranceSeconds();
+        if (e < 0) return;
+        if (e > POWER_RESET) { toldPower60 = false; toldPower15 = false; return; }
+        if (e <= POWER_LAST && !toldPower15) {
+            toldPower15 = toldPower60 = WingmanCallouts.say(this, WingmanCallouts.Kind.POWER_15, e);
+        } else if (e <= POWER_WARN && !toldPower60) {
+            toldPower60 = WingmanCallouts.say(this, WingmanCallouts.Kind.POWER_60, e);
+        }
+    }
+
+    /** Goes home now, or (healthy, in a fight) after this fight: at most {@link #FINISH_TICKS} ticks later. */
+    private void leaveAfterFight(@Nullable Component message) {
+        if (state() != ACTIVE) return;
+        if (target != null && target.isAlive() && getHealth() >= getMaxHealth() * FINISH_HEALTH && order == WingmanOrder.NONE) {
+            departing = message;
+            departingSet = true;
+            departBy = tickCount + FINISH_TICKS;
+            WingmanCallouts.say(this, WingmanCallouts.Kind.FINISHING, target.getName());
+            return;
+        }
+        startReturn(message);
+    }
+
+    /** Every tick while a return is put off: it goes when the fight is over, it is hurt, or the time is up. */
+    private void tickDeparture() {
+        if (!departingSet) return;
+        if (state() != ACTIVE) { departingSet = false; departing = null; return; }
+        if (target == null || !target.isAlive() || getHealth() < getMaxHealth() * FINISH_HEALTH || tickCount >= departBy) {
+            Component m = departing;
+            departingSet = false;
+            departing = null;
+            startReturn(m);
+        }
+    }
+
+    /** True while it finishes a fight before going home. */
+    public boolean departing() { return departingSet; }
 
     /** 0.1.11.41: EU of the upkeep reserve left. */
     public long reserve() { return reserve; }
@@ -938,8 +1002,8 @@ public class WingmanEntity extends Mob {
      * {@link #ENDURANCE_FREE} / {@link #ENDURANCE_ARMORY}.
      */
     public int enduranceSeconds() {
-        long upkeep = WingmanConfig.upkeepEuPerSecond();
-        if (upkeep <= 0) return ENDURANCE_FREE;
+        if (WingmanConfig.upkeepEuPerSecond() <= 0) return ENDURANCE_FREE;
+        long upkeep = Math.max(1, Math.round(WingmanConfig.upkeepEuPerSecond() * modules.upkeep()));
         long own = suitStored() + reserve;
         if (own < upkeep && armoryPaid) return ENDURANCE_ARMORY;
         return (int) Math.min(Integer.MAX_VALUE, own / upkeep);
@@ -1055,6 +1119,7 @@ public class WingmanEntity extends Mob {
      * is closed in on with the thruster skate ({@link #GROUND_SKATE}), then it runs.
      */
     private void steerOnFoot(Vec3 goal, double speed, @Nullable ServerPlayer player, double left) {
+        speed *= modules.footSpeed();   // 0.1.11.312 (P6): gecko setae
         Vec3 to = goal.subtract(position());
         Vec3 flat = new Vec3(to.x, 0, to.z);
         double dist = flat.length();
@@ -1111,7 +1176,7 @@ public class WingmanEntity extends Mob {
             if (mine != target) target = mine;
         } else if (due(5) || lost(target, player, leash)) {
             // 0.1.9.1: threat scoring (owner's call, fusing creepers, attackers, hunters, focus fire)
-            target = WingmanTactics.select(this, player, player.position(), WingmanConfig.scanRange(), valid(target, player, leash) ? target : null,
+            target = WingmanTactics.select(this, player, player.position(), WingmanConfig.scanRange() * scanFactor(), valid(target, player, leash) ? target : null,
                 e -> valid(e, player, leash));
         }
         if (target != null) engage(target, player);
@@ -1167,7 +1232,7 @@ public class WingmanEntity extends Mob {
                     || e == player.getLastHurtByMob()
                     || e instanceof net.minecraft.world.entity.monster.Creeper && e.distanceTo(player) < 7));
             // 0.1.8.4: body-block a hostile that closes in on the owner, even before it strikes
-            if (target == null) target = hunterOf(player, 6);
+            if (target == null) target = hunterOf(player, 6 * modules.hunt());   // 0.1.11.312 (P6): threat sensor
         }
         if (target != null) engage(target, player);
         else idle(formation(player), player, false);
@@ -2626,7 +2691,7 @@ public class WingmanEntity extends Mob {
         // muzzle that brightens), alongside the weapon's cooldown, so only the first shot of a fight comes later
         boolean onTarget = facingError(aim) <= 12;
         aimTicks = onTarget ? aimTicks + 1 : Math.max(0, aimTicks - 2);
-        int need = aimTicks(weapon), toShot = Math.max(attackCooldown, need - aimTicks);
+        int need = Math.round(aimTicks(weapon) * modules.aim()), toShot = Math.max(attackCooldown, need - aimTicks);
         entityData.set(DATA_AIM, (byte) (onTarget ? Mth.clamp(toShot, 1, 100) : 0));
         if (attackCooldown > 0 || !onTarget || aimTicks < need) return;
         if (splash(weapon) && enemy.distanceToSqr(player) < SPLASH_CLEAR * SPLASH_CLEAR) {
@@ -2639,7 +2704,7 @@ public class WingmanEntity extends Mob {
         int cooldown = fire(weapon, aim.subtract(muzzle), enemy);
         if (cooldown >= 0) entityData.set(DATA_SHOTS, entityData.get(DATA_SHOTS) + 1);   // muzzle flash on the clients
         if (cooldown >= 0) {
-            attackCooldown = Math.max(2, cooldown);
+            attackCooldown = Math.max(2, Math.round(cooldown * modules.fireRate()));   // 0.1.11.312 (P6): heat sink fins
             entityData.set(DATA_FIRE_CD, attackCooldown);           // 0.1.11.46: the clients time the draw and the reload by it
             toldEmpty = false;
             wear(weapon, EquipmentSlot.MAINHAND, 1);                // 0.1.11.42: a shot wears the weapon (arrows stay free)
@@ -2844,7 +2909,7 @@ public class WingmanEntity extends Mob {
         if (closer < RELAY_BLADES) return focus;
         if (target != null && target != focus && !due(5) && valid(target, player, leash)) return target;
         if (target == focus && tickCount < relayIdleUntil) return focus;   // nothing else near: look again in 5 ticks, not every tick
-        LivingEntity other = WingmanTactics.select(this, player, player.position(), WingmanConfig.scanRange(),
+        LivingEntity other = WingmanTactics.select(this, player, player.position(), WingmanConfig.scanRange() * scanFactor(),
             target != focus ? target : null, e -> e != focus && valid(e, player, leash));
         if (other == null) relayIdleUntil = tickCount + 5;
         return other != null ? other : focus;
@@ -3027,7 +3092,7 @@ public class WingmanEntity extends Mob {
         double up = here.kind().confined() ? Math.min(0.38, Math.max(0, here.headroom() - 0.5) * 0.3) : 0.38;
         Vec3 impulse = WingmanTactics.avoid(this, flat.normalize().scale(1.1).add(0, up, 0));
         setDeltaMovement(getDeltaMovement().scale(0.3).add(impulse));
-        boostCooldown = BOOST_COOLDOWN;
+        boostCooldown = Math.round(BOOST_COOLDOWN * modules.boost());   // 0.1.11.312 (P6): phase jump drive
         entityData.set(DATA_BOOSTS, entityData.get(DATA_BOOSTS) + 1);
         level().playSound(null, getX(), getY(), getZ(), mio_icif_sounds.WINGMAN_BOOST.get(), SoundSource.NEUTRAL, 0.7F,
             0.95F + getRandom().nextFloat() * 0.1F);
@@ -3184,6 +3249,7 @@ public class WingmanEntity extends Mob {
             home.getEnergyStorageInternal().generateEnergyInternal(reserve, false);
         }
         reserve = 0;
+        if (home != null) home.recordReturn(set, kills, shotDown);   // 0.1.11.312 (P12)
         if (home != null && shotDown) home.startRepair(set);   // 0.1.11.304 (C1): the row shows it at once (the pieces carry it)
         if (home != null) {
             home.releaseDeployed(set, sortie);   // 0.1.11.39 (G-1)
@@ -3254,6 +3320,14 @@ public class WingmanEntity extends Mob {
         // merged: #51's out-of-combat timer and suit-synergy damage scaling, then #53's reactive side-dodge on a solid blow
         outOfCombatTicks = 0;
         float scaled = amount * WingmanSuitSynergy.damageMultiplier(this);
+        // 0.1.11.312 (P6): the modules of the suit against kinds of damage, and the thermal camouflage's misses
+        if (!level().isClientSide) {
+            if (source.is(DamageTypeTags.IS_PROJECTILE)) scaled *= modules.projectileTaken();
+            if (source.is(DamageTypeTags.IS_EXPLOSION)) scaled *= modules.blastTaken();
+            if (source.is(DamageTypeTags.IS_FIRE)) scaled *= modules.fireTaken();
+            if (modules.dodge() > 0 && attacker != null && getRandom().nextFloat() < modules.dodge()) return false;
+            lastHurtTick = tickCount;
+        }
         boolean hit = super.hurt(source, scaled);
         if (hit && !level().isClientSide && isAlive() && state() != DOWNED) afterHit(attacker, scaled);   // 0.1.11.304 (C3, C5)
         // Reactive ground thruster side-dodge for SlashBlade Wingmen when taking a solid melee blow
@@ -3671,6 +3745,7 @@ public class WingmanEntity extends Mob {
         // 0.1.10.2 (absent in older saves: squad mode, no order); a focus order is not saved
         tag.putBoolean("Individual", individual);
         if (holdFire) tag.putBoolean("HoldFire", true);   // 0.1.11.310
+        if (careerKills > 0) tag.putInt("CareerKills", careerKills);   // 0.1.11.312 (P12)
         if (roleLock != null) tag.putByte("RoleLock", (byte) roleLock.ordinal());
         // 0.1.11.54: the pieces of a swap in flight (they go back to the suit when the Wingman loads)
         if (swapPhase != SWAP_NONE) {
@@ -3709,6 +3784,7 @@ public class WingmanEntity extends Mob {
         protectedReturn = tag.getBoolean("Protected");
         individual = tag.getBoolean("Individual");
         holdFire = tag.getBoolean("HoldFire");   // 0.1.11.310
+        careerKills = Math.max(0, tag.getInt("CareerKills"));
         roleLock = tag.contains("RoleLock") ? WingmanRole.byId(tag.getByte("RoleLock")) : null;
         WingmanOrder saved = tag.contains("Order") ? WingmanOrder.byId(tag.getByte("Order")) : WingmanOrder.NONE;
         if (saved.anchored() && tag.contains("OrderX")) {
@@ -3918,6 +3994,7 @@ public class WingmanEntity extends Mob {
 
     /** C2 (once a second): idle hostile mobs near this Wingman that see it turn on it, as long as fewer than {@link #AGGRO_CAP} do. */
     void drawAggro() {
+        if (modules.stealth()) return;   // 0.1.11.312 (P6): optical camouflage
         // 0.1.11.307 (audit C2): not an escort or the guard (they stay at the owner and would bring the mobs there), nor a
         // Wingman busy with an order, a swap, a rescue or the Clean Slate
         if (state() != ACTIVE || pilot != null || mode() == WingmanMode.ESCORT || role == WingmanRole.GUARD || busy() || holdFire || !WingmanConfig.drawAggro()) return;
@@ -3978,6 +4055,32 @@ public class WingmanEntity extends Mob {
     }
 
     public boolean retreating() { return fallBackTicks > 0; }
+
+    // ---- 0.1.11.312 (Wingman audit P6): what the suit's modules give (made once a second, WingmanSuitSynergy)
+
+    private WingmanModules.Profile modules = WingmanModules.Profile.NONE;
+    int lastHurtTick = -1000;
+
+    public WingmanModules.Profile modules() { return modules; }
+
+    void setModules(WingmanModules.Profile p) { modules = p; }
+
+    /** The search range factor: the scanners, and the ore scanner where no sky is seen. */
+    double scanFactor() {
+        return modules.scan() * (modules.caveScan() != 1 && !level().canSeeSky(blockPosition()) ? modules.caveScan() : 1);
+    }
+
+    @Override
+    public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance effect) {
+        if (modules.toxinProof() && (effect.getEffect() == net.minecraft.world.effect.MobEffects.POISON
+            || effect.getEffect() == net.minecraft.world.effect.MobEffects.WITHER)) return false;   // toxin filter
+        return super.canBeAffected(effect);
+    }
+
+    @Override
+    public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
+        return !modules.waterproof() && super.canDrownInFluidType(type);   // hydrophobic coat
+    }
 
     // ---- 0.1.11.311 (P8): the squad finisher moves the Wingman
 
@@ -4072,9 +4175,17 @@ public class WingmanEntity extends Mob {
         return roleLock;
     }
 
-    /** The standing orders for the squad view: 1 cease fire, 2 retreating, 4 role set by the owner. */
+    /** 0.1.11.312 (P12): the kills of the suit's earlier flights (from its Armory at the deployment). */
+    private int careerKills;
+
+    void setCareerKills(int k) { careerKills = Math.max(0, k); }
+
+    /** The veteran rank of the suit: its kills in all, this flight's too. */
+    public int rank() { return WingmanRank.of(careerKills + kills); }
+
+    /** The standing orders for the squad view: 1 cease fire, 2 retreating, 4 role set by the owner; bits 3-5 the rank. */
     byte commandFlags() {
-        return (byte) ((holdFire ? 1 : 0) | (fallBackTicks > 0 ? 2 : 0) | (lockedRole() != null ? 4 : 0));
+        return (byte) ((holdFire ? 1 : 0) | (fallBackTicks > 0 ? 2 : 0) | (lockedRole() != null ? 4 : 0) | rank() << 3 | (departingSet ? 64 : 0));
     }
 
     /** Once a second: the roles of the attackers of {@code player}, given out again (they follow the weapons and the squad). */

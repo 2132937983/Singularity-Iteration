@@ -80,9 +80,9 @@ The actions of the wheel's SUIT fan (they can go into Favorites too):
 
 ## Modules on a Wingman
 
-On the nano or quantum suit a Wingman wears, these modules work for it too; the others work only for players.
+Since 0.1.11.312 the suit itself sets what a Wingman can take: each nano piece +3 max health, each quantum piece +5 max health and +2.5 shield, and any frame core +5 shield more. The shield comes back a point a second after 4 s without a hit, 300 EU a point. Every module has one effect on a Wingman (in the table below and on the console's stats card).
 
-| Module or part | On a Wingman |
+| Module | On a Wingman |
 |---|---|
 | Living Nano Lining | +2.5 max health per piece; out-of-combat repair heals 2 a pulse (1 without). |
 | Resonance Field | +4 max health (Mk.II +8), damage taken x0.85 (Mk.II x0.75). It breaks no blocks. |
@@ -93,6 +93,48 @@ On the nano or quantum suit a Wingman wears, these modules work for it too; the 
 | Graviton core (chest frame core) | With 3 or more hostiles within 6 blocks of its target: a gravity well pulls them in and slows them for 2 s. Cooldown 20 s, 400k EU. |
 | Nano suit (any piece) | Against a target of 40 max health or more: nano burst, ×1.3 damage and faster for 4 s. Cooldown 30 s, 200k EU. |
 | Deflector Mk II or better | Below 40% health: a force field, hits do ×0.25 for 6 s. Cooldown 30 s, 500k EU. |
+| Seismic Ore Scanner | search range +25% underground (no sky) |
+| Grid Telemetry Sensor | upkeep −10% |
+| Biometric Scanner (ESP) | search range +25% |
+| Ballistic Computer | ranged damage +15% |
+| Blast Warning Timer | blast damage ×0.6 |
+| Behavior Predictor | melee damage +10% |
+| Tactical 3D Holomap | search range +15% |
+| Threat Sensor | spots mobs hunting you from ×1.5 as far |
+| Smart Trajectory Guidance | aim time −30% |
+| Nano Myofiber | melee damage +15% |
+| Thermoregulating Membrane | fire damage ×0.4 |
+| EMP Emitter | staggers last ×1.25 |
+| Optical Camouflage | draws no aggro; mobs it hits do not turn on it |
+| Toxin & Radiation Filter | immune to poison and wither |
+| Micro-Capacitor Lattice | takes +25% reserve along |
+| Gecko Setae | walks 25% faster |
+| Shock Gel | knockback resistance +50% |
+| Heat-Sink Fins | time between shots −15% |
+| Thermal Camouflage | 15% of attacks miss it |
+| Jammer | spoils the bow draws of mobs near it every 3 s |
+| Nano Recon Cloud | its target glows |
+| Kinetic Armor Mesh | projectile damage ×0.7 |
+| Self-Repair Coat | repairs after 2 s out of combat, +1 per pulse |
+| Hydrophobic Coat | never drowns |
+| Kinetic Generator | charges the reserve 200 EU/s in combat |
+| Phase Jump Drive | boost cooldown halved |
+| Phase Modulator | damage to bosses +20% |
+| Coherence Capacitor | upkeep −20% |
+| Entanglement Relay | its combos, staggers and kills charge the squad finisher ×1.5 |
+| Quantum Compute Core | all damage +8% |
+
+## Stats card before a sortie
+
+On the Armory console, hold the mouse over a suit's name or status to see what it would fly as: health, shield and armour, its melee blow or ranged fire (likely a suppressor), how long it flies on its own charge and the reserve, which modules work on a Wingman and what they do, and its record and rank.
+
+## Service record and rank
+
+Each suit keeps its lifetime kills, sorties and times shot down in the Armory; the record stays with the suit, whichever Wingman wears it. At 10, 50, 150 and 400 kills it is promoted to Regular, Veteran, Ace and Legend, with a callout and a burst of light. Rank is only for show: gold rank bars on the squad card and under the name on the console, no stat changes. The callsign is the suit's name, which the console can rename.
+
+## Power and wear warnings
+
+A Wingman calls out with 60 s and with 15 s of its own flight time left, and when a piece of its gear is down to a fifth of its durability. When power or wear sends it home while it still has half its health, its target is alive and you have given no other order, it says it is finishing that target first and fights on for at most 15 s; it leaves when the target dies, its health drops under half or the time is up. Its squad card reads "Finishing, then home" meanwhile.
 
 ## Squad HUD
 

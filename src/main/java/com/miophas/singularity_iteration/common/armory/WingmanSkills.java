@@ -33,6 +33,8 @@ public final class WingmanSkills {
     private WingmanSkills() {}
 
     public static final int ARC_CROWD = 3, WELL_CROWD = 3;
+    /** 0.1.11.312 (P6): the reach of a Wingman's jammer. */
+    public static final double JAM_RADIUS = 8;
     public static final double ARC_RADIUS = 5, WELL_RADIUS = 6;
     public static final float ARC_DAMAGE = 8, BURST_FACTOR = 1.3F, FIELD_LETS = 0.25F, FIELD_BELOW = 0.4F, BURST_FROM = 40;
     public static final int ARC_COOLDOWN = 300, WELL_COOLDOWN = 400, BURST_COOLDOWN = 600, FIELD_COOLDOWN = 600;
@@ -78,6 +80,12 @@ public final class WingmanSkills {
         }
         if (shielded(w) && now % 10 == 0)
             level.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + w.getBbHeight() * 0.5, w.getZ(), 6, 0.5, 0.7, 0.5, 0.01);
+        // 0.1.11.312 (P6): the recon cloud lights its target for the owner; the jammer spoils the draw of bows near it
+        if (w.modules().recon() && target != null && target.isAlive() && !w.holdFire())
+            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, false, false, false));
+        if (w.modules().jammer() && now % 60 < 10)
+            for (Mob m : level.getEntitiesOfClass(Mob.class, w.getBoundingBox().inflate(JAM_RADIUS), m -> m instanceof Enemy && m.isUsingItem()))
+                m.stopUsingItem();
         if (w.holdFire() || target == null || !target.isAlive()) return;
         FrameCore core = FrameCores.core(w.getItemBySlot(EquipmentSlot.CHEST));
         if (core == FrameCore.PROPULSION && now >= c.arc) {

@@ -45,30 +45,47 @@ public final class WingmanSuitSynergy {
     public static final double DEFLECTOR_INTERCEPT_RADIUS = 7.5;
     public static final double DEFLECTOR_MK2_INTERCEPT_RADIUS = 8.5;
 
-    /** Updates transient Max Health modifier from the Wingman's worn suit modules and living lining. */
-    public static void syncSuitAttributes(WingmanEntity w) {
-        double bonus = 0.0;
-        int resTier = 0;
-        for (EquipmentSlot s : SuitEnergyPool.ARMOR_SLOTS) {
-            ItemStack piece = w.getItemBySlot(s);
-            if (piece.isEmpty() || !SuitModules.isSuitPiece(piece)) continue;
-            if (SuitModules.hasLivingLining(piece)) bonus += 2.5;
-            resTier = Math.max(resTier, SuitModules.tier(piece, SuitModuleType.RESONANCE_FIELD.id()));
-        }
-        if (resTier >= 2) bonus += 8.0;
-        else if (resTier == 1) bonus += 4.0;
+    private static final ResourceLocation SHIELD_MOD_ID = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_suit_shield");
+    private static final ResourceLocation KNOCK_MOD_ID = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_suit_knockback");
+    /** 0.1.11.312 (P6): ticks without a hit before the shield comes back, and the EU per point of it. */
+    public static final int SHIELD_DELAY_TICKS = 80;
+    public static final long SHIELD_EU = 300L;
 
-        var attr = w.getAttribute(Attributes.MAX_HEALTH);
-        if (attr == null) return;
-        AttributeModifier existing = attr.getModifier(HP_MOD_ID);
-        if (bonus <= 0.0) {
-            if (existing != null) attr.removeModifier(HP_MOD_ID);
-        } else if (existing == null || Math.abs(existing.amount() - bonus) > 0.01) {
-            boolean wasFull = w.getHealth() >= w.getMaxHealth() - 0.1F;
-            attr.addOrUpdateTransientModifier(new AttributeModifier(HP_MOD_ID, bonus, AttributeModifier.Operation.ADD_VALUE));
-            if (wasFull) w.setHealth(w.getMaxHealth());
-        }
+    /**
+     * Updates the module profile ({@link WingmanModules}) and from it the transient health, shield (the absorption cap) and
+     * knockback resistance modifiers. 0.1.11.312 (P6): by the suit class too, not the lining and the resonance field alone.
+     */
+    public static void syncSuitAttributes(WingmanEntity w) {
+        java.util.List<ItemStack> armor = new java.util.ArrayList<>(4);
+        for (EquipmentSlot s : SuitEnergyPool.ARMOR_SLOTS) armor.add(w.getItemBySlot(s));
+        WingmanModules.Profile p = WingmanModules.of(armor);
+        w.setModules(p);
+        boolean wasFull = w.getHealth() >= w.getMaxHealth() - 0.1F;
+        modifier(w, Attributes.MAX_HEALTH, HP_MOD_ID, p.health());
+        if (wasFull && w.getHealth() < w.getMaxHealth()) w.setHealth(w.getMaxHealth());
         if (w.getHealth() > w.getMaxHealth()) w.setHealth(w.getMaxHealth());
+        modifier(w, Attributes.MAX_ABSORPTION, SHIELD_MOD_ID, p.shield());
+        if (w.getAbsorptionAmount() > p.shield()) w.setAbsorptionAmount(p.shield());
+        modifier(w, Attributes.KNOCKBACK_RESISTANCE, KNOCK_MOD_ID, p.knockbackResist());
+    }
+
+    private static void modifier(WingmanEntity w, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
+                                 ResourceLocation id, double amount) {
+        var attr = w.getAttribute(attribute);
+        if (attr == null) return;
+        AttributeModifier existing = attr.getModifier(id);
+        if (amount <= 0.0) {
+            if (existing != null) attr.removeModifier(id);
+        } else if (existing == null || Math.abs(existing.amount() - amount) > 0.01) {
+            attr.addOrUpdateTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
+        }
+    }
+
+    /** 0.1.11.312 (P6): the shield comes back a point a second after {@link #SHIELD_DELAY_TICKS} without a hit, for EU. */
+    private static void tickShield(WingmanEntity w) {
+        float cap = w.modules().shield();
+        if (cap <= 0 || w.getAbsorptionAmount() >= cap || w.tickCount - w.lastHurtTick < SHIELD_DELAY_TICKS) return;
+        if (paySuitOrReserve(w, SHIELD_EU)) w.setAbsorptionAmount(Math.min(cap, w.getAbsorptionAmount() + 1));
     }
 
     /** Once-per-second server tick: solar charging, weapon power feed, and out-of-combat self-repair. */
@@ -76,7 +93,14 @@ public final class WingmanSuitSynergy {
         syncSuitAttributes(w);
         tickSolarRecharge(w, world);
         rechargeWeapon(w, 4_000L);
-        if (outOfCombatTicks >= SELF_REPAIR_DELAY_TICKS) {
+        tickShield(w);
+        // 0.1.11.312 (P6): the kinetic generator charges the reserve while it fights
+        long gen = w.modules().generate();
+        if (gen > 0 && outOfCombatTicks < 40) {
+            long cap = Math.round(WingmanConfig.reserveEu() * w.modules().reserve());
+            if (w.reserve() < cap) w.setReserve(Math.min(cap, w.reserve() + gen));
+        }
+        if (outOfCombatTicks >= w.modules().repairDelay()) {
             tickSelfRepair(w, world);
         }
     }
@@ -125,7 +149,7 @@ public final class WingmanSuitSynergy {
         }
         if (!hasSuit) return;
         if (!paySuitOrReserve(w, SELF_REPAIR_EU)) return;
-        float heal = hasLining ? 2.0F : 1.0F;
+        float heal = (hasLining ? 2.0F : 1.0F) + w.modules().repairHeal();   // 0.1.11.312 (P6): self-repair module
         w.heal(heal);
         world.sendParticles(hasLining ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.ELECTRIC_SPARK,
             w.getX(), w.getY() + 1.0, w.getZ(), 3, 0.3, 0.4, 0.3, 0.02);

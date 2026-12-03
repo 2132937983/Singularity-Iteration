@@ -303,10 +303,15 @@ public final class WingmanService {
         } finally {
             if (payment.isPending()) payment.commit();   // settled on every path (a throw keeps the old behaviour: spent)
         }
-        armory.markDeployed(set, w.sortie());   // 0.1.11.39 (G-1): the suit keeps its positions while it flies
+        armory.markDeployed(set, w.sortie());
+        armory.recordSortie(set);   // 0.1.11.312 (P12)
+        w.setCareerKills(armory.career(set, WingmanRank.KILL));   // 0.1.11.39 (G-1): the suit keeps its positions while it flies
         com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "wingman", "summoned");   // 0.1.11.79
         // 0.1.11.41 (decision 1 C): the upkeep reserve, as much of it as the Armory has after the deployment
-        long reserve = armory.getEnergyStorageInternal().consumeEnergyInternal(WingmanConfig.reserveEu(), false);
+        WingmanSuitSynergy.syncSuitAttributes(w);   // 0.1.11.312 (P6): the suit's health and modules from the start
+        w.setHealth(w.getMaxHealth());
+        w.setAbsorptionAmount(w.modules().shield());
+        long reserve = armory.getEnergyStorageInternal().consumeEnergyInternal(Math.round(WingmanConfig.reserveEu() * w.modules().reserve()), false);
         w.setReserve(reserve);
         armory.markStorageChanged();
         WingmanCallouts.say(w, WingmanCallouts.Kind.DEPLOYED);   // 0.1.11.58 (P6)

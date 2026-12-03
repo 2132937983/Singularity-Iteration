@@ -144,6 +144,7 @@ public final class SquadHud {
                 case NONE -> tr(u.state() == WingmanEntity.DOWNED ? "gui.mio_icif.wingman.order.down"
                     : u.state() == WingmanEntity.RETURNING ? "gui.mio_icif.wingman.order.rtb"
                     : u.retreating() ? "gui.mio_icif.wingman.order.retreat"   // 0.1.11.310 (audit P4)
+                    : u.departing() ? "gui.mio_icif.wingman.order.departing"   // 0.1.11.312 (audit P13)
                     : role != null ? role.key() : o.key()) + (u.roleLocked() && role != null && !u.retreating() ? "*" : "");   // the role in place of "formation", * set by the owner
                 case FOCUS -> tr(o.key());
                 default -> {
@@ -204,6 +205,8 @@ public final class SquadHud {
             }
             // Top line: callsign + order badge + distance
             FcsDraw.text(g, tx.label(), x + 5, ry + 2, FcsDraw.argb(col, 1F), 0.55F);
+            // 0.1.11.312 (audit P12): the veteran rank, gold bars after the callsign
+            for (int k = 0; k < u.rank(); k++) g.fill(x + 15 + k * 2, ry + 2, x + 16 + k * 2, ry + 6, FcsDraw.argb(0xFFC94D, 0.95F));
             if (u.where() != 0) {
                 // 0.1.11.309 (audit U4): shot down, the card stays with the repair time; unloaded or away as before
                 FcsDraw.text(g, fit(tx.where(), 92, 0.48F), x + 24, ry + (compact ? 2 : 4), FcsDraw.argb(repair ? 0xFF7A5C : 0xFF9F4D, 0.92F), 0.48F);

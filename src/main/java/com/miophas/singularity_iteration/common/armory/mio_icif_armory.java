@@ -781,6 +781,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
         tag.putBoolean("ArmoryRepairOnItems", true);   // 0.1.11.307 (audit S5)
         tag.putInt("ArmoryReinforce", reinforceMask);   // 0.1.11.311 (audit P5)
+        tag.putIntArray("ArmoryCareer", careerArray());   // 0.1.11.312 (audit P12)
     }
 
     private void readIcons(CompoundTag tag, HolderLookup.Provider registries) {
@@ -813,6 +814,34 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         legacyRepair = !tag.getBoolean("ArmoryRepairOnItems");
         for (int i = 0; i < SETS; i++) repairUntil[i] = i < repair.length ? repair[i] : 0;
         reinforceMask = tag.getInt("ArmoryReinforce") & ((1 << SETS) - 1);
+        int[] c = tag.getIntArray("ArmoryCareer");
+        for (int i = 0; i < SETS * WingmanRank.COLUMNS; i++) career[i / WingmanRank.COLUMNS][i % WingmanRank.COLUMNS] = i < c.length ? Math.max(0, c[i]) : 0;
+    }
+
+    // ---- 0.1.11.312 (Wingman audit P12): the service record of each suit (kills, sorties, times shot down)
+    private final int[][] career = new int[SETS][WingmanRank.COLUMNS];
+
+    public int career(int set, int column) { return set >= 0 && set < SETS ? career[set][column] : 0; }
+
+    int[] careerArray() {
+        int[] out = new int[SETS * WingmanRank.COLUMNS];
+        for (int i = 0; i < out.length; i++) out[i] = career[i / WingmanRank.COLUMNS][i % WingmanRank.COLUMNS];
+        return out;
+    }
+
+    /** Suit {@code set} flies out. */
+    void recordSortie(int set) {
+        if (set < 0 || set >= SETS) return;
+        career[set][WingmanRank.SORTIE]++;
+        setChanged();
+    }
+
+    /** Suit {@code set} came home with {@code kills} kills, shot down or not. */
+    void recordReturn(int set, int kills, boolean down) {
+        if (set < 0 || set >= SETS) return;
+        career[set][WingmanRank.KILL] += Math.max(0, kills);
+        if (down) career[set][WingmanRank.DOWN]++;
+        setChanged();
     }
 
     // ---- 0.1.11.311 (Wingman audit P5, decision 7): reinforcements
@@ -1153,6 +1182,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
         tag.putBoolean("ArmoryRepairOnItems", true);   // 0.1.11.307 (audit S5)
         tag.putInt("ArmoryReinforce", reinforceMask);   // 0.1.11.311 (audit P5)
+        tag.putIntArray("ArmoryCareer", careerArray());   // 0.1.11.312 (audit P12)
     }
 
     @Override

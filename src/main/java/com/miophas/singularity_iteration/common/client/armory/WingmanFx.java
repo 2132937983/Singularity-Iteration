@@ -158,7 +158,9 @@ public final class WingmanFx {
             Vec3 pos = w.getPosition(partial);
             // lock-on: scan laser, sweep ring, hologram marker, tether
             Entity t = s.target >= 0 ? mc.level.getEntity(s.target) : null;
-            if (t instanceof LivingEntity target && target.isAlive()) {
+            // 0.1.11.309 (audit U7): another player's Wingman shows only the short lock flash, not the lasting tether and marker
+            boolean mine = mc.player != null && mc.player.getUUID().equals(w.syncedOwner());
+            if (t instanceof LivingEntity target && target.isAlive() && (mine || now - s.lockTick < 14)) {
                 float lockAge = now - s.lockTick;
                 Vec3 eye = pos.add(0, 1.55, 0);
                 Vec3 tc = target.getPosition(partial).add(0, target.getBbHeight() * 0.55, 0);
@@ -169,14 +171,14 @@ public final class WingmanFx {
                     float k = Mth.clamp(lockAge / 10F, 0, 1);
                     Vec3 ringAt = target.getPosition(partial).add(0, target.getBbHeight() * k, 0);
                     FxDraw.ring(vc, m, ringAt, new Vec3(0, 1, 0), target.getBbWidth() * 0.75F, 0.12F, col[0], col[1], col[2], 0.9F * a, 28);
-                } else {
+                } else if (mine) {
                     // subtle tether with a pulse running to the target
                     FxDraw.line(vc, m, eye, tc, cam, 0.010F, col[0], col[1], col[2], 0.09F);
                     float u = (now * 0.06F) % 1F;
                     Vec3 dot = eye.add(tc.subtract(eye).scale(u));
                     FxDraw.disc(vc, m, dot, tc.subtract(eye), 0.07F, col[0], col[1], col[2], 0.42F, 8);
                 }
-                marker(vc, m, target, tc, cam, left, up, col, lockAge, now, partial);
+                if (mine) marker(vc, m, target, tc, cam, left, up, col, lockAge, now, partial);
             }
             if (!classic) continue;   // 0.1.11.62: the constructivist pass below draws the flight and the strikes
             // muzzle flash

@@ -62,6 +62,9 @@ public final class WingmanCommandPackets {
      * without electric pieces); {@code x, y, z}: the position (the last known one when unloaded); {@code endurance} (0.1.11.41): seconds of upkeep the suit and
      * the reserve pay for, -1 for free upkeep, -2 while the Armory pays, -3 unknown (unloaded); {@code kills} (0.1.11.302): kills on this sortie.
      */
+    /** 0.1.11.309: where a Wingman of the squad view is: with the owner, another dimension, unloaded here (audit U5), shot down under repair (U4). */
+    public static final byte WHERE_HERE = 0, WHERE_OTHER_DIM = 1, WHERE_UNLOADED = 2, WHERE_REPAIR = 3;
+
     public record Unit(UUID id, int entityId, byte set, byte mode, boolean individual, byte order, float ox, float oy, float oz, int focus,
                        float health, float energy, byte state, byte where, float x, float y, float z, int endurance, int kills, byte shield, byte role) {
         void write(FriendlyByteBuf b) {

@@ -373,7 +373,8 @@ final class QuantumActionFx {
                 if (!b.fired && now >= b.fireAt) {
                     b.fired = true;
                     Entity w = mc.level.getEntity(b.wingman);
-                    if (w != null) for (int k = 0; k < 10 * fx(); k++) mc.level.addParticle(ParticleTypes.END_ROD, w.getX(), w.getEyeY(), w.getZ(),
+                    // 0.1.11.309 (audit U9): the white sparks follow the flash setting
+                    if (w != null) for (int k = 0; k < 10 * fx() * FcsClientConfig.flashScale(); k++) mc.level.addParticle(ParticleTypes.END_ROD, w.getX(), w.getEyeY(), w.getZ(),
                         RNG.nextGaussian() * 0.08, RNG.nextGaussian() * 0.08, RNG.nextGaussian() * 0.08);
                 }
                 if (!b.hit && now >= b.impactAt) {
@@ -382,7 +383,7 @@ final class QuantumActionFx {
                     if (t == null) continue;
                     Vec3 at = t.position().add(0, t.getBbHeight() * 0.55, 0);
                     IMPACTS.add(new Impact(at, now));
-                    mc.level.addParticle(ParticleTypes.FLASH, at.x, at.y, at.z, 0, 0, 0);
+                    if (FcsClientConfig.flashScale() >= 0.5F) mc.level.addParticle(ParticleTypes.FLASH, at.x, at.y, at.z, 0, 0, 0);   // 0.1.11.309 (audit U9)
                     com.miophas.singularity_iteration.common.client.armory.BladeShake.add(at, 0.6F, 6);   // 0.1.11.304 (B4)
                     for (int k = 0; k < 18 * fx(); k++) mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z,
                         RNG.nextGaussian() * 0.35, RNG.nextGaussian() * 0.35, RNG.nextGaussian() * 0.35);

@@ -60,20 +60,32 @@ public final class WingmanService {
      * One Wingman row of the console. {@code energy} is -1 without electric pieces. 0.1.11.39: {@code entityId} names the
      * Wingman for a recall (a row number could point at another Wingman after a change of the list).
      */
-    public record View(int entityId, int set, int mode, int state, float health, float energy, int endurance, List<ItemStack> items) {
+    /**
+     * A Wingman of the owner for the console. 0.1.11.309 (audit U5): {@code where} is empty for a loaded one; an unloaded one
+     * (entity id -1) carries its dimension id and last block, "namespace:path x y z".
+     */
+    public record View(int entityId, int set, int mode, int state, float health, float energy, int endurance, List<ItemStack> items, String where) {
+        public View(int entityId, int set, int mode, int state, float health, float energy, int endurance, List<ItemStack> items) {
+            this(entityId, set, mode, state, health, energy, endurance, items, "");
+        }
+
+        /** True for a Wingman in an unloaded chunk (it cannot be recalled one by one from here). */
+        public boolean unloaded() { return !where.isEmpty(); }
+
         void write(RegistryFriendlyByteBuf buf) {
-            buf.writeVarInt(entityId); buf.writeVarInt(set); buf.writeByte(mode); buf.writeByte(state); buf.writeFloat(health); buf.writeFloat(energy);
-            buf.writeVarInt(endurance + 2);   // 0.1.11.41: seconds, or ENDURANCE_FREE (-1) / ENDURANCE_ARMORY (-2)
+            buf.writeVarInt(entityId + 1); buf.writeVarInt(set); buf.writeByte(mode); buf.writeByte(state); buf.writeFloat(health); buf.writeFloat(energy);
+            buf.writeVarInt(endurance + 3);   // 0.1.11.41: seconds, or ENDURANCE_FREE (-1) / ENDURANCE_ARMORY (-2); -3 unknown
             for (int i = 0; i < ArmoryPiece.COLUMNS.length; i++) ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, i < items.size() ? items.get(i) : ItemStack.EMPTY);
+            buf.writeUtf(where, 128);
         }
 
         static View read(RegistryFriendlyByteBuf buf) {
-            int entityId = buf.readVarInt(), set = buf.readVarInt(), mode = buf.readUnsignedByte(), state = buf.readUnsignedByte();
+            int entityId = buf.readVarInt() - 1, set = buf.readVarInt(), mode = buf.readUnsignedByte(), state = buf.readUnsignedByte();
             float health = buf.readFloat(), energy = buf.readFloat();
-            int endurance = buf.readVarInt() - 2;
+            int endurance = buf.readVarInt() - 3;
             List<ItemStack> items = new ArrayList<>();
             for (int i = 0; i < ArmoryPiece.COLUMNS.length; i++) items.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
-            return new View(entityId, set, mode, state, health, energy, endurance, items);
+            return new View(entityId, set, mode, state, health, energy, endurance, items, buf.readUtf(128));
         }
     }
 
@@ -152,6 +164,15 @@ public final class WingmanService {
             for (ItemStack s : w.items()) items.add(s.copy());
             out.add(new View(w.getId(), w.set(), w.mode().ordinal(), w.state(), w.getHealth() / Math.max(1, w.getMaxHealth()), w.energyFraction(),
                 w.enduranceSeconds(), items));
+        }
+        // 0.1.11.309 (audit U5): the Wingmen in unloaded chunks too, with their dimension and last place
+        WingmanRoster roster = WingmanRoster.get(player.server);
+        if (roster != null) {
+            for (WingmanRoster.Entry e : roster.of(player.getUUID())) {
+                String where = e.dimension().location() + " " + net.minecraft.util.Mth.floor(e.pos().x) + " " + net.minecraft.util.Mth.floor(e.pos().y)
+                    + " " + net.minecraft.util.Mth.floor(e.pos().z);
+                out.add(new View(-1, e.set(), 0, WingmanEntity.ACTIVE, 1, -1, -3, List.of(), where));
+            }
         }
         return out;
     }

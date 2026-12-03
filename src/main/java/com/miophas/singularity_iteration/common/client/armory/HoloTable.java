@@ -421,7 +421,8 @@ public final class HoloTable {
         // creatures and players on the table
         AABB box = new AABB(originX - radius, baseY - 48, originZ - radius, originX + radius + 1, baseY + 48, originZ + radius + 1);
         var seen = QuantumClient.datalinkSeen();
-        for (Entity e : mc.level.getEntities((Entity) null, box, e -> e instanceof LivingEntity && e != p && !(e instanceof WingmanEntity) && e.isAlive())) {
+        for (Entity e : creatures(mc, box, p)) {
+            if (!e.isAlive()) continue;
             Vec3 at = e.getPosition(partial);
             if (!onTable(at.x, at.z)) continue;
             boolean hostile = e instanceof Enemy, player = e instanceof Player, linked = seen.contains(e.getId());
@@ -537,5 +538,23 @@ public final class HoloTable {
             if (d < bestD) { bestD = d; best = (LivingEntity) e; }
         }
         return best;
+    }
+
+    /** 0.1.11.309 (audit U13): the creatures on the table, looked up once a tick (it was every frame, 96 blocks round). */
+    private static final java.util.List<Entity> CREATURES = new java.util.ArrayList<>();
+    private static long creaturesAt = Long.MIN_VALUE;
+    private static net.minecraft.world.level.Level creaturesLevel;
+    private static AABB creaturesBox;
+
+    private static java.util.List<Entity> creatures(Minecraft mc, AABB box, Player p) {
+        long now = mc.level.getGameTime();
+        if (now != creaturesAt || mc.level != creaturesLevel || !box.equals(creaturesBox)) {
+            CREATURES.clear();
+            CREATURES.addAll(mc.level.getEntities((Entity) null, box, e -> e instanceof LivingEntity && e != p && !(e instanceof WingmanEntity) && e.isAlive()));
+            creaturesAt = now;
+            creaturesLevel = mc.level;
+            creaturesBox = box;
+        }
+        return CREATURES;
     }
 }

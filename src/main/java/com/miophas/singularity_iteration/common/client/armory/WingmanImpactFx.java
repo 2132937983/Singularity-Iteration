@@ -54,7 +54,9 @@ public final class WingmanImpactFx {
     /** 0.1.11.303: staggered mobs, the tick their stagger began and its length. */
     private static final Int2ObjectOpenHashMap<float[]> STAGGERS = new Int2ObjectOpenHashMap<>();
     @org.jetbrains.annotations.Nullable private static net.minecraft.client.multiplayer.ClientLevel lastLevel;
-    private static int ticks, lastShotTone = -100, lastComboTone = -100;
+    private static int ticks, lastShotTone = -100, lastComboTone = -100, lastKillTone = -100, killStreak;
+    /** 0.1.11.309 (audit U8): ticks between two kill tones; kills closer than the streak gap are a streak; its pitch steps. */
+    static final int KILL_TONE_GAP = 3, KILL_STREAK_GAP = 40, KILL_STREAK_STEPS = 6;
 
     /** Ticks each kind of flash lasts. */
     static int life(byte kind) {
@@ -131,8 +133,15 @@ public final class WingmanImpactFx {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(
                 com.miophas.singularity_iteration.common.registry.mio_icif_sounds.COMBO.get(), 1.35F, 0.4F));
         } else if (p.kind() == WingmanImpact.KILL) {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ARROW_HIT_PLAYER, 0.7F, 0.45F));
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.3F, 0.55F));
+            // 0.1.11.309 (audit U8): one kill tone per KILL_TONE_GAP ticks (a slam that kills five rang ten sounds in one tick);
+            // kills in a row climb in pitch
+            killStreak = ticks - lastKillTone > KILL_STREAK_GAP ? 1 : killStreak + 1;
+            if (ticks - lastKillTone >= KILL_TONE_GAP) {
+                lastKillTone = ticks;
+                float rise = Math.min(KILL_STREAK_STEPS, killStreak - 1) * 0.07F;
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ARROW_HIT_PLAYER, 0.7F + rise, 0.45F));
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.3F + rise, 0.55F));
+            }
             SquadHud.onKill(p.wingman());
         }
     }

@@ -45,7 +45,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Quantum command, server side (0.1.10.2): the orders of the command wheel (key G) and the holo
+ * Quantum command, server side (0.1.10.2): the orders of the command wheel (key X, since 0.1.11.230) and the holo
  * table, the data link setting, the quantum recall and the squad view sent to the owner.
  *
  * <h2>Rules</h2>
@@ -375,10 +375,32 @@ public final class WingmanCommands {
         }
     }
 
+    /** 0.1.11.309 (audit U4): a Wingman of the owner shot down, until its suit's repair ends (server; for the squad view). */
+    record Down(UUID wingman, int set, @Nullable net.minecraft.core.GlobalPos armory, long until) { }
+    private static final Map<UUID, List<Down>> DOWN = new HashMap<>();
+
+    static void noteDown(UUID owner, UUID wingman, int set, @Nullable net.minecraft.core.GlobalPos armory, long until) {
+        List<Down> list = DOWN.computeIfAbsent(owner, k -> new ArrayList<>());
+        list.removeIf(d -> d.wingman().equals(wingman) || d.set() == set && java.util.Objects.equals(d.armory(), armory));
+        list.add(new Down(wingman, set, armory, until));
+        while (list.size() > WingmanCommandPackets.Squad.MAX_UNITS) list.remove(0);
+    }
+
+    /** 0.1.11.309 (audit U4): the suits of {@code owner} under repair now (expired ones and suits flying again dropped). */
+    static List<Down> down(ServerPlayer owner, List<WingmanEntity> flying) {
+        List<Down> list = DOWN.get(owner.getUUID());
+        if (list == null) return List.of();
+        long now = owner.server.overworld().getGameTime();
+        list.removeIf(d -> d.until() <= now || flying.stream().anyMatch(w -> w.set() == d.set() && java.util.Objects.equals(w.armory(), d.armory())));
+        if (list.isEmpty()) DOWN.remove(owner.getUUID());
+        return list;
+    }
+
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         PENDING.clear();
         FAILED.clear();
+        DOWN.clear();
     }
 
     // ------------------------------------------------------------------ squad view
@@ -406,7 +428,8 @@ public final class WingmanCommands {
     /** The squad view of {@code player}: the loaded Wingmen first (in squad order), then the unloaded ones of the roster. */
     public static WingmanCommandPackets.Squad squad(ServerPlayer player, WingmanCommandState st) {
         List<WingmanCommandPackets.Unit> units = new ArrayList<>();
-        for (WingmanEntity w : WingmanService.of(player)) {
+        List<WingmanEntity> flying = WingmanService.of(player);
+        for (WingmanEntity w : flying) {
             boolean here = w.level() == player.level();
             Vec3 o = w.orderPos();
             units.add(new WingmanCommandPackets.Unit(w.getUUID(), here ? w.getId() : -1, (byte) w.set(), (byte) w.mode().ordinal(), w.individual(),
@@ -419,9 +442,18 @@ public final class WingmanCommands {
         if (roster != null) {
             for (WingmanRoster.Entry e : roster.of(player.getUUID())) {
                 if (units.size() >= WingmanCommandPackets.Squad.MAX_UNITS) break;
+                // 0.1.11.309 (audit U5): unloaded here (with its last place), or in another dimension
+                byte where = e.dimension() == player.level().dimension() ? WingmanCommandPackets.WHERE_UNLOADED : WingmanCommandPackets.WHERE_OTHER_DIM;
                 units.add(new WingmanCommandPackets.Unit(e.wingman(), -1, (byte) e.set(), (byte) -1, false, (byte) 0, 0, 0, 0, -1, 1, -1,
-                    WingmanEntity.ACTIVE, (byte) 2, (float) e.pos().x, (float) e.pos().y, (float) e.pos().z, -3, 0, (byte) 0, (byte) -1));
+                    WingmanEntity.ACTIVE, where, (float) e.pos().x, (float) e.pos().y, (float) e.pos().z, -3, 0, (byte) 0, (byte) -1));
             }
+        }
+        // 0.1.11.309 (audit U4): a shot-down Wingman keeps a dark card; its endurance field carries the repair seconds left
+        long now = player.server.overworld().getGameTime();
+        for (Down d : down(player, flying)) {
+            if (units.size() >= WingmanCommandPackets.Squad.MAX_UNITS) break;
+            units.add(new WingmanCommandPackets.Unit(d.wingman(), -1, (byte) d.set(), (byte) -1, false, (byte) 0, 0, 0, 0, -1, 0, -1,
+                WingmanEntity.DOWNED, WingmanCommandPackets.WHERE_REPAIR, 0, 0, 0, (int) ((d.until() - now + 19) / 20), 0, (byte) 0, (byte) -1));
         }
         int cooldown = NanoSuit.state(player).cooldown(RECALL_KEY);
         return new WingmanCommandPackets.Squad(true, st.datalink, (byte) st.squadMode, cooldown, QuantumConfig.recallCooldown(), QuantumConfig.holdRadius(),

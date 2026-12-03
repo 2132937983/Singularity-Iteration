@@ -117,9 +117,16 @@ public final class HoloTableScreen extends Screen {
         List<Unit> units = SquadClient.orderable();
         float w = 34, hh = 14, gap = 4;
         int n = units.size() + 1;
-        float x = width / 2F - (n * w + (n - 1) * gap) / 2, y = 34;
+        // 0.1.11.309 (audit U2): as many chips a row as the screen holds, then the next row
+        int perRow = Math.max(1, (int) ((width - 16 + gap) / (w + gap)));
+        float x = 0, y = 34;
         UUID sel = SquadClient.selected();
         for (int i = 0; i < n; i++) {
+            if (i % perRow == 0) {
+                int inRow = Math.min(perRow, n - i);
+                x = width / 2F - (inRow * w + (inRow - 1) * gap) / 2;
+                y = 34 + (i / perRow) * (hh + gap);
+            }
             UUID id = i == 0 ? WingmanCommandPackets.ALL : units.get(i - 1).id();
             boolean selected = id.equals(sel);
             int col = i == 0 ? 0x5CEBFF : CommandWheelScreen.modeColor(units.get(i - 1).mode());

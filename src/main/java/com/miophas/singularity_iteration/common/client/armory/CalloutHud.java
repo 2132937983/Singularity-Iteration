@@ -14,7 +14,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.util.Mth;
 
 /**
- * 0.1.11.58 (gaze and Iron Man phase P6): the Wingman callouts on screen. Up to three subtitle lines above the squad HUD,
+ * 0.1.11.58 (gaze and Iron Man phase P6): the Wingman callouts on screen. Up to three subtitle lines (0.1.11.309: under the squad panel),
  * newest at the bottom: each types itself out (about 50 characters a second), stays {@link #HOLD} ticks and fades;
  * urgent lines are amber. A chirp with each line (client options {@code wingman_callouts}, {@code wingman_callout_sound};
  * with the subtitles off a line goes to the action bar).
@@ -51,6 +51,12 @@ public final class CalloutHud {
         float now = SquadClient.ticks + delta.getGameTimeDeltaPartialTick(false);
         LINES.removeIf(l -> now - l.start() > HOLD + FADE);
         int x = 10, y = (int) (g.guiHeight() * 0.38F) - 6 - LINES.size() * 10;
+        // 0.1.11.309 (audit U1): under the squad panel (the lines covered its cards, HELP and DOWN the first), or right of it
+        int bottom = SquadHud.panelBottom;
+        if (bottom >= 0) {
+            if (bottom + 4 + LINES.size() * 10 <= g.guiHeight() - SquadHud.BOTTOM_ROOM) y = bottom + 4;
+            else { x = SquadHud.PANEL_X + SquadHud.PANEL_W + 8; y = SquadHud.PANEL_Y; }
+        }
         for (Shown l : LINES) {
             float age = now - l.start();
             float alpha = age < HOLD ? 1F : Mth.clamp(1 - (age - HOLD) / FADE, 0, 1);

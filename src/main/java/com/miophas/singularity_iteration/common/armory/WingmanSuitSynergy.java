@@ -28,8 +28,8 @@ import net.minecraft.world.item.ItemStack;
  *       and sortie reserve under open sky.</li>
  *   <li><b>Weapon power direct feed</b>: Electric weapons draw charge directly from the Wingman's
  *       suit battery / sortie reserve instead of stalling out.</li>
- *   <li><b>Point-defense &amp; damage reduction</b>: Deflector widens Escort intercept range and
- *       reduces cooldown; Resonance Field adds flat damage reduction.</li>
+ *   <li><b>Point-defense &amp; damage reduction</b>: Deflector widens Escort intercept range, shortens its
+ *       interval and adds intercept charges (4, 6, 8; 0.1.11.304); Resonance Field scales damage taken (x0.85, x0.75).</li>
  * </ul>
  */
 public final class WingmanSuitSynergy {

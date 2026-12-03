@@ -1042,6 +1042,12 @@ public class mio_icif_gui_armor_features extends Screen {
                     if (hot) g.fill(x0 + 3, yy, x0 + EW - 3, yy + AROW - 1, 0x3050E080);
                     String name = w.set() >= 0 && w.set() < snap.names().size() ? snap.names().get(w.set()) : "#" + (w.set() + 1);
                     g.drawString(font, font.plainSubstrByWidth(name, 70), x0 + 6, yy + 2, DspUi.TEXT, false);
+                    if (w.unloaded()) {
+                        // 0.1.11.309 (audit U5): an unloaded Wingman: its dimension and last place (the quantum recall reaches it)
+                        DspUi.small(g, font, font.plainSubstrByWidth(com.miophas.singularity_iteration.common.client.armory.SquadClient.lastSeenText(w.where()), EW - 90),
+                            x0 + 6, yy + 11, DspUi.ORANGE);
+                        break;
+                    }
                     String wingState = w.state() == 0
                         ? Component.translatable(com.miophas.singularity_iteration.common.armory.WingmanMode.byId(w.mode()).key()).getString()
                         : Component.translatable("gui.mio_icif.wingman.state." + w.state()).getString();
@@ -1168,7 +1174,7 @@ public class mio_icif_gui_armor_features extends Screen {
                     com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.ALL);
                 return true;
             }
-            if (r.kind() == 6) {   // 0.1.11.39 (G-12): by entity id, not by row
+            if (r.kind() == 6 && !data.wingmen().get(r.index()).unloaded()) {   // 0.1.11.39 (G-12): by entity id, not by row
                 sendArmory(com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.WINGMAN_RECALL_ID, data.wingmen().get(r.index()).entityId());
                 return true;
             }

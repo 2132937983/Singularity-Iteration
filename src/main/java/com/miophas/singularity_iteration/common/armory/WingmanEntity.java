@@ -54,10 +54,12 @@ import org.jetbrains.annotations.Nullable;
  *   <li>The Wingman wears the real items of one Armory suit (four armor pieces, main hand, off
  *       hand). The items are moved, not copied. Thus the Wingman has the armor value, the
  *       weapon damage, the enchantments and the electric armor protection of the suit, as for a
- *       player who wears it (0.1.11.39: the suit modules, such as the deflector, work only for players). The base values are the player base values (20 health, attack
+ *       player who wears it. Most suit modules work only for players; the lining, the Resonance Field, the Deflector and the
+ *       solar parts work for a Wingman too ({@link WingmanSuitSynergy}, 0.1.11.309 audit M3). The base values are the player base values (20 health, attack
  *       damage 1, attack speed 4).</li>
- *   <li>The items never disappear. Recall, owner logout, owner in a different dimension, low
- *       power and a removal (for example {@code /kill}) put the items back into the Armory. If
+ *   <li>The items never disappear. Recall, owner logout, low power and a removal (for example {@code /kill}) put the
+ *       items back into the Armory (an owner who changes dimension takes the following Wingmen along, {@code
+ *       WingmanService.onDimensionChange}). If
  *       the Armory has no free position, the items go to the owner inventory, else they drop
  *       at the Wingman.</li>
  *   <li>A hit that would kill the Wingman sets it to 1 health. It then returns to the Armory
@@ -109,6 +111,8 @@ public class WingmanEntity extends Mob {
     private static final EntityDataAccessor<Byte> DATA_COVER = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.BYTE);
     /** 0.1.11.303 (A4): ticks to the next shot while a ranged Wingman holds its aim on the target (0: not aiming). */
     private static final EntityDataAccessor<Byte> DATA_AIM = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.BYTE);
+    /** 0.1.11.309 (audit U7): the owner, for the clients (only its owner sees the lasting lock marker). */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> DATA_OWNER = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     public static final int SLASH_COMBO = 0, SLASH_DASH = 1, SLASH_ARTS = 2;
 
     // server state (saved)
@@ -241,6 +245,7 @@ public class WingmanEntity extends Mob {
         builder.define(DATA_ACTION, 0);
         builder.define(DATA_COVER, (byte) 0);
         builder.define(DATA_AIM, (byte) 0);
+        builder.define(DATA_OWNER, java.util.Optional.empty());
     }
 
     // ------------------------------------------------------------------ accessors
@@ -249,6 +254,9 @@ public class WingmanEntity extends Mob {
     public byte state() { return entityData.get(DATA_STATE); }
     private void setState(byte state) { entityData.set(DATA_STATE, state); stateTicks = 0; }
     @Nullable public UUID owner() { return owner; }
+
+    /** 0.1.11.309 (audit U7): the owner as the clients know it (synced). */
+    @Nullable public UUID syncedOwner() { return entityData.get(DATA_OWNER).orElse(null); }
     /** Server: the current target. */
     @Nullable LivingEntity currentTarget() { return target; }
 
@@ -531,6 +539,7 @@ public class WingmanEntity extends Mob {
                 for (ItemStack extra : result.extras()) spawnAtLocation(extra);
             }
         }
+        if (stateTicks % 20 == 1) entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));   // 0.1.11.309 (audit U7)
         if (!getPassengers().isEmpty()) dropCargo();   // 0.1.11.43: a Fulton cargo of an older save is let go (slow falling)
         if (attackCooldown > 0) attackCooldown--;
         if (deflectCooldown > 0) deflectCooldown--;
@@ -3129,6 +3138,8 @@ public class WingmanEntity extends Mob {
         // 0.1.11.307 (audit S3): never into the inventory of a dead owner (it is dropped on respawn without keepInventory)
         if (player != null && (!player.isAlive() || player.isRemoved())) player = null;
         long repairUntil = shotDown ? world.getGameTime() + WingmanConfig.repairTicks() : 0;
+        // 0.1.11.309 (audit U4): the owner's squad view keeps a card of the shot-down Wingman with its repair time
+        if (shotDown && owner != null && repairUntil > world.getGameTime()) WingmanCommands.noteDown(owner, getUUID(), set, armory, repairUntil);
         int toArmory = 0, toPlayer = 0, toGround = 0;
         for (ArmoryPiece p : ArmoryPiece.VALUES) {
             ItemStack stack = getItemBySlot(p.slot);

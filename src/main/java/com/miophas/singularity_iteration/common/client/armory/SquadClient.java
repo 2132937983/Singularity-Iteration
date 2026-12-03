@@ -23,6 +23,9 @@ public final class SquadClient {
 
     @Nullable private static WingmanCommandPackets.Squad squad;
     private static int receivedAt = -1000;
+
+    /** 0.1.11.309 (audit U10): the client tick the last squad view came. */
+    static int receivedAt() { return receivedAt; }
     /** Client ticks (counted by {@link CommandWheelClient}). */
     static int ticks;
     /** Selected Wingman ({@link WingmanCommandPackets#ALL} = the whole squad). */
@@ -152,8 +155,25 @@ public final class SquadClient {
 
     /** 0.1.11.40 (U-4): "unloaded" / "other dimension" for a Wingman that cannot take orders. */
     public static String whereText(Unit u) {
-        return net.minecraft.network.chat.Component.translatable(u.where() == 2 ? "gui.mio_icif.command.where.unloaded"
+        // 0.1.11.309 (audit U4): a shot-down Wingman's card shows its repair time left (its endurance field carries it)
+        if (u.where() == WingmanCommandPackets.WHERE_REPAIR)
+            return net.minecraft.network.chat.Component.translatable("gui.mio_icif.command.where.repair", formatSeconds(Math.max(0, u.endurance()))).getString();
+        return net.minecraft.network.chat.Component.translatable(u.where() == WingmanCommandPackets.WHERE_UNLOADED ? "gui.mio_icif.command.where.unloaded"
             : "gui.mio_icif.command.where.other_dim").getString();
+    }
+
+    private static String formatSeconds(int s) { return com.miophas.singularity_iteration.common.armory.WingmanService.formatSeconds(s); }
+
+    /**
+     * 0.1.11.309 (audit U5): "namespace:path x y z" (the console's place of an unloaded Wingman) as "Unloaded · The Nether 120
+     * 64 -30": a known dimension by its name, another by its id.
+     */
+    public static String lastSeenText(String where) {
+        int space = where.indexOf(' ');
+        String dim = space < 0 ? where : where.substring(0, space), at = space < 0 ? "" : where.substring(space + 1);
+        String key = "gui.mio_icif.dimension." + dim.replace(':', '.');
+        String name = net.minecraft.client.resources.language.I18n.exists(key) ? net.minecraft.client.resources.language.I18n.get(key) : dim;
+        return net.minecraft.network.chat.Component.translatable("gui.mio_icif.command.where.last_seen", name, at).getString();
     }
 
     /**

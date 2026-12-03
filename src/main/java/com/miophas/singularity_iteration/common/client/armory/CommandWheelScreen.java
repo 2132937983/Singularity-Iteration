@@ -30,6 +30,8 @@ import net.minecraft.util.Mth;
  * target and the selection in the centre read-out.
  */
 public final class CommandWheelScreen extends Screen {
+    /** 0.1.11.309 (audit U2): chips in one row above the wheel. */
+    static final int CHIPS_PER_ROW = 7;
     private static final float R_IN = 30, R_OUT = 86, R_SUB_IN = 93, R_SUB_OUT = 132, GAP = 0.035F;
     private static final int SECTORS = 8;   // streamlined 8-sector (45 deg) tactical wheel
     private static final float STEP = (float) (Math.PI * 2 / SECTORS);
@@ -118,8 +120,9 @@ public final class CommandWheelScreen extends Screen {
      * chips and the footer were drawn off the screen.
      */
     private float computeFit() {
-        float chipsW = (SquadClient.units().size() + 1) * 42F;
-        float byHeight = (height / 2F - 3) / 174F;
+        int n = SquadClient.units().size() + 1, rows = (n + CHIPS_PER_ROW - 1) / CHIPS_PER_ROW;
+        float chipsW = Math.min(n, CHIPS_PER_ROW) * 42F;
+        float byHeight = (height / 2F - 3) / (174F + (rows - 1) * 22F);
         float byWidth = (width - 8) / Math.max(2 * R_SUB_OUT + 16, chipsW);
         return Mth.clamp(Math.min(byHeight, byWidth), 0.4F, 1F);
     }
@@ -314,12 +317,19 @@ public final class CommandWheelScreen extends Screen {
         chips.clear();
         chipIds.clear();
         List<Unit> units = SquadClient.units();
-        float y = cy() - R_SUB_OUT - 30;
         float w = 38, h = 18, gap = 4;
         int n = units.size() + 1;
-        float x = cx - (n * w + (n - 1) * gap) / 2;
+        // 0.1.11.309 (audit U2): rows of at most CHIPS_PER_ROW, growing upward (one row of 13 ran off the screen)
+        int rows = (n + CHIPS_PER_ROW - 1) / CHIPS_PER_ROW;
+        float top = cy() - R_SUB_OUT - 30 - (rows - 1) * (h + gap);
+        float y = top, x = 0;
         UUID sel = SquadClient.selected();
         for (int i = 0; i < n; i++) {
+            if (i % CHIPS_PER_ROW == 0) {
+                int inRow = Math.min(CHIPS_PER_ROW, n - i);
+                x = cx - (inRow * w + (inRow - 1) * gap) / 2;
+                y = top + (i / CHIPS_PER_ROW) * (h + gap);
+            }
             Unit u = i == 0 ? null : units.get(i - 1);
             UUID id = u == null ? WingmanCommandPackets.ALL : u.id();
             boolean selected = id.equals(sel);
@@ -331,7 +341,8 @@ public final class CommandWheelScreen extends Screen {
             String name = u == null ? Component.translatable("gui.mio_icif.command.chip_all").getString() : SquadClient.label(u);
             FcsDraw.text(g, name, x + 3, y + 3, FcsDraw.argb(usable ? 0xEFFFFF : 0x7A8890, a), 0.55F);
             if (u != null) {
-                if (u.where() != 0) FcsDraw.text(g, SquadClient.whereText(u), x + 3, y + 11, FcsDraw.argb(0xFF9F4D, a), 0.35F);
+                if (u.where() != 0) FcsDraw.text(g, SquadClient.whereText(u), x + 3, y + 11,
+                    FcsDraw.argb(u.where() == WingmanCommandPackets.WHERE_REPAIR ? 0xFF7A5C : 0xFF9F4D, a), 0.35F);
                 else {
                     g.fill((int) x + 3, (int) y + 12, (int) (x + 3 + 30 * Mth.clamp(u.health(), 0, 1)), (int) y + 14, FcsDraw.argb(0x5CFF9A, 0.9F * a));
                     WingmanOrder o = SquadClient.order(u);
@@ -345,7 +356,7 @@ public final class CommandWheelScreen extends Screen {
             }
             x += w + gap;
         }
-        FcsDraw.textCentered(g, Component.translatable("gui.mio_icif.command.select_hint").getString(), cx, y - 9, FcsDraw.argb(0x9AA8B0, 0.7F * a), 0.4F);
+        FcsDraw.textCentered(g, Component.translatable("gui.mio_icif.command.select_hint").getString(), cx, top - 9, FcsDraw.argb(0x9AA8B0, 0.7F * a), 0.4F);
     }
 
     private void footer(GuiGraphics g, float cx, float a) {

@@ -78,11 +78,14 @@ public final class SquadHud {
         if (LIVE.size() > 32) { LIVE.clear(); CHIP.clear(); }
     }
 
-    /** The health a card shows: the last hit's within 12 ticks (the squad view comes every 10), else the squad view's. */
+    /**
+     * The health a card shows: the last hit's until the next squad view after it (the view comes every 10 ticks, later on
+     * a slow server; 0.1.11.309, audit U10: it was 12 ticks, so the bar jumped back and the drain replayed), else the view's.
+     */
     static float shownHealth(Unit u, float t) {
         float hp = Mth.clamp(u.health(), 0, 1);
         float[] live = LIVE.get(u.id());
-        return live != null && t - live[1] < 12 ? Math.min(hp, live[0]) : hp;
+        return live != null && t - live[1] < 60 && SquadClient.receivedAt() <= live[1] ? Math.min(hp, live[0]) : hp;
     }
 
     /** 0.1.11.305 (A2): the colour of a role on the squad card. */
@@ -95,7 +98,19 @@ public final class SquadHud {
         };
     }
 
+    /** 0.1.11.309 (audit U1): the bottom of the squad panel last drawn (GUI pixels), or -1; the callouts go under it. */
+    static int panelBottom = -1;
+    /** The panel's left edge and width (the callouts go to its right when they do not fit under it). */
+    static final int PANEL_X = 10, PANEL_Y = 26, PANEL_W = 128;
+    /** Card heights and the gap: full (two lines), compact (one line, 0.1.11.309 audit U2: when the full ones do not fit). */
+    static final int CARD_H = 15, COMPACT_H = 9, GAP = 2;
+    /** GUI pixels kept free above the bottom of the screen (the hotbar and the visor). */
+    static final int BOTTOM_ROOM = 64;
+    /** 0.1.11.309 (audit U6): within this many blocks a Wingman's in-view label fades (it stood on the mobs it fought). */
+    static final double NEAR_LABEL = 12;
+
     public static void render(GuiGraphics g, DeltaTracker delta) {
+        panelBottom = -1;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.options.hideGui || !FcsClientConfig.squadHud() || !FcsClientConfig.hudEnabled()) return;
@@ -108,40 +123,20 @@ public final class SquadHud {
         edgeMarkers(g, player, units, w, h, t, partial);
     }
 
-    private static void panel(GuiGraphics g, LocalPlayer player, List<Unit> units, int h, float t, float partial) {
-        // Visor-aligned compact tactical cards in upper-left (clear of bottom curved Quantum/Nano Visor HUD)
-        int x = 10, y = 26, pw = 128, cardH = 15, gap = 2;
-        // Header strip
-        g.fill(x, y, x + pw, y + 11, 0x8006101A);
-        g.fill(x, y, x + pw, y + 1, FcsDraw.argb(0x5CEBFF, 0.75F));
-        FcsDraw.text(g, tr("gui.mio_icif.command.squad"), x + 4, y + 3, FcsDraw.argb(0xDFFBFF, 0.92F), 0.50F);
-        int cd = SquadClient.recallCooldown();
-        if (cd > 0) {
-            FcsDraw.textRight(g, tr("gui.mio_icif.command.hud.recall_cd", (cd + 19) / 20), x + pw - 4, y + 3,
-                FcsDraw.argb(0x9B7CFF, 0.9F), 0.45F);
-        } else if (SquadClient.datalink()) {
-            float pulse = 0.65F + 0.35F * Mth.sin(t * 0.18F);
-            g.fill(x + pw - 7, y + 4, x + pw - 4, y + 7, FcsDraw.argb(0x6FF3D6, pulse));
-        }
-        int ry = y + 13;
-        Unit selected = SquadClient.selectedUnit();
-        for (Unit u : units) {
-            boolean sel = selected != null && selected.id().equals(u.id());
-            int col = u.mode() >= 0 ? CommandWheelScreen.modeColor(u.mode()) : 0x8A96A0;
-            // Card glass background + stance color left accent bar
-            g.fill(x, ry, x + pw, ry + cardH, sel ? 0x980A1D2B : 0x70050E17);
-            g.fill(x, ry, x + 2, ry + cardH, FcsDraw.argb(col, sel ? 1.0F : 0.85F));
-            if (sel) {
-                g.fill(x + 2, ry, x + pw, ry + 1, FcsDraw.argb(0x5CEBFF, 0.65F));
-                g.fill(x + 2, ry + cardH - 1, x + pw, ry + cardH, FcsDraw.argb(0x5CEBFF, 0.65F));
-            }
-            // Top line: callsign + order badge + distance
-            FcsDraw.text(g, SquadClient.label(u), x + 5, ry + 2, FcsDraw.argb(col, 1F), 0.55F);
-            if (u.where() != 0) {
-                FcsDraw.text(g, fit(SquadClient.whereText(u), 92, 0.48F), x + 24, ry + 4, FcsDraw.argb(0xFF9F4D, 0.92F), 0.48F);
-                ry += cardH + gap;
-                continue;
-            }
+    /** 0.1.11.309 (audit U2): true when the full cards of {@code n} Wingmen do not fit above the hotbar. */
+    static boolean compact(int n, int guiHeight) {
+        return PANEL_Y + 13 + n * (CARD_H + GAP) > guiHeight - BOTTOM_ROOM;
+    }
+
+    /** 0.1.11.309 (audit U13): the texts of a card, made once a tick (they were translated and formatted every frame). */
+    private record Texts(String label, String order, int orderCol, String dist, String left, String where) { }
+    private static final java.util.Map<java.util.UUID, Texts> TEXTS = new java.util.HashMap<>();
+    private static int textsTick = Integer.MIN_VALUE;
+
+    private static Texts texts(Unit u, LocalPlayer player, float partial) {
+        if (textsTick != SquadClient.ticks) { TEXTS.clear(); textsTick = SquadClient.ticks; }
+        return TEXTS.computeIfAbsent(u.id(), id -> {
+            String where = u.where() != 0 ? SquadClient.whereText(u) : "";
             WingmanOrder o = SquadClient.order(u);
             Vec3 at = SquadClient.position(u, partial);
             com.miophas.singularity_iteration.common.armory.WingmanRole role = com.miophas.singularity_iteration.common.armory.WingmanRole.byId(u.role());
@@ -159,79 +154,168 @@ public final class SquadHud {
             float[] oc = CommandFx.orderColor(o);
             int orderCol = u.state() == WingmanEntity.DOWNED ? 0xFF5A4C : o == WingmanOrder.NONE && role != null && u.state() == WingmanEntity.ACTIVE
                 ? roleColor(role) : o == WingmanOrder.NONE ? 0x9AA8B0 : ((int) (oc[0] * 255) << 16 | (int) (oc[1] * 255) << 8 | (int) (oc[2] * 255));
-            FcsDraw.text(g, fit(order, 62, 0.48F), x + 24, ry + 2, FcsDraw.argb(orderCol, 0.92F), 0.48F);
-            FcsDraw.textRight(g, String.format(Locale.ROOT, "%.0fm", at.distanceTo(player.position())), x + pw - 4, ry + 2,
-                FcsDraw.argb(0xDFFBFF, 0.72F), 0.45F);
+            return new Texts(SquadClient.label(u), order, orderCol, String.format(Locale.ROOT, "%.0fm", at.distanceTo(player.position())),
+                SquadClient.enduranceText(u.endurance()), where);
+        });
+    }
+
+    private static void panel(GuiGraphics g, LocalPlayer player, List<Unit> units, int h, float t, float partial) {
+        // Visor-aligned compact tactical cards in upper-left (clear of bottom curved Quantum/Nano Visor HUD)
+        int x = PANEL_X, y = PANEL_Y, pw = PANEL_W;
+        boolean compact = compact(units.size(), h);
+        int cardH = compact ? COMPACT_H : CARD_H;
+        float flash = FcsClientConfig.flashScale();
+        boolean steady = flash < 0.5F;   // 0.1.11.309 (audit U9): reduced flashes: no pulsing, a steady mark
+        // Header strip
+        g.fill(x, y, x + pw, y + 11, 0x8006101A);
+        g.fill(x, y, x + pw, y + 1, FcsDraw.argb(0x5CEBFF, 0.75F));
+        FcsDraw.text(g, tr("gui.mio_icif.command.squad"), x + 4, y + 3, FcsDraw.argb(0xDFFBFF, 0.92F), 0.50F);
+        int cd = SquadClient.recallCooldown();
+        if (cd > 0) {
+            FcsDraw.textRight(g, tr("gui.mio_icif.command.hud.recall_cd", (cd + 19) / 20), x + pw - 4, y + 3,
+                FcsDraw.argb(0x9B7CFF, 0.9F), 0.45F);
+        } else if (SquadClient.datalink()) {
+            float pulse = steady ? 1F : 0.65F + 0.35F * Mth.sin(t * 0.18F);
+            g.fill(x + pw - 7, y + 4, x + pw - 4, y + 7, FcsDraw.argb(0x6FF3D6, pulse));
+        }
+        int ry = y + 13;
+        int limit = h - BOTTOM_ROOM;
+        Unit selected = SquadClient.selectedUnit();
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (ry + cardH > limit && i < units.size() - 1) {
+                // still too many: the rest as a count
+                FcsDraw.text(g, "+" + (units.size() - i), x + 5, ry + 1, FcsDraw.argb(0xDFFBFF, 0.8F), 0.5F);
+                ry += 9;
+                break;
+            }
+            Texts tx = texts(u, player, partial);
+            boolean sel = selected != null && selected.id().equals(u.id());
+            boolean repair = u.where() == com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.WHERE_REPAIR;
+            int col = repair ? 0x7A8088 : u.mode() >= 0 ? CommandWheelScreen.modeColor(u.mode()) : 0x8A96A0;
+            // Card glass background + stance color left accent bar
+            g.fill(x, ry, x + pw, ry + cardH, repair ? 0x80140A0A : sel ? 0x980A1D2B : 0x70050E17);
+            g.fill(x, ry, x + 2, ry + cardH, FcsDraw.argb(repair ? 0xB04A3C : col, sel ? 1.0F : 0.85F));
+            if (sel) {
+                g.fill(x + 2, ry, x + pw, ry + 1, FcsDraw.argb(0x5CEBFF, 0.65F));
+                g.fill(x + 2, ry + cardH - 1, x + pw, ry + cardH, FcsDraw.argb(0x5CEBFF, 0.65F));
+            }
+            // Top line: callsign + order badge + distance
+            FcsDraw.text(g, tx.label(), x + 5, ry + 2, FcsDraw.argb(col, 1F), 0.55F);
+            if (u.where() != 0) {
+                // 0.1.11.309 (audit U4): shot down, the card stays with the repair time; unloaded or away as before
+                FcsDraw.text(g, fit(tx.where(), 92, 0.48F), x + 24, ry + (compact ? 2 : 4), FcsDraw.argb(repair ? 0xFF7A5C : 0xFF9F4D, 0.92F), 0.48F);
+                ry += cardH + GAP;
+                continue;
+            }
+            FcsDraw.text(g, fit(tx.order(), compact ? 54 : 62, 0.48F), x + 24, ry + 2, FcsDraw.argb(tx.orderCol(), 0.92F), 0.48F);
+            FcsDraw.textRight(g, tx.dist(), x + pw - 4, ry + 2, FcsDraw.argb(0xDFFBFF, 0.72F), 0.45F);
             // 0.1.11.302: a kill flashes the card
             Float killAt = KILL_FLASH.get(u.id());
             if (killAt != null && t - killAt < KILL_FLASH_TICKS) {
                 float k = 1 - (t - killAt) / KILL_FLASH_TICKS;
-                g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(col, 0.35F * k * k));
+                g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(col, 0.35F * k * k * flash));
             }
             // 0.1.11.304 (C5): a hit flashes the card red; under the help line it pulses red; shot down it stays red
             float hp = shownHealth(u, t);
             float[] live = LIVE.get(u.id());
             if (live != null && t - live[1] < HURT_FLASH_TICKS) {
                 float k = 1 - (t - live[1]) / HURT_FLASH_TICKS;
-                g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(0xFF3B30, 0.32F * k));
+                g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(0xFF3B30, 0.32F * k * flash));
             }
             if (u.state() == WingmanEntity.DOWNED) {
-                g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(0xFF3B30, 0.18F + 0.12F * Mth.sin(t * 0.5F)));
+                g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(0xFF3B30, steady ? 0.22F : 0.18F + 0.12F * Mth.sin(t * 0.5F)));
             } else if (hp < WingmanEntity.HELP_AT) {
-                float pulse = 0.5F + 0.5F * Mth.sin(t * 0.4F);
+                float pulse = steady ? 1F : 0.5F + 0.5F * Mth.sin(t * 0.4F);
                 g.fill(x, ry, x + 2, ry + cardH, FcsDraw.argb(0xFF3B30, 0.6F + 0.4F * pulse));
                 g.fill(x + 2, ry + cardH - 1, x + pw, ry + cardH, FcsDraw.argb(0xFF3B30, 0.35F + 0.4F * pulse));
             }
-            // Bottom line: thin HP bar + kills (0.1.11.302) + endurance readout
-            int bx = x + 5, bw = 66;
-            if (u.kills() > 0) FcsDraw.text(g, "\u00D7" + u.kills(), bx + bw + 3, ry + 9, FcsDraw.argb(col, 0.95F), 0.44F);
-            g.fill(bx, ry + 10, bx + bw, ry + 12, 0x60000000);
+            // Bottom line (full cards): thin HP bar + kills (0.1.11.302) + endurance readout; compact: the bar along the bottom
+            int bx = x + 5, bw = compact ? pw - 7 : 66, by = compact ? ry + cardH - 2 : ry + 10, bh = compact ? 1 : 2;
+            if (!compact && u.kills() > 0) FcsDraw.text(g, "×" + u.kills(), bx + bw + 3, ry + 9, FcsDraw.argb(col, 0.95F), 0.44F);
+            g.fill(bx, by, bx + bw, by + bh, 0x60000000);
             float[] chip = CHIP.get(u.id());
             if (chip != null) {
                 float since = t - chip[1];
                 float c = chip[0] - Math.max(0, since - CHIP_HOLD) * CHIP_DRAIN;
-                if (c > hp) g.fill(bx + (int) (bw * hp), ry + 10, bx + (int) (bw * Math.min(1, c)), ry + 12, FcsDraw.argb(0xFFF4E0, 0.85F));
+                if (c > hp) g.fill(bx + (int) (bw * hp), by, bx + (int) (bw * Math.min(1, c)), by + bh, FcsDraw.argb(0xFFF4E0, 0.85F));
                 else if (since > CHIP_HOLD) CHIP.remove(u.id());
             }
-            g.fill(bx, ry + 10, bx + (int) (bw * hp), ry + 12,
-                FcsDraw.argb(hp < 0.35F ? 0xFF5A4C : 0x5CFF9A, 0.92F));
-            // 0.1.11.304 (C4): an escort's intercept charges, small marks under the bar
-            if (u.mode() == WingmanMode.ESCORT.ordinal() && u.shieldMax() > 0) {
-                for (int i = 0; i < u.shieldMax(); i++)
-                    g.fill(bx + i * 5, ry + 13, bx + i * 5 + 3, ry + 14, i < u.shieldLeft() ? FcsDraw.argb(0x6FE6FF, 0.9F) : 0x40FFFFFF);
+            g.fill(bx, by, bx + (int) (bw * hp), by + bh, FcsDraw.argb(hp < 0.35F ? 0xFF5A4C : 0x5CFF9A, 0.92F));
+            // 0.1.11.304 (C4): intercept charges, small marks under the bar; 0.1.11.309 (audit U3): the guard's too
+            boolean guard = u.role() == com.miophas.singularity_iteration.common.armory.WingmanRole.GUARD.ordinal();
+            if (!compact && (u.mode() == WingmanMode.ESCORT.ordinal() || guard) && u.shieldMax() > 0) {
+                for (int k = 0; k < u.shieldMax(); k++)
+                    g.fill(bx + k * 5, ry + 13, bx + k * 5 + 3, ry + 14, k < u.shieldLeft() ? FcsDraw.argb(0x6FE6FF, 0.9F) : 0x40FFFFFF);
             }
-            String left = SquadClient.enduranceText(u.endurance());
-            if (!left.isEmpty()) FcsDraw.textRight(g, fit(left, 32, 0.44F), x + pw - 4, ry + 9,
+            if (!compact && !tx.left().isEmpty()) FcsDraw.textRight(g, fit(tx.left(), 32, 0.44F), x + pw - 4, ry + 9,
                 FcsDraw.argb(SquadClient.enduranceColor(u.endurance()), 0.88F), 0.44F);
-            ry += cardH + gap;
+            ry += cardH + GAP;
         }
+        panelBottom = ry;
+    }
+
+    /** 0.1.11.309 (audit U6): the marker colour of a Wingman: red when shot down, hit just now, or calling for help (pulsing). */
+    private static int markerColor(Unit u, int col, float t) {
+        float flash = FcsClientConfig.flashScale();
+        if (u.state() == WingmanEntity.DOWNED) return 0xFF3B30;
+        float[] live = LIVE.get(u.id());
+        float k = live != null && t - live[1] < HURT_FLASH_TICKS ? (1 - (t - live[1]) / HURT_FLASH_TICKS) * flash : 0;
+        if (shownHealth(u, t) < WingmanEntity.HELP_AT)
+            k = Math.max(k, flash < 0.5F ? 0.7F : 0.5F + 0.5F * Mth.sin(t * 0.4F));
+        return k <= 0 ? col : lerpRgb(col, 0xFF3B30, Mth.clamp(k, 0, 1));
+    }
+
+    private static int lerpRgb(int a, int b, float k) {
+        int r = (int) Mth.lerp(k, a >> 16 & 0xFF, b >> 16 & 0xFF), gg = (int) Mth.lerp(k, a >> 8 & 0xFF, b >> 8 & 0xFF), bb = (int) Mth.lerp(k, a & 0xFF, b & 0xFF);
+        return r << 16 | gg << 8 | bb;
     }
 
     private static void edgeMarkers(GuiGraphics g, LocalPlayer player, List<Unit> units, int w, int h, float t, float partial) {
         float margin = 18;
         for (Unit u : units) {
-            if (u.where() != 0) continue;
-            Vec3 at = SquadClient.position(u, partial).add(0, 1.0, 0);
+            boolean unloaded = u.where() == com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.WHERE_UNLOADED;
+            if (u.where() != 0 && !unloaded) continue;
+            Vec3 at = (unloaded ? new Vec3(u.x(), u.y(), u.z()) : SquadClient.position(u, partial)).add(0, 1.0, 0);
             double dist = at.distanceTo(player.getEyePosition(partial));
             if (dist < 3) continue;
-            int col = u.mode() >= 0 && u.mode() < WingmanMode.VALUES.length ? CommandWheelScreen.modeColor(u.mode()) : 0x8A96A0;
+            int base = unloaded ? 0x8A96A0 : u.mode() >= 0 && u.mode() < WingmanMode.VALUES.length ? CommandWheelScreen.modeColor(u.mode()) : 0x8A96A0;
+            int col = unloaded ? base : markerColor(u, base, t);
             float[] p = FcsProjection.project(at);
-            String label = String.format(Locale.ROOT, "%s %.0fm", SquadClient.label(u), dist);
+            String label = unloaded ? String.format(Locale.ROOT, "%s %s %.0fm", SquadClient.label(u), SquadClient.whereText(u), dist)
+                : String.format(Locale.ROOT, "%s %.0fm", SquadClient.label(u), dist);
             if (p != null && p[0] > margin && p[0] < w - margin && p[1] > margin && p[1] < h - margin) {
                 float s = 5;
-                FcsDraw.brackets(g, p[0] - s, p[1] - s, s * 2, s * 2, 3, 1F, FcsDraw.argb(col, 0.8F));
-                FcsDraw.text(g, label, p[0] + s + 2, p[1] - 3, FcsDraw.argb(col, 0.8F), 0.45F);
+                if (unloaded) {
+                    // 0.1.11.309 (audit U5): a hollow diamond at the last known place
+                    FcsDraw.line(g, p[0], p[1] - s, p[0] + s, p[1], 1F, FcsDraw.argb(col, 0.75F));
+                    FcsDraw.line(g, p[0] + s, p[1], p[0], p[1] + s, 1F, FcsDraw.argb(col, 0.75F));
+                    FcsDraw.line(g, p[0], p[1] + s, p[0] - s, p[1], 1F, FcsDraw.argb(col, 0.75F));
+                    FcsDraw.line(g, p[0] - s, p[1], p[0], p[1] - s, 1F, FcsDraw.argb(col, 0.75F));
+                } else {
+                    FcsDraw.brackets(g, p[0] - s, p[1] - s, s * 2, s * 2, 3, 1F, FcsDraw.argb(col, 0.8F));
+                }
+                // 0.1.11.309 (audit U6): near ones (in the fight round the owner) keep a faint label
+                float la = dist < NEAR_LABEL && !unloaded ? 0.28F : 0.8F;
+                FcsDraw.text(g, label, p[0] + s + 2, p[1] - 3, FcsDraw.argb(col, la), 0.45F);
                 continue;
             }
-            // off screen: a chevron on the edge ellipse, pointing to the Wingman
+            // off screen: a chevron on the edge ellipse, pointing to the Wingman (hollow for an unloaded one)
             float b = FcsProjection.bearing(at.x, at.y, at.z);
             float rx = w / 2F - margin, ry = h / 2F - margin;
             float ex = w / 2F + (float) Math.sin(b) * rx, ey = h / 2F - (float) Math.cos(b) * ry;
             float sx = (float) Math.sin(b), sy = -(float) Math.cos(b);
             float px = -sy, py = sx;
-            float pulse = 0.65F + 0.35F * Mth.sin(t * 0.25F + u.entityId());
-            FcsDraw.triangle(g, ex + sx * 6, ey + sy * 6, ex - sx * 2 + px * 5, ey - sy * 2 + py * 5, ex - sx * 2 - px * 5, ey - sy * 2 - py * 5,
-                FcsDraw.argb(col, 0.85F * pulse));
+            float pulse = FcsClientConfig.flashScale() < 0.5F ? 0.85F : 0.65F + 0.35F * Mth.sin(t * 0.25F + u.entityId());
+            float ax = ex + sx * 6, ay = ey + sy * 6, bx1 = ex - sx * 2 + px * 5, by1 = ey - sy * 2 + py * 5, bx2 = ex - sx * 2 - px * 5, by2 = ey - sy * 2 - py * 5;
+            if (unloaded) {
+                int c = FcsDraw.argb(col, 0.75F);
+                FcsDraw.line(g, ax, ay, bx1, by1, 1F, c);
+                FcsDraw.line(g, bx1, by1, bx2, by2, 1F, c);
+                FcsDraw.line(g, bx2, by2, ax, ay, 1F, c);
+            } else {
+                FcsDraw.triangle(g, ax, ay, bx1, by1, bx2, by2, FcsDraw.argb(col, 0.85F * pulse));
+            }
             FcsDraw.textCentered(g, label, ex - sx * 12, ey - sy * 12 - 3, FcsDraw.argb(col, 0.8F), 0.45F);
         }
     }

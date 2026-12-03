@@ -3302,6 +3302,7 @@
   "mio_icif.configuration.warp_post.tooltip": "自己冲过音障跃迁时的屏幕效果：径向模糊、边缘色散和暗角。使用光影包时自动关闭。也用于联动刀的拔刀技（画面褪色、叠影、引力透镜、全黑）。",
   "callout.mio_icif.wingman.lock": "%s：锁定 %s",
   "callout.mio_icif.wingman.kill": "%s：目标 %s 已清除",
+  "callout.mio_icif.wingman.kills": "%s：已击倒 %s 个",
   "callout.mio_icif.wingman.damaged": "%s：%s 严重受损",
   "callout.mio_icif.wingman.repair": "%s：%s 需要维修，返回武装库",
   "callout.mio_icif.wingman.reserve_low": "%s：储备电力不足一分钟",

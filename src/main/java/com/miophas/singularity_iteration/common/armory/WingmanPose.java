@@ -431,6 +431,12 @@ public final class WingmanPose {
     /** The push-off of a take-off: 0..1, {@code t} ticks after it. */
     public static float takeoffPush(float t) { return bell(t, PUSH_TICKS, 0.35F); }
 
+    /**
+     * 0.1.11.317 (T8): a fixed time offset of one Wingman's idle motion, ticks (0..about 57), so a salvo deployed in one tick does
+     * not float up and down in step like one machine.
+     */
+    public static float phase(int entityId) { return Math.floorMod(entityId * 37, 97) * 0.59F; }
+
     /** The slow float of the hover, blocks (the suit drifts up and down a few centimetres in the air). */
     public static float hoverBob(float age, float air, float flight) {
         return Mth.sin(finite(age) * 0.11F) * 0.035F * clamp01(air) * (1 - clamp01(flight));

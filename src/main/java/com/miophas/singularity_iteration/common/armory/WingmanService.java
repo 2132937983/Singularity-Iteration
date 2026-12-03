@@ -320,15 +320,18 @@ public final class WingmanService {
         int salvoIdx = nextSalvoIndex(player.getUUID(), player.serverLevel().getGameTime());
         float pitch = WingmanDeployRules.staggerPitch(salvoIdx);
         float dropHeight = launch ? 0F : (float) Math.max(0.0, at.y - player.getY());
+        // 0.1.11.317 (T11): each launch sounds on its salvo delay, as the clients show it (a salvo rang as one chord)
+        int soundDelay = WingmanDeployRules.staggerDelayTicks(salvoIdx);
         if (launch) {
             double fanAngle = (salvoIdx - 1.5) * 0.45;
             w.setDeltaMovement(Math.sin(fanAngle) * 0.28, 1.30, Math.cos(fanAngle) * 0.28);
-            home.playSound(null, stationPos, mio_icif_sounds.ARMORY_HATCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-            home.playSound(null, stationPos, mio_icif_sounds.ARMORY_LAUNCH.get(), SoundSource.BLOCKS, 1.0F, pitch);
+            Vec3 hatch = Vec3.atCenterOf(stationPos);
+            if (soundDelay == 0) WingmanSoundQueue.play(home, hatch, mio_icif_sounds.ARMORY_HATCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F, 0);
+            WingmanSoundQueue.play(home, hatch, mio_icif_sounds.ARMORY_LAUNCH.get(), SoundSource.BLOCKS, 1.0F, pitch, soundDelay);
         } else {
             if (dropHeight >= 5.0F) w.setDeltaMovement(0, -1.05, 0);
-            player.serverLevel().playSound(null, at.x, at.y, at.z, mio_icif_sounds.ARMORY_FLYBY.get(), SoundSource.NEUTRAL, 1.4F, pitch);
-            player.serverLevel().playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.NEUTRAL, 1.1F, pitch * 0.85F);
+            WingmanSoundQueue.play(player.serverLevel(), at, mio_icif_sounds.ARMORY_FLYBY.get(), SoundSource.NEUTRAL, 1.4F, pitch, soundDelay);
+            WingmanSoundQueue.play(player.serverLevel(), at, net.minecraft.sounds.SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.NEUTRAL, 1.1F, pitch * 0.85F, soundDelay);
         }
         boolean livingLining = SuitModules.hasLivingLining(w.getItemBySlot(EquipmentSlot.CHEST));
         WingmanDeployFxPacket fxPacket = new WingmanDeployFxPacket(

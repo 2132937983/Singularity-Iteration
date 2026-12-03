@@ -68,7 +68,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         float air = 1 - entity.landBlend(partialTick);
         // 0.1.11.225 (A0): the keyframe landing has its own dip
         float dip = WingmanKeyframes.active(entity, partialTick) ? 0 : 0.12F * WingmanPose.landingCrouch(entity.sinceLanding(partialTick));
-        float drop = WingmanPose.hoverBob(entity.tickCount + partialTick, air, flightFactor(entity, partialTick)) - dip;
+        float drop = WingmanPose.hoverBob(entity.tickCount + partialTick + WingmanPose.phase(entity.getId()), air, flightFactor(entity, partialTick)) - dip;
         if (drop != 0) pose.translate(0, drop * scale, 0);
         // 0.1.11.61 (Q0, decision two A): on the ground a blade combo moves the whole body as it moves a player
         if (entity.onGround() && SlashBladeResharpedBridge.isBlade(entity.getMainHandItem())) {
@@ -143,7 +143,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             float f = entity.ground() ? 0 : flightFactor(entity, partial);
             float landed = entity.ground() ? 1 : entity.landBlend(partial);
             float air = 1 - landed;
-            float sway = Mth.sin(age * 0.08F) * 0.05F * air;
+            float sway = Mth.sin((age + WingmanPose.phase(entity.getId())) * 0.08F) * 0.05F * air;   // 0.1.11.317 (T8)
             boolean leftHanded = entity.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
             boolean blade = SlashBladeResharpedBridge.isBlade(entity.getMainHandItem());
             WingmanPose.Hold hold = WingmanPose.holdOf(entity.getMainHandItem(), blade);
@@ -190,8 +190,8 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             leftArm.xRot = pose[WingmanPose.LX]; leftArm.yRot = pose[WingmanPose.LY]; leftArm.zRot = pose[WingmanPose.LZ];
             if (hold != WingmanPose.Hold.BLADE) {
                 // the small idle bob of the arms (continuous in time), as vanilla
-                net.minecraft.client.model.AnimationUtils.bobModelPart(rightArm, age, 1.0F);
-                net.minecraft.client.model.AnimationUtils.bobModelPart(leftArm, age, -1.0F);
+                net.minecraft.client.model.AnimationUtils.bobModelPart(rightArm, age + WingmanPose.phase(entity.getId()), 1.0F);
+                net.minecraft.client.model.AnimationUtils.bobModelPart(leftArm, age + WingmanPose.phase(entity.getId()), -1.0F);
             }
             // the body turns with a cut, and the shoulders with it (as vanilla)
             body.yRot = twist;

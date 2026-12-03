@@ -3275,6 +3275,7 @@
   "mio_icif.configuration.warp_post.tooltip": "Screen effect of the own phase warp at the sound barrier: a radial blur, split colours at the edge and a dark edge. Off by itself while a shader pack is in use. Also the collab blades' slash arts (drained colours, double image, black hole, darkness).",
   "callout.mio_icif.wingman.lock": "%s: locked on %s",
   "callout.mio_icif.wingman.kill": "%s: %s is down",
+  "callout.mio_icif.wingman.kills": "%s: %s down",
   "callout.mio_icif.wingman.damaged": "%s: %s badly damaged",
   "callout.mio_icif.wingman.repair": "%s: %s needs repair, returning to the Armory",
   "callout.mio_icif.wingman.reserve_low": "%s: reserve power under a minute",

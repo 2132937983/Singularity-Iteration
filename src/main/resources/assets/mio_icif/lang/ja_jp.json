@@ -1307,6 +1307,7 @@
   "mio_icif.configuration.warp_post.tooltip": "自分が音速を超えてワープしたときの画面効果：放射状ブラー、画面端の色ずれ、周辺減光。シェーダーパック使用中は自動でオフ。コラボ刀の抜刀技（色が抜ける効果、二重像、重力レンズ、暗転）にも使う。",
   "callout.mio_icif.wingman.lock": "%s：%s をロック",
   "callout.mio_icif.wingman.kill": "%s：%s を撃破",
+  "callout.mio_icif.wingman.kills": "%s：%s 体撃破",
   "callout.mio_icif.wingman.damaged": "%s：%s が大きく損傷",
   "callout.mio_icif.wingman.repair": "%s：%s は修理が必要、武装庫へ帰還",
   "callout.mio_icif.wingman.reserve_low": "%s：予備電力が残り1分未満",

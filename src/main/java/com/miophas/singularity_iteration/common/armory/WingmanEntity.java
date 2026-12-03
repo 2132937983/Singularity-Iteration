@@ -1994,6 +1994,13 @@ public class WingmanEntity extends Mob {
         if (retreatTicks > 0) {                                   // peel off: sideways and up, then return
             retreatTicks--;
             Vec3 side = sideOf(enemy).scale(3.2).add(0, ground() ? 0 : riseAt(aim, 1.6), 0);   // 0.1.11.221: not into the ceiling; 0.1.11.226: along the floor on foot
+            // 0.1.11.317 (T7): not always the same way off: now and then straight back and high, or aside and low under it
+            if (!ground() && retreatStyle == RETREAT_BACK) {
+                Vec3 away = position().subtract(enemy.position()).multiply(1, 0, 1);
+                if (away.lengthSqr() > 1.0E-4) side = away.normalize().scale(3.0).add(0, riseAt(aim, 2.4), 0);
+            } else if (!ground() && retreatStyle == RETREAT_UNDER && WingmanSpace.floorGap(level(), position()) > 1.6) {
+                side = sideOf(enemy).scale(2.6).add(0, -0.8, 0);
+            }
             steer(aim.add(side), COMBAT, player);
             return;
         }
@@ -2021,11 +2028,13 @@ public class WingmanEntity extends Mob {
         armElectric();                                          // 0.1.10.4: switch the nanosaber on
         double d = distanceTo(enemy);
         // 0.1.11.229: a dive slam from above in open air, a dash stab from a few blocks off
-        if (!ground() && slamCooldown == 0 && attackCooldown == 0 && d < SLAM_FROM && standsOnFloor(enemy) && !WingmanSpace.of(this).kind().confined()) {
+        if (!ground() && slamCooldown == 0 && attackCooldown == 0 && d < SLAM_FROM && standsOnFloor(enemy) && !WingmanSpace.of(this).kind().confined()
+            && squadSlamReady(player)) {
             slamPhase = 1;
             slamTicks = 0;
             act(WingmanStrikes.Action.SLAM_RISE);   // 0.1.11.302: the clients ring the target
-            level().playSound(null, enemy.getX(), enemy.getY(), enemy.getZ(), mio_icif_sounds.WINGMAN_LOCK.get(), SoundSource.NEUTRAL, 0.7F, 1.5F);
+            // 0.1.11.317 (T4): a bell for the warning (it was the lock chirp, pitched up: a danger cue sounded like a routine lock)
+            level().playSound(null, enemy.getX(), enemy.getY(), enemy.getZ(), SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 0.45F, 1.7F);
             tickSlam(enemy, player);
             return;
         }
@@ -2061,10 +2070,52 @@ public class WingmanEntity extends Mob {
         return point.add(flat.scale(gap / d));
     }
 
+    // ---- 0.1.11.317 (Wingman review 3, batch 2: noise and rhythm)
+
+    /** Ticks between two dive slams of one squad (with four Wingmen one came every second or so and the warning meant nothing). */
+    static final int SQUAD_SLAM_GAP = 60;
+    /** Ticks in which a second Wingman of the squad drops the body layer of its hit sound. */
+    static final int SQUAD_THUD_GAP = 2;
+    private static final it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<UUID> SQUAD_SLAM = new it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<>();
+    private static final it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<UUID> SQUAD_THUD = new it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<>();
+
+    /** True when the squad of {@code player} may start a dive slam now; takes the turn. */
+    private boolean squadSlamReady(ServerPlayer player) {
+        long now = level().getGameTime(), last = SQUAD_SLAM.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2);
+        if (now - last < SQUAD_SLAM_GAP && now >= last) return false;
+        SQUAD_SLAM.put(player.getUUID(), now);
+        return true;
+    }
+
+    /** True when this Wingman's hit may sound its body layer (no squadmate's in the last {@link #SQUAD_THUD_GAP} ticks). */
+    private boolean squadThud() {
+        if (owner == null) return true;
+        long now = level().getGameTime(), last = SQUAD_THUD.getOrDefault(owner, Long.MIN_VALUE / 2);
+        if (now - last < SQUAD_THUD_GAP && now >= last) return false;
+        SQUAD_THUD.put(owner, now);
+        return true;
+    }
+
+    /** The voice of this Wingman: a fixed pitch factor by its place in the squad, so four Wingmen do not sound as one. */
+    float voice() { return 0.94F + Math.floorMod(slot, 4) * 0.04F; }
+
+    /** Drops the squad timings of a player who left. */
+    static void forgetSquad(UUID player) {
+        SQUAD_SLAM.removeLong(player);
+        SQUAD_THUD.removeLong(player);
+    }
+
+    /** Ways to peel off after a finisher: aside and up, back and high (a flip), aside and low (under). */
+    static final int RETREAT_ASIDE = 0, RETREAT_BACK = 1, RETREAT_UNDER = 2;
+    private int retreatStyle;
+
     // ---- strikes with a wind-up (0.1.11.229, Wingman motion, AN1 part 2)
 
     /** Chance of a flourish after a kill with no next target; blocks of a dash stab; blocks for a slam; cooldowns. */
     static final float FLOURISH_CHANCE = 0.35F, KICK_CHANCE = 0.25F;
+    /** 0.1.11.317 (T7): chance the first or second cut on a reeling mob is the cleave instead; ticks a cut of the combo may wait more. */
+    static final float CLEAVE_CHANCE = 0.4F;
+    static final int COMBO_JITTER = 4;
     static final double DASH_MIN = 3.2, DASH_MAX = 6.5, SLAM_FROM = 6.0, SLAM_HEIGHT = 4.0, SLAM_RADIUS = 3.0;
     static final int DASH_COOLDOWN = 60, KICK_COOLDOWN = 60, SLAM_COOLDOWN = 100, SLAM_SETUP_TICKS = 30;
     private WingmanStrikes.Action strike = WingmanStrikes.Action.NONE;
@@ -2120,6 +2171,11 @@ public class WingmanEntity extends Mob {
             return WingmanStrikes.Action.KICK;
         }
         if (tickCount - lastStrikeAt > WingmanStrikes.COMBO_GAP) comboStep = 0;
+        // 0.1.11.317 (T7): a reeling mob is now and then cleft at once (the combo always ran cut, cut, cleave)
+        if (Math.floorMod(comboStep, 3) != 2 && WingmanImpact.staggered(enemy) && getRandom().nextFloat() < CLEAVE_CHANCE) {
+            comboStep = 3;
+            return WingmanStrikes.Action.MELEE_3;
+        }
         return WingmanStrikes.combo(comboStep++);
     }
 
@@ -2131,6 +2187,8 @@ public class WingmanEntity extends Mob {
         windUpSound(a);
         double speed = Math.max(0.5, getAttributeValue(Attributes.ATTACK_SPEED));
         attackCooldown = Math.max(a.impact + 2, Mth.ceil(20.0 / speed));   // the hits per second of the weapon stay
+        // 0.1.11.317 (T7): the first two cuts of the combo do not keep a metronome beat
+        if (a == WingmanStrikes.Action.MELEE_1 || a == WingmanStrikes.Action.MELEE_2) attackCooldown += getRandom().nextInt(COMBO_JITTER);
     }
 
     /**
@@ -2140,7 +2198,7 @@ public class WingmanEntity extends Mob {
     private void windUpSound(WingmanStrikes.Action a) {
         switch (a) {
             case MELEE_1, MELEE_2, MELEE_3 -> level().playSound(null, getX(), getY() + 1.2, getZ(), SoundEvents.TRIDENT_THROW.value(),
-                SoundSource.NEUTRAL, 0.35F, 1.55F + getRandom().nextFloat() * 0.2F);
+                SoundSource.NEUTRAL, 0.3F, (1.55F + getRandom().nextFloat() * 0.2F) * voice());
             case KICK, SHOVE -> level().playSound(null, getX(), getY() + 0.8, getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.NEUTRAL,
                 0.3F, 1.2F);
             case HEAVY -> level().playSound(null, getX(), getY() + 1.4, getZ(), SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.NEUTRAL,
@@ -2179,6 +2237,8 @@ public class WingmanEntity extends Mob {
             hitPause = HIT_PAUSE;
             retreatTicks = 8;
             strafeSign = -strafeSign;
+            float r = getRandom().nextFloat();   // 0.1.11.317 (T7)
+            retreatStyle = r < 0.55F ? RETREAT_ASIDE : r < 0.8F ? RETREAT_BACK : RETREAT_UNDER;
         }
     }
 
@@ -2270,7 +2330,7 @@ public class WingmanEntity extends Mob {
         if (!(level() instanceof ServerLevel world)) return;
         Heft heft = heftOf(getMainHandItem());
         Vec3 at = enemy != null ? enemy.position().add(0, enemy.getBbHeight() * 0.6, 0) : getEyePosition().add(getLookAngle().scale(2));
-        float pitch = 0.92F + getRandom().nextFloat() * 0.16F;
+        float pitch = (0.92F + getRandom().nextFloat() * 0.16F) * voice();   // 0.1.11.317 (T4): each Wingman its own pitch
         if (!hit) {
             world.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.NEUTRAL, 0.8F, pitch);
             return;
@@ -2281,7 +2341,9 @@ public class WingmanEntity extends Mob {
             case BLADE -> world.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 0.9F, pitch);
             default -> world.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.NEUTRAL, 0.9F, pitch);
         }
-        world.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.NEUTRAL, 0.7F, 0.55F);   // the deep thud under it
+        // 0.1.11.317 (T4): the body layer is the drone's own metal knock (the player's attack sound made its hits sound like the
+        // player's), and only one Wingman of the squad sounds it every SQUAD_THUD_GAP ticks (four blades piled up 12-16 sounds a second)
+        if (squadThud()) world.playSound(null, at.x, at.y, at.z, SoundEvents.IRON_GOLEM_ATTACK, SoundSource.NEUTRAL, 0.45F, 1.25F * voice());
         if (heft == Heft.BLADE) world.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0, 0, 0, 0);
         if (crit) {
             world.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.NEUTRAL, 1.0F, 1.0F);
@@ -2298,6 +2360,9 @@ public class WingmanEntity extends Mob {
     private void impact(LivingEntity enemy, WingmanStrikes.Action a, boolean crit) {
         int stop = WingmanStrikes.hitStop(a, crit, !enemy.isAlive());
         freeze = stop;
+        // 0.1.11.317 (T9): the target holds still for the hit-stop too (it walked on while the Wingman froze); not a boss, not a player
+        if (stop > 0 && enemy.isAlive() && !(enemy instanceof Player) && !WingmanImpact.unshaken(enemy))
+            enemy.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, stop, 9, false, false, false));
         WingmanImpact.send(this, enemy, WingmanImpact.kindOf(a), stop, WingmanImpact.hitPoint(enemy, position()));
         int stagger = WingmanStrikes.stagger(a);                       // 0.1.11.303 (A3)
         if (stagger > 0 && enemy.isAlive()) WingmanImpact.stagger(this, enemy, stagger);
@@ -3208,7 +3273,9 @@ public class WingmanEntity extends Mob {
         int before = entityData.get(DATA_TARGET);
         if (before >= 0 && world.getEntity(before) instanceof LivingEntity old && old.isDeadOrDying()) {
             // 0.1.11.302: the kill line is said when it dies (WingmanImpact), here only the flourish
-            if (id < 0 && getRandom().nextFloat() < FLOURISH_CHANCE) act(WingmanStrikes.Action.FLOURISH);   // 0.1.11.229: now and then a flourish
+            // 0.1.11.229: now and then a flourish; 0.1.11.317 (T7): also on the last kill of a group (the next target is far off)
+            boolean lastOfGroup = id < 0 || target == null || target.distanceToSqr(old) > 8 * 8;
+            if (lastOfGroup && getRandom().nextFloat() < FLOURISH_CHANCE) act(WingmanStrikes.Action.FLOURISH);
         }
         if (id >= 0 && target != null) WingmanCallouts.say(this, WingmanCallouts.Kind.LOCK, target.getName());
         entityData.set(DATA_TARGET, id);

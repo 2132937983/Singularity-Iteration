@@ -103,8 +103,10 @@ public final class WingmanImpactFx {
             }
             return;
         }
-        if (p.kind() == WingmanImpact.SLAM) BladeShake.add(p.at(), 1.3F, 8);
-        if (p.kind() == WingmanImpact.FINISH) BladeShake.add(p.at(), 2.2F, 12);   // 0.1.11.311 (P8): the squad finisher   // 0.1.11.304 (B4): the slam lands near you
+        // 0.1.11.317 (T2): only your own Wingman's slam, or one that lands within SHAKE_NEAR blocks of you, shakes the view
+        boolean near = mc.player != null && mc.player.position().distanceToSqr(p.at()) < SHAKE_NEAR * SHAKE_NEAR;
+        if (p.kind() == WingmanImpact.SLAM && (near || mine(p.wingman()))) BladeShake.add(p.at(), 1.3F, 8);
+        if (p.kind() == WingmanImpact.FINISH && (near || mine(p.wingman()))) BladeShake.add(p.at(), 2.2F, 12);   // 0.1.11.311 (P8): the squad finisher   // 0.1.11.304 (B4): the slam lands near you
         if (w != null && p.stop() > 0) w.hitStop(p.stop());
         Entity victim = p.victim() >= 0 ? mc.level.getEntity(p.victim()) : null;
         if (p.kind() == WingmanImpact.STAGGER) {
@@ -152,6 +154,13 @@ public final class WingmanImpactFx {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8F, 0.8F));
         }
     }
+
+    /** 0.1.11.317 (T2): blocks within which another player's Wingman's slam still shakes the view. */
+    static final double SHAKE_NEAR = 6.0;
+
+    /** 0.1.11.317 (T10): the aim laser shows in the last part of an aim of at least this many ticks only. */
+    static final int LASER_MIN_AIM = 8;
+    static final float LASER_FROM = 0.6F;
 
     /** True when the Wingman with this entity id is in the local player's squad. */
     private static boolean mine(int entityId) {
@@ -289,7 +298,11 @@ public final class WingmanImpactFx {
         Entity t = w.lockedTargetId() >= 0 ? w.level().getEntity(w.lockedTargetId()) : null;
         if (!(t instanceof LivingEntity target) || !target.isAlive()) return;
         int need = WingmanEntity.aimTicks(w.getMainHandItem());
-        float p = Mth.clamp(1 - (left - partial) / need, 0, 1);
+        // 0.1.11.317 (T10): your own Wingmen only, slow aims only, and only the last 40 % of it (four fast guns kept four
+        // lasers on all the time); the brightness runs over that part
+        Minecraft mc = Minecraft.getInstance();
+        if (need < LASER_MIN_AIM || mc.player == null || !mc.player.getUUID().equals(w.syncedOwner())) return;
+        float p = (Mth.clamp(1 - (left - partial) / need, 0, 1) - LASER_FROM) / (1 - LASER_FROM);
         if (p <= 0) return;
         float[] rgb = WingmanFx.modeColour(w.mode());
         Vec3 from = WingmanFx.muzzle(w, partial).subtract(cam);

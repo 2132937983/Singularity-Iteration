@@ -25,7 +25,8 @@ public final class CalloutHud {
     static final int MAX_LINES = 3, HOLD = 70, FADE = 15;
     private static final float CHARS_PER_TICK = 2.5F;
 
-    private record Shown(String text, boolean urgent, int start) { }
+    /** 0.1.11.317 (T5): {@code who} the squad label number and {@code kills} the kills merged into a kill line (0: no kill line). */
+    private record Shown(String text, boolean urgent, int start, int who, int kills) { }
 
     private static final Deque<Shown> LINES = new ArrayDeque<>();
 
@@ -33,14 +34,41 @@ public final class CalloutHud {
     public static void accept(WingmanCallouts.Line line) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        if (FcsClientConfig.wingmanCalloutSound())
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.ORDER_ACK.get(), line.urgent() ? 1.0F : 1.6F, 0.35F));
+        // 0.1.11.317 (T4, T5): its own chirp (it was the order acknowledgement); a kill line none (the kill tone is heard)
+        if (FcsClientConfig.wingmanCalloutSound() && !line.kill())
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(line.urgent() ? net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value()
+                : net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(), line.urgent() ? 1.4F : 1.9F, line.urgent() ? 0.4F : 0.25F));
         if (!FcsClientConfig.wingmanCallouts()) {
             mc.player.displayClientMessage(line.text(), true);
             return;
         }
-        LINES.addLast(new Shown(line.text().getString(), line.urgent(), SquadClient.ticks));
-        while (LINES.size() > MAX_LINES) LINES.removeFirst();
+        // 0.1.11.317 (T5): kills of one Wingman while its kill line is up are one line, "W1: 3 down"
+        if (line.kill()) {
+            for (Shown l : LINES) {
+                if (l.kills() > 0 && l.who() == line.who() && SquadClient.ticks - l.start() < HOLD) {
+                    int n = l.kills() + 1;
+                    LINES.remove(l);
+                    LINES.addLast(new Shown(net.minecraft.network.chat.Component.translatable("callout.mio_icif.wingman.kills", "W" + line.who(), n).getString(),
+                        false, SquadClient.ticks, line.who(), n));
+                    return;
+                }
+            }
+        }
+        LINES.addLast(new Shown(line.text().getString(), line.urgent(), SquadClient.ticks, line.who(), line.kill() ? 1 : 0));
+        trim();
+    }
+
+    /**
+     * 0.1.11.317 (T5): over {@link #MAX_LINES}, the oldest line that is not urgent goes first; an urgent line ("I'm hit, need
+     * support") stays its time unless every line is urgent (kill lines pushed it off within a second).
+     */
+    private static void trim() {
+        while (LINES.size() > MAX_LINES) {
+            Shown drop = null;
+            for (Shown l : LINES) if (!l.urgent()) { drop = l; break; }
+            if (drop == null) drop = LINES.peekFirst();
+            LINES.remove(drop);
+        }
     }
 
     public static void clear() { LINES.clear(); }

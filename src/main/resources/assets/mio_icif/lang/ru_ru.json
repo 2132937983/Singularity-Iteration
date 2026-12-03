@@ -2939,6 +2939,7 @@
   "mio_icif.configuration.warp_post.tooltip": "Эффект экрана при собственном фазовом варпе на звуковом барьере: радиальное размытие, расслоение цветов по краям и затемнение краёв. Отключается сам при использовании шейдерпака. Также приёмы совместных клинков (обесцвечивание, двойное изображение, гравитационная линза, затемнение).",
   "callout.mio_icif.wingman.lock": "%s: захват цели %s",
   "callout.mio_icif.wingman.kill": "%s: %s уничтожен",
+  "callout.mio_icif.wingman.kills": "%s: уничтожено %s",
   "callout.mio_icif.wingman.damaged": "%s: %s сильно повреждён",
   "callout.mio_icif.wingman.repair": "%s: %s нужен ремонт, возвращаюсь в арсенал",
   "callout.mio_icif.wingman.reserve_low": "%s: резерва энергии меньше минуты",

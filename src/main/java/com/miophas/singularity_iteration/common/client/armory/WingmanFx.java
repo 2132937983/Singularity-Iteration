@@ -60,6 +60,9 @@ public final class WingmanFx {
     private static long nearAt = Long.MIN_VALUE;
 
     /** 0.1.11.298: the Wingmen within 96 blocks of the player, found once a tick for this and {@link WingmanDeployFx}. */
+    /** 0.1.11.317 (T10): the targets that got a marker this frame. */
+    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet MARKED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+
     static java.util.List<WingmanEntity> near(Minecraft mc) {
         long now = mc.level.getGameTime();
         if (mc.level != nearIn || now != nearAt) {
@@ -150,6 +153,7 @@ public final class WingmanFx {
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f m = pose.last().pose();
+        MARKED.clear();
         for (var entry : STATES.int2ObjectEntrySet()) {
             Entity e = mc.level.getEntity(entry.getIntKey());
             if (!(e instanceof WingmanEntity w) || !w.isAlive()) continue;
@@ -178,7 +182,8 @@ public final class WingmanFx {
                     Vec3 dot = eye.add(tc.subtract(eye).scale(u));
                     FxDraw.disc(vc, m, dot, tc.subtract(eye), 0.07F, col[0], col[1], col[2], 0.42F, 8);
                 }
-                if (mine) marker(vc, m, target, tc, cam, left, up, col, lockAge, now, partial);
+                // 0.1.11.317 (T10): one marker per target, however many of your Wingmen lock it
+                if (mine && MARKED.add(target.getId())) marker(vc, m, target, tc, cam, left, up, col, lockAge, now, partial);
             }
             if (!classic) continue;   // 0.1.11.62: the constructivist pass below draws the flight and the strikes
             // muzzle flash

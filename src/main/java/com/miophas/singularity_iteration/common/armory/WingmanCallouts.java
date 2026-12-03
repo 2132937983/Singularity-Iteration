@@ -56,6 +56,8 @@ public final class WingmanCallouts {
 
     /** Ticks between two lines of one Wingman, and of the squad. */
     public static final int WINGMAN_GAP = 60, SQUAD_GAP = 30;
+    /** 0.1.11.317 (T5): damage without an attacker (fire, a fall, drowning) said as "owner hurt" from this much on. */
+    public static final float OWNER_HURT_MIN = 6;
 
     private static final Map<UUID, Long> LAST_SQUAD = new HashMap<>();
 
@@ -65,10 +67,16 @@ public final class WingmanCallouts {
     }
 
     /** The callout payload: the line and whether it is urgent (a sharper chirp, a warm colour). */
-    public record Line(Component text, boolean urgent) implements CustomPacketPayload {
+    public record Line(Component text, boolean urgent, int kind, int who) implements CustomPacketPayload {
+        /** 0.1.11.317 (T5): {@code kind} the {@link Kind} ordinal, {@code who} the squad label number (1 for W1), so kills merge. */
+        public Line(Component text, boolean urgent) { this(text, urgent, -1, 0); }
+
+        public boolean kill() { return kind == Kind.KILL.ordinal(); }
+
         public static final Type<Line> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_callout"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Line> CODEC = StreamCodec.composite(
-            ComponentSerialization.TRUSTED_STREAM_CODEC, Line::text, ByteBufCodecs.BOOL, Line::urgent, Line::new);
+            ComponentSerialization.TRUSTED_STREAM_CODEC, Line::text, ByteBufCodecs.BOOL, Line::urgent, ByteBufCodecs.VAR_INT, Line::kind,
+            ByteBufCodecs.VAR_INT, Line::who, Line::new);
 
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
@@ -102,9 +110,10 @@ public final class WingmanCallouts {
         w.lastCallout = now;
         LAST_SQUAD.put(owner.getUUID(), now);
         Object[] all = new Object[args.length + 1];
-        all[0] = Component.literal("W" + (Math.floorMod(w.set(), 32) + 1));   // as the squad HUD labels it
+        int who = Math.floorMod(w.set(), 32) + 1;
+        all[0] = Component.literal("W" + who);   // as the squad HUD labels it
         System.arraycopy(args, 0, all, 1, args.length);
-        Line line = new Line(Component.translatable(kind.key(), all), kind.urgent);
+        Line line = new Line(Component.translatable(kind.key(), all), kind.urgent, kind.ordinal(), who);
         if (owner.connection != null && owner.connection.hasChannel(Line.TYPE)) PacketDistributor.sendToPlayer(owner, line);
         return true;
     }
@@ -123,11 +132,13 @@ public final class WingmanCallouts {
         if (nearest == null) return;
         @Nullable Entity attacker = event.getSource().getEntity();
         if (attacker != null && attacker != owner) say(nearest, Kind.OWNER_HIT, attacker.getName());
-        else say(nearest, Kind.OWNER_HURT);
+        // 0.1.11.317 (T5): a burn, a fall or a drowning tick is not called unless it hurts (standing in fire it was said every 1.5 s)
+        else if (event.getNewDamage() >= OWNER_HURT_MIN) say(nearest, Kind.OWNER_HURT);
     }
 
     @SubscribeEvent
     static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_SQUAD.remove(event.getEntity().getUUID());
+        WingmanEntity.forgetSquad(event.getEntity().getUUID());   // 0.1.11.317
     }
 }

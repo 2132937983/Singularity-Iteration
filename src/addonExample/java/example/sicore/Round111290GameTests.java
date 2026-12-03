@@ -52,7 +52,7 @@ public final class Round111290GameTests {
         call(r, "armPose", 0F, 0F, 1, rest);
         call(r, "armPose", 1F, 0F, 1, work);
         h.assertTrue(rest[0] == 0F && work[0] > 0.3F, "the arm turns inward " + work[0]);
-        h.assertTrue(work[1] < 0F && rest[1] > 0F, "the arm leans over the table " + work[1]);
+        h.assertTrue(work[1] < 0F && rest[1] >= 0F, "the arm leans over the table " + work[1]);   // 0.1.11.301: folded upright
         h.succeed();
     }
 }

@@ -69,9 +69,10 @@ public final class ArmoryTableRules {
     public static void armPose(float w, float t, int side, float[] out) {
         float e = w * w * (3 - 2 * w);
         float wob = e * (float) Math.sin(t * 0.45F + side * 1.7F);
-        out[0] = side * (0.45F * e + 0.1F * e * (float) Math.sin(t * 0.27F + side));
-        out[1] = 0.30F + (-0.55F - 0.30F) * e;
-        out[2] = -2.60F + (-1.55F + 2.60F) * e + 0.14F * wob;
+        // 0.1.11.301 (AR1 b arms, 3 px tool): folded upright inside the block, at work the tool tips reach the hologram's chest
+        out[0] = side * (0.50F * e + 0.1F * e * (float) Math.sin(t * 0.27F + side));
+        out[1] = -0.25F * e;
+        out[2] = -2.60F + (-1.60F + 2.60F) * e + 0.14F * wob;
         out[1] += 0.05F * wob;
     }
 }

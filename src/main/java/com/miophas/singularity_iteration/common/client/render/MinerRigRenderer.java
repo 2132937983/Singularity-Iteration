@@ -269,7 +269,7 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<mio_icif_miner
     private static void draw(String part, PoseStack pose, VertexConsumer buffer, int light) { draw(MODELS.get(part), pose, buffer, 1F, 1F, 1F, light); }
 
     /** Also for the parts of the advanced miner. */
-    static void draw(ModelResourceLocation part, PoseStack pose, VertexConsumer buffer, float red, float green, float blue, int light) {
+    public static void draw(ModelResourceLocation part, PoseStack pose, VertexConsumer buffer, float red, float green, float blue, int light) {
         BakedModel model = Minecraft.getInstance().getModelManager().getModel(part);
         BakedQuad[] quads = QUADS.computeIfAbsent(model, m -> {
             List<BakedQuad> all = new ArrayList<>();

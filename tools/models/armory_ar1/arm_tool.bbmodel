@@ -1,0 +1,221 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "ar1_b_arm_tool",
+  "model_identifier": "ar1_b_arm_tool",
+  "visible_box": [
+    1,
+    1,
+    0
+  ],
+  "variable_placeholders": "",
+  "resolution": {
+    "width": 64,
+    "height": 64
+  },
+  "elements": [
+    {
+      "name": "gauntlet_hub",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "from": [
+        6.6,
+        -0.5,
+        6.6
+      ],
+      "to": [
+        9.4,
+        1.2,
+        9.4
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8.25,
+            0.0,
+            8.95,
+            0.425
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8.25,
+            0.0,
+            8.95,
+            0.425
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8.25,
+            0.0,
+            8.95,
+            0.425
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8.25,
+            0.0,
+            8.95,
+            0.425
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            4.5,
+            0.0,
+            5.2,
+            0.7
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            4.5,
+            0.0,
+            5.2,
+            0.7
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "46ac620f-cb81-50bd-bfdd-e583a3ecbd6f"
+    },
+    {
+      "name": "emitter_cone",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "from": [
+        7.2,
+        1.2,
+        7.2
+      ],
+      "to": [
+        8.8,
+        3,
+        8.8
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9.0,
+            0.0,
+            9.4,
+            0.45
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            9.0,
+            0.0,
+            9.4,
+            0.45
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            9.0,
+            0.0,
+            9.4,
+            0.45
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            9.0,
+            0.0,
+            9.4,
+            0.45
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            9.0,
+            0.0,
+            9.4,
+            0.4
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            9.0,
+            0.0,
+            9.4,
+            0.4
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "5728c87d-d9c0-561e-8176-dea68542fa51"
+    }
+  ],
+  "outliner": [
+    "46ac620f-cb81-50bd-bfdd-e583a3ecbd6f",
+    "5728c87d-d9c0-561e-8176-dea68542fa51"
+  ],
+  "textures": [
+    {
+      "path": "../textures/arm.png",
+      "name": "arm.png",
+      "folder": "block/armory/table",
+      "namespace": "mio_icif",
+      "id": "0",
+      "width": 64,
+      "height": 64,
+      "uv_width": 64,
+      "uv_height": 64,
+      "particle": false,
+      "mode": "bitmap",
+      "saved": true,
+      "uuid": "4e391643-965f-5a47-8242-96664f1599d6",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABVklEQVR4nOXTMUvDQBjG8X8fCoKiUFAcnCzoks3dVQoWBEfByU/mJLgL/RDVRYqoUCcRsVJsVFKrKCn2SFIRpxZ5fsPlfe4lucuFlDa3dj/51r5qUV2PQn15cT5q0e29UFmYG6t/6u3tH1B8ZnpdXFoeznUe7nP1aJ303np9ZzjXPG0yCeV06HU7uclsfhu853rZHL/2c71sTl+4qNE4CXWttk2SJCGftdpMQzkd0hPPyub+4CPXy+brm9tQV6JqyMdHh39a/Dl+Cge3troydkiTULp7jMMvUDQ/O5P7MhtRNeTRhv+70m8H4ECYE+aEOWFOmBPmhDlhTpgT5oQ5YU6YE+aEOWFOmBPmhDlhTpgT5oQ5YU6YE+aEOWFOmBPmhDlhTpgT5oQ5YU6YE+aEOWFOmBPmhDlhTpgT5oQ5YU6YE+aEOWFOmBPmhDlhTpgT5jTtDUzbF2Nfczog50hjAAAAAElFTkSuQmCC"
+    },
+    {
+      "path": "../textures/panel.png",
+      "name": "panel.png",
+      "folder": "block/armory/table",
+      "namespace": "mio_icif",
+      "id": "1",
+      "width": 64,
+      "height": 64,
+      "uv_width": 64,
+      "uv_height": 64,
+      "particle": true,
+      "mode": "bitmap",
+      "saved": true,
+      "uuid": "e4065cbd-9c15-5ac1-8bac-70020543f9e7",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADqUlEQVR4nOWa3UsUURTAzxwu2GpqiwuCtpBL9WIQpEUPEQSCWZJYVCZ9ENL/00tPPvTxUBaUBFFJvgT1EupLSWShkkYsKYZf6+qGcUZnmr073zPr7HZ+D7N37sfMPfeee+45d1ZZzqxvgk8WFleg91qf3+YwOTEOqYPNO9puZHQkL0/QZWx8EoJwufcq9N+57bs9dSyK9xLKz/kl3xpAXLpyAxYX5ny1nfuVLpiRYr7X7H0IzEFgDgJzEJiDwBwE5iAwB4E5CMxBYEJNPGGaL6CMIdc2aF0BEc6IFwFknjy6H0o/RBgP8SNIEOHDRDl89ORmmJ398vmjflYQr6lS0x1dPXl1Xj0fyCs3g8rPnrtoWT6fnlHPBJzOBszOAAo0IFZVbScTgMkA1NUn9Y7IrG/k9DQJL4etLcdOwPDwkJpeWs3avnp2esI0PxaLhXKmIOgyM/3NdQNN8Ln0rPqbMBmITxPfoSlZrwsva9CeeB20tbXD6Id38HXqBwQliD0QdEnu229bSR4gEn4ts6qnE/V788qPNKdUFTaSyWQKZo5m/0BTI0SJ8KIBNPtG4QlKbw1CUtcCJ7UuJYQfDfCDvGZLBeFFQJrhhKQFu2KV6hIwM4Zk7cng0Zo3ksvldCMY9cAJP41I4H9GMH/9E5phizenoP/uA7h183peOeVNzaQd1//Qy0EoNorbU+HWllZX26DfU96oEH4bmql8OaKkDh231YDGhgbbB5ADonl/fpA9QicP0evzrOoIsTX34v3bNxAGQbc+uf29xy+g9/xpT894+Ow1dHWc8tQfASERxKMjY2lsT/dEduNP0fqjGWAl6KexYlBdWRHoe6UX71LRvg7brR0q6+zsKsgnH78wNtjaFmtraxxfrkVy9OvkjGn+CtkbN5EklVvVM9oAhQaAoreVTFatbLZ2yHHRGsi0n+k2dYy87uHdF3pcOWRut1nSIqOgVgi3a8dKraxiA68MPh2AKBDGm1KIziI5Fc4GsLak7qT2GtoSYHUsntgehHITXjeCpPp2hq4ccWsEEf5jKOJ0pQFj204HNwOY5wi5dSScghf5r3Pk5FTsjuuBVVgfNMJC0MXM7SR/nFSIfrXAxBhsGI++zZ4hH1OvLf8GAPvIMgqE1d4v58tbpfFerltqs2yH4hQMmQUmdOxtzCtn26GUYjS4kyAwB4E5CMxBYA4CcxCYg8AcBOYgMAeBOQjMQWAOAnMQmIPAHATmIDAHgTkIzMGoOxA1fwHooO+BLH3urAAAAABJRU5ErkJggg=="
+    }
+  ]
+}

@@ -55,7 +55,7 @@ public class ArmoryBlock extends mio_icif_entity_block {
         Block.box(4.0, 0, 12.2, 12.0, 15.6, 15.8));
 
     /** 0.1.11.290: the table top (the hologram and the folded arms have no collision). */
-    private static final VoxelShape TABLE_SHAPE = Block.box(0, 0, 0, 16, 15.6, 16);
+    private static final VoxelShape TABLE_SHAPE = Block.box(0, 0, 0, 16, 16, 16);   // 0.1.11.301: up to the 16 px rim (AR1 b)
 
     public ArmoryBlock(Properties properties) {
         super(properties);

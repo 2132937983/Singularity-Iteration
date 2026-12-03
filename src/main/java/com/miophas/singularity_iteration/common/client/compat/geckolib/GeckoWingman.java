@@ -149,7 +149,7 @@ public final class GeckoWingman implements WingmanKeyframes.Driver {
         boolean upper = mask != WingmanKeyframes.Mask.LEGS, legs = mask != WingmanKeyframes.Mask.UPPER;
         model.getBakedModel(MODEL);
         AnimationState<Animatable> state = new AnimationState<>(animatable, 0, 0, partialTick, false);
-        state.setData(DataTickets.TICK, (double) entity.tickCount);
+        state.setData(DataTickets.TICK, (double) (entity.animTime(partialTick) - partialTick));   // 0.1.11.302: a hit-stop holds the pose
         state.setData(DataTickets.ENTITY, entity);
         model.handleAnimations(animatable, entity.getId(), state, partialTick);
         float[][] deg = new float[WingmanRig.BONES][3], px = new float[WingmanRig.BONES][3];

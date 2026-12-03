@@ -3820,6 +3820,94 @@ public final class CaptureDirector {
     }
 
     /**
+     * Scene "wingman_impact" (-Dsi.capture.scene=wingman_impact), 0.1.11.302 (Wingman combat batch 1, the feel): a sword
+     * Wingman against an invulnerable zombie, a frame every tick (the wind-up, the hit-stop, the slam warning); then three weak
+     * zombies to kill with the squad HUD on (the kill flash, the tally); then a bow Wingman (the hit confirm). The owner wears
+     * a quantum chestplate with the entanglement relay, so the squad HUD shows.
+     */
+    /** A mob that takes every hit and does not die in a scene: 2000 health. */
+    private static void tough(net.minecraft.world.entity.LivingEntity m) {
+        var hp = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (hp != null) hp.setBaseValue(2000);
+        m.setHealth(2000);
+    }
+
+    private static void sceneWingmanImpact() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        BlockPos armoryAt = new BlockPos(-10, -60, -10);
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            look(sp, 0.5, -60, -6.5, 0, 8);
+            sp.getAbilities().flying = false;
+            sp.getAbilities().invulnerable = true;
+            sp.onUpdateAbilities();
+            sp.setItemSlot(EquipmentSlot.CHEST, suitPiece("armor/item_armor_quantum_chestplate", "entanglement_relay"));
+            place(level, armoryAt, "producer/block_armory", Direction.NORTH);
+            if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
+                armory.getEnergyStorageInternal().setStored(900_000);
+                armory.tryBind(sp);
+                var inv = armory.getItemHandler();
+                ItemStack[][] sets = {
+                    {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
+                        new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY},
+                    {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
+                        new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.BOW), ItemStack.EMPTY}};
+                for (int s = 0; s < 2; s++)
+                    for (int c = 0; c < 6; c++) if (!sets[s][c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), sets[s][c], false);
+                com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0, com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+            }
+            lightTrailCamera(sp, 0.5, -59.0, 4.5, 8.5, -59.0, 4.5);
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; });
+        client(3, CaptureDirector::attachCaptureCamera);
+        server(30, sp -> {
+            var z = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, 8.5, -60, 9.5, true, sp);
+            tough(z);   // hits land (an invulnerable target refuses them), it does not die
+            lightTrailCamera(sp, 3.0, -58.2, 5.0, 8.5, -58.7, 9.5);
+        });
+        client(2, CaptureDirector::attachCaptureCamera);
+        for (int f = 0; f < 120; f++) shot(1, String.format("wingman_impact/hit_%03d", f));
+        server(1, sp -> {
+            for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(60))) e.discard();
+            sp.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            for (int i = 0; i < 3; i++) {
+                var z = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, 6.5 + i * 2.5, -60, 9.5 + (i & 1), false, sp);
+                z.setHealth(3);
+                z.setTarget(sp);
+            }
+            lightTrailCamera(sp, 9.0, -57.5, 1.5, 9.0, -59.4, 9.5);
+        });
+        client(2, () -> { Minecraft mc = Minecraft.getInstance(); attachCaptureCamera(); mc.options.hideGui = false; });
+        for (int f = 0; f < 60; f++) shot(1, String.format("wingman_impact/kill_%03d", f));
+        server(1, sp -> {
+            for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(60))) e.discard();
+            com.miophas.singularity_iteration.common.armory.WingmanService.recall(sp, -1);
+            if (sp.serverLevel().getBlockEntity(armoryAt) instanceof mio_icif_armory armory)
+                com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 1, com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+        });
+        server(60, sp -> {
+            var z = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, 8.5, -60, 16.5, true, sp);
+            tough(z);   // hits land (an invulnerable target refuses them), it does not die
+            lightTrailCamera(sp, 4.0, -58.5, 13.0, 8.5, -59.2, 16.5);
+        });
+        client(2, () -> { Minecraft mc = Minecraft.getInstance(); attachCaptureCamera(); mc.options.hideGui = true; });
+        for (int f = 0; f < 60; f++) shot(1, String.format("wingman_impact/shot_%03d", f));
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "wingman_impact".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneWingmanImpact();
+        }
+    }
+
+    /**
      * Scene "wheel_gear" (-Dsi.capture.scene=wheel_gear), 0.1.11.230 (key consolidation): a player without Wingmen or a relay
      * opens the command wheel (the squad sectors grey), then its gear fan and its favourites fan.
      */

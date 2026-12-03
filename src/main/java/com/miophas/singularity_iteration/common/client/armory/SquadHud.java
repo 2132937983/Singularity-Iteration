@@ -47,6 +47,17 @@ public final class SquadHud {
         return t + ".";
     }
 
+    /** 0.1.11.302: the tick of each Wingman's last kill (by squad id), for the flash of its card. */
+    private static final java.util.Map<java.util.UUID, Float> KILL_FLASH = new java.util.HashMap<>();
+    /** Ticks a card flashes after a kill. */
+    static final float KILL_FLASH_TICKS = 12;
+
+    /** 0.1.11.302 ({@code WingmanImpactFx}): the Wingman with entity id {@code entityId} killed something; its card flashes. */
+    static void onKill(int entityId) {
+        for (Unit u : SquadClient.units()) if (u.entityId() == entityId) KILL_FLASH.put(u.id(), SquadClient.ticks + 0F);
+        if (KILL_FLASH.size() > 32) KILL_FLASH.clear();
+    }
+
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -110,8 +121,15 @@ public final class SquadHud {
             FcsDraw.text(g, fit(order, 62, 0.48F), x + 24, ry + 2, FcsDraw.argb(orderCol, 0.92F), 0.48F);
             FcsDraw.textRight(g, String.format(Locale.ROOT, "%.0fm", at.distanceTo(player.position())), x + pw - 4, ry + 2,
                 FcsDraw.argb(0xDFFBFF, 0.72F), 0.45F);
-            // Bottom line: thin HP bar + endurance readout
-            int bx = x + 5, bw = 82;
+            // 0.1.11.302: a kill flashes the card
+            Float killAt = KILL_FLASH.get(u.id());
+            if (killAt != null && t - killAt < KILL_FLASH_TICKS) {
+                float k = 1 - (t - killAt) / KILL_FLASH_TICKS;
+                g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(col, 0.35F * k * k));
+            }
+            // Bottom line: thin HP bar + kills (0.1.11.302) + endurance readout
+            int bx = x + 5, bw = 66;
+            if (u.kills() > 0) FcsDraw.text(g, "\u00D7" + u.kills(), bx + bw + 3, ry + 9, FcsDraw.argb(col, 0.95F), 0.44F);
             g.fill(bx, ry + 10, bx + bw, ry + 12, 0x60000000);
             g.fill(bx, ry + 10, bx + (int) (bw * Mth.clamp(u.health(), 0, 1)), ry + 12,
                 FcsDraw.argb(u.health() < 0.35F ? 0xFF5A4C : 0x5CFF9A, 0.92F));

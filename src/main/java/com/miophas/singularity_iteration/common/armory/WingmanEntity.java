@@ -316,6 +316,19 @@ public class WingmanEntity extends Mob {
 
     /** 0.1.11.58: the tick of this Wingman's last callout ({@link WingmanCallouts}). */
     long lastCallout = Long.MIN_VALUE / 2;
+    /** 0.1.11.302: the tick of its last kill line. */
+    long lastKillLine = Long.MIN_VALUE / 2;
+    /** 0.1.11.302: kills on this sortie (server; the squad HUD shows them). */
+    private int kills;
+
+    /** 0.1.11.302: the kills of this sortie. */
+    public int kills() { return kills; }
+
+    /** 0.1.11.302 ({@link WingmanImpact}): a kill by this Wingman, counted and called. */
+    void countKill(LivingEntity victim) {
+        kills++;
+        WingmanCallouts.sayKill(this, victim.getName());
+    }
     private boolean toldReserveLow;
 
     /** 0.1.11.58: the owner when online (server). */
@@ -1818,6 +1831,12 @@ public class WingmanEntity extends Mob {
             hitPause = 0;
             return;
         }
+        // 0.1.11.302: the hit-stop of the last blow: the Wingman holds still in the air (its clients freeze its pose)
+        if (freeze > 0) {
+            freeze--;
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
         Vec3 aim = enemy.position().add(0, enemy.getBbHeight() * 0.5, 0);
         faceSmooth(enemy.getEyePosition(), 35);
         // 0.1.11.229 (AN1 part 2): a strike winds up, then lands on its impact tick; a dive slam falls on the target
@@ -1847,6 +1866,8 @@ public class WingmanEntity extends Mob {
         if (!ground() && slamCooldown == 0 && attackCooldown == 0 && d < SLAM_FROM && standsOnFloor(enemy) && !WingmanSpace.of(this).kind().confined()) {
             slamPhase = 1;
             slamTicks = 0;
+            act(WingmanStrikes.Action.SLAM_RISE);   // 0.1.11.302: the clients ring the target
+            level().playSound(null, enemy.getX(), enemy.getY(), enemy.getZ(), mio_icif_sounds.WINGMAN_LOCK.get(), SoundSource.NEUTRAL, 0.7F, 1.5F);
             tickSlam(enemy, player);
             return;
         }
@@ -1901,8 +1922,25 @@ public class WingmanEntity extends Mob {
         strikeTicks = 0;
         lastStrikeAt = tickCount;
         act(a);
+        windUpSound(a);
         double speed = Math.max(0.5, getAttributeValue(Attributes.ATTACK_SPEED));
         attackCooldown = Math.max(a.impact + 2, Mth.ceil(20.0 / speed));   // the hits per second of the weapon stay
+    }
+
+    /**
+     * 0.1.11.302 (Wingman combat batch 1): the wind-up is heard: a quick swish before a cut, kick or shove, a low rising
+     * draw before a heavy blow (11 ticks of silence before). A dash has its boost.
+     */
+    private void windUpSound(WingmanStrikes.Action a) {
+        switch (a) {
+            case MELEE_1, MELEE_2, MELEE_3 -> level().playSound(null, getX(), getY() + 1.2, getZ(), SoundEvents.TRIDENT_THROW.value(),
+                SoundSource.NEUTRAL, 0.35F, 1.55F + getRandom().nextFloat() * 0.2F);
+            case KICK, SHOVE -> level().playSound(null, getX(), getY() + 0.8, getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.NEUTRAL,
+                0.3F, 1.2F);
+            case HEAVY -> level().playSound(null, getX(), getY() + 1.4, getZ(), SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.NEUTRAL,
+                0.55F, 0.75F);
+            default -> { }
+        }
     }
 
     /** One tick of a strike: the wind-up holds the Wingman on the enemy (a dash keeps its speed); the blow lands on its impact tick. */
@@ -1913,8 +1951,10 @@ public class WingmanEntity extends Mob {
         strike = WingmanStrikes.Action.NONE;
         boolean reach = isWithinMeleeAttackRange(enemy) || distanceTo(enemy) < (a == WingmanStrikes.Action.DASH ? 3.6 : 3.0);
         swing(InteractionHand.MAIN_HAND);
+        boolean crit = getDeltaMovement().y < -CRIT_DIVE;
         boolean hit = reach && land(enemy, a.damage);
         meleeImpact(enemy, hit);
+        if (hit) impact(enemy, a, crit);
         if (hit && a.knockback > 0) {
             Vec3 from = a == WingmanStrikes.Action.SHOVE && shoveFrom != null ? shoveFrom : position();
             Vec3 away = enemy.position().subtract(from);
@@ -1965,6 +2005,7 @@ public class WingmanEntity extends Mob {
                 slamPhase = 2;
                 slamTicks = 0;
                 act(WingmanStrikes.Action.SLAM_FALL);
+                level().playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.NEUTRAL, 0.8F, 0.65F);   // 0.1.11.302
             } else steerTo(top, COMBAT * 1.2, player);
             return;
         }
@@ -1976,8 +2017,10 @@ public class WingmanEntity extends Mob {
         slamCooldown = SLAM_COOLDOWN;
         act(WingmanStrikes.Action.SLAM_IMPACT);
         swing(InteractionHand.MAIN_HAND);
+        boolean crit = getDeltaMovement().y < -CRIT_DIVE;
         boolean hit = distanceTo(enemy) < 2.8 && land(enemy, WingmanStrikes.Action.SLAM_IMPACT.damage);
         meleeImpact(enemy, hit);
+        if (hit) impact(enemy, WingmanStrikes.Action.SLAM_IMPACT, crit);
         if (level() instanceof ServerLevel world) {
             world.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 1, 0, 0, 0, 0);
             world.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.1, getZ(), 14, 1.0, 0.05, 1.0, 0.05);
@@ -2039,6 +2082,16 @@ public class WingmanEntity extends Mob {
         } else {
             world.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 4, 0.2, 0.3, 0.2, 0.2);
         }
+    }
+
+    /** 0.1.11.302: ticks of hit-stop left (server: the Wingman holds still). */
+    private int freeze;
+
+    /** 0.1.11.302 (Wingman combat batch 1): a blow that landed: the hit-stop here and on the clients, the flash where it hit. */
+    private void impact(LivingEntity enemy, WingmanStrikes.Action a, boolean crit) {
+        int stop = WingmanStrikes.hitStop(a, crit, !enemy.isAlive());
+        freeze = stop;
+        WingmanImpact.send(this, enemy, WingmanImpact.kindOf(a), stop, WingmanImpact.hitPoint(enemy, position()));
     }
 
     /** Ticks a melee Wingman stays at its target after a hit before it boosts away (0.1.11.46). */
@@ -2770,7 +2823,7 @@ public class WingmanEntity extends Mob {
         // 0.1.11.58 (P6): the kill of the last target and a new lock are called
         int before = entityData.get(DATA_TARGET);
         if (before >= 0 && world.getEntity(before) instanceof LivingEntity old && old.isDeadOrDying()) {
-            WingmanCallouts.say(this, WingmanCallouts.Kind.KILL, old.getName());
+            // 0.1.11.302: the kill line is said when it dies (WingmanImpact), here only the flourish
             if (id < 0 && getRandom().nextFloat() < FLOURISH_CHANCE) act(WingmanStrikes.Action.FLOURISH);   // 0.1.11.229: now and then a flourish
         }
         if (id >= 0 && target != null) WingmanCallouts.say(this, WingmanCallouts.Kind.LOCK, target.getName());
@@ -2788,6 +2841,7 @@ public class WingmanEntity extends Mob {
         if (id < 0 || urgent) glareTicks = 0;
         station = null;
         hitPause = 0;   // 0.1.11.46: a new target starts without the pause of the last hit
+        freeze = 0;     // 0.1.11.302: nor its hit-stop
         strike = WingmanStrikes.Action.NONE;   // 0.1.11.229: a wind-up does not carry over to the next target
         if (id < 0) entityData.set(DATA_COVER, (byte) 0);
         slamPhase = 0;
@@ -3221,7 +3275,7 @@ public class WingmanEntity extends Mob {
         // 0.1.11.229 (AN1 part 2): the combat actions and the stare at a new lock, for the animations
         int act = entityData.get(DATA_ACTION);
         if (act != seenAction) {
-            if (seenAction != Integer.MIN_VALUE) actionAt = tickCount;
+            if (seenAction != Integer.MIN_VALUE) { actionAt = tickCount; frozenAtAction = frozen(0); }
             seenAction = act;
         }
         int lock = lockedTargetId();
@@ -3233,8 +3287,32 @@ public class WingmanEntity extends Mob {
 
     private int seenAction = Integer.MIN_VALUE, seenLock = Integer.MIN_VALUE, actionAt = -1000, glareAt = -1000;
 
-    /** Ticks since the last combat action started (client), and the tick it started (the animation restarts on a new one). */
-    public float sinceAction(float partialTick) { return tickCount - actionAt + partialTick; }
+    /**
+     * Ticks since the last combat action started (client), and the tick it started (the animation restarts on a new one).
+     * 0.1.11.302: on the animation clock, so a hit-stop holds it.
+     */
+    public float sinceAction(float partialTick) { return tickCount - actionAt + partialTick - (frozen(partialTick) - frozenAtAction); }
+
+    // ---- 0.1.11.302 (Wingman combat batch 1): the hit-stop on the clients
+
+    private int stopAt = -1000, stopLen;
+    private float stopBank, frozenAtAction;
+
+    /** Client: a blow landed, hold the pose for {@code ticks} (a new stop ends the last one where it is). */
+    public void hitStop(int ticks) {
+        stopBank += Mth.clamp(tickCount - stopAt, 0, stopLen);
+        stopAt = tickCount;
+        stopLen = Math.max(0, ticks);
+    }
+
+    /** Client: ticks the pose has stood still so far (all hit-stops). */
+    public float frozen(float partialTick) { return stopBank + Mth.clamp(tickCount + partialTick - stopAt, 0, stopLen); }
+
+    /** Client: the animation clock, the ticks lived less the hit-stops. */
+    public float animTime(float partialTick) { return tickCount + partialTick - frozen(partialTick); }
+
+    /** Client: true during a hit-stop. */
+    public boolean stopped(float partialTick) { return tickCount + partialTick - stopAt < stopLen; }
 
     public int actionAt() { return actionAt; }
 

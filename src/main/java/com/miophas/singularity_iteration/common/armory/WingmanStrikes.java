@@ -30,7 +30,9 @@ public final class WingmanStrikes {
         SLAM_IMPACT(8, "slam_impact", 0, 14, 1.5, true, 1.0),
         SHOVE(9, "shove", 3, 8, 0.5, true, 1.6),
         INTERCEPT(10, "intercept", 2, 6, 0, false, 0),
-        FLOURISH(11, "kill_flourish", 0, 24, 0, false, 0);
+        FLOURISH(11, "kill_flourish", 0, 24, 0, false, 0),
+        /** 0.1.11.302: the climb before a dive slam (no animation of its own); the clients draw the warning ring on the target. */
+        SLAM_RISE(12, null, 0, 30, 0, false, 0);
 
         public final int id, impact, length;
         @Nullable public final String animation;
@@ -73,4 +75,68 @@ public final class WingmanStrikes {
     }
 
     public static Action kindOf(int value) { return Action.byId(value & KIND_MASK); }
+
+    // ---- 0.1.11.302 (Wingman combat batch 1, the feel)
+
+    /** The longest hit-stop, in ticks. */
+    public static final int MAX_STOP = 6;
+
+    /**
+     * The hit-stop of a blow that landed, in ticks: the Wingman and its target hold still for a moment so the hit reads as a
+     * hit. A cut of the combo 2, its finisher 3, a heavy blow 4, the dive slam 5; a critical dive and a kill one more each.
+     */
+    public static int hitStop(Action a, boolean crit, boolean kill) {
+        int base = switch (a) {
+            case MELEE_1, MELEE_2, KICK, SHOVE -> 2;
+            case MELEE_3, DASH -> 3;
+            case HEAVY -> 4;
+            case SLAM_IMPACT -> 5;
+            default -> 0;
+        };
+        if (base == 0) return 0;
+        return Math.min(MAX_STOP, base + (crit ? 1 : 0) + (kill ? 1 : 0));
+    }
+
+    /** True for the strikes that cut with the weapon (an arc of light); a kick, a shove and the slam do not. */
+    public static boolean cuts(Action a) {
+        return a == Action.MELEE_1 || a == Action.MELEE_2 || a == Action.MELEE_3 || a == Action.HEAVY || a == Action.DASH;
+    }
+
+    /** The tick of a strike its arc starts to sweep: two ticks before the blow lands, so the blade is half across at impact. */
+    public static int sweepStart(Action a) { return Math.max(0, a.impact - 2); }
+
+    /** Ticks the arc takes to sweep across (a heavy blow is slower). */
+    public static int sweepLength(Action a) { return a == Action.HEAVY ? 6 : 4; }
+
+    /** The tail of the arc fades over this much more of a sweep after its edge is across. */
+    public static final float SWEEP_TAIL = 0.55F;
+
+    /**
+     * How far the arc of a cut is across ({@code since} ticks after the strike started): below 0 before it starts, 0..1 while
+     * the edge crosses, up to 1 + {@link #SWEEP_TAIL} while the tail fades; NaN when the strike draws no arc or is over.
+     */
+    public static float sweep(Action a, float since) {
+        if (!cuts(a)) return Float.NaN;
+        float k = (since - sweepStart(a)) / sweepLength(a);
+        return k > 1 + SWEEP_TAIL ? Float.NaN : k;
+    }
+
+    /**
+     * The wind-up of a cut ({@code since} ticks after the strike started): 0..1 as the blade gathers light before its arc,
+     * NaN before a strike or once the arc runs.
+     */
+    public static float charge(Action a, float since) {
+        int start = sweepStart(a);
+        if (!cuts(a) || start <= 0 || since < 0 || since >= start) return Float.NaN;
+        return since / start;
+    }
+
+    /** The arc of a strike: 0 a cut from the left, 1 back from the right, 2 an overhead cleave. */
+    public static int arc(Action a) {
+        return switch (a) {
+            case MELEE_2 -> 1;
+            case MELEE_3, HEAVY -> 2;
+            default -> 0;
+        };
+    }
 }

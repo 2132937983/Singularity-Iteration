@@ -76,6 +76,23 @@ public final class WingmanCallouts {
         if (owner == null) return false;
         long now = w.level().getGameTime();
         if (!allow(now, w.lastCallout, LAST_SQUAD.getOrDefault(owner.getUUID(), Long.MIN_VALUE / 2), kind.urgent)) return false;
+        return send(w, owner, kind, now, args);
+    }
+
+    /**
+     * 0.1.11.302 (Wingman combat batch 1): a kill is always said, whatever the limits (before, the lock-on line just before
+     * it often took its place); kills of one Wingman closer than {@link WingmanImpact#KILL_LINE_GAP} ticks are one line.
+     */
+    public static boolean sayKill(WingmanEntity w, Component name) {
+        ServerPlayer owner = w.ownerPlayer();
+        if (owner == null) return false;
+        long now = w.level().getGameTime();
+        if (now - w.lastKillLine < WingmanImpact.KILL_LINE_GAP) return false;
+        w.lastKillLine = now;
+        return send(w, owner, Kind.KILL, now, name);
+    }
+
+    private static boolean send(WingmanEntity w, ServerPlayer owner, Kind kind, long now, Object... args) {
         w.lastCallout = now;
         LAST_SQUAD.put(owner.getUUID(), now);
         Object[] all = new Object[args.length + 1];

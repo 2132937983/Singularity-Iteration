@@ -63,7 +63,7 @@ public final class WingmanCommandPackets {
      * the reserve pay for, -1 for free upkeep, -2 while the Armory pays, -3 unknown (unloaded); {@code kills} (0.1.11.302): kills on this sortie.
      */
     public record Unit(UUID id, int entityId, byte set, byte mode, boolean individual, byte order, float ox, float oy, float oz, int focus,
-                       float health, float energy, byte state, byte where, float x, float y, float z, int endurance, int kills, byte shield) {
+                       float health, float energy, byte state, byte where, float x, float y, float z, int endurance, int kills, byte shield, byte role) {
         void write(FriendlyByteBuf b) {
             b.writeUUID(id); b.writeVarInt(entityId + 1); b.writeByte(set); b.writeByte(mode); b.writeBoolean(individual); b.writeByte(order);
             b.writeFloat(ox); b.writeFloat(oy); b.writeFloat(oz); b.writeVarInt(focus + 1);
@@ -72,6 +72,7 @@ public final class WingmanCommandPackets {
             b.writeVarInt(endurance + 3);   // 0.1.11.41: seconds, or -1 free, -2 the Armory pays, -3 unknown
             b.writeVarInt(Math.max(0, kills));   // 0.1.11.302: kills this sortie
             b.writeByte(shield);   // 0.1.11.304 (C4): intercept charges, maximum << 4 | left
+            b.writeByte(role);     // 0.1.11.305 (A2): WingmanRole ordinal, -1 none
         }
 
         /** 0.1.11.304 (C4): intercept charges left and the maximum. */
@@ -82,7 +83,7 @@ public final class WingmanCommandPackets {
         static Unit read(FriendlyByteBuf b) {
             return new Unit(b.readUUID(), b.readVarInt() - 1, b.readByte(), b.readByte(), b.readBoolean(), b.readByte(),
                 b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt() - 1,
-                b.readFloat(), b.readFloat(), b.readByte(), b.readByte(), b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt() - 3, b.readVarInt(), b.readByte());
+                b.readFloat(), b.readFloat(), b.readByte(), b.readByte(), b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt() - 3, b.readVarInt(), b.readByte(), b.readByte());
         }
     }
 

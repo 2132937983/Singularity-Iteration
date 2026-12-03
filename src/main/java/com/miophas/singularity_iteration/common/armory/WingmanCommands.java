@@ -400,14 +400,14 @@ public final class WingmanCommands {
                 (byte) w.order().ordinal(), o == null ? 0 : (float) o.x, o == null ? 0 : (float) o.y, o == null ? 0 : (float) o.z,
                 w.orderTargetId(), w.getHealth() / Math.max(1, w.getMaxHealth()), w.energyFraction(), w.state(), (byte) (here ? 0 : 1),
                 (float) w.getX(), (float) w.getY(), (float) w.getZ(), w.enduranceSeconds(), w.kills(),
-                (byte) (Math.min(15, w.interceptMax()) << 4 | Math.min(15, w.interceptCharges()))));
+                (byte) (Math.min(15, w.interceptMax()) << 4 | Math.min(15, w.interceptCharges())), (byte) (w.role() == null ? -1 : w.role().ordinal())));
         }
         WingmanRoster roster = WingmanRoster.get(player.server);
         if (roster != null) {
             for (WingmanRoster.Entry e : roster.of(player.getUUID())) {
                 if (units.size() >= WingmanCommandPackets.Squad.MAX_UNITS) break;
                 units.add(new WingmanCommandPackets.Unit(e.wingman(), -1, (byte) e.set(), (byte) -1, false, (byte) 0, 0, 0, 0, -1, 1, -1,
-                    WingmanEntity.ACTIVE, (byte) 2, (float) e.pos().x, (float) e.pos().y, (float) e.pos().z, -3, 0, (byte) 0));
+                    WingmanEntity.ACTIVE, (byte) 2, (float) e.pos().x, (float) e.pos().y, (float) e.pos().z, -3, 0, (byte) 0, (byte) -1));
             }
         }
         int cooldown = NanoSuit.state(player).cooldown(RECALL_KEY);

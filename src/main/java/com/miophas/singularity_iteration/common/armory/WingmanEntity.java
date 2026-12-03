@@ -556,6 +556,7 @@ public class WingmanEntity extends Mob {
         if (target != null) outOfCombatTicks = 0;
         else if (outOfCombatTicks < WingmanSuitSynergy.SELF_REPAIR_DELAY_TICKS + 40) outOfCombatTicks++;
         if (tickCount % 20 == 0 && state() != RETURNING) {
+            if (player != null) updateRole(player);   // 0.1.11.305 (A2)
             drawAggro();   // 0.1.11.304 (C2)
             upkeep(world, player);
             WingmanSuitSynergy.tickSecond(this, world, outOfCombatTicks);
@@ -1084,6 +1085,8 @@ public class WingmanEntity extends Mob {
 
     // ---- modes
     private void tickOffensive(ServerPlayer player) {
+        // 0.1.11.305 (A2): the guard of the squad stays by the owner as an escort does
+        if (role == WingmanRole.GUARD && level() instanceof ServerLevel world) { tickEscort(world, player); return; }
         double leash = WingmanConfig.leash();
         LivingEntity focus = ownerFocus(player);
         if (focus != null) {                                           // the owner's new target first, at once
@@ -1872,7 +1875,15 @@ public class WingmanEntity extends Mob {
         Vec3 approach = aim.add(enemy.getDeltaMovement().scale(4));
         if (distanceToSqr(enemy) > 4.5 * 4.5) {
             Vec3 look = enemy.getViewVector(1.0F);
-            approach = approach.add(new Vec3(-look.x, 0, -look.z).scale(1.5)).add(sideOf(enemy).scale(1.5));
+            if (role == WingmanRole.VANGUARD) {
+                // 0.1.11.305 (A2): the vanguard goes at it head on, from the owner's side
+                Vec3 front = player.position().subtract(enemy.position()).multiply(1, 0, 1);
+                if (front.lengthSqr() > 1.0E-4) approach = approach.add(front.normalize().scale(1.5));
+            } else {
+                // a flanker swings wide round to the back
+                double back = role == WingmanRole.FLANKER ? 3.0 : 1.5;
+                approach = approach.add(new Vec3(-look.x, 0, -look.z).scale(back)).add(sideOf(enemy).scale(1.5));
+            }
         }
         armElectric();                                          // 0.1.10.4: switch the nanosaber on
         double d = distanceTo(enemy);
@@ -1922,7 +1933,7 @@ public class WingmanEntity extends Mob {
      */
     private WingmanStrikes.Action pickStrike(LivingEntity enemy, ServerPlayer player) {
         if (heftOf(getMainHandItem()) == Heft.HEAVY) return WingmanStrikes.Action.HEAVY;
-        if (mode() == WingmanMode.ESCORT && enemy.distanceTo(player) < 3.5) { shoveFrom = player.position(); return WingmanStrikes.Action.SHOVE; }
+        if ((mode() == WingmanMode.ESCORT || role == WingmanRole.GUARD || role == WingmanRole.VANGUARD) && enemy.distanceTo(player) < 3.5) { shoveFrom = player.position(); return WingmanStrikes.Action.SHOVE; }
         if (ground() && onGround() && enemy.onGround() && kickCooldown == 0 && !(enemy instanceof net.minecraft.world.entity.monster.Creeper)
             && getRandom().nextFloat() < KICK_CHANCE) {
             kickCooldown = KICK_COOLDOWN;
@@ -2737,7 +2748,8 @@ public class WingmanEntity extends Mob {
         double mine = distanceToSqr(focus);
         int closer = 0;
         for (WingmanEntity w : WingmanService.of(player)) {
-            if (w == this || w.level() != level() || w.state() != ACTIVE || w.mode() != WingmanMode.OFFENSIVE || w.weaponKind() == WeaponKind.RANGED) continue;
+            if (w == this || w.level() != level() || w.state() != ACTIVE || w.mode() != WingmanMode.OFFENSIVE || w.weaponKind() == WeaponKind.RANGED
+                || w.role == WingmanRole.GUARD) continue;   // 0.1.11.305: the guard stays by the owner
             double d = w.distanceToSqr(focus);
             if (d < mine || d == mine && w.getId() < getId()) closer++;
         }
@@ -3781,10 +3793,38 @@ public class WingmanEntity extends Mob {
         int on = 0;
         for (Mob m : near) if (m.getTarget() == this) on++;
         for (Mob m : near) {
-            if (on >= AGGRO_CAP) return;
+            if (on >= (role == WingmanRole.VANGUARD ? WingmanRole.VANGUARD_AGGRO : AGGRO_CAP)) return;
             if (m.getTarget() != null || !m.hasLineOfSight(this) || !m.canAttack(this)) continue;
             m.setTarget(this);
             on++;
         }
+    }
+
+    // ---- 0.1.11.305 (Wingman combat A2): roles
+
+    /** The role in the owner's attacking squad (server), or null when this Wingman does not attack (another mode, home-bound). */
+    @Nullable private WingmanRole role;
+
+    @Nullable
+    public WingmanRole role() { return role; }
+
+    /** The weight of a weapon for the vanguard choice: heavy 2, a blade 1, else 0. */
+    static int heftRank(ItemStack weapon) {
+        return switch (heftOf(weapon)) { case HEAVY -> 2; case BLADE -> 1; default -> 0; };
+    }
+
+    /** True for a Wingman that attacks as one of the squad (and so gets a role). */
+    boolean attacking() { return state() == ACTIVE && mode() == WingmanMode.OFFENSIVE && pilot == null; }
+
+    /** Once a second: the roles of the attackers of {@code player}, given out again (they follow the weapons and the squad). */
+    void updateRole(ServerPlayer player) {
+        if (!attacking()) { role = null; return; }
+        java.util.List<WingmanEntity> squad = new java.util.ArrayList<>();
+        for (WingmanEntity w : WingmanService.of(player)) if (w.level() == level() && w.attacking()) squad.add(w);
+        java.util.List<WingmanRole.Fighter> fighters = new java.util.ArrayList<>();
+        for (WingmanEntity w : squad) fighters.add(new WingmanRole.Fighter(w.weaponKind() == WeaponKind.RANGED, heftRank(w.getMainHandItem())));
+        java.util.List<WingmanRole> roles = WingmanRole.assign(fighters);
+        int me = squad.indexOf(this);
+        role = me >= 0 ? roles.get(me) : null;
     }
 }

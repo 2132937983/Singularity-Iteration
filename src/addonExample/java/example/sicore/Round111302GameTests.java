@@ -96,7 +96,7 @@ public final class Round111302GameTests {
             Class<?> unit = Round33GameTests.common("armory.WingmanCommandPackets$Unit");
             var ctor = unit.getConstructors()[0];
             Object u = ctor.newInstance(java.util.UUID.randomUUID(), 7, (byte) 0, (byte) 0, false, (byte) 0, 0F, 0F, 0F, -1,
-                1F, -1F, (byte) 0, (byte) 0, 0F, 0F, 0F, -3, 5, (byte) 0x64);
+                1F, -1F, (byte) 0, (byte) 0, 0F, 0F, 0F, -3, 5, (byte) 0x64, (byte) -1);
             var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
             var write = unit.getDeclaredMethod("write", net.minecraft.network.FriendlyByteBuf.class);
             write.setAccessible(true);

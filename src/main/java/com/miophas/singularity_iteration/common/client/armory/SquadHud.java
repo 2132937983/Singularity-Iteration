@@ -85,6 +85,16 @@ public final class SquadHud {
         return live != null && t - live[1] < 12 ? Math.min(hp, live[0]) : hp;
     }
 
+    /** 0.1.11.305 (A2): the colour of a role on the squad card. */
+    static int roleColor(com.miophas.singularity_iteration.common.armory.WingmanRole role) {
+        return switch (role) {
+            case VANGUARD -> 0xFF8A4C;
+            case FLANKER -> 0xC79BFF;
+            case SUPPRESSOR -> 0xFFD25C;
+            case GUARD -> 0x6FE6FF;
+        };
+    }
+
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -134,9 +144,11 @@ public final class SquadHud {
             }
             WingmanOrder o = SquadClient.order(u);
             Vec3 at = SquadClient.position(u, partial);
+            com.miophas.singularity_iteration.common.armory.WingmanRole role = com.miophas.singularity_iteration.common.armory.WingmanRole.byId(u.role());
             String order = switch (o) {
                 case NONE -> tr(u.state() == WingmanEntity.DOWNED ? "gui.mio_icif.wingman.order.down"
-                    : u.state() == WingmanEntity.RETURNING ? "gui.mio_icif.wingman.order.rtb" : o.key());
+                    : u.state() == WingmanEntity.RETURNING ? "gui.mio_icif.wingman.order.rtb"
+                    : role != null ? role.key() : o.key());   // 0.1.11.305 (A2): the role in place of "formation"
                 case FOCUS -> tr(o.key());
                 default -> {
                     Vec3 p = SquadClient.orderPoint(u);
@@ -145,7 +157,8 @@ public final class SquadHud {
                 }
             };
             float[] oc = CommandFx.orderColor(o);
-            int orderCol = u.state() == WingmanEntity.DOWNED ? 0xFF5A4C : o == WingmanOrder.NONE ? 0x9AA8B0 : ((int) (oc[0] * 255) << 16 | (int) (oc[1] * 255) << 8 | (int) (oc[2] * 255));
+            int orderCol = u.state() == WingmanEntity.DOWNED ? 0xFF5A4C : o == WingmanOrder.NONE && role != null && u.state() == WingmanEntity.ACTIVE
+                ? roleColor(role) : o == WingmanOrder.NONE ? 0x9AA8B0 : ((int) (oc[0] * 255) << 16 | (int) (oc[1] * 255) << 8 | (int) (oc[2] * 255));
             FcsDraw.text(g, fit(order, 62, 0.48F), x + 24, ry + 2, FcsDraw.argb(orderCol, 0.92F), 0.48F);
             FcsDraw.textRight(g, String.format(Locale.ROOT, "%.0fm", at.distanceTo(player.position())), x + pw - 4, ry + 2,
                 FcsDraw.argb(0xDFFBFF, 0.72F), 0.45F);

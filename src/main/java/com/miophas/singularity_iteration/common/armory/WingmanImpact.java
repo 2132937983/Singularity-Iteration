@@ -180,6 +180,7 @@ public final class WingmanImpact {
             && !m.isNoAi()) m.setTarget(w);
         float amount = event.getAmount();
         if (direct != null && direct != w && WingmanEntity.heavyGun(w.getMainHandItem())) amount *= HEAVY_SHOT_FACTOR;
+        if (w.role() == WingmanRole.FLANKER && direct == w && behind(w, victim)) amount *= WingmanRole.BACKSTAB;   // 0.1.11.305 (A2)
         if (combo(w.ownerPlayer(), victim)) {
             amount *= COMBO_FACTOR;
             send(w, victim, COMBO, 0, hitPoint(victim, direct != null && direct != w ? direct.position() : w.position()));
@@ -196,6 +197,17 @@ public final class WingmanImpact {
         if (w == null || direct == null || direct == w) return;
         LivingEntity victim = event.getEntity();
         send(w, victim, SHOT, 0, hitPoint(victim, direct.position().subtract(direct.getDeltaMovement().scale(4))));
+        // 0.1.11.305 (A2): a suppressor's hit slows
+        if (w.role() == WingmanRole.SUPPRESSOR && victim.isAlive())
+            victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,
+                WingmanRole.SUPPRESS_TICKS, 0, false, true, false));
+    }
+
+    /** 0.1.11.305 (A2): {@code w} is behind {@code victim} (more than 100 degrees off where it looks). */
+    public static boolean behind(Entity w, LivingEntity victim) {
+        Vec3 to = w.position().subtract(victim.position()).multiply(1, 0, 1);
+        Vec3 look = Vec3.directionFromRotation(0, victim.getYHeadRot());
+        return to.lengthSqr() > 1.0E-4 && to.normalize().dot(look) < -0.17;
     }
 
     /** A kill by a Wingman, by any weapon: counted, called and shown. */

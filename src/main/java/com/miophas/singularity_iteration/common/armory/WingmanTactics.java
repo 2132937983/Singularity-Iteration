@@ -142,9 +142,26 @@ public final class WingmanTactics {
             if (closing > 0.3) score += 12 * closing;
         }
         score -= 1.8 * toOwner + 0.7 * toSelf;
-        score += 14 * (1 - e.getHealth() / Math.max(1, e.getMaxHealth()));
+        double wounded = 1 - e.getHealth() / Math.max(1, e.getMaxHealth());
+        score += 14 * wounded;
         if (e == current && keep) score += 22;
-        if (!called && !fusing && squad.engages(e)) score -= 28;
+        // 0.1.11.305 (A2): the roles weigh the targets differently
+        WingmanRole role = self.role();
+        boolean shared = !called && !fusing && squad.engages(e);
+        if (role == WingmanRole.FLANKER) {
+            score += 14 * wounded;                  // finish the wounded
+            if (shared) score += 6;                 // join the squad's fights (in the back) instead of leaving them
+        } else if (shared) {
+            score -= 28;
+        }
+        if (role == WingmanRole.VANGUARD) {
+            score += Math.min(20, e.getMaxHealth() * 0.4);   // the tough ones
+            if (hunter && !(e instanceof RangedAttackMob)) score += 10;   // and the ones coming for the owner
+        } else if (role == WingmanRole.SUPPRESSOR) {
+            if (e instanceof RangedAttackMob) score += 30;   // the archers first
+            int pack = self.level().getEntitiesOfClass(Mob.class, e.getBoundingBox().inflate(4), m -> m != e && m instanceof Enemy && m.isAlive()).size();
+            score += 4 * Math.min(4, pack);                  // and the groups
+        }
         return score;
     }
 

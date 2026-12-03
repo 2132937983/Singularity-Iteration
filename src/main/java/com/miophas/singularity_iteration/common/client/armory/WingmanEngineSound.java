@@ -59,7 +59,10 @@ public final class WingmanEngineSound extends AbstractTickableSoundInstance {
 
     /** Client tick: starts the engine of each flying Wingman near the player that has none. */
     public static void tick(Minecraft mc) {
-        PLAYING.int2ObjectEntrySet().removeIf(e -> e.getValue().isStopped());
+        // 0.1.11.307 (audit S13): a sound the engine dropped (logout, world change) never stops itself: let it go too,
+        // else it keeps the old world and mutes a new Wingman with the same entity id
+        PLAYING.int2ObjectEntrySet().removeIf(e -> e.getValue().isStopped() || e.getValue().wingman.isRemoved()
+            || e.getValue().wingman.level() != mc.level || !mc.getSoundManager().isActive(e.getValue()));
         if (mc.level == null || mc.player == null || !FcsClientConfig.wingmanEngineSound()) return;
         for (WingmanEntity w : mc.level.getEntitiesOfClass(WingmanEntity.class, mc.player.getBoundingBox().inflate(RANGE))) {
             if (w.landed() || PLAYING.containsKey(w.getId())) continue;

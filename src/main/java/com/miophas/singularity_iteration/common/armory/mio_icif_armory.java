@@ -248,20 +248,63 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         setChanged();
     }
 
-    /** 0.1.11.304 (C1): suit {@code set} came home shot down; it cannot fly as a Wingman for {@link #REPAIR_TICKS}. */
+    /**
+     * 0.1.11.304 (C1): suit {@code set} came home shot down; it cannot fly as a Wingman for {@link #REPAIR_TICKS}.
+     * 0.1.11.307 (audit S5): the pieces carry the repair ({@link WingmanRepair}); this stamps the pieces now in the suit.
+     */
     public void startRepair(int set) {
         if (set < 0 || set >= SETS || level == null) return;
-        repairUntil[set] = level.getGameTime() + REPAIR_TICKS;
+        long until = level.getGameTime() + REPAIR_TICKS;
+        for (ArmoryPiece p : ArmoryPiece.VALUES) WingmanRepair.stamp(piece(set, p), until);
+        repairUntil[set] = Math.max(repairUntil[set], until);
         setChanged();
         sync();
     }
 
-    /** 0.1.11.304 (C1): ticks left of the repair of suit {@code set} after being shot down (0: ready). Server and client. */
+    /**
+     * 0.1.11.304 (C1): ticks left of the repair of suit {@code set} after being shot down (0: ready). 0.1.11.307 (audit
+     * S5): the server reads the pieces' stamps, so a piece moved to another row takes its repair along; the client reads
+     * the synced copy.
+     */
     public int repairLeft(int set) {
         if (set < 0 || set >= SETS || level == null) return 0;
+        if (!level.isClientSide) return Math.min(REPAIR_TICKS, WingmanRepair.left(suit(set), level.getGameTime()));
         long left = repairUntil[set] - level.getGameTime();
         return left > 0 ? (int) Math.min(REPAIR_TICKS, left) : 0;
     }
+
+    /** The pieces of suit {@code set} (empty stacks included). */
+    java.util.List<ItemStack> suit(int set) {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>(ArmoryPiece.VALUES.length);
+        for (ArmoryPiece p : ArmoryPiece.VALUES) out.add(piece(set, p));
+        return out;
+    }
+
+    /**
+     * 0.1.11.307 (audit S5): the synced repair times follow the pieces' stamps; expired stamps are removed. A repair saved
+     * by 0.1.11.304–306 (rows only) is stamped on that row's pieces once.
+     */
+    private boolean refreshRepairs(long now) {
+        boolean changed = false;
+        for (int set = 0; set < SETS; set++) {
+            long most = 0;
+            for (ArmoryPiece p : ArmoryPiece.VALUES) {
+                ItemStack stack = piece(set, p);
+                if (legacyRepair && repairUntil[set] > now) WingmanRepair.stamp(stack, repairUntil[set]);   // a 0.1.11.304–306 save
+                if (WingmanRepair.clearExpired(stack, now)) changed = true;
+                most = Math.max(most, WingmanRepair.until(stack));
+            }
+            if (most != repairUntil[set]) {
+                repairUntil[set] = most;
+                changed = true;
+            }
+        }
+        legacyRepair = false;
+        return changed;
+    }
+
+    /** 0.1.11.307: the repair times were read from a save that kept them per row only. */
+    private boolean legacyRepair;
 
     /** 0.1.11.304 (C1): bit {@code set} on while that suit is repaired after being shot down. */
     public int repairMask() {
@@ -733,6 +776,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (hangar != null) tag.putLong("ArmoryHangar", hangar.asLong());
         tag.putLong("ArmoryInstallTime", installTime);
         tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
+        tag.putBoolean("ArmoryRepairOnItems", true);   // 0.1.11.307 (audit S5)
     }
 
     private void readIcons(CompoundTag tag, HolderLookup.Provider registries) {
@@ -762,6 +806,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
 
     private void readRepair(CompoundTag tag) {
         long[] repair = tag.getLongArray("ArmoryRepair");
+        legacyRepair = !tag.getBoolean("ArmoryRepairOnItems");
         for (int i = 0; i < SETS; i++) repairUntil[i] = i < repair.length ? repair[i] : 0;
     }
 
@@ -1008,6 +1053,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             if (done != null) notifyOwner(server, done);
             // 0.1.10.32 (A-1): the gantry icons and the maintenance rings follow the stored suits
             if (server.getGameTime() % 20 == (worldPosition.asLong() & 15)) {
+                if (refreshRepairs(server.getGameTime())) setChanged();   // 0.1.11.307 (audit S5)
                 long sig = signature();
                 if (sig != iconSignature) {
                     iconSignature = sig;
@@ -1083,6 +1129,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         }
         if (!out.isEmpty()) tag.put("ArmorySorties", out);
         tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
+        tag.putBoolean("ArmoryRepairOnItems", true);   // 0.1.11.307 (audit S5)
     }
 
     @Override

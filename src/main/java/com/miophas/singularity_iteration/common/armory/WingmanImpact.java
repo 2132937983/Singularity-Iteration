@@ -175,6 +175,12 @@ public final class WingmanImpact {
         WingmanEntity w = wingmanOf(attacker);
         if (w == null) return;
         LivingEntity victim = event.getEntity();
+        // 0.1.11.307 (audit S1, S2, S8): no Wingman hit of any kind (a stray arrow or trident, a rocket or plasma blast, a
+        // piloted blow) on its owner, the owner's pets and other Wingmen, villagers, or players and their pets when pvp is off
+        if (victim != w && WingmanFriendly.spares(w.owner(), victim)) {
+            event.setCanceled(true);
+            return;
+        }
         // 0.1.11.304 (C2): an idle mob a Wingman hits turns on the Wingman
         if (victim instanceof net.minecraft.world.entity.Mob m && m instanceof net.minecraft.world.entity.monster.Enemy && m.getTarget() == null
             && !m.isNoAi()) m.setTarget(w);

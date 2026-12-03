@@ -78,7 +78,10 @@ public final class WingmanCommands {
     static final TicketType<ChunkPos> RECALL_TICKET = TicketType.create("mio_icif_wingman_recall", Comparator.comparingLong(ChunkPos::toLong),
         RECALL_TICKET_TICKS);
 
-    private record Pending(ResourceKey<Level> dimension, UUID owner, long deadline) { }
+    private record Pending(ResourceKey<Level> dimension, UUID owner, long deadline, net.minecraft.world.phys.Vec3 pos) { }
+    /** 0.1.11.307 (audit S9): recalls that found no Wingman, per Wingman; the roster forgets it after {@link #RECALL_TRIES}. */
+    private static final Map<UUID, Integer> FAILED = new HashMap<>();
+    static final int RECALL_TRIES = 3;
     /** Recalls that wait for an unloaded Wingman to appear, by Wingman UUID. Server thread only. */
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
 
@@ -324,7 +327,8 @@ public final class WingmanCommands {
             if (level == null) continue;
             ChunkPos chunk = new ChunkPos(BlockPos.containing(e.pos()));
             level.getChunkSource().addRegionTicket(RECALL_TICKET, chunk, 2, chunk);
-            PENDING.put(e.wingman(), new Pending(e.dimension(), owner, server.getTickCount() + RECALL_TICKET_TICKS / 2));
+            // 0.1.11.307 (audit S9): the whole ticket (15 s) for slow chunk loading; it was half of it
+            PENDING.put(e.wingman(), new Pending(e.dimension(), owner, server.getTickCount() + RECALL_TICKET_TICKS, e.pos()));
             requested++;
         }
         return requested;
@@ -351,14 +355,22 @@ public final class WingmanCommands {
             Entity entity = level == null ? null : level.getEntity(e.getKey());
             if (entity instanceof WingmanEntity w && !w.isRemoved()) {
                 dematerialize(w);
+                FAILED.remove(e.getKey());
                 it.remove();
             } else if (level == null || server.getTickCount() > p.deadline()) {
                 it.remove();
                 ServerPlayer owner = server.getPlayerList().getPlayer(p.owner());
-                if (owner != null) owner.displayClientMessage(Component.translatable("message.mio_icif.command.recall_lost"), true);
-                // the entity never appeared: it no longer exists (removed while unloaded); forget it
+                // 0.1.11.307 (audit S9): say where it was last seen; forget it only after a few tries (a slow server may
+                // load the chunk late: dropping it at once let it slip out of the per-player limit and out of reach)
+                if (owner != null) owner.displayClientMessage(Component.translatable("message.mio_icif.command.recall_lost_at",
+                    (int) Math.floor(p.pos().x), (int) Math.floor(p.pos().y), (int) Math.floor(p.pos().z),
+                    p.dimension().location().toString()), false);
+                int tries = FAILED.merge(e.getKey(), 1, Integer::sum);
                 WingmanRoster roster = WingmanRoster.get(server);
-                if (roster != null && entity == null) roster.remove(e.getKey());
+                if (roster != null && entity == null && (level == null || tries >= RECALL_TRIES)) {
+                    roster.remove(e.getKey());
+                    FAILED.remove(e.getKey());
+                }
             }
         }
     }
@@ -366,6 +378,7 @@ public final class WingmanCommands {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         PENDING.clear();
+        FAILED.clear();
     }
 
     // ------------------------------------------------------------------ squad view

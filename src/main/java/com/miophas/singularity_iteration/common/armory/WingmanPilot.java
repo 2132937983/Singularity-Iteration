@@ -49,6 +49,12 @@ public final class WingmanPilot {
     /** Modes of the other Wingmen while they escort the body: Wingman UUID -> {mode ordinal, individual}. */
     private static final Map<UUID, int[]> SAVED = new HashMap<>();
 
+    /** 0.1.11.307 (audit S13): the server stopped. */
+    static void forgetAll() {
+        PILOTS.clear();
+        SAVED.clear();
+    }
+
     /** Client -> server: the pilot's controls of one tick. */
     public record Input(float forward, float strafe, float vertical, boolean sprint, float yaw, float pitch, boolean attack, boolean use)
         implements CustomPacketPayload {

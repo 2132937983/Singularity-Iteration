@@ -47,9 +47,13 @@ public class ArmoryMenu extends mio_icif_machine_menu {
         for (int set = 0; set < mio_icif_armory.SETS; set++) {
             for (int col = 0; col < mio_icif_armory.PIECES; col++) {
                 ArmoryPiece piece = ArmoryPiece.COLUMNS[col];
+                final int row = set;
                 int index = mio_icif_armory.slotOf(set, piece);
                 var slot = new SlotItemHandler(itemHandler, index, GRID_X + col * 18, GRID_Y + set * ROW_H) {
-                    @Override public boolean mayPlace(ItemStack stack) { return ArmoryRules.fits(stack, piece); }
+                    // 0.1.11.307 (audit S6): the positions of a suit out as a Wingman are kept for it (automation already respected this)
+                    @Override public boolean mayPlace(ItemStack stack) {
+                        return ArmoryRules.fits(stack, piece) && !(blockEntity instanceof mio_icif_armory a && a.deployed(row));
+                    }
                     @Override public int getMaxStackSize() { return 1; }
                     @Override public int getMaxStackSize(ItemStack stack) { return 1; }
                 };

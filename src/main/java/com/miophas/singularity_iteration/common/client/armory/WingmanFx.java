@@ -53,6 +53,7 @@ public final class WingmanFx {
     }
 
     private static final Int2ObjectOpenHashMap<State> STATES = new Int2ObjectOpenHashMap<>();
+    @org.jetbrains.annotations.Nullable private static net.minecraft.client.multiplayer.ClientLevel lastLevel;
 
     private static final java.util.List<WingmanEntity> NEAR = new java.util.ArrayList<>();
     private static net.minecraft.world.level.Level nearIn;
@@ -73,7 +74,11 @@ public final class WingmanFx {
 
     /** Client tick: reads the synced counters, starts effects, spawns the particle parts. */
     public static void tick(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { STATES.clear(); return; }
+        if (mc.level == null || mc.player == null || mc.level != lastLevel) {   // 0.1.11.307 (audit S13): ids of the old level
+            STATES.clear();
+            lastLevel = mc.level;
+            if (mc.level == null || mc.player == null) return;
+        }
         ticks++;
         if (!FcsClientConfig.wingmanFx()) return;
         for (WingmanEntity w : near(mc)) {

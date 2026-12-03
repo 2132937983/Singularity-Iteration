@@ -53,6 +53,7 @@ public final class WingmanImpactFx {
     private static final Int2ObjectOpenHashMap<Shake> SHAKES = new Int2ObjectOpenHashMap<>();
     /** 0.1.11.303: staggered mobs, the tick their stagger began and its length. */
     private static final Int2ObjectOpenHashMap<float[]> STAGGERS = new Int2ObjectOpenHashMap<>();
+    @org.jetbrains.annotations.Nullable private static net.minecraft.client.multiplayer.ClientLevel lastLevel;
     private static int ticks, lastShotTone = -100, lastComboTone = -100;
 
     /** Ticks each kind of flash lasts. */
@@ -143,7 +144,8 @@ public final class WingmanImpactFx {
     }
 
     public static void tick(Minecraft mc) {
-        if (mc.level == null) { FLASHES.clear(); SHAKES.clear(); STAGGERS.clear(); return; }
+        // 0.1.11.307 (audit S13): a new level (portal, respawn) reuses entity ids: drop what was keyed by the old ones
+        if (mc.level == null || mc.level != lastLevel) { FLASHES.clear(); SHAKES.clear(); STAGGERS.clear(); lastLevel = mc.level; if (mc.level == null) return; }
         ticks++;
         FLASHES.removeIf(f -> ticks - f.start() > life(f.kind()));
         SHAKES.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue().start() > en.getValue().length());

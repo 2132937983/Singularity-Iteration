@@ -72,7 +72,10 @@ public record ArmoryActionPacket(int containerId, int action, int index, String 
                     case UNBIND -> {
                         // Show the message and close the menu only when the unbind took place
                         // (0.1.7.36: before, a player without the right also saw "unbound").
-                        if (armory.unbind(player)) {
+                        // 0.1.11.307 (audit S4): not while suits fly as Wingmen (their gear comes home to this owner)
+                        if (armory.deployedMask() != 0) {
+                            player.displayClientMessage(Component.translatable("message.mio_icif.armory.unbind_out"), true);
+                        } else if (armory.unbind(player)) {
                             player.displayClientMessage(Component.translatable("message.mio_icif.armory.unbound"), true);
                             player.closeContainer();
                         }

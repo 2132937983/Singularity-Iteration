@@ -54,6 +54,12 @@ public final class WingmanCleanSlate {
 
     private static final Map<UUID, Long> ASKED = new HashMap<>();
 
+    /** 0.1.11.307 (audit S13): forgets a pending confirmation (logout); {@code null}: all (server stop). */
+    static void forget(@org.jetbrains.annotations.Nullable UUID player) {
+        if (player == null) ASKED.clear();
+        else ASKED.remove(player);
+    }
+
     /** True when a request at {@code now} confirms one asked at {@code asked} (null: none). */
     public static boolean confirms(Long asked, long now) {
         return asked != null && now - asked >= 0 && now - asked <= CONFIRM_TICKS;

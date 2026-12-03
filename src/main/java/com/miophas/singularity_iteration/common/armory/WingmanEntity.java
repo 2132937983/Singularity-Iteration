@@ -616,6 +616,7 @@ public class WingmanEntity extends Mob {
     public boolean deathGuard() { return deathGuard; }
 
     private void startDeathGuard(ServerLevel world, ServerPlayer player) {
+        flushSwap();   // 0.1.11.307 (audit S12): a swap in flight finishes first (else it guards with empty hands)
         order(WingmanOrder.HOLD, player.position(), null);
         deathGuard = true;
         guardUntil = world.getGameTime() + DEATH_GUARD_TICKS;
@@ -936,7 +937,8 @@ public class WingmanEntity extends Mob {
         if (armory == null) return null;
         ServerLevel level = world.getServer().getLevel(armory.dimension());
         if (level == null || !level.isLoaded(armory.pos())) return null;
-        return level.getBlockEntity(armory.pos()) instanceof mio_icif_armory a ? a : null;
+        // 0.1.11.307 (audit S4): only its owner's Armory
+        return level.getBlockEntity(armory.pos()) instanceof mio_icif_armory a && owner != null && owner.equals(a.owner()) ? a : null;
     }
 
     // ---- the ground form (0.1.11.226, cave overhaul G3, decisions two B and three A)
@@ -1196,7 +1198,7 @@ public class WingmanEntity extends Mob {
     private LivingEntity aimed(Vec3 look, double range) {
         Vec3 eye = getEyePosition(), end = eye.add(look.scale(range));
         var hit = ProjectileUtil.getEntityHitResult(level(), this, eye, end, getBoundingBox().expandTowards(look.scale(range)).inflate(1),
-            e -> e instanceof LivingEntity l && l.isAlive() && !(e instanceof WingmanEntity) && !e.getUUID().equals(owner));
+            e -> e instanceof LivingEntity l && l.isAlive() && !(e instanceof WingmanEntity) && !WingmanFriendly.spares(owner, l));   // 0.1.11.307 (S8)
         return hit != null && hit.getEntity() instanceof LivingEntity l ? l : null;
     }
 
@@ -1680,7 +1682,7 @@ public class WingmanEntity extends Mob {
     private boolean guards(@Nullable LivingEntity e, ServerPlayer player, Vec3 anchor, double radius) {
         return e != null && e.isAlive() && e.level() == level() && !e.isRemoved() && e != player
             && !(e instanceof Player) && !(e instanceof WingmanEntity) && e.distanceToSqr(anchor) < radius * radius
-            && !player.isAlliedTo(e) && !(e instanceof net.minecraft.world.entity.OwnableEntity own && player.getUUID().equals(own.getOwnerUUID()));
+            && !player.isAlliedTo(e) && !WingmanFriendly.spares(owner, e);   // 0.1.11.307 (S8)
     }
 
     /** A focus target: alive, in this dimension, within the focus range of this Wingman; never a player, a Wingman or an ally. */
@@ -1688,7 +1690,7 @@ public class WingmanEntity extends Mob {
         double range = com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig.focusRange();
         return e.isAlive() && !e.isRemoved() && e.level() == level() && !(e instanceof Player) && !(e instanceof WingmanEntity)
             && e.distanceToSqr(this) < range * range && !player.isAlliedTo(e)
-            && !(e instanceof net.minecraft.world.entity.OwnableEntity own && player.getUUID().equals(own.getOwnerUUID()));
+            && !WingmanFriendly.spares(owner, e);   // 0.1.11.307 (audit S8): not another player's pet or horse, nor a villager
     }
 
     // ---- targets
@@ -1721,7 +1723,7 @@ public class WingmanEntity extends Mob {
     private boolean valid(@Nullable LivingEntity e, ServerPlayer player, double leash) {
         return e != null && e.isAlive() && e.level() == level() && !e.isRemoved() && e != player
             && !(e instanceof Player) && !(e instanceof WingmanEntity) && e.distanceToSqr(player) < leash * leash
-            && !player.isAlliedTo(e) && !(e instanceof net.minecraft.world.entity.OwnableEntity own && player.getUUID().equals(own.getOwnerUUID()));
+            && !player.isAlliedTo(e) && !WingmanFriendly.spares(owner, e);   // 0.1.11.307 (S8): others' pets, villagers too
     }
 
     /** 0.1.10.8: the projectile scan runs every 2nd tick; in between the last threat is kept while it still flies at the owner. */
@@ -3058,29 +3060,38 @@ public class WingmanEntity extends Mob {
         try {
             if (armory != null) {
                 ServerLevel level = world.getServer().getLevel(armory.dimension());
-                if (level != null && level.isInWorldBounds(armory.pos()) && level.getBlockEntity(armory.pos()) instanceof mio_icif_armory a) home = a;
+                if (level != null && level.isInWorldBounds(armory.pos()) && level.getBlockEntity(armory.pos()) instanceof mio_icif_armory a
+                    && owner != null && owner.equals(a.owner())) home = a;   // 0.1.11.307 (audit S4): only its owner's Armory
             }
         } catch (RuntimeException e) {
             // the items go to the owner or the ground instead
             com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Wingman {}: the Armory at {} cannot be reached", getUUID(), armory, e);
         }
         ServerPlayer player = owner == null ? null : world.getServer().getPlayerList().getPlayer(owner);
+        // 0.1.11.307 (audit S3): never into the inventory of a dead owner (it is dropped on respawn without keepInventory)
+        if (player != null && (!player.isAlive() || player.isRemoved())) player = null;
+        long repairUntil = shotDown ? world.getGameTime() + mio_icif_armory.REPAIR_TICKS : 0;
+        int toArmory = 0, toPlayer = 0, toGround = 0;
         for (ArmoryPiece p : ArmoryPiece.VALUES) {
             ItemStack stack = getItemBySlot(p.slot);
             if (stack.isEmpty()) continue;
             setItemSlot(p.slot, ItemStack.EMPTY);
+            if (repairUntil > 0) WingmanRepair.stamp(stack, repairUntil);   // 0.1.11.307 (audit S5): the repair goes with the gear
             ItemStack rest = home != null ? home.store(set, p, stack) : stack;
-            if (!rest.isEmpty() && player != null) {
-                player.getInventory().add(rest);
+            if (rest.isEmpty()) { toArmory++; continue; }
+            if (player != null && player.getInventory().add(rest) && rest.isEmpty()) { toPlayer++; continue; }
+            if (!rest.isEmpty()) {
+                spawnAtLocation(rest);
+                toGround++;
             }
-            if (!rest.isEmpty()) spawnAtLocation(rest);
         }
+        if (shotDown) tellShotDown(world, home, toPlayer, toGround);
         if (home != null && reserve > 0) {
             // 0.1.11.41: the reserve that was not flown goes back (as far as the Armory has room; without the Armory it is lost)
             home.getEnergyStorageInternal().generateEnergyInternal(reserve, false);
         }
         reserve = 0;
-        if (home != null && shotDown) home.startRepair(set);   // 0.1.11.304 (C1): 2 minutes before it flies again
+        if (home != null && shotDown) home.startRepair(set);   // 0.1.11.304 (C1): the row shows it at once (the pieces carry it)
         if (home != null) {
             home.releaseDeployed(set, sortie);   // 0.1.11.39 (G-1)
             home.markStorageChanged();
@@ -3146,6 +3157,7 @@ public class WingmanEntity extends Mob {
         Entity attacker = source.getEntity();
         if (attacker != null && owner != null && (owner.equals(attacker.getUUID())
                 || attacker instanceof WingmanEntity w && owner.equals(w.owner))) return false;
+        if (!WingmanFriendly.mayHurt(attacker, this)) return false;   // 0.1.11.307 (audit S8): pvp off, or the same team
         // merged: #51's out-of-combat timer and suit-synergy damage scaling, then #53's reactive side-dodge on a solid blow
         outOfCombatTicks = 0;
         float scaled = amount * WingmanSuitSynergy.damageMultiplier(this);
@@ -3561,6 +3573,8 @@ public class WingmanEntity extends Mob {
         tag.putByte("State", state());
         tag.putBoolean("Protected", protectedReturn);
         tag.putBoolean("ShotDown", shotDown);   // 0.1.11.304 (C1)
+        tag.putBoolean("DeathGuard", deathGuard);   // 0.1.11.307 (audit S12): the guard and its end survive an unload
+        tag.putLong("GuardUntil", guardUntil);
         // 0.1.10.2 (absent in older saves: squad mode, no order); a focus order is not saved
         tag.putBoolean("Individual", individual);
         // 0.1.11.54: the pieces of a swap in flight (they go back to the suit when the Wingman loads)
@@ -3595,6 +3609,8 @@ public class WingmanEntity extends Mob {
         byte state = tag.getByte("State");
         entityData.set(DATA_STATE, state == RETURNING ? RETURNING : state == DOWNED ? DOWNED : ACTIVE);   // 0.1.11.43: a Fulton lift (2) is over
         shotDown = tag.getBoolean("ShotDown");
+        deathGuard = tag.getBoolean("DeathGuard");
+        guardUntil = tag.getLong("GuardUntil");
         protectedReturn = tag.getBoolean("Protected");
         individual = tag.getBoolean("Individual");
         WingmanOrder saved = tag.contains("Order") ? WingmanOrder.byId(tag.getByte("Order")) : WingmanOrder.NONE;
@@ -3682,10 +3698,23 @@ public class WingmanEntity extends Mob {
         }
         String time = WingmanService.formatSeconds(mio_icif_armory.REPAIR_TICKS / 20);
         WingmanCallouts.say(this, WingmanCallouts.Kind.DOWN, Component.literal(time));
-        ServerPlayer player = ownerPlayer();
-        if (player != null) player.displayClientMessage(Component.translatable("message.mio_icif.wingman.shot_down",
-            Component.literal("W" + (Math.floorMod(set, 32) + 1)), time), false);
         WingmanImpact.send(this, this, WingmanImpact.DOWN, 0, position().add(0, getBbHeight() * 0.6, 0));
+    }
+
+    /**
+     * 0.1.11.307 (audit U11): after the crash, the owner is told where the gear really went (the Armory, the inventory, or the
+     * ground with its place), by the suit's name. Before, the message came at the fatal hit and always said the Armory.
+     */
+    private void tellShotDown(ServerLevel world, @Nullable mio_icif_armory home, int toPlayer, int toGround) {
+        ServerPlayer player = owner == null ? null : world.getServer().getPlayerList().getPlayer(owner);
+        if (player == null) return;
+        Component name = Component.literal(home != null ? home.setName(set) : "W" + (Math.floorMod(set, 32) + 1));
+        String time = WingmanService.formatSeconds(mio_icif_armory.REPAIR_TICKS / 20);
+        Component msg = toGround > 0
+            ? Component.translatable("message.mio_icif.wingman.shot_down.ground", name, time, getBlockX(), getBlockY(), getBlockZ())
+            : toPlayer > 0 ? Component.translatable("message.mio_icif.wingman.shot_down.inventory", name, time)
+            : Component.translatable("message.mio_icif.wingman.shot_down", name, time);
+        player.displayClientMessage(msg, false);
     }
 
     /** C1: one tick of the fall: it spins and smokes; on the ground, in water, against a wall or after {@link #DOWN_MAX_TICKS} it crashes and its gear goes home. */

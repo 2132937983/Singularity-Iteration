@@ -116,6 +116,12 @@ public class ArmoryHangarBlockEntity extends BlockEntity {
 
     void useRemote(Player player, ItemStack remote) {
         GlobalPos target = remote.get(ArmoryComponents.TARGET.get());
+        // 0.1.11.307 (audit S7): only the owner of the linked Armory (or an operator) may unlink or relink this hangar
+        mio_icif_armory linked = linkedArmory();
+        if (linked != null && !linked.isOwner(player) && !player.hasPermissions(2)) {
+            player.displayClientMessage(Component.translatable("message.mio_icif.hangar.not_owner"), true);
+            return;
+        }
         if (player.isShiftKeyDown() || target == null) {
             if (armory != null) {
                 release();

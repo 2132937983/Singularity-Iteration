@@ -21,10 +21,10 @@ public final class HangarRules {
     public static final int BOOST = 8;
     /** The hangar links to an Armory within this many blocks in the same dimension. */
     public static final int RANGE = 16;
-    /** Distance of a rack from the pad centre, and the angle between two racks (radians). */
-    public static final double RACK_RADIUS = 1.12, RACK_STEP = 0.72;
-    /** Size of the suit on a rack, height of the rack. */
-    public static final float SUIT_SCALE = 0.55F, RACK_HEIGHT = 1.9F;
+    /** Distance of a rack from the pad centre, and the angle between two racks (radians). 0.1.11.306 (AR2 b): 17 px, 0.78. */
+    public static final double RACK_RADIUS = 17.0 / 16.0, RACK_STEP = 0.78;
+    /** Size of the suit on a rack, height of the rack (AR2 b: 28 px), height of the suit's feet on the rack floor (1.6 px). */
+    public static final float SUIT_SCALE = 0.55F, RACK_HEIGHT = 28F / 16F, SUIT_FEET = 1.6F / 16F;
     /** Height of the deck surface above the pad block's bottom. */
     public static final double FLOOR = 1.0;
 

@@ -83,7 +83,7 @@ public final class Round111293GameTests {
         h.assertTrue(Math.abs(mid[0] + last[0]) < 1e-9 && Math.abs(mid[1] - last[1]) < 1e-9, "racks are symmetric round the back");
         for (int i = 0; i < 6; i++) {
             double[] o = (double[]) call(r, "rackOffset", i);
-            h.assertTrue(Math.abs(Math.hypot(o[0], o[1]) - 1.12) < 1e-9, "rack " + i + " on the ring");
+            h.assertTrue(Math.abs(Math.hypot(o[0], o[1]) - 17.0 / 16.0) < 1e-9, "rack " + i + " on the ring");
         }
         double[] south = (double[]) call(r, "toWorld", 0.0, 1.0, Direction.SOUTH);
         double[] north = (double[]) call(r, "toWorld", 0.0, 1.0, Direction.NORTH);

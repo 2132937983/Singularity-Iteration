@@ -18,7 +18,10 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import com.miophas.singularity_iteration.common.client.render.MinerRigRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.core.Rotations;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -35,8 +38,22 @@ import java.util.WeakHashMap;
  * light of the world), and the iris of the pad that opens for Wingmen. A rack's strips: cyan with a suit, green while the
  * Armory services the suits, amber while the suit is out as a Wingman, dark when the suit is in a display pod or the rack is
  * empty.
+ *
+ * <p>0.1.11.306 (AR2 b, Blockbench): the beams, skirts, racks and rack lights are baked models; the code strips are gone. The rack
+ * lights glow in the rack's colour.
  */
 public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlockEntity> {
+    private static final ModelResourceLocation BEAM = part("beam"), SKIRT = part("skirt"), RACK = part("rack"), RACK_LIGHT = part("rack_light");
+
+    /** Fetched per part: the suits in between end the previous buffer when another type is asked for. */
+    private static VertexConsumer solid(MultiBufferSource buffers) {
+        return buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
+    }
+
+    private static ModelResourceLocation part(String name) {
+        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("mio_icif", "block/producer/armory/hangar/" + name));
+    }
+
     private final Map<ArmoryHangarBlockEntity, ArmorStand[]> stands = new WeakHashMap<>();
     private ArmorShowcaseRenderer.MannequinRenderer renderer;
 
@@ -64,11 +81,17 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-(hangar.facing().toYRot() + 180F)));
-        // frame: beams over the post tops
-        float t0 = 2.86F, t1 = 3.0F, h = 0.07F;
-        for (int s = -1; s <= 1; s += 2) {
-            ArmoryRenderer.cuboid(buffers, ArmoryRenderer.GUNMETAL, pose, -1 - h, t0, s - h, 1 + h, t1, s + h, inside);
-            ArmoryRenderer.cuboid(buffers, ArmoryRenderer.GUNMETAL, pose, s - h, t0, -1 + h, s + h, t1, 1 - h, inside);
+        // 0.1.11.306 (AR2 b): beams over the post tops and the skirts round the deck, each turned four times round the centre
+        for (int q = 0; q < 4; q++) {
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(q * 90F));
+            pose.pushPose();
+            pose.translate(-1F, 2F, -1.5F);   // the file's (0, y, 8) on the north-west post top
+            MinerRigRenderer.draw(BEAM, pose, solid(buffers), 1F, 1F, 1F, inside);
+            pose.popPose();
+            pose.translate(-0.5F, 0F, -1.5F);   // the file's z 0 on the outer face of the north decks
+            MinerRigRenderer.draw(SKIRT, pose, solid(buffers), 1F, 1F, 1F, inside);
+            pose.popPose();
         }
         // racks and suits
         ArmorStand[] st = stands.computeIfAbsent(hangar, x -> new ArmorStand[HangarRules.RACKS]);
@@ -85,7 +108,12 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
             pose.pushPose();
             pose.translate(o[0], HangarRules.FLOOR, o[1]);
             pose.mulPose(Axis.YP.rotation((float) HangarRules.rackAngle(i)));
-            rack(buffers, pose, inside);
+            pose.pushPose();
+            pose.translate(-0.5F, 0F, -0.5F);
+            MinerRigRenderer.draw(RACK, pose, solid(buffers), 1F, 1F, 1F, inside);
+            int c = colours[i];
+            MinerRigRenderer.draw(RACK_LIGHT, pose, solid(buffers), (c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F, LightTexture.FULL_BRIGHT);
+            pose.popPose();
             if (repair && !IrisCompat.isShadowPass()) countdown(pose, buffers, armory.repairLeft(i));   // 0.1.11.304 (C1)
             if (any && suits) {
                 ArmorStand stand = st[i];
@@ -96,7 +124,7 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
                 }
                 stand.tickCount = (int) (level.getGameTime() & 0x3FFFFFFF);
                 pose.pushPose();
-                pose.translate(0, 0.05, -0.04);
+                pose.translate(0, HangarRules.SUIT_FEET, -0.64F / 16F);   // AR2 b: feet on the stand point (8, 1.6, 7.36)
                 float s = HangarRules.SUIT_SCALE;
                 pose.scale(s, s, s);
                 renderer().render(stand, 180F, partial, pose, buffers, inside);
@@ -104,7 +132,6 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
             }
             pose.popPose();
         }
-        if (!IrisCompat.isShadowPass()) strips(pose, buffers, colours);
         pose.popPose();
 
         // the pad: its ring and the iris (Wingmen)
@@ -120,60 +147,6 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
                 ring(glow, m, a0, a1, 0.40F, 0.47F, 1.003F, 0.33F, 0.85F, 1F, pulse);
             }
         }
-    }
-
-    /** One rack in its own frame: the front (towards the pad) is -z. */
-    private static void rack(MultiBufferSource buffers, PoseStack pose, int light) {
-        float w = 0.31F, top = HangarRules.RACK_HEIGHT;
-        ArmoryRenderer.cuboid(buffers, ArmoryRenderer.GUNMETAL, pose, -w, 0, 0.18F, w, top, 0.26F, light);
-        ArmoryRenderer.cuboid(buffers, ArmoryRenderer.WHITE, pose, -w, top - 0.08F, -0.06F, w, top, 0.26F, light);
-        ArmoryRenderer.cuboid(buffers, ArmoryRenderer.WHITE, pose, -0.25F, 0, -0.24F, 0.25F, 0.05F, 0.18F, light);
-        ArmoryRenderer.cuboid(buffers, ArmoryRenderer.WHITE, pose, -0.05F, 1.05F, 0.10F, 0.05F, 1.25F, 0.18F, light);   // back clamp
-    }
-
-    /** Solid, full-bright strips: deck edge, posts, and each rack in its colour. */
-    private static void strips(PoseStack pose, MultiBufferSource buffers, int[] colours) {
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(ArmorShowcaseRenderer.STRIP));
-        Matrix4f m = pose.last().pose();
-        float e = 1.503F, y0 = 0.87F, y1 = 0.91F;
-        float r = 0.33F, g = 0.85F, b = 1F;
-        quad(vc, m, -1.5F, y0, -e, 1.5F, y1, -e, r, g, b);
-        quad(vc, m, -1.5F, y0, e, 1.5F, y1, e, r, g, b);
-        quad(vc, m, -e, y0, -1.5F, -e, y1, 1.5F, r, g, b);
-        quad(vc, m, e, y0, -1.5F, e, y1, 1.5F, r, g, b);
-        float p = 1F + 3F / 32F + 0.003F, w = 0.012F;
-        for (int sx = -1; sx <= 1; sx += 2)
-            for (int sz = -1; sz <= 1; sz += 2) {
-                quad(vc, m, sx - w, 1.10F, sz * p, sx + w, 2.80F, sz * p, r, g, b);
-                quad(vc, m, sx * p, 1.10F, sz - w, sx * p, 2.80F, sz + w, r, g, b);
-            }
-        for (int i = 0; i < colours.length; i++) {
-            int c = colours[i];
-            float cr = (c >> 16 & 255) / 255F, cg = (c >> 8 & 255) / 255F, cb = (c & 255) / 255F;
-            double[] o = HangarRules.rackOffset(i);
-            pose.pushPose();
-            pose.translate(o[0], HangarRules.FLOOR, o[1]);
-            pose.mulPose(Axis.YP.rotation((float) HangarRules.rackAngle(i)));
-            Matrix4f k = pose.last().pose();
-            float z = 0.177F;
-            quad(vc, k, -0.30F, 0.10F, z, -0.28F, 1.70F, z, cr, cg, cb);
-            quad(vc, k, 0.28F, 0.10F, z, 0.30F, 1.70F, z, cr, cg, cb);
-            quad(vc, k, -0.30F, HangarRules.RACK_HEIGHT - 0.10F, -0.063F, 0.30F, HangarRules.RACK_HEIGHT - 0.075F, -0.063F, cr, cg, cb);
-            pose.popPose();
-        }
-    }
-
-    /** A vertical quad from (x0, y0, z0) to (x1, y1, z1) (constant x or constant z). */
-    private static void quad(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, float r, float g, float b) {
-        vertex(vc, m, x0, y0, z0, r, g, b);
-        vertex(vc, m, x1, y0, z1, r, g, b);
-        vertex(vc, m, x1, y1, z1, r, g, b);
-        vertex(vc, m, x0, y1, z0, r, g, b);
-    }
-
-    private static void vertex(VertexConsumer vc, Matrix4f m, float x, float y, float z, float r, float g, float b) {
-        vc.addVertex(m, x, y, z).setColor(r, g, b, 1F).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY)
-            .setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
     }
 
     private static void ring(VertexConsumer vc, Matrix4f m, double a0, double a1, float r0, float r1, float y, float r, float g, float b, float a) {
@@ -205,6 +178,19 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
 
     @Override
     public int getViewDistance() { return 64; }
+
+    @net.neoforged.fml.common.EventBusSubscriber(modid = "mio_icif", value = net.neoforged.api.distmarker.Dist.CLIENT)
+    public static final class Registration {
+        private Registration() {}
+
+        @net.neoforged.bus.api.SubscribeEvent
+        static void registerModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+            event.register(BEAM);
+            event.register(SKIRT);
+            event.register(RACK);
+            event.register(RACK_LIGHT);
+        }
+    }
 
     /** 0.1.11.304 (C1): the green of a rack whose suit is repaired after being shot down, breathing slowly. */
     private static int breathe(float time) {

@@ -72,12 +72,12 @@ public final class ArmoryRegistry {
         () -> new BlockItem(HANGAR.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final DeferredBlock<ArmoryHangarPartBlock> HANGAR_DECK = BLOCKS.register("producer/block_armory_hangar_deck",
         () -> new ArmoryHangarPartBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 20.0F)
-            .sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops(), false));
+            .sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), false));
     public static final DeferredItem<BlockItem> HANGAR_DECK_ITEM = ITEMS.register("producer/block_armory_hangar_deck",
         () -> new BlockItem(HANGAR_DECK.get(), new Item.Properties()));
-    public static final DeferredBlock<ArmoryHangarPartBlock> HANGAR_POST = BLOCKS.register("producer/block_armory_hangar_post",
-        () -> new ArmoryHangarPartBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 20.0F)
-            .sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), true));
+    public static final DeferredBlock<ArmoryHangarPostBlock> HANGAR_POST = BLOCKS.register("producer/block_armory_hangar_post",
+        () -> new ArmoryHangarPostBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 20.0F)
+            .sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredItem<BlockItem> HANGAR_POST_ITEM = ITEMS.register("producer/block_armory_hangar_post",
         () -> new BlockItem(HANGAR_POST.get(), new Item.Properties()));
 

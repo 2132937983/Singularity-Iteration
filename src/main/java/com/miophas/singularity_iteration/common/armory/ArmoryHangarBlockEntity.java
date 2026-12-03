@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -67,7 +68,11 @@ public class ArmoryHangarBlockEntity extends BlockEntity {
         if (level == null) return;
         int miss = 0, block = 0;
         for (BlockPos p : HangarRules.decks(worldPosition)) if (!level.getBlockState(p).is(ArmoryRegistry.HANGAR_DECK.get())) miss++;
-        for (BlockPos p : HangarRules.posts(worldPosition)) if (!level.getBlockState(p).is(ArmoryRegistry.HANGAR_POST.get())) miss++;
+        for (BlockPos p : HangarRules.posts(worldPosition)) {
+            BlockState post = level.getBlockState(p);
+            if (!(post.getBlock() instanceof ArmoryHangarPostBlock b)) miss++;
+            else if (b.shaped(post, level, p) != post) level.setBlock(p, b.shaped(post, level, p), Block.UPDATE_CLIENTS);   // 0.1.11.306: posts of older worlds
+        }
         for (BlockPos p : HangarRules.inside(worldPosition)) if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty()) block++;
         missing = miss;
         blocked = block;

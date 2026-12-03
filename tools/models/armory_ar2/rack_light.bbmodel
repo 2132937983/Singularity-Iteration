@@ -1,0 +1,205 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "ar2_b_rack_light",
+  "model_identifier": "ar2_b_rack_light",
+  "visible_box": [
+    1,
+    1,
+    0
+  ],
+  "variable_placeholders": "",
+  "resolution": {
+    "width": 64,
+    "height": 64
+  },
+  "elements": [
+    {
+      "name": "canopy_flood_glow",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "from": [
+        6,
+        23.8,
+        5.2
+      ],
+      "to": [
+        10,
+        24.9,
+        8.2
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            1.1
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            1.1
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            4.0,
+            0.0,
+            7.0,
+            1.1
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            4.0,
+            0.0,
+            7.0,
+            1.1
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            7.0,
+            0.0,
+            11.0,
+            3.0
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            7.0,
+            0.0,
+            11.0,
+            3.0
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "2bd7f0f0-5c96-5b36-bd54-56e2b1c2bf08"
+    },
+    {
+      "name": "canopy_brow_glow",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "from": [
+        5.5,
+        25.5,
+        3.7
+      ],
+      "to": [
+        10.5,
+        26.8,
+        4.7
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11.0,
+            0.0,
+            16.0,
+            1.3
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            11.0,
+            0.0,
+            16.0,
+            1.3
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0.0,
+            3.0,
+            1.0,
+            4.3
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0.0,
+            3.0,
+            1.0,
+            4.3
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            1.0,
+            3.0,
+            6.0,
+            4.0
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            1.0,
+            3.0,
+            6.0,
+            4.0
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "173ecfc4-d1cc-5c4c-b252-121c1b733102"
+    }
+  ],
+  "outliner": [
+    "2bd7f0f0-5c96-5b36-bd54-56e2b1c2bf08",
+    "173ecfc4-d1cc-5c4c-b252-121c1b733102"
+  ],
+  "textures": [
+    {
+      "path": "../textures/light.png",
+      "name": "light.png",
+      "folder": "block/armory/hangar",
+      "namespace": "mio_icif",
+      "id": "0",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": true,
+      "mode": "bitmap",
+      "saved": true,
+      "uuid": "793068e1-df8f-5a2f-9cdd-577fe14fb4fb",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAXUlEQVR4nGP89uPXfwYKAAuIOHToCFzAzs4GzgexQeDJk2cM9+7dQ5GDAcZbdx7gdIGMjBSKBiUlJQw1jLi8ALKVaC88IVIxNsBEiWawAQwUAqZRAxhGw4CB8jAAAK2iJNeMI+4rAAAAAElFTkSuQmCC"
+    }
+  ]
+}

@@ -71,6 +71,7 @@ public class RecipeAPIImpl implements IRecipeAPI {
      */
     public void invalidateCache() {
         cachedCatalog = null;
+        com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.clear();   // 0.1.11.300
     }
 
     /**

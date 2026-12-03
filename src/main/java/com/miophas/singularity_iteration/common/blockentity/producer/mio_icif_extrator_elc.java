@@ -35,7 +35,6 @@ import java.util.Optional;
 @SuppressWarnings("null")
 public class mio_icif_extrator_elc extends AbstractStandardMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipeInput, com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipe> recipeCache1 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ModRecipes.EXTRACTOR_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipeInput, com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ModRecipes.EXTRACTOR_TYPE);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
@@ -114,8 +113,7 @@ private mio_icif_ExtractorRecipe currentRecipe = null;
         if (getItemAPI().isUpgrade(stack)) return false;
         if (level == null) return true;
 
-        mio_icif_ExtractorRecipeInput recipeInput = new mio_icif_ExtractorRecipeInput(stack);
-        return recipeCache1.find(level, recipeInput).isPresent();
+        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_ModRecipes.EXTRACTOR_TYPE.get(), stack, mio_icif_ExtractorRecipeInput::new);   // 0.1.11.300: shared, any count
     }
 
     // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.

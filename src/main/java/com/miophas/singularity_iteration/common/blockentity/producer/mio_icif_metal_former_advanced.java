@@ -130,10 +130,8 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
         if (getItemAPI().isUpgrade(stack)) return false;
         if (level == null) return true;
 
-        IRecipeAPI recipeAPI = MioIcifAPI.instance().getRecipeAPI();
-        return recipeAPI.findRollingRecipe(stack, level).isPresent()
-            || recipeAPI.findCuttingRecipe(stack, level).isPresent()
-            || recipeAPI.findExtrudingRecipe(stack, level).isPresent();
+        // 0.1.11.300: the same shared check as the metal former (the recipe API only tests a recipe's first ingredient)
+        return mio_icif_metal_former.formable(level, stack);
     }
 
     @Override

@@ -271,8 +271,15 @@ public final FluidTank inputFluidTank;
             && !cell.isFull(stack);
     }
 
+    private static final Object CANNING_CAN = new Object(), MIX_MATERIAL = new Object();
+
+    /** 0.1.11.300: shared per recipe generation (pipes ask for many items in a row). */
     private static boolean hasMatchingCanningCan(@Nullable Level level, ItemStack can) {
         if (level == null) return true;
+        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.test(level, CANNING_CAN, can, mio_icif_canner_elc::scanCanningCan);
+    }
+
+    private static boolean scanCanningCan(Level level, ItemStack can) {
         var rm = level.getRecipeManager();
         for (var holder : rm.getAllRecipesFor(mio_icif_ModRecipes.CANNING_TYPE.get())) {
             if (holder.value().getCanIngredient().test(can)) return true;
@@ -328,6 +335,11 @@ public final FluidTank inputFluidTank;
     private static boolean hasAnyMixRecipeForMaterial(@Nullable Level level, ItemStack material) {
         if (level == null) return true;
         if (material.isEmpty()) return false;
+        // 0.1.11.300: shared per recipe generation
+        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.test(level, MIX_MATERIAL, material, mio_icif_canner_elc::scanMixMaterial);
+    }
+
+    private static boolean scanMixMaterial(Level level, ItemStack material) {
         for (RecipeHolder<MixRecipe> holder : level.getRecipeManager().getAllRecipesFor(MixRecipes.MIX_TYPE.get())) {
             if (ingredientMatches(holder.value().getMaterialIngredient(), material)) return true;
         }

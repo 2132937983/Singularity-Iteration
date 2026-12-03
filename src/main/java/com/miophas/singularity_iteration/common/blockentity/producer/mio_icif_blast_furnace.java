@@ -45,7 +45,6 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 public class mio_icif_blast_furnace extends AbstractHeatBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput, com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe> recipeCache1 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput, com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
     public static final int INPUT_SLOT=0,OUTPUT_SLOT_1=1,OUTPUT_SLOT_2=2,AIR_CELL_SLOT=3,EMPTY_CELL_SLOT=4,
             UPGRADE_SLOT_START=5,UPGRADE_SLOT_COUNT=2,TOTAL_SLOTS=7;
     public static final int HEAT_CAPACITY=50000,HEAT_STORAGE_CAPACITY=50100,MAX_HEAT_RECEIVE=1000,MAX_HEAT_EXTRACT=0,
@@ -105,7 +104,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity {
     }
     public boolean isItemValidForSlot(int slot,ItemStack stack){
         if(stack.isEmpty())return false;
-        if(slot==INPUT_SLOT)return level==null||recipeCache2.find(level, new mio_icif_BlastFurnaceRecipeInput(stack)).isPresent();
+        if(slot==INPUT_SLOT)return level==null||com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level,mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE.get(),stack,mio_icif_BlastFurnaceRecipeInput::new);   // 0.1.11.300: shared, any count
         if(slot==AIR_CELL_SLOT)return mio_icif_cells.isCellContainingFluid(stack,mio_icif_fluids.AIR.get());
         return slot>=UPGRADE_SLOT_START&&slot<TOTAL_SLOTS&&MioIcifAPI.instance().getItemAPI().isUpgrade(stack);
     }

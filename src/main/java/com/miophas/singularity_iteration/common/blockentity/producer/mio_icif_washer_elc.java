@@ -39,7 +39,6 @@ import java.util.Optional;
 @SuppressWarnings("null")
 public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipeInput, com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipe> recipeCache1 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_WasherRecipes.WASHER_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipeInput, com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_WasherRecipes.WASHER_TYPE);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
@@ -180,11 +179,8 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity {
         if (stack.isEmpty() || level == null) {
             return false;
         }
-        // 构建配方输入
-        mio_icif_WasherRecipeInput recipeInput = new mio_icif_WasherRecipeInput(stack);
-        // 尝试匹配配方
-        Optional<RecipeHolder<mio_icif_WasherRecipe>> recipe = recipeCache1.find(level, recipeInput);
-        return recipe.isPresent();
+        // 0.1.11.300: shared, any count
+        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_WasherRecipes.WASHER_TYPE.get(), stack, mio_icif_WasherRecipeInput::new);
     }
 
     /**

@@ -38,9 +38,6 @@ import org.jetbrains.annotations.Nullable;
 @SuppressWarnings("null")
 public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.block.BlockStateMirror {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipeInput, com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipe> recipeCache1 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_RollingRecipes.ROLLING_TYPE);
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipeInput, com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_CuttingRecipes.CUTTING_TYPE);
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipeInput, com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipe> recipeCache3 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ExtrudingRecipes.EXTRUDING_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipeInput, com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipe> recipeCache4 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_RollingRecipes.ROLLING_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipeInput, com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipe> recipeCache5 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_CuttingRecipes.CUTTING_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipeInput, com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipe> recipeCache6 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ExtrudingRecipes.EXTRUDING_TYPE);
@@ -123,18 +120,22 @@ public enum MetalFormerMode {
 
         if (level == null) return true;
 
-        ItemStack checkStack = stack.copyWithCount(64);
+        return formable(level, stack);
+    }
 
-        mio_icif_RollingRecipeInput rollingInput = new mio_icif_RollingRecipeInput(checkStack);
-        boolean canRoll = recipeCache1.find(level, rollingInput).isPresent();
+    private static final Object FORMABLE = new Object();
 
-        mio_icif_CuttingRecipeInput cuttingInput = new mio_icif_CuttingRecipeInput(checkStack);
-        boolean canCut = recipeCache2.find(level, cuttingInput).isPresent();
-
-        mio_icif_ExtrudingRecipeInput extrudingInput = new mio_icif_ExtrudingRecipeInput(checkStack);
-        boolean canExtrude = recipeCache3.find(level, extrudingInput).isPresent();
-
-        return canRoll || canCut || canExtrude;
+    /**
+     * 0.1.11.300: whether a rolling, cutting or extruding recipe takes {@code stack} (any count), shared by both metal formers
+     * ({@link com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe}).
+     */
+    public static boolean formable(net.minecraft.world.level.Level level, ItemStack stack) {
+        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.test(level, FORMABLE, stack, (l, s) -> {
+            var recipes = l.getRecipeManager();
+            return recipes.getRecipeFor(mio_icif_RollingRecipes.ROLLING_TYPE.get(), new mio_icif_RollingRecipeInput(s), l).isPresent()
+                || recipes.getRecipeFor(mio_icif_CuttingRecipes.CUTTING_TYPE.get(), new mio_icif_CuttingRecipeInput(s), l).isPresent()
+                || recipes.getRecipeFor(mio_icif_ExtrudingRecipes.EXTRUDING_TYPE.get(), new mio_icif_ExtrudingRecipeInput(s), l).isPresent();
+        });
     }
 
     // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.

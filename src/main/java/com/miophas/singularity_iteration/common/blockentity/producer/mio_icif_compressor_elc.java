@@ -27,7 +27,6 @@ import org.jetbrains.annotations.Nullable;
 @SuppressWarnings("null")
 public class mio_icif_compressor_elc extends AbstractStandardMachineBlockEntity implements com.miophas.singularity_iteration.core.api.machine.ProcessCost.Source {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput, com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeCache1 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes.COMPRESSOR_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput, com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes.COMPRESSOR_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput, com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeCache3 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes.COMPRESSOR_TYPE);
 
@@ -151,13 +150,8 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
             return false;
         }
 
-        ItemStack checkStack = stack.copyWithCount(64);
-        com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput recipeInput =
-                new com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput(checkStack);
-
-        var recipe = recipeCache1.find(level, recipeInput);
-
-        return recipe.isPresent();
+        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes.COMPRESSOR_TYPE.get(), stack,
+            com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput::new);   // 0.1.11.300: shared
     }
 
     /**

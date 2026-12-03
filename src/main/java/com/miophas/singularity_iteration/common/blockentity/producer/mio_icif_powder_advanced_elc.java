@@ -77,8 +77,6 @@ public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEn
 
     private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, mio_icif_PowderRecipe> recipeCache =
         new RecipeLookupCache<>(mio_icif_ModRecipes.POWDER_TYPE);
-    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, mio_icif_PowderRecipe> slotCache =
-        new RecipeLookupCache<>(mio_icif_ModRecipes.POWDER_TYPE);
 
     /** Rotor speed, 0..1 (saved). */
     private double speed;
@@ -118,7 +116,7 @@ public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEn
     private boolean isCrushable(ItemStack stack) {
         if (level == null || stack.isEmpty()) return false;
         // the count is ignored here, so a recipe that takes several items accepts fewer while they are put in
-        return slotCache.find(level, new mio_icif_SingleItemRecipeInput(stack.copyWithCount(64))).isPresent();
+        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_ModRecipes.POWDER_TYPE.get(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
     }
 
     private Optional<RecipeSlots.Prepared> prepare(RecipeHolder<mio_icif_PowderRecipe> recipe) {

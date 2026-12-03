@@ -30,7 +30,6 @@ import java.util.Optional;
 @SuppressWarnings("null")
 public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipeInput, com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipe> recipeCache1 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_BlockCutterRecipes.BLOCK_CUTTER_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipeInput, com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_BlockCutterRecipes.BLOCK_CUTTER_TYPE);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
@@ -91,9 +90,7 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         if (stack.isEmpty()) return true;
         if (level == null) return true;
 
-        ItemStack checkStack = stack.copyWithCount(64);
-        mio_icif_BlockCutterRecipeInput recipeInput = new mio_icif_BlockCutterRecipeInput(checkStack);
-        return recipeCache1.find(level, recipeInput).isPresent();
+        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_BlockCutterRecipes.BLOCK_CUTTER_TYPE.get(), stack, mio_icif_BlockCutterRecipeInput::new);   // 0.1.11.300: shared
     }
 
     /**

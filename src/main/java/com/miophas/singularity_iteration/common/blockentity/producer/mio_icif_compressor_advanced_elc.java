@@ -62,8 +62,6 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
 
     private final RecipeLookupCache<mio_icif_CompressorRecipeInput, mio_icif_CompressorRecipe> recipeCache =
         new RecipeLookupCache<>(mio_icif_ModRecipes.COMPRESSOR_TYPE);
-    private final RecipeLookupCache<mio_icif_CompressorRecipeInput, mio_icif_CompressorRecipe> slotCache =
-        new RecipeLookupCache<>(mio_icif_ModRecipes.COMPRESSOR_TYPE);
 
     /** The press is waiting for the accumulator this tick (for the screen). */
     private boolean charging;
@@ -96,7 +94,7 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
 
     private boolean isCompressible(ItemStack stack) {
         if (level == null || stack.isEmpty()) return false;
-        return slotCache.find(level, new mio_icif_CompressorRecipeInput(stack.copyWithCount(64))).isPresent();
+        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_ModRecipes.COMPRESSOR_TYPE.get(), stack, mio_icif_CompressorRecipeInput::new);   // 0.1.11.300: shared
     }
 
     private Optional<RecipeSlots.Prepared> prepare(RecipeHolder<mio_icif_CompressorRecipe> recipe) {

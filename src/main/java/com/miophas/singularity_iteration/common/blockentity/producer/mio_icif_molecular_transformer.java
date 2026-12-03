@@ -23,7 +23,6 @@ import org.jetbrains.annotations.Nullable;
 
 public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipeInput, com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe> recipeCache1 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipeInput, com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipeInput, com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe> recipeCache3 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipeInput, com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe> recipeCache4 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
@@ -120,9 +119,8 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == INPUT_SLOT) {
             if (level == null || stack.isEmpty()) return false;
-            var recipeManager = level.getRecipeManager();
-            var input = new mio_icif_MolecularTransformerRecipeInput(stack);
-            return recipeCache1.find(level, input).isPresent();
+            // 0.1.11.300: shared, any count
+            return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE.get(), stack, mio_icif_MolecularTransformerRecipeInput::new);
         }
         return false;
     }

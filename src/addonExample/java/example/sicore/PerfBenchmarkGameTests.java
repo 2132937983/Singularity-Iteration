@@ -66,6 +66,8 @@ public final class PerfBenchmarkGameTests {
         tests.add(test("overclocked_formers", () -> overclocked(new String[]{"mio_icif:producer/block_metal_former", "mio_icif:producer/block_metal_former"},
             Items.IRON_INGOT, "metal formers")));
         tests.add(test("storage_bank", PerfBenchmarkGameTests::storageBank));
+        // 0.1.11.300: induction furnaces asked by an exporter for 32 kinds of item every tick (a player report)
+        tests.add(test("probed_inductions", PerfBenchmarkGameTests::probedInductions));
         // -Dsi.bench.only=big_base,cable_network: run only these scenarios
         String only = System.getProperty("si.bench.only", "");
         if (!only.isBlank()) {
@@ -116,6 +118,11 @@ public final class PerfBenchmarkGameTests {
 
     /** Warm-up, then WINDOWS windows of {@code window} timed passes; logs the result and succeeds. */
     private static void measure(GameTestHelper h, String scenario, List<BlockPos> positions, int window, Runnable beforeEachTick) {
+        measure(h, scenario, positions, window, beforeEachTick, null);
+    }
+
+    /** As above; {@code timed} runs after the tickers inside the timing (0.1.11.300). */
+    private static void measure(GameTestHelper h, String scenario, List<BlockPos> positions, int window, Runnable beforeEachTick, Runnable timed) {
         int total = WARMUP + WINDOWS * window;
         long[] sums = new long[WINDOWS];
         long[] all = new long[WINDOWS * window];
@@ -152,6 +159,11 @@ public final class PerfBenchmarkGameTests {
             if (now >= total) return;
             inPass[0] = true;
             long ns = pass(h, positions);
+            if (timed != null) {
+                long t0 = System.nanoTime();
+                timed.run();
+                ns += System.nanoTime() - t0;
+            }
             inPass[0] = false;
             if (now == total - 1) synchronized (profile) {
                 profile.entrySet().stream().sorted((x, y) -> y.getValue()[0] - x.getValue()[0]).limit(45)
@@ -266,6 +278,65 @@ public final class PerfBenchmarkGameTests {
                 }
             };
             measure(h, "overclocked " + label + " (" + overclockers + " overclockers)", positions, WINDOW, refill);
+        };
+    }
+
+    /**
+     * 0.1.11.300: 22 induction furnaces, both lanes working on different items (raw iron and sand), fed and emptied every tick.
+     * Timed: their own ticks plus what an exporter does each tick: ask both input slots of every furnace (through the block's
+     * item capability, as a pipe or an ME interface does) whether each of 32 kinds of item may go in, half of them smeltable.
+     */
+    private static Consumer<GameTestHelper> probedInductions() {
+        return h -> {
+            List<BlockPos> positions = new ArrayList<>();
+            for (int i = 0; i < 22; i++) {
+                BlockPos at = new BlockPos((i % 11) * 2, 1, (i / 11) * 2);
+                h.setBlock(at, BuiltInRegistries.BLOCK.get(id("mio_icif:producer/block_induction_elc")));
+                positions.add(h.absolutePos(at));
+            }
+            var level = h.getLevel();
+            var kinds = List.of(Items.RAW_IRON, Items.RAW_GOLD, Items.RAW_COPPER, Items.IRON_ORE, Items.GOLD_ORE, Items.COPPER_ORE, Items.SAND,
+                Items.COBBLESTONE, Items.OAK_LOG, Items.BIRCH_LOG, Items.CLAY_BALL, Items.CACTUS, Items.KELP, Items.POTATO, Items.BEEF, Items.PORKCHOP,
+                Items.NETHERRACK, Items.STONE_BRICKS, Items.DIRT, Items.STICK, Items.DIAMOND, Items.EMERALD, Items.COAL, Items.REDSTONE, Items.GLASS,
+                Items.BRICK, Items.FLINT, Items.GRAVEL, Items.FEATHER, Items.STRING, Items.BONE, Items.ARROW);
+            List<ItemStack> asked = kinds.stream().map(k -> new ItemStack(k, 16)).toList();
+            List<IItemHandler> handlers = new ArrayList<>();
+            for (BlockPos at : positions)
+                handlers.add(level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at, net.minecraft.core.Direction.UP));
+            long[] probeNs = {0};
+            int[] accepted = {0};
+            int[] tick = {0};
+            Runnable refill = () -> {
+                int now = tick[0]++;
+                for (BlockPos at : positions) {
+                    BlockEntity be = level.getBlockEntity(at);
+                    if (be == null) continue;
+                    var items = (net.neoforged.neoforge.items.IItemHandlerModifiable) call(be, "getItemHandler");
+                    items.setStackInSlot(0, new ItemStack(Items.RAW_IRON, 64));
+                    items.setStackInSlot(1, new ItemStack(Items.SAND, 64));
+                    items.setStackInSlot(3, ItemStack.EMPTY);
+                    items.setStackInSlot(4, ItemStack.EMPTY);
+                    setEu(be, capacity(be));
+                }
+                if (now == WARMUP + WINDOWS * WINDOW - 1)
+                    LOG.info("[bench] probed induction furnaces | probes per tick {} | of them accepted {} | probes alone {} us per tick",
+                        positions.size() * 2 * asked.size(), accepted[0] / Math.max(1, now - WARMUP),
+                        String.format("%.1f", probeNs[0] / 1000.0 / Math.max(1, now - WARMUP)));
+            };
+            Runnable probe = () -> {
+                long t0 = System.nanoTime();
+                int ok = 0;
+                for (IItemHandler handler : handlers) {
+                    if (handler == null) continue;
+                    for (ItemStack stack : asked) {
+                        if (handler.isItemValid(0, stack)) ok++;
+                        if (handler.isItemValid(1, stack)) ok++;
+                    }
+                }
+                accepted[0] += ok;
+                probeNs[0] += System.nanoTime() - t0;
+            };
+            measure(h, "probed induction furnaces (22, 32 kinds, both lanes)", positions, WINDOW, refill, probe);
         };
     }
 

@@ -40,7 +40,6 @@ import java.util.Optional;
 public class mio_icif_furnace_elc extends AbstractStandardMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     // electric_furnace recipes (recipe API, datapacks) first, then vanilla smelting
-    private final com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting recipeCache1 = new com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting();
     private final com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting recipeCache2 = new com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting();
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
@@ -178,7 +177,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 3L; // 每tick消
         if (level == null || stack.isEmpty()) {
             return false;
         }
-        return recipeCache1.find(level, stack).isPresent();
+        return com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting.smeltable(level, stack);   // 0.1.11.300: shared
     }
 
     /**

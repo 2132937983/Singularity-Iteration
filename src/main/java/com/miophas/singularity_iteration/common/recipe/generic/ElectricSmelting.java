@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.recipe.generic;
 
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -37,6 +38,19 @@ public final class ElectricSmelting {
             return Optional.of(lastConverted);
         }
         return vanilla.find(level, new SingleRecipeInput(input));
+    }
+
+    private static final Object SMELTABLE = new Object();
+
+    /**
+     * 0.1.11.300: the input check of the Electric and Induction Furnaces (an electric furnace recipe or a vanilla smelting
+     * recipe takes it), shared by all of them ({@link RecipeProbe}). It used each furnace's own memo, which a pipe asking for
+     * many items in a row emptied on every question, so both recipe types were scanned again each time.
+     */
+    public static boolean smeltable(@Nullable Level level, ItemStack stack) {
+        return RecipeProbe.test(level, SMELTABLE, stack, (l, s) ->
+            l.getRecipeManager().getRecipeFor(ElectricFurnaceRecipes.ELECTRIC_FURNACE_TYPE.get(), new mio_icif_SingleItemRecipeInput(s), l).isPresent()
+                || l.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(s), l).isPresent());
     }
 
     /** An electric furnace recipe as a smelting recipe under the same id. */

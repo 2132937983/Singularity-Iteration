@@ -165,7 +165,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         if (level == null || stack.isEmpty()) {
             return false;
         }
-        return recipeCache1.find(level, stack).isPresent();
+        return com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting.smeltable(level, stack);   // 0.1.11.300: shared
     }
 
     /**
@@ -179,7 +179,8 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         if (input.isEmpty()) {
             return Optional.empty();
         }
-        return recipeCache2.find(level, input);
+        // 0.1.11.300: each lane its own memo (with different items in the two lanes they pushed each other out every tick)
+        return (inputSlot == INPUT_SLOT_1 ? recipeCache1 : recipeCache2).find(level, input);
     }
 
     // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.

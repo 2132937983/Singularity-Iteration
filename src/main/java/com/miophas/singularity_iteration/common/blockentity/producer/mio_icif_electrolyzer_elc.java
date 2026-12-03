@@ -100,11 +100,18 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
         return new com.miophas.singularity_iteration.common.menu.producer.ElectrolyzerElcMenu(containerId, playerInventory, this);
     }
 
+    private static final Object ELECTROLYZABLE = new Object();
+
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         return switch (slot) {
             case INPUT_SLOT -> mio_icif_cells.isCellContainingFluid(stack, net.minecraft.world.level.material.Fluids.WATER)
-                || recipeOutput(stack.copyWithCount(1)).isPresent();
+                || com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.test(level, ELECTROLYZABLE, stack, (l, s) -> {
+                    // 0.1.11.300: shared per recipe generation; the work keeps its own memo (recipes)
+                    var recipe = l.getRecipeManager().getRecipeFor(com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipes.ELECTROLYZER_TYPE.get(),
+                        new com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput(s.copyWithCount(1)), l);
+                    return recipe.isPresent() && !recipe.get().value().getResult().isEmpty();
+                });
             case OUTPUT_SLOT -> false; // Players cannot put items into the output slot
             default -> false;
         };

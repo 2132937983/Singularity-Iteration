@@ -297,6 +297,11 @@ public final class NanoSuit {
     public static float finCap(int tier) { return tier >= 2 ? 75 : tier == 1 ? 50 : 0; }
 
     /** 0.1.11.345: the heat-sink fin tier of one worn piece (0 none or off), for the cap, the fin model and the HUD segments. */
+    /** 0.1.11.349: blocks the gecko setae visibly grip on (slippery ice, soul sand, honey). */
+    public static boolean geckoGrips(net.minecraft.world.level.block.state.BlockState s, float friction) {
+        return friction > 0.7F || s.is(net.minecraft.world.level.block.Blocks.SOUL_SAND) || s.is(net.minecraft.world.level.block.Blocks.HONEY_BLOCK);
+    }
+
     public static int finTier(ItemStack piece) {
         if (!NanoConfig.enabled(SuitModuleType.HEAT_SINK_FINS) || !SuitModules.isSuitPiece(piece)) return 0;
         int tier = SuitModules.tier(piece, SuitModuleType.HEAT_SINK_FINS.id());
@@ -611,8 +616,9 @@ public final class NanoSuit {
                 || !level.noCollision(player, player.getBoundingBox().inflate(0.08, -0.1, 0.08)))) {
             player.fallDistance = 0;
             // 0.1.11.340: the dust only while climbing or clinging, not when crouching on the ground by a wall
-            if (!player.onGround() && player.tickCount % 4 == 0) {
-                level.sendParticles(SETAE_DUST, player.getX(), player.getY() + 0.3, player.getZ(), 2, 0.25, 0.2, 0.25, 0.0);
+            // 0.1.11.349: thinner, the wall prints (client) show the climb now
+            if (!player.onGround() && player.tickCount % 8 == 0) {
+                level.sendParticles(SETAE_DUST, player.getX(), player.getY() + 0.3, player.getZ(), 1, 0.25, 0.2, 0.25, 0.0);
             }
         }
         // self-repair coat: after 5 s without damage (Mk.II 4 s), 0.5 health every 3 s (Mk.II 1.0 every 2 s).

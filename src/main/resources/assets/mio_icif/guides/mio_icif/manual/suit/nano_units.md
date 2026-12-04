@@ -69,6 +69,14 @@ The Kinetic Armor Mesh and the Optical Camouflage cannot be on the two keys at t
 
 After 5 s without damage (Mk.II 4 s) the coat starts: a chime, the unit lamp lights softly and a mint cross shows left of your hearts. The first heal comes at once, then one every 3 s (Mk.II 2 s). Each heal sends a mint scan up the suit from the feet to the head (Mk.II: a second one down from the head) and flashes the healed heart; at full health a second chime. In first person the scan runs up your arm.
 
+## How the quiet units show
+
+- Toxin filter: each time it stops a poison, wither, hunger, nausea or radiation, a pale green puff leaves the sides of the helmet with a hiss, and "Filtered: ..." shows right of your hotbar (radiation at most once a second).
+- Hydrophobic coat: in water a trail of silver air glints; out of the water the drops fly off at once with a shake.
+- Kinetic generator: a small yellow spark at each footfall, brighter when sprinting, with a charge strip down the legs.
+- Compute core (quantum): a few cyan points run up the spine, faster with the bandwidth load.
+- Coherence capacitor (quantum): three coils on your legs light up with the coherence above 100; full, a ring at the knees and a hum; spending it, arcs leave the coils.
+
 ## Mk.II
 
 Every unit made for the nano lattice has a Mk.II item: the Mk.I unit, a Living Circuit, four Degenerate Zero Matter and three family materials.

@@ -1854,6 +1854,7 @@
   "message.mio_icif.nano_bow.no_arrows": "§c没有箭！",
   "message.mio_icif.nano_bow.no_energy_arrow": "§c没有箭，能量也不够造一支能量箭！",
   "entity.mio_icif.nano_energy_arrow": "硬光箭",
+  "hud.mio_icif.toxin_filtered": "已过滤：%s",
   "item.mio_icif.item_tool_rocket_launcher": "电力火箭筒",
   "item.mio_icif.item_rocket": "火箭弹",
   "item.mio_icif.item_trinket_fire_proof_necklace": "电力防火项链",

@@ -46,6 +46,8 @@ public final class NanoCoreState {
     /** 0.1.11.330: the self-repair is under way (not saved), and the game time it started (its steps count from there). */
     public boolean repairing;
     public long repairSince;
+    /** 0.1.11.331: game time of the last toxin filter event sent (not saved). */
+    public long filterFxAt = -1000;
     /** Game time of the last landing from a fall of 2 blocks or more (shock gel rebound window). */
     public long landedAt = -100;
     /** Kinetic generator: horizontal distance not yet paid out, last position. */

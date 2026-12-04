@@ -78,6 +78,7 @@ public final class NanoEvents {
         int toxin = NanoSuit.level(player, SuitModuleType.TOXIN_FILTER);
         if (toxin > 0 && source.is(com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes.RADIATION)) {
             event.setAmount(event.getAmount() * (toxin >= 2 ? 0.15F : 0.4F));
+            if (player instanceof ServerPlayer sp) NanoSuit.filtered(sp, NanoPackets.FILTER_RADIATION);   // 0.1.11.331
         }
         // ---- a hit ends the camouflage
         if (s != null && s.camoActive() && event.getAmount() > 0) NanoBursts.endCamo(player, s, 1);
@@ -193,13 +194,18 @@ public final class NanoEvents {
         boolean mk2 = effect.is(MobEffects.HUNGER) || effect.is(MobEffects.CONFUSION);
         if (!toxic && !mk2) return;
         int toxin = NanoSuit.level(player, SuitModuleType.TOXIN_FILTER);
-        if (toxin > 0 && (toxic || toxin >= 2)) event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+        if (toxin > 0 && (toxic || toxin >= 2)) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+            if (player instanceof ServerPlayer sp) NanoSuit.filtered(sp, NanoSuit.filterCode(effect));   // 0.1.11.331
+        }
     }
 
     /** Hook of the radiation effect: with the toxin filter 60 % (Mk.II 85 %) of the radiation ticks do nothing. */
     public static boolean filtersRadiationTick(LivingEntity entity) {
         if (!(entity instanceof Player player) || player.level().isClientSide) return false;
         int toxin = NanoSuit.level(player, SuitModuleType.TOXIN_FILTER);
-        return toxin > 0 && player.getRandom().nextFloat() < (toxin >= 2 ? 0.85F : 0.6F);
+        boolean filtered = toxin > 0 && player.getRandom().nextFloat() < (toxin >= 2 ? 0.85F : 0.6F);
+        if (filtered && player instanceof ServerPlayer sp) NanoSuit.filtered(sp, NanoPackets.FILTER_RADIATION);   // 0.1.11.331
+        return filtered;
     }
 }

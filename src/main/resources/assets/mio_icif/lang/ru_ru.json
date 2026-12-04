@@ -1842,6 +1842,7 @@
   "message.mio_icif.nano_bow.no_arrows": "§cНет стрел!",
   "message.mio_icif.nano_bow.no_energy_arrow": "§cНет стрел, и не хватает энергии на энергетическую стрелу!",
   "entity.mio_icif.nano_energy_arrow": "Стрела из твёрдого света",
+  "hud.mio_icif.toxin_filtered": "Отфильтровано: %s",
   "item.mio_icif.item_tool_rocket_launcher": "Электрическая ракетная установка",
   "item.mio_icif.item_rocket": "Ракета",
   "item.mio_icif.item_trinket_fire_proof_necklace": "Электрическое огнеупорное ожерелье",

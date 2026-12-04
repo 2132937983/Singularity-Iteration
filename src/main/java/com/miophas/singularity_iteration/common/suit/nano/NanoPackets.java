@@ -112,6 +112,9 @@ public final class NanoPackets {
      */
     public static final byte FX_REPAIR = 16;
     public static final int REPAIR_START = 0, REPAIR_STEP = 1, REPAIR_FULL = 2, REPAIR_STOP = 3;
+    /** 0.1.11.331: the toxin filter stopped something, everyone near: a = what ({@link #FILTER_POISON} ...). */
+    public static final byte FX_FILTER = 17;
+    public static final int FILTER_POISON = 0, FILTER_WITHER = 1, FILTER_HUNGER = 2, FILTER_NAUSEA = 3, FILTER_RADIATION = 4;
 
     /** Client to server (0.1.9.0): the core burst key (arc discharge of the advanced propulsion core). No fields. */
     public record CoreBurst() implements CustomPacketPayload {

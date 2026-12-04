@@ -213,6 +213,7 @@ public final class NanoClient {
             case NanoPackets.FX_RECON_CLOUD -> NanoFx.reconCloud(fx);
             case NanoPackets.FX_REBOUND -> NanoFx.rebound(fx);
             case NanoPackets.FX_REPAIR -> com.miophas.singularity_iteration.common.client.suit.SelfRepairClient.event(fx, self);   // 0.1.11.330
+            case NanoPackets.FX_FILTER -> com.miophas.singularity_iteration.common.client.suit.PassiveModuleFx.filtered(fx, self);   // 0.1.11.331
             case NanoPackets.FX_DISCHARGE -> {
                 if (self) dischargeAt = ticks;
                 NanoFx.startDischarge(fx, self);

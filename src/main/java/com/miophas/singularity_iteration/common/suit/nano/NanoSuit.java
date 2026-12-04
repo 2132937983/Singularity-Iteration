@@ -147,6 +147,28 @@ public final class NanoSuit {
         return active(player, type) ? Math.max(1, SuitModules.tier(player, type)) : 0;
     }
 
+    /** 0.1.11.331: the filter event code of a blocked effect (poison when unknown). */
+    public static int filterCode(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+        var e = effect.value();
+        return e == MobEffects.WITHER.value() ? NanoPackets.FILTER_WITHER : e == MobEffects.HUNGER.value() ? NanoPackets.FILTER_HUNGER
+            : e == MobEffects.CONFUSION.value() ? NanoPackets.FILTER_NAUSEA : NanoPackets.FILTER_POISON;
+    }
+
+    /** 0.1.11.331: ticks between two filter events of one wearer (radiation ticks come every second at most). */
+    public static int filterGap(int code) { return code == NanoPackets.FILTER_RADIATION ? 20 : 10; }
+
+    /**
+     * 0.1.11.331 (module look): the toxin filter stopped {@code code}: the vent puff, the visor flash and the HUD note at the
+     * players near, at most once per {@link #filterGap} ticks.
+     */
+    public static void filtered(ServerPlayer player, int code) {
+        NanoCoreState s = state(player);
+        long now = player.level().getGameTime();
+        if (now - s.filterFxAt < filterGap(code)) return;
+        s.filterFxAt = now;
+        NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_FILTER, code, 0, 0), 48);
+    }
+
     /** 0.1.11.330: quiet ticks before the self-repair starts, ticks between its steps, health per step, by tier. */
     public static int repairQuiet(int tier) { return tier >= 2 ? 80 : 100; }
     public static int repairPeriod(int tier) { return tier >= 2 ? 40 : 60; }
@@ -445,11 +467,12 @@ public final class NanoSuit {
         if (thermo > 0 && player.getTicksFrozen() > 0) player.setTicksFrozen(0);
         int toxin = level(player, SuitModuleType.TOXIN_FILTER);
         if (toxin > 0) {
-            if (player.hasEffect(MobEffects.POISON)) player.removeEffect(MobEffects.POISON);
-            if (player.hasEffect(MobEffects.WITHER)) player.removeEffect(MobEffects.WITHER);
+            // 0.1.11.331: each removal is a filter event too (FX_FILTER)
+            if (player.hasEffect(MobEffects.POISON)) { player.removeEffect(MobEffects.POISON); filtered(player, NanoPackets.FILTER_POISON); }
+            if (player.hasEffect(MobEffects.WITHER)) { player.removeEffect(MobEffects.WITHER); filtered(player, NanoPackets.FILTER_WITHER); }
             if (toxin >= 2) {                                   // Mk.II also filters hunger and nausea
-                if (player.hasEffect(MobEffects.HUNGER)) player.removeEffect(MobEffects.HUNGER);
-                if (player.hasEffect(MobEffects.CONFUSION)) player.removeEffect(MobEffects.CONFUSION);
+                if (player.hasEffect(MobEffects.HUNGER)) { player.removeEffect(MobEffects.HUNGER); filtered(player, NanoPackets.FILTER_HUNGER); }
+                if (player.hasEffect(MobEffects.CONFUSION)) { player.removeEffect(MobEffects.CONFUSION); filtered(player, NanoPackets.FILTER_NAUSEA); }
             }
         }
         ServerLevel level = player.serverLevel();

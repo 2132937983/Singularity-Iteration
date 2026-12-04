@@ -21,7 +21,8 @@ public final class WingmanConfig {
 
     /** Defines the section entries (called once while the common spec is built). */
     public static void define(ModConfigSpec.Builder b) {
-        maxPerPlayer = b.comment("Wingmen per player, counting the ones in unloaded chunks. 每名玩家的僚机数量上限（包括未加载区块中的僚机）。")
+        maxPerPlayer = b.comment("Wingmen per player, counting the ones in unloaded chunks (1 to 8; an Armory holds six suits, so more needs two Armories).",
+                "每名玩家的僚机数量上限，包括未加载区块中的僚机（1 到 8；一个武装库有六套，再多要第二个武装库）。")
             .translation("mio_icif.configuration.wingmen.maxPerPlayer").defineInRange("maxPerPlayer", WingmanService.MAX_PER_PLAYER, 1, MAX_LIMIT);
         upkeep = b.comment("Upkeep of one Wingman in EU per second: the electric pieces of its suit pay first, then its reserve, then its Armory (when loaded).",
                 "单架僚机每秒的维持费（EU）：先由套装的电动部件支付，再用出击储备，最后由其武装库支付（武装库须已加载）。")
@@ -34,9 +35,11 @@ public final class WingmanConfig {
             .translation("mio_icif.configuration.wingmen.reserveMinutes").defineInRange("reserveMinutes", 10, 0, 120);
         lowPowerSeconds = b.comment("Seconds a Wingman flies on without paid upkeep before it returns. 维持费付不起时，僚机继续飞行多少秒后返航。")
             .translation("mio_icif.configuration.wingmen.lowPowerSeconds").defineInRange("lowPowerSeconds", 5, 1, 600);
-        scanRange = b.comment("Blocks around the owner in which an offensive Wingman looks for targets. 进攻模式的僚机在主人周围多少格内寻找目标。")
+        scanRange = b.comment("Blocks around the owner in which an offensive Wingman looks for targets by itself (orders and focus reach farther).",
+                "进攻模式的僚机在主人周围多少格内自行寻找目标（命令和集火不受此限）。")
             .translation("mio_icif.configuration.wingmen.scanRange").defineInRange("scanRange", 24, 8, 64);
-        leash = b.comment("Blocks from the owner beyond which a Wingman drops its target (without an order). 目标离主人超过多少格时僚机放弃它（无命令时）。")
+        leash = b.comment("Blocks from the owner beyond which a Wingman drops its target and comes back (not on an order); never below scanRange.",
+                "目标离主人超过多少格时僚机放弃它并回来（执行命令时不受此限）；不会小于 scanRange。")
             .translation("mio_icif.configuration.wingmen.leash").defineInRange("leash", 28, 8, 96);
         speedCostPercent = b.comment("0.1.11.50: percent of the maneuver flight's speed cost (30 EU/t x speed^2) a Wingman pays for its escort speed",
                 "above cruise (0.9 blocks per tick), with its upkeep. When it cannot pay, it flies at cruise speed. 0 = escort speed is free.",

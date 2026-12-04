@@ -139,7 +139,9 @@ public final class QuantumConfig {
             .translation("mio_icif.configuration.quantum.recall_cost").defineInRange("quantumRecallCost", 30, 0, 100);
         recallCooldown = b.comment("Quantum recall: cooldown ticks.")
             .translation("mio_icif.configuration.quantum.recall_cooldown").defineInRange("quantumRecallCooldownTicks", 600, 0, 12000);
-        unloadedRecall = b.comment("Quantum recall also reaches Wingmen in unloaded chunks and other dimensions (their chunk loads for a moment).")
+        unloadedRecall = b.comment("Recall reaches Wingmen in unloaded chunks and other dimensions (their chunk loads for a moment): the quantum recall,",
+                "Recall all from the console and the wheel, and the recall when the owner logs off. Off: those Wingmen go home when their chunk loads.",
+                "召回也能找到未加载区块和其他维度中的僚机（其区块短暂加载）：量子召回、控制台和轮盘的全部召回、主人下线时的召回。关闭后这些僚机在区块加载时才回家。")
             .translation("mio_icif.configuration.quantum.recall_unloaded").define("recallUnloadedWingmen", true);
         holdRadius = b.comment("Move / hold orders: radius around the point in which the Wingmen engage.")
             .translation("mio_icif.configuration.quantum.hold_radius").defineInRange("holdRadius", 10, 3, 32);

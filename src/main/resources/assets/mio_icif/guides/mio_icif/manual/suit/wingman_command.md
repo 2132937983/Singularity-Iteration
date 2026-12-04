@@ -1,16 +1,16 @@
 ---
 navigation:
-  title: "Quantum command"
+  title: "Squad command"
   icon: mio_icif:module/item_module_entanglement_relay
   parent: suit/index.md
   position: 5
 ---
 
-# Quantum command
+# Squad command
 
-Since 0.1.10.2 a quantum suit with an active <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> commands its Wingmen directly: orders by point, focus fire, a data link and an emergency recall. Orders reach your Wingmen at any distance in your dimension.
+Hold **X** to command your Wingmen from the command wheel. Orders reach your Wingmen at any distance in your dimension.
 
-Since 0.1.11.310 a paired Armory Remote (worn or carried) gives the basic orders without the relay: HOLD POINT, FOCUS, the other orders of the SQUAD page, the modes and stances, Send one more and Deploy all; the squad HUD shows as well. Area suppression, the quantum actions, the data link, the quantum recall and Suit up, Send the suit, Remote pilot and Clean Slate on the SUIT page still need the relay; without it those slots are amber.
+A paired Armory Remote (worn or carried) gives the basic orders: HOLD POINT, FOCUS, the other orders of the SQUAD page, the modes and stances, Send one more and Deploy all; the squad HUD shows as well. Area suppression, the quantum actions, the data link, the quantum recall and Suit up, Send the suit, Remote pilot and Clean Slate on the SUIT page need a quantum suit with an active <ItemLink id="mio_icif:module/item_module_entanglement_relay" />; without it those slots are amber.
 
 ## Command wheel
 
@@ -18,12 +18,12 @@ Hold **X** to open the wheel, move the mouse to a slot and let go; a click works
 
 Since 0.1.11.313 the wheel has three pages of up to 8 slots, each slot one click: **Squad**, **Suit** and **Gear**. Scroll the mouse wheel or click the tabs on top to turn pages. It opens on Squad when you have Wingmen to order, else on Suit. While it is open the vanilla HUD is hidden; the line at the bottom says what the slot under the mouse does, or why it can't be used. Grey means not now, amber means it needs the relay, red is a dangerous action, and the gold rim is the squad finisher's charge.
 
-When the wheel opens, it takes the point and the creature in your crosshair (up to 256 blocks; a look at the sky gives a point 48 blocks ahead in the air). The Wingman cards on top choose all Wingmen or one: click a card, or press a number key (0 for all, 1–6 for the nth).
+When the wheel opens, it takes the point and the creature in your crosshair (up to 256 blocks; a look at the sky gives a point 48 blocks ahead in the air). The Wingman cards on top choose all Wingmen or one: click a card, or press a number key (0 for all, 1–6 for the Wingman with that W number).
 
 | Squad page | What it does |
 |---|---|
 | Focus | Attack the creature in your crosshair until it is down (up to 128 blocks from the Wingman), then form up. Grey when no creature is in the crosshair. |
-| Suppress | Patrol a ring above the area and clear every hostile creature in it (14 blocks). Needs the relay. |
+| Suppress | Patrol a ring above the area and clear every hostile creature in it (14 blocks by default, server config suppressRadius). Needs the relay. |
 | Hold point | Fly to the point, then guard it: engage hostile creatures within the hold radius (10 blocks). No fighting on the way. Looking at the sky, each Wingman holds the place where it is now instead (the former Hold position). |
 | Form up | Ends the orders: back to formation and the tactical mode. |
 | Squad finisher | Can be picked when the finisher is charged and off cooldown; its label names the style it will use. See below. |

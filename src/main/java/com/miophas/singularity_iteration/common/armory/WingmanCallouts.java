@@ -43,7 +43,9 @@ public final class WingmanCallouts {
         /** 0.1.11.311: the squad finisher; the suit skills (arc discharge, gravity well, force field); a reserve suit flies in. */
         FINISHER(true), ARC, WELL, FIELD(true), REINFORCE(true),
         /** 0.1.11.312: promoted; the flight time is down to a minute, to 15 seconds; a piece is worn to a fifth; it finishes its fight before it goes home. */
-        RANK_UP(true), POWER_60, POWER_15(true), WORN_SOON, FINISHING(true);
+        RANK_UP(true), POWER_60, POWER_15(true), WORN_SOON, FINISHING(true),
+        /** 0.1.11.321: an energy weapon ran dry (it was a plain action bar line without the Wingman's name). */
+        NO_CHARGE(true);
 
         public final boolean urgent;
 

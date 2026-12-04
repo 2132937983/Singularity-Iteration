@@ -57,17 +57,25 @@ public final class WingmanReinforce {
         }
     }
 
-    /** Sends the first suit of {@code armoryPos} with its switch on that can fly; true when one went. */
+    /**
+     * Sends the first suit of {@code armoryPos} with its switch on that can fly; true when one went. 0.1.11.321: when a suit
+     * has Fill on and none could fly, the owner is told why (it failed without a word before).
+     */
     static boolean reinforce(ServerPlayer owner, GlobalPos armoryPos) {
         mio_icif_armory armory = ArmoryRemoteService.armory(owner, armoryPos);
-        if (armory == null || WingmanService.count(owner) >= WingmanConfig.maxPerPlayer()) return false;
+        if (armory == null) return false;   // not loaded or not the owner's: no Fill switch can be read
+        boolean anyOn = false;
+        for (int set = 0; set < mio_icif_armory.SETS; set++) anyOn |= armory.reinforce(set);
+        if (!anyOn) return false;
+        if (WingmanService.count(owner) >= WingmanConfig.maxPerPlayer()) return fail(owner, Component.translatable("message.mio_icif.wingman.fill_failed.full"));
         WingmanCommandState st = owner.getData(SuitRegistry.WINGMAN_COMMAND);
         WingmanMode mode = st.squadMode >= 0 ? WingmanMode.byId(st.squadMode) : WingmanMode.OFFENSIVE;
+        Component why = null;
         for (int set = 0; set < mio_icif_armory.SETS; set++) {
             if (!armory.reinforce(set) || armory.deployed(set) || !WingmanCommands.hasArmor(armory, set)) continue;
             int before = WingmanService.count(owner);
-            WingmanService.deploy(owner, armory, set, mode);
-            if (WingmanService.count(owner) <= before) continue;
+            Component said = WingmanService.deploy(owner, armory, set, mode);
+            if (WingmanService.count(owner) <= before) { if (why == null) why = said; continue; }
             for (WingmanEntity w : WingmanService.of(owner))
                 if (w.set() == set && armoryPos.equals(w.armory())) { WingmanCallouts.say(w, WingmanCallouts.Kind.REINFORCE); break; }
             owner.displayClientMessage(Component.translatable("message.mio_icif.wingman.reinforced", "W" + (set + 1)), true);
@@ -75,6 +83,11 @@ public final class WingmanReinforce {
             st.syncTimer = 100;
             return true;
         }
+        return fail(owner, why != null ? why : Component.translatable("message.mio_icif.wingman.fill_failed.none"));
+    }
+
+    private static boolean fail(ServerPlayer owner, Component why) {
+        owner.displayClientMessage(Component.translatable("message.mio_icif.wingman.fill_failed", why), false);
         return false;
     }
 

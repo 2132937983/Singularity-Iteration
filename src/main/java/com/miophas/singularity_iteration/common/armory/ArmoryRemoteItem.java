@@ -80,6 +80,9 @@ public class ArmoryRemoteItem extends Item {
             tooltip.add(Component.translatable("item.mio_icif.armory_remote.tip.pair").withStyle(ChatFormatting.GRAY));
         }
         tooltip.add(Component.translatable("item.mio_icif.armory_remote.tip.open").withStyle(ChatFormatting.DARK_GRAY));
+        // 0.1.11.321: the way to the command wheel (players did not find it from the remote)
+        tooltip.add(Component.translatable("item.mio_icif.armory_remote.tip.wheel", Component.keybind("key.mio_icif.command_wheel"))
+            .withStyle(ChatFormatting.GRAY));
     }
 
     @Override

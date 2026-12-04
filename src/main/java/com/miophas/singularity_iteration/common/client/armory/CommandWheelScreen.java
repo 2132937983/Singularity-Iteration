@@ -386,13 +386,14 @@ public final class CommandWheelScreen extends Screen {
             run(hasShiftDown());
             return true;
         }
-        // 0.1.11.313: 1 to 6 pick that Wingman (in the chips' order), 0 the whole squad; the mouse wheel turns the pages now
+        // 0.1.11.313: a number key picks that Wingman, 0 the whole squad; the mouse wheel turns the pages now.
+        // 0.1.11.321: the key is the W number on the card (as on the holo table), not the place in the row
         if (keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9) {
             int k = keyCode - GLFW.GLFW_KEY_0;
-            List<Unit> units = SquadClient.units();
+            Unit unit = k == 0 ? null : SquadClient.byNumber(k);
             if (k == 0) SquadClient.select(WingmanCommandPackets.ALL);
-            else if (k <= units.size() && units.get(k - 1).where() == 0) {
-                UUID id = units.get(k - 1).id();
+            else if (unit != null) {
+                UUID id = unit.id();
                 SquadClient.select(id.equals(SquadClient.selected()) ? WingmanCommandPackets.ALL : id);
             } else return true;
             play(mio_icif_sounds.WHEEL_SELECT.get(), 1.0F, 0.4F);

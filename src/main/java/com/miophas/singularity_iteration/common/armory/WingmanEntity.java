@@ -529,11 +529,13 @@ public class WingmanEntity extends Mob {
 
     /** Tells the owner once that the weapon of this Wingman is out of charge. */
     private void tellEmpty(ItemStack weapon) {
-        if (toldEmpty || !(level() instanceof ServerLevel world) || owner == null) return;
-        toldEmpty = true;
-        ServerPlayer player = world.getServer().getPlayerList().getPlayer(owner);
-        if (player != null) player.displayClientMessage(Component.translatable("message.mio_icif.wingman.no_charge", weapon.getHoverName()), true);
+        if (toldEmpty || !(level() instanceof ServerLevel) || owner == null) return;
+        // 0.1.11.321: a callout with the Wingman's label, so the owner knows which one (tried again while the line is held back)
+        toldEmpty = WingmanCallouts.say(this, WingmanCallouts.Kind.NO_CHARGE, weapon.getHoverName());
     }
+
+    /** 0.1.11.321: "W2", as the squad HUD and the callouts label this Wingman. */
+    public Component label() { return Component.literal("W" + (Math.floorMod(set, 32) + 1)); }
 
     // ------------------------------------------------------------------ server logic
     @Override
@@ -929,7 +931,7 @@ public class WingmanEntity extends Mob {
         if (due <= speed) { lowPowerSeconds = 0; return; }   // only the speed went unpaid: the upkeep itself is covered
         if (++lowPowerSeconds >= WingmanConfig.lowPowerSeconds() && !departingSet) {
             WingmanCallouts.say(this, WingmanCallouts.Kind.LOW_POWER);
-            leaveAfterFight(player == null ? null : Component.translatable("message.mio_icif.wingman.low_power"));
+            leaveAfterFight(player == null ? null : Component.translatable("message.mio_icif.wingman.low_power", label()));
         }
     }
 
@@ -3477,6 +3479,8 @@ public class WingmanEntity extends Mob {
         long repairUntil = shotDown ? world.getGameTime() + WingmanConfig.repairTicks() : 0;
         // 0.1.11.309 (audit U4): the owner's squad view keeps a card of the shot-down Wingman with its repair time
         if (shotDown && owner != null && repairUntil > world.getGameTime()) WingmanCommands.noteDown(owner, getUUID(), set, armory, repairUntil);
+        // 0.1.11.311 (P5) Fill; 0.1.11.321: also with the repair turned off in the config (it was scheduled with the card)
+        if (shotDown && owner != null) WingmanReinforce.schedule(owner, armory);
         int toArmory = 0, toPlayer = 0, toGround = 0;
         for (ArmoryPiece p : ArmoryPiece.VALUES) {
             ItemStack stack = getItemBySlot(p.slot);

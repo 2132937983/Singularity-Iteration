@@ -496,7 +496,6 @@ public final class WingmanCommands {
         List<Down> list = DOWN.computeIfAbsent(owner, k -> new ArrayList<>());
         list.removeIf(d -> d.wingman().equals(wingman) || d.set() == set && java.util.Objects.equals(d.armory(), armory));
         list.add(new Down(wingman, set, armory, until));
-        WingmanReinforce.schedule(owner, armory);   // 0.1.11.311 (P5)
         while (list.size() > WingmanCommandPackets.Squad.MAX_UNITS) list.remove(0);
     }
 

@@ -13,7 +13,7 @@ The Universal Suit Modification Station installs and removes the units. Since 0.
 Each piece has a fixed number of unit slots: helmet 4, chestplate 3, leggings 2, boots 2.
 A Quantum Bay Expander adds one more slot to a piece (see Quantum actions).
 Two quantum units can be entangled for a synergy; the suit computer has a compute bandwidth (see Entanglement and synergies).
-With an Entanglement Relay the suit commands its Wingmen: command wheel, orders, holo table (see Quantum command).
+With an Entanglement Relay the suit commands its Wingmen: command wheel, orders, holo table (see [Squad command](wingman_command.md)).
 A HUD unit shows its data only when you wear a quantum helmet. The helmet is the visor.
 Each installed unit adds a switch to the equipment console. A unit uses power only while its switch is on.
 The nano and quantum suits glow: their lights and circuit lines shine in the light colour, amber below half charge and red below a quarter, with a slow breath, an energy band that runs down the body and a heartbeat when the charge is low. An empty piece is dark. When a charged piece comes on (put on, the Armory suit-up, charged from empty) the light spreads from the chest core. Shader packs treat the light as emissive. Client options suit_glow and suit_glow_strength, or the Look page of the equipment console.

@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -344,8 +345,22 @@ public final class WingmanService {
             }
         }
         long upkeep = WingmanConfig.upkeepEuPerSecond();
-        return Component.translatable("message.mio_icif.wingman.deployed_reserve", armory.setName(set), Component.translatable(mode.key()), cost,
+        MutableComponent msg = Component.translatable("message.mio_icif.wingman.deployed_reserve", armory.setName(set), Component.translatable(mode.key()), cost,
             reserve, upkeep <= 0 ? "-" : formatSeconds(reserve / upkeep));
+        return wheelHint(player, msg);
+    }
+
+    /** 0.1.11.321: the first {@value #WHEEL_HINTS} deployments of a player add where the orders are. */
+    static final int WHEEL_HINTS = 3;
+    private static final String WHEEL_HINT_TAG = "mio_icif.wheel_hints";
+
+    static MutableComponent wheelHint(ServerPlayer player, MutableComponent msg) {
+        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+        int shown = data.getInt(WHEEL_HINT_TAG);
+        if (shown >= WHEEL_HINTS) return msg;
+        data.putInt(WHEEL_HINT_TAG, shown + 1);
+        return msg.append(Component.literal(" ")).append(Component.translatable("message.mio_icif.wingman.wheel_hint",
+            Component.keybind("key.mio_icif.command_wheel")).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     /**
@@ -470,15 +485,24 @@ public final class WingmanService {
     static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         ServerLevel dest = player.serverLevel();
+        // 0.1.11.321: the ones that stay behind are named (they went home without a word before)
+        MutableComponent stayed = null, noRoom = null;
         for (WingmanEntity w : of(player)) {
-            if (w.level() == dest || w.state() != WingmanEntity.ACTIVE || w.order().anchored() || w.pilot() != null) continue;
+            if (w.level() == dest) continue;
+            if (w.state() != WingmanEntity.ACTIVE || w.order().anchored() || w.pilot() != null) { stayed = join(stayed, w.label()); continue; }
             Vec3 at = dropInPoint(player);
-            if (at == null) continue;
+            if (at == null) { noRoom = join(noRoom, w.label()); continue; }
             untrack(w);
             var moved = w.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(
                 dest, at, Vec3.ZERO, player.getYRot(), 0F, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
             if (moved == null && !w.isRemoved()) track(w);
         }
+        if (stayed != null) player.sendSystemMessage(Component.translatable("message.mio_icif.wingman.stayed_behind", stayed));
+        if (noRoom != null) player.sendSystemMessage(Component.translatable("message.mio_icif.wingman.stayed_no_room", noRoom));
+    }
+
+    private static MutableComponent join(@org.jetbrains.annotations.Nullable MutableComponent list, Component label) {
+        return list == null ? label.copy() : list.append(", ").append(label);
     }
 
     /** 0.1.11.319 (R1): every second, the owner's Wingmen left behind (not ticking, or too far) jump back to the owner. */

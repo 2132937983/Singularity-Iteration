@@ -33,7 +33,7 @@ public final class Round111129GameTests {
             String md = Round33GameTests.resource("/assets/mio_icif/guides/mio_icif/manual/" + page + "suit/maneuver_mode.md");
             h.assertTrue(md != null && md.contains("Mach 0.95") && md.contains("Mach 1.3"), page + " maneuver page lacks the electromagnetic flight");
             String armory = Round33GameTests.resource("/assets/mio_icif/guides/mio_icif/manual/" + page + "machines/producer_block_armory.md");
-            h.assertTrue(armory != null && armory.contains("0.1.11.129"), page + " armory page lacks the Wingmen's flight");
+            h.assertTrue(armory != null && armory.contains("wingman_fx"), page + " armory page lacks the Wingmen's flight");   // 0.1.11.321: the page has no version tags now
         }
         h.succeed();
     }

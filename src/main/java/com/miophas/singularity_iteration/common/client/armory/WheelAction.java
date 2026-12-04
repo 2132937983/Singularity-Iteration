@@ -219,7 +219,7 @@ public enum WheelAction {
             case DEPLOY_ONE, DEPLOY_ALL -> Component.translatable("message.mio_icif.command.no_link");
             case FOCUS -> selected().isEmpty() ? Component.translatable("message.mio_icif.command.no_unit")
                 : Component.translatable("gui.mio_icif.command.need_target");
-            case HOLO -> Component.translatable("gui.mio_icif.command.desc.gear_holo");
+            case HOLO -> Component.translatable("message.mio_icif.command.holo_needs_mk2");
             case FINISHER -> SquadClient.finisher().cooldown() > 0
                 ? Component.translatable("message.mio_icif.finisher.cooldown", SquadClient.finisher().charge(), SquadClient.finisher().cooldown())
                 : Component.translatable("message.mio_icif.finisher.charging", SquadClient.finisher().charge(), 0);

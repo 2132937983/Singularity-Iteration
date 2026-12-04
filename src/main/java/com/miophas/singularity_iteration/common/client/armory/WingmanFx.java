@@ -289,7 +289,7 @@ public final class WingmanFx {
         float prone = w.proneBlend(partial);
         float rate = com.miophas.singularity_iteration.common.suit.PhaseRules.rate(Math.min(1F, speed));
         boolean cut = w.lowPower() && com.miophas.singularity_iteration.common.armory.WingmanTension.flickerOff(w.tickCount, w.getId());   // 0.1.11.318 (T3): the thrusters flicker
-        if (!w.landed() && !cut) electromagnetic(vc, w, s, pos, feet, aft, right, ahead, pitch, speed, partial, cam);   // 0.1.11.129 (E6)
+        if (!w.landed() && !w.onFoot() && !cut) electromagnetic(vc, w, s, pos, feet, aft, right, ahead, pitch, speed, partial, cam);   // 0.1.11.129 (E6); 0.1.11.322 (C10): not while walking
         if (com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx.ENABLED && !w.landed()) {   // 0.1.11.124 (E1): the sole cones are archived (electromagnetic flight)
             float len = com.miophas.singularity_iteration.common.armory.WingmanPose.thrustLength(speed, prone, ticks) * 0.9F;
             for (int side = -1; side <= 1; side += 2) {

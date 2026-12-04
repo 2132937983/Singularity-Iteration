@@ -50,7 +50,7 @@ public final class WingmanEngineSound extends AbstractTickableSoundInstance {
         if (boosts != Integer.MIN_VALUE && wingman.boostCount() != boosts) boostAge = 0;
         boosts = wingman.boostCount();
         boostAge++;
-        float[] want = com.miophas.singularity_iteration.common.armory.WingmanPose.engineMix((float) wingman.getDeltaMovement().length(), boostAge, wingman.landed());
+        float[] want = com.miophas.singularity_iteration.common.armory.WingmanPose.engineMix((float) wingman.getDeltaMovement().length(), boostAge, wingman.landed() || wingman.onFoot());   // 0.1.11.322 (C10): no hum on foot
         level += (want[0] - level) * 0.25F;
         volume = Math.max(0.001F, level);
         pitch += (want[1] - pitch) * 0.3F;
@@ -65,7 +65,7 @@ public final class WingmanEngineSound extends AbstractTickableSoundInstance {
             || e.getValue().wingman.level() != mc.level || !mc.getSoundManager().isActive(e.getValue()));
         if (mc.level == null || mc.player == null || !FcsClientConfig.wingmanEngineSound()) return;
         for (WingmanEntity w : mc.level.getEntitiesOfClass(WingmanEntity.class, mc.player.getBoundingBox().inflate(RANGE))) {
-            if (w.landed() || PLAYING.containsKey(w.getId())) continue;
+            if (w.landed() || w.onFoot() || PLAYING.containsKey(w.getId())) continue;   // 0.1.11.322 (C10)
             WingmanEngineSound sound = new WingmanEngineSound(w);
             PLAYING.put(w.getId(), sound);
             mc.getSoundManager().play(sound);

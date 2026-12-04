@@ -714,7 +714,19 @@ public class WingmanEntity extends Mob {
             && p.subtract(ownerLast).horizontalDistanceSqr() < 0.06 * 0.06 && Math.abs(p.y - ownerLast.y) < 0.1;
         ownerStill = still ? ownerStill + 1 : 0;
         ownerLast = p;
+        // 0.1.11.322 (S5): the formation's height follows the owner's floor, not each jump or step: a jump (off the ground, not
+        // flying, gliding or falling) keeps the height, a step is eased in; a flight, a glide or a fall is followed at once
+        ownerAirborne = player.isFallFlying() || player.getAbilities().flying || ownerVelocity.y < -0.5 || player.isInWater();
+        boolean jumping = !ownerAirborne && !player.onGround() && !Double.isNaN(ownerFloor) && p.y - ownerFloor < 1.6;
+        if (Double.isNaN(ownerFloor) || ownerAirborne || Math.abs(p.y - ownerFloor) > 2.5) ownerFloor = p.y;
+        else if (!jumping) ownerFloor += (p.y - ownerFloor) * OWNER_FLOOR_EASE;
     }
+
+    /** 0.1.11.322 (S5): share of a step up or down the formation's height takes per tick. */
+    static final double OWNER_FLOOR_EASE = 0.15;
+    /** 0.1.11.322 (S5): the owner's floor height as the formation follows it, and whether the owner flies, glides or falls. */
+    private double ownerFloor = Double.NaN;
+    private boolean ownerAirborne;
 
     /** Idle at {@code post}: hover there, or land below it (see above). {@code anchored}: a post of an order. */
     private void idle(Vec3 post, ServerPlayer player, boolean anchored) {
@@ -726,7 +738,7 @@ public class WingmanEntity extends Mob {
             Vec3 to = spot.subtract(position());
             if (onGround() && to.horizontalDistanceSqr() < 1.0) {
                 setDeltaMovement(getDeltaMovement().multiply(0.5, 1, 0.5));
-                if (quietTicks >= GROUND_SETTLE) { landSpot = null; touchDownOnFoot(player); }
+                if (quietTicks >= GROUND_SETTLE) { landSpot = null; touchDownOnFoot(player, post, anchored); }
                 return;
             }
             quietTicks = Math.min(quietTicks, 1);
@@ -776,13 +788,21 @@ public class WingmanEntity extends Mob {
     private void follow(Vec3 post, ServerPlayer player) {
         if (ground()) {   // 0.1.11.226 (G3): on foot to the place on the floor under the formation place; runs when far
             Vec3 spot = groundPost(post, player);
-            steer(spot, spot.distanceTo(position()) > 6 ? COMBAT : CRUISE, player);
+            // 0.1.11.322 (S2): it walks the owner's pace plus the way to its place, runs with hysteresis (it fell behind a
+            // sprinting owner to 6 blocks, ran, walked, and fell behind again)
+            double gap = spot.subtract(position()).horizontalDistance(), pace = ownerVelocity.horizontalDistance();
+            if (footRunning ? gap < FOOT_WALK_AT && pace < GROUND_WALK * 0.9 : gap > FOOT_RUN_AT || pace > GROUND_WALK) footRunning = !footRunning;
+            footCarry = speedStarved ? Vec3.ZERO : new Vec3(ownerVelocity.x, 0, ownerVelocity.z);
+            steer(spot, footRunning ? COMBAT : CRUISE, player);
+            footCarry = Vec3.ZERO;
             trackStuck(spot.distanceTo(position()), player);
             return;
         }
-        Vec3 carry = speedStarved ? Vec3.ZERO : ownerVelocity;
+        Vec3 carry = speedStarved ? Vec3.ZERO : ownerAirborne ? ownerVelocity : new Vec3(ownerVelocity.x, 0, ownerVelocity.z);   // 0.1.11.322 (S5)
         double ownerSpeed = carry.length();
-        double cap = WingmanFlight.cap(ownerSpeed, CRUISE), accel = WingmanFlight.accel(ownerSpeed, ACCEL);
+        double cap = WingmanFlight.cap(ownerSpeed, CRUISE);
+        // 0.1.11.322 (S3): it brakes as hard as it flies (an owner stopping from speed left it 30 blocks past)
+        double accel = WingmanFlight.brake(getDeltaMovement().length(), WingmanFlight.accel(ownerSpeed, ACCEL));
         Vec3 to = post.subtract(position());   // with the owner's velocity flown this tick, it is at the next place
         // 0.1.11.222 (G2): a place behind a wall or round a corner is flown to along a path (at the escort speed limit)
         Vec3 aim = nav.aim(post);
@@ -1051,6 +1071,18 @@ public class WingmanEntity extends Mob {
     static final double GROUND_SKATE = 0.6, SKATE_FROM = 8;
     /** Owner speed (blocks per tick) at which the Wingman takes to the air to keep up. */
     static final double GROUND_OWNER_FAST = 0.33;   // 0.1.11.319 (R5): was 0.6, above its running speed (0.35): it fell behind
+    /**
+     * 0.1.11.322 (S10): the switch counts the owner's horizontal speed (a sprint-jump's rise counted before) with a margin:
+     * on foot it takes off above {@link #GROUND_OWNER_FAST} + 0.03, in the air it sets down only below 0.26.
+     */
+    static final double GROUND_OWNER_SLOW = 0.26;
+    /** 0.1.11.322 (S2): gap to its place (blocks) above which it runs, and under which it walks again. */
+    static final double FOOT_RUN_AT = 3.5, FOOT_WALK_AT = 2.0;
+    /** 0.1.11.322 (S12): the last bit of the way on foot it covers at this pace, then stands (it crept with sliding feet). */
+    static final double FOOT_ARRIVE = 0.1, FOOT_STAND = 0.2;
+    private boolean footRunning;
+    /** 0.1.11.322 (S2): the owner's horizontal velocity carried by this tick's steer on foot (zero outside the follow). */
+    private Vec3 footCarry = Vec3.ZERO;
     /** Ticks standing still at its place before it settles (landed: the low-power standby). */
     static final int GROUND_SETTLE = 10;
     /** Step height on foot (one block and a little). */
@@ -1068,6 +1100,8 @@ public class WingmanEntity extends Mob {
 
     /** 0.1.11.226 (G3): true while the Wingman goes on foot. */
     public boolean ground() { return entityData.get(DATA_GROUND); }
+    /** 0.1.11.322 (C10): in the ground form and on the floor (no hover rings, hum or flight tilt). */
+    public boolean onFoot() { return ground() && onGround(); }
 
     /** 0.1.11.226: the hop counter (bit 0: the last hop used the thrusters), for the animations. */
     public int hops() { return entityData.get(DATA_HOPS); }
@@ -1091,7 +1125,9 @@ public class WingmanEntity extends Mob {
     private void updateGround(ServerPlayer player) {
         WingmanSpace.Room room = WingmanSpace.of(this);
         // 0.1.11.319 (R2, R5): in water it swims up into flight (on foot it sank and walked the bottom)
-        boolean ownerFast = player.isFallFlying() || ownerVelocity.length() > GROUND_OWNER_FAST || isInWater();
+        double pace = ownerVelocity.horizontalDistance();
+        boolean ownerFast = player.isFallFlying() || isInWater() || ownerVelocity.y < -0.5
+            || pace > (ground() ? GROUND_OWNER_FAST + 0.03 : GROUND_OWNER_SLOW);
         boolean targetUp = target != null && target.isAlive() && !standsOnFloor(target);
         boolean low = room.kind().confined() && room.span() <= GROUND_SPAN_IN;
         boolean roomFight = room.kind().confined() && target != null && target.isAlive() && standsOnFloor(target);
@@ -1121,7 +1157,11 @@ public class WingmanEntity extends Mob {
         return new Vec3(post.x, player != null ? Math.min(post.y, player.getY()) : post.y, post.z);
     }
 
-    private void touchDownOnFoot(ServerPlayer player) {
+    private void touchDownOnFoot(ServerPlayer player, Vec3 post, boolean anchored) {
+        // 0.1.11.322 (escort audit S1): where it settled and where the owner stood, as a landing from the air keeps them; without
+        // them the next tick's stay check failed and it took off again (a land and take-off flicker every 11 ticks)
+        landPost = post;
+        landOwner = player.position();
         setDeltaMovement(Vec3.ZERO);
         entityData.set(DATA_LANDED, true);
         holdLanded(player);
@@ -1142,7 +1182,14 @@ public class WingmanEntity extends Mob {
         double top = target != null && speed >= COMBAT - 1.0E-3 && far > SKATE_FROM ? GROUND_SKATE
             : speed >= COMBAT - 1.0E-3 || far > 6 ? GROUND_RUN : GROUND_WALK;
         double brake = Math.max(left, dist);
-        Vec3 want = dist < 1.0E-3 ? Vec3.ZERO : flat.scale(Math.min(top, brake * 0.3) / dist);
+        double pace = left >= 0 ? 0 : footCarry.length();   // along a path it follows the path, not the owner's pace
+        if (left >= 0) footCarry = Vec3.ZERO;
+        // 0.1.11.322 (S12): the last bit at a walking pace, then it stands (no creep below the walk on sliding feet)
+        double fix = brake < FOOT_STAND && pace < 0.05 ? 0 : Math.min(brake, Math.max(FOOT_ARRIVE, Math.min(top, brake * 0.3)));
+        Vec3 want = dist < 1.0E-3 ? footCarry : footCarry.add(flat.scale(fix / dist));
+        // 0.1.11.322 (S2): with the owner's pace it may go as fast as that pace and a little more, up to the run
+        double limit = Math.max(top, Math.min(GROUND_RUN * modules.footSpeed(), pace * 1.2 + 0.08));
+        if (want.length() > limit) want = want.scale(limit / want.length());
         Vec3 push = separation();
         want = want.add(push.x, 0, push.z);
         // 0.1.11.316 (N1): no step into lava or fire, nor off a drop the goal is not down at (the stall then finds a path)
@@ -3163,18 +3210,46 @@ public class WingmanEntity extends Mob {
     private Vec3 formation(ServerPlayer player) {
         // 0.1.8.4: tighter guard when the owner is below 40 % health
         double k = player.getHealth() < player.getMaxHealth() * 0.4F ? 0.6 : 1.0;
-        if (formationYawAt != tickCount) {   // 0.1.11.319 (R3)
+        boolean fresh = formationYawAt != tickCount;
+        if (fresh) {   // 0.1.11.319 (R3)
             formationYawAt = tickCount;
-            formationYaw = Float.isNaN(formationYaw) ? player.getYRot() : Mth.approachDegrees(formationYaw, player.getYRot(), FORMATION_TURN);
+            float view = player.getYRot();
+            // 0.1.11.322 (S4): an owner standing and looking round keeps the formation where it is; it turns after the view has
+            // been far off for a second, or when the owner moves (it circled the owner with every look before)
+            boolean moving = ownerStill < FORMATION_HOLD_STILL;
+            float off = Float.isNaN(formationYaw) ? 0 : Math.abs(Mth.wrapDegrees(view - formationYaw));
+            viewOffTicks = off > FORMATION_REANCHOR ? viewOffTicks + 1 : 0;
+            if (Float.isNaN(formationYaw)) formationYaw = view;
+            else if (moving || viewOffTicks >= FORMATION_REANCHOR_TICKS || formationTurning) {
+                formationTurning = !moving && off > 2;   // a re-anchor turns all the way round once it has started
+                formationYaw = Mth.approachDegrees(formationYaw, view, FORMATION_TURN);
+            }
         }
-        Vec3 post = WingmanFlight.place(player.position(), formationYaw, speedStarved ? Vec3.ZERO : ownerVelocity, slot, k);
-        // Low-ceiling / doorway crouch: if the shoulder-height post hits a roof, drop smoothly to owner's level
-        if (!WingmanTactics.free(level(), post)) {
-            Vec3 low = new Vec3(post.x, player.getY() + 0.25, post.z);
-            if (WingmanTactics.free(level(), low)) return low;
+        Vec3 at = Double.isNaN(ownerFloor) ? player.position() : new Vec3(player.getX(), ownerFloor, player.getZ());
+        Vec3 post = WingmanFlight.place(at, formationYaw, speedStarved ? Vec3.ZERO : ownerVelocity, slot, k);
+        // Low-ceiling / doorway crouch: if the shoulder-height post hits a roof, drop to the owner's level. 0.1.11.322 (S11): the
+        // change waits a few ticks and eases over half a second (the squad bobbed under every tree and door frame)
+        Vec3 low = new Vec3(post.x, at.y + 0.25, post.z);
+        if (fresh) {
+            boolean want = !WingmanTactics.free(level(), post) && WingmanTactics.free(level(), low);
+            crouchVote = want == crouchWant ? 0 : crouchVote + 1;
+            if (crouchVote >= CROUCH_VOTE || want && !WingmanTactics.free(level(), post.lerp(low, crouchMix))) { crouchWant = want; crouchVote = 0; }
+            crouchMix = (float) Mth.clamp(crouchMix + (crouchWant ? CROUCH_EASE : -CROUCH_EASE), 0, 1);
         }
-        return post;
+        return crouchMix <= 0 ? post : post.lerp(low, crouchMix);
     }
+
+    /** 0.1.11.322 (S4): ticks the owner stands before the formation holds its heading; view offset and time that re-anchor it. */
+    static final int FORMATION_HOLD_STILL = 10, FORMATION_REANCHOR_TICKS = 20;
+    static final float FORMATION_REANCHOR = 75;
+    private int viewOffTicks;
+    private boolean formationTurning;
+    /** 0.1.11.322 (S11): ticks a ceiling change must last, and the share of the crouch eased in per tick. */
+    static final int CROUCH_VOTE = 4;
+    static final float CROUCH_EASE = 0.1F;
+    private boolean crouchWant;
+    private int crouchVote;
+    private float crouchMix;
 
     /**
      * Steers the velocity to {@code goal} with a limited acceleration; climbs over obstacles. 0.1.11.222 (G2): by way of the
@@ -3936,6 +4011,9 @@ public class WingmanEntity extends Mob {
 
     /** Client: the tilt {pitch, roll} in degrees from the smoothed flight direction (0.1.11.44, {@link WingmanPose#lean}). */
     public float[] lean(float partialTick) {
+        // 0.1.11.322 (escort audit C10): standing or walking on foot there is no flight attitude (it tilted the effects' anchor
+        // and the aim of the arms though the body was drawn upright)
+        if (onFoot()) return new float[]{0, 0};
         // 0.1.11.45 (M1): with the bank of a turn, the climb or dive and the flare of a brake; 0.1.11.51 (F2): lying into
         // the flight at high speed
         return WingmanPose.prone(attitude(partialTick), proneBlend(partialTick));

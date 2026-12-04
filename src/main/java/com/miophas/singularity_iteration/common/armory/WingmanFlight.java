@@ -46,10 +46,22 @@ public final class WingmanFlight {
     public static Vec3 want(Vec3 to, Vec3 ownerVelocity, double cap) {
         Vec3 fix = to.scale(GAIN);
         double f = fix.length();
-        if (f > cap) fix = fix.scale(cap / f);
+        // 0.1.11.322 (escort audit S3): the closing speed is one it can stop from in the distance left
+        double stop = Math.min(cap, Math.sqrt(2 * BRAKE_DECEL * to.length()));
+        if (f > stop) fix = fix.scale(stop / f);
         Vec3 want = ownerVelocity.add(fix);
         double w = want.length();
         return w > cap ? want.scale(cap / w) : want;
+    }
+
+    /** 0.1.11.322 (S3): the deceleration the closing speed is planned with (blocks per tick per tick). */
+    public static final double BRAKE_DECEL = 0.3;
+    /** 0.1.11.322 (S3): share of its own speed it may shed in a tick, whatever the owner's speed. */
+    public static final double BRAKE_SHARE = 0.2;
+
+    /** 0.1.11.322 (S3): the acceleration limit with the brake: at least a fifth of its own speed (at most {@link #MAX_ACCEL}). */
+    public static double brake(double speed, double accel) {
+        return Math.min(MAX_ACCEL, Math.max(accel, BRAKE_SHARE * Math.max(0, speed)));
     }
 
     /** The velocity moved towards {@code want} by at most {@code accel}. */

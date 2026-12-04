@@ -133,6 +133,16 @@ public final class NanoHud {
         float ryLbl = VisorHudPrimitives.curveY(rx1 - 4F, cx, yBase, curveH, spanRef) - 9.5F;
         AsciiHud.right(g, s.overheated() ? "hud.mio_icif.nano.vent" : "hud.mio_icif.nano.heat", rx1 - 2F, ryLbl,
             FcsDraw.argb(heatCol, 0.92F * a * pulse), 0.60F, String.format(Locale.ROOT, "%d%%", Math.round(heat * 100F)));
+        // 0.1.11.344: the thermoregulator speeds the heat shedding; a small orange x2 (Mk.II x2.5) just left of the label
+        int thermo = mc.player == null ? 0 : com.miophas.singularity_iteration.common.suit.nano.NanoSuit.level(mc.player,
+            com.miophas.singularity_iteration.common.suit.SuitModuleType.THERMOREGULATOR);
+        if (thermo > 0) {
+            String tag = thermo >= 2 ? "\u00d72.5" : "\u00d72";
+            float lblW = AsciiHud.width(net.minecraft.network.chat.Component.translatable(s.overheated() ? "hud.mio_icif.nano.vent" : "hud.mio_icif.nano.heat",
+                String.format(Locale.ROOT, "%d%%", Math.round(heat * 100F))), 0.60F);
+            float tagW = AsciiHud.width(tag, 0.55F);
+            FcsDraw.text(g, AsciiHud.t(tag), rx1 - 5F - lblW - tagW, ryLbl + 0.5F, FcsDraw.argb(AMBER, 0.85F * a), 0.55F);
+        }
 
         // ---- Plan F Peripheral Thermal Shimmer along right visor edge
         VisorHudPrimitives.thermalEdgeShimmer(g, w, h, heat, s.overheated(), t, a * FcsClientConfig.nanoFx());

@@ -144,6 +144,89 @@ public final class PassiveModuleFx {
         }
     }
 
+    // ---- 0.1.11.344 thermoregulating membrane: steam off the chest, frost shell breaking
+
+    private static final org.joml.Vector3f STEAM_ORANGE = new org.joml.Vector3f(1.0F, 0.55F, 0.2F);
+    private static final org.joml.Vector3f STEAM_WARM = new org.joml.Vector3f(1.0F, 0.85F, 0.7F);
+    private static final org.joml.Vector3f FROST_BLUE = new org.joml.Vector3f(0.62F, 0.85F, 1.0F);
+
+    /** A chest point of the player: up = bbHeight x 0.68, side = +-1 to the right / left of the body yaw. */
+    private static Vec3 chest(Player p, double side, double fwd) {
+        float yaw = p.yBodyRot * Mth.DEG_TO_RAD;
+        double rx = -Math.cos(yaw), rz = -Math.sin(yaw);               // right of the body
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw);                // forward
+        return new Vec3(p.getX() + rx * side + fx * fwd, p.getY() + p.getBbHeight() * 0.68, p.getZ() + rz * side + fz * fwd);
+    }
+
+    public static void thermo(NanoPackets.Fx fx, boolean self) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null || !(level.getEntity(fx.entityId()) instanceof Player p)) return;
+        int what = (int) fx.a();
+        boolean mk2 = fx.b() >= 2;
+        boolean show = strength() > 0 && !(firstPersonSelf(p) && what != NanoPackets.THERMO_FROST);
+        if (what == NanoPackets.THERMO_FROST) {
+            level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.25F, 1.8F, false);
+            if (!show) return;
+            var ice = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.ICE.defaultBlockState());
+            for (int i = 0; i < (mk2 ? 18 : 12); i++) {              // the shell cracks off the body
+                double a = RANDOM.nextDouble() * Math.PI * 2, y = 0.3 + RANDOM.nextDouble() * (p.getBbHeight() - 0.4);
+                level.addParticle(ice, p.getX() + Math.cos(a) * 0.35, p.getY() + y, p.getZ() + Math.sin(a) * 0.35,
+                    Math.cos(a) * 0.08, 0.05, Math.sin(a) * 0.08);
+            }
+            for (int i = 0; i < (mk2 ? 10 : 6); i++) {               // and snowflake shards drift down
+                double a = RANDOM.nextDouble() * Math.PI * 2;
+                level.addParticle(ParticleTypes.SNOWFLAKE, p.getX() + Math.cos(a) * 0.4, p.getY() + 0.6 + RANDOM.nextDouble() * 1.0,
+                    p.getZ() + Math.sin(a) * 0.4, Math.cos(a) * 0.03, -0.04, Math.sin(a) * 0.03);
+            }
+            if (firstPersonSelf(p)) {                                // a few in front of the eyes
+                Vec3 look = p.getLookAngle(), eye = p.getEyePosition();
+                for (int i = 0; i < 6; i++) {
+                    Vec3 at = eye.add(look.scale(0.6)).add((RANDOM.nextDouble() - 0.5) * 0.8, -0.2 - RANDOM.nextDouble() * 0.3, (RANDOM.nextDouble() - 0.5) * 0.8);
+                    level.addParticle(ParticleTypes.SNOWFLAKE, at.x, at.y, at.z, 0, -0.05, 0);
+                }
+            }
+            return;
+        }
+        // fire / lava cut: steam from both chest sides with a soft hiss
+        level.playLocalSound(p.getX(), p.getY() + 1.2, p.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.25F, 1.6F, false);
+        if (strength() <= 0) return;
+        boolean fp = firstPersonSelf(p);
+        int puffs = (mk2 ? 7 : 4) + (what == NanoPackets.THERMO_LAVA ? 2 : 0);
+        var orange = new net.minecraft.core.particles.DustParticleOptions(mk2 ? STEAM_WARM : STEAM_ORANGE, 0.8F);
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 at = chest(p, side * 0.32, fp ? 0.35 : 0.05);
+            double rx = (at.x - p.getX()) * 0.25, rz = (at.z - p.getZ()) * 0.25;   // out to the side, then up
+            for (int i = 0; i < puffs; i++) {
+                double j = 0.03;
+                level.addParticle(ParticleTypes.WHITE_SMOKE, at.x, at.y, at.z,
+                    rx + (RANDOM.nextDouble() - 0.5) * j, 0.04 + RANDOM.nextDouble() * 0.05, rz + (RANDOM.nextDouble() - 0.5) * j);
+                if (i % 2 == 0) level.addParticle(orange, at.x, at.y + 0.05, at.z, rx, 0.05, rz);
+            }
+            if (mk2) level.addParticle(ParticleTypes.CLOUD, at.x, at.y, at.z, rx * 0.5, 0.03, rz * 0.5);
+        }
+        if (mk2 && !fp) {                                            // Mk.II: a pale blue cold ring opens at the chest
+            var blue = new net.minecraft.core.particles.DustParticleOptions(FROST_BLUE, 0.7F);
+            Vec3 c = chest(p, 0, 0);
+            for (int i = 0; i < 16; i++) {
+                double a = i * Math.PI * 2 / 16;
+                level.addParticle(blue, c.x + Math.cos(a) * 0.3, c.y, c.z + Math.sin(a) * 0.3, Math.cos(a) * 0.18, 0, Math.sin(a) * 0.18);
+            }
+        }
+    }
+
+    /** 0.1.11.344: own heat is shed with the membrane on; a faint haze over the chest (third person only, own heat known). */
+    private static void heatHaze(ClientLevel level, Player self) {
+        if (strength() <= 0 || firstPersonSelf(self) || self.tickCount % 6 != 0) return;
+        var sync = com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.sync();
+        if (sync == null || sync.heat() <= 0.5F) return;
+        if (com.miophas.singularity_iteration.common.suit.nano.NanoSuit.level(self, SuitModuleType.THERMOREGULATOR) <= 0) return;
+        float frac = Mth.clamp(sync.heat() / Math.max(1F, sync.heatCap()), 0F, 1F);
+        if (RANDOM.nextFloat() > 0.35F + frac) return;
+        Vec3 at = chest(self, (RANDOM.nextDouble() - 0.5) * 0.4, 0.05);
+        level.addParticle(ParticleTypes.WHITE_SMOKE, at.x, at.y + 0.2, at.z, 0, 0.02 + 0.03 * frac, 0);
+    }
+
     // ---- per tick: water, steps, own coherence
 
     @SubscribeEvent
@@ -195,6 +278,7 @@ public final class PassiveModuleFx {
         }
         // own coherence capacitor
         Player self = mc.player;
+        if (self != null) heatHaze(level, self);                     // 0.1.11.344
         var sync = QuantumClient.sync();
         if (self != null && sync != null && on(self, SuitModuleType.COHERENCE_CAPACITOR) && sync.max() > 100.5F) {
             float c = sync.coherence();

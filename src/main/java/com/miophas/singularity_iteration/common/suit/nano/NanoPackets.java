@@ -128,6 +128,12 @@ public final class NanoPackets {
     public static final byte FX_TELEMETRY_SCAN = 20, FX_SHIELD_BREAK = 21;
     /** 0.1.11.338: entityId looks at its holomap detail view (a = 1) or stopped (a = 0), everyone near; sent again every 2 s while held. */
     public static final byte FX_HOLO_VIEW = 22;
+    /**
+     * 0.1.11.344: the thermoregulating membrane of entityId worked, everyone near: a = what ({@link #THERMO_FIRE} cut fire
+     * damage, {@link #THERMO_LAVA} cut lava damage, {@link #THERMO_FROST} cleared frost), b = tier.
+     */
+    public static final byte FX_THERMO = 23;
+    public static final int THERMO_FIRE = 0, THERMO_LAVA = 1, THERMO_FROST = 2;
     public static final int FILTER_POISON = 0, FILTER_WITHER = 1, FILTER_HUNGER = 2, FILTER_NAUSEA = 3, FILTER_RADIATION = 4;
 
     /** Client to server (0.1.9.0): the core burst key (arc discharge of the advanced propulsion core). No fields. */

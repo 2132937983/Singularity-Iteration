@@ -60,10 +60,19 @@ public final class NanoEvents {
         // ---- thermoregulating membrane
         int thermo = NanoSuit.level(player, SuitModuleType.THERMOREGULATOR);
         if (thermo > 0) {
-            if (source.is(DamageTypeTags.IS_FREEZING)) { event.setCanceled(true); return; }
+            if (source.is(DamageTypeTags.IS_FREEZING)) {
+                event.setCanceled(true);
+                NanoSuit.thermo(player, NanoPackets.THERMO_FROST, thermo);   // 0.1.11.344
+                return;
+            }
             // Mk.I lava -30 % / fire -50 %; Mk.II lava -50 % / fire -70 %
-            if (source.is(DamageTypes.LAVA)) event.setAmount(event.getAmount() * (thermo >= 2 ? 0.5F : 0.7F));
-            else if (source.is(DamageTypeTags.IS_FIRE)) event.setAmount(event.getAmount() * (thermo >= 2 ? 0.3F : 0.5F));
+            if (source.is(DamageTypes.LAVA)) {
+                event.setAmount(event.getAmount() * (thermo >= 2 ? 0.5F : 0.7F));
+                NanoSuit.thermo(player, NanoPackets.THERMO_LAVA, thermo);    // 0.1.11.344: steam off the chest
+            } else if (source.is(DamageTypeTags.IS_FIRE)) {
+                event.setAmount(event.getAmount() * (thermo >= 2 ? 0.3F : 0.5F));
+                NanoSuit.thermo(player, NanoPackets.THERMO_FIRE, thermo);
+            }
         }
         // ---- toxin and radiation filter: radiation damage -60 % (Mk.II -85 %)
         int toxin = NanoSuit.level(player, SuitModuleType.TOXIN_FILTER);

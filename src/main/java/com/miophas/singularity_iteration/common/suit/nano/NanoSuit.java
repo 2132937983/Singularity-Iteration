@@ -190,6 +190,19 @@ public final class NanoSuit {
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_FILTER, code, 0, 0), 48);
     }
 
+    /** 0.1.11.344: ticks between two thermoregulator events of one kind (heat: fire or lava; frost). */
+    public static int thermoGap(int what) { return what == NanoPackets.THERMO_FROST ? 30 : 20; }
+
+    /** 0.1.11.344: the thermoregulator cut fire / lava damage or cleared frost; a steam or frost-shell event, throttled. */
+    public static void thermo(ServerPlayer player, int what, int tier) {
+        NanoCoreState s = state(player);
+        long now = player.level().getGameTime();
+        boolean frost = what == NanoPackets.THERMO_FROST;
+        if (now - (frost ? s.frostFxAt : s.thermoFxAt) < thermoGap(what)) return;
+        if (frost) s.frostFxAt = now; else s.thermoFxAt = now;
+        NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_THERMO, what, tier, 0), 48);
+    }
+
     /** 0.1.11.330: quiet ticks before the self-repair starts, ticks between its steps, health per step, by tier. */
     public static int repairQuiet(int tier) { return tier >= 2 ? 80 : 100; }
     public static int repairPeriod(int tier) { return 40; }                       // 0.1.11.341 (Q8): Mk.I every 2 s too (was 3 s)
@@ -504,7 +517,11 @@ public final class NanoSuit {
                 0.5F, 0.9F + 0.1F * hf);
         }
         s.hfLevel = hf;
-        if (thermo > 0 && player.getTicksFrozen() > 0) player.setTicksFrozen(0);
+        if (thermo > 0 && player.getTicksFrozen() > 0) {
+            // 0.1.11.344: only frost that had built up a little shows (powder snow ticks it up by 1 each tick)
+            if (player.getTicksFrozen() >= 2 || player.isInPowderSnow) thermo(player, NanoPackets.THERMO_FROST, thermo);
+            player.setTicksFrozen(0);
+        }
         int toxin = level(player, SuitModuleType.TOXIN_FILTER);
         if (toxin > 0) {
             // 0.1.11.331: each removal is a filter event too (FX_FILTER)

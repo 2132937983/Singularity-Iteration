@@ -26,6 +26,8 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  *   <li>A hit: a patch of hex cells on the screen edge the hit came from, with a ring running out of it.</li>
  *   <li>The break: hex shards fly out from the screen rim, the rim glows red, "Shield down".</li>
  *   <li>The refill start: a band of hex cells runs in from the screen rim, "Shield recharging".</li>
+ *   <li>0.1.11.333: a low beacon rise as the refill starts, a light amethyst chime when it is full (own only; the break
+ *       sound is {@code GridTelemetryFx#shieldBreak}, heard by the players near).</li>
  * </ul>
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
@@ -63,10 +65,22 @@ public final class ShieldHud {
             }
             trend = -1;
         } else if (now > before + 0.01F) {
-            if (trend < 0 && !SuitSensorData.shieldBooting()) rechargeAt = ms;
+            if (trend < 0 && !SuitSensorData.shieldBooting()) {
+                rechargeAt = ms;
+                // 0.1.11.333: a low beacon rise as the refill starts (own only)
+                play(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, 0.9F, 0.28F);
+            }
             trend = 1;
         }
+        // 0.1.11.333: a light amethyst chime when it is full again
+        if (now >= max - 0.01F && before < max - 0.01F) play(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.55F);
         if (now >= max - 0.01F) wasBroken = false;
+    }
+
+    private static void play(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 
     /** True while the shield row shows (an online deflector, a mode that takes damage, the HUD not hidden). */

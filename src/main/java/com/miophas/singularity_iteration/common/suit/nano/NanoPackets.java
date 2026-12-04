@@ -120,6 +120,11 @@ public final class NanoPackets {
      * it was the assigned target.
      */
     public static final byte FX_GUIDED = 18, FX_GUIDE_HIT = 19;
+    /**
+     * 0.1.11.333. TELEMETRY_SCAN: the grid telemetry of entityId picked up a new block, everyone near; x,y,z = the block
+     * (its corner), a = tier. SHIELD_BREAK: the deflector shield of entityId was broken, everyone near; a = tier.
+     */
+    public static final byte FX_TELEMETRY_SCAN = 20, FX_SHIELD_BREAK = 21;
     public static final int FILTER_POISON = 0, FILTER_WITHER = 1, FILTER_HUNGER = 2, FILTER_NAUSEA = 3, FILTER_RADIATION = 4;
 
     /** Client to server (0.1.9.0): the core burst key (arc discharge of the advanced propulsion core). No fields. */

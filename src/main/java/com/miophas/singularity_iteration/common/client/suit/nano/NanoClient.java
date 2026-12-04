@@ -216,6 +216,8 @@ public final class NanoClient {
             case NanoPackets.FX_FILTER -> com.miophas.singularity_iteration.common.client.suit.PassiveModuleFx.filtered(fx, self);   // 0.1.11.331
             case NanoPackets.FX_GUIDED -> com.miophas.singularity_iteration.common.client.suit.SmartGuidanceFx.marked(fx);   // 0.1.11.332
             case NanoPackets.FX_GUIDE_HIT -> com.miophas.singularity_iteration.common.client.suit.SmartGuidanceFx.hit(fx);
+            case NanoPackets.FX_TELEMETRY_SCAN -> com.miophas.singularity_iteration.common.client.suit.GridTelemetryFx.scan(fx, self);   // 0.1.11.333
+            case NanoPackets.FX_SHIELD_BREAK -> com.miophas.singularity_iteration.common.client.suit.GridTelemetryFx.shieldBreak(fx, self);
             case NanoPackets.FX_DISCHARGE -> {
                 if (self) dischargeAt = ticks;
                 NanoFx.startDischarge(fx, self);

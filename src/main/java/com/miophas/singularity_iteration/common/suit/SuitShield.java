@@ -146,12 +146,23 @@ public final class SuitShield {
         State s = STATES.get(player.getUUID());
         if (s == null || damage <= 0) return 0F;
         float taken = Math.min(damage, s.points);
+        boolean had = s.points > 0.01F;
         s.points -= taken;
         if (s.points < 0.01F) s.points = 0F;
+        // 0.1.11.333: the break is heard by the players near (FX_SHIELD_BREAK)
+        if (had && s.points <= 0F) broken(player);
         s.lastHit = player.serverLevel().getGameTime();
         s.booting = false;
         sync(player, s, true);
         return taken;
+    }
+
+    /** 0.1.11.333: tells the players near (the wearer too) that the shield of {@code player} broke. */
+    static void broken(ServerPlayer player) {
+        int tier = Math.max(1, SuitModules.tier(SuitModules.wornPieceWith(player, SuitModuleType.DEFLECTOR), SuitModuleType.DEFLECTOR.id()));
+        com.miophas.singularity_iteration.common.suit.nano.NanoPackets.broadcast(player,
+            com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx.simple(player,
+                com.miophas.singularity_iteration.common.suit.nano.NanoPackets.FX_SHIELD_BREAK, tier, 0, 0), 32);
     }
 
     /** Share 0..1 of the pool of {@code player}. */

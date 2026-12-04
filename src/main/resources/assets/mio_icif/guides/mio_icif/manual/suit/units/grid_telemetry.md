@@ -39,9 +39,18 @@ For the chunk, the panel shows generators, consumers, storage blocks, cables, st
 
 - The OV counter shows machines in the chunk that receive packets above their voltage tier.
 
+## What you see
+
+- Each reading sends a yellow pulse out along the cables connected to the block in view and up to the machines on them; it fades out after 24 blocks. More EU flowing makes it brighter. Only you see it.
+- OVER: the box flickers red, thin arcs leave the face to the cable, the pulse runs red and a broken crackle sounds.
+- A light beep when the sensor picks up a new block.
+- Other players see a faint yellow beam from your visor sweep down a block when you pick it up.
+
 ## Mk.II
 
 The Mk.II sensor reads the block in your line of sight up to 36 blocks away, not only the block in reach.
+
+The Mk.II pulse runs 36 blocks, and gold corner marks frame the box.
 
 ## Recipe
 

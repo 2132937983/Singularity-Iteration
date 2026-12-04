@@ -20,6 +20,7 @@ A hit takes the shield first, then the quantum armor's EU absorption, and only t
 3 s after the last hit the shield refills at 4 points a second. Each point refilled costs 4000 EU from the chestplate; without the EU it stops.
 When the unit comes online (chestplate on, login, respawn, the unit switch) the shield charges from 0 to full in 0.7 s, at the same price per point.
 First person: the screen edge the hit came from lights with hex cells; below 30 % the row turns red and flickers; when it breaks, shards fly out, the screen rim glows red and "SHIELD DOWN" shows; when the refill starts, a band of hex cells runs in from the screen rim.
+Sounds: a break is a low glass break with a falling beacon tone, heard by the players near; the refill starts with a low beacon rise and ends with a light amethyst chime when full (you only).
 Others still see the hex cells and deflector plates at the impact point, coloured by the shield left: cyan, orange below half, red below a quarter.
 The unit does not stop damage that bypasses armor (except explosions), nor radiation.
 

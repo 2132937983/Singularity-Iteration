@@ -83,6 +83,7 @@ public final class MeterHudPacket {
             var be = level.getBlockEntity(pos);
             boolean network = NetworkWalker.isConductor(be) || NetworkWalker.isTransformer(be);
             if (be == null || (!network && NetworkWalker.categorize(be) == null)) return;
+            scanned(player, pos);
             NetworkWalker.Result r = walkCached(level, pos, now);
             var reading = NetworkWalker.read(level, r);
             // 0.1.11.30: a cable's own flow, from the engine's per-conductor samples of this tick
@@ -98,6 +99,28 @@ public final class MeterHudPacket {
                         r.conductors, r.devices.size(), reading.ratedPacket(), network, flow, peak, r.idleConductors));
             } catch (RuntimeException ignored) { }
         });
+    }
+
+    private static final Map<UUID, long[]> SCANNED = new HashMap<>();
+
+    /**
+     * 0.1.11.333: a grid telemetry wearer read a block other than the last one: the players near see a scan from the visor
+     * ({@code FX_TELEMETRY_SCAN}); so does the same block after a second away. The meter in hand shows nothing. Returns true when it was a new block.
+     */
+    static boolean scanned(ServerPlayer player, BlockPos pos) {
+        int tier = com.miophas.singularity_iteration.common.suit.SuitModules.tier(player,
+            com.miophas.singularity_iteration.common.suit.SuitModuleType.GRID_TELEMETRY);
+        if (tier <= 0 || !com.miophas.singularity_iteration.common.suit.SuitModules.isActive(player,
+            com.miophas.singularity_iteration.common.suit.SuitModuleType.GRID_TELEMETRY)) return false;
+        long now = player.level().getGameTime();
+        long[] last = SCANNED.put(player.getUUID(), new long[] {pos.asLong(), now});
+        // the same block read again within a second (the requests come every half second while it is in view) is no new scan
+        if (last != null && last[0] == pos.asLong() && now - last[1] <= 20 && now >= last[1]) return false;
+        if (SCANNED.size() > 256) SCANNED.clear();
+        com.miophas.singularity_iteration.common.suit.nano.NanoPackets.broadcast(player, new com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx(
+            player.getId(), com.miophas.singularity_iteration.common.suit.nano.NanoPackets.FX_TELEMETRY_SCAN, pos.getX(), pos.getY(), pos.getZ(),
+            tier, 0, 0, new int[0], new float[0]), 32);
+        return true;
     }
 
     /** 0.1.11.3: the distance this player may read a grid from (0 = not at all). */

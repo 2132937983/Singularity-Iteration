@@ -455,7 +455,9 @@ public final class NanoSuit {
         if (s.overheated && s.heat <= resumeHeat(player)) s.overheated = false;
         // reserve: every 10 ticks, paid from the suit energy pool
         if (core != null && s.reserve < 100 && player.tickCount % 10 == 0) {
-            float points = (float) Math.min(100 - s.reserve, NanoConfig.reserveRegen() / 2.0);
+            // 0.1.11.342 (nano audit Q4): a solar skin in daylight refills the reserve 25 % faster
+            double regen = NanoConfig.reserveRegen() / 2.0 * (s.inSun ? SOLAR_RESERVE_BONUS : 1.0);
+            float points = (float) Math.min(100 - s.reserve, regen);
             long cost = (long) Math.ceil(points * NanoConfig.euPerReserve());
             if (points > 0 && (cost == 0 || SuitModules.canPay(player, core, cost))) {
                 if (cost > 0) SuitModules.extract(player, core, cost);
@@ -548,7 +550,7 @@ public final class NanoSuit {
             double x = player.getX(), z = player.getZ();
             if (!Double.isNaN(s.lastX) && player.onGround() && !player.isPassenger() && !player.isSpectator()) {
                 double d = Math.hypot(x - s.lastX, z - s.lastZ);
-                if (d < 1.5) s.walked += d * (player.isSprinting() ? 2 : 1) * (kinetic >= 2 ? 2 : 1);
+                if (d < 1.5) s.walked += d * KINETIC_EU_PER_BLOCK * (player.isSprinting() ? 2 : 1) * (kinetic >= 2 ? 2 : 1);
             }
             s.lastX = x;
             s.lastZ = z;
@@ -561,14 +563,26 @@ public final class NanoSuit {
             s.lastX = Double.NaN;
         }
         int solar = level(player, SuitModuleType.SOLAR_SKIN);
+        if (solar <= 0) s.inSun = false;
         if (solar > 0 && player.tickCount % 20 == 0) {
             ServerLevel level = player.serverLevel();
-            var pos = net.minecraft.core.BlockPos.containing(player.getEyePosition());
-            if (level.isDay() && !level.isRainingAt(pos) && level.canSeeSky(pos)) {
+            s.inSun = inSun(level, player);
+            if (s.inSun) {
                 long eu = (long) NanoConfig.solarEuPerTick() * 20L * (solar >= 2 ? 2 : 1);
                 s.generatedThisSecond += (int) charge(player, SuitModules.wornPieceWith(player, SuitModuleType.SOLAR_SKIN), eu);
             }
         }
+    }
+
+    /** 0.1.11.342 (Q4): EU a kinetic generator makes per block walked (sprinting twice, Mk.II twice again; was 1). */
+    public static final int KINETIC_EU_PER_BLOCK = 8;
+    /** 0.1.11.342 (Q4): reserve refill factor of a solar skin in daylight. */
+    public static final double SOLAR_RESERVE_BONUS = 1.25;
+
+    /** 0.1.11.342: open daylight at the eyes (the solar skin works). */
+    public static boolean inSun(ServerLevel level, Player player) {
+        var pos = net.minecraft.core.BlockPos.containing(player.getEyePosition());
+        return level.isDay() && !level.isRainingAt(pos) && level.canSeeSky(pos);
     }
 
     private static long charge(Player player, ItemStack first, long eu) {

@@ -60,7 +60,9 @@ public final class NanoCoreState {
     public long filterFxAt = -1000;
     /** Game time of the last landing from a fall of 2 blocks or more (shock gel rebound window). */
     public long landedAt = -100;
-    /** Kinetic generator: horizontal distance not yet paid out, last position. */
+    /** 0.1.11.342: a working solar skin was in open daylight at the last check (the reserve refills faster). */
+    boolean inSun;
+    /** Kinetic generator: EU not yet paid out (distance x rate), last position. */
     double walked;
     double lastX = Double.NaN, lastZ;
     /** EU the generators made in the last second (HUD), and the running sum of this second. */

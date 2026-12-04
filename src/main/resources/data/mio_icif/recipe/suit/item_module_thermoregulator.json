@@ -17,7 +17,7 @@
       "item": "mio_icif:reactor/item_reactor_vent"
     },
     "M": {
-      "tag": "mio_icif:nano_living_metals"
+      "tag": "c:plates/alloy"
     },
     "C": {
       "tag": "c:circuits/advanced"

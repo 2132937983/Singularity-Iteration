@@ -17,7 +17,7 @@
       "item": "minecraft:phantom_membrane"
     },
     "M": {
-      "tag": "mio_icif:nano_living_metals"
+      "tag": "c:plates/alloy"
     },
     "C": {
       "tag": "c:circuits/advanced"

@@ -17,7 +17,7 @@
       "item": "minecraft:glow_ink_sac"
     },
     "M": {
-      "tag": "mio_icif:nano_living_metals"
+      "tag": "c:plates/iridium"
     },
     "C": {
       "tag": "c:circuits/advanced"

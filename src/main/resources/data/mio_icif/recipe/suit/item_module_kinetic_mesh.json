@@ -14,7 +14,7 @@
       "tag": "c:plates/alloy"
     },
     "M": {
-      "tag": "mio_icif:nano_living_metals"
+      "tag": "c:plates/iridium"
     },
     "C": {
       "tag": "c:circuits/advanced"

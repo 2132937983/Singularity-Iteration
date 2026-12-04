@@ -94,8 +94,9 @@ public final class NanoConfig {
             .translation("mio_icif.configuration.nano.repair_eu").defineInRange("selfRepairEU", 2000, 0, 1_000_000);
         swimBonus = b.comment("Hydrophobic coat: swim speed bonus (0.3 = +30 %, Mk.II +0.2).")
             .translation("mio_icif.configuration.nano.swim").defineInRange("hydrophobicSwimBonus", 0.3, 0.0, 2.0);
-        solarEuPerTick = b.comment("Solar skin: EU/t under open daylight (Mk.II: double).")
-            .translation("mio_icif.configuration.nano.solar").defineInRange("solarSkinEUPerTick", 2, 0, 512);
+        // 0.1.11.342 (nano audit Q4): 6 EU/t (was 2; a new key, so that existing config files take it)
+        solarEuPerTick = b.comment("Solar skin: EU/t under open daylight (Mk.II: double). It also refills the burst reserve 25 % faster then.")
+            .translation("mio_icif.configuration.nano.solar").defineInRange("solarSkinEUPerTickV2", 6, 0, 512);
         mk2DrainFactor = b.comment("Mk.II units draw this share of the Mk.I drain.")
             .translation("mio_icif.configuration.nano.mk2_drain").defineInRange("mk2DrainFactor", 0.8, 0.0, 1.0);
         b.pop();
@@ -186,6 +187,6 @@ public final class NanoConfig {
     public static double meshReduction() { return get(meshReduction, 0.30); }
     public static long repairEu() { return get(repairEu, 2000); }
     public static double swimBonus() { return get(swimBonus, 0.3); }
-    public static int solarEuPerTick() { return get(solarEuPerTick, 2); }
+    public static int solarEuPerTick() { return get(solarEuPerTick, 6); }
     public static double mk2DrainFactor() { return get(mk2DrainFactor, 0.8); }
 }

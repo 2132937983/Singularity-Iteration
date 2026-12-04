@@ -109,7 +109,7 @@ public final class WingmanSuitSynergy {
     private static void tickSolarRecharge(WingmanEntity w, ServerLevel world) {
         BlockPos pos = w.blockPosition().above();
         if (!world.canSeeSky(pos)) return;
-        boolean day = world.isDay() && !world.isRaining();
+        boolean day = world.isDay() && !world.isRainingAt(pos);           // 0.1.11.342: rain where it stands
         long perTick = 0;
         ItemStack head = w.getItemBySlot(EquipmentSlot.HEAD);
         FrameCore core = FrameCores.core(head);
@@ -117,7 +117,8 @@ public final class WingmanSuitSynergy {
             perTick += day ? core.solarDay() : core.solarNight();
         }
         if (day && hasModule(w, SuitModuleType.SOLAR_SKIN)) {
-            perTick += 4;
+            // 0.1.11.342 (nano audit Q4, N-22): the player's numbers, Mk.II double (a flat 4 before)
+            perTick += (long) com.miophas.singularity_iteration.common.suit.nano.NanoConfig.solarEuPerTick() * (maxModuleTier(w, SuitModuleType.SOLAR_SKIN) >= 2 ? 2 : 1);
         }
         if (perTick <= 0) return;
         long generated = perTick * 20L;

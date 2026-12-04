@@ -8,7 +8,7 @@
   ],
   "key": {
     "N": {
-      "tag": "c:plates/neutron"
+      "tag": "c:plates/iridium"
     },
     "A": {
       "item": "minecraft:honeycomb"
@@ -17,7 +17,7 @@
       "item": "mio_icif:module/item_module_toxin_filter"
     },
     "L": {
-      "item": "mio_icif:normal/item_living_circuit"
+      "tag": "c:circuits/elite"
     }
   },
   "result": {

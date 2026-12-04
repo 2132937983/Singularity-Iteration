@@ -8,7 +8,7 @@
   ],
   "key": {
     "N": {
-      "tag": "c:plates/neutron"
+      "tag": "c:plates/iridium"
     },
     "A": {
       "type": "mio_icif:electric",
@@ -18,7 +18,7 @@
       "item": "mio_icif:module/item_module_micro_capacitor"
     },
     "L": {
-      "item": "mio_icif:normal/item_living_circuit"
+      "tag": "c:circuits/elite"
     }
   },
   "result": {

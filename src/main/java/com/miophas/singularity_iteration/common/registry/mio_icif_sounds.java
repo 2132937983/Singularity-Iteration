@@ -40,18 +40,64 @@ import net.neoforged.neoforge.registries.DeferredRegister;
     public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_AMBIENT = sound("terminal.ambient");
 
     // Running-machine loops (played client-side by MachineSoundManager while lit/active)
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_MOTOR = sound("machine.loop.motor");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_PRESS = sound("machine.loop.press");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_CRUSHER = sound("machine.loop.crusher");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_CENTRIFUGE = sound("machine.loop.centrifuge");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_SAW = sound("machine.loop.saw");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_FURNACE = sound("machine.loop.furnace");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_FLUID = sound("machine.loop.fluid");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_ELECTRIC = sound("machine.loop.electric");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_GENERATOR = sound("machine.loop.generator");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_TURBINE = sound("machine.loop.turbine");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_REACTOR = sound("machine.loop.reactor");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_DRILL = sound("machine.loop.drill");
+    // 0.1.11.353: one loop per machine family, in the old IC2 style (ElevenLabs, leveled for profile volume 0.6)
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_MACERATOR = sound("machine.loop.macerator");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_RECYCLER = sound("machine.loop.recycler");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_EXTRUDER = sound("machine.loop.extruder");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_METAL_FORMER = sound("machine.loop.metal_former");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_LATHE = sound("machine.loop.lathe");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_EXTRACTOR = sound("machine.loop.extractor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_WASHER = sound("machine.loop.washer");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_BATCH_CRAFTER = sound("machine.loop.batch_crafter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_MAGNETIZER = sound("machine.loop.magnetizer");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_CROP_MATRON = sound("machine.loop.crop_matron");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_ELECTRIC_FURNACE = sound("machine.loop.electric_furnace");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_INDUCTION_FURNACE = sound("machine.loop.induction_furnace");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_BLAST_FURNACE = sound("machine.loop.blast_furnace");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_COMBUSTION_HEAT = sound("machine.loop.combustion_heat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_ELECTRIC_HEATER = sound("machine.loop.electric_heater");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_PUMP = sound("machine.loop.pump");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_CANNER = sound("machine.loop.canner");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_FERMENTER = sound("machine.loop.fermenter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_FLUID_VALVE = sound("machine.loop.fluid_valve");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_DISTILLER = sound("machine.loop.distiller");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_REFINERY = sound("machine.loop.refinery");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_COOLANT_INJECTOR = sound("machine.loop.coolant_injector");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_STEAM_BOILER = sound("machine.loop.steam_boiler");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_HEAT_EXCHANGER = sound("machine.loop.heat_exchanger");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_ELECTROLYZER = sound("machine.loop.electrolyzer");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_DIESEL = sound("machine.loop.diesel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_GEOTHERMAL = sound("machine.loop.geothermal");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_ITEM_BURNER = sound("machine.loop.item_burner");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_KINETIC_GEN = sound("machine.loop.kinetic_gen");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_ELECTRIC_MOTOR = sound("machine.loop.electric_motor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_STIRLING = sound("machine.loop.stirling");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_STEAM_TURBINE = sound("machine.loop.steam_turbine");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_WIND = sound("machine.loop.wind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_WATER_WHEEL = sound("machine.loop.water_wheel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_RTG = sound("machine.loop.rtg");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_QUANTUM_GEN = sound("machine.loop.quantum_gen");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_GEOMAGNETIC = sound("machine.loop.geomagnetic");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_PHOTON_SOLAR = sound("machine.loop.photon_solar");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_MATTER_FAB = sound("machine.loop.matter_fab");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_REPLICATOR = sound("machine.loop.replicator");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_TELEPORTER = sound("machine.loop.teleporter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_MOLECULAR = sound("machine.loop.molecular");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_NEUTRON = sound("machine.loop.neutron");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_CHUNK_LOADER = sound("machine.loop.chunk_loader");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_TERRAFORMER = sound("machine.loop.terraformer");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_SCANNER = sound("machine.loop.scanner");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_QUANTUM_STATION = sound("machine.loop.quantum_station");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_PATTERN_STORAGE = sound("machine.loop.pattern_storage");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_TESLA = sound("machine.loop.tesla");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_TRANSFORMER = sound("machine.loop.transformer");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_CHARGER = sound("machine.loop.charger");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_WIRELESS_NODE = sound("machine.loop.wireless_node");
 
     // Armory suit-up sequence (original synthesized effects, tools/armory_sfx.py)
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_JET_LOOP = sound("armory.jet_loop");
@@ -68,16 +114,12 @@ import net.neoforged.neoforge.registries.DeferredRegister;
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_HATCH = sound("armory.hatch");
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_BRAKE = sound("armory.brake");
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_PULSE = sound("armory.pulse");
-    // 0.1.8.0 (tools/sfx_180.py): heavy mechanical lock when a piece docks; machine drive loops
+    // 0.1.8.0 (tools/sfx_180.py): heavy mechanical lock when a piece docks
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_SEAL = sound("armory.seal");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_UU_FABRICATOR = sound("machine.loop.uu_fabricator");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_KINETIC_DRIVE = sound("machine.loop.kinetic_drive");
 
-    // 0.1.8.1 (tools/sfx_181.py): loops for machines that were silent (see tools/sound_audit_181.py)
+    // 0.1.8.1 loop names; since 0.1.11.353 their files hold the new compressor and servo loops
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_COMPRESSOR = sound("machine.loop.compressor");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_SERVO = sound("machine.loop.servo");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_DISCHARGE = sound("machine.loop.discharge");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_BUBBLER = sound("machine.loop.bubbler");
     // 0.1.8.1 (tools/sfx_181.py): jetpack thrusters, played by JetpackSoundClient
     public static final DeferredHolder<SoundEvent, SoundEvent> JETPACK_ELECTRIC_LOOP = sound("jetpack.electric.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> JETPACK_ADVANCED_LOOP = sound("jetpack.advanced.loop");

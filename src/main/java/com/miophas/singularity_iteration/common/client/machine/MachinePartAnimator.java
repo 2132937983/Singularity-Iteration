@@ -155,7 +155,7 @@ public class MachinePartAnimator implements BlockEntityRenderer<BlockEntity> {
         pose.popPose();
     }
 
-    /** Press stroke 0 (retracted) .. 1 (on the die), synced with sfx_loop_press: extend 0-0.6 s,
+    /** Press stroke 0 (retracted) .. 1 (on the die), was synced with the pre-0.1.11.353 press loop: extend 0-0.6 s,
      *  contact at 0.6 s, dwell, return 0.7-1.3 s, rest. */
     static float pistonStroke(float t) {
         if (t < 0.30F) { float x = t / 0.30F; return x * x * (3 - 2 * x) * 0.85F + x * x * x * x * 0.15F; }
@@ -164,7 +164,7 @@ public class MachinePartAnimator implements BlockEntityRenderer<BlockEntity> {
         return 0F;
     }
 
-    /** Jaw closure 0..1: five bites per cycle, peaks at the impact times of sfx_loop_crusher. */
+    /** Jaw closure 0..1: five bites per cycle, matched the impacts of the pre-0.1.11.353 crusher loop. */
     static float jawBite(float t) {
         float c = 0.5F + 0.5F * Mth.cos((float) (2 * Math.PI) * (5 * t - 0.15F));
         return c * c * c;

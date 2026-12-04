@@ -17,7 +17,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class Round111352GameTests {
     private Round111352GameTests() {}
 
-    @GameTest(template = "empty", batch = "round111352_solar", timeoutTicks = 20)
+    @GameTest(template = "empty", batch = "round111352_solar", timeoutTicks = 100)
     public static void roofPutsTheSkinInTheShade(GameTestHelper h) {
         ServerPlayer p = Round33GameTests.survivalPlayer(h);
         Class<?> nano = Round33GameTests.common("suit.nano.NanoSuit");
@@ -28,10 +28,11 @@ public final class Round111352GameTests {
         h.assertTrue(open == expected, "the sun rule does not match day, no rain and open sky");
         BlockPos roof = eyes.above(2);
         level.setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
-        boolean covered = (Boolean) Round33GameTests.call(nano, "inSun", level, p);
-        level.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
-        h.assertFalse(covered, "the solar skin works under a roof");
-        Round33GameTests.remove(p);
-        h.succeed();
+        // 0.1.11.353: sky light updates on the light thread a few ticks later; checking at once passed only at night
+        h.succeedWhen(() -> {
+            h.assertFalse((Boolean) Round33GameTests.call(nano, "inSun", level, p), "the solar skin works under a roof");
+            level.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
+            Round33GameTests.remove(p);
+        });
     }
 }

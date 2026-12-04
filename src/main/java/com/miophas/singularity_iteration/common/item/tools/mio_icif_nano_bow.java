@@ -70,14 +70,28 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
         super(properties, MAX_ENERGY, 0L, "nano_bow", standardChargeRate(TIER), ENERGY_PER_SHOT, TIER);
     }
 
+    /**
+     * 0.1.11.354 (bow modes): EU the first arrow of {@code mode} needs, an energy arrow included when no arrow is carried: the
+     * shot; rapid fire its first arrow; the frame its first step of three arrows.
+     */
+    public static long firstCost(NanoBowMode mode, boolean noArrow) {
+        long arrow = noArrow ? ENERGY_ARROW_EU : 0;
+        return switch (mode) {
+            case NORMAL -> shotCost(noArrow, false);
+            case FRAME -> 3L * mode.eu + arrow;
+            default -> mode.eu + arrow;
+        };
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         // 0.1.11.325 (bow audit B-05): with no arrow or no energy the bow is not drawn at all (it drew in full and then did
         // nothing, silently): a dry click and a line on the action bar
         // 0.1.11.328 (the demo choice "both"): with no arrow it makes an energy arrow for 1,000 EU more
+        // 0.1.11.354: by the mode's first arrow
         boolean noArrow = findAmmo(player).isEmpty();
-        if (!hasEnoughEnergy(stack, shotCost(noArrow, false))) {
+        if (!hasEnoughEnergy(stack, firstCost(NanoBowMode.of(stack), noArrow))) {
             DryFire.refuse(level, player, Component.translatable("message.mio_icif.nano_bow." + (noArrow ? "no_energy_arrow" : "no_energy")));
             return InteractionResultHolder.fail(stack);
         }
@@ -88,50 +102,69 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
     @Override
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entityLiving, int timeLeft) {
         if (!(entityLiving instanceof Player player)) return;
+        NanoBowMode mode = NanoBowMode.of(stack);
+        int held = this.getUseDuration(stack, entityLiving) - timeLeft;
+        // 0.1.11.354: rapid fire shoots while held; let go, a long burst vents its heat
+        if (mode == NanoBowMode.RAPID) {
+            rapidVent(level, player, held);
+            return;
+        }
 
         ItemStack arrowStack = findAmmo(player);
         boolean energyArrow = arrowStack.isEmpty();
-        if (!hasEnoughEnergy(stack, shotCost(energyArrow, false))) return;
 
-        int chargeTicks = this.getUseDuration(stack, entityLiving) - timeLeft;
-        chargeTicks = net.neoforged.neoforge.event.EventHooks.onArrowLoose(stack, level, player, chargeTicks, !energyArrow);
+        int chargeTicks = net.neoforged.neoforge.event.EventHooks.onArrowLoose(stack, level, player, held, !energyArrow);
         if (chargeTicks < 0) return;
+        // 0.1.11.354: the chain, the sniper and the explosive shot need the full draw
+        if (mode.needsFull() && chargeTicks < mode.fullTicks) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("message.mio_icif.nano_bow.need_full"), true);
+                level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.35F, 1.6F);
+            }
+            return;
+        }
+        if (mode == NanoBowMode.FRAME) {
+            releaseFrame(level, player, stack, arrowStack, chargeTicks);
+            return;
+        }
+        long cost = mode == NanoBowMode.NORMAL ? shotCost(energyArrow, false) : mode.eu + (energyArrow ? ENERGY_ARROW_EU : 0);
+        if (!hasEnoughEnergy(stack, cost)) return;
         // overcharged only when it can be paid; else a plain full shot
-        boolean over = overcharged(chargeTicks) && hasEnoughEnergy(stack, shotCost(energyArrow, true));
+        boolean over = mode == NanoBowMode.NORMAL && overcharged(chargeTicks) && hasEnoughEnergy(stack, shotCost(energyArrow, true));
 
         // 使用METS原版的箭矢速度计算方法
         float arrowVelocity = getNanoArrowVelocity(chargeTicks);
 
         if ((double) arrowVelocity < 0.1) return;
+        float speed = arrowVelocity * 3.0F * (mode == NanoBowMode.SNIPER ? NanoBowMode.SNIPER_SPEED : 1F);
+        float spread = mode == NanoBowMode.SNIPER ? 0F : 1F;
 
         if (!level.isClientSide) {
             // 消耗能量
-            consumeEnergy(stack, shotCost(energyArrow, over));
+            consumeEnergy(stack, over ? shotCost(energyArrow, true) : cost);
             // 0.1.11.328 (bow audit B-08): a critical only at the full draw (every shot was one)
             boolean crit = drawProgress(chargeTicks) >= 1.0F;
             if (energyArrow) {
                 if (level instanceof ServerLevel serverlevel) {
                     NanoEnergyArrow arrow = new NanoEnergyArrow(com.miophas.singularity_iteration.common.entity.mio_icif_entities.NANO_ENERGY_ARROW.get(),
                         player, level, stack);
-                    Projectile shot = prepare(arrow, crit, over);
-                    this.shootProjectile(player, shot, 0, arrowVelocity * 3.0F, 1.0F, 0.0F, null);
+                    Projectile shot = prepare(arrow, crit, over, mode);
+                    this.shootProjectile(player, shot, 0, speed, spread, 0.0F, null);
                     serverlevel.addFreshEntity(shot);
                 }
             } else {
                 List<ItemStack> list = draw(stack, arrowStack, player);
                 if (level instanceof ServerLevel serverlevel && !list.isEmpty()) {
-                    this.shoot(serverlevel, player, player.getUsedItemHand(), stack, list, arrowVelocity * 3.0F, 1.0F, crit, null, over);
+                    this.shoot(serverlevel, player, player.getUsedItemHand(), stack, list, speed, spread, crit, null, over, mode);
                 }
             }
 
             // 0.1.11.195 (T2, W-06): the arrow is taken in useAmmo, as a vanilla bow takes it (Infinity and creative keep it)
         }
 
+        double x = player.getX(), y = player.getY(), z = player.getZ();
         level.playSound(
-            null,
-            player.getX(),
-            player.getY(),
-            player.getZ(),
+            null, x, y, z,
             SoundEvents.ARROW_SHOOT,
             SoundSource.PLAYERS,
             1.0F,
@@ -139,25 +172,134 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
             1.0F / (level.getRandom().nextFloat() * 0.4F + 1.2F) + drawProgress(chargeTicks) * 0.5F
         );
         // 0.1.11.328: the overcharged release, a rush of hard light under the twang
-        if (over) level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.6F, 1.7F);
+        if (over) level.playSound(null, x, y, z, SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.6F, 1.7F);
+        // 0.1.11.354: each mode's release
+        switch (mode) {
+            case SNIPER -> {
+                level.playSound(null, x, y, z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.2F, 0.55F);
+                level.playSound(null, x, y, z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 0.5F, 1.5F);
+                if (level instanceof ServerLevel server) {
+                    var at = player.getEyePosition().add(player.getLookAngle().scale(2.2));
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.SONIC_BOOM, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+                }
+            }
+            case CHAIN -> level.playSound(null, x, y, z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.7F, 1.8F);
+            case EXPLOSIVE -> level.playSound(null, x, y, z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.6F, 1.3F);
+            default -> { }
+        }
         player.awardStat(Stats.ITEM_USED.get(this));
+    }
+
+    /** 0.1.11.354: the frame's volley, the arrows loaded by the draw, one a tick (as many as the charge pays). */
+    private void releaseFrame(Level level, Player player, ItemStack stack, ItemStack arrowStack, int ticks) {
+        int loaded = NanoBowMode.frameArrows(ticks);
+        if (loaded <= 0) return;
+        boolean energyArrow = arrowStack.isEmpty();
+        long extra = energyArrow ? ENERGY_ARROW_EU : 0;
+        int n = (int) Math.min(loaded, Math.max(0, (getEnergy(stack) - extra) / NanoBowMode.FRAME.eu));
+        if (n <= 0) return;
+        if (level instanceof ServerLevel server) {
+            consumeEnergy(stack, extra + (long) n * NanoBowMode.FRAME.eu);
+            if (!energyArrow) useAmmo(stack, arrowStack, player, false);
+            for (int i = 0; i < n; i++) {
+                int slot = i;
+                NanoBowEffects.later(server, i, () -> frameArrow(server, player, stack, slot));
+            }
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 0.8F, 1.3F);
+        }
+        player.awardStat(Stats.ITEM_USED.get(this));
+    }
+
+    /**
+     * 0.1.11.354: one arrow of the frame from its slot of the 3×3 frame (slot 0 top left, row by row), aimed at a point 24 blocks
+     * out shifted as far as its slot, so the volley covers a patch the size of a few mobs.
+     */
+    static void frameArrow(ServerLevel level, Player player, ItemStack bow, int slot) {
+        if (!player.isAlive() || player.level() != level) return;
+        net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+        net.minecraft.world.phys.Vec3 right = look.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
+        right = right.lengthSqr() < 1.0E-6 ? new net.minecraft.world.phys.Vec3(1, 0, 0) : right.normalize();
+        net.minecraft.world.phys.Vec3 up = right.cross(look).normalize();
+        int col = slot % 3 - 1, row = 1 - slot / 3;
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        net.minecraft.world.phys.Vec3 from = eye.add(0, -0.1, 0).add(right.scale(col * 0.35)).add(up.scale(row * 0.3));
+        net.minecraft.world.phys.Vec3 aim = eye.add(look.scale(24)).add(right.scale(col * 1.4)).add(up.scale(row));
+        net.minecraft.world.phys.Vec3 dir = aim.subtract(from).normalize();
+        NanoEnergyArrow arrow = new NanoEnergyArrow(com.miophas.singularity_iteration.common.entity.mio_icif_entities.NANO_ENERGY_ARROW.get(),
+            player, level, bow);
+        prepare(arrow, false, false, NanoBowMode.FRAME);
+        arrow.setPos(from.x, from.y, from.z);
+        arrow.shoot(dir.x, dir.y, dir.z, MAX_VELOCITY * 3.0F, 0.6F);
+        level.addFreshEntity(arrow);
+        level.playSound(null, from.x, from.y, from.z, SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.55F, 1.5F + slot * 0.06F);
+    }
+
+    /** 0.1.11.354: rapid fire, one arrow of hard light (an arrow from the quiver every tenth shot, or 1,000 EU more). */
+    void rapidShot(ServerLevel level, Player player, ItemStack stack, int ticks) {
+        int number = NanoBowMode.rapidShots(ticks);
+        boolean takeArrow = (number - 1) % NanoBowMode.RAPID_ARROW_EVERY == 0;
+        ItemStack ammo = takeArrow ? findAmmo(player) : ItemStack.EMPTY;
+        long cost = NanoBowMode.RAPID.eu + (takeArrow && ammo.isEmpty() ? ENERGY_ARROW_EU : 0);
+        if (!hasEnoughEnergy(stack, cost)) {
+            player.stopUsingItem();
+            DryFire.refuse(level, player, Component.translatable("message.mio_icif.nano_bow.no_energy"));
+            return;
+        }
+        consumeEnergy(stack, cost);
+        if (!ammo.isEmpty()) useAmmo(stack, ammo, player, false);
+        NanoEnergyArrow arrow = new NanoEnergyArrow(com.miophas.singularity_iteration.common.entity.mio_icif_entities.NANO_ENERGY_ARROW.get(),
+            player, level, stack);
+        prepare(arrow, false, false, NanoBowMode.RAPID);
+        shootProjectile(player, arrow, 0, MAX_VELOCITY * 3.0F, 1.5F, 0F, null);
+        level.addFreshEntity(arrow);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.5F,
+            1.7F + level.random.nextFloat() * 0.2F);
+    }
+
+    /** 0.1.11.354: after a burst of over 1.5 s the rapid bow vents a puff of steam. */
+    static void rapidVent(Level level, Player player, int held) {
+        if (held <= 30 || !(level instanceof ServerLevel server)) return;
+        var at = player.getEyePosition().add(player.getLookAngle().scale(0.8)).add(0, -0.3, 0);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, at.x, at.y, at.z, 10, 0.12, 0.1, 0.12, 0.03);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.45F, 1.6F);
     }
 
     /**
      * 0.1.11.328 (bow audit B-06, overcharge B): the draw is heard by everyone near (each sound once: {@code playSound} with
      * the player leaves the player out on the server and plays only for it on its client). The string stretches, a chime
      * rings at the full draw, held on the string crackles with sparks and rings again when the arrow is overcharged.
+     * 0.1.11.354 (bow modes): each third of a mode's draw clicks; the frame slots its arrows, the sniper locks, the explosive
+     * core beeps faster; rapid fire shoots from here. Motes of light gather where the arrow head is.
      */
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
         if (!(entity instanceof Player player)) return;
         int ticks = getUseDuration(stack, entity) - remaining;
+        NanoBowMode mode = NanoBowMode.of(stack);
         double x = player.getX(), y = player.getEyeY() - 0.2, z = player.getZ();
-        if (ticks == 1) level.playSound(player, x, y, z, SoundEvents.CROSSBOW_LOADING_START.value(), SoundSource.PLAYERS, 0.45F, 1.5F);
-        if (ticks == FULL_TICKS) {
-            level.playSound(player, x, y, z, SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), SoundSource.PLAYERS, 0.5F, 1.7F);
-            level.playSound(player, x, y, z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.8F);
+        if (mode == NanoBowMode.RAPID) {
+            if (ticks == 1) level.playSound(player, x, y, z, SoundEvents.CROSSBOW_QUICK_CHARGE_1.value(), SoundSource.PLAYERS, 0.5F, 1.6F);
+            if (level instanceof ServerLevel server && NanoBowMode.rapidFiresAt(ticks)) rapidShot(server, player, stack, ticks);
+            return;
         }
+        if (ticks == 1) level.playSound(player, x, y, z, SoundEvents.CROSSBOW_LOADING_START.value(), SoundSource.PLAYERS, 0.45F, 1.5F);
+        int step = mode.step(ticks);
+        if (step > 0 && step != mode.step(ticks - 1)) {
+            level.playSound(player, x, y, z, SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), SoundSource.PLAYERS, 0.5F, 1.3F + 0.15F * step);
+            if (mode == NanoBowMode.FRAME)
+                level.playSound(player, x, y, z, SoundEvents.AMETHYST_CLUSTER_PLACE, SoundSource.PLAYERS, 0.7F, 1.3F + 0.2F * step);
+            if (step == 3) {
+                level.playSound(player, x, y, z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.8F);
+                if (mode == NanoBowMode.SNIPER) level.playSound(player, x, y, z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.35F, 2.0F);
+            }
+        }
+        if (mode == NanoBowMode.EXPLOSIVE) {
+            int gap = Math.max(2, 8 - ticks / 3);
+            if (ticks % gap == 0)
+                level.playSound(player, x, y, z, SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.3F, Math.min(2.0F, 1.4F + ticks * 0.02F));
+        }
+        if (level.isClientSide && ticks % 2 == 0 && step > 0) gather(level, player, mode, step);
+        if (mode != NanoBowMode.NORMAL) return;
         boolean enough = hasEnoughEnergy(stack, shotCost(findAmmo(player).isEmpty(), true));
         if (!enough) return;
         if (ticks > FULL_TICKS + 4 && ticks < FULL_TICKS + OVER_TICKS && ticks % 5 == 0)
@@ -177,6 +319,25 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
         }
     }
 
+    /** 0.1.11.354: motes drawn in to the arrow head while the bow is drawn, more each step (client). */
+    private static void gather(Level level, Player player, NanoBowMode mode, int step) {
+        var look = player.getLookAngle();
+        var at = player.getEyePosition().add(look.scale(1.1)).add(0, -0.18, 0);
+        var particle = switch (mode) {
+            case CHAIN -> net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK;
+            case EXPLOSIVE -> net.minecraft.core.particles.ParticleTypes.SMALL_FLAME;
+            default -> net.minecraft.core.particles.ParticleTypes.END_ROD;
+        };
+        for (int i = 0; i < step; i++) {
+            double ox = level.random.nextGaussian(), oy = level.random.nextGaussian(), oz = level.random.nextGaussian();
+            double len = Math.sqrt(ox * ox + oy * oy + oz * oz);
+            if (len < 1.0E-3) continue;
+            double r = 0.45 + 0.1 * step;
+            ox = ox / len * r; oy = oy / len * r; oz = oz / len * r;
+            level.addParticle(particle, at.x + ox, at.y + oy, at.z + oz, -ox * 0.12, -oy * 0.12, -oz * 0.12);
+        }
+    }
+
     protected void shoot(
         ServerLevel level,
         LivingEntity shooter,
@@ -187,7 +348,8 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
         float inaccuracy,
         boolean isCrit,
         @Nullable LivingEntity target,
-        boolean over
+        boolean over,
+        NanoBowMode mode
     ) {
         float f = 0.0F;
         float f1 = projectileItems.size() == 1 ? 0.0F : 2.0F * f / (float)(projectileItems.size() - 1);
@@ -199,7 +361,7 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
             if (!itemstack.isEmpty()) {
                 float f4 = f2 + f3 * (float)((i + 1) / 2) * f1;
                 f3 = -f3;
-                Projectile projectile = this.createProjectile(level, shooter, weapon, itemstack, isCrit, over);
+                Projectile projectile = this.createProjectile(level, shooter, weapon, itemstack, isCrit, over, mode);
                 this.shootProjectile(shooter, projectile, i, velocity, inaccuracy, f4, target);
                 level.addFreshEntity(projectile);
             }
@@ -218,22 +380,29 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
         projectile.shoot((double)f, (double)f1, (double)f2, velocity, inaccuracy);
     }
 
-    protected Projectile createProjectile(Level level, LivingEntity shooter, ItemStack weapon, ItemStack ammo, boolean isCrit, boolean over) {
+    protected Projectile createProjectile(Level level, LivingEntity shooter, ItemStack weapon, ItemStack ammo, boolean isCrit, boolean over,
+                                          NanoBowMode mode) {
         net.minecraft.world.entity.projectile.AbstractArrow abstractarrow = 
             ((net.minecraft.world.item.ArrowItem) ammo.getItem()).createArrow(level, ammo, shooter, weapon);
-        return customArrow((net.minecraft.world.entity.projectile.AbstractArrow) prepare(abstractarrow, isCrit, over), ammo, weapon);
+        return customArrow((net.minecraft.world.entity.projectile.AbstractArrow) prepare(abstractarrow, isCrit, over, mode), ammo, weapon);
     }
 
-    /** A nano arrow: no gravity, the base damage, the flags; overcharged it hits 1.6 times as hard and pierces 2 mobs. */
-    static Projectile prepare(net.minecraft.world.entity.projectile.AbstractArrow arrow, boolean crit, boolean over) {
-        arrow.setCritArrow(crit);
+    /**
+     * A nano arrow: no gravity, the base damage, the flags; overcharged it hits 1.6 times as hard and pierces 2 mobs.
+     * 0.1.11.354: the mode sets the base damage and is kept on the arrow; rapid and frame arrows are no criticals; the
+     * sniper's pierces 5.
+     */
+    static Projectile prepare(net.minecraft.world.entity.projectile.AbstractArrow arrow, boolean crit, boolean over, NanoBowMode mode) {
+        arrow.setCritArrow(crit && !mode.lightVolley());
         arrow.setNoGravity(true);
-        arrow.setBaseDamage(over ? ARROW_BASE_DAMAGE * OVER_DAMAGE : ARROW_BASE_DAMAGE);
+        arrow.setBaseDamage(ARROW_BASE_DAMAGE * mode.damage * (over ? OVER_DAMAGE : 1.0D));
         arrow.getPersistentData().putBoolean(ARROW_TAG, true);   // 0.1.11.193 (W-05): flight time limit
+        arrow.getPersistentData().putByte(NanoBowMode.ARROW_TAG, (byte) mode.ordinal());
         if (over) {
             arrow.getPersistentData().putBoolean(OVER_TAG, true);
             arrow.setPierceLevel((byte) Math.max(arrow.getPierceLevel(), OVER_PIERCE));
         }
+        if (mode == NanoBowMode.SNIPER) arrow.setPierceLevel((byte) Math.max(arrow.getPierceLevel(), NanoBowMode.SNIPER_PIERCE));
         return arrow;
     }
 
@@ -273,6 +442,15 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
         ItemStack shot = ammo.split(taken);
         if (ammo.isEmpty() && shooter instanceof Player player) player.getInventory().removeItem(ammo);
         return shot;
+    }
+
+    /** 0.1.11.354: the mode on the tooltip, in its colour. */
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        NanoBowMode mode = NanoBowMode.of(stack);
+        tooltip.add(Component.translatable("tooltip.mio_icif.nano_bow.mode", Component.translatable(mode.key())
+            .withStyle(st -> st.withColor(mode.color))).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     /** 0.1.11.195 (T2, D2): takes the bow enchantments (Power, Punch, Flame, Infinity) and Energy Saving. */

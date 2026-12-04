@@ -18,13 +18,14 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * 0.1.11.328 (bow audit B-10): a nano bow arrow's flags reach the clients. They lived in the arrow's persistent data on the
  * server only, so a client could not tell a nano arrow from any other and drew no trail. Sent to each player as it starts
- * to see the arrow (after the arrow's spawn packet).
+ * to see the arrow (after the arrow's spawn packet). 0.1.11.354: and its bow mode.
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
-public record NanoArrowMark(int entity, boolean over) implements CustomPacketPayload {
+public record NanoArrowMark(int entity, boolean over, byte mode) implements CustomPacketPayload {
     public static final Type<NanoArrowMark> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "nano_arrow_mark"));
     public static final StreamCodec<ByteBuf, NanoArrowMark> CODEC = StreamCodec.composite(
-        ByteBufCodecs.VAR_INT, NanoArrowMark::entity, ByteBufCodecs.BOOL, NanoArrowMark::over, NanoArrowMark::new);
+        ByteBufCodecs.VAR_INT, NanoArrowMark::entity, ByteBufCodecs.BOOL, NanoArrowMark::over, ByteBufCodecs.BYTE, NanoArrowMark::mode,
+        NanoArrowMark::new);
 
     @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
@@ -33,11 +34,12 @@ public record NanoArrowMark(int entity, boolean over) implements CustomPacketPay
         if (!(event.getTarget() instanceof AbstractArrow arrow) || !(event.getEntity() instanceof ServerPlayer player)) return;
         var data = arrow.getPersistentData();
         if (!data.getBoolean(mio_icif_nano_bow.ARROW_TAG) || player.connection == null || !player.connection.hasChannel(TYPE)) return;
-        PacketDistributor.sendToPlayer(player, new NanoArrowMark(arrow.getId(), data.getBoolean(mio_icif_nano_bow.OVER_TAG)));
+        PacketDistributor.sendToPlayer(player, new NanoArrowMark(arrow.getId(), data.getBoolean(mio_icif_nano_bow.OVER_TAG),
+            data.getByte(NanoBowMode.ARROW_TAG)));
     }
 
     public static void handle(NanoArrowMark mark, IPayloadContext context) {
         if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return;
-        context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.item.NanoBowClient.mark(mark.entity(), mark.over()));
+        context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.item.NanoBowClient.mark(mark.entity(), mark.over(), mark.mode()));
     }
 }

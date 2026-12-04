@@ -58,6 +58,27 @@ public final class GunImpact {
         send(projectile, hit.getLocation(), tier, color, -1, false, hit.getDirection().get3DDataValue(), Block.getId(state));
     }
 
+    /** 0.1.11.354 (bow modes): an impact with no projectile (a chain burst on {@code victim}), straight down. */
+    public static void burst(ServerLevel level, @javax.annotation.Nullable Entity owner, Vec3 at, int tier, int color, @javax.annotation.Nullable Entity victim) {
+        boolean kill = victim instanceof LivingEntity l && l.isDeadOrDying();
+        broadcast(level, at, new Hit(at, new org.joml.Vector3f(0, -1, 0), tier, color & 0xFFFFFF, victim == null ? -1 : victim.getId(), kill,
+            victim == null ? 1 : -1, 0, owner == null ? -1 : owner.getId()));
+    }
+
+    /** 0.1.11.354 (bow modes): an impact on the ground at {@code at} (the explosive arrow), debris of {@code ground}. */
+    public static void burst(ServerLevel level, @javax.annotation.Nullable Entity owner, Vec3 at, int tier, int color,
+                             @javax.annotation.Nullable Entity victim, BlockState ground) {
+        broadcast(level, at, new Hit(at, new org.joml.Vector3f(0, -1, 0), tier, color & 0xFFFFFF, -1, false, 1, Block.getId(ground),
+            owner == null ? -1 : owner.getId()));
+    }
+
+    private static void broadcast(ServerLevel level, Vec3 at, Hit hit) {
+        for (ServerPlayer sp : level.players()) {
+            if (sp.distanceToSqr(at) > RANGE * RANGE || sp.connection == null || !sp.connection.hasChannel(Hit.TYPE)) continue;
+            PacketDistributor.sendToPlayer(sp, hit);
+        }
+    }
+
     private static void send(Entity projectile, Vec3 at, int tier, int color, int victim, boolean kill, int face, int block) {
         if (!(projectile.level() instanceof ServerLevel level)) return;
         Vec3 v = projectile.getDeltaMovement();

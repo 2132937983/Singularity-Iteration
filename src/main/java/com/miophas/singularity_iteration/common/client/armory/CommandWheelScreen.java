@@ -56,7 +56,9 @@ public final class CommandWheelScreen extends Screen {
     public CommandWheelScreen(CommandWheelClient.Target target) {
         super(Component.translatable("gui.mio_icif.command.title"));
         this.target = target;
-        this.page = SquadClient.commander() && !SquadClient.orderable().isEmpty() ? Page.SQUAD : Page.SUIT;
+        // 0.1.11.354 (bow modes): holding the Nano Bow, the wheel opens on its mode page
+        this.page = WheelAction.holdingBow() ? Page.BOW
+            : SquadClient.commander() && !SquadClient.orderable().isEmpty() ? Page.SQUAD : Page.SUIT;
     }
 
     @Override
@@ -151,7 +153,7 @@ public final class CommandWheelScreen extends Screen {
         g.pose().scale(fit, fit, 1);
         g.pose().translate(-cx, -cy, 0);
         header(g, cx, cy, mouseX, mouseY);
-        if (page != Page.GEAR) unitChips(g, cx, cy - r1 - 26, mouseX, mouseY);
+        if (page != Page.GEAR && page != Page.BOW) unitChips(g, cx, cy - r1 - 26, mouseX, mouseY);
         for (int i = 0; i < slots().size(); i++) slot(g, i, cx, cy, ease);
         for (int i = slots().size(); i < SECTORS; i++)
             FcsDraw.sector(g, cx, cy, r0 + 3, r1, centre(i) - STEP / 2 + GAP, centre(i) + STEP / 2 - GAP, FcsDraw.argb(0x0A1014, 0.4F * ease));
@@ -171,11 +173,12 @@ public final class CommandWheelScreen extends Screen {
         }
         String scroll = tr("gui.mio_icif.command.page.scroll");
         int total = 0;
-        int[] w = new int[Page.TURN.length];
-        for (int i = 0; i < w.length; i++) { w[i] = font.width(tr(Page.TURN[i].key())) + 16; total += w[i]; }
+        Page[] turn = Page.turn();
+        int[] w = new int[turn.length];
+        for (int i = 0; i < w.length; i++) { w[i] = font.width(tr(turn[i].key())) + 16; total += w[i]; }
         int x = (int) (cx - total / 2F);
         for (int i = 0; i < w.length; i++) {
-            Page p = Page.TURN[i];
+            Page p = turn[i];
             boolean on = p == page, hot = mouseX >= x && mouseX < x + w[i] && mouseY >= y && mouseY < y + 13;
             String s = tr(p.key());
             g.drawString(font, s, x + (w[i] - font.width(s)) / 2, y + 2, on ? 0xFFFFFF : hot ? TEXT : DIM, true);
@@ -184,7 +187,7 @@ public final class CommandWheelScreen extends Screen {
             x += w[i];
         }
         g.drawString(font, scroll, x + 6, y + 2, DIM, false);
-        if (page != Page.GEAR && !SquadClient.units().isEmpty()) {   // the number keys, left of the tabs
+        if (page != Page.GEAR && page != Page.BOW && !SquadClient.units().isEmpty()) {   // the number keys, left of the tabs
             String pick = tr("gui.mio_icif.command.select_hint");
             g.drawString(font, pick, (int) (cx - total / 2F) - 6 - font.width(pick), y + 2, DIM, false);
         }
@@ -256,7 +259,7 @@ public final class CommandWheelScreen extends Screen {
         if (hover >= 0) top = tr(slots().get(hover).label());
         else top = tr(page.key());
         if (page == Page.MODE) { bottom = "◂ " + tr("gui.mio_icif.command.back"); bottomInk = DIM; }
-        else if (page == Page.GEAR) bottom = hover >= 0 ? "" : tr("gui.mio_icif.command.cancel");
+        else if (page == Page.GEAR || page == Page.BOW) bottom = hover >= 0 ? "" : tr("gui.mio_icif.command.cancel");
         else {
             Unit one = SquadClient.selectedUnit();
             bottom = one == null ? Component.translatable("gui.mio_icif.command.all", WheelAction.selected().size()).getString() : SquadClient.label(one);
@@ -416,7 +419,7 @@ public final class CommandWheelScreen extends Screen {
             }
             for (float[] c : tabs) {
                 if (mouseX >= c[0] && mouseX < c[0] + c[2] && mouseY >= c[1] && mouseY < c[1] + c[3]) {
-                    turn(Page.TURN[(int) c[4]]);
+                    turn(Page.turn()[(int) c[4]]);
                     return true;
                 }
             }
@@ -445,8 +448,9 @@ public final class CommandWheelScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int i = 0;
-        for (int k = 0; k < Page.TURN.length; k++) if (Page.TURN[k] == page) i = k;
-        turn(Page.TURN[Math.floorMod(i + (scrollY > 0 ? -1 : 1), Page.TURN.length)]);
+        Page[] turn = Page.turn();
+        for (int k = 0; k < turn.length; k++) if (turn[k] == page) i = k;
+        turn(turn[Math.floorMod(i + (scrollY > 0 ? -1 : 1), turn.length)]);
         return true;
     }
 

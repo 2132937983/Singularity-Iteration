@@ -3,7 +3,10 @@ package com.miophas.singularity_iteration.common.client.armory;
 
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
+import com.miophas.singularity_iteration.common.client.item.NanoBowHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsState;
+import com.miophas.singularity_iteration.common.item.tools.NanoBowMode;
+import com.miophas.singularity_iteration.common.item.tools.NanoBowPackets;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,14 +59,23 @@ public enum WheelAction {
     FOCUS("order.focus", "gui.mio_icif.command.sub.focus", "...#....#####..#...#.##.#.##.#...#..#####....#..."),
     SUPPRESS("order.suppress", "gui.mio_icif.command.sub.suppress", "#..#..#.#.#.#...###..#######..###...#.#.#.#..#..#"),
     HOLD_POINT("order.hold_point", "gui.mio_icif.command.sub.hold_point", ".#####..####...#####..#.......#.......#......###...."),
-    MODE_MENU("squad.mode", "gui.mio_icif.command.sub.mode_menu", "..#.#...#####.##...##.#...#.##...##.#####...#.#..");
+    MODE_MENU("squad.mode", "gui.mio_icif.command.sub.mode_menu", "..#.#...#####.##...##.#...#.##...##.#####...#.#.."),
+    // 0.1.11.354 (bow modes): the Nano Bow's six modes, in NanoBowMode order
+    BOW_NORMAL("bow.normal", "mio_icif.nano_bow.mode.normal", NanoBowHud.ICONS[0]),
+    BOW_RAPID("bow.rapid", "mio_icif.nano_bow.mode.rapid", NanoBowHud.ICONS[1]),
+    BOW_CHAIN("bow.chain", "mio_icif.nano_bow.mode.chain", NanoBowHud.ICONS[2]),
+    BOW_SNIPER("bow.sniper", "mio_icif.nano_bow.mode.sniper", NanoBowHud.ICONS[3]),
+    BOW_FRAME("bow.frame", "mio_icif.nano_bow.mode.frame", NanoBowHud.ICONS[4]),
+    BOW_EXPLOSIVE("bow.explosive", "mio_icif.nano_bow.mode.explosive", NanoBowHud.ICONS[5]);
 
     /** 0.1.11.313: the pages of the wheel and the mode sub-page, eight slots at most each (slot 0 at the top, clockwise). */
     public enum Page {
         SQUAD(FOCUS, SUPPRESS, HOLD_POINT, FORM_UP, FINISHER, RETREAT, CEASE, MODE_MENU),
         SUIT(SUIT_UP, EJECT, PILOT, QUANTUM_RECALL, PIECE_CALL, CLEAN_SLATE, DEPLOY_ONE, RETURN),
         GEAR(MAP, HOLO, JETPACK, DATALINK, HUD, HUD_LAYOUT, PANEL),
-        MODE(MODE_OFFENSIVE, MODE_DISPERSAL, MODE_ESCORT, FOLLOW_SQUAD, STANCE_AUTO, STANCE_AIR, STANCE_GROUND, ROLE);
+        MODE(MODE_OFFENSIVE, MODE_DISPERSAL, MODE_ESCORT, FOLLOW_SQUAD, STANCE_AUTO, STANCE_AIR, STANCE_GROUND, ROLE),
+        /** 0.1.11.354: the Nano Bow's modes, first of the turned pages while the bow is held. */
+        BOW(BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE);
 
         public final List<WheelAction> slots;
         Page(WheelAction... slots) { this.slots = List.of(slots); }
@@ -72,6 +84,10 @@ public enum WheelAction {
 
         /** The pages the mouse wheel turns through. */
         public static final Page[] TURN = {SQUAD, SUIT, GEAR};
+        private static final Page[] TURN_BOW = {BOW, SQUAD, SUIT, GEAR};
+
+        /** 0.1.11.354: the pages turned now (the bow page first while the Nano Bow is held). */
+        public static Page[] turn() { return holdingBow() ? TURN_BOW : TURN; }
     }
 
     public final String id, key;
@@ -90,6 +106,17 @@ public enum WheelAction {
             case SUIT_UP, EJECT, PILOT, CLEAN_SLATE, QUANTUM_RECALL, DATALINK, SUPPRESS -> true;
             default -> false;
         };
+    }
+
+    /** 0.1.11.354: the Nano Bow mode of a bow slot, or null. */
+    public NanoBowMode bowMode() {
+        return ordinal() >= BOW_NORMAL.ordinal() ? NanoBowMode.byId(ordinal() - BOW_NORMAL.ordinal()) : null;
+    }
+
+    /** 0.1.11.354: the local player holds a Nano Bow. */
+    public static boolean holdingBow() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && !NanoBowPackets.heldBow(mc.player).isEmpty();
     }
 
     /** A step that cannot be taken back, drawn red. */
@@ -129,7 +156,8 @@ public enum WheelAction {
         WingmanCommandPackets.Unit one = SquadClient.selectedUnit();
         return switch (this) {
             case MODE_OFFENSIVE, MODE_DISPERSAL, MODE_ESCORT -> (one != null ? one.mode() : SquadClient.squadMode()) == ordinal();
-            default -> false;
+            default -> bowMode() != null && holdingBow()
+                && NanoBowMode.of(NanoBowPackets.heldBow(Minecraft.getInstance().player)) == bowMode();
         };
     }
 
@@ -159,6 +187,7 @@ public enum WheelAction {
             case QUANTUM_RECALL -> SquadClient.recallCooldown() <= 0 && !SquadClient.units().isEmpty();
             case MAP -> FcsState.active(SuitModuleType.HOLOMAP);
             case HOLO -> HoloTable.available();
+            case BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE -> holdingBow();
             default -> true;
         };
     }
@@ -206,6 +235,8 @@ public enum WheelAction {
                 else SquadClient.send(WingmanCommands.A_MOVE, unit, (byte) 0, target.point(), -1);
             }
             case MODE_MENU -> { }   // the wheel opens the mode page
+            case BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE ->
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new NanoBowPackets.Pick((byte) bowMode().ordinal()));
         }
     }
 
@@ -220,6 +251,7 @@ public enum WheelAction {
             case FOCUS -> selected().isEmpty() ? Component.translatable("message.mio_icif.command.no_unit")
                 : Component.translatable("gui.mio_icif.command.need_target");
             case HOLO -> Component.translatable("message.mio_icif.command.holo_needs_mk2");
+            case BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE -> Component.translatable("message.mio_icif.nano_bow.hold_bow");
             case FINISHER -> SquadClient.finisher().cooldown() > 0
                 ? Component.translatable("message.mio_icif.finisher.cooldown", SquadClient.finisher().charge(), SquadClient.finisher().cooldown())
                 : Component.translatable("message.mio_icif.finisher.charging", SquadClient.finisher().charge(), 0);

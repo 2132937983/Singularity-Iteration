@@ -43,6 +43,9 @@ public final class NanoCoreState {
     public int reconTicks, reconMax;
     /** Game time of the last damage taken (self-repair waits for 5 s of quiet). */
     public long lastHit;
+    /** 0.1.11.330: the self-repair is under way (not saved), and the game time it started (its steps count from there). */
+    public boolean repairing;
+    public long repairSince;
     /** Game time of the last landing from a fall of 2 blocks or more (shock gel rebound window). */
     public long landedAt = -100;
     /** Kinetic generator: horizontal distance not yet paid out, last position. */

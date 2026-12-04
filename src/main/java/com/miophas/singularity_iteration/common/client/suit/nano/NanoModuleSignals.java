@@ -83,7 +83,9 @@ final class NanoModuleSignals {
         if (type.needsPower() && !SuitEnergyPool.canPay(player, stack, Math.max(1, type.drainPerTick()))) return 0;
         boolean local = Minecraft.getInstance().player == player;
         return switch (type) {
-            case MYOFIBER, EMP_EMITTER, OPTICAL_CAMO, RECON_CLOUD, KINETIC_MESH, SHOCK_GEL, SELF_REPAIR -> 0;
+            case MYOFIBER, EMP_EMITTER, OPTICAL_CAMO, RECON_CLOUD, KINETIC_MESH, SHOCK_GEL -> 0;
+            // 0.1.11.330: a soft steady light while the repair is under way (each step still flashes it)
+            case SELF_REPAIR -> com.miophas.singularity_iteration.common.client.suit.SelfRepairClient.repairing(player) ? .45F : 0;
             case BLAST_WARNING -> {
                 if (!local || SensorTracker.blasts().isEmpty()) yield .17F;
                 float seconds = Float.MAX_VALUE;

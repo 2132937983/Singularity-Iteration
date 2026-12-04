@@ -65,6 +65,10 @@ item_ids:
 | <ItemLink id="mio_icif:module/item_module_threat_sensor" /> | 胸甲 | 1 | 6 EU/t | - | 共用 |
 | <ItemLink id="mio_icif:module/item_module_blast_warning" /> | 头 / 胸 | 1 | 2 EU/t | - | 共用 |
 
+## 自修复
+
+5 秒没受伤（Mk.II 4 秒）后涂层开始修复：响一声轻的晶响，单元灯淡淡亮起，生命值左边出现一个绿色小十字。第一次回血立刻发生，之后每 3 秒一次（Mk.II 2 秒）。每次回血一道薄荷绿扫描从脚扫到头（Mk.II 另有一道从头往下），回血的那颗心闪一下绿光；回满时再响一声。第一人称下扫描沿手臂扫过。
+
 ## Mk.II
 
 每个为纳米晶格设计的单元都有 Mk.II：用 Mk.I 单元、生体电路、4 份简并态零素与 3 个同系材料合成。

@@ -64,7 +64,6 @@ public final class NanoSuit {
     static final ResourceLocation GRIP_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_gecko_grip");
     static final ResourceLocation OVERHEAT_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_overheat_slow");
 
-    private static final DustParticleOptions REPAIR_DUST = new DustParticleOptions(new Vector3f(0.42F, 1.0F, 0.68F), 0.7F);
     private static final DustParticleOptions SETAE_DUST = new DustParticleOptions(new Vector3f(0.6F, 0.88F, 0.36F), 0.5F);
 
     private static boolean bootstrapped;
@@ -146,6 +145,42 @@ public final class NanoSuit {
     /** 0.1.8.6: 0 when the unit does not work, else its tier (1 = Mk.I, 2 = Mk.II). */
     public static int level(Player player, SuitModuleType type) {
         return active(player, type) ? Math.max(1, SuitModules.tier(player, type)) : 0;
+    }
+
+    /** 0.1.11.330: quiet ticks before the self-repair starts, ticks between its steps, health per step, by tier. */
+    public static int repairQuiet(int tier) { return tier >= 2 ? 80 : 100; }
+    public static int repairPeriod(int tier) { return tier >= 2 ? 40 : 60; }
+    public static float repairAmount(int tier) { return tier >= 2 ? 1.0F : 0.5F; }
+
+    /** The self-repair coat, once a tick (see {@link NanoPackets#FX_REPAIR}). */
+    static void repairTick(ServerPlayer player, NanoCoreState s, long now) {
+        int repair = level(player, SuitModuleType.SELF_REPAIR);
+        ItemStack piece = repair > 0 ? SuitModules.wornPieceWith(player, SuitModuleType.SELF_REPAIR) : ItemStack.EMPTY;
+        long cost = NanoConfig.repairEu();
+        boolean wants = repair > 0 && player.isAlive() && player.getHealth() < player.getMaxHealth() && now - s.lastHit >= repairQuiet(repair)
+            && (cost == 0 || SuitModules.canPay(player, piece, cost));
+        if (!wants) {
+            if (s.repairing) {
+                s.repairing = false;
+                repairFx(player, NanoPackets.REPAIR_STOP, repair);
+            }
+            return;
+        }
+        boolean start = !s.repairing;
+        if (start) {
+            s.repairing = true;
+            s.repairSince = now;
+        }
+        if ((now - s.repairSince) % repairPeriod(repair) != 0) return;
+        if (cost > 0) SuitModules.extract(player, piece, cost);
+        player.heal(repairAmount(repair));
+        boolean full = player.getHealth() >= player.getMaxHealth();
+        if (full) s.repairing = false;
+        repairFx(player, full ? NanoPackets.REPAIR_FULL : start ? NanoPackets.REPAIR_START : NanoPackets.REPAIR_STEP, repair);
+    }
+
+    private static void repairFx(ServerPlayer player, int phase, int tier) {
+        NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_REPAIR, phase, tier, player.getHealth()), 48);
     }
 
     /** Heat cap: 100, +50 per heat-sink fin unit (Mk.II +75); chest and legs fins add up. */
@@ -427,21 +462,11 @@ public final class NanoSuit {
                 level.sendParticles(SETAE_DUST, player.getX(), player.getY() + 0.3, player.getZ(), 2, 0.25, 0.2, 0.25, 0.0);
             }
         }
-        // self-repair coat: after 5 s without damage (Mk.II 4 s), 0.5 health every 3 s (Mk.II 1.0 every 2 s)
-        int repair = level(player, SuitModuleType.SELF_REPAIR);
-        if (repair > 0 && player.getHealth() < player.getMaxHealth() && player.isAlive()
-                && now - s.lastHit >= (repair >= 2 ? 80 : 100) && player.tickCount % (repair >= 2 ? 40 : 60) == 0) {
-            ItemStack piece = SuitModules.wornPieceWith(player, SuitModuleType.SELF_REPAIR);
-            long cost = NanoConfig.repairEu();
-            if (cost == 0 || SuitModules.canPay(player, piece, cost)) {
-                if (cost > 0) SuitModules.extract(player, piece, cost);
-                player.heal(repair >= 2 ? 1.0F : 0.5F);
-                level.sendParticles(REPAIR_DUST, player.getX(), player.getY() + 1.0, player.getZ(), 10, 0.35, 0.5, 0.35, 0.0);
-                if (player.tickCount % 120 == 0) {
-                    level.playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.NANO_REPAIR.get(), SoundSource.PLAYERS, 0.35F, 1.2F);
-                }
-            }
-        }
+        // self-repair coat: after 5 s without damage (Mk.II 4 s), 0.5 health every 3 s (Mk.II 1.0 every 2 s).
+        // 0.1.11.330 (module look): the steps count from the moment the repair starts (the first heals at once), and the
+        // start, each step, the full health and a stop go to the players near (FX_REPAIR) instead of a dust puff and a sound
+        // every other step
+        repairTick(player, s, now);
         // jammer: every 10 ticks hostile creatures beyond the range lose track of the wearer
         int jammer = level(player, SuitModuleType.JAMMER);
         if (jammer > 0 && player.tickCount % 10 == 0) {

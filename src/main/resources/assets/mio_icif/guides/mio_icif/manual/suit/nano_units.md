@@ -65,6 +65,10 @@ The Kinetic Armor Mesh and the Optical Camouflage cannot be on the two keys at t
 | <ItemLink id="mio_icif:module/item_module_threat_sensor" /> | Chestplate | 1 | 6 EU/t | - | Shared |
 | <ItemLink id="mio_icif:module/item_module_blast_warning" /> | Helmet / Chest | 1 | 2 EU/t | - | Shared |
 
+## Self-repair
+
+After 5 s without damage (Mk.II 4 s) the coat starts: a chime, the unit lamp lights softly and a mint cross shows left of your hearts. The first heal comes at once, then one every 3 s (Mk.II 2 s). Each heal sends a mint scan up the suit from the feet to the head (Mk.II: a second one down from the head) and flashes the healed heart; at full health a second chime. In first person the scan runs up your arm.
+
 ## Mk.II
 
 Every unit made for the nano lattice has a Mk.II item: the Mk.I unit, a Living Circuit, four Degenerate Zero Matter and three family materials.

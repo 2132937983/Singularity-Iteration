@@ -105,6 +105,13 @@ public final class NanoPackets {
      * vector), x = the absorbed share of the damage (0..1). Everyone near.
      */
     public static final byte FX_ARMOR_HIT = 15;
+    /**
+     * 0.1.11.330: a self-repair event of the wearer, everyone near: a = phase ({@link #REPAIR_START} the first step,
+     * {@link #REPAIR_STEP}, {@link #REPAIR_FULL} the step that filled the health, {@link #REPAIR_STOP} stopped without a
+     * step: a hit, no energy, the unit off), b = tier, c = health after the step.
+     */
+    public static final byte FX_REPAIR = 16;
+    public static final int REPAIR_START = 0, REPAIR_STEP = 1, REPAIR_FULL = 2, REPAIR_STOP = 3;
 
     /** Client to server (0.1.9.0): the core burst key (arc discharge of the advanced propulsion core). No fields. */
     public record CoreBurst() implements CustomPacketPayload {

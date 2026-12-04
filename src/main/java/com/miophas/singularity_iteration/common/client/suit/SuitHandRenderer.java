@@ -104,6 +104,7 @@ public final class SuitHandRenderer {
         SuitGlowLayer.drawArm(pose, buffers, player, arm, right, FcsClientConfig.handArmorFirstPerson());
         com.miophas.singularity_iteration.common.client.suit.nano.NanoModuleLayer.drawArm(pose, buffers, light, player, arm, right, partial);
         QuantumWornMounts.drawArm(model, pose, buffers, light, player, partial, right);
+        SelfRepairClient.drawArm(pose, buffers, player, arm, right, FcsClientConfig.handArmorFirstPerson());   // 0.1.11.330 repair scan
         // 0.1.10.31 (S-9): the palm thruster while hovering in Special Maneuver flight
         if (com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx.ENABLED)   // 0.1.11.124 (E1): archived
             com.miophas.singularity_iteration.common.client.legacy.flight.SuitThrustLayer.drawPalm(pose, buffers, player, arm, right);

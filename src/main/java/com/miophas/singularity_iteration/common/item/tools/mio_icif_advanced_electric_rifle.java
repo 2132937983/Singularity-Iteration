@@ -32,4 +32,8 @@ public class mio_icif_advanced_electric_rifle extends AbstractEnergyGun {
     @Override protected EntityType<mio_icif_energy_bullet> bulletType() { return RIFLE_BULLET_ENTITY; }
 
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
+
+    /** 0.1.11.326 (demo choices "each rifle its own rhythm", "a short spool"): a three-round burst a press (12 damage, 1,200 EU each), held 5 bolts a second; 60 a second and 100 EU per damage, as the number table. A Wingman keeps the gun's own numbers. */
+    @Override
+    public GunTrigger trigger() { return new GunTrigger(GunTrigger.Kind.BURST, 3, 2, 12, 0.4F, true); }
 }

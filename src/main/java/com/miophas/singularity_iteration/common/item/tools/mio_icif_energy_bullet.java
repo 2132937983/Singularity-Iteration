@@ -106,6 +106,11 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
         this.terrainDamage = terrain;
     }
 
+    /** 0.1.11.326: the bolt of a fast trigger lands although the target was hit within its hurt time ({@link GunTrigger}). */
+    private boolean ignoreHurtTime;
+
+    public void setIgnoreHurtTime(boolean ignore) { this.ignoreHurtTime = ignore; }
+
     public void setPierceCount(int count) {
         this.remainingPierces = count;
     }
@@ -235,6 +240,7 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
                         net.minecraft.sounds.SoundSource.PLAYERS, 0.9F, 0.9F + 0.05F * extraHits);
                 }
             } else {
+                if (ignoreHurtTime) living.invulnerableTime = 0;
                 living.hurt(source, this.damage);
                 this.level().playSound(null, living.getX(), living.getY(), living.getZ(),
                     com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ENERGY_HIT.get(),
@@ -248,6 +254,9 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
             this.remainingPierces--;
             
             if (this.remainingPierces <= 0) {
+                // 0.1.11.326 (gun audit G-04, the user's choice): a splash bolt bursts on a mob as on a block (it gave the
+                // same small puff as a rifle)
+                burst(owner, living);
                 spawnImpactParticles();
                 this.discard();
             }
@@ -269,21 +278,7 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
                 net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, 0.8F + this.random.nextFloat() * 0.2F);
         }
 
-        if (this.aoeRadius > 0.0F && this.aoeDamage > 0.0F) {
-            DamageSource source = owner != null ? this.damageSources().mobProjectile(this, owner) : this.damageSources().magic();
-            AABB area = AABB.ofSize(this.position(), this.aoeRadius * 2, this.aoeRadius * 2, this.aoeRadius * 2);
-            for (LivingEntity e : this.level().getEntitiesOfClass(LivingEntity.class, area,
-                e -> e != this.getOwner() && e.distanceTo(this) <= this.aoeRadius && !ProjectileFriendlyFire.spares(this.getOwner(), e))) {
-                e.hurt(source, this.aoeDamage);
-            }
-        }
-
-        if (this.explosionPower > 0.0F && owner != null) {
-            this.level().explode(owner, this.getX(), this.getY(), this.getZ(),
-                this.explosionPower, terrainDamage && com.miophas.singularity_iteration.common.Singularity_Iteration_Config.weaponsDamageTerrain()
-                    ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);   // 0.1.11.197 (D6)
-        }
-
+        burst(owner, null);
         spawnImpactParticles();
         this.discard();
     }
@@ -294,6 +289,25 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
 
     @Override
     protected void onHitBlock(net.minecraft.world.phys.BlockHitResult result) {
+    }
+
+    /** The area damage and the blast of a splash bolt where it ends; {@code struck} (hit directly) takes no area damage too. */
+    private void burst(@javax.annotation.Nullable LivingEntity owner, @javax.annotation.Nullable LivingEntity struck) {
+        if (this.level().isClientSide) return;
+        if (this.aoeRadius > 0.0F && this.aoeDamage > 0.0F) {
+            DamageSource source = owner != null ? this.damageSources().mobProjectile(this, owner) : this.damageSources().magic();
+            AABB area = AABB.ofSize(this.position(), this.aoeRadius * 2, this.aoeRadius * 2, this.aoeRadius * 2);
+            for (LivingEntity e : this.level().getEntitiesOfClass(LivingEntity.class, area,
+                e -> e != this.getOwner() && e != struck && e.distanceTo(this) <= this.aoeRadius && !ProjectileFriendlyFire.spares(this.getOwner(), e))) {
+                e.hurt(source, this.aoeDamage);
+            }
+        }
+
+        if (this.explosionPower > 0.0F && owner != null) {
+            this.level().explode(owner, this.getX(), this.getY(), this.getZ(),
+                this.explosionPower, terrainDamage && com.miophas.singularity_iteration.common.Singularity_Iteration_Config.weaponsDamageTerrain()
+                    ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);   // 0.1.11.197 (D6)
+        }
     }
 
     /**

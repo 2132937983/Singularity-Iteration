@@ -126,4 +126,8 @@ public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements com
 
     @Override public boolean isEnchantable(ItemStack stack) { return true; }
     @Override public int getEnchantmentValue() { return 15; }
+
+    /** 0.1.11.326 (demo choices "each rifle its own rhythm", "a short spool"): a 0.2 s spool, then the shot; a press every 0.4 s, two a second land, 240 a second as the number table. A Wingman keeps the gun's own numbers. */
+    @Override
+    public GunTrigger trigger() { return new GunTrigger(GunTrigger.Kind.SPOOL, 1, 0, 8, 1F, false); }
 }

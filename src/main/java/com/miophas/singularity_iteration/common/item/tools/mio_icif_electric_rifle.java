@@ -29,4 +29,8 @@ public class mio_icif_electric_rifle extends AbstractEnergyGun {
     @Override protected EntityType<mio_icif_energy_bullet> bulletType() { return RIFLE_BULLET_ENTITY; }
 
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
+
+    /** 0.1.11.326 (demo choices "each rifle its own rhythm", "a short spool"): full automatic, 10 small bolts a second held (1.2 damage, 20 EU each); 12 a second and 16.7 EU per damage, as the number table. A Wingman keeps the gun's own numbers. */
+    @Override
+    public GunTrigger trigger() { return new GunTrigger(GunTrigger.Kind.AUTO, 2, 2, 4, 0.2F, true); }
 }

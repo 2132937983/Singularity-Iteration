@@ -68,16 +68,20 @@ public final class WeaponChargeFxClient {
         Vec3 upv = right.cross(look).normalize();
         boolean firstPerson = shooter == mc.player && mc.options.getCameraType().isFirstPerson();
         Vec3 muzzle = BeamFx.muzzle(shooter, shot.mainHand(), 1.0F);
-        com.miophas.singularity_iteration.common.client.item.LaserGunPose.fired(shooter);   // 0.1.11.325 (G-01)
-        // 0.1.10.31 (S-9): the fist light of a suit gauntlet flashes with the shot
-        com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer.fired(shooter, shot.mainHand(), shot.color(), shot.power());
+        // 0.1.11.326 (G-13): a spool gathers the ring and the core only; the shot that ends it skips the ring
+        boolean spool = shot.kind() == WeaponChargeFx.SPOOL, spooled = shot.kind() == WeaponChargeFx.SPOOLED;
+        if (!spool) {
+            com.miophas.singularity_iteration.common.client.item.LaserGunPose.fired(shooter);   // 0.1.11.325 (G-01)
+            // 0.1.10.31 (S-9): the fist light of a suit gauntlet flashes with the shot
+            com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer.fired(shooter, shot.mainHand(), shot.color(), shot.power());
+        }
         float p = shot.power();
         int c = shot.color();
         Vector3f rgb = new Vector3f((c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F);
         // converging ring: particles start on a ring around the muzzle and fly into it in about 4 ticks
         int ring = (6 + Math.round(18 * p)) / (firstPerson ? 2 : 1);
         double radius = (0.25 + 0.45 * p) * (firstPerson ? 0.6 : 1.0);
-        for (int i = 0; i < ring; i++) {
+        for (int i = 0; i < (spooled ? 0 : ring); i++) {
             double a = i * Math.PI * 2 / ring;
             Vec3 off = right.scale(Math.cos(a) * radius).add(upv.scale(Math.sin(a) * radius)).add(look.scale(-0.1 * p));
             Vec3 at = muzzle.add(off);
@@ -89,6 +93,7 @@ public final class WeaponChargeFxClient {
             mc.level.addParticle(new DustParticleOptions(rgb, 0.6F + 1.2F * p), muzzle.x, muzzle.y, muzzle.z,
                 (mc.level.random.nextDouble() - 0.5) * 0.02, (mc.level.random.nextDouble() - 0.5) * 0.02, (mc.level.random.nextDouble() - 0.5) * 0.02);
         }
+        if (spool) return;
         // release: a forward burst along the bolt
         for (int i = 0; i < 3 + Math.round(3 * p); i++) {
             Vec3 v = look.scale(0.3 + 0.4 * mc.level.random.nextDouble());

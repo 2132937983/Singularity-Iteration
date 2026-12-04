@@ -68,22 +68,73 @@ public abstract class AbstractEnergyGun extends mio_icif_tool_elc implements IWe
     /** The volume and pitch {@code {volume, pitch}} of a player's shot; the tachyon disruptor makes a heavier shot louder. */
     protected float[] shotSound(ItemStack stack, long cost) { return new float[]{spec.volume(), spec.pitch()}; }
 
+    /**
+     * 0.1.11.326: how a player's trigger fires this gun ({@link GunTrigger}); by default one bolt a call at the gun's
+     * cooldown, as before. An AI shooter keeps {@link #fireFrom} with the gun's own numbers.
+     */
+    public GunTrigger trigger() { return GunTrigger.repeat(spec.cooldown()); }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        long cost = shotCost(stack);
+        GunTrigger t = trigger();
+        long cost = boltCost(stack, t);
         if (!hasEnoughEnergy(stack, cost)) {
             // 0.1.11.197 (W-18): on the action bar; holding use filled the chat
             // 0.1.11.325 (G-12): and a dry click
             DryFire.refuse(level, player, Component.translatable("message.mio_icif." + spec.name() + ".no_energy"));
             return InteractionResultHolder.fail(stack);
         }
+        if (bulletType() == null) return InteractionResultHolder.fail(stack);
+        long now = level.getGameTime();
+        if (t.kind() == GunTrigger.Kind.SPOOL) {
+            // 0.1.11.326 (G-13): the gun spools (sparks drawn into the muzzle, a rising whine), then fires by itself
+            WeaponChargeFx.spool(level, player, hand, shotCost(stack), spec.color());
+            GunTrigger.schedule(player, hand, this, now + GunTrigger.SPOOL_TICKS, 1, 0, true);
+        } else {
+            if (!fireBolt(level, player, hand, stack, t, false)) return InteractionResultHolder.fail(stack);
+            if (t.roundsPerPress() > 1) GunTrigger.schedule(player, hand, this, now + t.gap(), t.roundsPerPress() - 1, t.gap(), false);
+        }
+        player.getCooldowns().addCooldown(this, t.cooldown());
+        // 0.1.11.325 (G-08): no arm swing on either side (the client swung, the server did not: the others saw no swing)
+        return InteractionResultHolder.consume(stack);
+    }
+
+    /** 0.1.11.326: the later rounds of a press (the burst, the second bolt of the automatic, the spooled shot). */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
+        super.inventoryTick(stack, level, entity, slot, selected);
+        if (!(entity instanceof Player player)) return;
+        GunTrigger.Pending due = GunTrigger.due(player, stack);
+        if (due == null) return;
+        GunTrigger t = trigger();
+        if (!hasEnoughEnergy(stack, boltCost(stack, t))) {
+            GunTrigger.cancel(player);
+            DryFire.refuse(level, player, Component.translatable("message.mio_icif." + spec.name() + ".no_energy"));
+            return;
+        }
+        fireBolt(level, player, due.hand(), stack, t, due.spooled());
+    }
+
+    /** EU of one player bolt: the gun's shot cost times the trigger's share. */
+    public long boltCost(ItemStack stack, GunTrigger t) { return Math.max(1L, Math.round(shotCost(stack) * (double) t.share())); }
+
+    /** Damage of one player bolt: the gun's damage times the trigger's share. */
+    public float boltDamage(ItemStack stack, GunTrigger t) { return damage(stack) * t.share(); }
+
+    /**
+     * One player bolt, on both sides: on the server it pays and flies; on the shooter's client the flash, the kick and the
+     * sound play at once (0.1.11.325, G-03). False: it could not be paid.
+     */
+    private boolean fireBolt(Level level, Player player, InteractionHand hand, ItemStack stack, GunTrigger t, boolean spooled) {
+        long cost = boltCost(stack, t);
         if (!level.isClientSide) {
-            if (bulletType() == null || !consumeEnergy(stack, cost)) return InteractionResultHolder.fail(stack);
+            if (!consumeEnergy(stack, cost)) return false;
             mio_icif_energy_bullet bullet = new mio_icif_energy_bullet(bulletType(), player, level);
             bullet.setBeam(spec.color(), cost);   // 0.1.11.325 (G-14): a tuned shot looks as heavy as it is
-            bullet.setDamage(damage(stack));
+            bullet.setDamage(boltDamage(stack, t));
             bullet.setMaxLife(spec.maxLife());
+            bullet.setIgnoreHurtTime(t.ignoreHurtTime());
             configure(bullet, stack);
             // 0.1.11.325 (G-05): straight along the view; shootFromRotation added the shooter's motion (off the crosshair in flight)
             Vec3 look = player.getLookAngle();
@@ -91,10 +142,8 @@ public abstract class AbstractEnergyGun extends mio_icif_tool_elc implements IWe
             level.addFreshEntity(bullet);
         }
         float[] sound = shotSound(stack, cost);
-        WeaponChargeFx.shot(level, player, hand, cost, spec.color(), spec.sound().get(), sound[0], sound[1]);
-        player.getCooldowns().addCooldown(this, spec.cooldown());
-        // 0.1.11.325 (G-08): no arm swing on either side (the client swung, the server did not: the others saw no swing)
-        return InteractionResultHolder.consume(stack);
+        WeaponChargeFx.shot(level, player, hand, cost, spec.color(), spec.sound().get(), sound[0], sound[1], spooled);
+        return true;
     }
 
     /** An AI shooter's shot (Wingman): the same bolt as {@link #use}. */
@@ -108,7 +157,8 @@ public abstract class AbstractEnergyGun extends mio_icif_tool_elc implements IWe
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.mio_icif." + spec.name() + ".damage", String.format("%.0f", damage(stack))));
+        float bolt = boltDamage(stack, trigger());
+        tooltip.add(Component.translatable("tooltip.mio_icif." + spec.name() + ".damage", bolt == Math.round(bolt) ? String.format("%.0f", bolt) : String.format("%.1f", bolt)));
     }
 
     /**

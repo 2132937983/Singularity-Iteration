@@ -65,23 +65,35 @@ public class mio_icif_plasma_launcher extends mio_icif_tool_elc implements IWeap
             return InteractionResultHolder.fail(stack);
         }
 
-        if (!level.isClientSide) {
-            if (PLASMA_BULLET_ENTITY == null) {
-                return InteractionResultHolder.fail(stack);
-            }
+        if (PLASMA_BULLET_ENTITY == null) return InteractionResultHolder.fail(stack);
+        // 0.1.11.326 (G-13, the demo choice "a short spool"): it spools for 0.2 s, then fires by itself (inventoryTick); the
+        // cooldown from the click stays 20 ticks
+        WeaponChargeFx.spool(level, player, hand, FX_ENERGY, PLASMA_COLOR);
+        GunTrigger.schedule(player, hand, this, level.getGameTime() + GunTrigger.SPOOL_TICKS, 1, 0, true);
+        player.getCooldowns().addCooldown(this, PLAYER_COOLDOWN);
+        // 0.1.11.325 (G-07): held as a gun, no melee swing
+        return InteractionResultHolder.consume(stack);
+    }
 
-            consumeEnergy(stack, PLASMA_ENERGY_PER_USE);
+    /** 0.1.11.326: the spooled shot. */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
+        super.inventoryTick(stack, level, entity, slot, selected);
+        if (!(entity instanceof Player player) || GunTrigger.due(player, stack) == null) return;
+        if (!hasEnoughEnergy(stack, PLASMA_ENERGY_PER_USE)) {
+            DryFire.refuse(level, player, Component.translatable("message.mio_icif.plasma_launcher.no_energy"));
+            return;
+        }
+        InteractionHand hand = player.getMainHandItem() == stack ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        if (!level.isClientSide) {
+            if (!consumeEnergy(stack, PLASMA_ENERGY_PER_USE)) return;
             // 0.1.10.4: straight along the view; shootFromRotation added the shooter's motion
             launch(level, player, player.getLookAngle());
         }
-        // 0.1.11.325: the flash, the kick and the sound at once on the shooter's screen (G-03); the cooldown on both sides, so
-        // the gun's recoil starts with the click; the flash as large as a Wingman's shot of the same gun (G-18: it was a
-        // twentieth of it)
-        player.getCooldowns().addCooldown(this, PLAYER_COOLDOWN);
+        // 0.1.11.325: the flash, the kick and the sound at once on the shooter's screen (G-03); the flash as large as a
+        // Wingman's shot of the same gun (G-18: it was a twentieth of it)
         WeaponChargeFx.shot(level, player, hand, FX_ENERGY, PLASMA_COLOR,
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.PLASMA_SHOT.get(), 1.1F, 0.75F);
-        // 0.1.11.325 (G-07): held as a gun, no melee swing
-        return InteractionResultHolder.consume(stack);
+            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.PLASMA_SHOT.get(), 1.1F, 0.75F, true);
     }
 
     private static void launch(Level level, LivingEntity shooter, Vec3 direction) {

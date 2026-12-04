@@ -49,21 +49,47 @@ public final class WeaponChargeFx {
      * others. Before, all of it came from the server, a round trip after the click (100 ms at a ping of 100).
      */
     public static void shot(Level level, Player player, InteractionHand hand, long eu, int color, SoundEvent sound, float volume, float pitch) {
+        shot(level, player, hand, eu, color, sound, volume, pitch, false);
+    }
+
+    /** As above; {@code spooled}: the shot ends a spool ({@link #spool}), so its ring has already gathered. */
+    public static void shot(Level level, Player player, InteractionHand hand, long eu, int color, SoundEvent sound, float volume, float pitch,
+                            boolean spooled) {
         float jitter = pitch + level.random.nextFloat() * 0.08F;
         level.playSound(player, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, jitter);
+        send(level, player, new Shot(player.getId(), hand == InteractionHand.MAIN_HAND, power(eu), color, spooled ? SPOOLED : SHOT));
+    }
+
+    /**
+     * 0.1.11.326 (gun audit G-13, the demo choice "a short spool"): a heavy gun spools before it fires: sparks drawn into
+     * the muzzle and a rising whine over {@link GunTrigger#SPOOL_TICKS}. Both sides, as {@link #shot}.
+     */
+    public static void spool(Level level, Player player, InteractionHand hand, long eu, int color) {
+        float p = power(eu);
+        level.playSound(player, player.getX(), player.getY(), player.getZ(),
+            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.AIR_CANNON_CHARGE.get(), SoundSource.PLAYERS, 0.55F, 1.5F + 0.2F * p);
+        level.playSound(player, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,
+            SoundSource.PLAYERS, 0.25F, 2.0F);
+        send(level, player, new Shot(player.getId(), hand == InteractionHand.MAIN_HAND, p, color, SPOOL));
+    }
+
+    /** The shooter's own client draws it at once; the server sends it to the others. */
+    private static void send(Level level, Player player, Shot shot) {
         if (level.isClientSide) {
             if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT)
-                com.miophas.singularity_iteration.common.client.render.WeaponChargeFxClient.play(
-                    new Shot(player.getId(), hand == InteractionHand.MAIN_HAND, power(eu), color));
+                com.miophas.singularity_iteration.common.client.render.WeaponChargeFxClient.play(shot);
             return;
         }
         if (!(player instanceof ServerPlayer sp)) return;
         try {
-            PacketDistributor.sendToPlayersTrackingEntity(sp, new Shot(sp.getId(), hand == InteractionHand.MAIN_HAND, power(eu), color));
+            PacketDistributor.sendToPlayersTrackingEntity(sp, shot);
         } catch (RuntimeException ignored) {
             // fake players have no connection
         }
     }
+
+    /** Kinds of {@link Shot}: a shot with its gathering ring, a spool (the ring and the whine), the shot that ends a spool. */
+    public static final int SHOT = 0, SPOOL = 1, SPOOLED = 2;
 
     /** Server: the effect of a shot by any living shooter (0.1.8.4: Wingman drones). */
     public static void emit(net.minecraft.world.entity.LivingEntity shooter, boolean mainHand, long eu, int color) {
@@ -73,18 +99,20 @@ public final class WeaponChargeFx {
     }
 
     /** Server to client: one shot effect. Fields: shooter id, hand, power 0..1, colour. */
-    public record Shot(int entityId, boolean mainHand, float power, int color) implements CustomPacketPayload {
+    public record Shot(int entityId, boolean mainHand, float power, int color, int kind) implements CustomPacketPayload {
+        public Shot(int entityId, boolean mainHand, float power, int color) { this(entityId, mainHand, power, color, SHOT); }
         public static final Type<Shot> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "weapon_charge_fx"));
         public static final StreamCodec<ByteBuf, Shot> CODEC = StreamCodec.of((b, p) -> {
             FriendlyByteBuf f = new FriendlyByteBuf(b);
-            f.writeVarInt(p.entityId); f.writeBoolean(p.mainHand); f.writeFloat(p.power); f.writeInt(p.color);
+            f.writeVarInt(p.entityId); f.writeBoolean(p.mainHand); f.writeFloat(p.power); f.writeInt(p.color); f.writeByte(p.kind);
         }, b -> {
             FriendlyByteBuf f = new FriendlyByteBuf(b);
             int id = f.readVarInt();
             boolean main = f.readBoolean();
             float power = f.readFloat();
             int color = f.readInt();
-            return new Shot(id, main, Float.isFinite(power) ? Math.max(0, Math.min(1, power)) : 0.5F, color);
+            int kind = f.readByte();
+            return new Shot(id, main, Float.isFinite(power) ? Math.max(0, Math.min(1, power)) : 0.5F, color, kind < SHOT || kind > SPOOLED ? SHOT : kind);
         });
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 

@@ -63,4 +63,8 @@ public class mio_icif_tactical_laser_rifle extends AbstractEnergyGun {
 
     @Override public boolean isEnchantable(ItemStack stack) { return true; }
     @Override public int getEnchantmentValue() { return 15; }
+
+    /** 0.1.11.326 (demo choices "each rifle its own rhythm", "a short spool"): one heavy bolt a press (held, one every 0.4 s, two a second land); 120 a second, as the number table. A Wingman keeps the gun's own numbers. */
+    @Override
+    public GunTrigger trigger() { return new GunTrigger(GunTrigger.Kind.SEMI, 1, 0, 8, 1F, false); }
 }

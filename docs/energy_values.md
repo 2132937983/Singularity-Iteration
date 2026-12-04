@@ -267,7 +267,7 @@ GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输
 | 电力光源产生器 | `item_electric_lighter` | 200,000 | 1 | 128 | 500 | 400 |
 | 等离子空气炮 | `item_tool_plasma_air_cannon` | 200,000 | 2 | 128 | 100 | 2,000 |
 | 采矿镭射枪 | `item_tool_laser_miner` | 300,000 | 3 | 512 | 1,250 | 240 |
-| 纳米复合弓 | `item_tool_nano_bow` | 500,000 | 3 | 500,000 | 500 | 1,000 |
+| 纳米复合弓 | `item_tool_nano_bow` | 500,000 | 3 | 500,000 | 500（没箭造能量箭 +1,000，过载 +1,000） | 1,000 |
 | 电力生命维护仪 | `item_electric_first_aid_life_support` | 1,000,000 | 3 | 2,048 | 1,000 | 1,000 |
 | 电力伤害吸收仪 | `item_electric_force_field_generator` | 1,000,000 | 2 | 512 | 5,000 | 200 |
 | 电力等离子发射器 | `item_tool_electric_plasma_gun` | 1,000,000 | 3 | 512 | 5,000 | 200 |

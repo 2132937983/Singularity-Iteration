@@ -66,6 +66,17 @@ public static final DeferredHolder<EntityType<?>, EntityType<mio_icif_plasma_bul
                 .updateInterval(10)
                 .build("energy_bullet"));
 
+    /** 0.1.11.328: the nano bow's hard-light arrow (no arrow carried). */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.miophas.singularity_iteration.common.item.tools.NanoEnergyArrow>> NANO_ENERGY_ARROW =
+        ENTITIES.register("nano_energy_arrow",
+            () -> EntityType.Builder.<com.miophas.singularity_iteration.common.item.tools.NanoEnergyArrow>of(
+                    com.miophas.singularity_iteration.common.item.tools.NanoEnergyArrow::new, MobCategory.MISC)
+                .sized(0.5f, 0.5f)
+                .eyeHeight(0.13F)
+                .clientTrackingRange(4)
+                .updateInterval(20)
+                .build("nano_energy_arrow"));
+
     // 注册火箭弹实体
     public static final DeferredHolder<EntityType<?>, EntityType<mio_icif_rocket_entity>> ROCKET_ENTITY =
         ENTITIES.register("rocket_entity",

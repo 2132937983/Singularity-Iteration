@@ -1819,6 +1819,8 @@
   "item.mio_icif.item_tool_nano_bow": "Nano Composite Bow",
   "message.mio_icif.nano_bow.no_energy": "§cNot enough energy to draw!",
   "message.mio_icif.nano_bow.no_arrows": "§cNo arrows!",
+  "message.mio_icif.nano_bow.no_energy_arrow": "§cNo arrows, and not enough energy to make an energy arrow!",
+  "entity.mio_icif.nano_energy_arrow": "Hard-Light Arrow",
   "item.mio_icif.item_tool_rocket_launcher": "Electric Rocket Launcher",
   "item.mio_icif.item_rocket": "Rocket",
   "item.mio_icif.item_trinket_fire_proof_necklace": "Electric Fireproof Necklace",

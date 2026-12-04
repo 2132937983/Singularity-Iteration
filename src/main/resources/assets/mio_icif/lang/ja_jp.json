@@ -3175,6 +3175,8 @@
   "item.mio_icif.item_tool_nano_bow": "ナノ複合弓",
   "message.mio_icif.nano_bow.no_energy": "§cエネルギー不足で弓を引けない！",
   "message.mio_icif.nano_bow.no_arrows": "§c矢がない！",
+  "message.mio_icif.nano_bow.no_energy_arrow": "§c矢がなく、エネルギー矢を作るエネルギーも足りない！",
+  "entity.mio_icif.nano_energy_arrow": "ハードライトの矢",
   "item.mio_icif.item_tool_nanosaber": "ナノセイバー",
   "item.mio_icif.item_tool_plasma_launcher": "プラズマランチャー",
   "item.mio_icif.item_tool_power_unit": "パワーユニット",

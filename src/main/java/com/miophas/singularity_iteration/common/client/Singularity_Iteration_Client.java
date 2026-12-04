@@ -502,6 +502,8 @@ public class Singularity_Iteration_Client {
 
         // Every two-handed gun: low-ready carry, shouldered aim when firing, first-person recoil.
         // The item models' hand transforms are anchored on each gun's grip (0.1.7.29).
+        // 0.1.11.328 (bow audit B-03): the first-person draw follows the nano bow's 5-tick draw
+        event.registerItem(com.miophas.singularity_iteration.common.client.item.NanoBowClient.INSTANCE, mio_icif_items_tools.NANO_BOW.get());
         event.registerItem(com.miophas.singularity_iteration.common.client.item.LaserGunPose.INSTANCE,
             mio_icif_items_tools.TOOL_LASER_MINER.get(),
             mio_icif_items_tools.ELECTRIC_RIFLE.get(),
@@ -714,6 +716,8 @@ public class Singularity_Iteration_Client {
             mio_icif_entities.ROCKET_ENTITY.get(),
             mio_icif_RocketRenderer::new
         );
+        // 0.1.11.328: the nano bow's energy arrow is drawn as its light alone (NanoBowClient)
+        event.registerEntityRenderer(mio_icif_entities.NANO_ENERGY_ARROW.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
 
     @SubscribeEvent

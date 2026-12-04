@@ -5588,6 +5588,7 @@
   "hud.mio_icif.deny.blocked": "无通路",
   "hud.mio_icif.deny.no_target": "无目标",
   "hud.mio_icif.deny.no_wingman": "无僚机",
+  "hud.mio_icif.deny.mounted": "骑乘或滑翔中",
   "hud.mio_icif.deny.no_unit": "无单元",
   "gui.mio_icif.mt.state.run": "运行",
   "gui.mio_icif.mt.state.low": "低功率",

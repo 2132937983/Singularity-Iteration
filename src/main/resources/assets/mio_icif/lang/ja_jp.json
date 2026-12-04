@@ -5588,6 +5588,7 @@
   "hud.mio_icif.deny.blocked": "経路なし",
   "hud.mio_icif.deny.no_target": "目標なし",
   "hud.mio_icif.deny.no_wingman": "僚機なし",
+  "hud.mio_icif.deny.mounted": "騎乗・滑空中",
   "hud.mio_icif.deny.no_unit": "ユニットなし",
   "gui.mio_icif.mt.state.run": "稼働",
   "gui.mio_icif.mt.state.low": "低出力",

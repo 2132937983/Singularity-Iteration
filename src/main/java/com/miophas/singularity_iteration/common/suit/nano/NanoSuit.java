@@ -144,7 +144,28 @@ public final class NanoSuit {
 
     /** 0.1.8.6: 0 when the unit does not work, else its tier (1 = Mk.I, 2 = Mk.II). */
     public static int level(Player player, SuitModuleType type) {
+        // 0.1.11.340: the server reads each unit once a tick (the checks walk the worn set and the energy pool)
+        if (!player.level().isClientSide) {
+            NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
+            if (s != null) {
+                long now = player.level().getGameTime();
+                if (s.levelsTick != now) { java.util.Arrays.fill(s.levels, -1); s.levelsTick = now; }
+                int v = s.levels[type.ordinal()];
+                if (v < 0) s.levels[type.ordinal()] = v = readLevel(player, type);
+                return v;
+            }
+        }
+        return readLevel(player, type);
+    }
+
+    private static int readLevel(Player player, SuitModuleType type) {
         return active(player, type) ? Math.max(1, SuitModules.tier(player, type)) : 0;
+    }
+
+    /** 0.1.11.340: the next {@link #level} reads afresh (a unit was switched or a piece changed this tick). */
+    public static void forgetLevels(Player player) {
+        NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
+        if (s != null) s.levelsTick = Long.MIN_VALUE;
     }
 
     /** 0.1.11.331: the filter event code of a blocked effect (poison when unknown). */
@@ -411,6 +432,11 @@ public final class NanoSuit {
         }
         if (s.reconTicks > 0) s.reconTicks--;
         if (s.meshTicks > 0 && --s.meshTicks == 0) NanoBursts.endMesh(player, s);
+        // 0.1.11.340: the mesh ends with its unit (piece off, unit switched off)
+        if (s.meshTicks > 0 && !active(player, SuitModuleType.KINETIC_MESH)) NanoBursts.endMesh(player, s);
+        // 0.1.11.340: heat above a lower cap (fins taken off) drops to the cap
+        float cap = heatCap(player);
+        if (s.heat > cap) s.heat = cap;
         // heat: thermoregulator x2 (Mk.II x2.5), Mk.II fins +25 %
         int thermo = level(player, SuitModuleType.THERMOREGULATOR);
         float shed = (float) (NanoConfig.heatDissipation() / 20.0) * (thermo >= 2 ? 2.5F : thermo == 1 ? 2F : 1F);
@@ -427,7 +453,7 @@ public final class NanoSuit {
             }
         }
         if (s.camoActive()) NanoBursts.tickCamo(player, s);
-        passives(player, s, thermo);
+        passives(player, s, thermo, units);
         generators(player, s);
         if (player.tickCount % 20 == 0) {
             s.generatedLastSecond = s.generatedThisSecond;
@@ -436,14 +462,16 @@ public final class NanoSuit {
         sync(player, s, core != null);
     }
 
-    private static void passives(ServerPlayer player, NanoCoreState s, int thermo) {
+    private static void passives(ServerPlayer player, NanoCoreState s, int thermo, boolean units) {
         int myofiber = level(player, SuitModuleType.MYOFIBER);
         int hf = hfLevel(player);
         int hydro = level(player, SuitModuleType.HYDROPHOBIC);
         int gecko = level(player, SuitModuleType.GECKO_SETAE);
         boolean fins = active(player, SuitModuleType.HEAT_SINK_FINS);
         // 0.1.11.3: the HF sync counts too; a suit whose only passive was an HF blade never got the attack speed bonus
-        boolean anyMod = myofiber > 0 || hydro > 0 || gecko > 0 || s.overheated || hf > 0;
+        // 0.1.11.340: the overheat slow needs the suit on (it stayed after the suit came off)
+        boolean slow = s.overheated && !fins && units;
+        boolean anyMod = myofiber > 0 || hydro > 0 || gecko > 0 || slow || hf > 0;
         if (anyMod || s.modifiersOn) {
             modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), SPRINT_ID,
                 myofiber > 0 && player.isSprinting() ? NanoConfig.sprintBonus() * (myofiber >= 2 ? 22.0 / 15.0 : 1.0) : 0,
@@ -455,7 +483,7 @@ public final class NanoSuit {
             modifier(player.getAttribute(net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED), SWIM_ID,
                 hydro > 0 ? NanoConfig.swimBonus() + (hydro >= 2 ? 0.2 : 0) : 0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             modifier(player.getAttribute(Attributes.MOVEMENT_EFFICIENCY), GRIP_ID, gecko > 0 ? 1.0 : 0, AttributeModifier.Operation.ADD_VALUE);
-            modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), OVERHEAT_ID, s.overheated && !fins ? -0.2 : 0,
+            modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), OVERHEAT_ID, slow ? -0.2 : 0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             s.modifiersOn = anyMod || hf > 0;
         }
@@ -481,7 +509,8 @@ public final class NanoSuit {
         if (gecko > 0 && player.isShiftKeyDown() && (player.horizontalCollision
                 || !level.noCollision(player, player.getBoundingBox().inflate(0.08, -0.1, 0.08)))) {
             player.fallDistance = 0;
-            if (player.tickCount % 4 == 0) {
+            // 0.1.11.340: the dust only while climbing or clinging, not when crouching on the ground by a wall
+            if (!player.onGround() && player.tickCount % 4 == 0) {
                 level.sendParticles(SETAE_DUST, player.getX(), player.getY() + 0.3, player.getZ(), 2, 0.25, 0.2, 0.25, 0.0);
             }
         }
@@ -593,15 +622,16 @@ public final class NanoSuit {
         hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, s.generatedLastSecond);
         hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, quantum);
         boolean changed = hash != s.sentHash || Math.abs(s.reserve - s.sentReserve) >= 0.5F || Math.abs(s.heat - s.sentHeat) >= 0.5F
-            || s.camoActive() || s.meshTicks > 0;
+            || (s.camoActive() || s.meshTicks > 0) && s.syncTimer >= 10;
         if (!changed && s.syncTimer < 20) return;
         s.syncTimer = 0;
         s.sentHash = hash;
         s.sentOffline = !online && !quantum;
         s.sentReserve = s.reserve;
         s.sentHeat = s.heat;
-        SuitPackets.send(player, new NanoPackets.CoreSync(s.reserve, s.heat, heatCap(player), s.overheated, s.camoTicks, camoMaxTicks(player),
+        SuitPackets.send(player, new NanoPackets.CoreSync(s.reserve, s.heat, heatCap(player), s.overheated, s.camoTicks, NanoBursts.camoEnd(player, s),
             s.primary, s.secondary, pk, qk, pc, cooldownMax(p), qc, cooldownMax(q),
-            online, s.meshTicks, s.meshMax, s.reconTicks, s.reconMax, s.hfLevel, s.generatedLastSecond, resumeHeat(player), quantum));
+            online, s.meshTicks, s.meshMax, s.reconTicks, s.reconMax, s.hfLevel, s.generatedLastSecond, resumeHeat(player), quantum,
+            NanoConfig.disabledMask()));
     }
 }

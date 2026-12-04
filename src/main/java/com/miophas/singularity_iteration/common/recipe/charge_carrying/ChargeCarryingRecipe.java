@@ -49,6 +49,16 @@ public class ChargeCarryingRecipe extends ShapedRecipe {
             long totalCharge = collectInputCharge(input);
             chargeResult(ret, totalCharge);
         }
+        // 0.1.11.340: a nano piece rebuilt into a quantum piece keeps its shared units on the result itself
+        if (com.miophas.singularity_iteration.common.suit.SuitModules.isQuantumPiece(ret)) {
+            for (int i = 0; i < input.size(); i++) {
+                ItemStack in = input.getItem(i);
+                if (com.miophas.singularity_iteration.common.suit.SuitModules.isNanoPiece(in)) {
+                    com.miophas.singularity_iteration.common.suit.nano.NanoRebuild.carry(in, ret);
+                    break;
+                }
+            }
+        }
         if (this.carryContents) {
             for (int i = 0; i < input.size(); i++) {
                 net.minecraft.world.item.component.CustomData data = input.getItem(i).get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);

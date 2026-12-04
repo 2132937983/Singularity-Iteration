@@ -185,7 +185,8 @@ public final class NanoFx {
 
     static void startEmp(NanoPackets.Fx fx, boolean self) {
         EMPS.add(new Emp(new Vec3(fx.x(), fx.y(), fx.z()), fx.a(), now, fx.targets(), fx.points(), self, Math.max(1, (int) fx.b())));
-        for (int id : fx.targets()) STUNNED.put(id, now + 60);
+        int stun = fx.c() > 0 ? (int) fx.c() : 60;                             // 0.1.11.340: the real stun length
+        for (int id : fx.targets()) STUNNED.put(id, now + stun);
         if (self) NanoHud.NanoFxEmpClock.last = NanoClient.ticks;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;

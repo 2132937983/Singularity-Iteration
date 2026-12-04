@@ -8,7 +8,8 @@ import java.util.Map;
 
 /**
  * Player attachment (0.1.8.5): the nano core of one player. Saved: reserve, heat and the two burst
- * assignments (copied on death). Not saved: cooldowns, the running camouflage and the dash.
+ * assignments (copied on death), and since 0.1.11.340 the burst cooldowns (a relog or death no longer clears them). Not saved:
+ * the running camouflage and the dash.
  *
  * <p>Reserve 0..100 feeds the bursts and refills from EU. Heat rises with each burst; at the cap
  * the suit overheats and the bursts lock until the heat falls below the resume level.
@@ -26,6 +27,13 @@ public final class NanoCoreState {
     public final Map<String, Integer> cooldown = new HashMap<>();
     /** Ticks the optical camouflage has run; 0 = off. */
     public int camoTicks;
+    /** 0.1.11.340: the running camouflage is paid in quantum coherence (Living Nano Lining), not from the reserve. */
+    public boolean camoLined;
+    /** 0.1.11.340: game time of the last mesh hit sound (at most one every 4 ticks). */
+    long meshSoundAt = -100;
+    /** 0.1.11.340: per-tick cache of {@link NanoSuit#level} on the server (index = unit ordinal, -1 = not read yet). */
+    final int[] levels = new int[com.miophas.singularity_iteration.common.suit.SuitModuleType.VALUES.length];
+    long levelsTick = Long.MIN_VALUE;
     /** Game time until which guidance locks on this player are broken (own EMP). */
     public long lockJamUntil;
     /** Game time until which this player's own guidance is scrambled (another player's EMP). */
@@ -68,14 +76,16 @@ public final class NanoCoreState {
         Codec.FLOAT.optionalFieldOf("heat", 0F).forGetter(s -> s.heat),
         Codec.BOOL.optionalFieldOf("overheated", false).forGetter(s -> s.overheated),
         Codec.STRING.optionalFieldOf("primary", "").forGetter(s -> s.primary),
-        Codec.STRING.optionalFieldOf("secondary", "").forGetter(s -> s.secondary)
-    ).apply(i, (reserve, heat, overheated, primary, secondary) -> {
+        Codec.STRING.optionalFieldOf("secondary", "").forGetter(s -> s.secondary),
+        Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("cooldown", Map.of()).forGetter(s -> Map.copyOf(s.cooldown))
+    ).apply(i, (reserve, heat, overheated, primary, secondary, cooldown) -> {
         NanoCoreState s = new NanoCoreState();
         s.reserve = Math.max(0, Math.min(100, reserve));
         s.heat = Math.max(0, heat);
         s.overheated = overheated;
         s.primary = primary;
         s.secondary = secondary;
+        cooldown.forEach((k, v) -> { if (v > 0 && k.length() <= 128) s.cooldown.put(k, Math.min(v, 20 * 600)); });
         return s;
     }));
 

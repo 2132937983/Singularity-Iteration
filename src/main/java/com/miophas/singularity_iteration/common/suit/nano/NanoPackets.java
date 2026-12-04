@@ -71,7 +71,7 @@ public final class NanoPackets {
                            String primaryChoice, String secondaryChoice, String primaryKey, String secondaryKey,
                            int primaryCooldown, int primaryCooldownMax, int secondaryCooldown, int secondaryCooldownMax,
                            boolean online, int meshTicks, int meshMax, int reconTicks, int reconMax, int hfLevel, int generated,
-                           float resumeHeat, boolean quantum) implements CustomPacketPayload {
+                           float resumeHeat, boolean quantum, long disabled) implements CustomPacketPayload {
         public static final Type<CoreSync> TYPE = new Type<>(id("nano_core_sync"));
         public static final StreamCodec<FriendlyByteBuf, CoreSync> CODEC = StreamCodec.of((b, p) -> {
             b.writeFloat(p.reserve); b.writeFloat(p.heat); b.writeFloat(p.heatCap); b.writeBoolean(p.overheated);
@@ -82,10 +82,11 @@ public final class NanoPackets {
             b.writeVarInt(p.meshTicks); b.writeVarInt(p.meshMax); b.writeVarInt(p.reconTicks); b.writeVarInt(p.reconMax);
             b.writeVarInt(p.hfLevel); b.writeVarInt(Math.max(0, p.generated)); b.writeFloat(p.resumeHeat);
             b.writeBoolean(p.quantum);
+            b.writeLong(p.disabled);
         }, b -> new CoreSync(b.readFloat(), b.readFloat(), b.readFloat(), b.readBoolean(), b.readVarInt(), b.readVarInt(),
             b.readUtf(128), b.readUtf(128), b.readUtf(128), b.readUtf(128), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
             b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(),
-            b.readBoolean()));
+            b.readBoolean(), b.readLong()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 

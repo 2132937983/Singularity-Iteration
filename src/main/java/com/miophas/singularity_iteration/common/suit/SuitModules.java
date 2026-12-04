@@ -424,7 +424,7 @@ public final class SuitModules {
     /** EU/t of every active unit together. */
     public static long totalDrain(Player player) {
         long sum = 0;
-        for (SuitModuleType type : SuitModuleType.VALUES) if (isActive(player, type)) sum += type.drainPerTick();
+        for (SuitModuleType type : SuitModuleType.VALUES) if (isActive(player, type) && com.miophas.singularity_iteration.common.suit.nano.NanoConfig.enabled(type)) sum += type.drainPerTick();
         return sum;
     }
 
@@ -437,7 +437,8 @@ public final class SuitModules {
     /** Server, once a second: collect the drain of every active unit (shared by a full set). */
     public static void drain(Player player) {
         for (SuitModuleType type : SuitModuleType.VALUES) {
-            if (type.drainPerTick() <= 0 || !isActive(player, type)) continue;
+            // 0.1.11.340: a unit switched off in the server config draws nothing
+            if (type.drainPerTick() <= 0 || !com.miophas.singularity_iteration.common.suit.nano.NanoConfig.enabled(type) || !isActive(player, type)) continue;
             ItemStack piece = wornPieceWith(player, type);
             extract(player, piece, drainPerSecond(type, tier(piece, type.id())));
         }

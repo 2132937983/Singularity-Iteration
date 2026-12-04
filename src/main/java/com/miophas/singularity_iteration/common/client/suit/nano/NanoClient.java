@@ -162,6 +162,21 @@ public final class NanoClient {
 
     static void acceptSync(NanoPackets.CoreSync s) {
         sync = s;
+        syncAt = ticks;
+        com.miophas.singularity_iteration.common.suit.nano.NanoConfig.serverDisabled = s.disabled();
+    }
+
+    /** 0.1.11.340: client tick of the last sync; the camouflage and mesh timers count on between syncs (sent every 10 ticks). */
+    static int syncAt;
+
+    static int camoNow() {
+        NanoPackets.CoreSync s = sync;
+        return s == null || s.camoTicks() <= 0 ? 0 : s.camoTicks() + Math.max(0, ticks - syncAt);
+    }
+
+    static int meshNow() {
+        NanoPackets.CoreSync s = sync;
+        return s == null || s.meshTicks() <= 0 ? 0 : Math.max(1, s.meshTicks() - Math.max(0, ticks - syncAt));
     }
 
     static void acceptFx(NanoPackets.Fx fx) {

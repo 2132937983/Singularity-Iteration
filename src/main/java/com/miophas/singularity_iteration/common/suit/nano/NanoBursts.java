@@ -45,6 +45,8 @@ public final class NanoBursts {
 
     /** Denied reasons (sent to the wearer for the HUD and the buzzer). */
     public static final int DENY_NONE = 0, DENY_OFF = 1, DENY_OVERHEAT = 2, DENY_COOLDOWN = 3, DENY_RESERVE = 4, DENY_CONFLICT = 5;
+    /** 0.1.11.340: the Kinetic Dash does not work while riding or gliding (the press said nothing before). */
+    public static final int DENY_MOUNTED = 11;
     /** Dash length in ticks (the client drives the motion). */
     public static final int DASH_TICKS = 6;
 
@@ -89,7 +91,7 @@ public final class NanoBursts {
         boolean fired;
         if (builtin == SuitModuleType.MYOFIBER) fired = dash(player, s, input, tier);
         else if (builtin == SuitModuleType.EMP_EMITTER) fired = emp(player, s, tier);
-        else if (builtin == SuitModuleType.OPTICAL_CAMO) fired = startCamo(player, s);
+        else if (builtin == SuitModuleType.OPTICAL_CAMO) fired = startCamo(player, s, linedQuantum);
         else if (builtin == SuitModuleType.RECON_CLOUD) fired = recon(player, s, tier);
         else if (builtin == SuitModuleType.KINETIC_MESH) fired = startMesh(player, s, tier);
         else {
@@ -103,7 +105,10 @@ public final class NanoBursts {
                 }
             }
         }
-        if (!fired) return;
+        if (!fired) {
+            if (builtin == SuitModuleType.MYOFIBER && (player.isPassenger() || player.isFallFlying())) deny(player, DENY_MOUNTED);
+            return;
+        }
         if (linedQuantum) {
             com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.spend(
                 player, com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.state(player), cohCost);
@@ -188,7 +193,7 @@ public final class NanoBursts {
                 if (e instanceof Mob mob && mob.getTarget() == player) mob.setTarget(null);
                 hit = true;
             }
-            if (e instanceof ServerPlayer other && pvp && !other.isCreative()) {
+            if (e instanceof ServerPlayer other && pvp && !other.isCreative() && !player.isAlliedTo(other)) {   // 0.1.11.340: not team mates
                 NanoCoreState os = other.getExistingDataOrNull(SuitRegistry.NANO_CORE);
                 if (os != null && os.camoActive()) endCamo(other, os, 1);
                 NanoSuit.state(other).guidanceJamUntil = level.getGameTime() + 60;
@@ -202,15 +207,16 @@ public final class NanoBursts {
         if (s.camoActive()) endCamo(player, s, 1);
         s.lockJamUntil = level.getGameTime() + 60;
         NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), NanoPackets.FX_EMP, (float) c.x, (float) c.y, (float) c.z,
-            (float) r, tier, 0, targets.toIntArray(), points.toFloatArray()), 96);
+            (float) r, tier, stun, targets.toIntArray(), points.toFloatArray()), 96);   // 0.1.11.340: c = stun ticks
         level.playSound(null, c.x, c.y, c.z, mio_icif_sounds.NANO_EMP.get(), SoundSource.PLAYERS, 1.2F, 1.0F);
         return true;
     }
 
     // ------------------------------------------------------------------ optical camouflage
 
-    private static boolean startCamo(ServerPlayer player, NanoCoreState s) {
+    private static boolean startCamo(ServerPlayer player, NanoCoreState s, boolean lined) {
         s.camoTicks = 1;
+        s.camoLined = lined;
         // creatures that hunt the wearer lose it unless they are right next to it
         for (Mob mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48), m -> m.getTarget() == player)) {
             if (mob.distanceToSqr(player) > NanoEvents.CAMO_SENSE_RANGE * NanoEvents.CAMO_SENSE_RANGE) mob.setTarget(null);
@@ -224,10 +230,25 @@ public final class NanoBursts {
     static void tickCamo(ServerPlayer player, NanoCoreState s) {
         SuitBurstSpec spec = NanoConfig.burst(SuitModuleType.OPTICAL_CAMO);
         s.camoTicks++;
-        float perSecond = (spec == null ? 6 : spec.reserveCost()) * (SuitModules.tier(player, SuitModuleType.OPTICAL_CAMO) >= 2 ? 0.75F : 1F);
-        s.reserve = Math.max(0, s.reserve - perSecond / 20F);
-        if (s.reserve <= 0 || s.camoTicks > NanoSuit.camoMaxTicks(player)) { endCamo(player, s, 2); return; }
+        float perSecond = camoDrain(player);
+        if (s.camoLined) {
+            // 0.1.11.340: a camouflage on a Living-Nano-lined quantum piece is paid in coherence (the nano reserve never refills there)
+            var qs = com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.state(player);
+            float cost = perSecond * LINED_FACTOR / 20F;
+            if (qs.decoherentTicks > 0 || qs.coherence <= cost) { endCamo(player, s, 2); return; }
+            com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.spend(player, qs, cost);
+        } else {
+            s.reserve = Math.max(0, s.reserve - perSecond / 20F);
+            if (s.reserve <= 0) { endCamo(player, s, 2); return; }
+        }
+        if (s.camoTicks > NanoSuit.camoMaxTicks(player)) { endCamo(player, s, 2); return; }
         if (!NanoSuit.active(player, SuitModuleType.OPTICAL_CAMO) || s.overheated || player.isSpectator()) { endCamo(player, s, 1); return; }
+        // 0.1.11.340: creatures that still hunt the wearer from beyond the sense range lose it (only at the start before)
+        if (s.camoTicks % 10 == 0) {
+            for (Mob mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48), m -> m.getTarget() == player)) {
+                if (mob.distanceToSqr(player) > NanoEvents.CAMO_SENSE_RANGE * NanoEvents.CAMO_SENSE_RANGE) mob.setTarget(null);
+            }
+        }
         if (s.camoTicks % 20 == 0) {
             NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_CAMO_KEEP, NanoConfig.camoVsPlayers() ? 1 : 0, 0, 0), 128);
         }
@@ -285,6 +306,28 @@ public final class NanoBursts {
         s.meshTicks = 0;
         s.sentHash = 0;
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_MESH_OFF, 0, 0, 0), 128);
+    }
+
+    /** 0.1.11.340: coherence per reserve point of a camouflage on a lined quantum piece (as the lined burst price). */
+    static final float LINED_FACTOR = 0.8F;
+
+    /** 0.1.11.340: reserve the camouflage of this wearer uses per second (Mk.II x0.75). */
+    static float camoDrain(Player player) {
+        SuitBurstSpec spec = NanoConfig.burst(SuitModuleType.OPTICAL_CAMO);
+        return (spec == null ? 6 : spec.reserveCost()) * (SuitModules.tier(player, SuitModuleType.OPTICAL_CAMO) >= 2 ? 0.75F : 1F);
+    }
+
+    /**
+     * 0.1.11.340: the camouflage tick at which the run ends at the latest: the time cap or the reserve (or coherence), whichever is
+     * first (the HUD countdown showed the time cap only).
+     */
+    public static int camoEnd(Player player, NanoCoreState s) {
+        int max = NanoSuit.camoMaxTicks(player);
+        if (!s.camoActive()) return max;
+        float perTick = camoDrain(player) / 20F;
+        if (perTick <= 0) return max;
+        float left = s.camoLined ? com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.state(player).coherence / LINED_FACTOR : s.reserve;
+        return (int) Math.min(max, s.camoTicks + (long) Math.floor(left / perTick));
     }
 
     /** Ends the camouflage. {@code reason}: 0 manual, 1 broken (attack, hit, EMP, overheat), 2 depleted. */

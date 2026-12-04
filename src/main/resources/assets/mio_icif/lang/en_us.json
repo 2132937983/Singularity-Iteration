@@ -5588,6 +5588,7 @@
   "hud.mio_icif.deny.blocked": "NO PATH",
   "hud.mio_icif.deny.no_target": "NO TARGET",
   "hud.mio_icif.deny.no_wingman": "NO WINGMAN",
+  "hud.mio_icif.deny.mounted": "MOUNTED",
   "hud.mio_icif.deny.no_unit": "NO UNIT",
   "gui.mio_icif.mt.state.run": "RUN",
   "gui.mio_icif.mt.state.low": "LOW POWER",

@@ -60,12 +60,13 @@ public final class NanoHud {
 
         coreBurstChip(g, player, t, w, h);
         NanoPackets.CoreSync s = NanoClient.sync;
-        if (s == null || !s.online()) return;
-
+        if (s == null) return;
+        // 0.1.11.340: the screen cues also for a Living-Nano-lined quantum suit (no nano piece, the core reads offline)
         screenCues(g, s, t, w, h);
+        if (!s.online()) return;
 
         boolean busy = s.reserve() < 99.5F || s.heat() > 0.5F || s.primaryCooldown() > 0 || s.secondaryCooldown() > 0
-            || s.camoTicks() > 0 || s.meshTicks() > 0 || s.reconTicks() > 0 || NanoClient.hfSync
+            || NanoClient.camoNow() > 0 || NanoClient.meshNow() > 0 || s.reconTicks() > 0 || NanoClient.hfSync
             || t - NanoClient.usedAt[0] < 40 || t - NanoClient.usedAt[1] < 40
             || t - NanoClient.deniedAt[0] < 40 || t - NanoClient.deniedAt[1] < 40;
         if (Math.abs(s.reserve() - lastReserve) > 0.2F || Math.abs(s.heat() - lastHeat) > 0.2F) lastChange = NanoClient.ticks;
@@ -153,13 +154,13 @@ public final class NanoHud {
             line = appendSep(line, Component.translatable("hud.mio_icif.nano.overheat"));
             accent = RED;
         }
-        if (s.camoTicks() > 0) {
+        if (NanoClient.camoNow() > 0) {
             line = appendSep(line, Component.translatable("hud.mio_icif.nano.camo",
-                String.format(Locale.ROOT, "%.1f", Math.max(0, s.camoMax() - s.camoTicks()) / 20F)));
+                String.format(Locale.ROOT, "%.1f", Math.max(0, s.camoMax() - NanoClient.camoNow()) / 20F)));
         }
-        if (s.meshTicks() > 0) {
+        if (NanoClient.meshNow() > 0) {
             line = appendSep(line, Component.translatable("hud.mio_icif.nano.mesh",
-                String.format(Locale.ROOT, "%.1f", s.meshTicks() / 20F)));
+                String.format(Locale.ROOT, "%.1f", NanoClient.meshNow() / 20F)));
             if (accent == CYAN) accent = AMBER;
         }
         if (NanoClient.hfSync) {
@@ -236,9 +237,9 @@ public final class NanoHud {
         boolean empty = key.isEmpty();
         int col = empty ? 0x6A7A86 : color(key);
         boolean quantum = com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.isActionKey(key);
-        boolean activeToggle = SuitModuleType.byId(key) == SuitModuleType.OPTICAL_CAMO && s != null && s.camoTicks() > 0
+        boolean activeToggle = SuitModuleType.byId(key) == SuitModuleType.OPTICAL_CAMO && s != null && NanoClient.camoNow() > 0
             || quantum && QuantumClient.togglesOff(key);
-        boolean meshOn = SuitModuleType.byId(key) == SuitModuleType.KINETIC_MESH && s != null && s.meshTicks() > 0;
+        boolean meshOn = SuitModuleType.byId(key) == SuitModuleType.KINETIC_MESH && s != null && NanoClient.meshNow() > 0;
         boolean ready = !empty && (quantum ? QuantumClient.ready(key, cd) : s != null && cd <= 0 && !s.overheated() && s.reserve() >= cost(key));
 
         // 0.25s lock-in focus pulse when a skill transitions from unready -> ready
@@ -317,6 +318,7 @@ public final class NanoHud {
                 case NanoBursts.DENY_RESERVE -> "hud.mio_icif.deny.reserve";
                 case NanoBursts.DENY_OFF -> "hud.mio_icif.deny.offline";
                 case NanoBursts.DENY_CONFLICT -> "hud.mio_icif.deny.conflict";
+                case NanoBursts.DENY_MOUNTED -> "hud.mio_icif.deny.mounted";
                 case com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_DECOHERENT -> "hud.mio_icif.deny.decoherent";
                 case com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_COHERENCE -> "hud.mio_icif.deny.coherence";
                 case com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_BLOCKED -> "hud.mio_icif.deny.blocked";
@@ -332,8 +334,8 @@ public final class NanoHud {
 
     private static void screenCues(GuiGraphics g, NanoPackets.CoreSync s, float t, int w, int h) {
         float f = FcsClientConfig.nanoFx() * FcsClientConfig.flashScale();
-        if (s.camoTicks() > 0) {
-            float k = Mth.clamp(s.camoTicks() / 10F, 0, 1);
+        if (NanoClient.camoNow() > 0) {
+            float k = Mth.clamp(NanoClient.camoNow() / 10F, 0, 1);
             int edge = (int) (22 * k);
             for (int i = 0; i < edge; i += 2) {
                 float aa = 0.08F * k * (1 - i / (float) edge) * f;
@@ -346,7 +348,7 @@ public final class NanoHud {
             int band = (int) ((t * 3) % h);
             g.fill(0, band, w, band + 1, FcsDraw.argb(CYAN, 0.04F * f));
         }
-        if (s.meshTicks() > 0) {
+        if (NanoClient.meshNow() > 0) {
             int edge = 10;
             for (int i = 0; i < edge; i += 2) {
                 int c = FcsDraw.argb(0xFFB300, 0.06F * (1 - i / (float) edge) * f);

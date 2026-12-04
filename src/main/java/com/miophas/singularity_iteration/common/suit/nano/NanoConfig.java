@@ -136,8 +136,23 @@ public final class NanoConfig {
 
     /** True when the unit may work (built-in nano units have a switch; any other unit is always allowed). */
     public static boolean enabled(SuitModuleType type) {
+        // 0.1.11.340: on a client the server's switches win (the common config is not synced; gecko and gel run on the client)
+        if ((serverDisabled & (1L << type.ordinal())) != 0) return false;
         ModConfigSpec.BooleanValue v = ENABLED.get(type);
         return v == null || get(v, true);
+    }
+
+    /** 0.1.11.340: units the server switched off (bit = ordinal), from the nano core sync; 0 on a server. */
+    public static volatile long serverDisabled;
+
+    /** 0.1.11.340: this side's switched-off units as a bit mask (sent to the wearer). */
+    public static long disabledMask() {
+        long mask = 0;
+        for (SuitModuleType type : SuitModuleType.VALUES) {
+            ModConfigSpec.BooleanValue v = ENABLED.get(type);
+            if (v != null && !get(v, true) && type.ordinal() < 64) mask |= 1L << type.ordinal();
+        }
+        return mask;
     }
 
     /** Burst costs of a built-in unit after the config, or the unit's own spec. */

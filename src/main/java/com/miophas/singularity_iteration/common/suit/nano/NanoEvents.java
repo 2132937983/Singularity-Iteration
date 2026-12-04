@@ -80,8 +80,13 @@ public final class NanoEvents {
             event.setAmount(event.getAmount() * (toxin >= 2 ? 0.15F : 0.4F));
             if (player instanceof ServerPlayer sp) NanoSuit.filtered(sp, NanoPackets.FILTER_RADIATION);   // 0.1.11.331
         }
-        // ---- a hit ends the camouflage
-        if (s != null && s.camoActive() && event.getAmount() > 0) NanoBursts.endCamo(player, s, 1);
+        // ---- a hit ends the camouflage (0.1.11.340: a hit by something, a shot or a blast; a fall, fire or a thorn bush no longer)
+        if (s != null && s.camoActive() && event.getAmount() > 0 && breaksCamo(source)) NanoBursts.endCamo(player, s, 1);
+    }
+
+    /** 0.1.11.340: damage that drops the camouflage: dealt by a creature or a shot, or a blast. */
+    static boolean breaksCamo(DamageSource source) {
+        return source.getEntity() != null || source.getDirectEntity() != null || source.is(DamageTypeTags.IS_EXPLOSION);
     }
 
     @SubscribeEvent
@@ -154,14 +159,17 @@ public final class NanoEvents {
         net.minecraft.world.phys.Vec3 dir = com.miophas.singularity_iteration.common.suit.SuitServer.hitDirection(player, source);
         NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), NanoPackets.FX_MESH_HIT, (float) player.getX(), (float) player.getY(),
             (float) player.getZ(), (float) dir.x, (float) dir.y, (float) dir.z, new int[0], new float[0]), 96);
-        if (player.tickCount % 4 == 0) {
+        // 0.1.11.340: at most one hit sound every 4 ticks (it played only on every fourth game tick, so most single hits were silent)
+        long now = player.level().getGameTime();
+        if (now - s.meshSoundAt >= 4) {
+            s.meshSoundAt = now;
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.NANO_MESH_HIT.get(),
                 net.minecraft.sounds.SoundSource.PLAYERS, 0.7F, 0.9F + player.getRandom().nextFloat() * 0.2F);
         }
     }
 
-    /** Shock gel: a landing from 2 blocks or more opens the rebound window. */
-    @SubscribeEvent
+    /** Shock gel: a landing from 2 blocks or more opens the rebound window (0.1.11.340: also when the nano boots cancelled the fall first). */
+    @SubscribeEvent(receiveCanceled = true)
     public static void onFall(net.neoforged.neoforge.event.entity.living.LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && event.getDistance() >= 2 && NanoSuit.level(player, SuitModuleType.SHOCK_GEL) > 0) {
             NanoSuit.state(player).landedAt = player.level().getGameTime();

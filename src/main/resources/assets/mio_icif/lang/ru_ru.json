@@ -5588,6 +5588,7 @@
   "hud.mio_icif.deny.blocked": "НЕТ ПУТИ",
   "hud.mio_icif.deny.no_target": "НЕТ ЦЕЛИ",
   "hud.mio_icif.deny.no_wingman": "НЕТ ВЕДОМОГО",
+  "hud.mio_icif.deny.mounted": "ВЕРХОМ/В ПОЛЁТЕ",
   "hud.mio_icif.deny.no_unit": "НЕТ МОДУЛЯ",
   "gui.mio_icif.mt.state.run": "РАБОТА",
   "gui.mio_icif.mt.state.low": "МАЛО ЭНЕРГИИ",

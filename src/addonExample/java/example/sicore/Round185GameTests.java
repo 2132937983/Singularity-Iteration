@@ -168,8 +168,11 @@ public final class Round185GameTests {
         float reserve = (float) ArmoryServiceGameTests.field(state, "reserve");
         h.assertTrue(reserve < 100, "camouflage did not drain the reserve");
         h.assertTrue((boolean) Round33GameTests.call(state, "camoActive"), "camouflage ended by itself");
-        // generic_kill bypasses the spawn protection of the fresh player; 1 point is a hit
-        player.hurt(player.damageSources().genericKill(), 1.0F);
+        // generic_kill bypasses the spawn protection of the fresh player; 1 point is a hit. 0.1.11.340: only a hit by
+        // something ends the camouflage (a fall or fire no longer), so the kill damage comes from a zombie
+        net.minecraft.world.entity.monster.Zombie zombie = h.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, 1, 2, 1);
+        player.hurt(player.damageSources().source(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL, zombie), 1.0F);
+        zombie.discard();
         h.assertTrue(!(boolean) Round33GameTests.call(state, "camoActive"), "a hit did not end the camouflage");
         h.assertTrue((int) Round33GameTests.call(state, "cooldown", "optical_camo") > 0, "no cooldown after the camouflage");
         h.succeed();

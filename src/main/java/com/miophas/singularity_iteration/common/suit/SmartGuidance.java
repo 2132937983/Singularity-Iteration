@@ -147,6 +147,9 @@ public final class SmartGuidance {
         if (target instanceof Player other && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.lockJammed(other)) return false;
         // 0.1.8.6: a worn jammer keeps the lock off its wearer
         if (target instanceof Player other && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.jammerBlocksLock(other)) return false;
+        // 0.1.11.340: nor on a player under optical camouflage (when the camouflage works against players)
+        if (target instanceof Player other && com.miophas.singularity_iteration.common.suit.nano.NanoConfig.camoVsPlayers()
+            && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.camoActive(other)) return false;
         return true;
     }
 

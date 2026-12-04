@@ -42,6 +42,17 @@ public final class NanoRebuild {
     }
 
     /**
+     * 0.1.11.340: the recipe result already carries the units that fit a quantum piece (shift-click and auto crafters hand
+     * out a different stack than the craft event sees, so the units put on in the event were lost there).
+     */
+    public static void carry(ItemStack nano, ItemStack quantum) {
+        if (!SuitModules.isNanoPiece(nano) || !SuitModules.isQuantumPiece(quantum)) return;
+        for (UnitRef unit : SuitModules.installed(nano).units()) {
+            SuitModules.install(quantum, unit, Math.max(1, SuitModules.tier(nano, unit.key())));
+        }
+    }
+
+    /**
      * Moves the units of {@code nano} onto {@code quantum} or hands them back.
      *
      * @return the items handed back (also passed to {@code giveBack})
@@ -50,6 +61,7 @@ public final class NanoRebuild {
         List<ItemStack> back = new ArrayList<>();
         for (UnitRef unit : SuitModules.installed(nano).units()) {
             int tier = Math.max(1, SuitModules.tier(nano, unit.key()));
+            if (SuitModules.tier(quantum, unit.key()) >= tier) continue;          // 0.1.11.340: already carried by the recipe
             if (SuitModules.install(quantum, unit, tier)) continue;
             ItemStack item = unit.unitStack(tier);
             if (!item.isEmpty()) back.add(item);

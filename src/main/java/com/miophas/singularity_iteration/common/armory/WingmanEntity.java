@@ -111,6 +111,8 @@ public class WingmanEntity extends Mob {
     private static final EntityDataAccessor<Byte> DATA_COVER = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.BYTE);
     /** 0.1.11.303 (A4): ticks to the next shot while a ranged Wingman holds its aim on the target (0: not aiming). */
     private static final EntityDataAccessor<Byte> DATA_AIM = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.BYTE);
+    /** 0.1.11.318 (T3): the shield in percent (bits 0 to 7) and the low-power flag (bit 8), for the clients. */
+    private static final EntityDataAccessor<Integer> DATA_VITALS = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.INT);
     /** 0.1.11.309 (audit U7): the owner, for the clients (only its owner sees the lasting lock marker). */
     private static final EntityDataAccessor<java.util.Optional<UUID>> DATA_OWNER = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     public static final int SLASH_COMBO = 0, SLASH_DASH = 1, SLASH_ARTS = 2;
@@ -247,6 +249,7 @@ public class WingmanEntity extends Mob {
         builder.define(DATA_ACTION, 0);
         builder.define(DATA_COVER, (byte) 0);
         builder.define(DATA_AIM, (byte) 0);
+        builder.define(DATA_VITALS, 0);
         builder.define(DATA_OWNER, java.util.Optional.empty());
     }
 
@@ -583,6 +586,7 @@ public class WingmanEntity extends Mob {
             WingmanSuitSynergy.tickSecond(this, world, outOfCombatTicks);
         }
         if (tickCount % 10 == 5 && state() == ACTIVE && ownerHere && pilot == null) WingmanSkills.tick(this, target);   // 0.1.11.311 (P10)
+        if (tickCount % 5 == 2) syncVitals(tickCount % 20 == 2);   // 0.1.11.318 (T3)
         if (ownerHere) trackOwner(player);
         if (!world.isClientSide) tickDeparture();   // 0.1.11.312 (P13)
         idleThisTick = false;
@@ -3514,8 +3518,19 @@ public class WingmanEntity extends Mob {
             if (modules.dodge() > 0 && attacker != null && getRandom().nextFloat() < modules.dodge()) return false;
             lastHurtTick = tickCount;
         }
+        float shieldBefore = getAbsorptionAmount();
         boolean hit = super.hurt(source, scaled);
-        if (hit && !level().isClientSide && isAlive() && state() != DOWNED) afterHit(attacker, scaled);   // 0.1.11.304 (C3, C5)
+        if (hit && !level().isClientSide && isAlive() && state() != DOWNED) {
+            afterHit(attacker, scaled);   // 0.1.11.304 (C3, C5)
+            // 0.1.11.318 (T3): the shield breaking shows and sounds; a heavy blow staggers it
+            if (shieldBefore > 0 && getAbsorptionAmount() <= 0) shieldBroke();
+            if (WingmanTension.heavy(scaled, getMaxHealth()) && tickCount - reeledAt >= WingmanTension.STAGGER_GAP && finisherTicks <= 0
+                    && action() != WingmanStrikes.Action.SLAM_RISE && action() != WingmanStrikes.Action.SLAM_FALL) {
+                reeledAt = tickCount;
+                act(WingmanStrikes.Action.REELED);
+            }
+            syncVitals(false);
+        }
         // Reactive ground thruster side-dodge for SlashBlade Wingmen when taking a solid melee blow
         if (hit && !level().isClientSide && weaponKind() == WeaponKind.BLADE && onGround()
                 && skateTicks == 0 && boostCooldown == 0 && scaled >= 2.0F && attacker instanceof LivingEntity threat) {
@@ -3687,10 +3702,14 @@ public class WingmanEntity extends Mob {
                 if (!p.isArmor() || !wears(s)) continue;
                 worst = Math.min(worst, (s.getMaxDamage() - s.getDamageValue()) / (float) s.getMaxDamage());
             }
-            damageLevel = WingmanPose.damageLevel(worst);
+            // 0.1.11.318 (T3): the health left counts too (a suit in good repair that has lost most of its health smokes)
+            damageLevel = WingmanPose.damageLevel(WingmanTension.worst(getHealth() / Math.max(1, getMaxHealth()), worst));
         }
-        if (damageLevel == 0) return;
         var r = getRandom();
+        // 0.1.11.318 (T3): low on flight time, the thrusters cough smoke when they cut out
+        if (lowPower() && !landed() && WingmanTension.flickerOff(tickCount, getId()) && r.nextBoolean())
+            level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.1, getZ(), 0, -0.04, 0);
+        if (damageLevel == 0) return;
         if (r.nextFloat() < (damageLevel == 2 ? 0.2F : 0.08F)) {
             double x = getX() + (r.nextDouble() - 0.5) * 0.6, y = getY() + 0.6 + r.nextDouble(), z = getZ() + (r.nextDouble() - 0.5) * 0.6;
             for (int i = 0; i < 3; i++)
@@ -4280,6 +4299,50 @@ public class WingmanEntity extends Mob {
         finisherFace = face;
         finisherTicks = Math.max(finisherTicks, ticks);
     }
+
+    /**
+     * 0.1.11.318 (T1): this Wingman's own strike in a squad finisher, for the clients: the vanguard slams, the flanker stabs,
+     * the others cut; a gun fires; a blade slashes.
+     */
+    void finisherStrike(LivingEntity on) {
+        getLookControl().setLookAt(on, 90, 90);
+        switch (weaponKind()) {
+            case RANGED -> entityData.set(DATA_SHOTS, entityData.get(DATA_SHOTS) + 1);
+            case BLADE -> slash(2);
+            default -> act(role == WingmanRole.VANGUARD ? WingmanStrikes.Action.SLAM_IMPACT
+                : role == WingmanRole.FLANKER ? WingmanStrikes.Action.DASH : WingmanStrikes.Action.MELEE_3);
+        }
+    }
+
+    // ---- 0.1.11.318 (T3): the shield and the power, for the clients
+
+    private boolean lowPower;
+    private int reeledAt = -1000;
+
+    /** Publishes the shield and (each second, {@code power}) the low-power state; low power starts the sag once. */
+    private void syncVitals(boolean power) {
+        int shield = WingmanTension.shieldPercent(getAbsorptionAmount(), modules.shield());
+        if (power) {
+            boolean low = state() == ACTIVE && WingmanTension.lowPower(lowPower, enduranceSeconds());
+            if (low && !lowPower) act(WingmanStrikes.Action.LOW_POWER);
+            lowPower = low;
+        }
+        int v = shield | (lowPower ? 1 << 8 : 0);
+        if (entityData.get(DATA_VITALS) != v) entityData.set(DATA_VITALS, v);
+    }
+
+    private void shieldBroke() {
+        Vec3 at = position().add(0, getBbHeight() * 0.6, 0);
+        WingmanImpact.send(this, this, WingmanImpact.SHIELD_BREAK, 0, at);
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.NEUTRAL, 0.8F, 1.6F);
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.NEUTRAL, 0.7F, 1.8F);
+    }
+
+    /** Client: the shield left, 0 to 1 (0 without one). */
+    public float shieldFraction() { return (entityData.get(DATA_VITALS) & 0xFF) / 100F; }
+
+    /** Client: low on flight time (the thrusters flicker). */
+    public boolean lowPower() { return (entityData.get(DATA_VITALS) & 1 << 8) != 0; }
 
     private void tickFinisher() {
         finisherTicks--;

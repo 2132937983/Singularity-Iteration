@@ -32,7 +32,10 @@ public final class WingmanStrikes {
         INTERCEPT(10, "intercept", 2, 6, 0, false, 0),
         FLOURISH(11, "kill_flourish", 0, 24, 0, false, 0),
         /** 0.1.11.302: the climb before a dive slam (no animation of its own); the clients draw the warning ring on the target. */
-        SLAM_RISE(12, null, 0, 30, 0, false, 0);
+        SLAM_RISE(12, null, 0, 30, 0, false, 0),
+        /** 0.1.11.318 (T3): low on flight time, it sags once and comes to (lowpower_slump then lowpower_wake), and a heavy blow staggers it. */
+        LOW_POWER(13, "lowpower_slump", 0, 40, 0, false, 0),
+        REELED(14, "stagger", 0, 18, 0, false, 0);
 
         public final int id, impact, length;
         @Nullable public final String animation;

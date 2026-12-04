@@ -53,6 +53,9 @@ public final class WingmanImpactFx {
     private static final Int2ObjectOpenHashMap<Shake> SHAKES = new Int2ObjectOpenHashMap<>();
     /** 0.1.11.303: staggered mobs, the tick their stagger began and its length. */
     private static final Int2ObjectOpenHashMap<float[]> STAGGERS = new Int2ObjectOpenHashMap<>();
+    /** 0.1.11.318 (T1): finisher targets gathering (by target: the tick it began, its length), and the Wingmen whose blade glows. */
+    private static final Int2ObjectOpenHashMap<float[]> GATHERS = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<float[]> GLINTS = new Int2ObjectOpenHashMap<>();
     @org.jetbrains.annotations.Nullable private static net.minecraft.client.multiplayer.ClientLevel lastLevel;
     private static int ticks, lastShotTone = -100, lastComboTone = -100, lastKillTone = -100, killStreak;
     /** 0.1.11.309 (audit U8): ticks between two kill tones; kills closer than the streak gap are a streak; its pitch steps. */
@@ -65,6 +68,7 @@ public final class WingmanImpactFx {
             case WingmanImpact.STRIKE -> 5;
             case WingmanImpact.HEAVY, WingmanImpact.COMBO -> 7;
             case WingmanImpact.FINISH -> 16;
+            case WingmanImpact.SHIELD_BREAK -> 8;
             default -> 9;
         };
     }
@@ -103,6 +107,24 @@ public final class WingmanImpactFx {
             }
             return;
         }
+        // 0.1.11.318 (T1): the gathering before a squad finisher: the gold ring on the target, the Wingman's blade lights up
+        if (p.kind() == WingmanImpact.GATHER) {
+            float[] g = {ticks, Math.max(1, p.stop() & 0xFF)};
+            if (p.victim() >= 0) GATHERS.put(p.victim(), g);
+            GLINTS.put(p.wingman(), g);
+            return;
+        }
+        // 0.1.11.318 (T3): a Wingman's shield breaks: cyan shards and a flash (the server plays the sound)
+        if (p.kind() == WingmanImpact.SHIELD_BREAK) {
+            var r = mc.level.getRandom();
+            var shard = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.35F, 0.9F, 1.0F), 0.9F);
+            for (int i = 0; i < 18; i++)
+                mc.level.addParticle(shard, p.x() + r.nextGaussian() * 0.3, p.y() + r.nextGaussian() * 0.4, p.z() + r.nextGaussian() * 0.3,
+                    r.nextGaussian() * 0.25, r.nextDouble() * 0.2, r.nextGaussian() * 0.25);
+            if (FcsClientConfig.wingmanFx()) FLASHES.add(new Flash(p.at(), p.kind(), PhaseRules.CYAN, ticks));
+            return;
+        }
+        if (mine(p.wingman())) heat(p.kind());   // 0.1.11.318 (T6)
         // 0.1.11.317 (T2): only your own Wingman's slam, or one that lands within SHAKE_NEAR blocks of you, shakes the view
         boolean near = mc.player != null && mc.player.position().distanceToSqr(p.at()) < SHAKE_NEAR * SHAKE_NEAR;
         if (p.kind() == WingmanImpact.SLAM && (near || mine(p.wingman()))) BladeShake.add(p.at(), 1.3F, 8);
@@ -150,8 +172,21 @@ public final class WingmanImpactFx {
             }
             SquadHud.onKill(p.wingman());
         } else if (p.kind() == WingmanImpact.FINISH) {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.TRIDENT_THUNDER.value(), 1.4F, 0.5F));
+            // 0.1.11.318 (T1): the low thunder is the server's, heard round the target; the owner keeps the bright crack
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8F, 0.8F));
+        }
+    }
+
+    /** 0.1.11.318 (T6): what one of your Wingmen's impacts adds to the heat. */
+    private static void heat(byte kind) {
+        switch (kind) {
+            case WingmanImpact.KILL -> WingmanHeat.add(com.miophas.singularity_iteration.common.armory.WingmanTension.HEAT_KILL);
+            case WingmanImpact.COMBO -> WingmanHeat.add(com.miophas.singularity_iteration.common.armory.WingmanTension.HEAT_COMBO);
+            case WingmanImpact.STAGGER -> WingmanHeat.add(com.miophas.singularity_iteration.common.armory.WingmanTension.HEAT_STAGGER);
+            case WingmanImpact.FINISH -> WingmanHeat.add(com.miophas.singularity_iteration.common.armory.WingmanTension.HEAT_FINISH);
+            case WingmanImpact.STRIKE, WingmanImpact.HEAVY, WingmanImpact.SLAM, WingmanImpact.SHOT ->
+                WingmanHeat.add(com.miophas.singularity_iteration.common.armory.WingmanTension.HEAT_HIT);
+            default -> { }
         }
     }
 
@@ -170,8 +205,16 @@ public final class WingmanImpactFx {
 
     public static void tick(Minecraft mc) {
         // 0.1.11.307 (audit S13): a new level (portal, respawn) reuses entity ids: drop what was keyed by the old ones
-        if (mc.level == null || mc.level != lastLevel) { FLASHES.clear(); SHAKES.clear(); STAGGERS.clear(); lastLevel = mc.level; if (mc.level == null) return; }
+        if (mc.level == null || mc.level != lastLevel) {
+            FLASHES.clear(); SHAKES.clear(); STAGGERS.clear(); GATHERS.clear(); GLINTS.clear();
+            lastLevel = mc.level;
+            WingmanHeat.tick(mc);
+            if (mc.level == null) return;
+        }
         ticks++;
+        WingmanHeat.tick(mc);   // 0.1.11.318 (T6)
+        GATHERS.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue()[0] > en.getValue()[1] + 2);
+        GLINTS.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue()[0] > en.getValue()[1] + 10);
         FLASHES.removeIf(f -> ticks - f.start() > life(f.kind()));
         SHAKES.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue().start() > en.getValue().length());
         STAGGERS.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue()[0] > en.getValue()[1]);
@@ -218,9 +261,16 @@ public final class WingmanImpactFx {
             Entity e = mc.level.getEntity(en.getIntKey());
             if (e != null && e.isAlive()) reel(vc, e, now - en.getValue()[0], en.getValue()[1], partial, cam, flash);
         }
+        for (var en : GATHERS.int2ObjectEntrySet()) {   // 0.1.11.318 (T1)
+            Entity e = mc.level.getEntity(en.getIntKey());
+            if (e != null && e.isAlive()) gather(vc, e, now - en.getValue()[0], en.getValue()[1], partial, cam, flash);
+        }
         for (WingmanEntity w : WingmanFx.near(mc)) {
             if (!w.isAlive()) continue;
             cues(vc, w, partial, cam, flash);
+            shell(vc, w, partial, cam, flash);   // 0.1.11.318 (T3)
+            float[] glint = GLINTS.get(w.getId());
+            if (glint != null) glint(vc, w, now - glint[0], glint[1], partial, cam, flash);
         }
         SiFxBuffers.endGlow(buffers);
     }
@@ -267,6 +317,10 @@ public final class WingmanImpactFx {
                 PhaseFx.ring(vc, ground, UP, 0.8F + 5.0F * k, 0.12F, PhaseRules.CYAN, fade);
                 PhaseFx.ring(vc, ground, UP, 0.5F + 3.2F * k, 0.06F, PhaseRules.WHITE, fade * 0.7F);
             }
+            case WingmanImpact.SHIELD_BREAK -> {   // 0.1.11.318 (T3)
+                PhaseFx.blob(vc, at, 0.7F * (1 - k), f.rgb(), fade);
+                PhaseFx.ring(vc, at, view, 0.6F + 0.9F * k, 0.05F, f.rgb(), fade);
+            }
             case WingmanImpact.KILL -> {
                 PhaseFx.blob(vc, at, 0.9F * (1 - k * 0.7F), f.rgb(), fade);
                 PhaseFx.ring(vc, at, view, 0.3F + 1.4F * k, 0.05F, PhaseRules.WHITE, fade);
@@ -290,6 +344,48 @@ public final class WingmanImpactFx {
     }
 
     private static final float[] STAR = {1.0F, 0.9F, 0.45F};
+    /** 0.1.11.318 (T1): the gold of the finisher's gathering. */
+    private static final float[] GOLD = {1.0F, 0.78F, 0.3F};
+
+    /** 0.1.11.318 (T1): the gathering on a finisher's target: a gold ring closing on its feet, a second one pulsing inside. */
+    private static void gather(VertexConsumer vc, Entity e, float age, float length, float partial, Vec3 cam, float scale) {
+        if (age < 0 || age > length + 2) return;
+        float fade = Mth.clamp((length + 2 - age) / 3F, 0, 1) * scale;
+        Vec3 feet = e.getPosition(partial).add(0, 0.06, 0).subtract(cam);
+        float r = com.miophas.singularity_iteration.common.armory.WingmanTension.ring(age) + e.getBbWidth() * 0.3F;
+        float k = Mth.clamp(age / length, 0, 1);
+        PhaseFx.ring(vc, feet, UP, r, 0.06F + 0.04F * k, GOLD, (0.5F + 0.5F * k) * fade);
+        PhaseFx.ring(vc, feet, UP, r * 0.55F, 0.03F, PhaseRules.WHITE, (0.25F + 0.35F * Mth.sin(age * 1.1F) * Mth.sin(age * 1.1F)) * fade);
+        PhaseFx.ring(vc, feet.add(0, e.getBbHeight() * 0.55, 0), UP, r * 0.8F, 0.025F, GOLD, 0.35F * k * fade);
+    }
+
+    /** 0.1.11.318 (T1): the blade (or muzzle) of a gathering Wingman glows gold, brighter to the strike, then fades. */
+    private static void glint(VertexConsumer vc, WingmanEntity w, float age, float length, float partial, Vec3 cam, float scale) {
+        if (age < 0) return;
+        float k = age <= length ? age / length : Math.max(0, 1 - (age - length) / 10F);
+        if (k <= 0.01F) return;
+        Vec3 tip = WingmanFx.muzzle(w, partial).subtract(cam);
+        PhaseFx.blob(vc, tip, 0.1F + 0.22F * k, GOLD, (0.4F + 0.6F * k) * scale);
+        PhaseFx.blob(vc, tip, 0.05F + 0.08F * k, PhaseRules.WHITE, k * scale);
+    }
+
+    /**
+     * 0.1.11.318 (T3): a Wingman with a shield wears a faint cyan shell, fainter as the shield runs down, flaring when it is
+     * hit.
+     */
+    private static void shell(VertexConsumer vc, WingmanEntity w, float partial, Vec3 cam, float scale) {
+        float s = w.shieldFraction();
+        if (s <= 0) return;
+        float hit = w.hurtTime > 0 ? w.hurtTime / (float) Math.max(1, w.hurtDuration) : 0;
+        float a = (0.06F + 0.1F * s + 0.45F * hit) * scale;
+        Vec3 mid = w.getPosition(partial).add(0, w.getBbHeight() * 0.5, 0).subtract(cam);
+        float r = Math.max(w.getBbWidth(), w.getBbHeight()) * 0.55F + 0.15F;
+        Vec3 view = mid.lengthSqr() < 1.0E-6 ? UP : mid;
+        PhaseFx.ring(vc, mid, view, r, 0.03F, PhaseRules.CYAN, a);
+        PhaseFx.ring(vc, mid, UP, r * 0.92F, 0.02F, PhaseRules.CYAN, a * 0.7F);
+        PhaseFx.ring(vc, mid.add(0, r * 0.45, 0), UP, r * 0.8F, 0.015F, PhaseRules.CYAN, a * 0.5F);
+        PhaseFx.ring(vc, mid.add(0, -r * 0.45, 0), UP, r * 0.8F, 0.015F, PhaseRules.CYAN, a * 0.5F);
+    }
 
     /** 0.1.11.303 (A4): the sight of a ranged Wingman holding its aim: a laser from the muzzle, brighter to the shot. */
     private static void aimLaser(VertexConsumer vc, WingmanEntity w, float partial, Vec3 cam, float scale) {

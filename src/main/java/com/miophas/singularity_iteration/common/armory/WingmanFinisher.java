@@ -41,6 +41,9 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@link Style#RELAY} (three roles or more against a strong target): each role in turn: the vanguard slams, the flanker
  *       cuts from behind, the suppressor fires on every mob near, the guard shields the owner, then the closing blow.</li>
  * </ul>
+ * 0.1.11.318 (T1): every style opens with {@link WingmanTension#GATHER} ticks of gathering (a gold ring closing on the target,
+ * the blades lighting up, a rising sound), and in the sync dive and the ring the Wingmen strike one after the other with
+ * their role's move before the closing blow, which ends on low thunder (the same damage in all as before).
  * A boss takes half. The Wingmen on an order other than hold, cease fire or a retreat stay out of it.
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
@@ -75,6 +78,8 @@ public final class WingmanFinisher {
         final List<WingmanEntity> squad;
         final float power;   // the sum of the Wingmen's blows
         int tick;
+        /** 0.1.11.318 (T1): ticks of the gathering left before the style's steps begin. */
+        int gather = WingmanTension.GATHER;
         Run(Style style, LivingEntity target, List<WingmanEntity> squad) {
             this.style = style;
             this.target = target;
@@ -159,7 +164,7 @@ public final class WingmanFinisher {
         RUNS.put(owner.getUUID(), new Run(style, target, squad));
         owner.displayClientMessage(Component.translatable("message.mio_icif.finisher.go",
             Component.translatable("gui.mio_icif.finisher.style." + style.name().toLowerCase(java.util.Locale.ROOT))), true);
-        owner.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
+        // 0.1.11.318 (T1): no plain order tone any more; the gathering (step) has its own rising sound
         WingmanCallouts.say(squad.get(0), WingmanCallouts.Kind.FINISHER);
         return true;
     }
@@ -254,26 +259,32 @@ public final class WingmanFinisher {
         r.squad.removeIf(w -> !w.isAlive() || w.isRemoved() || w.state() != WingmanEntity.ACTIVE);
         if (r.squad.isEmpty() || !(r.target.level() instanceof ServerLevel level)) return false;
         boolean alive = r.target.isAlive() && !r.target.isRemoved();
+        Vec3 c = r.target.position();
+        if (r.gather > 0) {   // 0.1.11.318 (T1): the gathering
+            if (!alive) return false;
+            gather(r, level, c, WingmanTension.GATHER - r.gather--);
+            return true;
+        }
         int t = r.tick++;
         float boss = WingmanBoss.isBoss(r.target) ? BOSS : 1;
-        Vec3 c = r.target.position();
+        int n = r.squad.size();
         switch (r.style) {
             case SYNC -> {
-                if (t == 0) for (int i = 0; i < r.squad.size(); i++) r.squad.get(i).finisherMove(ring(c, i, r.squad.size(), 1.4, 0), r.target, 9);
-                if (t == 8 && alive) {
-                    blow(r, r.squad.get(0), r.target, r.power * SYNC_FACTOR * boss, 4);
+                if (t == 0) for (int i = 0; i < n; i++) r.squad.get(i).finisherMove(ring(c, i, n, 1.4, 0), r.target, WingmanTension.closeAt(SYNC_STRIKE, n) + 1);
+                // 0.1.11.318 (T1): the Wingmen strike one after the other, then the shared blow (the same damage in all)
+                if (stagedStrikes(r, t, SYNC_STRIKE, alive, boss)) {
+                    if (alive) blow(r, r.squad.get(0), r.target, r.power * (SYNC_FACTOR - 1) * boss, 4);
                     shock(r, level, c, SHOCK, r.power * SPLASH);
                     return false;
                 }
-                if (t >= 8) return false;
             }
             case RING -> {
                 double radius = t < 16 ? RING_OUT : RING_OUT + (RING_IN - RING_OUT) * Math.min(1, (t - 16) / 12.0);
                 for (int i = 0; i < r.squad.size(); i++) r.squad.get(i).finisherMove(ring(c, i, r.squad.size(), radius, t * 0.08), r.target, 2);
                 if (t >= 16 && t < 28) pull(level, r.target, CROWD_RADIUS + 1, 0.3);
                 if (t % 4 == 0) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y + 1, c.z, 6, radius * 0.5, 0.2, radius * 0.5, 0.05);
-                if (t == 28) {
-                    if (alive) blow(r, r.squad.get(0), r.target, r.power * RING_FACTOR * boss, 4);
+                if (stagedStrikes(r, t, RING_STRIKE, alive, boss)) {
+                    if (alive) blow(r, r.squad.get(0), r.target, r.power * (RING_FACTOR - 1) * boss, 4);
                     shock(r, level, c, CROWD_RADIUS, r.power * SPLASH);
                     return false;
                 }
@@ -287,13 +298,15 @@ public final class WingmanFinisher {
                     if (g != null && owner != null) g.finisherMove(owner.position().add(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(1.2)).add(0, 0.6, 0), r.target, 26);
                 }
                 if (t == 8 && alive && v != null) {
+                    v.finisherStrike(r.target);   // 0.1.11.318 (T1): each role's own move
                     blow(r, v, r.target, v.strikePower() * RELAY_SLAM * boss, 3);
                     WingmanImpact.stagger(v, r.target, STAGGER);
                     WingmanImpact.send(v, r.target, WingmanImpact.SLAM, 3, c);
                     if (f != null) f.finisherMove(c.subtract(r.target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4)).add(0, 0.4, 0), r.target, 9);
                 } else if (t == 8 && f != null) f.finisherMove(c.subtract(r.target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4)), r.target, 9);
-                if (t == 16 && alive && f != null) blow(r, f, r.target, f.strikePower() * RELAY_CUT * boss, 3);
+                if (t == 16 && alive && f != null) { f.finisherStrike(r.target); blow(r, f, r.target, f.strikePower() * RELAY_CUT * boss, 3); }
                 if (t == 16 && s != null) {
+                    s.finisherStrike(r.target);
                     for (LivingEntity e : around(level, r.target, CROWD_RADIUS + 2, true)) {
                         e.invulnerableTime = 0;
                         e.hurt(s.damageSources().mobAttack(s), s.strikePower() * (e == r.target ? boss : 1));
@@ -313,7 +326,45 @@ public final class WingmanFinisher {
                 if (t == 0) for (WingmanEntity w : r.squad) if (w != v && w != g && w != f) w.finisherMove(ring(c, r.squad.indexOf(w), r.squad.size(), 5, 0).add(0, 2, 0), r.target, 26);
             }
         }
-        return t < 40;
+        return t < 80;
+    }
+
+    /** 0.1.11.318 (T1): the tick (after the gathering) the staged strikes of the sync dive and of the ring begin. */
+    static final int SYNC_STRIKE = 8, RING_STRIKE = 28;
+
+    /**
+     * 0.1.11.318 (T1): one tick of the gathering ({@code g} ticks in): the Wingmen hold round the target, and at its start each
+     * sends the gold ring and its blade's glow to the clients, with a rising sound; a second, higher one halfway.
+     */
+    private static void gather(Run r, ServerLevel level, Vec3 c, int g) {
+        int n = r.squad.size();
+        for (int i = 0; i < n; i++)
+            r.squad.get(i).finisherMove(ring(c, i, n, WingmanTension.GATHER_RADIUS, 0).add(0, WingmanTension.GATHER_RISE - 0.8, 0), r.target, 2);
+        if (g == 0) {
+            for (WingmanEntity w : r.squad) WingmanImpact.send(w, r.target, WingmanImpact.GATHER, WingmanTension.GATHER, c);
+            level.playSound(null, c.x, c.y, c.z, SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.NEUTRAL, 0.8F, 0.8F);
+            level.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 0.7F, 1.2F);
+        } else if (g == WingmanTension.GATHER * 2 / 3) {
+            level.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 0.6F, 1.7F);
+        }
+    }
+
+    /**
+     * 0.1.11.318 (T1): from tick {@code start} each Wingman in turn strikes ({@link WingmanTension#STRIKE_GAP} apart, its own
+     * blow, a short hit-stop and a flash); true at the tick of the closing blow.
+     */
+    private static boolean stagedStrikes(Run r, int t, int start, boolean alive, float boss) {
+        int n = r.squad.size();
+        for (int i = 0; i < n; i++) {
+            if (t != WingmanTension.strikeAt(start, i)) continue;
+            WingmanEntity w = r.squad.get(i);
+            w.finisherStrike(r.target);
+            if (!alive) continue;
+            r.target.invulnerableTime = 0;
+            r.target.hurt(w.damageSources().mobAttack(w), w.strikePower() * boss);
+            WingmanImpact.send(w, r.target, WingmanImpact.HEAVY, 2, WingmanImpact.hitPoint(r.target, w.position()));
+        }
+        return t >= WingmanTension.closeAt(start, n);
     }
 
     @Nullable
@@ -334,6 +385,8 @@ public final class WingmanFinisher {
         target.hurt(w.damageSources().mobAttack(w), damage);
         WingmanImpact.send(w, target, WingmanImpact.FINISH, stop, WingmanImpact.hitPoint(target, w.position()));
         target.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 0.9F, 1.35F);
+        if (stop >= 4)   // 0.1.11.318 (T1): the closing blow ends on low thunder
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.NEUTRAL, 0.6F, 0.6F);
     }
 
     /** The ring after the blow: the mobs within {@code radius} take {@code damage}, are thrown back and staggered. */

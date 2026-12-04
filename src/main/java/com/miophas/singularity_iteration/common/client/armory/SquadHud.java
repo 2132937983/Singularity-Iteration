@@ -268,18 +268,21 @@ public final class SquadHud {
         if (SquadClient.units().size() < 2 && f.charge() == 0) return y;
         boolean full = f.charge() >= 100 && f.cooldown() == 0;
         g.fill(x, y, x + pw, y + 11, 0x70050E17);
-        g.fill(x, y, x + 2, y + 11, FcsDraw.argb(full ? 0xFFFFFF : 0x9B7CFF, 0.9F));
+        // 0.1.11.318 (T6): full, the strip glows gold (it rings a chord as it fills, WingmanHeat)
+        int fullColour = 0xFFD15A;
+        if (full) g.fill(x, y, x + pw, y + 11, FcsDraw.argb(fullColour, steady ? 0.12F : 0.08F + 0.08F * Mth.sin(t * 0.3F)));
+        g.fill(x, y, x + 2, y + 11, FcsDraw.argb(full ? fullColour : 0x9B7CFF, 0.9F));
         String label = tr("gui.mio_icif.finisher.name");
         String right = f.cooldown() > 0 ? tr("gui.mio_icif.finisher.cooldown", f.cooldown())
             : full && f.next() >= 0 ? tr("gui.mio_icif.finisher.style." + STYLES[f.next()])
             : full ? tr("gui.mio_icif.finisher.ready") : f.charge() + "%";
         if (f.auto()) right = tr("gui.mio_icif.finisher.auto") + " " + right;
         FcsDraw.text(g, label, x + 5, y + 2, FcsDraw.argb(0xDFFBFF, 0.92F), 0.48F);
-        FcsDraw.textRight(g, fit(right, 70, 0.45F), x + pw - 4, y + 2, FcsDraw.argb(full ? 0xFFFFFF : 0xB9A8FF, 0.92F), 0.45F);
+        FcsDraw.textRight(g, fit(right, 70, 0.45F), x + pw - 4, y + 2, FcsDraw.argb(full ? 0xFFE7A8 : 0xB9A8FF, 0.92F), 0.45F);
         int bx = x + 5, bw = pw - 9;
         g.fill(bx, y + 9, bx + bw, y + 10, 0x60000000);
         float pulse = full && !steady ? 0.7F + 0.3F * Mth.sin(t * 0.3F) : 0.95F;
-        g.fill(bx, y + 9, bx + (int) (bw * Math.min(100, f.charge()) / 100F), y + 10, FcsDraw.argb(full ? 0xFFFFFF : 0x9B7CFF, pulse));
+        g.fill(bx, y + 9, bx + (int) (bw * Math.min(100, f.charge()) / 100F), y + 10, FcsDraw.argb(full ? fullColour : 0x9B7CFF, pulse));
         return y + 11 + GAP;
     }
 

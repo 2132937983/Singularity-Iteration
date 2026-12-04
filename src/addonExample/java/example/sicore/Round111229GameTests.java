@@ -56,6 +56,9 @@ public final class Round111229GameTests {
                 JsonObject an = anims.getAsJsonObject("animation.wingman." + anim);
                 h.assertTrue(an != null, name + ": no animation " + anim);
                 int len = (int) Math.round(an.get("animation_length").getAsDouble() * 20);
+                // 0.1.11.318 (T3): the low-power sag plays lowpower_slump, then lowpower_wake
+                if (anim.equals("lowpower_slump"))
+                    len += (int) Math.round(anims.getAsJsonObject("animation.wingman.lowpower_wake").get("animation_length").getAsDouble() * 20);
                 boolean loops = an.has("loop") && an.get("loop").isJsonPrimitive() && an.get("loop").getAsJsonPrimitive().isBoolean()
                     && an.get("loop").getAsBoolean();
                 // a looping one (the slam's fall) lasts as long as the action, its cycle is shorter

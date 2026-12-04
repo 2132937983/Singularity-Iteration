@@ -366,10 +366,14 @@ public final class WingmanPose {
     /** Durability fraction below which a piece counts as badly damaged (sparks start at 2 x this). */
     public static final float DAMAGED_FRACTION = 0.25F;
 
-    /** 0 sound, 1 sparks (worst piece under 50 %), 2 sparks and smoke and an unsteady flight (under 25 %). */
+    /**
+     * 0 sound, 1 sparks, 2 sparks and smoke and an unsteady flight. 0.1.11.318 (T3): the fraction is the worse of health and
+     * durability, and the steps are {@link WingmanTension#SPARK_BELOW} (60 %) and {@link WingmanTension#SMOKE_BELOW} (30 %;
+     * before, 50 % and 25 % of the worst piece).
+     */
     public static int damageLevel(float worstFraction) {
-        if (!Float.isFinite(worstFraction) || worstFraction >= DAMAGED_FRACTION * 2) return 0;
-        return worstFraction < DAMAGED_FRACTION ? 2 : 1;
+        if (!Float.isFinite(worstFraction) || worstFraction >= WingmanTension.SPARK_BELOW) return 0;
+        return worstFraction < WingmanTension.SMOKE_BELOW ? 2 : 1;
     }
 
     /** The unsteady flight of a badly damaged suit: {pitch, roll} degrees, smooth in time, within 3.5 degrees. */

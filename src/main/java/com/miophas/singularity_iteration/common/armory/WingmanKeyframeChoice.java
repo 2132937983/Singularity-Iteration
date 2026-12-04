@@ -99,7 +99,8 @@ public final class WingmanKeyframeChoice {
     @Nullable
     public static Act action(WingmanPose.Hold hold, boolean heavyGun, float combat, float shotAge, int shotAt, int cooldown,
                              WingmanStrikes.Action act, float sinceAction, int actionAt, float sinceGlare, int glareAt, byte cover, boolean onFloor) {
-        if (hold == WingmanPose.Hold.BLADE) return null;
+        boolean body = act == WingmanStrikes.Action.LOW_POWER || act == WingmanStrikes.Action.REELED;   // 0.1.11.318 (T3): any weapon
+        if (hold == WingmanPose.Hold.BLADE && !(body && sinceAction < act.length)) return null;
         if (act != WingmanStrikes.Action.NONE && act.animation != null && sinceAction < act.length) return new Act(act.animation, actionAt);
         if (sinceGlare < GLARE_TICKS) return new Act("glare", glareAt);
         if (combat < 0.3F) return null;

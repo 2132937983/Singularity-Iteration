@@ -176,14 +176,14 @@ public final class WingmanFx {
                     Vec3 ringAt = target.getPosition(partial).add(0, target.getBbHeight() * k, 0);
                     FxDraw.ring(vc, m, ringAt, new Vec3(0, 1, 0), target.getBbWidth() * 0.75F, 0.12F, col[0], col[1], col[2], 0.9F * a, 28);
                 } else if (mine) {
-                    // subtle tether with a pulse running to the target
-                    FxDraw.line(vc, m, eye, tc, cam, 0.010F, col[0], col[1], col[2], 0.09F);
+                    // subtle tether with a pulse running to the target (0.1.11.318, T6: brighter as the fight heats up)
+                    FxDraw.line(vc, m, eye, tc, cam, 0.010F, col[0], col[1], col[2], 0.09F * WingmanHeat.glow(w));
                     float u = (now * 0.06F) % 1F;
                     Vec3 dot = eye.add(tc.subtract(eye).scale(u));
                     FxDraw.disc(vc, m, dot, tc.subtract(eye), 0.07F, col[0], col[1], col[2], 0.42F, 8);
                 }
                 // 0.1.11.317 (T10): one marker per target, however many of your Wingmen lock it
-                if (mine && MARKED.add(target.getId())) marker(vc, m, target, tc, cam, left, up, col, lockAge, now, partial);
+                if (mine && MARKED.add(target.getId())) marker(vc, m, target, tc, cam, left, up, col, lockAge, now, partial, WingmanHeat.glow(w));
             }
             if (!classic) continue;   // 0.1.11.62: the constructivist pass below draws the flight and the strikes
             // muzzle flash
@@ -231,8 +231,10 @@ public final class WingmanFx {
             Vec3 feet = pos.add(0, 0.9, 0).add(ahead.scale(-0.85 * Math.sin(pitch))).add(0, -0.85 * Math.cos(pitch), 0);
             Vec3 aft = ahead.scale(-Math.sin(pitch)).add(0, -Math.cos(pitch), 0);   // out of the soles
             float prone = w.proneBlend(partial);
+            boolean cut = w.lowPower() && com.miophas.singularity_iteration.common.armory.WingmanTension.flickerOff(w.tickCount, w.getId());   // 0.1.11.318 (T3)
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 boot = feet.add(right.scale(0.13 * side));
+                if (cut) continue;
                 if (thrusterFx) {
                     float thrust = (float) Math.min(1, 0.3 + v.length() * 1.2 + Math.max(0, v.y) * 1.5);
                     com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx.jet(w.getId() * 8L + 2 + side, boot,
@@ -286,7 +288,8 @@ public final class WingmanFx {
         Vec3 aft = ahead.scale(-Math.sin(pitch)).add(0, -Math.cos(pitch), 0);
         float prone = w.proneBlend(partial);
         float rate = com.miophas.singularity_iteration.common.suit.PhaseRules.rate(Math.min(1F, speed));
-        if (!w.landed()) electromagnetic(vc, w, s, pos, feet, aft, right, ahead, pitch, speed, partial, cam);   // 0.1.11.129 (E6)
+        boolean cut = w.lowPower() && com.miophas.singularity_iteration.common.armory.WingmanTension.flickerOff(w.tickCount, w.getId());   // 0.1.11.318 (T3): the thrusters flicker
+        if (!w.landed() && !cut) electromagnetic(vc, w, s, pos, feet, aft, right, ahead, pitch, speed, partial, cam);   // 0.1.11.129 (E6)
         if (com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx.ENABLED && !w.landed()) {   // 0.1.11.124 (E1): the sole cones are archived (electromagnetic flight)
             float len = com.miophas.singularity_iteration.common.armory.WingmanPose.thrustLength(speed, prone, ticks) * 0.9F;
             for (int side = -1; side <= 1; side += 2) {
@@ -482,10 +485,13 @@ public final class WingmanFx {
 
     /** Hologram marker on a locked target. */
     private static void marker(VertexConsumer vc, Matrix4f m, LivingEntity target, Vec3 tc, Vec3 cam, Vector3f leftV, Vector3f upV,
-                               float[] col, float lockAge, float now, float partial) {
+                               float[] col, float lockAge, float now, float partial, float glow) {
         float size = Math.max(target.getBbWidth(), target.getBbHeight()) * 0.62F + 0.25F;
         float snap = lockAge < 6 ? 1 + (1 - lockAge / 6F) * 1.2F : 1;
         float alpha = lockAge < 6 ? 0.4F + 0.6F * (lockAge / 6F) : 0.55F + 0.15F * Mth.sin(now * 0.3F);
+        // 0.1.11.318 (T6): the marker brightens and thickens with the fight's heat
+        alpha = Math.min(1F, alpha * glow);
+        float thick = 1 + (glow - 1) * 0.6F;
         Vec3 l = new Vec3(leftV.x(), leftV.y(), leftV.z()), u = new Vec3(upV.x(), upV.y(), upV.z());
         // three corner brackets at 120 degrees, turning in the camera plane
         float spin = now * 0.04F;
@@ -496,25 +502,25 @@ public final class WingmanFx {
             Vec3 corner = tc.add(radial.scale(size * snap));
             Vec3 arm1 = corner.subtract(radial.scale(size * 0.32)).add(tangent.scale(size * 0.18));
             Vec3 arm2 = corner.subtract(radial.scale(size * 0.32)).subtract(tangent.scale(size * 0.18));
-            FxDraw.line(vc, m, corner, arm1, cam, 0.03F, col[0], col[1], col[2], alpha);
-            FxDraw.line(vc, m, corner, arm2, cam, 0.03F, col[0], col[1], col[2], alpha);
+            FxDraw.line(vc, m, corner, arm1, cam, 0.03F * thick, col[0], col[1], col[2], alpha);
+            FxDraw.line(vc, m, corner, arm2, cam, 0.03F * thick, col[0], col[1], col[2], alpha);
         }
         // diamond above the head
         Vec3 top = target.getPosition(partial).add(0, target.getBbHeight() + 0.45 + 0.08 * Mth.sin(now * 0.2F), 0);
         float d = 0.13F;
         Vec3 n = top.add(u.scale(d)), s = top.subtract(u.scale(d)), e = top.add(l.scale(d * 0.7)), w = top.subtract(l.scale(d * 0.7));
-        FxDraw.line(vc, m, n, e, cam, 0.025F, col[0], col[1], col[2], alpha);
-        FxDraw.line(vc, m, e, s, cam, 0.025F, col[0], col[1], col[2], alpha);
-        FxDraw.line(vc, m, s, w, cam, 0.025F, col[0], col[1], col[2], alpha);
-        FxDraw.line(vc, m, w, n, cam, 0.025F, col[0], col[1], col[2], alpha);
+        FxDraw.line(vc, m, n, e, cam, 0.025F * thick, col[0], col[1], col[2], alpha);
+        FxDraw.line(vc, m, e, s, cam, 0.025F * thick, col[0], col[1], col[2], alpha);
+        FxDraw.line(vc, m, s, w, cam, 0.025F * thick, col[0], col[1], col[2], alpha);
+        FxDraw.line(vc, m, w, n, cam, 0.025F * thick, col[0], col[1], col[2], alpha);
         // ground ring with ticks, turning the other way
         Vec3 foot = target.getPosition(partial).add(0, 0.04, 0);
         float rr = target.getBbWidth() * 0.85F + 0.2F;
-        FxDraw.ring(vc, m, foot, new Vec3(0, 1, 0), rr, 0.06F, col[0], col[1], col[2], alpha * 0.8F, 36);
+        FxDraw.ring(vc, m, foot, new Vec3(0, 1, 0), rr, 0.06F * thick, col[0], col[1], col[2], alpha * 0.8F, 36);
         for (int i = 0; i < 6; i++) {
             double a = -spin * 1.5 + i * Math.PI / 3;
             Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
-            FxDraw.line(vc, m, foot.add(dir.scale(rr + 0.05)), foot.add(dir.scale(rr + 0.3)), cam, 0.03F, col[0], col[1], col[2], alpha);
+            FxDraw.line(vc, m, foot.add(dir.scale(rr + 0.05)), foot.add(dir.scale(rr + 0.3)), cam, 0.03F * thick, col[0], col[1], col[2], alpha);
         }
     }
 

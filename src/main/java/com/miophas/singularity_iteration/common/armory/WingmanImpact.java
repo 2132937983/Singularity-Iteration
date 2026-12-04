@@ -44,6 +44,11 @@ public final class WingmanImpact {
     public static final byte HURT = 7, DOWN = 8, HELP = 9;
     /** 0.1.11.311 (P8): the closing blow of a squad finisher (a white flash and a ring; {@code stop}: the hit-stop). */
     public static final byte FINISH = 10;
+    /**
+     * 0.1.11.318 (T1, T3): the gathering before a squad finisher (one per Wingman; {@code victim} the target, {@code stop} its
+     * ticks), and a Wingman's shield breaking ({@code victim} the Wingman).
+     */
+    public static final byte GATHER = 11, SHIELD_BREAK = 12;
 
     /** 0.1.11.303 (A1): a Wingman's blow on the mob its owner hit this many ticks before does {@link #COMBO_FACTOR} the damage. */
     public static final int COMBO_TICKS = 20;
@@ -103,7 +108,7 @@ public final class WingmanImpact {
     public static void send(WingmanEntity w, @Nullable Entity victim, byte kind, int stop, Vec3 at) {
         if (w.level().isClientSide) return;
         PacketDistributor.sendToPlayersTrackingEntity(w, new Packet(w.getId(), victim == null ? -1 : victim.getId(), kind,
-            (byte) Math.max(0, Math.min(kind == STAGGER ? 100 : WingmanStrikes.MAX_STOP, stop)), (float) at.x, (float) at.y, (float) at.z));
+            (byte) Math.max(0, Math.min(kind == STAGGER || kind == GATHER ? 100 : WingmanStrikes.MAX_STOP, stop)), (float) at.x, (float) at.y, (float) at.z));
     }
 
     /** 0.1.11.304: an event of {@code w} for its owner alone ({@link #HURT}, {@link #HELP}); {@code value} 0 to 100. */

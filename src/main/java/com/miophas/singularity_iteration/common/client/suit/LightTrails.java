@@ -112,6 +112,7 @@ public final class LightTrails {
             double speed = w.position().subtract(w.xo, w.yo, w.zo).length();
             double mach = ManeuverMode.mach(speed);
             float level = LightTrailRules.wingmanLevel(mach);
+            if (level > 0) level = Math.min(1F, level * com.miophas.singularity_iteration.common.client.armory.WingmanHeat.glow(w));   // 0.1.11.318 (T6)
             Flyer f = FLYERS.get(w.getId());
             if (level <= 0 && f == null) continue;
             double yaw = Math.toRadians(Mth.lerp(partial, w.yBodyRotO, w.yBodyRot));

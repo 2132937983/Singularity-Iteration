@@ -64,7 +64,9 @@ public final class GeckoWingman implements WingmanKeyframes.Driver {
     private static final Map<String, RawAnimation> ACTIONS = new HashMap<>();
 
     private static RawAnimation action(String name) {
-        return ACTIONS.computeIfAbsent(name, n -> ACTION_LOOPS.contains(n) ? RawAnimation.begin().thenLoop(WingmanKeyframeChoice.PREFIX + n)
+        return ACTIONS.computeIfAbsent(name, n -> n.equals("lowpower_slump")   // 0.1.11.318 (T3): it sags, then comes to
+            ? RawAnimation.begin().thenPlay(WingmanKeyframeChoice.PREFIX + n).thenPlay(WingmanKeyframeChoice.PREFIX + "lowpower_wake")
+            : ACTION_LOOPS.contains(n) ? RawAnimation.begin().thenLoop(WingmanKeyframeChoice.PREFIX + n)
             : ACTION_HOLDS.contains(n) ? RawAnimation.begin().thenPlayAndHold(WingmanKeyframeChoice.PREFIX + n)
             : RawAnimation.begin().thenPlay(WingmanKeyframeChoice.PREFIX + n));
     }

@@ -298,13 +298,16 @@ public final class NanoFx {
         if (mc.level == null) return;
         for (int k = 0; k < 18 * fx(); k++) {
             double a = RNG.nextDouble() * Math.PI * 2;
-            mc.level.addParticle(GEL, at.x + Math.cos(a) * 0.3, at.y + 0.1, at.z + Math.sin(a) * 0.3, Math.cos(a) * 0.25, 0.15 + RNG.nextDouble() * 0.2,
+            mc.level.addParticle(fx.a() >= 2 ? GEL_DEEP : GEL, at.x + Math.cos(a) * 0.3, at.y + 0.1, at.z + Math.sin(a) * 0.3, Math.cos(a) * 0.25, 0.15 + RNG.nextDouble() * 0.2,
                 Math.sin(a) * 0.25);
         }
     }
 
     private static final net.minecraft.core.particles.DustParticleOptions GEL =
         new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.31F, 0.76F, 0.97F), 0.9F);
+    /** 0.1.11.350: Mk.II gel, a deeper blue. */
+    private static final net.minecraft.core.particles.DustParticleOptions GEL_DEEP =
+        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.12F, 0.61F, 1.0F), 0.9F);
     private static final net.minecraft.core.particles.DustParticleOptions SWARM =
         new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.4F, 1.0F, 0.85F), 0.45F);
 
@@ -675,7 +678,7 @@ public final class NanoFx {
         for (Rebound r : REBOUNDS) {
             float age = now - r.born + partial;
             float a = Mth.clamp(1 - age / 12F, 0, 1) * fx();
-            float[] c = r.tier >= 2 ? VIOLET : CYAN;
+            float[] c = r.tier >= 2 ? com.miophas.singularity_iteration.common.client.suit.ShockGelFx.DEEP : CYAN;   // 0.1.11.350: Mk.II deeper blue
             ringFlat(glow, m, r.at, 0.3F + age * 0.25F, 0.12F, c[0], c[1], c[2], 0.8F * a, 40, false);
             ringFlat(glow, m, r.at.add(0, 0.02, 0), 0.15F + age * 0.14F, 0.06F, 1F, 1F, 1F, 0.5F * a, 32, false);
         }

@@ -64,6 +64,14 @@ public final class NanoClient {
     static int hfLevel;
     /** Shock gel: tick of the last landing from 2 blocks or more; fall distance seen while airborne. */
     static int landedAt = -100;
+
+    /** 0.1.11.350: ticks left of the own shock gel rebound window (with the partial tick taken off), or -1 when it is not open. */
+    public static float gelWindowLeft(float partial) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || !p.onGround() || NanoSuit.level(p, com.miophas.singularity_iteration.common.suit.SuitModuleType.SHOCK_GEL) == 0) return -1;
+        float left = com.miophas.singularity_iteration.common.suit.nano.NanoEvents.REBOUND_WINDOW - (ticks - landedAt) - partial + 1;
+        return left > 0 ? left : -1;
+    }
     private static float airFall;
     private static boolean wasOnGround = true;
 
@@ -231,7 +239,12 @@ public final class NanoClient {
                 }
             }
             case NanoPackets.FX_RECON_CLOUD -> NanoFx.reconCloud(fx);
-            case NanoPackets.FX_REBOUND -> NanoFx.rebound(fx);
+            case NanoPackets.FX_REBOUND -> {
+                NanoFx.rebound(fx);
+                com.miophas.singularity_iteration.common.client.suit.ShockGelFx.rebound(fx);         // 0.1.11.350
+            }
+            case NanoPackets.FX_GEL_LAND -> com.miophas.singularity_iteration.common.client.suit.ShockGelFx.land(fx);
+            case NanoPackets.FX_GEL_SAVED -> com.miophas.singularity_iteration.common.client.suit.ShockGelFx.saved(fx);
             case NanoPackets.FX_REPAIR -> com.miophas.singularity_iteration.common.client.suit.SelfRepairClient.event(fx, self);   // 0.1.11.330
             case NanoPackets.FX_FILTER -> com.miophas.singularity_iteration.common.client.suit.PassiveModuleFx.filtered(fx, self);   // 0.1.11.331
             case NanoPackets.FX_THERMO -> com.miophas.singularity_iteration.common.client.suit.PassiveModuleFx.thermo(fx, self);     // 0.1.11.344

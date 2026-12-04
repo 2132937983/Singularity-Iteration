@@ -150,6 +150,8 @@ public final class NanoPackets {
      * wearer's id. JAM_RANGE: the wearer only, when it changes and every 10 s; a = range in blocks (0 off), b = tier.
      */
     public static final byte FX_JAM_LOST = 27, FX_JAM_RANGE = 28;
+    /** 0.1.11.350 shock gel: a landing from 2 blocks or more (a = tier, b = fall distance; to players near); the fall protection the gel saved (a = EU paid, b = EU without the gel; to the wearer). */
+    public static final byte FX_GEL_LAND = 29, FX_GEL_SAVED = 30;
     public static final int FILTER_POISON = 0, FILTER_WITHER = 1, FILTER_HUNGER = 2, FILTER_NAUSEA = 3, FILTER_RADIATION = 4;
 
     /** Client to server (0.1.9.0): the core burst key (arc discharge of the advanced propulsion core). No fields. */

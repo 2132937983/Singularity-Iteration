@@ -398,6 +398,13 @@ public final class NanoSuit {
         return SuitModules.tier(player, SuitModuleType.OPTICAL_CAMO) >= 2 ? base * 3 / 2 : base;
     }
 
+    /** 0.1.11.350: tells the wearer how much fall protection the shock gel saved (the HUD shows the saved part of the cost). */
+    public static void gelSaved(net.minecraft.world.entity.LivingEntity entity, long full, long paid) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer player && paid < full) {
+            SuitPackets.send(player, NanoPackets.Fx.simple(player, NanoPackets.FX_GEL_SAVED, paid, full, 0));
+        }
+    }
+
     /** Fall protection cost factor of the nano boots: shock gel Mk.I 0.3, Mk.II 0.15, else 1. */
     public static float fallCostFactor(net.minecraft.world.entity.LivingEntity entity) {
         if (!(entity instanceof Player player)) return 1F;

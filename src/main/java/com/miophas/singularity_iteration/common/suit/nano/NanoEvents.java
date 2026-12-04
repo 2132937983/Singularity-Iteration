@@ -210,6 +210,9 @@ public final class NanoEvents {
         }
         if (event.getEntity() instanceof ServerPlayer player && event.getDistance() >= 2 && NanoSuit.level(player, SuitModuleType.SHOCK_GEL) > 0) {
             NanoSuit.state(player).landedAt = player.level().getGameTime();
+            // 0.1.11.350: the gel ripple on the ground (everyone near)
+            NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_GEL_LAND, NanoSuit.level(player, SuitModuleType.SHOCK_GEL),
+                event.getDistance(), 0), 48);
         }
     }
 
@@ -224,7 +227,7 @@ public final class NanoEvents {
         s.landedAt = -100;
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_REBOUND, gel, 0, 0), 64);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.NANO_REBOUND.get(),
-            net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.0F);
+            net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, gel >= 2 ? 1.25F : 1.0F);   // 0.1.11.350: Mk.II higher
     }
 
     /** Ticks after a landing in which a jump rebounds. */

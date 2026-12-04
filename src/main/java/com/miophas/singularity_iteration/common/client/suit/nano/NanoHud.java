@@ -107,6 +107,8 @@ public final class NanoHud {
         float lyLbl = VisorHudPrimitives.curveY(lx0 + 4F, cx, yBase, curveH, spanRef) - 9.5F;
         AsciiHud.left(g, "hud.mio_icif.nano.reserve", lx0 + 2F, lyLbl, FcsDraw.argb(CYAN, 0.92F * a), 0.60F,
             String.format(Locale.ROOT, "%d%%", Math.round(shownReserve)));
+        // 0.1.11.350: under the reserve wing, the part of a fall protection cost the shock gel saved
+        com.miophas.singularity_iteration.common.client.suit.ShockGelFx.hud(g, (lx0 + lx1) / 2F, yBase + 20F, a, partial);
 
         // ---- Right Curved Wing: Thermodynamic Heat + Projected Thermal Ghost + Caution/Resume Notches
         float shownHeat = NanoClient.SHOWN_HEAT.get(partial, s.heat());

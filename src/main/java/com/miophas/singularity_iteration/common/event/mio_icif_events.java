@@ -153,17 +153,21 @@ public class mio_icif_events {
                 int blocksOverFree = (int) (fallDistance - mio_icif_boots_nano.FREE_FALL_DISTANCE);
                 long energyCost = com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(boots, (long) blocksOverFree * mio_icif_boots_nano.FALL_ENERGY_PER_BLOCK);
                 // 0.1.8.6 shock gel: the fall protection costs 70 % less (Mk.II 85 %)
+                long fullCost = energyCost;
                 energyCost = (long) Math.ceil(energyCost * com.miophas.singularity_iteration.common.suit.nano.NanoSuit.fallCostFactor(entity));
                 if (itemApi.getElectricArmorStored(boots) >= energyCost) {
                     itemApi.dischargeElectricArmor(boots, energyCost, false);
+                    com.miophas.singularity_iteration.common.suit.nano.NanoSuit.gelSaved(entity, fullCost, energyCost);   // 0.1.11.350
                     event.setCanceled(true);
                 }
             } else {
                 long energyCost = com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(boots, (long) (mio_icif_boots_nano.FULL_ABSORB_FALL_DISTANCE - mio_icif_boots_nano.FREE_FALL_DISTANCE)
                         * mio_icif_boots_nano.FALL_ENERGY_PER_BLOCK);
+                long fullCost = energyCost;
                 energyCost = (long) Math.ceil(energyCost * com.miophas.singularity_iteration.common.suit.nano.NanoSuit.fallCostFactor(entity));
                 if (itemApi.getElectricArmorStored(boots) >= energyCost) {
                     itemApi.dischargeElectricArmor(boots, energyCost, false);
+                    com.miophas.singularity_iteration.common.suit.nano.NanoSuit.gelSaved(entity, fullCost, energyCost);   // 0.1.11.350
                     event.setDistance(fallDistance - mio_icif_boots_nano.FULL_ABSORB_FALL_DISTANCE);
                 }
             }

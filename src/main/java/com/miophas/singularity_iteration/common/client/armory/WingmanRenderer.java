@@ -88,7 +88,12 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
                 pose.translate(0, -0.7F, 0);
             }
         }
-        if (entity.ground() && entity.onGround()) return;   // 0.1.11.226 (G3): on foot no flight tilt
+        if (entity.ground() && entity.onGround()) {   // 0.1.11.226 (G3): on foot no flight tilt
+            // 0.1.11.324 (escort C2): the weight of a start and a stop: over the feet into a start, back out of a stop
+            float lean = WingmanPoise.footPitch(entity.footAccel());
+            if (Math.abs(lean) > 0.05F) pose.mulPose(Axis.XP.rotationDegrees(-lean));
+            return;
+        }
         float[] lean = entity.lean(partialTick);
         // 0.1.11.58 (P6): a badly damaged suit flies unsteadily
         float[] shake = entity.damageShake(partialTick);
@@ -174,6 +179,9 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
                 pose[WingmanPose.RZ] = Mth.lerp(ready, pose[WingmanPose.RZ], READY_ARM_Z);
                 pose[WingmanPose.LZ] = Mth.lerp(ready, pose[WingmanPose.LZ], -READY_ARM_Z);
             }
+            // 0.1.11.324 (escort C3): on foot or landed out of a fight a weapon is carried at the low ready
+            boolean low = WingmanPose.lowReady(hold) && (foot || entity.landed());
+            if (low) WingmanPose.lowReady(pose, hold, leftHanded, 1 - combat);
             WingmanPose.smooth(poses.computeIfAbsent(entity, e -> new float[7]), pose, age);
             WingmanPose.proneArms(pose, entity.proneBlend(partial), combat);   // 0.1.11.51 (F2): arms along the body at speed
             float twist = 0;
@@ -259,20 +267,64 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             // 0.1.11.226 (G3): on foot in a fight (a target, a swing, a recent shot) the arms keep their weapon poses: the legs only;
             // 0.1.11.229 (AN1 part 2): an action animation (a strike, a shot, the aim) poses the arms over the gait, or in flight
             // the upper body over the flight pose
+            // 0.1.11.324 (escort C3): a weapon at the low ready keeps its arms (the legs walk or stand)
             boolean act = WingmanKeyframes.actionActive(entity, partial);
+            boolean armed = (combat > 0.3F || attack > 0 || shotAge < 20 || low) && !act;
             WingmanKeyframes.Mask mask = entity.ground() && !entity.landed()
-                ? (combat > 0.3F || attack > 0 || shotAge < 20) && !act ? WingmanKeyframes.Mask.LEGS : WingmanKeyframes.Mask.FULL
-                : entity.landed() ? WingmanKeyframes.Mask.FULL : WingmanKeyframes.Mask.UPPER;
+                ? armed ? WingmanKeyframes.Mask.LEGS : WingmanKeyframes.Mask.FULL
+                : entity.landed() ? low && !act ? WingmanKeyframes.Mask.LEGS : WingmanKeyframes.Mask.FULL : WingmanKeyframes.Mask.UPPER;
             boolean upper = mask != WingmanKeyframes.Mask.LEGS;
-            if (WingmanKeyframes.pose(entity, this, partial, mask) && upper) {
+            ModelPart[] parts = {head, body, rightArm, leftArm, rightLeg, leftLeg};
+            float[] code = read(parts);
+            boolean posed = WingmanKeyframes.pose(entity, this, partial, mask);
+            if (posed && upper) {
                 head.yRot += netHeadYaw * Mth.DEG_TO_RAD;
                 head.xRot += headPitch * Mth.DEG_TO_RAD;
             }
+            // 0.1.11.324 (escort C4): each part fades between its keyframe pose and its code pose over a few ticks (it popped)
+            fade(entity, parts, code, posed && upper, posed && mask != WingmanKeyframes.Mask.UPPER, age);
             // 0.1.11.52 (P0): idle glances, each Wingman on its own (they replaced the age-driven waves, which a squad shared)
             float[] look = entity.glance(partial);
             head.yRot += look[0];
             head.xRot += look[1];
             hat.copyFrom(head);
+        }
+
+        /** Per Wingman: the last keyframe pose of the six parts (6 values each), their fade weights, the age of the last frame. */
+        private final java.util.Map<WingmanEntity, float[]> fades = new java.util.WeakHashMap<>();
+        private static final int PARTS = 6, LAST = PARTS * 6, MIX = LAST, AGE = MIX + PARTS;
+
+        private static float[] read(ModelPart[] parts) {
+            float[] v = new float[PARTS * 6];
+            for (int i = 0; i < PARTS; i++) {
+                ModelPart p = parts[i];
+                v[i * 6] = p.x; v[i * 6 + 1] = p.y; v[i * 6 + 2] = p.z;
+                v[i * 6 + 3] = p.xRot; v[i * 6 + 4] = p.yRot; v[i * 6 + 5] = p.zRot;
+            }
+            return v;
+        }
+
+        /** 0.1.11.324 (C4): blends each part between {@code code} and its keyframe pose (this frame's, or the last one). */
+        private void fade(WingmanEntity entity, ModelPart[] parts, float[] code, boolean upper, boolean legs, float age) {
+            float[] f = fades.computeIfAbsent(entity, e -> { float[] n = new float[AGE + 1]; n[AGE] = Float.NaN; return n; });
+            float dt = Float.isNaN(f[AGE]) ? 0 : age - f[AGE];
+            f[AGE] = age;
+            for (int i = 0; i < PARTS; i++) {
+                boolean on = i < 4 ? upper : legs;
+                ModelPart p = parts[i];
+                int o = i * 6;
+                if (on) {   // this frame's keyframe pose, kept for the fade out
+                    f[o] = p.x; f[o + 1] = p.y; f[o + 2] = p.z; f[o + 3] = p.xRot; f[o + 4] = p.yRot; f[o + 5] = p.zRot;
+                }
+                float m = f[MIX + i] = WingmanPoise.fade(f[MIX + i], on, dt);
+                if (on && m >= 1 || !on && m <= 0) continue;
+                p.x = Mth.lerp(m, code[o], f[o]);
+                p.y = Mth.lerp(m, code[o + 1], f[o + 1]);
+                p.z = Mth.lerp(m, code[o + 2], f[o + 2]);
+                p.xRot = Mth.lerp(m, code[o + 3], f[o + 3]);
+                p.yRot = Mth.lerp(m, code[o + 4], f[o + 4]);
+                p.zRot = Mth.lerp(m, code[o + 5], f[o + 5]);
+            }
         }
     }
 }

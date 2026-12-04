@@ -149,6 +149,30 @@ public final class WingmanPose {
         return pose;
     }
 
+    /**
+     * 0.1.11.324 (escort C3, the bodyguard on the ground): the low ready of a weapon carried on foot out of a fight: a gun in
+     * both hands with the muzzle about 35° down, a melee weapon held forward by the hip, the trident at the shoulder's height;
+     * blended in by {@code k} (1 - combat). Bows and blades keep their poses.
+     */
+    public static void lowReady(float[] pose, Hold hold, boolean leftHanded, float k) {
+        float t = clamp01(finite(k));
+        if (t <= 0 || !lowReady(hold)) return;
+        float[] want = switch (hold) {
+            case RANGED, CROSSBOW -> place(new float[]{LOW_GUN_X, -0.28F, 0.02F}, new float[]{LOW_GUN_X + 0.12F, 0.62F, -0.02F}, leftHanded);
+            case SPEAR -> place(new float[]{-0.72F, -0.12F, 0.05F}, new float[]{-0.48F, 0.42F, -0.05F}, leftHanded);
+            default -> place(new float[]{-0.48F, -0.12F, 0.10F}, new float[]{-0.18F, 0.05F, -0.12F}, leftHanded);
+        };
+        for (int i = 0; i < 6; i++) pose[i] = Mth.lerp(t, pose[i], want[i]);
+    }
+
+    /** 0.1.11.324 (C3): the arm's pitch of the low ready gun, radians (level is -pi/2; 0.61 is 35° down). */
+    public static final float LOW_GUN_X = -Mth.HALF_PI + 0.61F;
+
+    /** 0.1.11.324 (C3): a held item carried at the low ready on foot (its arms keep the code pose, the legs walk). */
+    public static boolean lowReady(Hold hold) {
+        return hold == Hold.RANGED || hold == Hold.CROSSBOW || hold == Hold.SPEAR || hold == Hold.HELD;
+    }
+
     /** An empty arm: trails along the body in flight, hangs by the side in the hover and on the ground. */
     private static void free(float[] arm, float f, float a, float sway) {
         arm[0] = a * Mth.lerp(f, sway, 0.45F);

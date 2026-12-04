@@ -688,6 +688,15 @@ public class WingmanEntity extends Mob {
     // jumping into flight or gliding make it take off at once.
 
     private static final int LAND_DELAY = 40;
+    /**
+     * 0.1.11.324 (escort C5, the choice "land after 5 s, staggered"): out of a formation (it follows its owner, no post) the
+     * squad hovers on guard for {@link #LAND_GUARD} ticks, then the front pair sets down and the outer pair
+     * {@link #LAND_OUTER_LATER} ticks later. At a post it lands after {@link #LAND_DELAY} as before.
+     */
+    static final int LAND_GUARD = 100, LAND_OUTER_LATER = 30;
+
+    /** 0.1.11.324 (C5): the quiet ticks before {@code slot} lands beside its owner. */
+    static int landDelay(int slot) { return LAND_GUARD + (Math.floorMod(slot, 4) >= 2 ? LAND_OUTER_LATER : 0); }
     /** Distance to the landing spot at which the Wingman stands on it (0.1.11.44: 4 cm, was 25 cm). */
     static final double TOUCHDOWN = 0.04;
     private static final double LAND_STAY = 3.5;
@@ -768,7 +777,8 @@ public class WingmanEntity extends Mob {
             if (liftAt >= 0 && tickCount < liftAt) { holdLanded(player); return; }
             takeOff();
         }
-        boolean wantLand = quietTicks >= LAND_DELAY && getPassengers().isEmpty() && (anchored || ownerStill >= LAND_DELAY);
+        int delay = anchored ? LAND_DELAY : landDelay(slot);
+        boolean wantLand = quietTicks >= delay && getPassengers().isEmpty() && (anchored || ownerStill >= delay);
         if (wantLand) {
             if (landSpot == null || landPost == null || landPost.distanceToSqr(post) > 1.0) {
                 landSpot = findIdleLanding(post);
@@ -1083,6 +1093,8 @@ public class WingmanEntity extends Mob {
     static final int GROUND_VOTE = 8;
     /** Walk and run speeds (blocks per tick; 4.4 and 7 m/s) and the acceleration on foot. */
     static final double GROUND_WALK = 0.22, GROUND_RUN = 0.35, GROUND_ACCEL = 0.12, GRAVITY = 0.08;
+    /** 0.1.11.324 (C2): the change of speed per tick on foot out of a fight (a walk is reached in about 4 ticks). */
+    static final double GROUND_ACCEL_ESCORT = 0.06;
     /** The thruster skate (12 m/s) that closes in on a target farther than {@link #SKATE_FROM} blocks, on foot. */
     static final double GROUND_SKATE = 0.6, SKATE_FROM = 8;
     /** Owner speed (blocks per tick) at which the Wingman takes to the air to keep up. */
@@ -1212,7 +1224,10 @@ public class WingmanEntity extends Mob {
         if (onGround() && edgeAhead(want, to.y)) want = Vec3.ZERO;
         Vec3 v = getDeltaMovement();
         double ax = want.x - v.x, az = want.z - v.z, a = Math.sqrt(ax * ax + az * az);
-        if (a > GROUND_ACCEL) { ax *= GROUND_ACCEL / a; az *= GROUND_ACCEL / a; }
+        // 0.1.11.324 (escort C2): a calm escort (no target for 2 s) pushes off and plants over a few steps; a fight, and the
+        // moments between two targets, keep the quick feet
+        double grip = getTarget() == null && quietTicks > 40 ? GROUND_ACCEL_ESCORT : GROUND_ACCEL;
+        if (a > grip) { ax *= grip / a; az *= grip / a; }
         double vy = v.y;
         // a waypoint's height is where the way goes; a plain goal (a target, a post) counts by the floor under it
         double rise = left >= 0 ? to.y : groundPost(goal, null).y - getY();
@@ -3987,9 +4002,17 @@ public class WingmanEntity extends Mob {
         double vy = getY() - yo;
         if (!onFloor) fallSpeed = Math.max(fallSpeed, -vy);
         if (onFloor && !wasOnFloor) { touchAt = tickCount; heavyTouch = fallSpeed > HEAVY_TOUCH; fallSpeed = 0; }
+        // 0.1.11.324 (escort C2): the feet climbed a step (a step is a lift of up to 0.6 blocks in one tick, floor to floor)
+        if (onFloor && wasOnFloor && vy > STEP_RISE && vy < 0.65 && sinceHop(0) > WingmanKeyframeChoice.JUMP_TICKS) stepAt = tickCount;
         if (onFloor) fallSpeed = 0;
         wasOnFloor = onFloor;
-        footSpeed += ((float) Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo)) - footSpeed) * 0.5F;
+        float foot = (float) Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo));
+        // 0.1.11.324 (C2): the change of the foot speed, for the lean into a start and back out of a stop
+        footAccel += ((foot - footSpeed) - footAccel) * 0.4F;
+        footSpeed += (foot - footSpeed) * 0.5F;
+        // 0.1.11.324 (C5): a hostile near a guard keeps its eyes up (a scan every half second)
+        if ((tickCount + getId()) % 10 == 0) alert = !level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+            getBoundingBox().inflate(WingmanKeyframeChoice.ALERT_RANGE), m -> m instanceof net.minecraft.world.entity.monster.Enemy && m.isAlive()).isEmpty();
         // 0.1.11.229 (AN1 part 2): the combat actions and the stare at a new lock, for the animations
         int act = entityData.get(DATA_ACTION);
         if (act != seenAction) {
@@ -4043,7 +4066,12 @@ public class WingmanEntity extends Mob {
     private int seenHops = Integer.MIN_VALUE, hopAt = -1000, touchAt = -1000;
     private boolean hopThrust, wasOnFloor = true, heavyTouch;
     private double fallSpeed;
-    private float footSpeed;
+    private float footSpeed, footAccel;
+    /** 0.1.11.324 (C2, C5): the tick the feet last climbed a step; a hostile within the alert range. */
+    private int stepAt = -1000;
+    private boolean alert;
+    /** A rise in one tick on the floor (blocks) that counts as a step up. */
+    static final double STEP_RISE = 0.3;
     /** Falling faster than this (blocks per tick) makes a touch-down a heavy one. */
     static final double HEAVY_TOUCH = 0.6;
 
@@ -4060,6 +4088,18 @@ public class WingmanEntity extends Mob {
 
     /** Horizontal speed on foot, smoothed (client; blocks per tick). */
     public float footSpeed() { return footSpeed; }
+
+    /** Client (0.1.11.324, C2): the change of the foot speed per tick, smoothed (negative: slowing). */
+    public float footAccel() { return footAccel; }
+
+    /** Client (0.1.11.324, C2): ticks since the feet last climbed a step. */
+    public float sinceStep(float partialTick) { return tickCount - stepAt + partialTick; }
+
+    /** Client (0.1.11.324, C2): the body's turn, degrees per tick (positive to the right), smoothed and interpolated. */
+    public float bodyTurn(float partialTick) { return Mth.lerp(partialTick, turnO, turn); }
+
+    /** Client (0.1.11.324, C5): a hostile within {@link WingmanKeyframeChoice#ALERT_RANGE} blocks. */
+    public boolean alert() { return alert; }
 
     /** Client: ticks since the last shot, with the partial tick (0.1.11.46: the draw, the reload, the throw). */
     public float shotAge(float partialTick) { return tickCount - lastShot + partialTick; }

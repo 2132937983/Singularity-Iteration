@@ -72,7 +72,8 @@ public final class GeckoWingman implements WingmanKeyframes.Driver {
     }
 
     /** Animations that loop by themselves (0.1.11.226: the gaits and the air). */
-    private static final java.util.Set<String> LOOPS = java.util.Set.of("idle_stand", "walk", "run", "skate", "air_rise", "air_fall", "cover_crouch");
+    private static final java.util.Set<String> LOOPS = java.util.Set.of("idle_stand", "walk", "run", "skate", "air_rise", "air_fall", "cover_crouch",
+        "turn_l", "turn_r");   // 0.1.11.324 (C2): the steps round while it turns
 
     private static RawAnimation base(String name) {
         // the landing plays once into the stand; the idles loop (idle_look and idle_check play once, then stand)
@@ -106,12 +107,12 @@ public final class GeckoWingman implements WingmanKeyframes.Driver {
             float pt = state.getPartialTick();
             if (w.ground() && !w.landed()) {   // 0.1.11.226 (G3): on foot
                 WingmanKeyframeChoice.Pick pick = WingmanKeyframeChoice.onFoot(w.onGround(), w.footSpeed(), w.getY() - w.yo, w.sinceHop(pt), w.hopThrust(),
-                    w.sinceTouch(pt), w.heavyTouch(), w.getId(), w.tickCount);
+                    w.sinceTouch(pt), w.heavyTouch(), w.getId(), w.tickCount, w.bodyTurn(pt), w.sinceStep(pt), w.alert());
                 state.setControllerSpeed(pick.speed());
                 return state.setAndContinue(GeckoWingman.base(pick.name()));
             }
             state.setControllerSpeed(1);
-            String name = WingmanKeyframeChoice.base(w.landed(), w.sinceLanding(pt), w.getId(), w.tickCount);
+            String name = WingmanKeyframeChoice.base(w.landed(), w.sinceLanding(pt), w.getId(), w.tickCount, w.alert());
             if (name == null) return PlayState.STOP;
             return state.setAndContinue(GeckoWingman.base(name));
         }

@@ -118,8 +118,9 @@ public final class Round111226GameTests {
     @GameTest(template = "empty", batch = "round111226_picks", timeoutTicks = 20)
     public static void onFootTheGaitsFollowTheSpeed(GameTestHelper h) {
         h.assertTrue(name(pick(true, 0.215F, 0, 99, false, 99, false)).equals("walk"), "no walk at 4.3 m/s");
-        h.assertTrue(Math.abs(speed(pick(true, 0.215F, 0, 99, false, 99, false)) - 1) < 1.0E-3, "the walk at its reference speed is not played at 1x");
-        h.assertTrue(speed(pick(true, 0.1F, 0, 99, false, 99, false)) < 0.6F, "a slow walk is not played slower");
+        // 0.1.11.324 (escort C1): the reference is the feet's own travel (0.087 blocks per tick), no longer 4.3 m/s
+        h.assertTrue(Math.abs(speed(pick(true, 0.087F, 0, 99, false, 99, false)) - 1) < 1.0E-3, "the walk at its reference speed is not played at 1x");
+        h.assertTrue(speed(pick(true, 0.04F, 0, 99, false, 99, false)) < 0.6F, "a slow walk is not played slower");
         h.assertTrue(name(pick(true, 0.35F, 0, 99, false, 99, false)).equals("run"), "no run at 7 m/s");
         h.assertTrue(name(pick(true, 0.6F, 0, 99, false, 99, false)).equals("skate"), "no thruster skate at 12 m/s");
         h.assertTrue(name(pick(true, 0, 0, 99, false, 99, false)).startsWith("idle_"), "no idle standing still");

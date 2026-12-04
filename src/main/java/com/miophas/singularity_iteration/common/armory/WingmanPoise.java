@@ -170,6 +170,24 @@ public final class WingmanPoise {
         return new float[]{k * ENGINE_ACCEL_VOLUME, k * ENGINE_ACCEL_PITCH};
     }
 
+    // ---- on foot (client, 0.1.11.324)
+
+    /** Degrees of lean per block per tick per tick of the foot speed's change; the lean into a start and back from a stop. */
+    public static final float FOOT_LEAN = 150F, FOOT_DIP = 7F, FOOT_FLARE = 5F;
+    /** Ticks over which a part fades between its keyframe pose and its code pose. */
+    public static final float FADE_TICKS = 5F;
+
+    /** The lean on foot from the change of the foot speed, degrees (forward positive). */
+    public static float footPitch(float footAccel) {
+        return Mth.clamp(finite(footAccel) * FOOT_LEAN, -FOOT_FLARE, FOOT_DIP);
+    }
+
+    /** One step of a fade weight toward {@code on} over {@link #FADE_TICKS}, {@code dt} ticks on. */
+    public static float fade(float mix, boolean on, float dt) {
+        float d = Mth.clamp(finite(dt), 0, 1) / FADE_TICKS;
+        return Mth.clamp(finite(mix) + (on ? d : -d), 0, 1);
+    }
+
     private static float ease(float t) {
         float x = Mth.clamp(t, 0, 1);
         return x * x * (3 - 2 * x);

@@ -29,22 +29,44 @@ public final class WingmanKeyframeChoice {
 
     /** The base animation (short name) of a Wingman in this state, or null for the code-driven poses. */
     @Nullable
-    public static String base(boolean landed, float sinceLanding, int id, int tick) {
+    public static String base(boolean landed, float sinceLanding, int id, int tick) { return base(landed, sinceLanding, id, tick, false); }
+
+    /**
+     * 0.1.11.324 (escort C5, the bodyguard on the ground): the base animation of a landed Wingman. A guard stands still most of
+     * the time: one window in five ({@link #GUARD_SHARE}, a guard action every 30 s or so) looks round or checks its suit, and
+     * with a hostile within {@link #ALERT_RANGE} blocks ({@code alert}) it never looks down at its suit.
+     */
+    @Nullable
+    public static String base(boolean landed, float sinceLanding, int id, int tick, boolean alert) {
         if (!landed) return null;
         if (FORCED != null) return FORCED;
         if (sinceLanding < LAND_TICKS) return "land_light";
         int window = Math.floorDiv(tick + id * 37, IDLE_WINDOW);
         int roll = Math.floorMod(window * 1103515245 + id * 12345, 10);
-        if (roll < 2) return "idle_look";
-        if (roll == 2) return "idle_check";
-        return "idle_stand";
+        if (roll >= GUARD_SHARE) return "idle_stand";
+        return roll == 0 || alert ? "idle_look" : "idle_check";
     }
+
+    /** 0.1.11.324 (C5): windows in ten with a guard action (it was three); blocks within which a hostile keeps the guard's eyes up. */
+    public static final int GUARD_SHARE = 2;
+    public static final double ALERT_RANGE = 8;
 
     /** 0.1.11.226 (G3): an animation and its playback speed. */
     public record Pick(String name, float speed) { }
 
-    /** Reference speeds (blocks per tick) of {@code walk} (4.3 m/s) and {@code run} (7 m/s) in batch AN1. */
-    public static final float WALK_REF = 0.215F, RUN_REF = 0.35F, SKATE_REF = 0.6F;
+    /**
+     * Speeds (blocks per tick) at which {@code walk} and {@code run} play at 1x without the feet sliding. 0.1.11.324 (escort C1,
+     * the choice "cadence and stride"): they were the speeds the clips were named for (4.3 and 7 m/s), but a walk step
+     * (±26°, 1 s) carried the feet 0.066 blocks per tick and a run step (±43°, 0.6 s) 0.17: the feet slid at 3.3x and 2x. The
+     * strides are longer now (walk ±35.5°, run ±52.4°) and the references the feet's own travel: 4 legs' length · sin(stride)
+     * per cycle (a leg is 0.75 blocks), so the clips play faster as well.
+     */
+    public static final float WALK_REF = 0.087F, RUN_REF = 0.198F, SKATE_REF = 0.6F;
+    /** Playback speed bounds of the walk and the run (the walk's floor was 0.5: a creep slid). */
+    public static final float WALK_MIN = 0.25F, WALK_MAX = 3.1F, RUN_MIN = 0.6F, RUN_MAX = 2.2F;
+    /** 0.1.11.324 (C2): degrees per tick of body turn at which a standing Wingman steps round, and ticks of a step up. */
+    public static final float TURN_STEP = 3F;
+    public static final int STEP_TICKS = 6;
     /** Foot speeds (blocks per tick) above which the Wingman walks, and runs. */
     public static final float WALKS = 0.03F, RUNS = 0.27F, SKATES = 0.45F;
     /** Ticks of a hop's take-off ({@code jump_takeoff} 0.25 s, {@code thrust_hop} 0.4 s) and of a heavy landing (0.8 s). */
@@ -59,15 +81,27 @@ public final class WingmanKeyframeChoice {
      */
     public static Pick onFoot(boolean onFloor, float footSpeed, double vy, float sinceHop, boolean thrust, float sinceTouch, boolean heavy,
                               int id, int tick) {
+        return onFoot(onFloor, footSpeed, vy, sinceHop, thrust, sinceTouch, heavy, id, tick, 0, 99, false);
+    }
+
+    /**
+     * 0.1.11.324 (escort C2, C5): as above, with {@code step_up} for {@link #STEP_TICKS} after the feet climbed a step
+     * ({@code sinceStep}), {@code turn_l} / {@code turn_r} while it stands and turns faster than {@link #TURN_STEP} degrees per
+     * tick ({@code turn}, positive to the right), and the guard's idles ({@code alert}).
+     */
+    public static Pick onFoot(boolean onFloor, float footSpeed, double vy, float sinceHop, boolean thrust, float sinceTouch, boolean heavy,
+                              int id, int tick, float turn, float sinceStep, boolean alert) {
         if (!onFloor) {
             if (sinceHop < (thrust ? THRUST_TICKS : JUMP_TICKS)) return new Pick(thrust ? "thrust_hop" : "jump_takeoff", 1);
             return new Pick(vy > 0.02 ? "air_rise" : "air_fall", 1);
         }
         if (sinceTouch < (heavy ? HEAVY_TICKS : LAND_TICKS)) return new Pick(heavy ? "land_heavy" : "land_light", 1);
+        if (sinceStep < STEP_TICKS && footSpeed <= SKATES) return new Pick("step_up", 1);
         if (footSpeed > SKATES) return new Pick("skate", clamp(footSpeed / SKATE_REF, 0.7F, 1.5F));
-        if (footSpeed > RUNS) return new Pick("run", clamp(footSpeed / RUN_REF, 0.6F, 1.8F));
-        if (footSpeed > WALKS) return new Pick("walk", clamp(footSpeed / WALK_REF, 0.5F, 1.8F));
-        String idle = base(true, LAND_TICKS, id, tick);
+        if (footSpeed > RUNS) return new Pick("run", clamp(footSpeed / RUN_REF, RUN_MIN, RUN_MAX));
+        if (footSpeed > WALKS) return new Pick("walk", clamp(footSpeed / WALK_REF, WALK_MIN, WALK_MAX));
+        if (Math.abs(turn) > TURN_STEP) return new Pick(turn > 0 ? "turn_r" : "turn_l", clamp(Math.abs(turn) / (TURN_STEP * 2), 0.8F, 1.6F));
+        String idle = base(true, LAND_TICKS, id, tick, alert);
         return new Pick(idle == null ? "idle_stand" : idle, 1);
     }
 

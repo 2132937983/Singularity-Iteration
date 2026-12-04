@@ -76,6 +76,17 @@ public final class LaserGunPose implements IClientItemExtensions {
         LAST_SHOT.put(entity, entity.level().getGameTime());
     }
 
+    /** 0.1.11.327: first-person recoil per tier (light, medium, heavy): how far back, how many degrees up, rise and settle in s. */
+    static final float[] BACK = {0.05F, 0.08F, 0.16F}, TIP = {3F, 5F, 10F}, RISE = {0.025F, 0.025F, 0.05F}, SETTLE = {0.05F, 0.08F, 0.22F};
+    private static long ownShotNanos = -1_000_000_000_000L;
+    private static int ownTier;
+
+    /** 0.1.11.327: the own player fired a shot of {@code tier} ({@code GunImpact.LIGHT}..{@code HEAVY}). */
+    public static void ownShot(int tier) {
+        ownShotNanos = System.nanoTime();
+        ownTier = Math.max(0, Math.min(2, tier));
+    }
+
     /** 1 = shouldered aim, 0 = low ready. */
     static float aim(LivingEntity entity) {
         Long last = LAST_SHOT.get(entity);
@@ -120,13 +131,16 @@ public final class LaserGunPose implements IClientItemExtensions {
     public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack stack,
                                            float partialTick, float equipProcess, float swingProcess) {
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
-        float c = player.getCooldowns().getCooldownPercent(stack.getItem(), partialTick);
-        float kick = c * c;
         pose.translate(side * 0.50F, -0.50F + equipProcess * -0.6F, -0.70F);
-        // recoil: the gun jumps back toward the shoulder and the muzzle climbs, then settles
-        pose.translate(side * 0.01F * kick, 0.035F * kick, 0.13F * kick);
-        pose.mulPose(Axis.XP.rotationDegrees(9.0F * kick));
-        pose.mulPose(Axis.ZP.rotationDegrees(side * -2.0F * kick));
+        // recoil: the gun jumps back toward the shoulder and the muzzle climbs, then settles. 0.1.11.327 (the user's choice
+        // "restrained at the hand"): by the time of the shot and its tier, so a heavy gun kicks further, tips more and settles
+        // slowly while the view barely moves; it read the cooldown, which kicked once per press (none for the second bolt)
+        float t = (System.nanoTime() - ownShotNanos) / 1.0E9F;
+        float rise = RISE[ownTier];
+        float kick = t < 0 || t > 1.5F ? 0 : t < rise ? t / rise : (float) Math.exp(-(t - rise) / SETTLE[ownTier]);
+        pose.translate(side * 0.01F * kick, 0.03F * kick, BACK[ownTier] * kick);
+        pose.mulPose(Axis.XP.rotationDegrees(TIP[ownTier] * kick));
+        pose.mulPose(Axis.ZP.rotationDegrees(side * -1.5F * kick));
         return true;
     }
 }

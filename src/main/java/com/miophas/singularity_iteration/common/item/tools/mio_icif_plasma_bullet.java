@@ -101,6 +101,7 @@ public class mio_icif_plasma_bullet extends IndependentElectricProjectile {
             hit.getEntity().igniteForSeconds(5.0F);
         }
         impact(hit.getLocation());
+        GunImpact.onEntity(this, hit.getLocation(), GunImpact.HEAVY, mio_icif_plasma_launcher.PLASMA_COLOR, hit.getEntity());   // 0.1.11.327
         discard();
     }
 
@@ -110,6 +111,7 @@ public class mio_icif_plasma_bullet extends IndependentElectricProjectile {
         if (level().isClientSide) return;
         detonate(hit.getLocation());
         impact(hit.getLocation());
+        GunImpact.onBlock(this, hit, GunImpact.HEAVY, mio_icif_plasma_launcher.PLASMA_COLOR);   // 0.1.11.327
         discard();
     }
 

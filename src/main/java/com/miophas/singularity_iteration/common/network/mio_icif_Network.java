@@ -398,6 +398,8 @@ public class mio_icif_Network {
         );
         registrar.playToClient(com.miophas.singularity_iteration.common.item.tools.GunHits.Marker.TYPE,   // 0.1.11.326 hit marker
             com.miophas.singularity_iteration.common.item.tools.GunHits.Marker.CODEC, com.miophas.singularity_iteration.common.item.tools.GunHits.Marker::handle);
+        registrar.playToClient(com.miophas.singularity_iteration.common.item.tools.GunImpact.Hit.TYPE,   // 0.1.11.327 impacts
+            com.miophas.singularity_iteration.common.item.tools.GunImpact.Hit.CODEC, com.miophas.singularity_iteration.common.item.tools.GunImpact.Hit::handle);
         registrar.playToClient(
             com.miophas.singularity_iteration.common.builder.RtsDroneAssist.Sites.TYPE,
             com.miophas.singularity_iteration.common.builder.RtsDroneAssist.Sites.CODEC,

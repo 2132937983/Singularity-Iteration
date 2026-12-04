@@ -246,6 +246,8 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
                     com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ENERGY_HIT.get(),
                     net.minecraft.sounds.SoundSource.PLAYERS, 0.7F, 1.0F + this.random.nextFloat() * 0.2F);
             }
+            // 0.1.11.327 (gun audit B): the hit-stop, the burst and the stagger on every client near it
+            GunImpact.onEntity(this, result.getLocation(), GunImpact.tier(beamPower()), beamColor(), living);
             if (this.potionEffect != null) {
                 // 0.1.11.197 (T4, W-12): a copy per target; one shared instance counted down once per target each tick
                 living.addEffect(new net.minecraft.world.effect.MobEffectInstance(this.potionEffect));
@@ -257,7 +259,6 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
                 // 0.1.11.326 (gun audit G-04, the user's choice): a splash bolt bursts on a mob as on a block (it gave the
                 // same small puff as a rifle)
                 burst(owner, living);
-                spawnImpactParticles();
                 this.discard();
             }
         }
@@ -279,7 +280,7 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
         }
 
         burst(owner, null);
-        spawnImpactParticles();
+        GunImpact.onBlock(this, result, GunImpact.tier(beamPower()), beamColor());   // 0.1.11.327
         this.discard();
     }
 

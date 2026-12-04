@@ -40,6 +40,7 @@ public class mio_icif_laser_bullet extends IndependentElectricProjectile {
         level().playSound(null, getX(), getY(), getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ENERGY_HIT.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.7F, 1.2F);
         damage(hit.getEntity(), mode.damage);
         detonate(hit.getLocation());
+        GunImpact.onEntity(this, hit.getLocation(), GunImpact.LIGHT, mio_icif_laser_miner.FX_COLOR, hit.getEntity());   // 0.1.11.327
         discard();
     }
 

@@ -174,6 +174,7 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
         }
 
         explode(source, owner);
+        GunImpact.onEntity(this, this.position(), GunImpact.HEAVY, mio_icif_rocket_launcher.FX_COLOR, entity);   // 0.1.11.327
     }
 
     protected void onImpact(BlockHitResult result) {
@@ -181,6 +182,7 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
         DamageSource source = owner != null ? this.damageSources().mobProjectile(this, owner) : this.damageSources().explosion(null, this);
 
         explode(source, owner);
+        GunImpact.onBlock(this, result, GunImpact.HEAVY, mio_icif_rocket_launcher.FX_COLOR);   // 0.1.11.327
     }
 
     private void explode(DamageSource source, LivingEntity owner) {

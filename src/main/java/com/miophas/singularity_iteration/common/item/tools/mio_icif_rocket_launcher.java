@@ -27,6 +27,9 @@ public class mio_icif_rocket_launcher extends mio_icif_tool_elc implements IWeap
     /** 0.1.11.197 (T4, D5): 20,000 EU a rocket (it was 50,000), one shot a second (it was two). */
     public static final int ENERGY_PER_SHOT = 20000;
     public static final int COOLDOWN_TICKS = 20;
+    /** 0.1.11.325 (G-06): the launch flash: the energy it shows (a heavy shot) and its colour (rocket exhaust). */
+    public static final long FX_ENERGY = 50_000L;
+    public static final int FX_COLOR = 0xFFA040;
     /** 0.1.11.197 (T4, D5): blast power 3, about 43 at the centre (power 5 gave about 71, plus 10 more in a ring). */
     public static final float EXPLOSION_POWER = 3.0F;
 
@@ -45,17 +48,13 @@ public class mio_icif_rocket_launcher extends mio_icif_tool_elc implements IWeap
         ItemStack stack = player.getItemInHand(hand);
 
         if (!hasEnoughEnergy(stack, ENERGY_PER_SHOT)) {
-            if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable("message.mio_icif.rocket_launcher.no_energy"), true);
-            }
+            DryFire.refuse(level, player, Component.translatable("message.mio_icif.rocket_launcher.no_energy"));   // 0.1.11.325 (G-12)
             return InteractionResultHolder.fail(stack);
         }
 
         ItemStack ammo = findAmmo(player);
         if (ammo.isEmpty()) {
-            if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable("message.mio_icif.rocket_launcher.no_ammo"), true);
-            }
+            DryFire.refuse(level, player, Component.translatable("message.mio_icif.rocket_launcher.no_ammo"));
             return InteractionResultHolder.fail(stack);
         }
 
@@ -70,15 +69,18 @@ public class mio_icif_rocket_launcher extends mio_icif_tool_elc implements IWeap
             mio_icif_rocket_entity rocket = new mio_icif_rocket_entity(ROCKET_ENTITY, player, level);
             rocket.setDamage(0);
             rocket.setExplosionPower(EXPLOSION_POWER);
-            rocket.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, ROCKET_SPEED, 0.0F);
+            // 0.1.11.325 (G-05): straight along the view, without the shooter's motion
+            net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+            rocket.shoot(look.x, look.y, look.z, ROCKET_SPEED, 0.0F);
             level.addFreshEntity(rocket);
-
-            level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ROCKET_LAUNCH.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.95F + level.random.nextFloat() * 0.1F);
         }
 
+        // 0.1.11.325 (G-03, G-06): the launch at once on the shooter's screen, now with a flash and the camera kick of a
+        // heavy shot (it had neither)
+        WeaponChargeFx.shot(level, player, hand, FX_ENERGY, FX_COLOR,
+            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ROCKET_LAUNCH.get(), 1.0F, 0.95F);
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResultHolder.consume(stack);   // 0.1.11.325 (G-08): no arm swing
     }
 
     private ItemStack findAmmo(Player player) {

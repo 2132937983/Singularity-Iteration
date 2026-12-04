@@ -60,10 +60,9 @@ public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements com
 
     /** A heavier (tuned) shot sounds louder and lower. */
     @Override
-    protected void playShot(Level level, Player player, ItemStack stack, long cost) {
+    protected float[] shotSound(ItemStack stack, long cost) {
         float load = (float) Math.min(1.0, Math.log10(cost / (double) ENERGY_PER_SHOT) / 3.0);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.TACHYON_SHOT.get(),
-            net.minecraft.sounds.SoundSource.PLAYERS, 1.0F + load * 0.6F, 1.0F - load * 0.25F);
+        return new float[]{1.0F + load * 0.6F, 1.0F - load * 0.25F};
     }
 
     // ---- tuning: baseline (100%) is the stock disruptor; every upgrade multiplies the EU per shot

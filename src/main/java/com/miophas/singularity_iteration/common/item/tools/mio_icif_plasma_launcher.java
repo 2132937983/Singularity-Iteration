@@ -34,6 +34,8 @@ public class mio_icif_plasma_launcher extends mio_icif_tool_elc implements IWeap
     public static final int PLASMA_TIER = 3;
     /** 0.1.11.197 (T4, D5): 2,000 EU a shot (it was 100): a clearing tool, 20 shots a full charge. */
     public static final int PLASMA_ENERGY_PER_USE = 2000;
+    /** 0.1.11.325 (G-18): the energy the muzzle effect of a shot shows, for a player and an AI shooter alike. */
+    public static final long FX_ENERGY = PLASMA_ENERGY_PER_USE * 40L;
     /** 0.1.10.4: colour of the charge flash and the bolt (violet plasma). */
     public static final int PLASMA_COLOR = 0xB45CFF;
     /** 0.1.10.4: damage of a bolt that may not blast (a Wingman's, or a player's where he may not build). */
@@ -59,9 +61,7 @@ public class mio_icif_plasma_launcher extends mio_icif_tool_elc implements IWeap
         ItemStack stack = player.getItemInHand(hand);
 
         if (!hasEnoughEnergy(stack, PLASMA_ENERGY_PER_USE)) {
-            if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable("message.mio_icif.plasma_launcher.no_energy"), true);
-            }
+            DryFire.refuse(level, player, Component.translatable("message.mio_icif.plasma_launcher.no_energy"));   // 0.1.11.325 (G-12)
             return InteractionResultHolder.fail(stack);
         }
 
@@ -73,13 +73,15 @@ public class mio_icif_plasma_launcher extends mio_icif_tool_elc implements IWeap
             consumeEnergy(stack, PLASMA_ENERGY_PER_USE);
             // 0.1.10.4: straight along the view; shootFromRotation added the shooter's motion
             launch(level, player, player.getLookAngle());
-            player.getCooldowns().addCooldown(this, PLAYER_COOLDOWN);
-            WeaponChargeFx.emit(player, hand, PLASMA_ENERGY_PER_USE * 2L, PLASMA_COLOR);
-            level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                com.miophas.singularity_iteration.common.registry.mio_icif_sounds.PLASMA_SHOT.get(), SoundSource.PLAYERS, 1.1F, 0.75F + level.random.nextFloat() * 0.1F);
         }
-
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        // 0.1.11.325: the flash, the kick and the sound at once on the shooter's screen (G-03); the cooldown on both sides, so
+        // the gun's recoil starts with the click; the flash as large as a Wingman's shot of the same gun (G-18: it was a
+        // twentieth of it)
+        player.getCooldowns().addCooldown(this, PLAYER_COOLDOWN);
+        WeaponChargeFx.shot(level, player, hand, FX_ENERGY, PLASMA_COLOR,
+            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.PLASMA_SHOT.get(), 1.1F, 0.75F);
+        // 0.1.11.325 (G-07): held as a gun, no melee swing
+        return InteractionResultHolder.consume(stack);
     }
 
     private static void launch(Level level, LivingEntity shooter, Vec3 direction) {
@@ -115,7 +117,7 @@ public class mio_icif_plasma_launcher extends mio_icif_tool_elc implements IWeap
         if (level.isClientSide || PLASMA_BULLET_ENTITY == null || direction.lengthSqr() < 1.0E-6) return -1;
         if (!hasEnoughEnergy(stack, PLASMA_ENERGY_PER_USE) || !consumeEnergy(stack, PLASMA_ENERGY_PER_USE)) return -1;
         launch(level, shooter, direction);
-        WeaponChargeFx.emit(shooter, mainHand, PLASMA_ENERGY_PER_USE * 40L, PLASMA_COLOR);
+        WeaponChargeFx.emit(shooter, mainHand, FX_ENERGY, PLASMA_COLOR);
         level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(),
             com.miophas.singularity_iteration.common.registry.mio_icif_sounds.PLASMA_SHOT.get(), SoundSource.NEUTRAL, 1.0F, 0.8F + level.random.nextFloat() * 0.1F);
         return AI_COOLDOWN;

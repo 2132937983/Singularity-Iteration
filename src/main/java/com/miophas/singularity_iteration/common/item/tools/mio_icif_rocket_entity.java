@@ -124,14 +124,23 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
         }
 
         if (this.level().isClientSide) {
-            float velocity = (float) this.getDeltaMovement().length();
-            this.level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
-                this.getX(), this.getY(), this.getZ(),
-                -this.getDeltaMovement().x * velocity * 0.5,
-                -this.getDeltaMovement().y * velocity * 0.5,
-                -this.getDeltaMovement().z * velocity * 0.5);
+            // 0.1.11.325 (gun audit G-02): the smoke stays where the rocket passed, a few puffs along this tick's step, and a
+            // flame at the nozzle. It was one puff flung back at the speed squared (12 blocks a tick): no trail to be seen.
+            for (int i = 0; i < SMOKE_PUFFS; i++) {
+                double t = (double) i / SMOKE_PUFFS;
+                this.level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                    net.minecraft.util.Mth.lerp(t, this.xo, this.getX()), net.minecraft.util.Mth.lerp(t, this.yo, this.getY()),
+                    net.minecraft.util.Mth.lerp(t, this.zo, this.getZ()),
+                    (this.random.nextDouble() - 0.5) * SMOKE_DRIFT, (this.random.nextDouble() - 0.5) * SMOKE_DRIFT + 0.01,
+                    (this.random.nextDouble() - 0.5) * SMOKE_DRIFT);
+            }
+            this.level().addParticle(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME, this.getX(), this.getY(), this.getZ(), 0, 0, 0);
         }
     }
+
+    /** 0.1.11.325 (G-02): smoke puffs per tick along the step, and their drift (blocks per tick). */
+    public static final int SMOKE_PUFFS = 3;
+    public static final double SMOKE_DRIFT = 0.02;
 
     // 0.1.11.3: the shot's settings are saved. A rocket in a chunk that unloaded came back with the defaults: terrain
     // damage on and power 5, so a Wingman rocket (no terrain damage) made a TNT-class blast; its life started again.

@@ -510,7 +510,8 @@ public class Singularity_Iteration_Client {
             mio_icif_items_tools.TACHYON_DISRUPTOR.get(),
             mio_icif_items_tools.ELECTRIC_PLASMA_GUN.get(),
             mio_icif_items_tools.PLASMA_AIR_CANNON.get(),
-            mio_icif_items_tools.ROCKET_LAUNCHER.get());
+            mio_icif_items_tools.ROCKET_LAUNCHER.get(),
+            mio_icif_items_tools.PLASMA_LAUNCHER.get());   // 0.1.11.325 (gun audit G-07): it was held like a stick and swung
 
         // 注册青铜剑客户端扩展 - 设置第三人称手臂姿势为BLOCK（剑的握持姿势）
         event.registerItem(new IClientItemExtensions() {

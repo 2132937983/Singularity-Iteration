@@ -9,7 +9,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -35,6 +38,28 @@ public final class WeaponChargeFx {
         if (!(player instanceof ServerPlayer sp)) return;
         try {
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(sp, new Shot(sp.getId(), hand == InteractionHand.MAIN_HAND, power(eu), color));
+        } catch (RuntimeException ignored) {
+            // fake players have no connection
+        }
+    }
+
+    /**
+     * 0.1.11.325 (gun audit G-03): a player's own shot, called on both sides. The shooter's client shows the flash, the charge
+     * ring and the camera kick and plays the shot sound at once; the server sends the effect and the sound only to the
+     * others. Before, all of it came from the server, a round trip after the click (100 ms at a ping of 100).
+     */
+    public static void shot(Level level, Player player, InteractionHand hand, long eu, int color, SoundEvent sound, float volume, float pitch) {
+        float jitter = pitch + level.random.nextFloat() * 0.08F;
+        level.playSound(player, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, jitter);
+        if (level.isClientSide) {
+            if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT)
+                com.miophas.singularity_iteration.common.client.render.WeaponChargeFxClient.play(
+                    new Shot(player.getId(), hand == InteractionHand.MAIN_HAND, power(eu), color));
+            return;
+        }
+        if (!(player instanceof ServerPlayer sp)) return;
+        try {
+            PacketDistributor.sendToPlayersTrackingEntity(sp, new Shot(sp.getId(), hand == InteractionHand.MAIN_HAND, power(eu), color));
         } catch (RuntimeException ignored) {
             // fake players have no connection
         }

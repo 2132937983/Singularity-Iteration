@@ -65,11 +65,8 @@ public abstract class AbstractEnergyGun extends mio_icif_tool_elc implements IWe
     /** What a gun adds to its bolt (area, explosion, piercing). */
     protected void configure(mio_icif_energy_bullet bullet, ItemStack stack) {}
 
-    /** The shot sound of a player's shot; the tachyon disruptor makes a heavier shot louder. */
-    protected void playShot(Level level, Player player, ItemStack stack, long cost) {
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), spec.sound().get(), SoundSource.PLAYERS,
-            spec.volume(), spec.pitch() + level.random.nextFloat() * 0.08F);
-    }
+    /** The volume and pitch {@code {volume, pitch}} of a player's shot; the tachyon disruptor makes a heavier shot louder. */
+    protected float[] shotSound(ItemStack stack, long cost) { return new float[]{spec.volume(), spec.pitch()}; }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -77,23 +74,27 @@ public abstract class AbstractEnergyGun extends mio_icif_tool_elc implements IWe
         long cost = shotCost(stack);
         if (!hasEnoughEnergy(stack, cost)) {
             // 0.1.11.197 (W-18): on the action bar; holding use filled the chat
-            if (!level.isClientSide) player.displayClientMessage(Component.translatable("message.mio_icif." + spec.name() + ".no_energy"), true);
+            // 0.1.11.325 (G-12): and a dry click
+            DryFire.refuse(level, player, Component.translatable("message.mio_icif." + spec.name() + ".no_energy"));
             return InteractionResultHolder.fail(stack);
         }
         if (!level.isClientSide) {
             if (bulletType() == null || !consumeEnergy(stack, cost)) return InteractionResultHolder.fail(stack);
             mio_icif_energy_bullet bullet = new mio_icif_energy_bullet(bulletType(), player, level);
-            bullet.setBeam(spec.color(), getEnergyPerUse());
+            bullet.setBeam(spec.color(), cost);   // 0.1.11.325 (G-14): a tuned shot looks as heavy as it is
             bullet.setDamage(damage(stack));
             bullet.setMaxLife(spec.maxLife());
             configure(bullet, stack);
-            bullet.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, spec.speed(), 0.0F);
+            // 0.1.11.325 (G-05): straight along the view; shootFromRotation added the shooter's motion (off the crosshair in flight)
+            Vec3 look = player.getLookAngle();
+            bullet.shoot(look.x, look.y, look.z, spec.speed(), 0.0F);
             level.addFreshEntity(bullet);
-            WeaponChargeFx.emit(player, hand, getEnergyPerUse(), spec.color());
-            playShot(level, player, stack, cost);
         }
+        float[] sound = shotSound(stack, cost);
+        WeaponChargeFx.shot(level, player, hand, cost, spec.color(), spec.sound().get(), sound[0], sound[1]);
         player.getCooldowns().addCooldown(this, spec.cooldown());
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        // 0.1.11.325 (G-08): no arm swing on either side (the client swung, the server did not: the others saw no swing)
+        return InteractionResultHolder.consume(stack);
     }
 
     /** An AI shooter's shot (Wingman): the same bolt as {@link #use}. */

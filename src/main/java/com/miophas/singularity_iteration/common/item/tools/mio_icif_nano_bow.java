@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -23,7 +24,10 @@ import java.util.function.Predicate;
 public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem, com.miophas.singularity_iteration.core.api.item.IBallisticWeapon {
     /** 0.1.11.193 (T0, W-05): persistent-data flag of an arrow shot by a nano bow. */
     public static final String ARROW_TAG = "mio_icif_nano_arrow";
-    /** 0.1.11.193 (T0, W-05): a nano arrow is removed this many ticks (10 s, about 3,000 blocks of flight) after it was shot. */
+    /**
+     * 0.1.11.193 (T0, W-05): a nano arrow still in flight is removed this many ticks (10 s) after it was shot; with the drag of
+     * 0.99 a tick it has flown about 1,300 blocks by then (0.1.11.325: it said 3,000).
+     */
     public static final int ARROW_FLIGHT_TICKS = 200;
 
     public static final int MAX_ENERGY = 500000;
@@ -44,9 +48,13 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-
-        // 没电时也可以拉弓，但不能射出箭
-        // 没箭时也可以拉弓（创造模式或特殊情况下）
+        // 0.1.11.325 (bow audit B-05): with no arrow or no energy the bow is not drawn at all (it drew in full and then did
+        // nothing, silently): a dry click and a line on the action bar
+        boolean noArrow = findAmmo(player).isEmpty(), noEnergy = !hasEnoughEnergy(stack, ENERGY_PER_SHOT);
+        if (noArrow || noEnergy) {
+            DryFire.refuse(level, player, Component.translatable("message.mio_icif.nano_bow." + (noArrow ? "no_arrows" : "no_energy")));
+            return InteractionResultHolder.fail(stack);
+        }
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
     }
@@ -89,7 +97,8 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
             SoundEvents.ARROW_SHOOT,
             SoundSource.PLAYERS,
             1.0F,
-            1.0F / (level.getRandom().nextFloat() * 0.4F + 1.2F) + arrowVelocity * 0.5F
+            // 0.1.11.325 (B-07): by the draw, as a vanilla bow (it added the speed, up to 2.5, and always squeaked at 2.0)
+            1.0F / (level.getRandom().nextFloat() * 0.4F + 1.2F) + drawProgress(chargeTicks) * 0.5F
         );
         player.awardStat(Stats.ITEM_USED.get(this));
     }

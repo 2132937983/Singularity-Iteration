@@ -63,6 +63,8 @@ public class mio_icif_laser_miner extends mio_icif_tool_elc implements com.mioph
 
     /** 0.1.10.36: EU the laser pays per mining route when a Miner uses it as its drill (IC2C: 250 EU per block). */
     public static final long MINER_LASER_COST = 250;
+    /** 0.1.11.325 (G-17): the colour of the muzzle flash, the beam's crimson ({@code mio_icif_LaserBullet}). */
+    public static final int FX_COLOR = 0xFF3A2A;
 
     /** 0.1.10.36: a Miner works with the laser in Mining mode (normal drops) or Super Heat mode (smelted drops) only. */
     public static boolean minerMode(ItemStack stack) {
@@ -109,13 +111,18 @@ public class mio_icif_laser_miner extends mio_icif_tool_elc implements com.mioph
             if (!level.isClientSide) player.displayClientMessage(Component.translatable("hud.mio_icif.laser_miner.disabled", mode.displayName()), true);
             return InteractionResultHolder.fail(stack);
         }
-        if (!hasEnoughEnergy(stack, mode.cost) || LASER_BULLET_ENTITY == null) return InteractionResultHolder.fail(stack);
-        if (level.isClientSide) return InteractionResultHolder.consume(stack);   // no melee swing: the gun recoils instead
-        if (!fire(stack, player, mode, player.getYRot(), player.getXRot())) return InteractionResultHolder.fail(stack);
+        if (!hasEnoughEnergy(stack, mode.cost) || LASER_BULLET_ENTITY == null) {
+            // 0.1.11.325 (G-12): a dry click and a line (it failed silently)
+            if (LASER_BULLET_ENTITY != null) DryFire.refuse(level, player, Component.translatable("message.mio_icif.laser_miner.no_energy"));
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && !fire(stack, player, mode, player.getYRot(), player.getXRot())) return InteractionResultHolder.fail(stack);
+        // 0.1.11.325 (G-03): the cooldown, the flash, the kick and the sound at once on the shooter's screen; the flash in the
+        // beam's colour (G-17: it was orange on a crimson beam)
         player.getCooldowns().addCooldown(this, 4);
-        WeaponChargeFx.emit(player, hand, mode.cost, 0xFF9F1C);   // 0.1.8.0 charge / compression effect
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.LASER_SHOT.get(), SoundSource.PLAYERS, 0.7F, 0.95F + level.random.nextFloat() * 0.1F);
-        return InteractionResultHolder.success(stack);
+        WeaponChargeFx.shot(level, player, hand, mode.cost, FX_COLOR,
+            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.LASER_SHOT.get(), 0.7F, 0.95F);
+        return InteractionResultHolder.consume(stack);   // no melee swing: the gun recoils instead
     }
 
     /** The bolts of one shot from {@code shooter} along yaw/pitch; pays {@code mode.cost}. False: nothing fired. */
@@ -180,7 +187,7 @@ public class mio_icif_laser_miner extends mio_icif_tool_elc implements com.mioph
         float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
         float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
         if (!fire(stack, shooter, mode, yaw, pitch)) return -1;
-        WeaponChargeFx.emit(shooter, mainHand, mode.cost, 0xFF9F1C);
+        WeaponChargeFx.emit(shooter, mainHand, mode.cost, FX_COLOR);
         level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.LASER_SHOT.get(),
             SoundSource.NEUTRAL, 0.7F, 0.95F + level.random.nextFloat() * 0.1F);
         return AI_COOLDOWN;

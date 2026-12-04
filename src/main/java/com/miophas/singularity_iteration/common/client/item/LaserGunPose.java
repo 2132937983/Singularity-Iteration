@@ -44,12 +44,36 @@ public final class LaserGunPose implements IClientItemExtensions {
         return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
     }
 
-    /** 1 right after a shot, falling to 0 as the 4-tick cooldown runs out. */
+    /** 0.1.11.325 (G-01): ticks the arm kick of another shooter's shot takes to settle. */
+    public static final int KICK_TICKS = 5;
+
+    /**
+     * 1 right after a shot, falling to 0. The own player reads its cooldown (set on its own client at the click). 0.1.11.325
+     * (gun audit G-01): the others read the time of their last shot effect ({@link #fired}); cooldowns reach only their own
+     * player, so other players fired from the low carry without a kick.
+     */
     static float recoil(LivingEntity entity, ItemStack stack) {
-        if (!(entity instanceof Player p) || stack.isEmpty()) return 0;
-        float c = p.getCooldowns().getCooldownPercent(stack.getItem(), partial());
-        if (c > 0) LAST_SHOT.put(entity, entity.level().getGameTime());
-        return c * c;
+        if (stack.isEmpty()) return 0;
+        if (entity == Minecraft.getInstance().player) {
+            float c = ((Player) entity).getCooldowns().getCooldownPercent(stack.getItem(), partial());
+            if (c > 0) LAST_SHOT.put(entity, entity.level().getGameTime());
+            return c * c;
+        }
+        Long last = LAST_SHOT.get(entity);
+        if (last == null) return 0;
+        return kick(entity.level().getGameTime() - last + partial());
+    }
+
+    /** The arm kick of another shooter {@code since} ticks after its shot: 1 falling to 0 over {@link #KICK_TICKS}. */
+    public static float kick(float since) {
+        if (!(since >= 0) || since >= KICK_TICKS) return 0;
+        float k = 1 - since / KICK_TICKS;
+        return k * k;
+    }
+
+    /** 0.1.11.325 (G-01): a shot effect of {@code entity} arrived (its own or another's): it shoulders and kicks. */
+    public static void fired(LivingEntity entity) {
+        LAST_SHOT.put(entity, entity.level().getGameTime());
     }
 
     /** 1 = shouldered aim, 0 = low ready. */

@@ -35,6 +35,8 @@ public final class QuantumClient {
     /** Last quantum core state from the server (null before the first sync). */
     @Nullable static QuantumPackets.CoreSync sync;
     /** Client ticks of the last own blink, decoherence, recoherence, dilation start and end. */
+    /** 0.1.11.335: client tick a Mk.II blink charge came back. */
+    static int chargeBackAt = -1000;
     static int blinkAt = -100, decohereAt = -1000, recohereAt = -1000, dilationOnAt = -1000, dilationOffAt = -1000, phaseAt = -1000;
 
     // ---------------------------------------------------------------- 0.1.10.1
@@ -98,6 +100,13 @@ public final class QuantumClient {
     static void acceptSync(QuantumPackets.CoreSync s) {
         QuantumPackets.CoreSync old = sync;
         sync = s;
+        // 0.1.11.335: a spent Mk.II blink charge is back: a light chime, the pip flashes (QuantumHud)
+        if (old != null && s.blinkMax() >= 2 && old.blinkMax() == s.blinkMax() && s.blinkCharges() > old.blinkCharges()) {
+            chargeBackAt = NanoClient.ticks;
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.45F));
+        }
         if (s.dilationTicks() > 0 && (old == null || old.dilationTicks() <= 0)) dilationOnAt = NanoClient.ticks;
         if (s.dilationTicks() <= 0 && old != null && old.dilationTicks() > 0) dilationOffAt = NanoClient.ticks;
     }

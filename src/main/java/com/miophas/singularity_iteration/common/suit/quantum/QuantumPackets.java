@@ -109,7 +109,7 @@ public final class QuantumPackets {
      */
     public record CoreSync(float coherence, float max, int decoherent, int decoherentMax, boolean online, boolean regenerating,
                            int phaseTicks, int phaseMax, boolean field, int fieldTicks, int dilationTicks, int dilationMax,
-                           int blinkCharges, int blinkMax, int blinkRecharge, int blinkRechargeMax) implements CustomPacketPayload {
+                           int blinkCharges, int blinkMax, int blinkRecharge, int blinkRechargeMax, int blinkRange, int blinkCost) implements CustomPacketPayload {
         public static final Type<CoreSync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "quantum_core_sync"));
         public static final StreamCodec<FriendlyByteBuf, CoreSync> CODEC = StreamCodec.of((b, p) -> {
             b.writeFloat(p.coherence); b.writeFloat(p.max); b.writeVarInt(p.decoherent); b.writeVarInt(p.decoherentMax);
@@ -117,9 +117,10 @@ public final class QuantumPackets {
             b.writeVarInt(p.phaseTicks); b.writeVarInt(p.phaseMax); b.writeBoolean(p.field); b.writeVarInt(p.fieldTicks);
             b.writeVarInt(p.dilationTicks); b.writeVarInt(p.dilationMax);
             b.writeVarInt(p.blinkCharges); b.writeVarInt(p.blinkMax); b.writeVarInt(p.blinkRecharge); b.writeVarInt(p.blinkRechargeMax);
+            b.writeVarInt(p.blinkRange); b.writeVarInt(p.blinkCost);   // 0.1.11.335: the landing preview
         }, b -> new CoreSync(b.readFloat(), b.readFloat(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean(),
             b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
-            b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+            b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 

@@ -236,6 +236,14 @@ public final class QuantumHud {
             int c = FcsDraw.argb(full ? VIOLET : 0x3A3060, (full ? 0.95F : 0.7F) * a);
             FcsDraw.triangle(g, px, y - 2.2F, px - 2.2F, y, px + 2.2F, y, c);
             FcsDraw.triangle(g, px - 2.2F, y, px + 2.2F, y, px, y + 2.2F, c);
+            // 0.1.11.335: the pip that just came back flashes white and large
+            float since = NanoClient.ticks - QuantumClient.chargeBackAt;
+            if (full && i == q.blinkCharges() - 1 && since >= 0 && since < 8) {
+                float k = 1 - since / 8F, r = 2.2F + 2.5F * k;
+                int w = FcsDraw.argb(0xFFFFFF, 0.8F * k * a);
+                FcsDraw.triangle(g, px, y - r, px - r, y, px + r, y, w);
+                FcsDraw.triangle(g, px - r, y, px + r, y, px, y + r, w);
+            }
         }
         if (q.blinkCharges() < q.blinkMax() && q.blinkRecharge() > 0) {
             float k = 1 - q.blinkRecharge() / (float) Math.max(1, q.blinkRechargeMax());

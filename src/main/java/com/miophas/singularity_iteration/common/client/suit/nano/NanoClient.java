@@ -195,6 +195,8 @@ public final class NanoClient {
             }
             case NanoPackets.FX_DENIED -> {
                 if (self) deny((int) fx.a());
+                // 0.1.11.335: a blocked blink shows a ripple breaking on what is in the way
+                if (self && (int) fx.a() == com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_BLOCKED) QuantumActionFx.blinkBlocked();
             }
             case NanoPackets.FX_MESH_ON -> {
                 if (self) usedAt[lastSlot] = ticks;

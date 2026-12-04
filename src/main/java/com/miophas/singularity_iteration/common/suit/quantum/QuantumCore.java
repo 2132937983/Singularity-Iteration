@@ -259,6 +259,7 @@ public final class QuantumCore {
         s.sentOffline = !online;
         SuitPackets.send(player, new QuantumPackets.CoreSync(s.coherence, max, s.decoherentTicks, Math.max(1, s.decoherentMax), online, regen,
             s.phaseTicks, Math.max(1, s.phaseMax), s.fieldOn, s.fieldTicks, s.dilationTicks, Math.max(1, s.dilationMax),
-            Math.max(0, s.blinkCharges), blinkMax, s.blinkRecharge, Math.max(1, QuantumConfig.blinkCooldown())));
+            Math.max(0, s.blinkCharges), blinkMax, s.blinkRecharge, Math.max(1, QuantumConfig.blinkCooldown()),
+            blinkMax > 0 ? QuantumConfig.blinkRange(blinkMax) : 0, QuantumConfig.blinkCost()));
     }
 }

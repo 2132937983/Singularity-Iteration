@@ -249,8 +249,21 @@ public final class QuantumActions {
      */
     static boolean blink(ServerPlayer player, QuantumCoreState s, int tier) {
         if (player.isPassenger() || player.isSleeping() || player.isFallFlying()) { deny(player, DENY_BLOCKED); return false; }
-        ServerLevel level = player.serverLevel();
-        double range = QuantumConfig.blinkRange(tier);
+        Vec3 spot = blinkSpot(player.serverLevel(), player, QuantumConfig.blinkRange(tier));
+        if (spot == null) {
+            deny(player, DENY_BLOCKED);
+            return false;
+        }
+        teleport(player, s, player.position(), spot, tier);
+        return true;
+    }
+
+    /**
+     * Where a blink of {@code range} blocks along the view of {@code player} lands, or null. 0.1.11.334: shared with the
+     * client, which draws the landing point with the same rules ({@code QuantumActionFx} landing preview).
+     */
+    @org.jetbrains.annotations.Nullable
+    public static Vec3 blinkSpot(net.minecraft.world.level.Level level, Player player, double range) {
         Vec3 eye = player.getEyePosition(), look = player.getViewVector(1.0F);
         var hit = level.clip(new ClipContext(eye, eye.add(look.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         boolean onTop = hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == net.minecraft.core.Direction.UP;
@@ -268,16 +281,13 @@ public final class QuantumActions {
             for (double lift : lifts) {
                 Vec3 spot = feet.add(0, lift, 0);
                 if (spot.distanceTo(start) < 1.0) continue;
-                if (!fits(level, player, spot) || !clearPath(level, player, start, spot)) continue;
-                teleport(player, s, start, spot, tier);
-                return true;
+                if (fits(level, player, spot) && clearPath(level, player, start, spot)) return spot;
             }
         }
-        deny(player, DENY_BLOCKED);
-        return false;
+        return null;
     }
 
-    private static boolean fits(ServerLevel level, ServerPlayer player, Vec3 spot) {
+    private static boolean fits(net.minecraft.world.level.Level level, Player player, Vec3 spot) {
         if (!level.getWorldBorder().isWithinBounds(spot.x, spot.z) || spot.y < level.getMinBuildHeight() + 1 || spot.y > level.getMaxBuildHeight()) return false;
         if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(spot))) return false;
         AABB box = player.getBoundingBox().move(spot.subtract(player.position()));
@@ -287,7 +297,7 @@ public final class QuantumActions {
     }
 
     /** The feet, the waist and the eyes travel from the start to the spot without a block in the way. */
-    private static boolean clearPath(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 to) {
+    private static boolean clearPath(net.minecraft.world.level.Level level, Player player, Vec3 from, Vec3 to) {
         double[] heights = {0.2, player.getBbHeight() * 0.5, player.getEyeHeight()};
         for (double h : heights) {
             Vec3 a = from.add(0, h, 0), b = to.add(0, h, 0);

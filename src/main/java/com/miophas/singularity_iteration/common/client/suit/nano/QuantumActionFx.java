@@ -68,6 +68,11 @@ final class QuantumActionFx {
         Pass(int entity, int projectile, int born, Vec3 at, Vec3 dir) { this.entity = entity; this.projectile = projectile; this.born = born; this.at = at; this.dir = dir; }
     }
     private static final List<Pass> PASSES = new ArrayList<>();
+    /** 0.1.11.335: the own blink landing point (null: none), and the own blocked blinks (eye, direction, distance, born). */
+    private static Vec3 landing;
+    private record Blocked(Vec3 eye, Vec3 dir, double dist, int born) { }
+    private static final List<Blocked> BLOCKED = new ArrayList<>();
+    static final float[] GOLD_EDGE = {1.0F, 0.79F, 0.3F};
     /** 0.1.11.334: the phase shifts whose end warning already sounded. */
     private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet WARNED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
     /** 0.1.11.334: ticks of the end warning (the body flickers back, a ring pulls in). */
@@ -116,6 +121,8 @@ final class QuantumActionFx {
         PHASES.clear();
         SHOCKS.clear();
         PASSES.clear();
+        BLOCKED.clear();
+        landing = null;
         WARNED.clear();
         FIELDS.clear();
         RIPPLES.clear();
@@ -173,6 +180,34 @@ final class QuantumActionFx {
             double a = RNG.nextDouble() * Math.PI * 2;
             mc.level.addParticle(ParticleTypes.END_ROD, to.x, to.y + 0.9, to.z, Math.cos(a) * 0.22, (RNG.nextDouble() - 0.4) * 0.12, Math.sin(a) * 0.22);
         }
+    }
+
+    /**
+     * 0.1.11.335: where the own blink would land now, with the server's rules ({@code QuantumActions.blinkSpot}); null when
+     * no blink is ready (no charge, too little coherence, decoherent, riding, sleeping, gliding) or nothing fits.
+     */
+    static Vec3 landingPreview(Minecraft mc) {
+        var q = QuantumClient.sync();
+        var p = mc.player;
+        if (q == null || p == null || fx() <= 0 || !q.online() || q.blinkMax() <= 0 || q.blinkCharges() <= 0 || q.blinkRange() <= 0
+            || q.decoherent() > 0 || q.coherence() < q.blinkCost() || p.isPassenger() || p.isSleeping() || p.isFallFlying() || p.isSpectator())
+            return null;
+        if (now - QuantumClient.blinkAt < 4) return null;                    // not while the last one plays
+        return com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.blinkSpot(mc.level, p, q.blinkRange());
+    }
+
+    /** 0.1.11.335: the own blink found no landing: a ripple runs ahead and breaks on what is in the way. */
+    static void blinkBlocked() {
+        Minecraft mc = Minecraft.getInstance();
+        var p = mc.player;
+        if (p == null || mc.level == null || fx() <= 0) return;
+        var q = QuantumClient.sync();
+        double range = q == null || q.blinkRange() <= 0 ? 12 : q.blinkRange();
+        Vec3 eye = p.getEyePosition(), dir = p.getViewVector(1.0F);
+        var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(dir.scale(range)), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+        double dist = Mth.clamp(hit.getLocation().distanceTo(eye) - 0.1, 1.2, range);
+        BLOCKED.add(new Blocked(eye, dir, dist, now));
     }
 
     static void phaseOn(int entity, int ticks, int tier) {
@@ -358,6 +393,8 @@ final class QuantumActionFx {
         BLINKS.removeIf(b -> now - b.born > 16);
         SHOCKS.removeIf(s -> now - s.born > 18);
         PASSES.removeIf(p -> now - p.born > PASS_TICKS + 6 || p.born > now);
+        BLOCKED.removeIf(b -> now - b.born > 12 || b.born > now);
+        if ((now & 1) == 0) landing = landingPreview(mc);
         for (Pass p : PASSES) {
             if (p.projectile < 0 || now - p.born > PASS_TICKS) continue;
             Entity pr = mc.level.getEntity(p.projectile);
@@ -652,6 +689,8 @@ final class QuantumActionFx {
             if (ent != null) phaseGlow(vc, m, ent, e.getValue(), cam, t, partial, mc);
         }
         for (Shock s : SHOCKS) shockGlow(vc, m, s, cam, t, partial, mc);
+        if (landing != null) landingGlow(vc, m, landing, cam, t, mc, event);
+        for (Blocked b : BLOCKED) blockedGlow(vc, m, b, cam, t);
         for (Pass p : PASSES) passGlow(vc, m, p, cam, t, mc);
         for (var e : FIELDS.int2ObjectEntrySet()) {
             Entity ent = mc.level.getEntity(e.getIntKey());
@@ -688,6 +727,10 @@ final class QuantumActionFx {
             for (float h : new float[]{0.25F, 1.6F}) {
                 NanoFx.ribbon(vc, m, b.from.add(0, h, 0), b.to.add(0, h, 0), cam, 0.05F, CYAN[0], CYAN[1], CYAN[2], 0.15F * s * f, 0.55F * s * f, false);
             }
+            // 0.1.11.335: Mk.II two gold lines along the streak
+            if (b.tier >= 2) for (float h : new float[]{0.1F, 1.75F}) {
+                NanoFx.ribbon(vc, m, b.from.add(0, h, 0), b.to.add(0, h, 0), cam, 0.04F, GOLD_EDGE[0], GOLD_EDGE[1], GOLD_EDGE[2], 0.3F * s * f, 0.85F * s * f, false);
+            }
         }
         // the start collapses into a point
         if (age < 7) {
@@ -703,10 +746,44 @@ final class QuantumActionFx {
             float k = (age - 3) / 12F;
             NanoFx.ringFlat(vc, m, b.to.add(0, 0.05, 0), 0.3F + k * 3.2F, 0.16F, core[0], core[1], core[2], 0.8F * (1 - k) * f, 48, false);
             NanoFx.ringFlat(vc, m, b.to.add(0, 0.07, 0), 0.2F + k * 2.0F, 0.07F, CYAN[0], CYAN[1], CYAN[2], 0.6F * (1 - k) * f, 40, false);
+            if (b.tier >= 2) NanoFx.ringFlat(vc, m, b.to.add(0, 0.06, 0), 0.45F + k * 3.5F, 0.06F, GOLD_EDGE[0], GOLD_EDGE[1], GOLD_EDGE[2],
+                0.7F * (1 - k) * f, 48, false);   // 0.1.11.335 Mk.II
         }
         if (age < 6) {
             float k = 1 - age / 6F;
             FxDraw.star(vc, m, a1, event.getCamera().getLeftVector(), event.getCamera().getUpVector(), 1.3F * k + 0.3F, WHITE[0], WHITE[1], WHITE[2], k * fl);
+        }
+    }
+
+    /** 0.1.11.335: the landing preview: a faint violet ring on the ground and a small diamond at head height. */
+    private static void landingGlow(VertexConsumer vc, Matrix4f m, Vec3 at, Vec3 cam, float t, Minecraft mc, RenderLevelStageEvent event) {
+        float f = fx(), pulse = 0.5F + 0.5F * (float) Math.sin(t * 0.25F);
+        NanoFx.ringFlat(vc, m, at.add(0, 0.03, 0), 0.42F, 0.035F, VIOLET[0], VIOLET[1], VIOLET[2], (0.35F + 0.15F * pulse) * f, 28, false);
+        double head = mc.player == null ? 1.9 : mc.player.getBbHeight() + 0.15;
+        for (int i = 0; i < 6; i++) {
+            double y0 = 0.15 + i * head / 6, y1 = y0 + head / 14;
+            NanoFx.ribbon(vc, m, at.add(0, y0, 0), at.add(0, y1, 0), cam, 0.015F, VIOLET[0], VIOLET[1], VIOLET[2], 0.18F * f, 0.18F * f, false);
+        }
+        Vec3 c = at.add(0, head, 0);
+        Vec3 l = new Vec3(event.getCamera().getLeftVector()).scale(0.09), u = new Vec3(event.getCamera().getUpVector()).scale(0.09);
+        Vec3[] d = {c.add(u), c.add(l), c.subtract(u), c.subtract(l)};
+        for (int i = 0; i < 4; i++)
+            NanoFx.ribbon(vc, m, d[i], d[(i + 1) % 4], cam, 0.035F, VIOLET[0], VIOLET[1], VIOLET[2], 0.7F * f, 0.7F * f, false);
+    }
+
+    /** 0.1.11.335: a blocked blink: a ring runs ahead (5 ticks) and breaks on the obstacle (6 ticks). */
+    private static void blockedGlow(VertexConsumer vc, Matrix4f m, Blocked b, Vec3 cam, float t) {
+        float age = t - b.born, f = fx();
+        if (age < 0) return;
+        if (age < 5) {
+            float k = age / 5F;
+            Vec3 c = b.eye.add(b.dir.scale(0.8 + (b.dist - 0.8) * k));
+            FxDraw.ring(vc, m, c, b.dir, 0.35F, 0.06F, VIOLET[0], VIOLET[1], VIOLET[2], 0.75F * f, 28);
+        } else if (age < 11) {
+            float k = (age - 5) / 6F;
+            Vec3 c = b.eye.add(b.dir.scale(b.dist));
+            FxDraw.ring(vc, m, c, b.dir, 0.35F + 0.9F * k, 0.08F * (1 - k) + 0.02F, VIOLET[0], VIOLET[1], VIOLET[2], 0.8F * (1 - k) * f, 32);
+            FxDraw.ring(vc, m, c, b.dir, 0.25F + 0.5F * k, 0.04F, MAGENTA[0], MAGENTA[1], MAGENTA[2], 0.6F * (1 - k) * f, 24);
         }
     }
 

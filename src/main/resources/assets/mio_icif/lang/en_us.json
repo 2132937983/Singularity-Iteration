@@ -835,6 +835,7 @@
   "message.mio_icif.bat.distribute": "Battery energy distributed, remaining: %s / %s EU",
   "message.mio_icif.armor.energy": "Armor Energy: %s / %s EU",
   "tooltip.mio_icif.armor.energy": "Energy: %s / %s EU",
+  "tooltip.mio_icif.capacitor_share": "of which micro-capacitor +%s EU",
   "tooltip.mio_icif.armor.feature_on": "§a[ON]",
   "tooltip.mio_icif.armor.feature_off": "§c[OFF]",
   "tooltip.mio_icif.armor.switch_mode": "§e[Switch]",

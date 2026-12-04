@@ -657,8 +657,10 @@ public final class FcsHud {
         long visor = SuitModules.energy(helmet);
         long visorMax = helmet.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor a ? a.getMaxEnergy(helmet) : 1;
         float f = visor / (float) Math.max(1, visorMax);
+        // 0.1.11.346: r[4] = the bar cell from which the micro-capacitor share is drawn in gold
         rows.add(new Object[] {Component.translatable("hud.mio_icif.detail.energy"), AsciiHud.bar(f, 10) + " " + Math.round(f * 100) + "%",
-            f < 0.2F ? AsciiHud.WARN : AsciiHud.TEXT, "-" + FcsDraw.si(FcsState.drain()) + " EU/t"});
+            f < 0.2F ? AsciiHud.WARN : AsciiHud.TEXT, "-" + FcsDraw.si(FcsState.drain()) + " EU/t",
+            MicroCapacitorFx.goldFrom(MicroCapacitorFx.share(helmet), 10)});
         rows.add(new Object[] {Component.translatable("hud.mio_icif.detail.flight"), ManeuverModeClient.isFlying()
             ? Math.round(ManeuverModeClient.speed() * 3.6) + " km/h" : Component.translatable("hud.mio_icif.detail.idle").getString(), AsciiHud.TEXT, ""});
         rows.add(null);
@@ -708,6 +710,11 @@ public final class FcsHud {
                 int col = (int) r[2];
                 AsciiHud.text(g, (Component) r[0], x + side, ry, col == AsciiHud.TEXT ? AsciiHud.DIM : col, sc);
                 AsciiHud.text(g, (String) r[1], x + side + labelW + gap, ry, col, sc);
+                if (r.length > 4 && (int) r[4] < 10) {                 // 0.1.11.346: the capacitor cells over it in gold
+                    String v = (String) r[1];
+                    int from = 1 + (int) r[4];
+                    AsciiHud.text(g, v.substring(from, 11), x + side + labelW + gap + AsciiHud.width(v.substring(0, from), sc), ry, 0xFFD45A, sc);
+                }
                 AsciiHud.textRight(g, (String) r[3], x + pw - side, ry, AsciiHud.DIM, sc);
             } else {
                 FcsDraw.line(g, x + side, ry + lh * 0.45F, x + pw - side, ry + lh * 0.45F, 1F, FcsDraw.argb(AsciiHud.DIM, 0.5F));

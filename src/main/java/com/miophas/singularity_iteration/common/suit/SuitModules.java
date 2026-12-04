@@ -471,7 +471,7 @@ public final class SuitModules {
     }
 
     /** 0.1.8.5: extra EU capacity of a nano piece from its micro-capacitor lattice. */
-    static long capacityBonus(ItemStack stack) {
+    public static long capacityBonus(ItemStack stack) {
         if (!stack.has(mio_icif_data_components.SUIT_MODULES.get())) return 0;
         if (!installed(stack).has(SuitModuleType.MICRO_CAPACITOR) || (!isNanoPiece(stack) && !hasLivingLining(stack))) return 0;
         long bonus = com.miophas.singularity_iteration.common.suit.nano.NanoConfig.capacitorBonus();

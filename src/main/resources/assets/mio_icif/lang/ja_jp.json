@@ -3845,6 +3845,7 @@
   "tooltip.mio_icif.api_battery.desc": "§b純粋な API 実装 - すべての mio_icif 機器で充電可能",
   "tooltip.mio_icif.armor.click_toggle_hint": "クリックで切り替え %s → %s",
   "tooltip.mio_icif.armor.energy": "エネルギー: %s / %s EU",
+  "tooltip.mio_icif.capacitor_share": "うちマイクロキャパシタ +%s EU",
   "tooltip.mio_icif.armor.feature_auto_food": "自動摂食",
   "tooltip.mio_icif.armor.feature_deep_sea_explorer": "深海探査",
   "tooltip.mio_icif.armor.feature_fire_resistance": "耐火",

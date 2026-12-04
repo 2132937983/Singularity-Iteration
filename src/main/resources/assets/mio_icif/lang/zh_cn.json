@@ -864,6 +864,7 @@
   "message.mio_icif.bat.distribute": "电池能量已分配，剩余能量：%s / %s EU",
   "message.mio_icif.armor.energy": "装甲能量：%s / %s EU",
   "tooltip.mio_icif.armor.energy": "能量：%s / %s EU",
+  "tooltip.mio_icif.capacitor_share": "其中微电容 +%s EU",
   "tooltip.mio_icif.armor.feature_on": "§a[开]",
   "tooltip.mio_icif.armor.feature_off": "§c[关]",
   "tooltip.mio_icif.armor.switch_mode": "§e[切换]",

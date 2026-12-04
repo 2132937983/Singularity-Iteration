@@ -887,6 +887,7 @@
   "message.mio_icif.bat.distribute": "Энергия батареи распределена, остаток: %s / %s EU",
   "message.mio_icif.armor.energy": "Энергия брони: %s / %s EU",
   "tooltip.mio_icif.armor.energy": "Энергия: %s / %s EU",
+  "tooltip.mio_icif.capacitor_share": "из них микроконденсатор +%s EU",
   "tooltip.mio_icif.armor.feature_on": "§a[ВКЛ]",
   "tooltip.mio_icif.armor.feature_off": "§c[ВЫКЛ]",
   "tooltip.mio_icif.armor.switch_mode": "§e[Переключить]",

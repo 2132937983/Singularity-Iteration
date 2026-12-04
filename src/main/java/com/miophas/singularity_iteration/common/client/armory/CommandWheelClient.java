@@ -73,6 +73,11 @@ public final class CommandWheelClient {
             com.miophas.singularity_iteration.common.armory.WingmanCallouts.HOOK = CalloutHud::accept;   // 0.1.11.58 (P6)
             com.miophas.singularity_iteration.common.armory.WingmanEntity.CLASSIC_FX =
                 com.miophas.singularity_iteration.common.client.suit.FcsClientConfig::classicFlightFx;   // 0.1.11.62 (Q1)
+            // 0.1.11.319 (R4): your clicks pass through your own Wingmen unless you sneak
+            com.miophas.singularity_iteration.common.armory.WingmanEntity.PASS_THROUGH = w -> {
+                var p = net.minecraft.client.Minecraft.getInstance().player;
+                return p != null && !p.isShiftKeyDown() && p.getUUID().equals(w.syncedOwner());
+            };
             // 0.1.11.59 (P7): a Clean Slate burst is drawn as a firework explosion (no rocket entity, no damage)
             com.miophas.singularity_iteration.common.armory.WingmanCleanSlate.HOOK = b -> {
                 var level = net.minecraft.client.Minecraft.getInstance().level;

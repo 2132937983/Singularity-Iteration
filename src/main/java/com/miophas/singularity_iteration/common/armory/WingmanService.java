@@ -481,6 +481,15 @@ public final class WingmanService {
         }
     }
 
+    /** 0.1.11.319 (R1): every second, the owner's Wingmen left behind (not ticking, or too far) jump back to the owner. */
+    @SubscribeEvent
+    static void onOwnerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 7) return;
+        List<WingmanEntity> squad = BY_OWNER.get(player.getUUID());
+        if (squad == null || squad.isEmpty()) return;
+        for (WingmanEntity w : List.copyOf(squad)) if (!w.isRemoved()) w.pullUp(player);
+    }
+
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;

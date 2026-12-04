@@ -541,6 +541,7 @@ public class WingmanEntity extends Mob {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel world) || secured) return;
         stateTicks++;
+        lastTickedAt = world.getGameTime();   // 0.1.11.319 (R1): the owner's side sees a Wingman that stopped ticking
         if (state() == DOWNED) { tickDowned(world); return; }   // 0.1.11.304 (C1): it falls, nothing else
         // 0.1.9.0: a retired suit piece (legacy shell) turns into its suit piece with the frame core
         if (stateTicks % 20 == 1) {
@@ -574,7 +575,11 @@ public class WingmanEntity extends Mob {
         // 0.1.11.43 (W4, decision 3 B): the owner died here: the squad guards the place instead of flying home
         boolean ownerDead = player != null && !player.isAlive() && player.level() == world && !player.isSpectator();
         if (ownerDead && state() == ACTIVE && !deathGuard) startDeathGuard(world, player);
-        if (state() != RETURNING && !ownerHere && !(deathGuard && player != null && player.level() == world)) {
+        // 0.1.11.319 (R6, decision three): an owner in spectator mode is waited for SPECTATOR_GRACE ticks where it is
+        boolean spectating = player != null && player.isAlive() && player.level() == world && player.isSpectator();
+        spectatorTicks = spectating && state() == ACTIVE ? spectatorTicks + 1 : 0;
+        boolean waiting = spectating && spectatorTicks <= SPECTATOR_GRACE;
+        if (state() != RETURNING && !ownerHere && !waiting && !(deathGuard && player != null && player.level() == world)) {
             startReturn(null);
         }
         if (target != null) outOfCombatTicks = 0;
@@ -595,6 +600,7 @@ public class WingmanEntity extends Mob {
                 case RETURNING -> { setGround(false); tickReturn(world); }
                 default -> {
                     if (deathGuard && tickDeathGuard(world, player, ownerHere)) return;
+                    if (waiting) { setDeltaMovement(getDeltaMovement().scale(0.6)); target = null; return; }   // 0.1.11.319 (R6): it holds still
                     if (!ownerHere && swapPhase == SWAP_NONE && !rescuing() && cleanSlate < 0) return;
                     // 0.1.11.226 (G3): the special flights are flown, never walked
                     if (pilot != null || cleanSlate >= 0 || rescuing() || swapPhase != SWAP_NONE) setGround(false);
@@ -1042,7 +1048,7 @@ public class WingmanEntity extends Mob {
     /** The thruster skate (12 m/s) that closes in on a target farther than {@link #SKATE_FROM} blocks, on foot. */
     static final double GROUND_SKATE = 0.6, SKATE_FROM = 8;
     /** Owner speed (blocks per tick) at which the Wingman takes to the air to keep up. */
-    static final double GROUND_OWNER_FAST = 0.6;
+    static final double GROUND_OWNER_FAST = 0.33;   // 0.1.11.319 (R5): was 0.6, above its running speed (0.35): it fell behind
     /** Ticks standing still at its place before it settles (landed: the low-power standby). */
     static final int GROUND_SETTLE = 10;
     /** Step height on foot (one block and a little). */
@@ -1082,7 +1088,8 @@ public class WingmanEntity extends Mob {
     /** Decides each tick between flight and the ground form (decision three A: automatic). */
     private void updateGround(ServerPlayer player) {
         WingmanSpace.Room room = WingmanSpace.of(this);
-        boolean ownerFast = player.isFallFlying() || ownerVelocity.length() > GROUND_OWNER_FAST;
+        // 0.1.11.319 (R2, R5): in water it swims up into flight (on foot it sank and walked the bottom)
+        boolean ownerFast = player.isFallFlying() || ownerVelocity.length() > GROUND_OWNER_FAST || isInWater();
         boolean targetUp = target != null && target.isAlive() && !standsOnFloor(target);
         boolean low = room.kind().confined() && room.span() <= GROUND_SPAN_IN;
         boolean roomFight = room.kind().confined() && target != null && target.isAlive() && standsOnFloor(target);
@@ -3120,16 +3127,18 @@ public class WingmanEntity extends Mob {
             if (d < 1.0E-3) away = new Vec3(getId() % 2 == 0 ? 1 : -1, 0, 0);
             push = push.add(away.normalize().scale((2.2 - Math.min(2.2, d)) * gain));
         }
-        // 0.1.11.316 (N3): in a fight, clear of the owner's body and head (it flew through the player's camera on its way in)
-        ServerPlayer owner = target != null ? ownerPlayer() : null;
+        // 0.1.11.316 (N3): in a fight, clear of the owner's body and head (it flew through the player's camera on its way in);
+        // 0.1.11.319 (R3): out of a fight too, closer in (the tight guard places are 1.4 blocks out)
+        ServerPlayer owner = ownerPlayer();
+        double clear = target != null ? OWNER_CLEAR : OWNER_CLEAR_CALM;
         if (owner != null && owner.level() == level()) {
             Vec3 me = getBoundingBox().getCenter();
             Vec3 near = new Vec3(owner.getX(), Mth.clamp(me.y, owner.getY(), owner.getEyeY() + 0.3), owner.getZ());
             Vec3 away = me.subtract(near);
             double d = away.length();
-            if (d < OWNER_CLEAR) {
+            if (d < clear) {
                 if (d < 1.0E-3) away = new Vec3(0, 1, 0);
-                push = push.add(away.normalize().scale((OWNER_CLEAR - d) * 0.22));
+                push = push.add(away.normalize().scale((clear - d) * 0.22));
             }
         }
         return push;
@@ -3137,6 +3146,13 @@ public class WingmanEntity extends Mob {
 
     /** 0.1.11.316 (N3): blocks a fighting Wingman keeps from its owner's body. */
     static final double OWNER_CLEAR = 1.8;
+    /** 0.1.11.319 (R3): out of a fight. */
+    static final double OWNER_CLEAR_CALM = 1.2;
+    /** 0.1.11.319 (R3): degrees per tick the slow formation turns after the owner's view (a look back swung every place
+     * through the owner's head; now the places go round). */
+    static final float FORMATION_TURN = 8;
+    private float formationYaw = Float.NaN;
+    private int formationYawAt = -1;
 
     /**
      * Escort place of this Wingman: behind and to the side of the owner, at shoulder height; 0.1.11.51 (F2): with speed it
@@ -3145,7 +3161,11 @@ public class WingmanEntity extends Mob {
     private Vec3 formation(ServerPlayer player) {
         // 0.1.8.4: tighter guard when the owner is below 40 % health
         double k = player.getHealth() < player.getMaxHealth() * 0.4F ? 0.6 : 1.0;
-        Vec3 post = WingmanFlight.place(player.position(), player.getYRot(), speedStarved ? Vec3.ZERO : ownerVelocity, slot, k);
+        if (formationYawAt != tickCount) {   // 0.1.11.319 (R3)
+            formationYawAt = tickCount;
+            formationYaw = Float.isNaN(formationYaw) ? player.getYRot() : Mth.approachDegrees(formationYaw, player.getYRot(), FORMATION_TURN);
+        }
+        Vec3 post = WingmanFlight.place(player.position(), formationYaw, speedStarved ? Vec3.ZERO : ownerVelocity, slot, k);
         // Low-ceiling / doorway crouch: if the shoulder-height post hits a roof, drop smoothly to owner's level
         if (!WingmanTactics.free(level(), post)) {
             Vec3 low = new Vec3(post.x, player.getY() + 0.25, post.z);
@@ -3313,6 +3333,44 @@ public class WingmanEntity extends Mob {
         world.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + getBbHeight() * 0.5, at.z, 14, 0.3, 0.4, 0.3, 0.15);
         world.sendParticles(ParticleTypes.FLASH, at.x, at.y + getBbHeight() * 0.5, at.z, 1, 0, 0, 0, 0);
         world.playSound(null, at.x, at.y, at.z, mio_icif_sounds.WINGMAN_BOOST.get(), SoundSource.NEUTRAL, 0.5F, 1.3F);
+    }
+
+    // ---- 0.1.11.319 (Wingman review 4, batch 1: travel)
+
+    /** Ticks a spectating owner is waited for (30 s), and the game tick of the Wingman's last server tick. */
+    static final int SPECTATOR_GRACE = 600;
+    private int spectatorTicks;
+    private long lastTickedAt = Long.MIN_VALUE;
+    /** A Wingman that has not ticked for this many ticks while its owner is away is left behind in an unloaded place. */
+    static final int LEFT_BEHIND_TICKS = 40;
+
+    /**
+     * 0.1.11.319 (R1): from the owner's side (WingmanService, every second): a following Wingman that has stopped ticking (its
+     * chunk fell out of the simulation distance after a teleport, or the owner outran it) or is beyond {@link #CATCH_UP}
+     * jumps back to the owner. A Wingman on an order, piloted, guarding, rescuing or in a special flight stays. True when it
+     * jumped.
+     */
+    boolean pullUp(ServerPlayer player) {
+        if (state() != ACTIVE || level() != player.level() || !player.isAlive() || player.isSpectator()) return false;
+        if (order != WingmanOrder.NONE || pilot != null || deathGuard || rescuing() || cleanSlate >= 0 || swapPhase != SWAP_NONE
+            || finisherTicks > 0 || fallBackTicks > 0) return false;
+        long now = level().getGameTime();
+        boolean frozen = lastTickedAt != Long.MIN_VALUE && now - lastTickedAt > LEFT_BEHIND_TICKS;
+        if (!frozen && distanceToSqr(player) <= CATCH_UP * CATCH_UP) return false;
+        catchUp(player);
+        lastTickedAt = now;
+        return true;
+    }
+
+    /**
+     * 0.1.11.319 (R4, decision two): the owner's clicks pass through their own Wingmen (set by the client: the local player owns
+     * it and is not sneaking), so it never eats a block placement, a dig or a door; sneaking picks it as before.
+     */
+    public static java.util.function.Predicate<WingmanEntity> PASS_THROUGH = w -> false;
+
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !(level().isClientSide && PASS_THROUGH.test(this));
     }
 
     private void catchUp(ServerPlayer player) {
@@ -4284,7 +4342,9 @@ public class WingmanEntity extends Mob {
 
     @Override
     public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
-        return !modules.waterproof() && super.canDrownInFluidType(type);   // hydrophobic coat
+        // 0.1.11.319 (R2, decision one A): it does not drown while it only follows (the owner dives, the squad comes along);
+        // in a fight it does, unless it wears the hydrophobic coat
+        return !modules.waterproof() && (target != null || assist != null) && super.canDrownInFluidType(type);
     }
 
     // ---- 0.1.11.311 (P8): the squad finisher moves the Wingman

@@ -135,7 +135,7 @@ public final class NanoEvents {
      * 0.1.11.341 (nano audit Q8): thermal camouflage visibility: Mk.I 0.4 sneaking, 0.75 walking (it did nothing while walking);
      * Mk.II 0.25 and 0.6.
      */
-    static double thermalVisibility(int tier, boolean sneaking) {
+    public static double thermalVisibility(int tier, boolean sneaking) {
         return tier >= 2 ? (sneaking ? 0.25 : 0.6) : (sneaking ? 0.4 : 0.75);
     }
 
@@ -153,6 +153,19 @@ public final class NanoEvents {
             double range = NanoSuit.jammerRange(jammer);
             if (jammer > 0 && d2 > range * range && !NanoSuit.jammerIgnores(event.getEntity(), player)) event.setCanceled(true);
         }
+    }
+
+    /**
+     * 0.1.11.347: a hostile creature picked a thermal-camouflaged player as its new target (after every other handler, so
+     * not when the camouflage or the jammer stopped it): the wearer sees the moment.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onSpotted(LivingChangeTargetEvent event) {
+        if (event.isCanceled() || !(event.getNewAboutToBeSetTarget() instanceof ServerPlayer player)) return;
+        if (!(event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy)) return;
+        if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() == player) return;
+        if (NanoSuit.level(player, SuitModuleType.THERMAL_CAMO) <= 0) return;
+        NanoSuit.spotted(player, event.getEntity());
     }
 
     // ------------------------------------------------------------------ 0.1.8.6

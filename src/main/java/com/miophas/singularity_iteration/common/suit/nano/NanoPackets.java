@@ -139,6 +139,12 @@ public final class NanoPackets {
      * cap, 11 overheated, -1 no fins), b = tier.
      */
     public static final byte FX_FINS = 24;
+    /**
+     * 0.1.11.347 thermal camouflage, the wearer only. THERMAL_SCAN every 10 ticks while hostile creatures are near (one empty
+     * one after): a = the longest follow range among them (0 none), b = tier, targets = the ones in their normal range that
+     * have not noticed the wearer. THERMAL_SPOTTED: entityId = the creature that just picked the wearer as its target.
+     */
+    public static final byte FX_THERMAL_SCAN = 25, FX_THERMAL_SPOTTED = 26;
     public static final int FILTER_POISON = 0, FILTER_WITHER = 1, FILTER_HUNGER = 2, FILTER_NAUSEA = 3, FILTER_RADIATION = 4;
 
     /** Client to server (0.1.9.0): the core burst key (arc discharge of the advanced propulsion core). No fields. */

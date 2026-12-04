@@ -204,6 +204,52 @@ public final class NanoSuit {
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_THERMO, what, tier, 0), 48);
     }
 
+    /** 0.1.11.347: ticks between two spotted cues of one wearer. */
+    public static final int SPOTTED_GAP = 20;
+
+    /** 0.1.11.347: a hostile creature just noticed the thermal-camouflaged wearer; the wearer's own cue, throttled. */
+    public static void spotted(ServerPlayer player, net.minecraft.world.entity.Entity by) {
+        NanoCoreState s = state(player);
+        long now = player.level().getGameTime();
+        if (now - s.spottedAt < SPOTTED_GAP) return;
+        s.spottedAt = now;
+        SuitPackets.send(player, NanoPackets.Fx.simple(by, NanoPackets.FX_THERMAL_SPOTTED, 0, 0, 0));
+    }
+
+    /**
+     * 0.1.11.347: true for a hostile creature that would notice the wearer at its normal range but not with the thermal
+     * camouflage (distance between the camouflaged and the normal range) and has not picked the wearer.
+     */
+    public static boolean unaware(net.minecraft.world.entity.Mob mob, Player player, double visibility) {
+        double follow = mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+        double d = mob.distanceTo(player);
+        return mob.getTarget() != player && d <= follow && d > follow * visibility;
+    }
+
+    /** 0.1.11.347: every 10 ticks, the hostiles near a thermal-camouflaged wearer (see {@link NanoPackets#FX_THERMAL_SCAN}). */
+    private static void thermalScan(ServerPlayer player, NanoCoreState s, int tier) {
+        if (tier <= 0) {
+            if (s.thermalNear) { s.thermalNear = false; SuitPackets.send(player, NanoPackets.Fx.simple(player, NanoPackets.FX_THERMAL_SCAN, 0, 0, 0)); }
+            return;
+        }
+        if (player.tickCount % 10 != 0) return;
+        double vis = NanoEvents.thermalVisibility(tier, player.isShiftKeyDown());
+        float longest = 0;
+        it.unimi.dsi.fastutil.ints.IntArrayList ids = new it.unimi.dsi.fastutil.ints.IntArrayList();
+        for (net.minecraft.world.entity.Mob mob : player.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+                player.getBoundingBox().inflate(48), m -> m instanceof net.minecraft.world.entity.monster.Enemy && m.isAlive())) {
+            double follow = mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+            if (mob.distanceTo(player) > follow + 8) continue;
+            longest = Math.max(longest, (float) follow);
+            if (ids.size() < 16 && unaware(mob, player, vis)) ids.add(mob.getId());
+        }
+        boolean near = longest > 0;
+        if (!near && !s.thermalNear) return;
+        s.thermalNear = near;
+        SuitPackets.send(player, new NanoPackets.Fx(player.getId(), NanoPackets.FX_THERMAL_SCAN, 0, 0, 0, longest, tier, 0,
+            ids.toIntArray(), new float[0]));
+    }
+
     /** 0.1.11.330: quiet ticks before the self-repair starts, ticks between its steps, health per step, by tier. */
     public static int repairQuiet(int tier) { return tier >= 2 ? 80 : 100; }
     public static int repairPeriod(int tier) { return 40; }                       // 0.1.11.341 (Q8): Mk.I every 2 s too (was 3 s)
@@ -492,6 +538,7 @@ public final class NanoSuit {
         if (s.heat > 0) s.heat = Math.max(0, s.heat - shed);
         if (s.overheated && s.heat <= resumeHeat(player)) s.overheated = false;
         finState(player, s, cap);                                   // 0.1.11.345
+        thermalScan(player, s, level(player, SuitModuleType.THERMAL_CAMO));   // 0.1.11.347
         // reserve: every 10 ticks, paid from the suit energy pool
         if (core != null && s.reserve < 100 && player.tickCount % 10 == 0) {
             // 0.1.11.342 (nano audit Q4): a solar skin in daylight refills the reserve 25 % faster

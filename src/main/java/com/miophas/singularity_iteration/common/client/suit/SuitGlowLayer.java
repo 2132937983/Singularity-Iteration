@@ -128,7 +128,8 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
             visor = SuitBoot.visorSince(entity);
             if (visor < 0 && since >= 0 && since < (SuitFxRules.VISOR_HALF + 2F) / SuitFxRules.VISOR_SPEED) visor = since;
         }
-        return new Light(model, SuitGlowRules.colour(base, charge), strength, seconds, since, visor);
+        // 0.1.11.347: thermal camouflage cools the seams toward violet (and dims them sneaking); a spotted flash is red
+        return new Light(model, ThermalCamoFx.tint(entity, SuitGlowRules.colour(base, charge)), strength * ThermalCamoFx.dim(entity), seconds, since, visor);
     }
 
     /** Thrust 0..1 of the wearer (Special Maneuver throttle, jetpack flight). */

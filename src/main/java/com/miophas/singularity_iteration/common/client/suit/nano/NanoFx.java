@@ -404,6 +404,8 @@ public final class NanoFx {
         for (var e : VENTS.int2IntEntrySet()) {
             Entity t = mc.level.getEntity(e.getIntKey());
             if (t == null) continue;
+            // 0.1.11.345: with heat-sink fins the overheat throws sparks off the fins instead
+            if (com.miophas.singularity_iteration.common.client.suit.HeatSinkFinsFx.has(t)) continue;
             Vec3 back = Vec3.directionFromRotation(0, t.getYRot()).scale(-0.35);
             for (int k = 0; k < 2; k++) mc.level.addParticle(ParticleTypes.CLOUD, t.getX() + back.x, t.getY() + 1.3, t.getZ() + back.z,
                 back.x * 0.3 + RNG.nextGaussian() * 0.02, 0.06, back.z * 0.3 + RNG.nextGaussian() * 0.02);

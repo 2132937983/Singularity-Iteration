@@ -134,6 +134,11 @@ public final class NanoPackets {
      */
     public static final byte FX_THERMO = 23;
     public static final int THERMO_FIRE = 0, THERMO_LAVA = 1, THERMO_FROST = 2;
+    /**
+     * 0.1.11.345: the heat-sink fin state of entityId, everyone near, when it changes: a = heat step (0..10 tenths of the
+     * cap, 11 overheated, -1 no fins), b = tier.
+     */
+    public static final byte FX_FINS = 24;
     public static final int FILTER_POISON = 0, FILTER_WITHER = 1, FILTER_HUNGER = 2, FILTER_NAUSEA = 3, FILTER_RADIATION = 4;
 
     /** Client to server (0.1.9.0): the core burst key (arc discharge of the advanced propulsion core). No fields. */

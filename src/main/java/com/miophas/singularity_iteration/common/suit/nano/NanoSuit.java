@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.nano;
 
+import net.minecraft.util.Mth;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -243,12 +244,36 @@ public final class NanoSuit {
     public static float heatCap(Player player) {
         float cap = HEAT_CAP;
         if (!NanoConfig.enabled(SuitModuleType.HEAT_SINK_FINS)) return cap;
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.CHEST, EquipmentSlot.LEGS}) {
-            ItemStack piece = player.getItemBySlot(slot);
-            int tier = SuitModules.isSuitPiece(piece) ? SuitModules.tier(piece, SuitModuleType.HEAT_SINK_FINS.id()) : 0;
-            if (tier > 0 && ArmorFeatureState.isEnabled(piece, SuitModuleType.HEAT_SINK_FINS.featureKey())) cap += tier >= 2 ? 75 : 50;
-        }
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.CHEST, EquipmentSlot.LEGS}) cap += finCap(finTier(player.getItemBySlot(slot)));
         return cap;
+    }
+
+    /** 0.1.11.345: the heat cap one piece of fins adds at a tier. */
+    public static float finCap(int tier) { return tier >= 2 ? 75 : tier == 1 ? 50 : 0; }
+
+    /** 0.1.11.345: the heat-sink fin tier of one worn piece (0 none or off), for the cap, the fin model and the HUD segments. */
+    public static int finTier(ItemStack piece) {
+        if (!NanoConfig.enabled(SuitModuleType.HEAT_SINK_FINS) || !SuitModules.isSuitPiece(piece)) return 0;
+        int tier = SuitModules.tier(piece, SuitModuleType.HEAT_SINK_FINS.id());
+        return tier > 0 && ArmorFeatureState.isEnabled(piece, SuitModuleType.HEAT_SINK_FINS.featureKey()) ? tier : 0;
+    }
+
+    /** 0.1.11.345: the fin state others see: heat in tenths of the cap (0..10), 11 = overheated. */
+    public static int finStep(float heat, float cap, boolean overheated) {
+        return overheated ? 11 : Mth.clamp(Math.round(heat / Math.max(1F, cap) * 10F), 0, 10);
+    }
+
+    /** 0.1.11.345: tell the players near a fin wearer how hot the fins are, when the step changes (at most every 5 ticks, overheat at once). */
+    private static void finState(ServerPlayer player, NanoCoreState s, float cap) {
+        boolean fins = active(player, SuitModuleType.HEAT_SINK_FINS);
+        int step = fins ? finStep(s.heat, cap, s.overheated) : -1;
+        if (step == s.finStep) return;
+        long now = player.level().getGameTime();
+        boolean urgent = step == 11 || s.finStep == 11 || step < 0 || s.finStep < 0;
+        if (!urgent && now - s.finAt < 5) return;
+        s.finStep = step;
+        s.finAt = now;
+        NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_FINS, step, SuitModules.tier(player, SuitModuleType.HEAT_SINK_FINS), 0), 64);
     }
 
     /** Bursts unlock again below this heat after an overheat (the config share of the cap). */
@@ -466,6 +491,7 @@ public final class NanoSuit {
         if (SuitModules.tier(player, SuitModuleType.HEAT_SINK_FINS) >= 2 && active(player, SuitModuleType.HEAT_SINK_FINS)) shed *= 1.25F;
         if (s.heat > 0) s.heat = Math.max(0, s.heat - shed);
         if (s.overheated && s.heat <= resumeHeat(player)) s.overheated = false;
+        finState(player, s, cap);                                   // 0.1.11.345
         // reserve: every 10 ticks, paid from the suit energy pool
         if (core != null && s.reserve < 100 && player.tickCount % 10 == 0) {
             // 0.1.11.342 (nano audit Q4): a solar skin in daylight refills the reserve 25 % faster

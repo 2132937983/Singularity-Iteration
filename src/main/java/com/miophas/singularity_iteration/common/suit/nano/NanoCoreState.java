@@ -60,6 +60,9 @@ public final class NanoCoreState {
     public long filterFxAt = -1000;
     /** 0.1.11.344: game time of the last thermoregulator heat / frost event sent (not saved). */
     public long thermoFxAt = -1000, frostFxAt = -1000;
+    /** 0.1.11.345: the last fin step sent to the players near (-1 no fins; see NanoSuit.finStep) and when (not saved). */
+    public int finStep = -1;
+    public long finAt = -1000;
     /** Game time of the last landing from a fall of 2 blocks or more (shock gel rebound window). */
     public long landedAt = -100;
     /** 0.1.11.342: a working solar skin was in open daylight at the last check (the reserve refills faster). */

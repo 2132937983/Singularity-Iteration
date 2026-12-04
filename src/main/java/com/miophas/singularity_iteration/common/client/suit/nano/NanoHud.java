@@ -17,6 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
 import net.minecraft.util.Mth;
 
 /**
@@ -125,6 +126,8 @@ public final class NanoHud {
         }
         VisorHudPrimitives.curvedBar(g, cx, yBase, rx0, rxFill, curveH, spanRef, 3.0F, heatCol, 0.92F * a * pulse, 16);
 
+        // 0.1.11.345: the part of the bar the heat-sink fins add is hatched, one block per finned piece
+        if (heatCap > NanoSuit.HEAT_CAP + 0.5F) finSegments(g, mc.player, cx, yBase, rx0, rx1, curveH, spanRef, heatCap, heat, heatCol, a);
         // 70% thermal caution notch + hysteresis resume notch
         heatNotch(g, cx, yBase, rx0, rx1, curveH, spanRef, 0.70F, RED, 0.85F * a);
         if (s.resumeHeat() > 0 && s.resumeHeat() < heatCap) {
@@ -209,6 +212,25 @@ public final class NanoHud {
         float x = Mth.lerp(Mth.clamp(frac, 0F, 1F), rx0, rx1);
         float y = VisorHudPrimitives.curveY(x, cx, yBase, curveH, spanRef);
         FcsDraw.line(g, x, y - 4.0F, x, y + 4.0F, 1.0F, FcsDraw.argb(rgb, a));
+    }
+
+    /** 0.1.11.345: fine ticks across the fin share of the heat bar (dark where hot, faint where cool) and a divider per piece. */
+    private static void finSegments(GuiGraphics g, net.minecraft.world.entity.player.Player player, float cx, float yBase, float rx0, float rx1,
+                                    float curveH, float spanRef, float cap, float heat, int heatCol, float a) {
+        float base = NanoSuit.HEAT_CAP / cap;
+        float x0 = Mth.lerp(base, rx0, rx1);
+        float dir = Math.signum(rx1 - rx0);
+        for (float x = x0 + 2F * dir; dir > 0 ? x < rx1 - 0.5F : x > rx1 + 0.5F; x += 3F * dir) {
+            float f = (x - rx0) / (rx1 - rx0);
+            float y = VisorHudPrimitives.curveY(x, cx, yBase, curveH, spanRef);
+            int col = f <= heat ? FcsDraw.argb(0x000000, 0.45F * a) : FcsDraw.argb(heatCol, 0.30F * a);
+            FcsDraw.line(g, x, y - 1.5F, x, y + 1.5F, 1.0F, col);
+        }
+        heatNotch(g, cx, yBase, rx0, rx1, curveH, spanRef, base, 0xE9EDF2, 0.75F * a);
+        if (player == null) return;
+        float chest = NanoSuit.finCap(NanoSuit.finTier(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)));
+        float legs = NanoSuit.finCap(NanoSuit.finTier(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS)));
+        if (chest > 0 && legs > 0) heatNotch(g, cx, yBase, rx0, rx1, curveH, spanRef, (NanoSuit.HEAT_CAP + chest) / cap, 0xE9EDF2, 0.45F * a);
     }
 
     private static float nextBurstHeat(NanoPackets.CoreSync s) {

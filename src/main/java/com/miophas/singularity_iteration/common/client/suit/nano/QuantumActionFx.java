@@ -56,6 +56,8 @@ final class QuantumActionFx {
     static final float[] VIOLET = NanoFx.Q_VIOLET, MAGENTA = NanoFx.Q_MAGENTA, WHITE = NanoFx.Q_WHITE, CYAN = NanoFx.CYAN;
     static final float[] FIELD_BLUE = {0.36F, 0.72F, 1.0F}, TIME = {0.78F, 0.49F, 1.0F}, GOLD = {1.0F, 0.82F, 0.48F}, RED = {1.0F, 0.25F, 0.2F};
     private static final Random RNG = new Random();
+    private static final net.minecraft.core.particles.DustParticleOptions TIME_DUST =
+        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.78F, 0.49F, 1.0F), 1.1F);
     private static final net.minecraft.core.particles.DustParticleOptions GOLD_DUST =
         new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.8F, 0.35F), 1.0F);
 
@@ -82,7 +84,15 @@ final class QuantumActionFx {
     private static final class Field { int on, off = -1, refresh, tier; float radius; }
     private record Ripple(int entity, Vec3 normal, int born) { }
     private record Held(Vec3 at, int born, int owner) { }
-    private static final class Dilation { int on, off = -1, refresh, left, max; float radius; }
+    private static final class Dilation { int on, off = -1, refresh, left, max, lastTock = -1; float radius; }
+    /** 0.1.11.337: a projectile crossing into a dilation (rim ripple), one let go when a dilation ends (white streak). */
+    private record Entry(Vec3 at, Vec3 normal, int born) { }
+    private record Released(int id, int born) { }
+    private static final List<Entry> ENTRIES = new ArrayList<>();
+    private static final List<Released> RELEASED = new ArrayList<>();
+    /** 0.1.11.337: the last 24 ticks of a dilation flicker; the own last 3 s tick (at these ticks left). */
+    static final int FLICKER = 24;
+    private static final int[] TOCKS = {60, 40, 20, 10, 5};
     private static final class Bolt {
         final int wingman, target, fireAt, impactAt, bolts, seed;
         boolean fired, hit;
@@ -146,6 +156,8 @@ final class QuantumActionFx {
         RIPPLES.clear();
         HELD.clear();
         DILATIONS.clear();
+        ENTRIES.clear();
+        RELEASED.clear();
         TRAILS.clear();
         VOLLEYS.clear();
         IMPACTS.clear();
@@ -174,6 +186,7 @@ final class QuantumActionFx {
     static boolean glowActive() {
         return !BLINKS.isEmpty() || !PHASES.isEmpty() || !SHOCKS.isEmpty() || !FIELDS.isEmpty() || !HELD.isEmpty() || !DILATIONS.isEmpty()
             || !VOLLEYS.isEmpty() || !IMPACTS.isEmpty() || !STATICS.isEmpty() || !LANDINGS.isEmpty() || !REFUSED.isEmpty()
+            || !ENTRIES.isEmpty() || !RELEASED.isEmpty()
             || !COMBOS.isEmpty() || !BURSTS.isEmpty() || !DECOYS.isEmpty() || !REFLECTED.isEmpty() || synergyGlow();
     }
 
@@ -324,6 +337,15 @@ final class QuantumActionFx {
             d = new Dilation();
             d.on = fresh ? now : now - 12;
             DILATIONS.put(entity, d);
+            // 0.1.11.337: a bell and a low resonance with the gold clock wave
+            Minecraft mc = Minecraft.getInstance();
+            Entity e = mc.level == null ? null : mc.level.getEntity(entity);
+            if (fresh && e != null) {
+                mc.level.playLocalSound(e.getX(), e.getY(), e.getZ(), net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.PLAYERS,
+                    0.55F, 1.5F, false);
+                mc.level.playLocalSound(e.getX(), e.getY(), e.getZ(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.PLAYERS,
+                    0.7F, 0.5F, false);
+            }
         }
         d.radius = Math.max(1, radius);
         d.left = left;
@@ -333,7 +355,22 @@ final class QuantumActionFx {
 
     static void dilationOff(int entity) {
         Dilation d = DILATIONS.get(entity);
-        if (d != null && d.off < 0) d.off = now;
+        if (d == null || d.off >= 0) return;
+        d.off = now;
+        // 0.1.11.337: the bubble snaps in and falls apart into violet motes; the projectiles inside are let go (white streaks)
+        Minecraft mc = Minecraft.getInstance();
+        Entity e = mc.level == null ? null : mc.level.getEntity(entity);
+        if (e == null) return;
+        Vec3 c = e.position().add(0, e.getBbHeight() * 0.5, 0);
+        double r = d.radius * 0.75;
+        for (int i = 0; i < 40 * fx(); i++) {
+            Vec3 n = new Vec3(RNG.nextGaussian(), Math.abs(RNG.nextGaussian()) * 0.8, RNG.nextGaussian()).normalize();
+            Vec3 p = c.add(n.scale(r));
+            mc.level.addParticle(TIME_DUST, p.x, p.y, p.z, n.x * 0.05, n.y * 0.05, n.z * 0.05);
+        }
+        for (Projectile pr : mc.level.getEntitiesOfClass(Projectile.class, new AABB(c, c).inflate(d.radius), x -> x.distanceToSqr(c) <= d.radius * d.radius)) {
+            if (pr.getOwner() != e) RELEASED.add(new Released(pr.getId(), now));
+        }
     }
 
     static void volley(NanoPackets.Fx fx, boolean self) {
@@ -434,6 +471,8 @@ final class QuantumActionFx {
         RIPPLES.removeIf(r -> now - r.born > 14);
         IMPACTS.removeIf(i -> now - i.born > 14);
         LANDINGS.removeIf(l -> now - l.born > 14 || l.born > now);
+        ENTRIES.removeIf(en -> now - en.born > 9 || en.born > now);
+        RELEASED.removeIf(r -> now - r.born > 8 || r.born > now);
         REFUSED.removeIf(r -> now - r.born > 16 || r.born > now);
         STATICS.removeIf(s -> now - s.born > 18);
         HELD.removeIf(h -> now - h.born > 600 || !FIELDS.containsKey(h.owner));
@@ -469,11 +508,40 @@ final class QuantumActionFx {
             Entity ent = mc.level.getEntity(e.getIntKey());
             if (ent == null || d.off >= 0) continue;
             Vec3 c = ent.position().add(0, ent.getBbHeight() * 0.5, 0);
+            int left = d.left - (now - d.refresh);
+            // 0.1.11.337: the own last 3 s tick like a clock (faster in the last half second)
+            if (ent == mc.player) for (int tock : TOCKS) {
+                if (left <= tock && d.lastTock != tock && (d.lastTock < 0 || d.lastTock > tock) && left > tock - 3) {
+                    d.lastTock = tock;
+                    mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), tock % 40 == 0 ? 1.3F : 1.8F, 0.5F));
+                }
+            }
+            // 0.1.11.337: faint violet afterimages of the wearer running (not the own first-person view) ...
+            boolean ownFirst = ent == mc.player && mc.options.getCameraType().isFirstPerson();
+            if (!ownFirst && (now - d.on) % 3 == 0 && ent.position().subtract(ent.xo, ent.yo, ent.zo).horizontalDistanceSqr() > 0.12 * 0.12)
+                NanoFx.ghost(ent.getId(), ent.position(), NanoFx.TIME_ECHO);
+            // ... and of the slowed hostile creatures (at most 12)
+            int echoes = 0;
+            for (LivingEntity x : mc.level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(d.radius),
+                    x -> x != ent && x instanceof Enemy && x.distanceToSqr(c) <= d.radius * d.radius)) {
+                if (echoes >= 12) break;
+                if ((now + x.getId()) % 4 != 0 || x.position().subtract(x.xo, x.yo, x.zo).lengthSqr() < 0.01 * 0.01) continue;
+                NanoFx.ghost(x.getId(), x.position(), NanoFx.TIME_ECHO);
+                echoes++;
+            }
             for (int i = 0; i < 3 * fx(); i++) {
                 Vec3 p = c.add(new Vec3(RNG.nextGaussian(), RNG.nextGaussian() * 0.5, RNG.nextGaussian()).normalize().scale(RNG.nextDouble() * d.radius));
                 mc.level.addParticle(ParticleTypes.END_ROD, p.x, p.y, p.z, 0, 0.004, 0);
             }
             for (Projectile pr : mc.level.getEntitiesOfClass(Projectile.class, new AABB(c, c).inflate(d.radius), x -> x.distanceToSqr(c) <= d.radius * d.radius)) {
+                // 0.1.11.337: a projectile crossing in from outside: a ripple on the rim and a sinking hum
+                if (!TRAILS.containsKey(pr.getId()) && pr.getOwner() != ent && pr.distanceTo(ent) > d.radius - 2.5 && fx() > 0) {
+                    Vec3 n = pr.position().subtract(c);
+                    ENTRIES.add(new Entry(pr.position(), n.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : n.normalize(), now));
+                    mc.level.playLocalSound(pr.getX(), pr.getY(), pr.getZ(), net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.35F, 1.5F, false);
+                }
                 ArrayDeque<Vec3> trail = TRAILS.computeIfAbsent(pr.getId(), k -> new ArrayDeque<>());
                 trail.addLast(pr.position());
                 if (trail.size() > 24) trail.removeFirst();
@@ -691,8 +759,11 @@ final class QuantumActionFx {
             Entity ent = mc.level.getEntity(e.getIntKey());
             if (ent == null) continue;
             Dilation d = e.getValue();
-            float in = Mth.clamp((now - d.on + partial) / 12F, 0, 1), out = d.off >= 0 ? Mth.clamp(1 - (now - d.off + partial) / 14F, 0, 1) : 1;
-            float r = d.radius * NanoFx.easeOut(in) * (d.off >= 0 ? 1 + 0.15F * (1 - out) : 1);
+            float in = Mth.clamp((now - d.on + partial) / 12F, 0, 1), out = d.off >= 0 ? Mth.clamp(1 - (now - d.off + partial) / 3F, 0, 1) : 1;
+            // 0.1.11.337: at the end the bubble snaps inward (3 ticks) instead of swelling out; it flickers before
+            float r = d.radius * NanoFx.easeOut(in) * (d.off >= 0 ? 1 - 0.25F * (1 - out) : 1);
+            out *= flicker(d, now + partial);
+            if (out <= 0.01F) continue;
             if (firstPerson && ent == mc.player) {
                 // from inside: a few slow lensing bands on the ground instead of the rim
                 for (int k = 0; k < 2; k++) {
@@ -758,6 +829,8 @@ final class QuantumActionFx {
             if (ent != null) dilationGlow(vc, m, ent, e.getValue(), cam, t, partial, mc);
         }
         for (var e : TRAILS.int2ObjectEntrySet()) trailGlow(vc, m, e.getValue(), cam);
+        for (Entry en : ENTRIES) entryGlow(vc, m, en, cam, t);
+        for (Released r : RELEASED) releasedGlow(vc, m, r, cam, t, partial, mc);
         for (Volley v : VOLLEYS) volleyGlow(vc, m, v, cam, t, partial, mc);
         for (Impact i : IMPACTS) impactGlow(vc, m, i, cam, t, event);
         for (Landing l : LANDINGS) landingGlow(vc, m, l, cam, t, event);
@@ -1029,14 +1102,34 @@ final class QuantumActionFx {
             0.7F, 0.9F, 1.0F, (1 - age / 5F) * flash());
     }
 
+    /** 0.1.11.337: the last {@link #FLICKER} ticks blink, faster in the last 10. */
+    private static float flicker(Dilation d, float t) {
+        if (d.off >= 0) return 1;
+        float left = d.left - (t - d.refresh);
+        if (left > FLICKER) return 1;
+        return ((int) (t * (left < 10 ? 0.8F : 0.4F)) & 1) == 0 ? 1F : 0.55F;
+    }
+
     private static void dilationGlow(VertexConsumer vc, Matrix4f m, Entity e, Dilation d, Vec3 cam, float t, float partial, Minecraft mc) {
         float f = fx();
-        float in = Mth.clamp((t - d.on) / 12F, 0, 1), out = d.off >= 0 ? Mth.clamp(1 - (t - d.off) / 14F, 0, 1) : 1;
-        float a = in * out * f;
-        if (a <= 0.01F) return;
-        float r = d.radius * NanoFx.easeOut(in);
         Vec3 feet = e.getPosition(partial);
         Vec3 c = center(e, partial);
+        // 0.1.11.337: the end: a white ring opens from the middle as the bubble snaps in
+        if (d.off >= 0) {
+            float k = Mth.clamp((t - d.off) / 8F, 0, 1);
+            if (k < 1) NanoFx.ringFlat(vc, m, c, 0.3F + 2.5F * k, 0.1F, WHITE[0], WHITE[1], WHITE[2], 0.8F * (1 - k) * flash(), 40, false);
+        }
+        float in = Mth.clamp((t - d.on) / 12F, 0, 1), out = d.off >= 0 ? Mth.clamp(1 - (t - d.off) / 3F, 0, 1) : 1;
+        float a = in * out * f * flicker(d, t);
+        if (a <= 0.01F) return;
+        float r = d.radius * NanoFx.easeOut(in) * (d.off >= 0 ? 1 - 0.25F * (1 - out) : 1);
+        // 0.1.11.337: the start: a gold clock wave runs out along the ground, a gold flash in the middle
+        float age = t - d.on;
+        if (age < 10) {
+            float k = age / 10F;
+            NanoFx.ringFlat(vc, m, feet.add(0, 0.07, 0), 0.5F + k * (d.radius + 4), 0.16F, GOLD[0], GOLD[1], GOLD[2], 0.9F * (1 - k) * f, 72, false);
+            if (age < 4) NanoFx.ball(vc, m, c, 1.2F * (1 - age / 4F) + 0.2F, GOLD, 0.5F * (1 - age / 4F) * flash(), cam);
+        }
         boolean inside = e == mc.player && mc.options.getCameraType().isFirstPerson();
         // boundary: slow latitude rings and meridians
         if (!inside) {
@@ -1057,7 +1150,9 @@ final class QuantumActionFx {
             Vec3 p0 = g.add(Math.cos(ang) * (r - len), 0, Math.sin(ang) * (r - len)), p1 = g.add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
             NanoFx.ribbon(vc, m, p0, p1, cam, k % 5 == 0 ? 0.08F : 0.04F, TIME[0], TIME[1], TIME[2], 0.5F * a, 0.7F * a, false);
         }
-        double hand1 = t * 0.03, hand2 = t * 0.0025;
+        // 0.1.11.337: the hands first spin back fast and settle
+        double back = age < 10 ? -(1 - NanoFx.easeOut(Mth.clamp(age / 10F, 0, 1))) * Math.PI * 4 : 0;
+        double hand1 = t * 0.03 + back, hand2 = t * 0.0025 + back * 0.25;
         NanoFx.ribbon(vc, m, g, g.add(Math.cos(hand1) * r * 0.85, 0, Math.sin(hand1) * r * 0.85), cam, 0.09F, GOLD[0], GOLD[1], GOLD[2], 0.75F * a, 0.2F * a, false);
         NanoFx.ribbon(vc, m, g, g.add(Math.cos(hand2) * r * 0.55, 0, Math.sin(hand2) * r * 0.55), cam, 0.14F, TIME[0], TIME[1], TIME[2], 0.8F * a, 0.3F * a, false);
         // time-lock rings on the hostile creatures inside
@@ -1072,9 +1167,29 @@ final class QuantumActionFx {
         }
     }
 
+    /** 0.1.11.337: the rim ripple where a projectile crossed into a dilation. */
+    private static void entryGlow(VertexConsumer vc, Matrix4f m, Entry en, Vec3 cam, float t) {
+        float k = Mth.clamp((t - en.born()) / 9F, 0, 1), f = fx();
+        if (k >= 1) return;
+        FxDraw.ring(vc, m, en.at(), en.normal(), 0.3F + 1.1F * k, 0.07F, TIME[0], TIME[1], TIME[2], 0.85F * (1 - k) * f, 32);
+        FxDraw.ring(vc, m, en.at(), en.normal(), 0.15F + 0.5F * k, 0.04F, WHITE[0], WHITE[1], WHITE[2], 0.6F * (1 - k) * f, 24);
+    }
+
+    /** 0.1.11.337: a projectile let go when a dilation ends: a white streak behind it. */
+    private static void releasedGlow(VertexConsumer vc, Matrix4f m, Released r, Vec3 cam, float t, float partial, Minecraft mc) {
+        Entity e = mc.level.getEntity(r.id());
+        float k = Mth.clamp((t - r.born()) / 8F, 0, 1);
+        if (e == null || k >= 1) return;
+        Vec3 v = e.getDeltaMovement();
+        if (v.lengthSqr() < 1.0E-4) return;
+        Vec3 at = e.getPosition(partial);
+        NanoFx.ribbon(vc, m, at, at.subtract(v.normalize().scale(2.8)), cam, 0.07F, WHITE[0], WHITE[1], WHITE[2], 0.8F * (1 - k) * flash(), 0, false);
+    }
+
     private static void trailGlow(VertexConsumer vc, Matrix4f m, ArrayDeque<Vec3> trail, Vec3 cam) {
         if (trail.size() < 2) return;
         float f = fx();
+        NanoFx.ball(vc, m, trail.peekLast(), 0.3F, TIME, 0.45F * f, cam);   // 0.1.11.337: the slowed projectile glows
         Vec3 prev = null;
         int i = 0, n = trail.size();
         for (Vec3 p : trail) {

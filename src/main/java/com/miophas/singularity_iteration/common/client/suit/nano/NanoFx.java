@@ -95,6 +95,8 @@ public final class NanoFx {
     static final float[] PHOTON_GOLD = {1.0F, 0.86F, 0.52F};
     /** 0.1.10.0: quantum blink afterimages and phase-shift echoes (their own "tiers") and their light. */
     static final int QUANTUM = 10, PHASE_ECHO = 11;
+    /** 0.1.11.337: time dilation afterimages (violet, faint), also for creatures, not only players. */
+    static final int TIME_ECHO = 12;
     static final float[] Q_VIOLET = {0.62F, 0.5F, 1.0F}, Q_WHITE = {0.9F, 0.88F, 1.0F}, Q_MAGENTA = {0.82F, 0.42F, 1.0F};
     private static final class Camo {
         int on, off = -1, refresh;
@@ -605,6 +607,12 @@ public final class NanoFx {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     static void drawPlayer(Minecraft mc, Player player, float partial, PoseStack pose, int light, MultiBufferSource buffers) {
+        drawEntity(mc, player, partial, pose, light, buffers);
+    }
+
+    /** 0.1.11.337: any entity (the dilation afterimages of creatures). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void drawEntity(Minecraft mc, Entity player, float partial, PoseStack pose, int light, MultiBufferSource buffers) {
         EntityRenderer renderer = mc.getEntityRenderDispatcher().getRenderer(player);
         drawing = true;
         try {
@@ -626,7 +634,7 @@ public final class NanoFx {
         // afterimages: the body drawn in the hologram grid at the stored positions, fading out
         for (Ghost g : GHOSTS) {
             Entity e = mc.level.getEntity(g.entity);
-            if (!(e instanceof AbstractClientPlayer player)) continue;
+            if (e == null || !(e instanceof AbstractClientPlayer) && g.tier != TIME_ECHO) continue;
             Vec3 at = g.pos.subtract(0, drop(mc, g.entity), 0);         // 0.1.10.38: lower for your own first-person view
             if (at.add(0, 0.9, 0).distanceToSqr(cam) < 1.2 * 1.2) continue;   // not inside the camera (body centre, was the feet)
             if (com.miophas.singularity_iteration.common.client.render.FxBudget.tier(g.pos) != com.miophas.singularity_iteration.common.client.render.FxLodRules.NEAR) continue;     // 0.1.10.32 (P-3): afterimages only near
@@ -635,16 +643,18 @@ public final class NanoFx {
             // 0.1.11.5: photon afterimages are fainter and fade out within 11 blocks of the camera, so the ones left between
             // a third-person camera and the flyer do not cover the flyer
             if (g.tier == PHOTON) a *= 0.55F * (float) Mth.clamp((Math.sqrt(at.add(0, 0.9, 0).distanceToSqr(cam)) - 5) / 6, 0, 1);
+            if (g.tier == TIME_ECHO) a *= 0.45F;
             if (a <= 0.02F) continue;
             // Mk.II: every second afterimage is violet; 0.1.10.0 quantum blink: violet and white, phase echo: magenta
             float[] col = g.tier == PHOTON ? ((g.born / 2 & 1) == 1 ? PHOTON_GOLD : CYAN)
                 : g.tier == QUANTUM ? ((g.born & 1) == 1 ? Q_WHITE : Q_VIOLET)
                 : g.tier == PHASE_ECHO ? Q_MAGENTA
+                : g.tier == TIME_ECHO ? QuantumActionFx.TIME
                 : g.tier >= 2 && (g.born & 1) == 1 ? VIOLET : CYAN;
             PoseStack ps = new PoseStack();
             ps.mulPose(event.getPoseStack().last().pose());
             ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
-            drawPlayer(mc, player, partial, ps, 0xF000F0, new RemapBuffers(buffers, NanoRender.HOLOGRID,
+            drawEntity(mc, e, partial, ps, 0xF000F0, new RemapBuffers(buffers, NanoRender.HOLOGRID,
                 col[0] * a, col[1] * a, col[2] * a, 1));
         }
         buffers.endBatch(NanoRender.HOLOGRID);

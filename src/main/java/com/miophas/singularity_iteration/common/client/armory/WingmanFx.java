@@ -375,6 +375,13 @@ public final class WingmanFx {
                 com.miophas.singularity_iteration.common.client.suit.RcsPulse.draw(vc, frame(ports[i].subtract(cam), axis), power, age,
                     w.getId() * 1_000_003L + (w.tickCount >> 1) * 31L + i);
         }
+        // 0.1.11.323 (escort B2): a hover correction snaps back on a shoulder jet of the side it drifted to
+        float[] jolt = w.jolt(partial);
+        if (jolt[2] > 0.05F) {
+            Vec3 port = pos.add(right.scale(0.36 * jolt[3])).add(0, 1.38, 0);
+            com.miophas.singularity_iteration.common.client.suit.RcsPulse.draw(vc, frame(port.subtract(cam), right.scale(jolt[3])), jolt[2], 1 - jolt[2] + partial,
+                w.getId() * 1_000_003L + w.tickCount * 17L);
+        }
         float net = com.miophas.singularity_iteration.common.suit.ArcNetRules.level(com.miophas.singularity_iteration.common.suit.ManeuverMode.mach(speed));
         if (net > 0.02F) {
             Vec3 bodyUp = ahead.scale(Math.sin(pitch)).add(0, Math.cos(pitch), 0), back = ahead.scale(-Math.cos(pitch)).add(0, Math.sin(pitch), 0);

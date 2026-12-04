@@ -99,6 +99,8 @@ public class WingmanEntity extends Mob {
     private static final EntityDataAccessor<Integer> DATA_BOOSTS = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.INT);
     /** 0.1.10.11: standing on the ground while idle (no thrusters, standing pose). */
     private static final EntityDataAccessor<Boolean> DATA_LANDED = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.BOOLEAN);
+    /** 0.1.11.323 (escort B4): landed and bracing to lift off (the client crouches, the engine spools). */
+    private static final EntityDataAccessor<Boolean> DATA_BRACE = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.BOOLEAN);
     /** 0.1.10.11: blade slash counter (high bits) and kind (low 2 bits: {@link #SLASH_COMBO}, {@link #SLASH_DASH}, {@link #SLASH_ARTS}). */
     private static final EntityDataAccessor<Integer> DATA_SLASH = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.INT);
     /** 0.1.11.46 (motion audit M2): ticks until the held ranged weapon fires again, set at each shot (the draw, the reload). */
@@ -242,6 +244,7 @@ public class WingmanEntity extends Mob {
         builder.define(DATA_SHOTS, 0);
         builder.define(DATA_BOOSTS, 0);
         builder.define(DATA_LANDED, false);
+        builder.define(DATA_BRACE, false);
         builder.define(DATA_SLASH, 0);
         builder.define(DATA_FIRE_CD, 20);
         builder.define(DATA_GROUND, false);
@@ -689,7 +692,9 @@ public class WingmanEntity extends Mob {
     static final double TOUCHDOWN = 0.04;
     private static final double LAND_STAY = 3.5;
     private boolean idleThisTick;
-    private int quietTicks, ownerStill;
+    private int quietTicks, ownerStill, ownerWalking;
+    /** 0.1.11.323 (B4): the tick a bracing Wingman lifts off (-1: none). */
+    private int liftAt = -1;
     @Nullable private Vec3 ownerLast, landSpot, landPost, landOwner;
     /** 0.1.11.50: the owner's smoothed velocity (blocks per tick), measured from its positions. */
     private Vec3 ownerVelocity = Vec3.ZERO;
@@ -713,6 +718,8 @@ public class WingmanEntity extends Mob {
         boolean still = ownerLast != null && player.onGround() && !player.isFallFlying() && !player.getAbilities().flying
             && p.subtract(ownerLast).horizontalDistanceSqr() < 0.06 * 0.06 && Math.abs(p.y - ownerLast.y) < 0.1;
         ownerStill = still ? ownerStill + 1 : 0;
+        // 0.1.11.323 (B4): ticks the owner has walked on (a jump in place does not count)
+        ownerWalking = ownerLast != null && p.subtract(ownerLast).horizontalDistanceSqr() >= 0.06 * 0.06 ? ownerWalking + 1 : 0;
         ownerLast = p;
         // 0.1.11.322 (S5): the formation's height follows the owner's floor, not each jump or step: a jump (off the ground, not
         // flying, gliding or falling) keeps the height, a step is eased in; a flight, a glide or a fall is followed at once
@@ -750,7 +757,15 @@ public class WingmanEntity extends Mob {
             boolean stay = anchored ? landPost != null && post.distanceToSqr(landPost) < 2.0 * 2.0
                 : landOwner != null && player.position().distanceToSqr(landOwner) < LAND_STAY * LAND_STAY
                     && !player.isFallFlying() && !player.getAbilities().flying;
-            if (stay) { holdLanded(player); return; }
+            // 0.1.11.323 (B4): it lifts once the owner has walked on for a moment (it waited until the owner was 3.5 blocks off),
+            // after a brace, the slots one after another
+            if (stay && ownerWalking >= WingmanPoise.LIFT_AFTER && !anchored && !ground()) stay = false;
+            if (stay && liftAt < 0) { holdLanded(player); return; }
+            if (!ground() && liftAt < 0) {
+                liftAt = tickCount + WingmanPoise.liftDelay(slot);
+                entityData.set(DATA_BRACE, true);
+            }
+            if (liftAt >= 0 && tickCount < liftAt) { holdLanded(player); return; }
             takeOff();
         }
         boolean wantLand = quietTicks >= LAND_DELAY && getPassengers().isEmpty() && (anchored || ownerStill >= LAND_DELAY);
@@ -891,17 +906,18 @@ public class WingmanEntity extends Mob {
 
     private void holdLanded(ServerPlayer player) {
         setDeltaMovement(Vec3.ZERO);
-        // face the way the owner looks, slowly; head level
-        setYaw(facing() + Mth.clamp(Mth.wrapDegrees(player.getYRot() - facing()), -6, 6));
-        setXRot(getXRot() * 0.8F);
+        // 0.1.11.323 (B3): it watches its sector (it faced the way the owner looks); head level unless it watches a threat
+        watch(player, WingmanPoise.TURN_LANDED);
     }
 
     private void takeOff() {
+        liftAt = -1;
+        entityData.set(DATA_BRACE, false);
         entityData.set(DATA_LANDED, false);
         landSpot = null;
         landPost = null;
         quietTicks = 0;
-        if (!ground()) setDeltaMovement(getDeltaMovement().add(0, 0.22, 0));   // 0.1.11.226: on foot it just walks on
+        if (!ground()) setDeltaMovement(getDeltaMovement().add(0, WingmanPoise.LIFT_SPEED, 0));   // 0.1.11.226: on foot it just walks on; 0.1.11.323: a firmer lift
     }
 
     private void upkeep(ServerLevel world, @Nullable ServerPlayer player) {
@@ -3315,7 +3331,50 @@ public class WingmanEntity extends Mob {
     private void faceFlight(Vec3 v, @Nullable ServerPlayer player) {
         if (target != null) return;
         if (v.horizontalDistanceSqr() > 0.02) faceSmooth(getEyePosition().add(v.x, 0, v.z), 20);
-        else if (player != null) setYaw(facing() + Mth.clamp(Mth.wrapDegrees(player.getYRot() - facing()), -15, 15));
+        else if (player != null) watch(player, WingmanPoise.TURN_WATCH);   // 0.1.11.323 (B3): it turned with the owner's view
+    }
+
+    // ---- the watch (0.1.11.323, escort audit B3, decision "outward sectors")
+    //
+    // A Wingman that hovers or stands at its place looks out along its own sector, outward from the formation (front pair 30
+    // degrees off the heading, outer pair 75), and sweeps its head 25 degrees to each side with pauses; an untargeted hostile
+    // within 16 blocks turns its head at once; every 8 to 15 seconds it looks back at its owner for half a second.
+
+    private int watchThreatId = -1, watchScanAt, ownerLookUntil = -1, ownerLookAt = -1;
+
+    private void watch(ServerPlayer player, float rate) {
+        if (tickCount >= watchScanAt) {
+            watchScanAt = tickCount + WingmanPoise.THREAT_SCAN;
+            LivingEntity near = null;
+            double best = WingmanPoise.THREAT_RANGE * WingmanPoise.THREAT_RANGE;
+            for (net.minecraft.world.entity.Mob m : level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+                    getBoundingBox().inflate(WingmanPoise.THREAT_RANGE), e -> e instanceof net.minecraft.world.entity.monster.Enemy && e.isAlive())) {
+                double d = m.distanceToSqr(this);
+                if (d < best && hasLineOfSight(m)) { best = d; near = m; }
+            }
+            watchThreatId = near == null ? -1 : near.getId();
+        }
+        if (ownerLookAt < 0) ownerLookAt = tickCount + WingmanPoise.OWNER_LOOK_MIN + getRandom().nextInt(WingmanPoise.OWNER_LOOK_MAX - WingmanPoise.OWNER_LOOK_MIN);
+        if (tickCount >= ownerLookAt) {
+            ownerLookUntil = tickCount + WingmanPoise.OWNER_LOOK_TICKS;
+            ownerLookAt = tickCount + WingmanPoise.OWNER_LOOK_MIN + getRandom().nextInt(WingmanPoise.OWNER_LOOK_MAX - WingmanPoise.OWNER_LOOK_MIN);
+        }
+        net.minecraft.world.entity.Entity threat = watchThreatId < 0 ? null : level().getEntity(watchThreatId);
+        float want, pitch = getXRot() * 0.8F;
+        if (threat != null && threat.isAlive()) {
+            Vec3 d = threat.getEyePosition().subtract(getEyePosition());
+            want = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+            pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
+            rate = WingmanPoise.TURN_THREAT;
+        } else if (tickCount < ownerLookUntil) {
+            Vec3 d = player.getEyePosition().subtract(getEyePosition());
+            want = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+        } else {
+            float heading = Float.isNaN(formationYaw) ? player.getYRot() : formationYaw;
+            want = WingmanPoise.watchYaw(heading, slot, level().getGameTime());
+        }
+        setYaw(facing() + Mth.clamp(Mth.wrapDegrees(want - facing()), -rate, rate));
+        setXRot(Mth.clamp(pitch, -60, 60));
     }
 
     private void face(Vec3 at) {
@@ -3787,7 +3846,13 @@ public class WingmanEntity extends Mob {
     private boolean wasDown;
     private int landedAt = -100, tookOffAt = -100;
     /** Smoothing per tick of the turn rate and the braking (the attitude test checks them as the entity uses them). */
-    public static final float TURN_SMOOTH = 0.10F, BRAKE_SMOOTH = 0.15F;
+    public static final float TURN_SMOOTH = 0.20F, BRAKE_SMOOTH = 0.15F;   // 0.1.11.323 (B5): the turn rate was smoothed by 0.10
+    // 0.1.11.323 (escort B1, B2): the forward acceleration, the pitch spring and its last value, the ready-hover weight, the
+    // station-keeping corrections (start, side, count, next), the brace
+    private float accelF, lastRawF, pitchSO, ready, readyO, brace, braceO;
+    private final float[] pitchSpring = new float[2];
+    private int joltAt = -1000, joltSide = 1, nextJolt = -1;
+    private long joltN;
     private int seenShots = Integer.MIN_VALUE, lastShot = -100, shotCooldown = 20;
     /** The recoil holds this many ticks after a shot (a gun firing faster keeps a steady braced pose). */
     private static final int RECOIL_HOLD = 8;
@@ -3881,6 +3946,9 @@ public class WingmanEntity extends Mob {
         flight += (want - flight) * 0.2F;
         float[] frame = WingmanPose.bodyFrame(down ? 0 : dx, down ? 0 : dz, yBodyRot);
         moveF += (frame[0] - moveF) * 0.2F;
+        // 0.1.11.323 (B1): the acceleration the pitch reads (a dip into a start, a flare on a stop), then the pitch spring
+        accelF += ((down ? 0 : frame[0] - lastRawF) - accelF) * WingmanPoise.ACCEL_SMOOTH;
+        lastRawF = down ? 0 : frame[0];
         moveR += (frame[1] - moveR) * 0.2F;
         moveU += ((down ? 0 : (float) (getY() - yo)) - moveU) * 0.2F;
         // 0.1.11.51 (F2): the high-speed pose comes and goes over about a second
@@ -3903,6 +3971,7 @@ public class WingmanEntity extends Mob {
         }
         recoil += ((tickCount - lastShot <= RECOIL_HOLD ? 1 : 0) - recoil) * 0.35F;
         glance.tick(level().getGameTime(), (1 - combat) * (1 - flight) * (1 - prone), getRandom(), GLANCES, this::glancePick);
+        tickPoise();
         int s = entityData.get(DATA_SLASH);
         if (s != seenSlash) {
             if (seenSlash != Integer.MIN_VALUE) { slashStart = tickCount; slashKind = s & 3; }
@@ -4015,9 +4084,57 @@ public class WingmanEntity extends Mob {
         // and the aim of the arms though the body was drawn upright)
         if (onFoot()) return new float[]{0, 0};
         // 0.1.11.45 (M1): with the bank of a turn, the climb or dive and the flare of a brake; 0.1.11.51 (F2): lying into
-        // the flight at high speed
-        return WingmanPose.prone(attitude(partialTick), proneBlend(partialTick));
+        // the flight at high speed. 0.1.11.323 (B1, B2, B5): the pitch from the spring (speed and acceleration), the bank at
+        // escort speeds and the tilt of a hover correction
+        float[] att = attitude(partialTick);
+        float air = 1 - landBlend(partialTick);
+        att[0] = Mth.lerp(partialTick, pitchSO, pitchSpring[0]);
+        float f = Mth.lerp(partialTick, moveFO, moveF) / WingmanPose.FULL_SPEED, r = Mth.lerp(partialTick, moveRO, moveR) / WingmanPose.FULL_SPEED;
+        att[1] += WingmanPoise.bank(Mth.lerp(partialTick, turnO, turn), Math.min(1, Mth.sqrt(f * f + r * r)), air) + jolt(partialTick)[0];
+        att[1] = Mth.clamp(att[1], -WingmanPose.MAX_ROLL, WingmanPose.MAX_ROLL);
+        return WingmanPose.prone(att, proneBlend(partialTick));
     }
+
+    /** 0.1.11.323 (B1, B2, B4): the client's poise per tick: the pitch spring, the ready hover, its corrections, the brace. */
+    private void tickPoise() {
+        pitchSO = pitchSpring[0];
+        float base = WingmanPose.attitude(moveF, moveR, moveU, turn, brake, 1 - land)[0];
+        WingmanPoise.spring(pitchSpring, WingmanPoise.pitch(base, moveF, accelF, 1 - land));
+        readyO = ready;
+        ready += ((1 - flight) * (1 - combat) * (1 - land) * (1 - prone) - ready) * 0.15F;
+        if (ready > 0.5F) {
+            if (nextJolt < 0) nextJolt = tickCount + WingmanPoise.gap(getId(), joltN) / 2;
+            if (tickCount >= nextJolt) {
+                joltAt = tickCount;
+                joltSide = WingmanPoise.joltSide(getId(), joltN);
+                nextJolt = tickCount + WingmanPoise.gap(getId(), ++joltN);
+            }
+        } else nextJolt = -1;
+        braceO = brace;
+        brace += ((entityData.get(DATA_BRACE) ? 1 : 0) - brace) * 0.5F;
+        if (brace > 0.05F && braceO <= 0.05F && level().isClientSide)   // the engine spools before the lift
+            level().playLocalSound(getX(), getY(), getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ARMORY_LAUNCH.get(),
+                net.minecraft.sounds.SoundSource.NEUTRAL, 0.3F, 1.45F + WingmanPose.phase(getId()) * 0.004F, false);
+    }
+
+    /** Client (0.1.11.323, B2): 0..1, how much it hovers ready (no speed, no fight, not landed), interpolated. */
+    public float ready(float partialTick) { return Mth.lerp(partialTick, readyO, ready); }
+
+    /** Client (0.1.11.323, B4): 0..1, the brace before a lift, interpolated. */
+    public float brace(float partialTick) { return Mth.lerp(partialTick, braceO, brace); }
+
+    /**
+     * Client (0.1.11.323, B2): the station-keeping correction now: {roll degrees, slide blocks to the right, jet pulse 0..1,
+     * side}; zero outside the ready hover.
+     */
+    public float[] jolt(float partialTick) {
+        float[] j = WingmanPoise.jolt(tickCount - joltAt + partialTick);
+        float k = ready(partialTick);
+        return new float[]{j[0] * WingmanPoise.JOLT_TILT * joltSide * k, j[1] * WingmanPoise.JOLT_SLIDE * joltSide * k, j[2] * k, joltSide};
+    }
+
+    /** Client (0.1.11.323, B1): the forward acceleration the pitch reads, blocks per tick per tick (negative: braking). */
+    public float accelF() { return accelF; }
 
     /** Client: weight 0..1 of the high-speed pose (0.1.11.51), interpolated. */
     public float proneBlend(float partialTick) { return Mth.lerp(partialTick, proneO, prone) * (1 - landBlend(partialTick)); }

@@ -5565,6 +5565,7 @@
   "hud.mio_icif.quantum.combo": "连携 // %s",
   "hud.mio_icif.quantum.combo.tunnel": "量子隧穿",
   "hud.mio_icif.quantum.combo.volley": "凝滞齐射",
+  "hud.mio_icif.quantum.volley_hits": "同步命中 ×%s",
   "hud.mio_icif.quantum.combo.barrage": "静滞弹幕",
   "hud.mio_icif.quantum.phase": "相位偏移  %s 秒",
   "hud.mio_icif.quantum.field": "力场  %s 秒",

@@ -61,6 +61,8 @@ public final class QuantumVolley {
         final long fireAt, impactAt;
         final float damage;
         boolean fired;
+        /** 0.1.11.336: the volley this strike belongs to (the order tick), for the wearer's hit count. */
+        long order;
 
         Strike(UUID owner, ResourceKey<Level> level, int wingman, int target, long fireAt, long impactAt, float damage) {
             this.owner = owner;
@@ -107,13 +109,17 @@ public final class QuantumVolley {
         long impact = now + (frozen ? 0 : CHARGE) + longest;            // Frozen Volley: no charge
         IntArrayList pairs = new IntArrayList();
         FloatArrayList timing = new FloatArrayList();
+        IntArrayList outOfRange = new IntArrayList();
+        for (int i = 0; i < wingmen.size(); i++) if (aim[i] == null) outOfRange.add(wingmen.get(i).getId());
         float damage = (float) (QuantumConfig.volleyDamage() * (frozen ? QuantumConfig.frozenVolleyDamage() : 1.0));
         for (int i = 0; i < wingmen.size(); i++) {
             if (aim[i] == null) continue;
             WingmanEntity w = wingmen.get(i);
             long fireAt = impact - flight[i];
             // 0.1.11.303 (A5): each Wingman's bolts hit as hard as its weapon (before: the same for all)
-            PENDING.add(new Strike(player.getUUID(), level.dimension(), w.getId(), aim[i].getId(), fireAt, impact, (float) (damage * w.volleyFactor())));
+            Strike strike = new Strike(player.getUUID(), level.dimension(), w.getId(), aim[i].getId(), fireAt, impact, (float) (damage * w.volleyFactor()));
+            strike.order = now;
+            PENDING.add(strike);
             if (pairs.size() + 2 <= NanoPackets.Fx.MAX_TARGETS && timing.size() + 3 <= NanoPackets.Fx.MAX_POINTS) {
                 pairs.add(w.getId());
                 pairs.add(aim[i].getId());
@@ -123,8 +129,15 @@ public final class QuantumVolley {
             }
         }
         if (pairs.isEmpty()) { QuantumActions.deny(player, QuantumActions.DENY_NO_TARGET); return false; }
+        // 0.1.11.336: the Wingmen out of range follow as (id, -1) with no timing, so the clients can show them left out
+        for (int id : outOfRange) {
+            if (pairs.size() + 2 > NanoPackets.Fx.MAX_TARGETS) break;
+            pairs.add(id);
+            pairs.add(-1);
+        }
+        // b: 1 for the Frozen Volley (gold bolts, a clock instead of the countdown ring)
         NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), QuantumPackets.FX_VOLLEY, (float) player.getX(), (float) player.getY(),
-            (float) player.getZ(), pairs.size() / 2F, 0, 0, pairs.toIntArray(), timing.toFloatArray()), 192);
+            (float) player.getZ(), timing.size() / 3F, frozen ? 1 : 0, 0, pairs.toIntArray(), timing.toFloatArray()), 192);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.VOLLEY_ORDER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         if (frozen) QuantumSynergies.combo(player, QuantumSynergies.COMBO_FROZEN_VOLLEY);
         return true;
@@ -161,6 +174,7 @@ public final class QuantumVolley {
     /** Server tick: shots at their time, impacts at the common tick. */
     static void tick(MinecraftServer server) {
         if (PENDING.isEmpty()) return;
+        HITS.clear();
         for (Iterator<Strike> it = PENDING.iterator(); it.hasNext(); ) {
             Strike s = it.next();
             ServerLevel level = server.getLevel(s.level);
@@ -182,12 +196,40 @@ public final class QuantumVolley {
             Entity w = level.getEntity(s.wingman);
             Entity direct = w instanceof WingmanEntity && w.isAlive() ? w : owner;
             target.invulnerableTime = 0;                       // every Wingman's bolts land, not only the first
-            if (s.damage > 0) target.hurt(level.damageSources().mobProjectile(direct, owner), s.damage);
+            boolean hurt = s.damage > 0 && target.hurt(level.damageSources().mobProjectile(direct, owner), s.damage);
+            if (hurt) {
+                int[] count = HITS.computeIfAbsent(new Landed(owner, s.order), k -> new int[2]);
+                count[0]++;
+                if (!target.isAlive() || target.isDeadOrDying()) count[1]++;
+            }
             Vec3 from = direct.position().subtract(target.position());
             target.knockback(0.35, from.x, from.z);
             level.playSound(null, target.getX(), target.getY(), target.getZ(), mio_icif_sounds.VOLLEY_IMPACT.get(), SoundSource.PLAYERS, 0.8F,
                 0.9F + level.random.nextFloat() * 0.2F);
         }
+        report();
+    }
+
+    /** 0.1.11.336: one volley of one wearer, and what it did this tick (hits, kills). */
+    private record Landed(ServerPlayer owner, long order) { }
+    private static final java.util.Map<Landed, int[]> HITS = new java.util.LinkedHashMap<>();
+
+    /** 0.1.11.336: tells each wearer what its volley did (once per volley, at the common impact tick). */
+    static void report() {
+        for (var e : HITS.entrySet()) landed(e.getKey().owner(), e.getValue()[0], e.getValue()[1]);
+        HITS.clear();
+    }
+
+    /** 0.1.11.336: the last count reported (game tests). */
+    static int lastHits = -1, lastKills = -1;
+
+    /** 0.1.11.336: the hit count to the wearer. */
+    public static void landed(ServerPlayer owner, int hits, int kills) {
+        if (hits <= 0) return;
+        lastHits = hits;
+        lastKills = kills;
+        com.miophas.singularity_iteration.common.suit.SuitPackets.send(owner,
+            NanoPackets.Fx.simple(owner, QuantumPackets.FX_VOLLEY_HIT, hits, kills, 0));
     }
 
     /** Drops the strikes of a player who leaves. */

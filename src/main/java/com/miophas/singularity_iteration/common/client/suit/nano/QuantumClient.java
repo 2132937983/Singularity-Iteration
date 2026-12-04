@@ -37,6 +37,8 @@ public final class QuantumClient {
     /** Client ticks of the last own blink, decoherence, recoherence, dilation start and end. */
     /** 0.1.11.335: client tick a Mk.II blink charge came back. */
     static int chargeBackAt = -1000;
+    /** 0.1.11.336: the last own volley: Wingmen that hit, and when. */
+    static int volleyHits, volleyHitAt = -1000;
     static int blinkAt = -100, decohereAt = -1000, recohereAt = -1000, dilationOnAt = -1000, dilationOffAt = -1000, phaseAt = -1000;
 
     // ---------------------------------------------------------------- 0.1.10.1
@@ -166,6 +168,13 @@ public final class QuantumClient {
             }
             case QuantumPackets.FX_PHASE_OFF -> QuantumActionFx.phaseOff(fx);
             case QuantumPackets.FX_PHASE_PASS -> QuantumActionFx.phasePass(fx);   // 0.1.11.334
+            case QuantumPackets.FX_VOLLEY_HIT -> {                                  // 0.1.11.336: own hit count
+                if (self) {
+                    volleyHits = (int) fx.a();
+                    volleyHitAt = NanoClient.ticks;
+                    if (fx.b() > 0) NanoClient.play(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.25F, 0.7F);
+                }
+            }
             case QuantumPackets.FX_FIELD_ON -> {
                 if (self) NanoClient.usedAt[NanoClient.lastSlot] = NanoClient.ticks;
                 QuantumActionFx.fieldOn(fx.entityId(), fx.a(), (int) fx.b(), true);

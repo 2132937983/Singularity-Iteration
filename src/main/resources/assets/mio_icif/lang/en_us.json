@@ -5565,6 +5565,7 @@
   "hud.mio_icif.quantum.combo": "COMBO // %s",
   "hud.mio_icif.quantum.combo.tunnel": "QUANTUM TUNNEL",
   "hud.mio_icif.quantum.combo.volley": "FROZEN VOLLEY",
+  "hud.mio_icif.quantum.volley_hits": "SYNC HIT ×%s",
   "hud.mio_icif.quantum.combo.barrage": "STATIC BARRAGE",
   "hud.mio_icif.quantum.phase": "PHASE SHIFT  %ss",
   "hud.mio_icif.quantum.field": "FORCE FIELD  %ss",

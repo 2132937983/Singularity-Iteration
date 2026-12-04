@@ -5565,6 +5565,7 @@
   "hud.mio_icif.quantum.combo": "コンボ // %s",
   "hud.mio_icif.quantum.combo.tunnel": "量子トンネル",
   "hud.mio_icif.quantum.combo.volley": "凍結一斉射",
+  "hud.mio_icif.quantum.volley_hits": "同期命中 ×%s",
   "hud.mio_icif.quantum.combo.barrage": "静止弾幕",
   "hud.mio_icif.quantum.phase": "位相シフト  %s 秒",
   "hud.mio_icif.quantum.field": "力場  %s 秒",

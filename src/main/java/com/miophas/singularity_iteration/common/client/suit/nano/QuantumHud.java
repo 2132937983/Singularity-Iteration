@@ -56,6 +56,7 @@ public final class QuantumHud {
         int w = g.guiWidth(), h = g.guiHeight();
         screenCues(g, q, t, w, h, partial);
         if (!q.online()) { g.flush(); return; }
+        volleyHits(g, w, h, t);
         var keys = NanoClient.sync;
         boolean dual = keys != null && keys.online();
 
@@ -226,6 +227,15 @@ public final class QuantumHud {
         FcsDraw.line(g, cx - bw / 2 - 8 + slide, y + 10, cx + bw / 2 + slide, y + 10, 1F, FcsDraw.argb(col, 0.9F * a));
         AsciiHud.centred(g, "hud.mio_icif.quantum.combo", cx + slide, y + 1, FcsDraw.argb(0xFFFFFF, a), 0.75F,
             Component.translatable(COMBO_NAMES[kind]));
+    }
+
+    /** 0.1.11.336: under the crosshair, "SYNC HIT ×N" for a moment after the own volley lands. */
+    private static void volleyHits(GuiGraphics g, int w, int h, float t) {
+        float age = t - QuantumClient.volleyHitAt;
+        if (age < 0 || age > 24 || QuantumClient.volleyHits <= 0) return;
+        float a = Mth.clamp(age / 2F, 0, 1) * Mth.clamp((24 - age) / 8F, 0, 1);
+        float pop = 1 + 0.25F * Mth.clamp(1 - age / 4F, 0, 1);
+        AsciiHud.centred(g, "hud.mio_icif.quantum.volley_hits", w / 2F, h / 2F + 12, FcsDraw.argb(0x6FF3D6, a), 0.75F * pop, QuantumClient.volleyHits);
     }
 
     private static void chargePips(GuiGraphics g, QuantumPackets.CoreSync q, String key, float x, float y, float a) {

@@ -56,6 +56,8 @@ final class QuantumActionFx {
     static final float[] VIOLET = NanoFx.Q_VIOLET, MAGENTA = NanoFx.Q_MAGENTA, WHITE = NanoFx.Q_WHITE, CYAN = NanoFx.CYAN;
     static final float[] FIELD_BLUE = {0.36F, 0.72F, 1.0F}, TIME = {0.78F, 0.49F, 1.0F}, GOLD = {1.0F, 0.82F, 0.48F}, RED = {1.0F, 0.25F, 0.2F};
     private static final Random RNG = new Random();
+    private static final net.minecraft.core.particles.DustParticleOptions GOLD_DUST =
+        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.8F, 0.35F), 1.0F);
 
     // ------------------------------------------------------------------ state
 
@@ -88,7 +90,23 @@ final class QuantumActionFx {
             this.wingman = wingman; this.target = target; this.fireAt = fireAt; this.impactAt = impactAt; this.bolts = bolts; this.seed = seed;
         }
     }
-    private static final class Volley { int owner, born, end; final List<Bolt> bolts = new ArrayList<>(); }
+    private static final class Volley {
+        int owner, born, end;
+        /** 0.1.11.336: Frozen Volley (gold bolts, clock), the Wingmen left out (out of range), the slot links heard. */
+        boolean frozen, landed;
+        final List<Bolt> bolts = new ArrayList<>();
+        final it.unimi.dsi.fastutil.ints.IntArrayList out = new it.unimi.dsi.fastutil.ints.IntArrayList();
+        int linked;
+    }
+    /** 0.1.11.336: the moment a volley lands, all its targets together. */
+    private record Landing(List<Vec3> at, int born, boolean frozen) { }
+    private static final List<Landing> LANDINGS = new ArrayList<>();
+    /** 0.1.11.336: an own volley refused: 0 = no target (scan fan), 1 = no Wingman (thread breaks). */
+    private record Refused(int kind, Vec3 eye, Vec3 dir, int born) { }
+    private static final List<Refused> REFUSED = new ArrayList<>();
+    static final float[] RELAY = {0.44F, 0.95F, 0.84F}, PALE_GOLD = {1.0F, 0.92F, 0.66F};
+    /** 0.1.11.336: thread timing per Wingman slot: starts at 1 + 2 * slot ticks, grows over 3 ticks. */
+    static final int LINK_START = 1, LINK_STEP = 2, LINK_GROW = 3;
     private record Impact(Vec3 at, int born) { }
     private record Static(int entity, int born) { }
     // 0.1.10.1 synergies and combos
@@ -131,6 +149,8 @@ final class QuantumActionFx {
         TRAILS.clear();
         VOLLEYS.clear();
         IMPACTS.clear();
+        LANDINGS.clear();
+        REFUSED.clear();
         STATICS.clear();
         COMBOS.clear();
         BURSTS.clear();
@@ -153,7 +173,7 @@ final class QuantumActionFx {
 
     static boolean glowActive() {
         return !BLINKS.isEmpty() || !PHASES.isEmpty() || !SHOCKS.isEmpty() || !FIELDS.isEmpty() || !HELD.isEmpty() || !DILATIONS.isEmpty()
-            || !VOLLEYS.isEmpty() || !IMPACTS.isEmpty() || !STATICS.isEmpty()
+            || !VOLLEYS.isEmpty() || !IMPACTS.isEmpty() || !STATICS.isEmpty() || !LANDINGS.isEmpty() || !REFUSED.isEmpty()
             || !COMBOS.isEmpty() || !BURSTS.isEmpty() || !DECOYS.isEmpty() || !REFLECTED.isEmpty() || synergyGlow();
     }
 
@@ -320,16 +340,27 @@ final class QuantumActionFx {
         Volley v = new Volley();
         v.owner = fx.entityId();
         v.born = now;
+        v.frozen = fx.b() > 0.5F;
         int[] ids = fx.targets();
         float[] t = fx.points();
         int end = now;
-        for (int i = 0, j = 0; i + 1 < ids.length && j + 2 < t.length; i += 2, j += 3) {
+        for (int i = 0, j = 0; i + 1 < ids.length; i += 2) {
+            if (ids[i + 1] < 0) { v.out.add(ids[i]); continue; }     // 0.1.11.336: out of range
+            if (j + 2 >= t.length) continue;
             Bolt b = new Bolt(ids[i], ids[i + 1], now + Math.round(t[j]), now + Math.round(t[j + 1]), Math.max(1, Math.round(t[j + 2])), ids[i] * 31 + i);
+            j += 3;
             v.bolts.add(b);
             end = Math.max(end, b.impactAt);
         }
-        v.end = end + 16;
+        v.end = Math.max(end, now + LINK_START + LINK_STEP * (v.bolts.size() + v.out.size()) + 14) + 16;
         VOLLEYS.add(v);
+    }
+
+    /** 0.1.11.336: the own volley was refused (no target: 0, no Wingman: 1). */
+    static void volleyRefused(int kind) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || fx() <= 0) return;
+        REFUSED.add(new Refused(kind, mc.player.getEyePosition(), mc.player.getViewVector(1.0F), now));
     }
 
     static void decohere(int entity) {
@@ -402,6 +433,8 @@ final class QuantumActionFx {
         }
         RIPPLES.removeIf(r -> now - r.born > 14);
         IMPACTS.removeIf(i -> now - i.born > 14);
+        LANDINGS.removeIf(l -> now - l.born > 14 || l.born > now);
+        REFUSED.removeIf(r -> now - r.born > 16 || r.born > now);
         STATICS.removeIf(s -> now - s.born > 18);
         HELD.removeIf(h -> now - h.born > 600 || !FIELDS.containsKey(h.owner));
         PHASES.int2ObjectEntrySet().removeIf(e -> {
@@ -452,6 +485,15 @@ final class QuantumActionFx {
         for (Iterator<Volley> it = VOLLEYS.iterator(); it.hasNext(); ) {
             Volley v = it.next();
             if (now > v.end) { it.remove(); continue; }
+            // 0.1.11.336: each Wingman answers when its thread reaches it (a light beep, pitch rising by slot)
+            int slots = v.bolts.size();
+            while (v.linked < slots && now >= v.born + LINK_START + LINK_STEP * v.linked + LINK_GROW) {
+                Entity w = mc.level.getEntity(v.bolts.get(v.linked).wingman);
+                if (w != null) mc.level.playLocalSound(w.getX(), w.getEyeY(), w.getZ(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BIT.value(),
+                    net.minecraft.sounds.SoundSource.NEUTRAL, 0.35F, 1.6F + 0.12F * v.linked, false);
+                v.linked++;
+            }
+            List<Vec3> landedAt = null;
             for (Bolt b : v.bolts) {
                 if (!b.fired && now >= b.fireAt) {
                     b.fired = true;
@@ -467,10 +509,24 @@ final class QuantumActionFx {
                     Vec3 at = t.position().add(0, t.getBbHeight() * 0.55, 0);
                     IMPACTS.add(new Impact(at, now));
                     if (FcsClientConfig.flashScale() >= 0.5F) mc.level.addParticle(ParticleTypes.FLASH, at.x, at.y, at.z, 0, 0, 0);   // 0.1.11.309 (audit U9)
-                    com.miophas.singularity_iteration.common.client.armory.BladeShake.add(at, 0.6F, 6);   // 0.1.11.304 (B4)
-                    for (int k = 0; k < 18 * fx(); k++) mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z,
+                    for (int k = 0; k < 18 * fx(); k++) mc.level.addParticle(v.frozen ? GOLD_DUST : ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z,
                         RNG.nextGaussian() * 0.35, RNG.nextGaussian() * 0.35, RNG.nextGaussian() * 0.35);
+                    if (landedAt == null) landedAt = new ArrayList<>();
+                    if (!landedAt.contains(at)) landedAt.add(at);
                 }
+            }
+            // 0.1.11.336: all bolts land at once: one landing for the whole volley, one heavier shake, one deep layered boom
+            if (landedAt != null && !v.landed) {
+                v.landed = true;
+                LANDINGS.add(new Landing(landedAt, now, v.frozen));
+                Vec3 c = Vec3.ZERO;
+                for (Vec3 p : landedAt) c = c.add(p);
+                c = c.scale(1.0 / landedAt.size());
+                com.miophas.singularity_iteration.common.client.armory.BladeShake.add(c, landedAt.size() > 1 ? 0.9F : 0.75F, 8);   // 0.1.11.304 (B4), heavier
+                mc.level.playLocalSound(c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.PLAYERS,
+                    0.45F, 1.7F, false);
+                mc.level.playLocalSound(c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), net.minecraft.sounds.SoundSource.PLAYERS,
+                    0.5F, 0.7F, false);
             }
         }
         // decoherence: red static on the body
@@ -704,6 +760,8 @@ final class QuantumActionFx {
         for (var e : TRAILS.int2ObjectEntrySet()) trailGlow(vc, m, e.getValue(), cam);
         for (Volley v : VOLLEYS) volleyGlow(vc, m, v, cam, t, partial, mc);
         for (Impact i : IMPACTS) impactGlow(vc, m, i, cam, t, event);
+        for (Landing l : LANDINGS) landingGlow(vc, m, l, cam, t, event);
+        for (Refused r : REFUSED) refusedGlow(vc, m, r, cam, t, partial, mc);
         for (Static s : STATICS) staticGlow(vc, m, s, cam, t, partial, mc);
         // 0.1.10.1 synergies and combos
         for (Combo c : COMBOS) comboGlow(vc, m, c, cam, t, partial, mc, event);
@@ -1033,12 +1091,34 @@ final class QuantumActionFx {
         float f = fx();
         Entity owner = mc.level.getEntity(v.owner);
         float age = t - v.born;
-        java.util.Set<Integer> threaded = new java.util.HashSet<>();
-        for (Bolt b : v.bolts) {
+        Vec3 chest = owner == null ? null : center(owner, partial).add(0, 0.3, 0);
+        // 0.1.11.336: the order leaves the chest (the relay) as a widening green ring
+        if (chest != null && age < 9) {
+            float k = age / 9F;
+            FxDraw.ring(vc, m, chest, new Vec3(0, 1, 0), 0.35F + 1.6F * k, 0.08F, RELAY[0], RELAY[1], RELAY[2], 0.85F * (1 - k) * f, 40);
+            NanoFx.ball(vc, m, chest, 0.25F + 0.2F * (1 - k), RELAY, 0.6F * (1 - k) * f, cam);
+        }
+        // 0.1.11.336: Wingmen out of range: a red thread that breaks halfway
+        for (int i = 0; i < v.out.size() && chest != null; i++) {
+            Entity w = mc.level.getEntity(v.out.getInt(i));
+            if (w == null) continue;
+            float st = LINK_START + LINK_STEP * (v.bolts.size() + i), a = age - st;
+            if (a < 0 || a > LINK_GROW + 8) continue;
+            Vec3 end = chest.add(center(w, partial).subtract(chest).scale(0.55 * Mth.clamp(a / LINK_GROW, 0, 1)));
+            float fade = a <= LINK_GROW ? 1 : 1 - (a - LINK_GROW) / 8F;
+            helix(vc, m, chest, end, cam, t, fade * f, RED, RED);
+            if (a > LINK_GROW) NanoFx.ball(vc, m, end, 0.12F + 0.25F * (1 - fade), RED, 0.7F * fade * f, cam);
+        }
+        for (int slot = 0; slot < v.bolts.size(); slot++) {
+            Bolt b = v.bolts.get(slot);
             Entity w = mc.level.getEntity(b.wingman), tg = mc.level.getEntity(b.target);
-            // entanglement threads from the wearer to each Wingman
-            if (owner != null && w != null && age < 30 && threaded.add(b.wingman)) {
-                helix(vc, m, center(owner, partial).add(0, 0.3, 0), center(w, partial), cam, t, (1 - age / 30F) * f);
+            // entanglement threads from the wearer to each Wingman, reaching them one by one (0.1.11.336)
+            if (chest != null && w != null && age < 30) {
+                float st = LINK_START + LINK_STEP * slot, grow = Mth.clamp((age - st) / LINK_GROW, 0, 1);
+                Vec3 to = center(w, partial);
+                if (grow > 0) helix(vc, m, chest, chest.add(to.subtract(chest).scale(grow)), cam, t, (1 - age / 30F) * f);
+                float since = age - st - LINK_GROW;
+                if (since >= 0 && since < 4) NanoFx.ball(vc, m, w.getEyePosition(partial), 0.1F + 0.3F * (1 - since / 4F), WHITE, (1 - since / 4F) * flash(), cam);
             }
             if (tg == null) continue;
             Vec3 aim = tg.getPosition(partial).add(0, tg.getBbHeight() * 0.55, 0);
@@ -1046,9 +1126,20 @@ final class QuantumActionFx {
             if (t < b.impactAt) {
                 float total = Math.max(1, b.impactAt - v.born), left = Mth.clamp((b.impactAt - t) / total, 0, 1);
                 float rr = tg.getBbWidth() * 0.6F + 0.15F + 1.6F * left;
-                float[] col = left < 0.25F ? RED : GOLD;
+                float[] col = v.frozen ? GOLD : left < 0.25F ? RED : GOLD;
                 FxDraw.ring(vc, m, aim, new Vec3(0, 1, 0), rr, 0.06F, col[0], col[1], col[2], 0.8F * f, 40);
-                for (int k = 0; k < 4; k++) {
+                if (v.frozen) {
+                    // 0.1.11.336 Frozen Volley: a clock face, 12 ticks and one hand going round once
+                    for (int k = 0; k < 12; k++) {
+                        double ang = k * Math.PI / 6;
+                        Vec3 dir = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                        NanoFx.ribbon(vc, m, aim.add(dir.scale(rr * 0.8)), aim.add(dir.scale(rr)), cam, k % 3 == 0 ? 0.07F : 0.04F,
+                            GOLD[0], GOLD[1], GOLD[2], 0.9F * f, 0.9F * f, false);
+                    }
+                    double hand = -Math.PI / 2 + (1 - left) * Math.PI * 2;
+                    NanoFx.ribbon(vc, m, aim, aim.add(Math.cos(hand) * rr * 0.75, 0, Math.sin(hand) * rr * 0.75), cam, 0.05F,
+                        WHITE[0], WHITE[1], WHITE[2], 0.9F * f, 0.9F * f, false);
+                } else for (int k = 0; k < 4; k++) {
                     double ang = k * Math.PI / 2 + t * 0.12;
                     Vec3 p = aim.add(Math.cos(ang) * rr, 0, Math.sin(ang) * rr);
                     NanoFx.ribbon(vc, m, p.add(0, -0.25, 0), p.add(0, 0.25, 0), cam, 0.07F, col[0], col[1], col[2], 0.9F * f, 0.9F * f, false);
@@ -1076,7 +1167,7 @@ final class QuantumActionFx {
                     float us = Math.max(0, u - s * 0.035F);
                     Vec3 q = bezier(muzzle, p1, p2, aim, us);
                     float a0 = (1 - (s - 1) / 8F) * f, a1 = (1 - s / 8F) * f;
-                    float[] col = k % 2 == 0 ? CYAN : VIOLET;
+                    float[] col = v.frozen ? (k % 2 == 0 ? GOLD : PALE_GOLD) : k % 2 == 0 ? CYAN : VIOLET;
                     NanoFx.ribbon(vc, m, prev, q, cam, 0.12F, col[0], col[1], col[2], 0.8F * a0, 0.8F * a1, false);
                     prev = q;
                     if (us <= 0) break;
@@ -1093,6 +1184,10 @@ final class QuantumActionFx {
 
     /** Two strands winding around the line from a to b (an entanglement thread). */
     private static void helix(VertexConsumer vc, Matrix4f m, Vec3 a, Vec3 b, Vec3 cam, float t, float alpha) {
+        helix(vc, m, a, b, cam, t, alpha, CYAN, VIOLET);
+    }
+
+    private static void helix(VertexConsumer vc, Matrix4f m, Vec3 a, Vec3 b, Vec3 cam, float t, float alpha, float[] c0, float[] c1) {
         if (alpha <= 0.01F) return;
         Vec3 axis = b.subtract(a);
         double len = axis.length();
@@ -1100,7 +1195,7 @@ final class QuantumActionFx {
         Vec3 n1 = FxDraw.perp(axis.normalize()), n2 = axis.normalize().cross(n1).normalize();
         int steps = Math.max(12, (int) (len * 3));
         for (int strand = 0; strand < 2; strand++) {
-            float[] col = strand == 0 ? CYAN : VIOLET;
+            float[] col = strand == 0 ? c0 : c1;
             Vec3 prev = null;
             for (int i = 0; i <= steps; i++) {
                 float u = (float) i / steps;
@@ -1109,6 +1204,74 @@ final class QuantumActionFx {
                 Vec3 p = a.add(axis.scale(u)).add(n1.scale(Math.cos(ph) * amp)).add(n2.scale(Math.sin(ph) * amp));
                 if (prev != null) NanoFx.ribbon(vc, m, prev, p, cam, 0.04F, col[0], col[1], col[2], 0.7F * alpha, 0.7F * alpha, false);
                 prev = p;
+            }
+        }
+    }
+
+    /**
+     * 0.1.11.336: a volley lands: links between all its targets flash (cyan, white core; gold for the Frozen Volley), each
+     * target gets a big cross star and a violet ring.
+     */
+    private static void landingGlow(VertexConsumer vc, Matrix4f m, Landing l, Vec3 cam, float t, RenderLevelStageEvent event) {
+        float age = t - l.born, f = fx(), fl = flash();
+        if (age < 0) return;
+        float[] link = l.frozen ? GOLD : CYAN;
+        if (age < 7) {
+            float k = 1 - age / 7F;
+            for (int i = 0; i + 1 < l.at().size(); i++) {
+                Vec3 a = l.at().get(i), b = l.at().get(i + 1);
+                NanoFx.ribbon(vc, m, a, b, cam, 0.16F * k + 0.04F, link[0], link[1], link[2], 0.9F * k * f, 0.9F * k * f, false);
+                NanoFx.ribbon(vc, m, a, b, cam, 0.05F, WHITE[0], WHITE[1], WHITE[2], 0.9F * k * fl, 0.9F * k * fl, false);
+            }
+            if (l.at().size() > 2) {
+                Vec3 a = l.at().get(0), b = l.at().get(l.at().size() - 1);
+                NanoFx.ribbon(vc, m, a, b, cam, 0.08F * k + 0.02F, VIOLET[0], VIOLET[1], VIOLET[2], 0.7F * k * f, 0.7F * k * f, false);
+            }
+        }
+        for (Vec3 p : l.at()) {
+            if (age < 8) FxDraw.star(vc, m, p, event.getCamera().getLeftVector(), event.getCamera().getUpVector(), 2.6F * (1 - age / 8F) + 0.3F,
+                1.0F, 1.0F, 1.0F, (1 - age / 8F) * fl);
+            float k = Mth.clamp(age / 12F, 0, 1);
+            float[] ring = l.frozen ? GOLD : VIOLET;
+            FxDraw.ring(vc, m, p, new Vec3(0, 1, 0), 0.4F + 3.0F * k, 0.12F, ring[0], ring[1], ring[2], 0.8F * (1 - k) * f, 40);
+        }
+    }
+
+    /** 0.1.11.336: a refused volley: a scan fan that finds nothing, or a thread from the chest that falls apart. */
+    private static void refusedGlow(VertexConsumer vc, Matrix4f m, Refused r, Vec3 cam, float t, float partial, Minecraft mc) {
+        float age = t - r.born, f = fx();
+        if (age < 0) return;
+        Vec3 flat = new Vec3(r.dir().x, 0, r.dir().z);
+        if (flat.lengthSqr() < 1.0E-4) flat = new Vec3(1, 0, 0);
+        flat = flat.normalize();
+        Vec3 side = flat.cross(new Vec3(0, 1, 0)).normalize();
+        if (r.kind() == 0) {
+            if (age > 12) return;
+            float k = age / 12F, radius = 1.5F + 22F * k, a = 0.5F * (1 - k) * f;
+            Vec3 o = r.eye().add(0, -0.25, 0);
+            Vec3 prev = null;
+            for (int i = 0; i <= 12; i++) {
+                double ang = Math.toRadians(-28 + 56 * i / 12.0);
+                Vec3 d = flat.scale(Math.cos(ang)).add(side.scale(Math.sin(ang)));
+                Vec3 p = o.add(d.scale(radius));
+                if (prev != null) NanoFx.ribbon(vc, m, prev, p, cam, 0.06F + 0.1F * k, CYAN[0], CYAN[1], CYAN[2], a, a, false);
+                if (i == 0 || i == 12) NanoFx.ribbon(vc, m, o.add(d.scale(1.0)), p, cam, 0.03F, CYAN[0], CYAN[1], CYAN[2], 0.15F, a * 0.6F, false);
+                prev = p;
+            }
+        } else {
+            if (mc.player == null || age > 14) return;
+            Vec3 chest = center(mc.player, partial).add(0, 0.3, 0).add(flat.scale(0.4));
+            Vec3 tip = chest.add(flat.scale(2.6)).add(0, 0.9, 0);
+            float grow = Mth.clamp(age / 6F, 0, 1), fade = age <= 7 ? 1 : 1 - (age - 7) / 7F;
+            Vec3 end = chest.add(tip.subtract(chest).scale(0.6 * grow));
+            helix(vc, m, chest, end, cam, t, fade * f, RELAY, VIOLET);
+            if (age > 6) {
+                Random rr = new Random(r.born() * 31L);
+                float k = (age - 6) / 8F;
+                for (int i = 0; i < 6; i++) {
+                    Vec3 d = new Vec3(rr.nextGaussian(), rr.nextGaussian(), rr.nextGaussian()).normalize().scale(0.6 * k);
+                    NanoFx.ball(vc, m, end.add(d), 0.06F, RELAY, 0.8F * (1 - k) * f, cam);
+                }
             }
         }
     }

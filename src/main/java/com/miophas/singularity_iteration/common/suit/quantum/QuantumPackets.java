@@ -59,6 +59,8 @@ public final class QuantumPackets {
      * the direction it came from (unit vector), targets = the projectile (none for a blow).
      */
     public static final byte FX_PHASE_PASS = 52;
+    /** 0.1.11.336: the entangled volley landed, to the wearer only. a = Wingmen whose bolts hit, b = kills. */
+    public static final byte FX_VOLLEY_HIT = 53;
 
     /** Client hooks of the 0.1.10.1 payloads. */
     public static volatile Consumer<DataLink> DATALINK_HOOK;

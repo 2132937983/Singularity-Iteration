@@ -12,17 +12,19 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Upgrade units of the quantum suit (0.1.7.33) and, since 0.1.8.5, of the nano suit. Each unit is
- * installed into one suit piece in the Universal Suit Modification Station and draws power from
- * that piece while its feature switch is on.
+ * installed into one suit piece in the Armory's Modification Bay (or a Universal Suit Modification
+ * Station) and draws power from that piece while its feature switch is on.
  *
  * <p>Balance notes. A quantum piece stores 10 000 000 EU. The full sensor load of a helmet
  * (ESP + ballistic + predictor + holomap = 34 EU/t) empties a full helmet in about 4 hours of
  * continuous play; the solar helmets cover it in daylight. The ore scanner is the most expensive
  * sensor, because it gives the strongest advantage.
  *
- * <p>Nano units (0.1.8.5) are light: a fully loaded nano suit draws about 10 EU/t. Their strong
- * effects are bursts, paid from the nano reserve and limited by heat ({@link NanoBurstDefaults}).
- * A nano piece counts lattice points (LP) instead of units.
+ * <p>Nano units (0.1.8.5) are light: a fully loaded nano suit draws about 13 EU/t from its units
+ * (Mk.II units 20 % less), plus 40 EU/t while the reserve refills. Their strong effects are bursts,
+ * paid from the nano reserve and limited by heat ({@link NanoBurstDefaults}). A nano piece counts
+ * lattice points (LP) instead of units. A unit on two worn pieces works once, at the higher tier
+ * (heat-sink fins excepted: they add up). Units without a switch work with an empty suit.
  */
 public enum SuitModuleType {
     /** Seismic array in the boots: highlights ores around the wearer. */
@@ -59,21 +61,23 @@ public enum SuitModuleType {
     // ---------------------------------------------------------------- nano units (0.1.8.5)
 
     /**
-     * Nano myofiber (legs, 2 LP, 3 EU/t): sprint +15 %, steps up one block. Burst: Kinetic Dash, a
-     * horizontal dash of about 8 blocks. With an active nanosaber in hand: HF sync (attack speed,
-     * light armour penetration).
+     * Nano myofiber (legs, 2 LP, 3 EU/t): sprint +15 % (Mk.II +22 %), steps up one block. Burst:
+     * Kinetic Dash, a horizontal dash of about 8 blocks (Mk.II 10). With an active nanosaber in hand:
+     * HF sync (attack speed, light armour penetration).
      */
     MYOFIBER("myofiber", 3, 0x3DFFB4, false, SuitModuleTraits.nano(2, NanoBurstDefaults.KINETIC_DASH), EquipmentSlot.LEGS),
-    /** Thermoregulating membrane (chest, 2 LP, 2 EU/t): no freezing, fire -50 %, lava -30 %, heat sheds twice as fast. */
+    /** Thermoregulating membrane (chest, 2 LP, 2 EU/t): no freezing, fire -50 %, lava -30 %, heat sheds twice as fast (Mk.II -70 %, -50 %, x2.5). */
     THERMOREGULATOR("thermoregulator", 2, 0xFF8A3D, false, SuitModuleTraits.nano(2, null), EquipmentSlot.CHEST),
     /**
-     * EMP emitter (chest, 3 LP). Burst: a 6-block pulse that erases hostile projectiles in flight,
-     * stops creeper fuses, stuns mechanical creatures and breaks guidance locks on the wearer.
+     * EMP emitter (chest, 3 LP). Burst: a 6-block pulse (Mk.II 8) that erases hostile projectiles in
+     * flight, stuns creatures of the {@code emp_sensitive} tag and creepers (fuse stopped) for 3 s
+     * (never the wearer's Wingmen, pets, allies or player-built golems) and breaks locks on the wearer
+     * for 3 s. With PvP on, other players lose camouflage and guidance for 3 s.
      */
     EMP_EMITTER("emp_emitter", 0, 0x6FA8FF, false, SuitModuleTraits.nano(3, NanoBurstDefaults.EMP), EquipmentSlot.CHEST),
-    /** Optical camouflage (chest, 3 LP). Sustained burst: up to 15 s unseen; attacking, a hit or an EMP ends it. */
+    /** Optical camouflage (chest, 3 LP). Sustained burst: up to 15 s unseen; attacking, a hit by a creature, projectile or explosion, an EMP or an overheat ends it. */
     OPTICAL_CAMO("optical_camo", 0, 0xBFF6FF, false, SuitModuleTraits.nano(3, NanoBurstDefaults.OPTICAL_CAMO), EquipmentSlot.CHEST),
-    /** Toxin and radiation filter (head, 1 LP, 1 EU/t): no poison or wither, radiation -60 %. Shared with the quantum suit. */
+    /** Toxin and radiation filter (head, 1 LP, 1 EU/t): no poison or wither, radiation -60 % (Mk.II -85 %, also hunger and nausea); a full nano suit with a working filter is radiation-proof. Shared with the quantum suit. */
     TOXIN_FILTER("toxin_filter", 1, 0x9CFF57, false, SuitModuleTraits.shared(1), EquipmentSlot.HEAD),
     /** Micro-capacitor lattice (any piece, 1 LP): +250 000 EU storage in that piece. Passive hardware, no switch. */
     MICRO_CAPACITOR("micro_capacitor", 0, 0xFFD45A, false, SuitModuleTraits.nano(1, null),
@@ -81,28 +85,28 @@ public enum SuitModuleType {
 
     // ---------------------------------------------------------------- nano units, phase 2 (0.1.8.6)
 
-    /** Gecko setae (boots, 2 LP, 1 EU/t): climb walls while sneaking; no slow-down on soul sand, honey or powder snow; grip on ice. */
+    /** Gecko setae (boots, 2 LP, 1 EU/t): climb walls while sneaking; no slow-down on soul sand or honey; grip on ice; the nano boots walk on powder snow. */
     GECKO_SETAE("gecko_setae", 1, 0x9BE15D, false, SuitModuleTraits.nano(2, null), EquipmentSlot.FEET),
     /** Shock gel (boots, 1 LP): the fall protection of the nano boots costs 70 % less; a jump right after a landing rebounds higher. */
     SHOCK_GEL("shock_gel", 0, 0x4FC3F7, false, SuitModuleTraits.nano(1, null), EquipmentSlot.FEET),
-    /** Heat-sink fins (chest or legs, 1 LP): heat cap +50; an overheat no longer slows the wearer. */
+    /** Heat-sink fins (chest or legs, 1 LP, no switch): heat cap +50 each (Mk.II +75), chest and legs fins add up; an overheat no longer slows the wearer. */
     HEAT_SINK_FINS("heat_sink_fins", 0, 0xFF6E40, false, SuitModuleTraits.nano(1, null), EquipmentSlot.CHEST, EquipmentSlot.LEGS),
     /** Thermal camouflage (chest, 2 LP, 2 EU/t): creatures notice the wearer at 40 % of the distance sneaking, 75 % walking (0.1.11.341). */
     THERMAL_CAMO("thermal_camo", 2, 0x9575CD, false, SuitModuleTraits.nano(2, null), EquipmentSlot.CHEST),
     /** Jammer (helmet, 2 LP, 4 EU/t): hostile creatures beyond 12 blocks lose track (not bosses, nor a creature the wearer hit in the last 5 s); guided weapons cannot lock the wearer. */
     JAMMER("jammer", 4, 0xE040FB, false, SuitModuleTraits.nano(2, null), EquipmentSlot.HEAD),
-    /** Nano recon cloud (helmet, 2 LP). Burst: creatures within 24 blocks ahead glow for 10 s (seen by the wearer only). */
+    /** Nano recon cloud (helmet, 2 LP). Burst: creatures within 24 blocks in a 90 degree cone ahead glow for 10 s (seen by the wearer only); Mk.II 32 blocks all around, 15 s. */
     RECON_CLOUD("recon_cloud", 0, 0x64FFDA, false, SuitModuleTraits.nano(2, NanoBurstDefaults.RECON_CLOUD), EquipmentSlot.HEAD),
-    /** Kinetic armor mesh (chest, 2 LP). Burst: 6 s of a further 30 % damage cut (total absorption at most 95 %). Also an HF sync source. */
+    /** Kinetic armor mesh (chest, 2 LP). Burst: 6 s of a further 30 % damage cut (Mk.II 8 s, 40 %; total absorption at most 95 %). Also an HF sync source. */
     KINETIC_MESH("kinetic_mesh", 0, 0xFFB300, false, SuitModuleTraits.nano(2, NanoBurstDefaults.KINETIC_MESH), EquipmentSlot.CHEST),
     /** Self-repair coat (any piece, 1 LP, shared, switchable since 0.1.11.341): out of combat for 5 s, the wearer heals 0.5 health every 2 s (2 000 EU each). Only one copy works. */
     SELF_REPAIR("self_repair", 0, 0x69F0AE, false, SuitModuleTraits.shared(1),
         EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET),
     /** Hydrophobic coat (chest or legs, 1 LP, shared): no water drag, swimming +30 %. */
     HYDROPHOBIC("hydrophobic", 0, 0x40C4FF, false, SuitModuleTraits.shared(1), EquipmentSlot.CHEST, EquipmentSlot.LEGS),
-    /** Kinetic generator (legs, 1 LP, shared): 1 EU per block walked, 2 EU per block sprinted. Works with an empty suit. */
+    /** Kinetic generator (legs, 1 LP, shared): 8 EU per block walked, 16 EU per block sprinted (Mk.II double). Works with an empty suit. */
     KINETIC_GENERATOR("kinetic_generator", 0, 0xFFEE58, false, SuitModuleTraits.shared(1), EquipmentSlot.LEGS),
-    /** Solar skin (helmet or chest, 1 LP): 2 EU/t under open daylight. Works with an empty suit. */
+    /** Solar skin (helmet or chest, 1 LP): 6 EU/t under open daylight (Mk.II 12), and the reserve refills 25 % faster then. Works with an empty suit. */
     SOLAR_SKIN("solar_skin", 0, 0xFFD740, false, SuitModuleTraits.nano(1, null), EquipmentSlot.HEAD, EquipmentSlot.CHEST),
 
     // ---------------------------------------------------------------- quantum action units (0.1.10.0)

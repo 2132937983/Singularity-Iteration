@@ -27,14 +27,19 @@ item_ids:
 
 # Nano suit units
 
-The nano suit takes upgrade units. Its units are light: a fully loaded nano suit draws about 10 EU/t.
+The nano suit takes upgrade units. Its units are light: a fully loaded nano suit draws about 13 EU/t for its units (Mk.II units draw 20 % less), plus 40 EU/t while the reserve refills.
 Its strong effects are bursts. A burst uses the nano reserve and adds heat.
+Install units in the Armory's Modification Bay. An old Universal Suit Modification Station still works too.
 
 ## Nano core
 
-- **Reserve** (0 to 100): bursts use it. It refills by 2 points per second while you wear a nano piece with units. Each point costs 400 EU from the suit.
-- **Heat** (0 to 100, more with heat-sink fins): each burst adds heat. The suit sheds 4 heat per second.
-- **Overheat**: at the cap the suit overheats. Bursts lock until the heat falls below 40 % of the cap. Without fins you also move 20 % slower.
+- **Reserve** (0 to 100): bursts use it. It refills by 2 points per second while you wear a nano piece with units. Each point costs 400 EU from the suit, so refilling draws 40 EU/t. A working solar skin in open daylight makes it refill 25 % faster.
+- **Heat** (cap 100): each burst adds heat. The suit sheds 4 heat per second. The thermoregulating membrane makes it shed twice as fast (Mk.II 2.5 times).
+- **Heat-sink fins**: each fins unit adds 50 to the cap (Mk.II 75). Fins on the chestplate and the leggings add up. Mk.II fins also shed heat 25 % faster.
+- **Overheat**: at the cap the suit overheats. Bursts lock until the heat falls below 40 % of the cap. Without fins you also move 20 % slower while you wear the suit.
+- **Lattice points (LP)**: helmet 4, chestplate 6, leggings 4, boots 4. A <ItemLink id="mio_icif:module/item_nano_lattice_densifier" /> adds 2 LP, at most twice per piece.
+- **Two copies**: a unit on two worn pieces works once, at the higher tier. Heat-sink fins are the exception: they add up.
+- **No power**: units without a switch (hydrophobic coat, shock gel, heat-sink fins, micro-capacitor, kinetic generator, solar skin) work even when the suit is empty.
 
 ## Burst keys
 
@@ -57,17 +62,51 @@ The Kinetic Armor Mesh and the Optical Camouflage cannot be on the two keys at t
 | <ItemLink id="mio_icif:module/item_module_shock_gel" /> | Boots | 1 | - | - | Nano |
 | <ItemLink id="mio_icif:module/item_module_heat_sink_fins" /> | Chest / Legs | 1 | - | - | Nano |
 | <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> | Any | 1 | - | - | Nano |
-| <ItemLink id="mio_icif:module/item_module_solar_skin" /> | Helmet / Chest | 1 | +2 EU/t | - | Nano |
+| <ItemLink id="mio_icif:module/item_module_solar_skin" /> | Helmet / Chest | 1 | +6 EU/t | - | Nano |
 | <ItemLink id="mio_icif:module/item_module_toxin_filter" /> | Helmet | 1 | 1 EU/t | - | Shared |
-| <ItemLink id="mio_icif:module/item_module_self_repair" /> | Any | 1 | 2000 EU / heal | - | Shared |
+| <ItemLink id="mio_icif:module/item_module_self_repair" /> | Any | 1 | 2 000 EU per heal | - | Shared |
 | <ItemLink id="mio_icif:module/item_module_hydrophobic" /> | Chest / Legs | 1 | - | - | Shared |
-| <ItemLink id="mio_icif:module/item_module_kinetic_generator" /> | Leggings | 1 | +1 EU / block | - | Shared |
+| <ItemLink id="mio_icif:module/item_module_kinetic_generator" /> | Leggings | 1 | +8 EU per block (sprint 16) | - | Shared |
 | <ItemLink id="mio_icif:module/item_module_threat_sensor" /> | Chestplate | 1 | 6 EU/t | - | Shared |
 | <ItemLink id="mio_icif:module/item_module_blast_warning" /> | Helmet / Chest | 1 | 2 EU/t | - | Shared |
 
+## Bursts
+
+| Burst | Reserve | Heat | Cooldown | Duration / reach | Mk.II |
+|---|---|---|---|---|---|
+| Kinetic Dash | 20 | 22 | 2 s | about 8 blocks | 10 blocks |
+| EMP | 35 | 55 | 10 s | radius 6, stun 3 s | radius 8, stun 4.5 s |
+| Optical Camouflage | 6 per second | 10 on start | 3 s after it ends | up to 15 s | 4.5 per second, up to 22.5 s |
+| Nano Recon Cloud | 15 | 15 | 10 s | 24 blocks, 90° ahead, 10 s | 32 blocks all around, 15 s |
+| Kinetic Armor Mesh | 25 | 30 | 15 s | 6 s, damage ×0.7 | 8 s, damage ×0.6 |
+
+- Kinetic Dash: not while riding or gliding. On landing only the fall from before the dash counts.
+- EMP: erases hostile projectiles in flight. It spares your own, your Wingmen's, your allies', other players' when PvP is off, fishing hooks and arrows stuck in the ground. It stuns mechanical and energy creatures (iron and snow golems, blazes, vexes, guardians, shulkers, breezes) and stops creeper fuses. It never stuns your Wingmen, pets, allies or golems built by players. Locks on you break for 3 s. With PvP on, other players (not team mates) lose their camouflage and their guidance for 3 s.
+- Optical Camouflage: creatures farther than 2.5 blocks lose you and cannot pick you. It ends on a second press, when you attack or shoot, when a creature, a projectile or an explosion hurts you (falls and fire do not), on an EMP or an overheat. With PvP on, other players' smart guidance cannot lock you.
+- Nano Recon Cloud: the creatures glow for you only. Other players only when the PvP switch allows.
+- Kinetic Armor Mesh: cuts the damage after the armour, never below 5 % of the original. It ends when the unit or the chestplate comes off.
+
+## What each unit does
+
+Numbers are Mk.I, then Mk.II in brackets.
+
+- **Nano Myofiber**: sprint +15 % (+22 %). Steps up one block when you do not sneak. Kinetic Dash. HF sync source, 1 level (2).
+- **Thermoregulating Membrane**: no freezing. Fire damage ×0.5 (×0.3), lava ×0.7 (×0.5). Heat sheds ×2 (×2.5).
+- **Toxin & Radiation Filter**: blocks poison and wither (Mk.II also hunger and nausea). Radiation damage ×0.4 (×0.15), and the same share of radiation effect ticks is skipped. A full nano suit with a working filter is fully protected from radiation.
+- **Micro-Capacitor Lattice**: +250 000 EU (+400 000 EU) storage in its piece.
+- **Gecko Setae**: sneak into a wall to climb at 0.2 blocks per tick (0.3). Mk.I slides down slowly when you stop; Mk.II clings. No slow-down on soul sand and honey, grip on ice. The nano boots walk on powder snow.
+- **Shock Gel**: the fall protection of the nano boots costs 70 % less (85 %). A jump within 8 ticks after a landing from 2 blocks or more rebounds ×1.5 (×1.8).
+- **Heat-Sink Fins**: heat cap +50 (+75) each; they add up. No overheat slow-down. Mk.II sheds heat 25 % faster.
+- **Thermal Camouflage**: creatures notice you at 40 % of the distance while sneaking and 75 % while walking (25 % and 60 %). No effect on players.
+- **Jammer**: hostile creatures farther than 12 blocks (8) lose track of you and cannot pick you. Bosses and a creature you hit in the last 5 s are not fooled. Guided weapons cannot lock you.
+- **Self-Repair Coat**: after 5 s (4 s) without taking damage or attacking, it heals 0.5 health (1.0) every 2 s, 2 000 EU per heal. It can be switched off in the panel. Only one copy works.
+- **Hydrophobic Coat**: no water drag, swimming +30 % (+50 %).
+- **Kinetic Generator**: 8 EU per block walked, 16 sprinting (Mk.II double). It charges its own piece first, then the other worn electric armour.
+- **Solar Skin**: 6 EU/t (12 EU/t) in open daylight; the reserve refills 25 % faster then.
+
 ## Self-repair
 
-After 5 s without damage (Mk.II 4 s) the coat starts: a chime, the unit lamp lights softly and a mint cross shows left of your hearts. The first heal comes at once, then one every 3 s (Mk.II 2 s). Each heal sends a mint scan up the suit from the feet to the head (Mk.II: a second one down from the head) and flashes the healed heart; at full health a second chime. In first person the scan runs up your arm.
+When the coat starts: a chime, the unit lamp lights softly and a mint cross shows left of your hearts. The first heal comes at once, then one every 2 s. Each heal sends a mint scan up the suit from the feet to the head (Mk.II: a second one down from the head) and flashes the healed heart; at full health a second chime. In first person the scan runs up your arm.
 
 ## How the quiet units show
 
@@ -77,11 +116,23 @@ After 5 s without damage (Mk.II 4 s) the coat starts: a chime, the unit lamp lig
 - Compute core (quantum): a few cyan points run up the spine, faster with the bandwidth load.
 - Coherence capacitor (quantum): three coils on your legs light up with the coherence above 100; full, a ring at the knees and a hum; spending it, arcs leave the coils.
 
+## Living Nano Lining
+
+A <ItemLink id="mio_icif:module/item_living_nano_lining" /> on a quantum piece gives it 4 LP for nano units.
+A burst fired from a lined quantum piece costs quantum coherence instead of reserve: 0.8 × the reserve cost, at least 8. It adds no heat.
+The optical camouflage there drains 0.8 coherence per reserve point per second.
+
 ## Mk.II
 
-Every unit made for the nano lattice has a Mk.II item: the Mk.I unit, a Living Circuit, four Degenerate Zero Matter and three family materials.
+Every unit made for the nano lattice has a Mk.II item. It is crafted from the Mk.I unit, three family materials and one of three price tiers:
+
+- **Cheap** (solar skin, kinetic generator, hydrophobic coat, micro-capacitor, shock gel, heat-sink fins, toxin filter, self-repair): four Reinforced Iridium Plates and a Super Circuit.
+- **Middle** (thermoregulator, gecko setae, thermal camouflage, jammer): four Compressed Super Iridium Plates and a Living Circuit.
+- **Bursts** (myofiber, EMP, optical camouflage, recon cloud, armor mesh): four Degenerate Zero Matter and a Living Circuit.
+
+Mk.I nano units no longer need Nano Superfluid Metal. The burst units take Reinforced Iridium Plates instead; the thermoregulator, jammer, thermal camouflage, gecko setae and micro-capacitor take Advanced Alloy Plates.
 Mk.II is stronger (the item tooltip shows how) and draws 20 % less power. It takes the same lattice points.
-To upgrade, put the piece in the station and one Mk.II item in the unit slot. The station replaces the Mk.I unit and gives it back.
+To upgrade, put the piece in the Modification Bay and one Mk.II item in the unit slot. The Mk.I unit is replaced and comes back.
 
 ## HF sync
 
@@ -96,4 +147,5 @@ When you craft a quantum piece from a nano piece, shared units move onto the qua
 
 The common config section NanoSuit has a switch for each unit, PvP switches (all on by default) and the numbers.
 
+<ItemLink id="mio_icif:producer/block_armory" />
 <ItemLink id="mio_icif:producer/block_quantum_modification_station" />

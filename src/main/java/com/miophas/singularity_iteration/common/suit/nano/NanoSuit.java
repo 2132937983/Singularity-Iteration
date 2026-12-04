@@ -192,7 +192,7 @@ public final class NanoSuit {
 
     /** 0.1.11.330: quiet ticks before the self-repair starts, ticks between its steps, health per step, by tier. */
     public static int repairQuiet(int tier) { return tier >= 2 ? 80 : 100; }
-    public static int repairPeriod(int tier) { return tier >= 2 ? 40 : 60; }
+    public static int repairPeriod(int tier) { return 40; }                       // 0.1.11.341 (Q8): Mk.I every 2 s too (was 3 s)
     public static float repairAmount(int tier) { return tier >= 2 ? 1.0F : 0.5F; }
 
     /** The self-repair coat, once a tick (see {@link NanoPackets#FX_REPAIR}). */
@@ -281,6 +281,15 @@ public final class NanoSuit {
     /** Jammer range: hostile creatures beyond it lose track (Mk.II: two thirds). */
     public static double jammerRange(int tier) {
         return tier >= 2 ? NanoConfig.jammerRange() * 2.0 / 3.0 : NanoConfig.jammerRange();
+    }
+
+    /** 0.1.11.341 (nano audit Q5): ticks after a hit by the wearer in which a creature may still turn on it through the jammer. */
+    public static final int JAM_REVENGE_TICKS = 100;
+
+    /** 0.1.11.341 (Q5): the jammer does not hide the wearer from a boss, nor from a creature the wearer hit in the last 5 s. */
+    public static boolean jammerIgnores(net.minecraft.world.entity.LivingEntity mob, Player player) {
+        if (mob.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)) return true;
+        return mob.getLastHurtByMob() == player && mob.tickCount - mob.getLastHurtByMobTimestamp() < JAM_REVENGE_TICKS;
     }
 
     public static boolean guidanceJammed(Player player) {
@@ -427,8 +436,9 @@ public final class NanoSuit {
             s.cooldown.values().removeIf(v -> v <= 0);
         }
         if (s.dashTicks > 0) {
-            s.dashTicks--;
-            player.fallDistance = 0;
+            // 0.1.11.341 (N-16): the dash keeps the fall it adds from counting, but a fall from before the dash still counts
+            if (--s.dashTicks == 0) { player.fallDistance += s.dashFall; s.dashFall = 0; }
+            else player.fallDistance = 0;
         }
         if (s.reconTicks > 0) s.reconTicks--;
         if (s.meshTicks > 0 && --s.meshTicks == 0) NanoBursts.endMesh(player, s);
@@ -524,7 +534,7 @@ public final class NanoSuit {
         if (jammer > 0 && player.tickCount % 10 == 0) {
             double range = jammerRange(jammer);
             for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48),
-                    m -> m.getTarget() == player && m instanceof Enemy && m.distanceToSqr(player) > range * range)) {
+                    m -> m.getTarget() == player && m instanceof Enemy && m.distanceToSqr(player) > range * range && !jammerIgnores(m, player))) {
                 mob.setTarget(null);
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, mob.getX(), mob.getEyeY() + 0.4, mob.getZ(), 6, 0.2, 0.15, 0.2, 0.1);
             }

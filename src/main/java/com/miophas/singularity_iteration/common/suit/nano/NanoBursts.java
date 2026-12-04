@@ -144,6 +144,7 @@ public final class NanoBursts {
         if (player.isPassenger() || player.isFallFlying()) return false;
         Vec3 dir = input.lengthSqr() > 0.01 ? input.normalize() : horizontalLook(player);
         if (dir.lengthSqr() < 1.0E-4) return false;
+        if (s.dashTicks <= 0) s.dashFall = player.fallDistance;
         s.dashTicks = DASH_TICKS + 4;
         player.fallDistance = 0;
         int distance = NanoConfig.dashDistance() + (tier >= 2 ? 2 : 0);        // Mk.II: +2 blocks
@@ -170,8 +171,7 @@ public final class NanoBursts {
         boolean pvp = NanoConfig.empVsPlayers() && player.server.isPvpAllowed();
         FloatArrayList points = new FloatArrayList();
         for (Projectile p : level.getEntitiesOfClass(Projectile.class, box, e -> e.isAlive() && e.distanceToSqr(c) <= r * r)) {
-            if (p.getOwner() == player) continue;
-            if (p.getOwner() instanceof Player && !pvp) continue;
+            if (empSpares(player, p, pvp)) continue;
             if (points.size() < NanoPackets.Fx.MAX_POINTS) { points.add((float) p.getX()); points.add((float) p.getY()); points.add((float) p.getZ()); }
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY(), p.getZ(), 8, 0.15, 0.15, 0.15, 0.3);
             if (p instanceof ThrownTrident) {
@@ -184,6 +184,7 @@ public final class NanoBursts {
         int stun = NanoConfig.empStunTicks() * (tier >= 2 ? 3 : 2) / 2;          // Mk.II: x1.5
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive() && e.distanceToSqr(c) <= r * r)) {
             boolean hit = false;
+            if (friendly(player, e)) continue;                                     // 0.1.11.341 (Q7): own and allied creatures
             if (e instanceof Creeper creeper) {
                 creeper.setSwellDir(-1);
                 hit = true;
@@ -210,6 +211,29 @@ public final class NanoBursts {
             (float) r, tier, stun, targets.toIntArray(), points.toFloatArray()), 96);   // 0.1.11.340: c = stun ticks
         level.playSound(null, c.x, c.y, c.z, mio_icif_sounds.NANO_EMP.get(), SoundSource.PLAYERS, 1.2F, 1.0F);
         return true;
+    }
+
+    /**
+     * 0.1.11.341 (nano audit Q7): the projectiles an EMP leaves alone: the wearer's own, those of its Wingmen and allies, other
+     * players' when PvP is off or they are allies, a fishing hook, and a shot that lies still (an arrow stuck in the ground).
+     */
+    static boolean empSpares(ServerPlayer player, Projectile p, boolean pvp) {
+        if (p instanceof net.minecraft.world.entity.projectile.FishingHook) return true;
+        if (p.getDeltaMovement().lengthSqr() < 1.0E-4) return true;
+        net.minecraft.world.entity.Entity owner = p.getOwner();
+        if (owner == null) return false;
+        if (owner == player) return true;
+        if (owner instanceof Player other) return !pvp || player.isAlliedTo(other);
+        return friendly(player, owner);
+    }
+
+    /** 0.1.11.341 (Q7): a creature of the wearer's side: its Wingman, a pet, an ally, a golem built by players. */
+    static boolean friendly(ServerPlayer player, net.minecraft.world.entity.Entity e) {
+        if (player.isAlliedTo(e)) return true;
+        if (e instanceof com.miophas.singularity_iteration.common.armory.WingmanEntity w) return player.getUUID().equals(w.owner());
+        if (e instanceof net.minecraft.world.entity.OwnableEntity own && player.getUUID().equals(own.getOwnerUUID())) return true;
+        if (e instanceof net.minecraft.world.entity.animal.IronGolem golem && golem.isPlayerCreated()) return true;
+        return e instanceof net.minecraft.world.entity.animal.SnowGolem;
     }
 
     // ------------------------------------------------------------------ optical camouflage

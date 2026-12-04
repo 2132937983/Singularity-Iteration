@@ -311,11 +311,17 @@ public final class SuitModules {
 
     /** The worn piece that carries the unit, or EMPTY. */
     public static ItemStack wornPieceWith(Player player, SuitModuleType type) {
+        // 0.1.11.341 (nano audit Q6): with the unit on two pieces the higher tier works (the first slot won before, so a Mk.I
+        // could hide a Mk.II); only one copy works, the heat-sink fins excepted (their caps add up, see NanoSuit.heatCap)
+        ItemStack best = ItemStack.EMPTY;
+        int bestTier = 0;
         for (EquipmentSlot slot : type.slotArray()) {
             ItemStack stack = player.getItemBySlot(slot);
-            if (isSuitPiece(stack) && has(stack, type)) return stack;
+            if (!isSuitPiece(stack) || !has(stack, type)) continue;
+            int t = tier(stack, type.id());
+            if (t > bestTier) { best = stack; bestTier = t; }
         }
-        return ItemStack.EMPTY;
+        return best;
     }
 
     /** 0.1.8.0: the worn piece that carries {@code unit} (either kind), or EMPTY. */

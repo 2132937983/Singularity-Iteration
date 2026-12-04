@@ -112,7 +112,8 @@ public final class NanoConfig {
     private static void burst(ModConfigSpec.Builder b, SuitModuleType type, String name, SuitBurstSpec def) {
         BURST.put(type, new ModConfigSpec.IntValue[]{
             b.translation("mio_icif.configuration.nano.burst." + name + ".reserve").defineInRange(name + "Reserve", def.reserveCost(), 0, 100),
-            b.translation("mio_icif.configuration.nano.burst." + name + ".heat").defineInRange(name + "Heat", def.heat(), 0, 200),
+            // 0.1.11.341: a new key, so that existing config files take the new heat defaults (the old "<name>Heat" is dropped)
+            b.translation("mio_icif.configuration.nano.burst." + name + ".heat").defineInRange(name + "HeatPerUse", def.heat(), 0, 200),
             b.translation("mio_icif.configuration.nano.burst." + name + ".cooldown").defineInRange(name + "CooldownTicks", def.cooldownTicks(), 0, 2400)});
     }
 

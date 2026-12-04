@@ -56,16 +56,7 @@ public final class NanoEvents {
         }
         if (!(victim instanceof ServerPlayer player)) return;
         NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
-        // 0.1.8.6: self-repair waits for quiet; remember every hit
-        if (event.getAmount() > 0 && (s != null || !SuitModules.wornPieceWith(player, SuitModuleType.SELF_REPAIR).isEmpty())) {
-            NanoSuit.state(player).lastHit = player.level().getGameTime();
-            if (s == null) s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
-        }
-        // ---- Kinetic Dash: no fall damage while it runs
-        if (s != null && s.dashTicks > 0 && source.is(DamageTypeTags.IS_FALL)) {
-            event.setCanceled(true);
-            return;
-        }
+        // 0.1.11.341 (N-18): the self-repair quiet starts from damage actually taken (onDamageTaken), not from a hit a shield stops
         // ---- thermoregulating membrane
         int thermo = NanoSuit.level(player, SuitModuleType.THERMOREGULATOR);
         if (thermo > 0) {
@@ -94,6 +85,17 @@ public final class NanoEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
             if (s != null && s.camoActive()) NanoBursts.endCamo(player, s, 1);
+            if (s != null) s.lastHit = player.level().getGameTime();             // 0.1.11.341 (N-18): fighting is not quiet either
+        }
+    }
+
+    /** 0.1.11.341 (N-18): damage that got through (after shields and the deflector) resets the self-repair quiet. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDamageTaken(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getNewDamage() <= 0) return;
+        NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
+        if (s != null || !SuitModules.wornPieceWith(player, SuitModuleType.SELF_REPAIR).isEmpty()) {
+            NanoSuit.state(player).lastHit = player.level().getGameTime();
         }
     }
 
@@ -117,10 +119,15 @@ public final class NanoEvents {
             return;
         }
         int thermal = NanoSuit.level(player, SuitModuleType.THERMAL_CAMO);
-        if (thermal > 0) {
-            if (player.isShiftKeyDown()) event.modifyVisibility(thermal >= 2 ? 0.3 : 0.5);
-            else if (thermal >= 2) event.modifyVisibility(0.75);
-        }
+        if (thermal > 0) event.modifyVisibility(thermalVisibility(thermal, player.isShiftKeyDown()));
+    }
+
+    /**
+     * 0.1.11.341 (nano audit Q8): thermal camouflage visibility: Mk.I 0.4 sneaking, 0.75 walking (it did nothing while walking);
+     * Mk.II 0.25 and 0.6.
+     */
+    static double thermalVisibility(int tier, boolean sneaking) {
+        return tier >= 2 ? (sneaking ? 0.25 : 0.6) : (sneaking ? 0.4 : 0.75);
     }
 
     @SubscribeEvent
@@ -135,7 +142,7 @@ public final class NanoEvents {
         if (event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) {
             int jammer = NanoSuit.level(player, SuitModuleType.JAMMER);
             double range = NanoSuit.jammerRange(jammer);
-            if (jammer > 0 && d2 > range * range) event.setCanceled(true);
+            if (jammer > 0 && d2 > range * range && !NanoSuit.jammerIgnores(event.getEntity(), player)) event.setCanceled(true);
         }
     }
 
@@ -171,6 +178,14 @@ public final class NanoEvents {
     /** Shock gel: a landing from 2 blocks or more opens the rebound window (0.1.11.340: also when the nano boots cancelled the fall first). */
     @SubscribeEvent(receiveCanceled = true)
     public static void onFall(net.neoforged.neoforge.event.entity.living.LivingFallEvent event) {
+        // 0.1.11.341 (N-16): landing during a dash: only the fall from before the dash counts (a dash cancelled any fall before)
+        if (event.getEntity() instanceof ServerPlayer p) {
+            NanoCoreState ds = p.getExistingDataOrNull(SuitRegistry.NANO_CORE);
+            if (ds != null && ds.dashTicks > 0) {
+                event.setDistance(ds.dashFall);
+                ds.dashFall = 0;
+            }
+        }
         if (event.getEntity() instanceof ServerPlayer player && event.getDistance() >= 2 && NanoSuit.level(player, SuitModuleType.SHOCK_GEL) > 0) {
             NanoSuit.state(player).landedAt = player.level().getGameTime();
         }

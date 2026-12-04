@@ -61,10 +61,11 @@ public final class Round111330GameTests {
         h.assertTrue(!repairing(p) && p.getHealth() == 10, "started before 5 s of quiet: " + p.getHealth());
         tick(p, t + 100);
         h.assertTrue(repairing(p) && p.getHealth() == 10.5F, "no repair at once after 5 s: " + p.getHealth());
-        for (long k = t + 101; k < t + 160; k++) tick(p, k);
-        h.assertTrue(p.getHealth() == 10.5F, "a step before 3 s: " + p.getHealth());
-        tick(p, t + 160);
-        h.assertTrue(p.getHealth() == 11F, "no step at 3 s: " + p.getHealth());
+        // 0.1.11.341: Mk.I steps every 2 s (was 3 s)
+        for (long k = t + 101; k < t + 140; k++) tick(p, k);
+        h.assertTrue(p.getHealth() == 10.5F, "a step before 2 s: " + p.getHealth());
+        tick(p, t + 140);
+        h.assertTrue(p.getHealth() == 11F, "no step at 2 s: " + p.getHealth());
         lastHit(p, t + 170);                                                 // hit: stops
         tick(p, t + 171);
         h.assertTrue(!repairing(p), "a hit did not stop the repair");
@@ -79,7 +80,7 @@ public final class Round111330GameTests {
     public static void theMk2Numbers(GameTestHelper h) {
         Class<?> s = suit();
         h.assertTrue((Integer) Round33GameTests.call(s, "repairQuiet", 1) == 100 && (Integer) Round33GameTests.call(s, "repairQuiet", 2) == 80
-            && (Integer) Round33GameTests.call(s, "repairPeriod", 1) == 60 && (Integer) Round33GameTests.call(s, "repairPeriod", 2) == 40
+            && (Integer) Round33GameTests.call(s, "repairPeriod", 1) == 40 && (Integer) Round33GameTests.call(s, "repairPeriod", 2) == 40
             && (Float) Round33GameTests.call(s, "repairAmount", 1) == 0.5F && (Float) Round33GameTests.call(s, "repairAmount", 2) == 1.0F,
             "the repair numbers changed");
         h.succeed();

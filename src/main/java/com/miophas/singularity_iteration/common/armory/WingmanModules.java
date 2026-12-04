@@ -52,7 +52,10 @@ public final class WingmanModules {
             if (FrameCores.core(piece) != null) core = true;
             for (SuitModuleType t : SuitModuleType.values()) {
                 int tier = SuitModules.tier(piece, t.id());
-                if (tier > 0) tiers.merge(t, tier, Math::max);
+                // 0.1.11.341 (nano audit N-11): a unit switched off on the piece or in the server config gives nothing
+                if (tier <= 0 || !com.miophas.singularity_iteration.common.suit.nano.NanoConfig.enabled(t)
+                    || t.switchable() && !com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState.isEnabled(piece, t.featureKey())) continue;
+                tiers.merge(t, tier, Math::max);
             }
         }
         if (core) shield += CORE_SHIELD;
@@ -64,38 +67,41 @@ public final class WingmanModules {
         long generate = 0;
         int repairDelay = WingmanSuitSynergy.SELF_REPAIR_DELAY_TICKS;
         boolean toxin = false, water = false, stealth = false, jammer = false, recon = false;
-        for (SuitModuleType t : tiers.keySet()) {
+        for (var en : tiers.entrySet()) {
+            SuitModuleType t = en.getKey();
+            // 0.1.11.341 (N-11): a Mk.II unit gives half as much again (it gave the Mk.I bonus)
+            float k = en.getValue() >= 2 ? 1.5F : 1F;
             switch (t) {
-                case ORE_SCANNER -> caveScan *= 1.25F;
-                case GRID_TELEMETRY -> upkeep *= 0.9F;
-                case ENTITY_ESP -> scan *= 1.25F;
-                case BALLISTIC -> ranged *= 1.15F;
-                case BLAST_WARNING -> blast *= 0.6F;
-                case BEHAVIOR_PREDICTOR -> melee *= 1.1F;
-                case HOLOMAP -> scan *= 1.15F;
-                case THREAT_SENSOR -> hunt *= 1.5F;
-                case SMART_GUIDANCE -> aim *= 0.7F;
-                case MYOFIBER -> melee *= 1.15F;
-                case THERMOREGULATOR -> fire *= 0.4F;
-                case EMP_EMITTER -> stagger *= 1.25F;
+                case ORE_SCANNER -> caveScan *= 1 + 0.25F * k;
+                case GRID_TELEMETRY -> upkeep *= 1 - 0.1F * k;
+                case ENTITY_ESP -> scan *= 1 + 0.25F * k;
+                case BALLISTIC -> ranged *= 1 + 0.15F * k;
+                case BLAST_WARNING -> blast *= 1 - 0.4F * k;
+                case BEHAVIOR_PREDICTOR -> melee *= 1 + 0.1F * k;
+                case HOLOMAP -> scan *= 1 + 0.15F * k;
+                case THREAT_SENSOR -> hunt *= 1 + 0.5F * k;
+                case SMART_GUIDANCE -> aim *= 1 - 0.3F * k;
+                case MYOFIBER -> melee *= 1 + 0.15F * k;
+                case THERMOREGULATOR -> fire *= 1 - 0.6F * k;
+                case EMP_EMITTER -> stagger *= 1 + 0.25F * k;
                 case OPTICAL_CAMO -> stealth = true;
                 case TOXIN_FILTER -> toxin = true;
-                case MICRO_CAPACITOR -> reserve *= 1.25F;
-                case GECKO_SETAE -> foot *= 1.25F;
-                case SHOCK_GEL -> knock += 0.5F;
-                case HEAT_SINK_FINS -> fireRate *= 0.85F;
-                case THERMAL_CAMO -> dodge += 0.15F;
+                case MICRO_CAPACITOR -> reserve *= 1 + 0.25F * k;
+                case GECKO_SETAE -> foot *= 1 + 0.25F * k;
+                case SHOCK_GEL -> knock += 0.5F * k;
+                case HEAT_SINK_FINS -> fireRate *= 1 - 0.15F * k;
+                case THERMAL_CAMO -> dodge += 0.15F * k;
                 case JAMMER -> jammer = true;
                 case RECON_CLOUD -> recon = true;
-                case KINETIC_MESH -> projectile *= 0.7F;
-                case SELF_REPAIR -> { repairDelay = 40; repairHeal += 1; }
+                case KINETIC_MESH -> projectile *= 1 - 0.3F * k;
+                case SELF_REPAIR -> { repairDelay = 40; repairHeal += k; }
                 case HYDROPHOBIC -> water = true;
-                case KINETIC_GENERATOR -> generate += 200;
-                case PHASE_JUMP_DRIVE -> boost *= 0.5F;
-                case PHASE_MODULATOR -> boss *= 1.2F;
-                case COHERENCE_CAPACITOR -> upkeep *= 0.8F;
-                case ENTANGLEMENT_RELAY -> charge *= 1.5F;
-                case COMPUTE_CORE -> all *= 1.08F;
+                case KINETIC_GENERATOR -> generate += Math.round(200 * k);
+                case PHASE_JUMP_DRIVE -> boost *= 1 - 0.5F * k;
+                case PHASE_MODULATOR -> boss *= 1 + 0.2F * k;
+                case COHERENCE_CAPACITOR -> upkeep *= 1 - 0.2F * k;
+                case ENTANGLEMENT_RELAY -> charge *= 1 + 0.5F * k;
+                case COMPUTE_CORE -> all *= 1 + 0.08F * k;
                 default -> { }   // deflector, resonance field, solar skin: their own code (interceptions, health and damage, charging)
             }
         }

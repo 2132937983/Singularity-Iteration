@@ -134,6 +134,7 @@ public final class Round185GameTests {
         Arrow arrow = new Arrow(EntityType.ARROW, h.getLevel());
         arrow.setOwner(skeleton);
         arrow.setPos(player.position().add(1.5, 1, 0));
+        arrow.setDeltaMovement(-0.5, 0, 0);                                  // 0.1.11.341: a shot lying still is spared
         h.getLevel().addFreshEntity(arrow);
         Class<?> nano = Round33GameTests.common("suit.nano.NanoSuit");
         Object state = Round33GameTests.call(nano, "state", player);
@@ -144,7 +145,7 @@ public final class Round185GameTests {
         float reserve = (float) ArmoryServiceGameTests.field(state, "reserve");
         float heat = (float) ArmoryServiceGameTests.field(state, "heat");
         h.assertTrue(Math.abs(reserve - 65) < 0.01F, "reserve after EMP " + reserve + ", expected 65");
-        h.assertTrue(Math.abs(heat - 40) < 0.01F, "heat after EMP " + heat + ", expected 40");
+        h.assertTrue(Math.abs(heat - 55) < 0.01F, "heat after EMP " + heat + ", expected 55 (0.1.11.341)");
         h.assertTrue((int) Round33GameTests.call(state, "cooldown", "emp_emitter") > 0, "no cooldown after the EMP");
         h.succeed();
     }

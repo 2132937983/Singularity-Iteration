@@ -24,6 +24,13 @@ public class mio_icif_boots_nano extends mio_icif_armor_elc {
         super(material, Type.BOOTS, properties, MAX_ENERGY, 0, "nano", MAX_ENERGY, 0, 5);
     }
 
+    /** 0.1.11.341 (nano audit N-15): with working gecko setae the boots walk on powder snow (the unit promised it). */
+    @Override
+    public boolean canWalkOnPowderedSnow(ItemStack stack, net.minecraft.world.entity.LivingEntity wearer) {
+        return wearer instanceof net.minecraft.world.entity.player.Player p
+            && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.level(p, com.miophas.singularity_iteration.common.suit.SuitModuleType.GECKO_SETAE) > 0;
+    }
+
     @Override
     public long getEnergyPerDamage() {
         return 5000;

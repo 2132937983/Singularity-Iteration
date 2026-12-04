@@ -87,15 +87,15 @@ public enum SuitModuleType {
     SHOCK_GEL("shock_gel", 0, 0x4FC3F7, false, SuitModuleTraits.nano(1, null), EquipmentSlot.FEET),
     /** Heat-sink fins (chest or legs, 1 LP): heat cap +50; an overheat no longer slows the wearer. */
     HEAT_SINK_FINS("heat_sink_fins", 0, 0xFF6E40, false, SuitModuleTraits.nano(1, null), EquipmentSlot.CHEST, EquipmentSlot.LEGS),
-    /** Thermal camouflage (chest, 2 LP, 2 EU/t): while sneaking, creatures notice the wearer at half the distance. */
+    /** Thermal camouflage (chest, 2 LP, 2 EU/t): creatures notice the wearer at 40 % of the distance sneaking, 75 % walking (0.1.11.341). */
     THERMAL_CAMO("thermal_camo", 2, 0x9575CD, false, SuitModuleTraits.nano(2, null), EquipmentSlot.CHEST),
-    /** Jammer (helmet, 2 LP, 4 EU/t): hostile creatures beyond 12 blocks lose track; guided weapons cannot lock the wearer. */
+    /** Jammer (helmet, 2 LP, 4 EU/t): hostile creatures beyond 12 blocks lose track (not bosses, nor a creature the wearer hit in the last 5 s); guided weapons cannot lock the wearer. */
     JAMMER("jammer", 4, 0xE040FB, false, SuitModuleTraits.nano(2, null), EquipmentSlot.HEAD),
     /** Nano recon cloud (helmet, 2 LP). Burst: creatures within 24 blocks ahead glow for 10 s (seen by the wearer only). */
     RECON_CLOUD("recon_cloud", 0, 0x64FFDA, false, SuitModuleTraits.nano(2, NanoBurstDefaults.RECON_CLOUD), EquipmentSlot.HEAD),
     /** Kinetic armor mesh (chest, 2 LP). Burst: 6 s of a further 30 % damage cut (total absorption at most 95 %). Also an HF sync source. */
     KINETIC_MESH("kinetic_mesh", 0, 0xFFB300, false, SuitModuleTraits.nano(2, NanoBurstDefaults.KINETIC_MESH), EquipmentSlot.CHEST),
-    /** Self-repair coat (any piece, 1 LP, shared): out of combat for 5 s, the wearer heals 0.5 health every 3 s (2 000 EU each). */
+    /** Self-repair coat (any piece, 1 LP, shared, switchable since 0.1.11.341): out of combat for 5 s, the wearer heals 0.5 health every 2 s (2 000 EU each). Only one copy works. */
     SELF_REPAIR("self_repair", 0, 0x69F0AE, false, SuitModuleTraits.shared(1),
         EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET),
     /** Hydrophobic coat (chest or legs, 1 LP, shared): no water drag, swimming +30 %. */
@@ -201,8 +201,9 @@ public enum SuitModuleType {
      */
     public boolean switchable() {
         return switch (this) {
+            // 0.1.11.341 (nano audit Q8): the self-repair coat can be switched off (it costs 2 000 EU a step)
             case MICRO_CAPACITOR, SHOCK_GEL, HEAT_SINK_FINS, HYDROPHOBIC,
-                 KINETIC_GENERATOR, SOLAR_SKIN, COHERENCE_CAPACITOR, SELF_REPAIR -> false;
+                 KINETIC_GENERATOR, SOLAR_SKIN, COHERENCE_CAPACITOR -> false;
             default -> true;
         };
     }

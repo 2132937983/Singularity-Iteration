@@ -40,6 +40,8 @@ public final class NanoCoreState {
     public long guidanceJamUntil;
     /** Ticks left of a Kinetic Dash (no fall damage while it runs). */
     public int dashTicks;
+    /** 0.1.11.341: the fall distance at the start of the dash (it counts again after the dash). */
+    public float dashFall;
     /** HF sync level last tick (0 = none). */
     int hfLevel;
     boolean modifiersOn;

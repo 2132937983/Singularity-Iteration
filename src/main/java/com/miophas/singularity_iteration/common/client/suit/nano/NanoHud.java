@@ -100,6 +100,12 @@ public final class NanoHud {
             VisorHudPrimitives.curvedBar(g, cx, yBase, lxTrail, lxFill, curveH, spanRef, 3.0F, VisorHudPrimitives.WHITE, 0.65F * a, 8);
         }
         VisorHudPrimitives.curvedBar(g, cx, yBase, lxFill, lx1, curveH, spanRef, 3.0F, CYAN, 0.92F * a, 16);
+        // 0.1.11.352: the solar skin quickens the refill: a gold flow at the rising end of the reserve
+        if (res < 0.995F && com.miophas.singularity_iteration.common.client.suit.SolarSkinFx.working()) {
+            float flow = 0.55F + 0.45F * Mth.sin(t * 0.35F);
+            VisorHudPrimitives.curvedBar(g, cx, yBase, lxFill, Math.min(lx1, lxFill + 9F), curveH, spanRef, 3.0F,
+                com.miophas.singularity_iteration.common.client.suit.SolarSkinFx.GOLD_RGB, 0.85F * a * flow, 4);
+        }
 
         String vk = NanoClient.keyLabel(NanoClient.PRIMARY_KEY, "V"), bk = NanoClient.keyLabel(NanoClient.SECONDARY_KEY, "B");
         reserveNotch(g, cx, yBase, lx0, lx1, curveH, spanRef, s.primaryKey(), s.reserve(), a);
@@ -186,7 +192,12 @@ public final class NanoHud {
             line = appendSep(line, Component.translatable("hud.mio_icif.nano.recon", NanoFx.reconCount()));
         }
         if (s.generated() > 0) {
-            line = appendSep(line, Component.literal("+" + s.generated() + " EU/s"));
+            // 0.1.11.352: a gold sun before it while the solar skin works
+            Component gen = Component.literal("+" + s.generated() + " EU/s");
+            if (com.miophas.singularity_iteration.common.client.suit.SolarSkinFx.working()) {
+                gen = Component.literal("\u2600 ").withStyle(st -> st.withColor(com.miophas.singularity_iteration.common.client.suit.SolarSkinFx.GOLD_RGB)).append(gen);
+            }
+            line = appendSep(line, gen);
         }
         if (line == null) return;
         float topY = ManeuverModeClient.isFlying() ? 26F : 7F;

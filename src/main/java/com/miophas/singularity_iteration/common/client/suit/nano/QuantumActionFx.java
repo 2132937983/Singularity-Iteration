@@ -81,7 +81,13 @@ final class QuantumActionFx {
     private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet WARNED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
     /** 0.1.11.334: ticks of the end warning (the body flickers back, a ring pulls in). */
     static final int WARN_TICKS = 6, PASS_TICKS = 9;
-    private static final class Field { int on, off = -1, refresh, tier; float radius; }
+    private static final class Field { int on, off = -1, refresh, tier, low; float radius; }
+    /** 0.1.11.339: a creature pushed out (hex patch on the dome) and a self-propelled shot burst on it (orange). */
+    private record Patch(int entity, Vec3 normal, int born) { }
+    private record Flare(int entity, Vec3 normal, Vec3 at, int born) { }
+    private static final List<Patch> PATCHES = new ArrayList<>();
+    private static final List<Flare> FLARES = new ArrayList<>();
+    static final float[] AMBER = {1.0F, 0.7F, 0.28F}, ORANGE = {1.0F, 0.48F, 0.18F};
     private record Ripple(int entity, Vec3 normal, int born) { }
     private record Held(Vec3 at, int born, int owner) { }
     private static final class Dilation { int on, off = -1, refresh, left, max, lastTock = -1; float radius; }
@@ -154,6 +160,8 @@ final class QuantumActionFx {
         WARNED.clear();
         FIELDS.clear();
         RIPPLES.clear();
+        PATCHES.clear();
+        FLARES.clear();
         HELD.clear();
         DILATIONS.clear();
         ENTRIES.clear();
@@ -288,7 +296,7 @@ final class QuantumActionFx {
         }
     }
 
-    static void fieldOn(int entity, float radius, int tier, boolean fresh) {
+    static void fieldOn(int entity, float radius, int tier, boolean fresh, int low) {
         Field f = FIELDS.get(entity);
         if (f == null || f.off >= 0) {
             f = new Field();
@@ -297,7 +305,45 @@ final class QuantumActionFx {
         }
         f.radius = Math.max(1, radius);
         f.tier = tier;
+        f.low = low;
         f.refresh = now;
+    }
+
+    /** 0.1.11.339: true while the own field is low on coherence (the HUD bar turns amber). */
+    static boolean ownFieldLow() {
+        Minecraft mc = Minecraft.getInstance();
+        Field f = mc.player == null ? null : FIELDS.get(mc.player.getId());
+        return f != null && f.off < 0 && f.low > 0;
+    }
+
+    /** 0.1.11.339: creatures pushed out: a hex patch where each met the dome, white sparks. */
+    static void fieldPush(NanoPackets.Fx fx) {
+        Vec3 c = new Vec3(fx.x(), fx.y(), fx.z());
+        float[] p = fx.points();
+        Minecraft mc = Minecraft.getInstance();
+        for (int i = 0; i + 2 < p.length; i += 3) {
+            Vec3 at = new Vec3(p[i], p[i + 1], p[i + 2]), n = at.subtract(c);
+            PATCHES.add(new Patch(fx.entityId(), n.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : n.normalize(), now));
+            if (mc.level != null) for (int k = 0; k < 6 * fx(); k++) mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z,
+                RNG.nextGaussian() * 0.15, RNG.nextGaussian() * 0.15, RNG.nextGaussian() * 0.15);
+        }
+        if (PATCHES.size() > 48) PATCHES.subList(0, PATCHES.size() - 48).clear();
+    }
+
+    /** 0.1.11.339: a self-propelled shot burst on the dome: orange light, orange and white ripples, sparks and smoke. */
+    static void fieldBurst(NanoPackets.Fx fx) {
+        Vec3 c = new Vec3(fx.x(), fx.y(), fx.z());
+        float[] p = fx.points();
+        Minecraft mc = Minecraft.getInstance();
+        for (int i = 0; i + 2 < p.length; i += 3) {
+            Vec3 at = new Vec3(p[i], p[i + 1], p[i + 2]), n = at.subtract(c);
+            FLARES.add(new Flare(fx.entityId(), n.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : n.normalize(), at, now));
+            if (mc.level == null) continue;
+            for (int k = 0; k < 10 * fx(); k++) mc.level.addParticle(ParticleTypes.FLAME, at.x, at.y, at.z,
+                RNG.nextGaussian() * 0.1, RNG.nextGaussian() * 0.1, RNG.nextGaussian() * 0.1);
+            for (int k = 0; k < 3 * fx(); k++) mc.level.addParticle(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 0, 0.03, 0);
+        }
+        if (FLARES.size() > 32) FLARES.subList(0, FLARES.size() - 32).clear();
     }
 
     static void fieldOff(int entity, int reason) {
@@ -469,6 +515,13 @@ final class QuantumActionFx {
             if (pr != null && !pr.isRemoved()) p.path.add(pr.position());
         }
         RIPPLES.removeIf(r -> now - r.born > 14);
+        PATCHES.removeIf(p -> now - p.born > 10 || p.born > now);
+        FLARES.removeIf(p -> now - p.born > 14 || p.born > now);
+        // 0.1.11.339: the own field low on coherence beeps (faster under 0.4 s)
+        Field own = mc.player == null ? null : FIELDS.get(mc.player.getId());
+        if (own != null && own.off < 0 && own.low > 0 && now % (own.low >= 2 ? 4 : 8) == 0)
+            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BIT.value(), own.low >= 2 ? 1.5F : 1.2F, 0.4F));
         IMPACTS.removeIf(i -> now - i.born > 14);
         LANDINGS.removeIf(l -> now - l.born > 14 || l.born > now);
         ENTRIES.removeIf(en -> now - en.born > 9 || en.born > now);
@@ -1025,7 +1078,10 @@ final class QuantumActionFx {
         float self = inside ? 0.45F : 1F;
         Vec3 c = center(e, partial);
         float r = fl.radius * grow * (fl.off >= 0 ? 1 + 0.12F * (1 - fade) : 1);
-        float[] col = fl.tier >= 2 ? FIELD_BLUE : FIELD_BLUE;
+        // 0.1.11.339: low on coherence: amber, blinking (faster under 0.4 s)
+        boolean low = fl.off < 0 && fl.low > 0;
+        float[] col = low ? AMBER : FIELD_BLUE;
+        if (low && ((int) (t * (fl.low >= 2 ? 0.8F : 0.4F)) & 1) == 1) fade *= 0.5F;
         // lattice: latitude rings and meridians; each segment brightens at the rim and where the hex wave passes
         int lat = 9, lon = 18, steps = 36;
         for (int i = 1; i < lat; i++) {
@@ -1056,6 +1112,30 @@ final class QuantumActionFx {
         }
         NanoFx.ringFlat(vc, m, e.getPosition(partial).add(0, 0.04, 0), (float) Math.sqrt(Math.max(0, r * r - Math.pow(c.y - e.getPosition(partial).y, 2))),
             0.12F, col[0], col[1], col[2], 0.55F * fade * f, 56, false);
+        // 0.1.11.339: hex patches where creatures were pushed out
+        for (Patch pt : PATCHES) {
+            if (pt.entity != e.getId()) continue;
+            float pa = Mth.clamp(1 - (t - pt.born) / 10F, 0, 1) * f;
+            if (pa <= 0.01F) continue;
+            Vec3 t1 = FxDraw.perp(pt.normal), t2 = pt.normal.cross(t1).normalize();
+            domeHex(vc, m, c, r * 1.01F, pt.normal, 0.07F, cam, FIELD_BLUE, pa);
+            for (int k = 0; k < 6; k++) {
+                double an = k * Math.PI / 3;
+                Vec3 axis = pt.normal.add(t1.scale(Math.cos(an) * 0.13)).add(t2.scale(Math.sin(an) * 0.13)).normalize();
+                domeHex(vc, m, c, r * 1.01F, axis, 0.07F, cam, FIELD_BLUE, pa * 0.7F);
+            }
+            NanoFx.ball(vc, m, c.add(pt.normal.scale(r)), 0.35F, WHITE, 0.6F * pa * flash(), cam);
+        }
+        // 0.1.11.339: orange bursts of self-propelled shots
+        for (Flare fr : FLARES) {
+            if (fr.entity != e.getId()) continue;
+            float fa = t - fr.born, a = Mth.clamp(1 - fa / 14F, 0, 1) * f;
+            if (a <= 0.01F) continue;
+            float theta = 0.1F + fa * 0.09F;
+            domeCircle(vc, m, c, r * 1.01F, fr.normal, theta, cam, ORANGE, a);
+            domeCircle(vc, m, c, r * 1.01F, fr.normal, Math.max(0.05F, theta - 0.12F), cam, WHITE, a * 0.8F);
+            if (fa < 6) NanoFx.ball(vc, m, fr.at, 0.9F * (1 - fa / 6F) + 0.2F, ORANGE, 0.9F * (1 - fa / 6F) * flash(), cam);
+        }
         // impact ripples over the dome
         for (Ripple rp : RIPPLES) {
             if (rp.entity != e.getId()) continue;
@@ -1074,6 +1154,19 @@ final class QuantumActionFx {
         float al = alpha * (0.15F + 0.85F * rim) * (0.55F + 0.45F * wave);
         if (al < 0.015F) return;
         NanoFx.ribbon(vc, m, a, b, cam, 0.035F, col[0], col[1], col[2], al, al, false);
+    }
+
+    /** 0.1.11.339: a small hexagon on the dome around {@code axis}. */
+    private static void domeHex(VertexConsumer vc, Matrix4f m, Vec3 c, float r, Vec3 axis, float theta, Vec3 cam, float[] col, float a) {
+        Vec3 t1 = FxDraw.perp(axis), t2 = axis.cross(t1).normalize();
+        Vec3 prev = null;
+        for (int i = 0; i <= 6; i++) {
+            double ph = i * Math.PI / 3;
+            Vec3 dir = axis.scale(Math.cos(theta)).add(t1.scale(Math.sin(theta) * Math.cos(ph))).add(t2.scale(Math.sin(theta) * Math.sin(ph)));
+            Vec3 p = c.add(dir.scale(r));
+            if (prev != null) NanoFx.ribbon(vc, m, prev, p, cam, 0.05F, col[0], col[1], col[2], a, a, false);
+            prev = p;
+        }
     }
 
     /** A circle on the dome around {@code axis} at angular radius {@code theta}. */

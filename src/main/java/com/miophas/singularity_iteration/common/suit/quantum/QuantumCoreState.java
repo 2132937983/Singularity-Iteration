@@ -35,6 +35,9 @@ public final class QuantumCoreState {
     // ---------------------------------------------------------------- force field
     public boolean fieldOn;
     public int fieldTicks;
+    /** 0.1.11.339: the coherence warning of the field (0 none, 1 under a second's use, 2 under 0.4 s); last push effect per creature. */
+    public int fieldLow;
+    final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap pushFxAt = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
     /** Projectiles held by the field: entity id -> their own no-gravity flag (given back when the field falls). */
     final Int2BooleanOpenHashMap frozen = new Int2BooleanOpenHashMap();
 

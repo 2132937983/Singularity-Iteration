@@ -37,6 +37,24 @@ public final class QuantumClient {
     /** Client ticks of the last own blink, decoherence, recoherence, dilation start and end. */
     /** 0.1.11.335: client tick a Mk.II blink charge came back. */
     static int chargeBackAt = -1000;
+    /** 0.1.11.339: the own field stopped something: when, and the side of the screen (degrees from the view, + right). */
+    static int fieldHitAt = -1000;
+    static float fieldHitAngle;
+
+    /** 0.1.11.339: the direction of the nearest of the points (x, y, z triples) to the view. */
+    static void fieldHit(float[] p) {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null || p.length < 3) return;
+        double best = Double.MAX_VALUE;
+        for (int i = 0; i + 2 < p.length; i += 3) {
+            double dx = p[i] - player.getX(), dz = p[i + 2] - player.getZ(), d = dx * dx + dz * dz;
+            if (d >= best) continue;
+            best = d;
+            float yawTo = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            fieldHitAngle = net.minecraft.util.Mth.wrapDegrees(yawTo - player.getYRot());
+        }
+        fieldHitAt = NanoClient.ticks;
+    }
     /** 0.1.11.336: the last own volley: Wingmen that hit, and when. */
     static int volleyHits, volleyHitAt = -1000;
     static int blinkAt = -100, decohereAt = -1000, recohereAt = -1000, dilationOnAt = -1000, dilationOffAt = -1000, phaseAt = -1000;
@@ -177,11 +195,19 @@ public final class QuantumClient {
             }
             case QuantumPackets.FX_FIELD_ON -> {
                 if (self) NanoClient.usedAt[NanoClient.lastSlot] = NanoClient.ticks;
-                QuantumActionFx.fieldOn(fx.entityId(), fx.a(), (int) fx.b(), true);
+                QuantumActionFx.fieldOn(fx.entityId(), fx.a(), (int) fx.b(), true, 0);
             }
-            case QuantumPackets.FX_FIELD_KEEP -> QuantumActionFx.fieldOn(fx.entityId(), fx.a(), (int) fx.b(), false);
+            case QuantumPackets.FX_FIELD_KEEP -> QuantumActionFx.fieldOn(fx.entityId(), fx.a(), (int) fx.b(), false, (int) fx.c());
             case QuantumPackets.FX_FIELD_OFF -> QuantumActionFx.fieldOff(fx.entityId(), (int) fx.a());
-            case QuantumPackets.FX_FIELD_CATCH -> QuantumActionFx.fieldCatch(fx);
+            case QuantumPackets.FX_FIELD_CATCH -> {
+                QuantumActionFx.fieldCatch(fx);
+                if (self) fieldHit(fx.points());
+            }
+            case QuantumPackets.FX_FIELD_PUSH -> QuantumActionFx.fieldPush(fx);          // 0.1.11.339
+            case QuantumPackets.FX_FIELD_BURST -> {                                      // 0.1.11.339
+                QuantumActionFx.fieldBurst(fx);
+                if (self) fieldHit(fx.points());
+            }
             case QuantumPackets.FX_DILATION_ON -> {
                 if (self) { dilationOnAt = NanoClient.ticks; NanoClient.usedAt[NanoClient.lastSlot] = NanoClient.ticks; }
                 QuantumActionFx.dilationOn(fx.entityId(), fx.a(), (int) fx.b(), (int) fx.c(), true);

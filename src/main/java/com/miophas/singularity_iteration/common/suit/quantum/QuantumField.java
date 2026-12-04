@@ -40,6 +40,8 @@ public final class QuantumField {
     static boolean start(ServerPlayer player, QuantumCoreState s, int tier) {
         s.fieldOn = true;
         s.fieldTicks = 0;
+        s.fieldLow = 0;
+        s.pushFxAt.clear();
         s.sentHash = 0;
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_FIELD_ON, QuantumConfig.fieldRadius(), tier, 0), 128);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.FIELD_ON.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -61,12 +63,13 @@ public final class QuantumField {
         Vec3 c = centre(player);
         AABB box = new AABB(c, c).inflate(r);
         boolean pvp = QuantumConfig.fieldVsPlayers();
-        FloatArrayList caught = new FloatArrayList();
+        FloatArrayList caught = new FloatArrayList(), burst = new FloatArrayList(), pushed = new FloatArrayList();
         for (Projectile p : level.getEntitiesOfClass(Projectile.class, box, e -> e.isAlive() && e.distanceToSqr(c) <= r * r)) {
             if (QuantumActions.friendly(p, player, pvp)) continue;
             if (p instanceof AbstractHurtingProjectile) {
                 // a self-propelled shot cannot be held: it bursts at the dome
-                if (caught.size() < NanoPackets.Fx.MAX_POINTS) { caught.add((float) p.getX()); caught.add((float) p.getY()); caught.add((float) p.getZ()); }
+                // 0.1.11.339: its own event (an orange burst), no longer a "held" ring that stays where nothing is
+                if (burst.size() < NanoPackets.Fx.MAX_POINTS) { burst.add((float) p.getX()); burst.add((float) p.getY()); burst.add((float) p.getZ()); }
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY(), p.getZ(), 10, 0.15, 0.15, 0.15, 0.25);
                 p.discard();
                 com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "force_field", "stopped");   // 0.1.11.79
@@ -93,6 +96,12 @@ public final class QuantumField {
                 (float) r, 0, 0, new int[0], caught.toFloatArray()), 96);
             level.playSound(null, c.x, c.y, c.z, mio_icif_sounds.FIELD_CATCH.get(), SoundSource.PLAYERS, 0.7F, 0.9F + level.random.nextFloat() * 0.2F);
         }
+        if (!burst.isEmpty()) {
+            NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), QuantumPackets.FX_FIELD_BURST, (float) c.x, (float) c.y, (float) c.z,
+                (float) r, 0, 0, new int[0], burst.toFloatArray()), 96);
+            level.playSound(null, burst.getFloat(0), burst.getFloat(1), burst.getFloat(2), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),
+                SoundSource.PLAYERS, 0.45F, 1.5F);
+        }
         // creatures inside are pushed out (every second tick)
         if (s.fieldTicks % 2 == 0) {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e.distanceToSqr(c) < r * r)) {
@@ -104,18 +113,55 @@ public final class QuantumField {
                 Vec3 push = away.normalize().scale(0.35 + 0.55 * depth);
                 e.setDeltaMovement(e.getDeltaMovement().scale(0.3).add(push.x, 0.12, push.z));
                 e.hurtMarked = true;
+                // 0.1.11.339: where it meets the dome, at most once a second per creature
+                if (pushed(s, e.getId()) && pushed.size() + 3 <= NanoPackets.Fx.MAX_POINTS) {
+                    Vec3 at = c.add(away.normalize().scale(r)).add(0, e.getY() + e.getBbHeight() * 0.5 - c.y, 0);
+                    pushed.add((float) at.x); pushed.add((float) at.y); pushed.add((float) at.z);
+                }
             }
+            if (!pushed.isEmpty()) {
+                NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), QuantumPackets.FX_FIELD_PUSH, (float) c.x, (float) c.y, (float) c.z,
+                    (float) r, 0, 0, new int[0], pushed.toFloatArray()), 96);
+                level.playSound(null, pushed.getFloat(0), pushed.getFloat(1), pushed.getFloat(2), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
+                    SoundSource.PLAYERS, 0.5F, 0.7F);
+                level.playSound(null, pushed.getFloat(0), pushed.getFloat(1), pushed.getFloat(2), mio_icif_sounds.FIELD_CATCH.get(),
+                    SoundSource.PLAYERS, 0.3F, 1.7F);
+            }
+        }
+        // 0.1.11.339: the coherence warning: under a second's use (1) and under 0.4 s (2); a keep packet tells everyone at once
+        int low = low(s.coherence, QuantumConfig.fieldPerSecond());
+        if (low != s.fieldLow) {
+            s.fieldLow = low;
+            NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_FIELD_KEEP, (float) r,
+                SuitModules.tier(piece, SuitModuleType.DEFLECTOR.id()), low), 128);
         }
         if (s.fieldTicks % 20 == 0) {
             NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_FIELD_KEEP, (float) r,
-                SuitModules.tier(piece, SuitModuleType.DEFLECTOR.id()), 0), 128);
+                SuitModules.tier(piece, SuitModuleType.DEFLECTOR.id()), s.fieldLow), 128);
         }
+    }
+
+    /** 0.1.11.339: the warning level for {@code coherence} left at {@code perSecond} use. */
+    static int low(float coherence, int perSecond) {
+        if (perSecond <= 0) return 0;
+        return coherence < perSecond * 0.4F ? 2 : coherence < perSecond ? 1 : 0;
+    }
+
+    /** 0.1.11.339: true (and noted) when the creature's push effect is due (once a second). */
+    static boolean pushed(QuantumCoreState s, int id) {
+        int last = s.pushFxAt.getOrDefault(id, Integer.MIN_VALUE / 2);
+        if (s.fieldTicks - last < 20) return false;
+        s.pushFxAt.put(id, s.fieldTicks);
+        if (s.pushFxAt.size() > 64) s.pushFxAt.clear();
+        return true;
     }
 
     /** The field falls. {@code reason}: 0 key, 1 the unit stopped, 2 the coherence ran out. */
     static void stop(ServerPlayer player, QuantumCoreState s, int reason) {
         if (!s.fieldOn) return;
         s.fieldOn = false;
+        s.fieldLow = 0;
+        s.pushFxAt.clear();
         s.sentHash = 0;
         // 0.1.10.1 Static Barrage combo: switched off by the key, the field throws the held shots back
         if (reason == 0 && !s.frozen.isEmpty()) barrage(player, s);

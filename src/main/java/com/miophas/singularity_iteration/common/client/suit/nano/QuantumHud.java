@@ -96,7 +96,7 @@ public final class QuantumHud {
         float fill = Mth.clamp(shownCoh / maxCoh, 0F, 1F);
         float trailFill = Mth.clamp(COH_TRAIL.sample(shownCoh) / maxCoh, fill, 1F);
         boolean dec = q.decoherent() > 0;
-        int cohCol = dec ? RED : q.max() > 100 ? GOLD : VIOLET;
+        int cohCol = dec ? RED : q.field() && QuantumActionFx.ownFieldLow() ? 0xFFB347 : q.max() > 100 ? GOLD : VIOLET;   // 0.1.11.339: amber when the field runs low
 
         VisorHudPrimitives.curvedBar(g, cx, yBase, lx0, lx1, curveH, spanRef, barW, cohCol, 0.16F * a, 16);
         float lxFill = Mth.lerp(fill, lx1, lx0);
@@ -288,6 +288,29 @@ public final class QuantumHud {
                 g.fill(e, h - e - 1, w - e, h - e, c);
                 g.fill(e, e, e + 1, h - e, c);
                 g.fill(w - e - 1, e, w - e, h - e, c);
+            }
+        }
+        // 0.1.11.339: the own field stopped something: that side of the screen flashes blue, a short arc outside the crosshair points there
+        float hitAge = t - QuantumClient.fieldHitAt;
+        if (hitAge >= 0 && hitAge < 14) {
+            float k = (1 - hitAge / 14F) * f;
+            float ang = QuantumClient.fieldHitAngle;
+            int side = Math.abs(ang) > 135 ? 3 : ang < -35 ? 0 : ang > 35 ? 1 : 2;   // left, right, top (ahead), bottom (behind)
+            for (int i = 0; i < 40; i += 2) {
+                int c = FcsDraw.argb(FIELD, 0.12F * k * (1 - i / 40F));
+                switch (side) {
+                    case 0 -> g.fill(i, 0, i + 2, h, c);
+                    case 1 -> g.fill(w - i - 2, 0, w - i, h, c);
+                    case 2 -> g.fill(0, i, w, i + 2, c);
+                    default -> g.fill(0, h - i - 2, w, h - i, c);
+                }
+            }
+            float cx = w / 2F, cy = h / 2F, rad = 30;
+            double a0 = Math.toRadians(ang - 90);
+            for (int s = -3; s < 3; s++) {
+                double p0 = a0 + Math.toRadians(s * 5), p1 = a0 + Math.toRadians((s + 1) * 5);
+                FcsDraw.line(g, cx + (float) Math.cos(p0) * rad, cy + (float) Math.sin(p0) * rad, cx + (float) Math.cos(p1) * rad,
+                    cy + (float) Math.sin(p1) * rad, 1.5F, FcsDraw.argb(0xFFFFFF, 0.85F * k));
             }
         }
         float dil = 0;

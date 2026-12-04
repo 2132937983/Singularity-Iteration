@@ -125,6 +125,8 @@ public final class NanoPackets {
      * (its corner), a = tier. SHIELD_BREAK: the deflector shield of entityId was broken, everyone near; a = tier.
      */
     public static final byte FX_TELEMETRY_SCAN = 20, FX_SHIELD_BREAK = 21;
+    /** 0.1.11.338: entityId looks at its holomap detail view (a = 1) or stopped (a = 0), everyone near; sent again every 2 s while held. */
+    public static final byte FX_HOLO_VIEW = 22;
     public static final int FILTER_POISON = 0, FILTER_WITHER = 1, FILTER_HUNGER = 2, FILTER_NAUSEA = 3, FILTER_RADIATION = 4;
 
     /** Client to server (0.1.9.0): the core burst key (arc discharge of the advanced propulsion core). No fields. */

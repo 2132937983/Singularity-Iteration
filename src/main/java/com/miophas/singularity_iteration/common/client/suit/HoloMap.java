@@ -79,6 +79,23 @@ public final class HoloMap {
     /** 0.1.11.5 (H3): the heading the map shows, eased toward the view heading so the box does not jitter. */
     private static float shownYaw;
     private static long lastFrameMs;
+    /**
+     * 0.1.11.338: set by the HUD around a {@link #render} call: how far the box is built up (0..1, the layers from the bottom,
+     * a scan plane at the top of the built part) and whether the unit is a Mk.II (gold corners on the panel).
+     */
+    public static float build = 1F;
+    public static boolean mk2;
+    /** 0.1.11.338: when each hostile was first seen (entity id, wall ms), the ping ring; forgotten 10 s after it was last seen. */
+    private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap SEEN = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap(),
+        FIRST = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
+    private static long lastPingMs = Long.MIN_VALUE / 2;
+    public static final long PING_MS = 600, KILL_MS = 550, FORGET_MS = 10000;
+    /** 0.1.11.338: hostiles killed on the map: world x, y, z and wall ms (a white X). */
+    private record Kill(double x, double y, double z, long at) { }
+    private static final List<Kill> KILLS = new ArrayList<>();
+    /** 0.1.11.338: the hostiles of the last tick: id and world position. */
+    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<double[]> LAST_HOSTILES = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+    private static double wearerX, wearerY, wearerZ;
     private static boolean yawKnown;
     /** 0.1.11.5 (H4): how long the small map stays after the last hostile or sonar result, in milliseconds. */
     public static final long LINGER_MS = 4000;
@@ -129,7 +146,7 @@ public final class HoloMap {
      * @param visible true when nothing solid is between the wearer's eyes and the creature (hollow marker otherwise).
      * @param dist    the distance in blocks.
      */
-    public record Contact(double dx, double dy, double dz, int color, int kind, int threat, boolean visible, double dist) { }
+    public record Contact(double dx, double dy, double dz, int color, int kind, int threat, boolean visible, double dist, int id) { }
     private static List<Contact> contacts = List.of();
     /** 0.1.11.5: line of sight per entity id, refreshed every {@link #LOS_TICKS} ticks (a ray per creature). */
     private static final java.util.Map<Integer, Boolean> LOS = new java.util.HashMap<>();
@@ -179,7 +196,7 @@ public final class HoloMap {
                 LOS.put(e.getId(), seen);
             }
             double dx = e.getX() - player.getX(), dy = e.getY() - player.getY(), dz = e.getZ() - player.getZ();
-            list.add(new Contact(dx, dy, dz, color, kind, threat, seen, Math.sqrt(dx * dx + dy * dy + dz * dz)));
+            list.add(new Contact(dx, dy, dz, color, kind, threat, seen, Math.sqrt(dx * dx + dy * dy + dz * dz), e.getId()));
         }
         list.sort((p, q) -> p.threat != q.threat ? Integer.compare(q.threat, p.threat)
             : (p.kind == HOSTILE) != (q.kind == HOSTILE) ? (p.kind == HOSTILE ? -1 : 1) : Double.compare(p.dist, q.dist));
@@ -190,6 +207,44 @@ public final class HoloMap {
         for (Contact c : contacts) if (c.kind == HOSTILE) { hostile = true; break; }
         boolean sonar = !OreScanner.hits().isEmpty() && wall - OreScanner.echoStartMs() < SONAR_SHOW_MS;
         if (hostile || sonar) lastReasonMs = wall;
+        track(level, player, wall);
+    }
+
+    /**
+     * 0.1.11.338: new hostiles get a ping (a red ring and, at most once a second, a light beep); hostiles that died since the
+     * last tick leave a white X where they were.
+     */
+    private static void track(ClientLevel level, LocalPlayer player, long wall) {
+        wearerX = player.getX(); wearerY = player.getY(); wearerZ = player.getZ();
+        boolean beep = false;
+        it.unimi.dsi.fastutil.ints.IntOpenHashSet now = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+        for (Contact c : contacts) {
+            if (c.kind != HOSTILE) continue;
+            now.add(c.id);
+            if (!SEEN.containsKey(c.id)) {
+                FIRST.put(c.id, wall);
+                beep = true;
+            }
+            SEEN.put(c.id, wall);
+        }
+        for (var e : LAST_HOSTILES.int2ObjectEntrySet()) {
+            if (now.contains(e.getIntKey())) continue;
+            var gone = level.getEntity(e.getIntKey());
+            if (gone instanceof LivingEntity l && l.isDeadOrDying()) {
+                double[] p = e.getValue();
+                KILLS.add(new Kill(p[0], p[1], p[2], wall));
+            }
+        }
+        LAST_HOSTILES.clear();
+        for (Contact c : contacts) if (c.kind == HOSTILE) LAST_HOSTILES.put(c.id, new double[] {wearerX + c.dx, wearerY + c.dy, wearerZ + c.dz});
+        SEEN.int2LongEntrySet().removeIf(e -> wall - e.getLongValue() > FORGET_MS);
+        FIRST.int2LongEntrySet().removeIf(e -> wall - e.getLongValue() > PING_MS);
+        KILLS.removeIf(k -> wall - k.at > KILL_MS);
+        if (beep && wall - lastPingMs > 1000 && FcsClientConfig.quantumFx() > 0) {
+            lastPingMs = wall;
+            net.minecraft.client.Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BIT.value(), 1.9F, 0.25F));
+        }
     }
 
     /** 0.1.11.5 (H4): true while the small map should show (a reason in the last {@link #LINGER_MS}). */
@@ -481,6 +536,15 @@ public final class HoloMap {
         // panel
         FcsDraw.panel(g, (int) (cx - half), (int) (cy - panelH / 2), (int) size, (int) panelH,
             net.minecraft.network.chat.Component.translatable("hud.mio_icif.holo.title", SIDE, TALL, SIDE).getString(), primary);
+        if (mk2) {
+            // 0.1.11.338: Mk.II gold corner marks
+            int gold = FcsDraw.argb(0xFFC94D, 0.95F);
+            float L = Math.max(6, size * 0.07F), px0 = cx - half, py0 = cy - panelH / 2, px1 = cx + half, py1 = cy + panelH / 2;
+            for (float[] q : new float[][] {{px0, py0, 1, 1}, {px1, py0, -1, 1}, {px0, py1, 1, -1}, {px1, py1, -1, -1}}) {
+                FcsDraw.line(g, q[0], q[1], q[0] + q[2] * L, q[1], 1.4F, gold);
+                FcsDraw.line(g, q[0], q[1], q[0], q[1] + q[3] * L, 1.4F, gold);
+            }
+        }
         // 0.1.11.5: the map stays inside its panel (a zoomed view, labels of creatures beyond the box)
         g.enableScissor((int) (cx - half) + 1, (int) (cy - panelH / 2) + 12, (int) (cx + half) - 1, (int) (cy + panelH / 2) - 1);
         labels.clear();
@@ -536,6 +600,7 @@ public final class HoloMap {
             int o = i * STRIDE;
             int x = f[o], y = f[o + 1], z = f[o + 2], dir = f[o + 3], flags = f[o + 5];
             corners(x, y, z, dir, f[o + 6], f[o + 7], a, b, c, d);
+            if (build < 1F && y - y0 > build * TALL) continue;   // 0.1.11.338: the box builds up from the bottom
             boolean cut = (flags & 1) != 0, fluid = (flags & 2) != 0, plant = (flags & 4) != 0, lava = (flags & 8) != 0, ledge = (flags & 16) != 0;
             // layer distance from the wearer's layers (the floor y = -1 and the body y = 0, 1)
             int layer = y < -1 ? -1 - y : y > 1 ? y - 1 : 0;
@@ -571,6 +636,21 @@ public final class HoloMap {
             }
         }
         g.flush();
+        if (build < 1F) {
+            // 0.1.11.338: the scan plane at the top of the built part
+            float yb = y0 + build * TALL;
+            project(x0, yb, z0, a); project(x1, yb, z0, b); project(x1, yb, z1, c); project(x0, yb, z1, d);
+            int scan = FcsDraw.argb(primary, 0.9F);
+            FcsDraw.quad(g, a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1], FcsDraw.argb(primary, 0.12F));
+            FcsDraw.line(g, a[0], a[1], b[0], b[1], 1.2F, scan);
+            FcsDraw.line(g, b[0], b[1], c[0], c[1], 1.2F, scan);
+            FcsDraw.line(g, c[0], c[1], d[0], d[1], 1.2F, scan);
+            FcsDraw.line(g, d[0], d[1], a[0], a[1], 1.2F, scan);
+            boxEdges(g, primary, true);
+            g.flush();
+            g.disableScissor();
+            return;
+        }
 
         // 0.1.11.5: range rings (5 and 10 blocks) and the four directions on the wearer's plane
         int ring = FcsDraw.argb(primary, 0.55F);
@@ -629,12 +709,35 @@ public final class HoloMap {
             float r = (ct.kind == PASSIVE ? 1.8F : 3.6F) * k;
             int col = FcsDraw.argb(ct.color, ct.threat == 2 ? pulse : 1F);
             marker(g, ct.kind, a[0], a[1] - r, r, col, ct.visible);
+            // 0.1.11.338: a new hostile: a red ring opens around its marker
+            long first = FIRST.getOrDefault(ct.id, Long.MIN_VALUE);
+            if (first != Long.MIN_VALUE && now - first < PING_MS) {
+                float pk = (now - first) / (float) PING_MS;
+                FcsDraw.circle(g, a[0], a[1] - r, r + pk * 14 * k, 1.1F, FcsDraw.argb(FcsDraw.RED, 0.9F * (1 - pk)));
+            }
             if (labelled < 3 && ct.kind != PASSIVE) {
                 labelled++;
                 int h = (int) Math.round(ct.dy);
                 String tag = Math.round(ct.dist) + "m " + (h > 0 ? "\u2191" + h : h < 0 ? "\u2193" + (-h) : "=");
                 float[] at = place(a[0] + r + 2, a[1] - r - 4 * k, FcsDraw.width(tag, 0.75F * k), 7.5F * k);
                 if (at != null) FcsDraw.text(g, tag, at[0], at[1], FcsDraw.argb(ct.color, 1F), 0.75F * k);
+            }
+        }
+        // 0.1.11.338: killed hostiles: a white X and a few red sparks where they were, half a second
+        for (Kill kl : KILLS) {
+            float pk = Mth.clamp((now - kl.at) / (float) KILL_MS, 0, 1);
+            if (pk >= 1) continue;
+            float ux = (float) (kl.x - wearerX), uz = (float) (kl.z - wearerZ);
+            if (Math.abs(ux) > RADIUS + 0.5F || Math.abs(uz) > RADIUS + 0.5F) continue;
+            float uy = (float) Mth.clamp(kl.y - wearerY, -BELOW, ABOVE + 1);
+            project(ux + 0.5F, uy, uz + 0.5F, a);
+            float xr = (3.5F + 2.5F * pk) * k, ay = a[1] - 3.6F * k;
+            int white = FcsDraw.argb(0xFFFFFF, 1 - pk);
+            FcsDraw.line(g, a[0] - xr, ay - xr, a[0] + xr, ay + xr, 1.4F, white);
+            FcsDraw.line(g, a[0] + xr, ay - xr, a[0] - xr, ay + xr, 1.4F, white);
+            for (int i = 0; i < 6; i++) {
+                double an = i * Math.PI / 3;
+                FcsDraw.disc(g, a[0] + (float) Math.cos(an) * pk * 11 * k, ay + (float) Math.sin(an) * pk * 7 * k, 0.8F * k, FcsDraw.argb(FcsDraw.RED, 1 - pk));
             }
         }
         // ores of the last scan: with the ore scanner unit (0.1.11.5), or the Ore Hologram synergy as before

@@ -20,6 +20,14 @@ The hologram holds the full shape of the area: ground, walls, caves and building
 The box turns with the wearer, so the view direction always points into the box.
 Diamonds on stalks show creatures within 24 blocks at their height. A white arrow shows the wearer.
 
+## Looks
+
+- When the small map pops up, a scan plane runs up and the blocks build up layer by layer; it squashes into a line when it goes.
+- A new hostile on the map gets a red ring around its marker and a light beep (once per creature in 10 s, at most one beep a second).
+- A hostile on the map that dies leaves a white X for a moment.
+- While you hold the detail view, the players near see a small green-cyan wire cube in front of your visor (and so do you in third person).
+- The Mk.II map panel has gold corner marks.
+
 ## Power data
 
 | Item | Value |

@@ -807,15 +807,46 @@ public final class FcsHud {
             // above the hotbar (about 44 GUI pixels) and below the heading tape
             // the right side: the detail panel takes the left
             float size = Math.min(w * 0.5F, (h - 96) / 0.92F);
+            HoloMap.mk2 = SuitModules.tier(player, SuitModuleType.HOLOMAP) >= 2;
             HoloMap.render(g, w - size / 2F - 12, 44 + size * 0.46F, size, player.getViewYRot(partial), primary, partial, true);
+            HoloMap.mk2 = false;
             return;
         }
-        if (!HoloMap.popupVisible()) return;
+        // 0.1.11.338: the small map builds up layer by layer when it pops up (0.35 s) and squashes to a line when it goes (0.25 s)
+        boolean visible = HoloMap.popupVisible();
+        long nowMs = System.currentTimeMillis();
+        if (visible != popupShown) {
+            popupShown = visible;
+            popupChangedMs = nowMs;
+            if (visible && FcsClientConfig.quantumFx() > 0) mc().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.8F, 0.3F));
+        }
+        float since = nowMs - popupChangedMs;
+        boolean anim = FcsClientConfig.quantumFx() > 0;
+        if (!visible && (!anim || since >= POPUP_CLOSE_MS)) return;
         float[] c = centre(FcsClientConfig.Panel.HOLOMAP, w, h);
         float size = 112 * FcsClientConfig.holomapScale();
         // keep the whole box on screen at any size
         c[0] = Mth.clamp(c[0], size / 2 + 4, w - size / 2 - 4);
         c[1] = Mth.clamp(c[1], size * 0.46F + 4, h - size * 0.46F - 4);
+        HoloMap.build = visible && anim ? Mth.clamp(since / POPUP_OPEN_MS, 0, 1) : 1F;
+        HoloMap.mk2 = SuitModules.tier(player, SuitModuleType.HOLOMAP) >= 2;
+        float squash = visible ? 1F : Math.max(0.03F, 1 - since / POPUP_CLOSE_MS);
+        g.pose().pushPose();
+        if (squash < 1F) {
+            g.pose().translate(0, c[1], 0);
+            g.pose().scale(1F, squash, 1F);
+            g.pose().translate(0, -c[1], 0);
+        }
         HoloMap.render(g, c[0], c[1], size, player.getViewYRot(partial), primary, partial, false);
+        g.pose().popPose();
+        HoloMap.build = 1F;
+        HoloMap.mk2 = false;
     }
+
+    private static boolean popupShown;
+    private static long popupChangedMs;
+    static final float POPUP_OPEN_MS = 350F, POPUP_CLOSE_MS = 250F;
+
+    private static net.minecraft.client.Minecraft mc() { return net.minecraft.client.Minecraft.getInstance(); }
 }

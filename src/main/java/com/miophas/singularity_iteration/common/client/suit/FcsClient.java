@@ -194,7 +194,15 @@ public final class FcsClient {
         } else {
             telemetryPos = null;
         }
+        // 0.1.11.338: tell the server when the holomap detail view starts and stops (others see a cube), again every 2 s
+        boolean viewing = hud && FcsState.active(SuitModuleType.HOLOMAP) && detailHeld();
+        if (viewing != holoViewing || viewing && tick % 40 == 0) {
+            holoViewing = viewing;
+            send(new com.miophas.singularity_iteration.common.suit.HoloView.View(viewing));
+        }
     }
+
+    private static boolean holoViewing;
 
     private static boolean wasOnTarget;
     private static int beepCooldown;

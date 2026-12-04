@@ -59,6 +59,8 @@ public final class PacketRateLimit {
     public static final Bucket GRID = new Bucket("grid", 10, 4);
     /** 0.1.11.194 (T1, I-12): the G key mode switch of hand-held tools. */
     public static final Bucket TOOL_TOGGLE = new Bucket("tool_toggle", 6, 4);
+    /** 0.1.11.338: the holomap detail view state (on change, and every 2 s while held). */
+    public static final Bucket HOLO_VIEW = new Bucket("holo_view", 6, 8);
 
     private static final class State {
         double tokens;

@@ -79,6 +79,8 @@ HUD 上，正在起作用的协同以小标签显示在准星旁。
 - <ItemLink id="mio_icif:module/item_module_smart_guidance_mk2" />：最多 10 个锁定，诱导弹每 tick 最多转向 20 度（Mk.I：6 个锁定，14 度）。
 - <ItemLink id="mio_icif:module/item_module_resonance_field_mk2" />：半径 3.75，每 tick 最多 9 个方块（Mk.I：半径 2.5，6 个方块）。
 
+共振解体工作时，一层紫色力场壳照亮身边的岩壁，伴着低鸣；Mk.II 的壳外多一圈金色虚线。每个被解体的方块先抖一下、裂开，再碎成紫色碎片飞进腰间，就像掉落物进了背包。第一人称下自己的壳淡一半。
+
 地震矿物扫描仪、电网遥测传感器、生物扫描仪与弹道计算机的 Mk.II 见各自页面。
 
 ## 配方

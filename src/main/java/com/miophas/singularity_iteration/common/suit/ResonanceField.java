@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -50,6 +49,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  *       Experience orbs appear at the block.</li>
  *   <li>Energy: {@link #BASE_EU} + {@link #EU_PER_HARDNESS} x hardness EU per block from the
  *       suit (the full-set pool applies). Without energy the field stops.</li>
+ *   <li>Look (0.1.11.329): {@link ResonancePulse} to the players near the wearer; the vanilla break effect is gone.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
@@ -95,6 +95,8 @@ public final class ResonanceField {
         boolean mk2 = SuitModules.tier(piece, SuitModuleType.RESONANCE_FIELD.id()) >= 2;
         int limit = mk2 ? MAX_PER_TICK_MK2 : MAX_PER_TICK;
         int broken = 0;
+        long[] positions = new long[limit];
+        int[] states = new int[limit];
         for (BlockPos off : mk2 ? OFFSETS_MK2 : OFFSETS) {
             if (broken >= limit) break;
             BlockPos pos = feet.offset(off);
@@ -108,22 +110,19 @@ public final class ResonanceField {
             if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()) continue;
             SuitModules.extract(player, piece, cost);
             shatter(level, player, pos, state);
+            positions[broken] = pos.asLong();
+            states[broken] = Block.getId(state);
             broken++;
         }
-        if (broken > 0 && player.tickCount % 3 == 0) {
-            // standing-wave ring at the feet
-            for (int i = 0; i < 12; i++) {
-                double a = i * Math.PI / 6 + player.tickCount * 0.3;
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, now.x + Math.cos(a) * 1.3, now.y + 0.1, now.z + Math.sin(a) * 1.3, 1, 0, 0.02, 0, 0);
-            }
-        }
+        // 0.1.11.329: the shell, the trembling afterimages, the shards and the sounds are drawn by the clients near the wearer
+        // (ResonancePulse); before, a ring of sparks every 3 ticks and the vanilla break of every block
+        if (broken > 0 || player.tickCount % ResonancePulse.ALIVE_EVERY == 0 && SuitModules.canPay(player, piece, BASE_EU)) ResonancePulse.send(level, player, mk2, positions, states, broken);
     }
 
     private static void shatter(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state) {
         ItemStack tool = toolFor(state);
         List<ItemStack> drops = Block.getDrops(state, level, pos, null, player, tool);
         int xp = state.getExpDrop(level, pos, null, player, tool);
-        level.levelEvent(2001, pos, Block.getId(state));                    // break particles and sound
         level.removeBlock(pos, false);
         for (ItemStack drop : drops) {
             if (drop.isEmpty()) continue;

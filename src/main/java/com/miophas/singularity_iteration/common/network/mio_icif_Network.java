@@ -400,6 +400,8 @@ public class mio_icif_Network {
             com.miophas.singularity_iteration.common.item.tools.GunHits.Marker.CODEC, com.miophas.singularity_iteration.common.item.tools.GunHits.Marker::handle);
         registrar.playToClient(com.miophas.singularity_iteration.common.item.tools.NanoArrowMark.TYPE,   // 0.1.11.328 nano arrow flags
             com.miophas.singularity_iteration.common.item.tools.NanoArrowMark.CODEC, com.miophas.singularity_iteration.common.item.tools.NanoArrowMark::handle);
+        registrar.playToClient(com.miophas.singularity_iteration.common.suit.ResonancePulse.TYPE,   // 0.1.11.329 resonance field look
+            com.miophas.singularity_iteration.common.suit.ResonancePulse.CODEC, com.miophas.singularity_iteration.common.suit.ResonancePulse::handle);
         registrar.playToClient(com.miophas.singularity_iteration.common.item.tools.GunImpact.Hit.TYPE,   // 0.1.11.327 impacts
             com.miophas.singularity_iteration.common.item.tools.GunImpact.Hit.CODEC, com.miophas.singularity_iteration.common.item.tools.GunImpact.Hit::handle);
         registrar.playToClient(

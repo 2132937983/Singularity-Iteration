@@ -79,6 +79,8 @@ Only a working core counts: switched on in the panel and powered by the suit. Th
 - <ItemLink id="mio_icif:module/item_module_smart_guidance_mk2" />: up to 10 locks, guided shots turn up to 20 degrees per tick (Mk.I: 6 locks, 14 degrees).
 - <ItemLink id="mio_icif:module/item_module_resonance_field_mk2" />: radius 3.75 and up to 9 blocks per tick (Mk.I: radius 2.5, 6 blocks).
 
+While the field works, a violet shell lights the rock around you with a low hum; the Mk.II has a ring of gold dashes just outside it. Each broken block trembles and cracks for a moment, then bursts into shards that fly into your waist, as the drops go into the inventory. In first person your own shell is half as bright.
+
 The ore scanner, grid telemetry, biometric scanner and ballistic computer also have a Mk.II: see their pages.
 
 ## Recipes

@@ -238,6 +238,8 @@ public final class NanoClient {
             case NanoPackets.FX_FINS -> com.miophas.singularity_iteration.common.client.suit.HeatSinkFinsFx.state(fx);                // 0.1.11.345
             case NanoPackets.FX_THERMAL_SCAN -> com.miophas.singularity_iteration.common.client.suit.ThermalCamoFx.scan(fx);          // 0.1.11.347
             case NanoPackets.FX_THERMAL_SPOTTED -> com.miophas.singularity_iteration.common.client.suit.ThermalCamoFx.spotted(fx);
+            case NanoPackets.FX_JAM_LOST -> com.miophas.singularity_iteration.common.client.suit.JammerFx.lost(fx);              // 0.1.11.348
+            case NanoPackets.FX_JAM_RANGE -> com.miophas.singularity_iteration.common.client.suit.JammerFx.range(fx);
             case NanoPackets.FX_GUIDED -> com.miophas.singularity_iteration.common.client.suit.SmartGuidanceFx.marked(fx);   // 0.1.11.332
             case NanoPackets.FX_GUIDE_HIT -> com.miophas.singularity_iteration.common.client.suit.SmartGuidanceFx.hit(fx);
             case NanoPackets.FX_TELEMETRY_SCAN -> com.miophas.singularity_iteration.common.client.suit.GridTelemetryFx.scan(fx, self);   // 0.1.11.333

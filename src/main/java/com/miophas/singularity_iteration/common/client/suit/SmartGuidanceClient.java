@@ -275,6 +275,7 @@ public final class SmartGuidanceClient {
                 FcsDraw.text(g, String.valueOf(LOCKED.indexOf(en.getKey()) + 1), p[0] + 9, p[1] - 9, FcsDraw.argb(RED, 1.0F), 0.6F);
             }
         }
+        JammerFx.frameStatic(g, fx, fy, fx + fw, fy + fh, partial);   // 0.1.11.348
         String label = "SMART LOCK " + LOCKED.size() + "/" + (mc.player == null ? SmartGuidance.MAX_LOCKS : SmartGuidance.maxLocks(mc.player));
         FcsDraw.textCentered(g, label, w / 2, fy + fh + 4, FcsDraw.argb(RED, 0.9F), 0.6F);
     }

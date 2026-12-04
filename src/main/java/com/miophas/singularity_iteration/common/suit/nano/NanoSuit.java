@@ -17,7 +17,6 @@ import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -628,8 +627,15 @@ public final class NanoSuit {
             for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48),
                     m -> m.getTarget() == player && m instanceof Enemy && m.distanceToSqr(player) > range * range && !jammerIgnores(m, player))) {
                 mob.setTarget(null);
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, mob.getX(), mob.getEyeY() + 0.4, mob.getZ(), 6, 0.2, 0.15, 0.2, 0.1);
+                // 0.1.11.348: the lost track shows to everyone near (static over the creature, the broken line to the wearer)
+                NanoPackets.broadcast(mob, NanoPackets.Fx.simple(mob, NanoPackets.FX_JAM_LOST, jammer, player.getId(), 0), 48);
             }
+        }
+        // 0.1.11.348: the wearer's client draws the jam ring at the server's range (the config is not synced)
+        int range = jammer > 0 ? (int) Math.round(jammerRange(jammer) * 10) : 0;
+        if (range != s.jamRangeSent || jammer > 0 && player.tickCount % 200 == 0) {
+            s.jamRangeSent = range;
+            SuitPackets.send(player, NanoPackets.Fx.simple(player, NanoPackets.FX_JAM_RANGE, range / 10F, jammer, 0));
         }
     }
 

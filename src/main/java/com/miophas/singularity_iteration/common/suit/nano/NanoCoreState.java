@@ -65,6 +65,8 @@ public final class NanoCoreState {
     public long finAt = -1000;
     /** 0.1.11.347: the last thermal scan sent had hostiles in it; when the wearer was last spotted (not saved). */
     public boolean thermalNear;
+    /** 0.1.11.348: the jam range last sent to the wearer, in tenths of a block (0 off; not saved). */
+    public int jamRangeSent = -1;
     public long spottedAt = -1000;
     /** Game time of the last landing from a fall of 2 blocks or more (shock gel rebound window). */
     public long landedAt = -100;

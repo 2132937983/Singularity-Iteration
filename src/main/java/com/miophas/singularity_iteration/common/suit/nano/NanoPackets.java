@@ -114,6 +114,12 @@ public final class NanoPackets {
     public static final int REPAIR_START = 0, REPAIR_STEP = 1, REPAIR_FULL = 2, REPAIR_STOP = 3;
     /** 0.1.11.331: the toxin filter stopped something, everyone near: a = what ({@link #FILTER_POISON} ...). */
     public static final byte FX_FILTER = 17;
+    /**
+     * 0.1.11.332 smart guidance. GUIDED: a guided shot left, everyone near; entityId = the projectile, a = tier, b = shooter
+     * id, c = target id. GUIDE_HIT: the shooter only; entityId = the creature hit, x,y,z = its centre, a = tier, b = 1 when
+     * it was the assigned target.
+     */
+    public static final byte FX_GUIDED = 18, FX_GUIDE_HIT = 19;
     public static final int FILTER_POISON = 0, FILTER_WITHER = 1, FILTER_HUNGER = 2, FILTER_NAUSEA = 3, FILTER_RADIATION = 4;
 
     /** Client to server (0.1.9.0): the core burst key (arc discharge of the advanced propulsion core). No fields. */

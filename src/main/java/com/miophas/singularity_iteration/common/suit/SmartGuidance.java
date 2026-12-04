@@ -60,7 +60,10 @@ import org.jetbrains.annotations.Nullable;
  *       (without Predictive Guidance) shots at a flying target keep the pursuit of the lead point,
  *       where PN was not better. The target motion comes from one {@code fcs.TargetTracker} per
  *       target (its centre each tick; the server velocity of a player is not reliable).</li>
- *   <li>Vernier thruster sparks show behind a guided projectile.</li>
+ *   <li>0.1.11.332: the players within {@link #MARK_RANGE} blocks get a mark of each guided shot ({@code FX_GUIDED}) and draw
+ *       a thin red trail of its real path (Mk.II with a gold edge), a red glow at the nose and white puffs where it turns
+ *       hard; a hit on a creature tells the shooter ({@code FX_GUIDE_HIT}): a red diamond closes on it. Before, vernier
+ *       thruster sparks showed behind the projectile.</li>
  * </ul>
  *
  * <p>Cost: one list entry per guided projectile, steered once per server tick, and one tracker per
@@ -74,6 +77,8 @@ public final class SmartGuidance {
     public static final long GUIDED_EU = 300;
     public static final int MAX_LOCKS = 6, LIFETIME = 200;
     public static final double RANGE = 96, TURN_DEGREES = 14;
+    /** 0.1.11.332: players this close get the mark of a guided shot. */
+    public static final double MARK_RANGE = 64;
     /** 0.1.10.1: most locks any wearer can hold (Mk.II 10 + Predictive Guidance 2): the packet limit. */
     public static final int LOCK_LIMIT = 12;
 
@@ -84,7 +89,7 @@ public final class SmartGuidance {
      * (the damage in flight of P6).
      */
     private record Guided(Projectile projectile, int target, int born, double turn, boolean predictive,
-                          Guidance.Law law, double gravity, double expected) { }
+                          Guidance.Law law, double gravity, double expected, boolean mk2) { }
     private static final List<Guided> GUIDED = new ArrayList<>();
 
     /** 0.1.10.23 (P4): the motion estimate of each target of a PN / APN shot, fed once per tick. */
@@ -171,8 +176,40 @@ public final class SmartGuidance {
         Guidance.Law law = Guidance.choose(speed, gravity, predictive, TargetRating.flies(target));
         if (law != Guidance.Law.PURSUIT) track(target, player.server.getTickCount());
         double expected = TargetPriority.hitChance(target.distanceTo(player), target.getDeltaMovement().horizontalDistance()) * damage;
-        GUIDED.add(new Guided(p, target.getId(), p.tickCount, turnDegrees(player), predictive, law, gravity, expected));
+        boolean mk2 = SuitModules.tier(player, SuitModuleType.SMART_GUIDANCE) >= 2;
+        GUIDED.add(new Guided(p, target.getId(), p.tickCount, turnDegrees(player), predictive, law, gravity, expected, mk2));
         if (GUIDED.size() > 512) GUIDED.remove(0);
+        // 0.1.11.332: the players near draw its trail (the projectile itself may reach them a tick later)
+        com.miophas.singularity_iteration.common.suit.nano.NanoPackets.broadcast(p, mark(p, player, target, mk2), MARK_RANGE);
+    }
+
+    /** 0.1.11.332: the mark of a guided shot ({@code FX_GUIDED}): the projectile, a = tier, b = shooter id, c = target id. */
+    static com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx mark(Projectile p, ServerPlayer shooter, LivingEntity target, boolean mk2) {
+        return com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx.simple(p,
+            com.miophas.singularity_iteration.common.suit.nano.NanoPackets.FX_GUIDED, mk2 ? 2 : 1, shooter.getId(), target.getId());
+    }
+
+    /**
+     * 0.1.11.332: a guided shot hit a creature: its shooter (only) gets {@code FX_GUIDE_HIT} at the creature (a = tier,
+     * b = 1 when it was the assigned target). Returns true when it was a guided shot.
+     */
+    static boolean hit(Projectile p, Entity struck) {
+        if (!(struck instanceof LivingEntity) || !(p.getOwner() instanceof ServerPlayer shooter)) return false;
+        for (Guided g : GUIDED) {
+            if (g.projectile() != p) continue;
+            Vec3 c = struck.getBoundingBox().getCenter();
+            com.miophas.singularity_iteration.common.suit.SuitPackets.send(shooter, new com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx(
+                struck.getId(), com.miophas.singularity_iteration.common.suit.nano.NanoPackets.FX_GUIDE_HIT, (float) c.x, (float) c.y, (float) c.z,
+                g.mk2() ? 2 : 1, struck.getId() == g.target() ? 1 : 0, 0, new int[0], new float[0]));
+            return true;
+        }
+        return false;
+    }
+
+    @SubscribeEvent
+    static void onImpact(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
+        if (GUIDED.isEmpty() || event.getProjectile().level().isClientSide()) return;
+        if (event.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult eh) hit(event.getProjectile(), eh.getEntity());
     }
 
     /**
@@ -279,10 +316,7 @@ public final class SmartGuidance {
             }
             p.setDeltaMovement(dir.scale(speed));
             p.hurtMarked = true;                                        // send the new velocity to the clients
-            if (p.tickCount % 2 == 0) {
-                Vec3 back = p.position().subtract(dir.scale(0.35));
-                level.sendParticles(com.miophas.singularity_iteration.common.armory.ArmoryRegistry.CORE.get(), back.x, back.y, back.z, 1, 0.02, 0.02, 0.02, 0.0);
-            }
+            // 0.1.11.332: the trail is drawn by the clients (FX_GUIDED); the sparks are gone
         }
         // trackers that no shot fed in the last two ticks go away
         if (!TRACKS.isEmpty()) TRACKS.int2ObjectEntrySet().removeIf(en -> serverTick - en.getValue().tick > 2);

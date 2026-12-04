@@ -81,6 +81,8 @@ Only a working core counts: switched on in the panel and powered by the suit. Th
 
 While the field works, a violet shell lights the rock around you with a low hum; the Mk.II has a ring of gold dashes just outside it. Each broken block trembles and cracks for a moment, then bursts into shards that fly into your waist, as the drops go into the inventory. In first person your own shell is half as bright.
 
+Each guided shot leaves a thin red trail of the path it really flew, fading after 0.6 s, with a red glow at the nose; where it turns hard, small white puffs come off its side. The Mk.II trail has a gold edge. Everyone near sees it; in first person your own trail is half as bright for its first moments. While a lock builds you hear soft ticks, a full lock beeps, a lost lock drops a low note, and a guided shot leaves with a short chirp. When it hits a creature, the red lock diamond closes on it and flashes with a light ding (you only).
+
 The ore scanner, grid telemetry, biometric scanner and ballistic computer also have a Mk.II: see their pages.
 
 ## Recipes

@@ -143,10 +143,33 @@ public final class SmartGuidanceClient {
                     com.miophas.singularity_iteration.common.registry.mio_icif_sounds.FCS_LOCK.get(), 1.35F, 0.4F));
             }
         }
+        lockSounds(mc, inside, locked);
         LOCKED.clear();
         LOCKED.addAll(locked);
         int[] ids = locked.stream().mapToInt(Integer::intValue).toArray();
         if (!Arrays.equals(ids, sent)) send(ids);
+    }
+
+    /**
+     * 0.1.11.332: the lock sounds, this client only: a soft tick every 3 ticks while a lock builds (higher as it fills),
+     * and a low note when a full lock is lost while its creature lives (the full lock keeps its {@code FCS_LOCK}).
+     */
+    private static void lockSounds(Minecraft mc, java.util.Set<Integer> inside, List<Integer> locked) {
+        var sounds = mc.getSoundManager();
+        float building = -1;
+        for (int id : inside) {
+            Float k = PROGRESS.get(id);
+            if (k != null && k < 1) building = Math.max(building, k);
+        }
+        if (building >= 0 && mc.level.getGameTime() % 3 == 0)
+            sounds.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 1.3F + 0.6F * building, 0.12F));
+        for (int id : LOCKED) {
+            if (locked.contains(id) || !(mc.level.getEntity(id) instanceof LivingEntity l) || !l.isAlive()) continue;
+            sounds.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F, 0.3F));
+            break;
+        }
     }
 
     /**

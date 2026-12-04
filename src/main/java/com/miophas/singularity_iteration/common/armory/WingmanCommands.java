@@ -195,6 +195,14 @@ public final class WingmanCommands {
             default -> { }
         }
         List<WingmanEntity> units = selection(player, c.unit());
+        // 0.1.11.320 (review 4): "recall all" goes the console's way, so Wingmen in unloaded chunks come home too (they stayed
+        // out and kept their places in the squad limit)
+        if (c.action() == A_RETURN && WingmanCommandPackets.ALL.equals(c.unit())) {
+            player.displayClientMessage(WingmanService.recall(player, -1), true);
+            player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
+            state.syncTimer = 100;
+            return;
+        }
         if (units.isEmpty()) {
             refuse(player, "message.mio_icif.command.no_unit");
             return;
@@ -492,6 +500,19 @@ public final class WingmanCommands {
         while (list.size() > WingmanCommandPackets.Squad.MAX_UNITS) list.remove(0);
     }
 
+    /**
+     * 0.1.11.320 (review 4): a card for a suit under repair that has none (after a restart): no reinforcement is scheduled,
+     * the Wingman's id is made from the Armory and the row.
+     */
+    static void restoreDown(UUID owner, int set, net.minecraft.core.GlobalPos armory, long until) {
+        List<Down> list = DOWN.get(owner);
+        if (list != null && list.stream().anyMatch(d -> d.set() == set && armory.equals(d.armory()))) return;
+        if (list == null) DOWN.put(owner, list = new ArrayList<>());
+        if (list.size() >= WingmanCommandPackets.Squad.MAX_UNITS) return;
+        UUID id = UUID.nameUUIDFromBytes((armory.dimension().location() + "|" + armory.pos().asLong() + "|" + set).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        list.add(new Down(id, set, armory, until));
+    }
+
     /** 0.1.11.309 (audit U4): the suits of {@code owner} under repair now (expired ones and suits flying again dropped). */
     static List<Down> down(ServerPlayer owner, List<WingmanEntity> flying) {
         List<Down> list = DOWN.get(owner.getUUID());
@@ -525,13 +546,24 @@ public final class WingmanCommands {
                     WingmanCommandPackets.Finisher.NONE));
                 st.sentActive = false;
             }
+            st.lastSquad = null;   // 0.1.11.320: the first view after the link comes back goes out at once
             return;
         }
         // always sent while the link works (a few bytes without Wingmen): the client takes a silent link as lost
         st.sentActive = true;
         WingmanFinisher.tickOwner(player, st);   // 0.1.11.311 (P8): the charge runs down, the next style, the automatic release
-        SuitPackets.send(player, squad(player, st));
+        // 0.1.11.320 (review 4): sent when it changed, else every SQUAD_HEARTBEAT checks (the client counts 3 s of silence as a
+        // lost link); a squad at rest sent the same view twice a second
+        WingmanCommandPackets.Squad view = squad(player, st);
+        if (!view.equals(st.lastSquad) || ++st.squadQuiet >= SQUAD_HEARTBEAT) {
+            SuitPackets.send(player, view);
+            st.lastSquad = view;
+            st.squadQuiet = 0;
+        }
     }
+
+    /** 0.1.11.320: checks (of 10 ticks) an unchanged squad view waits before it is sent again (2 s). */
+    static final int SQUAD_HEARTBEAT = 4;
 
     /** The squad view of {@code player}: the loaded Wingmen first (in squad order), then the unloaded ones of the roster. */
     public static WingmanCommandPackets.Squad squad(ServerPlayer player, WingmanCommandState st) {

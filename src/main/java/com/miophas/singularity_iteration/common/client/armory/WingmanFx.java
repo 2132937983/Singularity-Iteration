@@ -63,7 +63,7 @@ public final class WingmanFx {
     /** 0.1.11.317 (T10): the targets that got a marker this frame. */
     private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet MARKED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
 
-    static java.util.List<WingmanEntity> near(Minecraft mc) {
+    public static java.util.List<WingmanEntity> near(Minecraft mc) {
         long now = mc.level.getGameTime();
         if (mc.level != nearIn || now != nearAt) {
             nearIn = mc.level;

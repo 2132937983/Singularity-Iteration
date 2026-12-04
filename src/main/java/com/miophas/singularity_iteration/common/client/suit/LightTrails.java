@@ -106,9 +106,10 @@ public final class LightTrails {
 
     /** Samples the back nozzles of the flying Wingmen, from their pose (as their thrust in {@code WingmanFx}). */
     private static void sampleWingmen(Minecraft mc, float partial, double time) {
-        if (!FcsClientConfig.wingmanFx()) return;
-        for (Entity e : mc.level.entitiesForRendering()) {
-            if (!(e instanceof WingmanEntity w) || !w.isAlive() || w.landed() || FxBudget.tier(w) == FxLodRules.FAR) continue;
+        if (!FcsClientConfig.wingmanFx() || mc.level == null || mc.player == null) return;
+        // 0.1.11.320 (review 4): the Wingmen near, cached per tick (it walked every entity of the level every frame)
+        for (WingmanEntity w : com.miophas.singularity_iteration.common.client.armory.WingmanFx.near(mc)) {
+            if (!w.isAlive() || w.landed() || FxBudget.tier(w) == FxLodRules.FAR) continue;
             double speed = w.position().subtract(w.xo, w.yo, w.zo).length();
             double mach = ManeuverMode.mach(speed);
             float level = LightTrailRules.wingmanLevel(mach);

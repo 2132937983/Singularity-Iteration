@@ -41,4 +41,8 @@ public final class WingmanSoundQueue {
             return true;
         });
     }
+
+    /** 0.1.11.320 (review 4): the queue held levels of a stopped server into the next one. */
+    @SubscribeEvent
+    static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) { PENDING.clear(); }
 }

@@ -26,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * melee Wingmen go in only while the boss is open (the dragon perched, the Wither before its armour) and else stay by the
  * owner. The Warden is no boss here: the Wingmen leave it alone unless the owner names it.
  */
+@net.neoforged.fml.common.EventBusSubscriber(modid = com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID)
 public final class WingmanBoss {
     private WingmanBoss() {}
 
@@ -33,7 +34,8 @@ public final class WingmanBoss {
     /** Ticks between two shots at a crystal; the damage of one. */
     public static final int CRYSTAL_GAP = 30;
 
-    private record Seen(long at, @Nullable LivingEntity boss) {}
+    /** 0.1.11.320 (review 4): the boss weakly held (a strong one kept a boss, and its whole level, after the world was left). */
+    private record Seen(long at, java.lang.ref.WeakReference<LivingEntity> boss) {}
 
     private static final Map<UUID, Seen> NEAR = new HashMap<>();
     private static final Map<EndCrystal, WingmanEntity> CLAIMS = new WeakHashMap<>();
@@ -51,7 +53,7 @@ public final class WingmanBoss {
         long now = owner.serverLevel().getGameTime();
         Seen seen = NEAR.get(owner.getUUID());
         if (seen != null && now - seen.at < 20 && now >= seen.at) {
-            LivingEntity b = seen.boss;
+            LivingEntity b = seen.boss.get();
             return b != null && b.isAlive() && b.level() == owner.level() ? b : null;
         }
         LivingEntity best = null;
@@ -62,9 +64,15 @@ public final class WingmanBoss {
             if (d < bestD) { bestD = d; best = e; }
         }
         if (NEAR.size() > 256) NEAR.clear();
-        NEAR.put(owner.getUUID(), new Seen(now, best));
+        NEAR.put(owner.getUUID(), new Seen(now, new java.lang.ref.WeakReference<>(best)));
         return best;
     }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) { NEAR.remove(event.getEntity().getUUID()); }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) { NEAR.clear(); CLAIMS.clear(); }
 
     /** The owner leash: {@link #LEASH} in a boss fight, else the configured one. */
     public static double leash(@Nullable ServerPlayer owner) {

@@ -1976,8 +1976,8 @@ public class WingmanEntity extends Mob {
     private void engageMelee(LivingEntity enemy, ServerPlayer player) {
         entityData.set(DATA_AIM, (byte) 0);   // 0.1.11.303: no aim laser in melee (a ranged Wingman out of charge)
         // Emergency evade: thruster-boost clear of a fusing Creeper within 4.5 blocks
-        var fusing = WingmanTactics.fusingCreeper(this, 4.5);
-        if (fusing != null && boostCooldown == 0 && !throwsOff(fusing, enemy, player)) {
+        var fusing = boostCooldown == 0 ? WingmanTactics.fusingCreeper(this, 4.5) : null;   // 0.1.11.320: no scan while the boost cools
+        if (fusing != null && !throwsOff(fusing, enemy, player)) {
             boost(position().subtract(fusing.position()));
             retreatTicks = 12;
             hitPause = 0;
@@ -2776,8 +2776,8 @@ public class WingmanEntity extends Mob {
         ItemStack weapon = getMainHandItem();
         double[] band = rangeBand(weapon);
         // 0.1.9.1: kiting - a hostile inside the danger radius triggers a boost away
-        Mob danger = WingmanTactics.danger(this, Math.max(3.5, band[0] * 0.55));
-        if (danger != null && boostCooldown == 0) {
+        Mob danger = boostCooldown == 0 ? WingmanTactics.danger(this, Math.max(3.5, band[0] * 0.55)) : null;   // 0.1.11.320
+        if (danger != null) {
             boost(position().subtract(danger.position()));
             station = null;
         }
@@ -4009,6 +4009,10 @@ public class WingmanEntity extends Mob {
         tag.putBoolean("Individual", individual);
         if (holdFire) tag.putBoolean("HoldFire", true);   // 0.1.11.310
         if (careerKills > 0) tag.putInt("CareerKills", careerKills);   // 0.1.11.312 (P12)
+        // 0.1.11.320 (review 4): this sortie's kills, a retreat and a Clean Slate climb survive an unload or a restart
+        if (kills > 0) tag.putInt("Kills", kills);
+        if (fallBackTicks > 0) tag.putInt("FallBack", fallBackTicks);
+        if (cleanSlate >= 0) tag.putInt("CleanSlate", cleanSlate);
         if (roleLock != null) tag.putByte("RoleLock", (byte) roleLock.ordinal());
         // 0.1.11.54: the pieces of a swap in flight (they go back to the suit when the Wingman loads)
         if (swapPhase != SWAP_NONE) {
@@ -4048,6 +4052,9 @@ public class WingmanEntity extends Mob {
         individual = tag.getBoolean("Individual");
         holdFire = tag.getBoolean("HoldFire");   // 0.1.11.310
         careerKills = Math.max(0, tag.getInt("CareerKills"));
+        kills = Math.max(0, tag.getInt("Kills"));   // 0.1.11.320
+        fallBackTicks = Math.max(0, tag.getInt("FallBack"));
+        if (tag.contains("CleanSlate")) cleanSlate = Math.max(1, tag.getInt("CleanSlate"));   // it climbs straight up and bursts
         roleLock = tag.contains("RoleLock") ? WingmanRole.byId(tag.getByte("RoleLock")) : null;
         WingmanOrder saved = tag.contains("Order") ? WingmanOrder.byId(tag.getByte("Order")) : WingmanOrder.NONE;
         if (saved.anchored() && tag.contains("OrderX")) {

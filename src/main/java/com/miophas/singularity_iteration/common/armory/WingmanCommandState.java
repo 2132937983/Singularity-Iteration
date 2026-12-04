@@ -20,6 +20,9 @@ public final class WingmanCommandState {
     // not saved: squad sync to the client
     int syncTimer;
     boolean sentActive;
+    /** 0.1.11.320 (review 4): the squad view last sent and the checks since (not saved). */
+    @org.jetbrains.annotations.Nullable WingmanCommandPackets.Squad lastSquad;
+    int squadQuiet;
     // 0.1.11.311 (P8), not saved: the finisher's charge (0..100), the tick of the last gain, the tick it may go again, the
     // style it will take next (-1: none yet) and the style it took last
     public float finisherCharge;

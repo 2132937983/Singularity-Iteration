@@ -78,7 +78,7 @@ public final class WingmanSkills {
             level.playSound(null, w.getX(), w.getY(), w.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 0.8F, 1.6F);
             WingmanCallouts.say(w, WingmanCallouts.Kind.FIELD);
         }
-        if (shielded(w) && now % 10 == 0)
+        if (shielded(w))   // 0.1.11.320 (review 4): called every 10 ticks already (a game-time check skipped most Wingmen)
             level.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + w.getBbHeight() * 0.5, w.getZ(), 6, 0.5, 0.7, 0.5, 0.01);
         // 0.1.11.312 (P6): the recon cloud lights its target for the owner; the jammer spoils the draw of bows near it
         if (w.modules().recon() && target != null && target.isAlive() && !w.holdFire())

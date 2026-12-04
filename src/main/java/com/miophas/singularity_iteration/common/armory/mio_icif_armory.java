@@ -303,6 +303,11 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             }
         }
         legacyRepair = false;
+        // 0.1.11.320 (review 4): the squad view's shot-down cards were kept in memory only; after a restart they come back
+        // from the suits under repair here
+        if (owner != null && level != null)
+            for (int set = 0; set < SETS; set++)
+                if (repairUntil[set] > now) WingmanCommands.restoreDown(owner, set, net.minecraft.core.GlobalPos.of(level.dimension(), worldPosition), repairUntil[set]);
         return changed;
     }
 

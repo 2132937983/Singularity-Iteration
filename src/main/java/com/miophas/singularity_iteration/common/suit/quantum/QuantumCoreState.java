@@ -58,6 +58,8 @@ public final class QuantumCoreState {
     public long lastBlink = -1000;
     /** Phase Counter synergy: damage that passed through during the running phase shift. */
     public float phaseAbsorbed;
+    /** 0.1.11.334: game time of the last pass-through event (at most one every {@code QuantumEvents.PASS_GAP} ticks). */
+    public long passFxAt = -1000;
     /** Resonant Deflection synergy: charge stored from deflected damage. */
     public float resonance;
     /** Afterimage Decoy synergy: the decoy position, the ticks left, and the creatures it draws. */

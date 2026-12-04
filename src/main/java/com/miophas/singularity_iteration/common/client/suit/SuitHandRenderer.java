@@ -85,12 +85,16 @@ public final class SuitHandRenderer {
         MultiBufferSource buffers = event.getMultiBufferSource();
         int light = event.getPackedLight();
         ResourceLocation skin = player.getSkin().texture();
-        arm.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
-        if (sleeve.visible) sleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+        // 0.1.11.334: phase-shifted, the arm flickers out like the body (only its hologram grid on those frames)
+        boolean solid = com.miophas.singularity_iteration.common.client.suit.nano.PhaseArm.solid(player, partial);
+        if (solid) {
+            arm.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
+            if (sleeve.visible) sleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+        }
 
         String base = "textures/models/armor/" + name;
         // Layer 0 (plates, or the original texture) and, with a palette, layer 1 (light strips).
-        for (int layer = 0; layer < 2; layer++) {
+        for (int layer = 0; layer < (solid ? 2 : 0); layer++) {
             int tint = com.miophas.singularity_iteration.common.suit.SuitPalette.tint(chest, layer);
             if (tint == 0) continue;
             ResourceLocation texture = com.miophas.singularity_iteration.common.suit.SuitPalette.texture(chest, base, layer == 1);
@@ -100,6 +104,8 @@ public final class SuitHandRenderer {
             if (FcsClientConfig.handArmorFirstPerson())
                 BakedArmorModel.draw(pose, buffer, arm, geometry.get(right ? "right_hand" : "left_hand"), light, OverlayTexture.NO_OVERLAY, tint);
         }
+        com.miophas.singularity_iteration.common.client.suit.nano.PhaseArm.draw(pose, buffers, player, arm, geometry.get(right ? "right_arm" : "left_arm"),
+            FcsClientConfig.handArmorFirstPerson() ? geometry.get(right ? "right_hand" : "left_hand") : null, partial);
         // 0.1.10.30: the light of the gauntlet (suit glow)
         SuitGlowLayer.drawArm(pose, buffers, player, arm, right, FcsClientConfig.handArmorFirstPerson());
         com.miophas.singularity_iteration.common.client.suit.nano.NanoModuleLayer.drawArm(pose, buffers, light, player, arm, right, partial);

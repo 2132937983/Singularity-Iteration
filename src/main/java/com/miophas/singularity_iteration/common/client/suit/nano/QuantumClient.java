@@ -156,6 +156,7 @@ public final class QuantumClient {
                 QuantumActionFx.phaseOn(fx.entityId(), (int) fx.a(), (int) fx.b());
             }
             case QuantumPackets.FX_PHASE_OFF -> QuantumActionFx.phaseOff(fx);
+            case QuantumPackets.FX_PHASE_PASS -> QuantumActionFx.phasePass(fx);   // 0.1.11.334
             case QuantumPackets.FX_FIELD_ON -> {
                 if (self) NanoClient.usedAt[NanoClient.lastSlot] = NanoClient.ticks;
                 QuantumActionFx.fieldOn(fx.entityId(), fx.a(), (int) fx.b(), true);

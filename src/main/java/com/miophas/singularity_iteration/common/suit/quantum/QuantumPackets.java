@@ -54,6 +54,11 @@ public final class QuantumPackets {
      * RECALL: a Wingman folds into its Armory at x,y,z, a = its height.
      */
     public static final byte FX_ORDER = 50, FX_RECALL = 51;
+    /**
+     * 0.1.11.334: something passed through a phase-shifted wearer, everyone near. x,y,z = where it crossed the body, a,b,c =
+     * the direction it came from (unit vector), targets = the projectile (none for a blow).
+     */
+    public static final byte FX_PHASE_PASS = 52;
 
     /** Client hooks of the 0.1.10.1 payloads. */
     public static volatile Consumer<DataLink> DATALINK_HOOK;

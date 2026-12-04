@@ -44,6 +44,9 @@ public final class QuantumEvents {
         if (s.phased() && passesThrough(source)) {
             QuantumSynergies.absorbed(player, s, event.getAmount());      // 0.1.10.1 Phase Counter synergy
             event.setCanceled(true);
+            net.minecraft.world.phys.Vec3 from = source.getSourcePosition();
+            if (from == null && source.getDirectEntity() != null) from = source.getDirectEntity().position();
+            passed(player, s, from, source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile p ? p : null);
         }
     }
 
@@ -54,6 +57,31 @@ public final class QuantumEvents {
                 && QuantumSynergies.drawnByDecoy(mob, player)) {
             event.setCanceled(true);
         }
+    }
+
+    /** 0.1.11.334: ticks between two pass-through events of one wearer. */
+    public static final int PASS_GAP = 4;
+
+    /**
+     * 0.1.11.334: a blow or a projectile passed through the phased {@code player}: the players near see a ripple where it
+     * crossed ({@code FX_PHASE_PASS}). {@code from}: where it came from (null: straight ahead). At most one every
+     * {@link #PASS_GAP} ticks; returns true when it was sent.
+     */
+    static boolean passed(ServerPlayer player, QuantumCoreState s, @org.jetbrains.annotations.Nullable net.minecraft.world.phys.Vec3 from,
+                          @org.jetbrains.annotations.Nullable net.minecraft.world.entity.projectile.Projectile projectile) {
+        long now = player.level().getGameTime();
+        if (now - s.passFxAt < PASS_GAP && now >= s.passFxAt) return false;
+        s.passFxAt = now;
+        net.minecraft.world.phys.Vec3 c = player.position().add(0, player.getBbHeight() * 0.55, 0);
+        net.minecraft.world.phys.Vec3 dir = from == null ? player.getLookAngle() : from.subtract(c);
+        if (projectile != null) c = new net.minecraft.world.phys.Vec3(c.x, net.minecraft.util.Mth.clamp(projectile.getY(), player.getY() + 0.2,
+            player.getY() + player.getBbHeight() - 0.1), c.z);
+        dir = dir.lengthSqr() < 1.0E-6 ? new net.minecraft.world.phys.Vec3(0, 0, 1) : dir.normalize();
+        net.minecraft.world.phys.Vec3 at = c.add(dir.x * 0.3, 0, dir.z * 0.3);
+        com.miophas.singularity_iteration.common.suit.nano.NanoPackets.broadcast(player, new com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx(
+            player.getId(), QuantumPackets.FX_PHASE_PASS, (float) at.x, (float) at.y, (float) at.z, (float) dir.x, (float) dir.y, (float) dir.z,
+            projectile == null ? new int[0] : new int[] {projectile.getId()}, new float[0]), 64);
+        return true;
     }
 
     /** Out of phase: anything a creature or a projectile does, and blasts. Lava, fire, drowning, starving and falling still apply. */
@@ -67,6 +95,11 @@ public final class QuantumEvents {
         if (event.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof Player player
                 && !player.level().isClientSide && QuantumCore.phased(player)) {
             event.setCanceled(true);                                            // it flies on through the body
+            if (player instanceof ServerPlayer sp) {
+                QuantumCoreState s = sp.getExistingDataOrNull(SuitRegistry.QUANTUM_CORE);
+                var proj = event.getProjectile();
+                if (s != null) passed(sp, s, proj.position().subtract(proj.getDeltaMovement().scale(4)), proj);
+            }
         }
     }
 

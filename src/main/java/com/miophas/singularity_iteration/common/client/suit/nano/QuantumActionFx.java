@@ -62,6 +62,16 @@ final class QuantumActionFx {
     private record Blink(int entity, Vec3 from, Vec3 to, int born, int tier) { }
     private static final class Phase { int on, off = -1, max, tier; }
     private record Shock(Vec3 c, float radius, int born, int[] targets, boolean heavy) { }
+    /** 0.1.11.334: something passed through a phased body at {@code at}, from {@code dir}; the path of its projectile. */
+    private static final class Pass {
+        final int entity, projectile, born; final Vec3 at, dir; final List<Vec3> path = new ArrayList<>();
+        Pass(int entity, int projectile, int born, Vec3 at, Vec3 dir) { this.entity = entity; this.projectile = projectile; this.born = born; this.at = at; this.dir = dir; }
+    }
+    private static final List<Pass> PASSES = new ArrayList<>();
+    /** 0.1.11.334: the phase shifts whose end warning already sounded. */
+    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet WARNED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+    /** 0.1.11.334: ticks of the end warning (the body flickers back, a ring pulls in). */
+    static final int WARN_TICKS = 6, PASS_TICKS = 9;
     private static final class Field { int on, off = -1, refresh, tier; float radius; }
     private record Ripple(int entity, Vec3 normal, int born) { }
     private record Held(Vec3 at, int born, int owner) { }
@@ -105,6 +115,8 @@ final class QuantumActionFx {
         BLINKS.clear();
         PHASES.clear();
         SHOCKS.clear();
+        PASSES.clear();
+        WARNED.clear();
         FIELDS.clear();
         RIPPLES.clear();
         HELD.clear();
@@ -169,6 +181,29 @@ final class QuantumActionFx {
         p.max = Math.max(1, ticks);
         p.tier = tier;
         PHASES.put(entity, p);
+    }
+
+    /**
+     * 0.1.11.334 {@code FX_PHASE_PASS}: a ripple where it crossed the body, the hologram splits into a magenta and a cyan
+     * copy for a moment, a projectile is followed and leaves a warped trail; a hollow hum.
+     */
+    static void phasePass(NanoPackets.Fx fx) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        Vec3 at = new Vec3(fx.x(), fx.y(), fx.z()), dir = new Vec3(fx.a(), fx.b(), fx.c());
+        if (PASSES.size() > 32) PASSES.remove(0);
+        PASSES.add(new Pass(fx.entityId(), fx.targets().length > 0 ? fx.targets()[0] : -1, now, at, dir));
+        Entity e = mc.level.getEntity(fx.entityId());
+        if (e != null && fx() > 0) {
+            Vec3 side = new Vec3(-dir.z, 0, dir.x);
+            side = side.lengthSqr() < 1.0E-6 ? new Vec3(0.12, 0, 0) : side.normalize().scale(0.12);
+            NanoFx.ghost(e.getId(), e.position().add(side), NanoFx.PHASE_ECHO);
+            NanoFx.ghost(e.getId(), e.position().subtract(side), 1);
+        }
+        mc.level.playLocalSound(at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.PLAYERS,
+            0.7F, 0.5F, false);
+        mc.level.playLocalSound(at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.ILLUSIONER_MIRROR_MOVE, net.minecraft.sounds.SoundSource.PLAYERS,
+            0.25F, 1.5F, false);
     }
 
     static void phaseOff(NanoPackets.Fx fx) {
@@ -322,6 +357,12 @@ final class QuantumActionFx {
         if (mc.level == null) return;
         BLINKS.removeIf(b -> now - b.born > 16);
         SHOCKS.removeIf(s -> now - s.born > 18);
+        PASSES.removeIf(p -> now - p.born > PASS_TICKS + 6 || p.born > now);
+        for (Pass p : PASSES) {
+            if (p.projectile < 0 || now - p.born > PASS_TICKS) continue;
+            Entity pr = mc.level.getEntity(p.projectile);
+            if (pr != null && !pr.isRemoved()) p.path.add(pr.position());
+        }
         RIPPLES.removeIf(r -> now - r.born > 14);
         IMPACTS.removeIf(i -> now - i.born > 14);
         STATICS.removeIf(s -> now - s.born > 18);
@@ -339,10 +380,15 @@ final class QuantumActionFx {
             return d.off >= 0 ? now - d.off > 14 : now - d.refresh > 45;
         });
         // phase echoes: a magenta afterimage every third tick
+        WARNED.removeIf(id -> !PHASES.containsKey(id));
         for (var e : PHASES.int2ObjectEntrySet()) {
             Phase p = e.getValue();
             Entity ent = mc.level.getEntity(e.getIntKey());
             if (ent == null || p.off >= 0) continue;
+            // 0.1.11.334: the own end warning, a short rising tone
+            if (ent == mc.player && p.max - (now - p.on) <= WARN_TICKS && WARNED.add(e.getIntKey()))
+                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                    net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, 1.7F, 0.32F));
             if ((now - p.on) % 3 == 1) NanoFx.ghost(ent.getId(), ent.position(), NanoFx.PHASE_ECHO);
             if (RNG.nextFloat() < 0.6F * fx()) mc.level.addParticle(ParticleTypes.REVERSE_PORTAL, ent.getRandomX(0.6), ent.getRandomY(), ent.getRandomZ(0.6), 0, 0.02, 0);
         }
@@ -482,6 +528,8 @@ final class QuantumActionFx {
         if (p.off < 0) {
             float k = Mth.clamp((t - p.on) / 4F, 0, 1);
             body = 1 - 0.7F * NanoFx.smooth(0, 1, k);
+            // 0.1.11.334: the last ticks the body flickers back in, a frame solid, a frame not
+            if (warning(p, t) > 0) body = ((int) (t * 2) & 1) == 0 ? 1F : 0.3F;
             grid = 0.5F + 0.3F * (float) Math.sin(t * 1.3F) + (1 - k) * 0.7F;
             refract = 0.75F * k;
         } else {
@@ -491,6 +539,32 @@ final class QuantumActionFx {
             refract = (1 - k) * 0.6F;
         }
         return new float[]{body, grid * fx(), refract};
+    }
+
+    /** 0.1.11.334: 0 before the end warning, rising to 1 at the end of the phase shift. */
+    static float warning(Phase p, float t) {
+        if (p.off >= 0) return 0;
+        float left = p.max - (t - p.on);
+        return left > WARN_TICKS ? 0 : Mth.clamp(1 - left / WARN_TICKS, 0, 1);
+    }
+
+    /** 0.1.11.334: true when the phased {@code player} shows its solid body this frame (always when not phased). */
+    static boolean solidThisFrame(Player player, float partial) {
+        float[] look = phaseLook(player, partial);
+        if (look == null) return true;
+        return look[0] >= 0.999F || look[0] > 0.001F && (NanoFx.hash(player.getId() * 31, (int) ((now + partial) * 2)) % 100) < look[0] * 100;
+    }
+
+    /** 0.1.11.334: the phase grid colour of {@code player} this frame (ARGB), 0 when not phased. */
+    static int armGrid(Player player, float partial) {
+        Phase p = PHASES.get(player.getId());
+        float[] look = phaseLook(player, partial);
+        if (p == null || look == null || look[1] <= 0.01F) return 0;
+        float t = now + partial;
+        float beat = 0.5F + 0.5F * (float) Math.sin(t * 1.3F);
+        float[] c = beat > 0.5F ? MAGENTA : CYAN;
+        float a = Mth.clamp(look[1], 0, 1) * 0.85F;
+        return (int) (a * 255) << 24 | (int) (c[0] * 255) << 16 | (int) (c[1] * 255) << 8 | (int) (c[2] * 255);
     }
 
     // ------------------------------------------------------------------ haze pass (scene refraction)
@@ -578,6 +652,7 @@ final class QuantumActionFx {
             if (ent != null) phaseGlow(vc, m, ent, e.getValue(), cam, t, partial, mc);
         }
         for (Shock s : SHOCKS) shockGlow(vc, m, s, cam, t, partial, mc);
+        for (Pass p : PASSES) passGlow(vc, m, p, cam, t, mc);
         for (var e : FIELDS.int2ObjectEntrySet()) {
             Entity ent = mc.level.getEntity(e.getIntKey());
             if (ent != null) fieldGlow(vc, m, ent, e.getValue(), cam, t, partial, mc);
@@ -648,15 +723,63 @@ final class QuantumActionFx {
             float[] c = i % 2 == 0 ? MAGENTA : CYAN;
             NanoFx.ringFlat(vc, m, base.add(0, u * h, 0), r, 0.05F, c[0], c[1], c[2], 0.65F * on * f * (float) Math.sin(u * Math.PI), 24, false);
         }
-        // two interference helices
-        for (int strand = 0; strand < 2; strand++) {
+        // two interference helices; 0.1.11.334: Mk.II a third, gold one
+        int strands = p.tier >= 2 ? 3 : 2;
+        for (int strand = 0; strand < strands; strand++) {
             Vec3 prev = null;
             for (int i = 0; i <= 24; i++) {
                 float u = i / 24F;
-                double ang = u * Math.PI * 4 + t * 0.25 + strand * Math.PI;
+                double ang = u * Math.PI * 4 + t * 0.25 + strand * Math.PI * 2 / strands;
                 Vec3 pt = base.add(Math.cos(ang) * r * 1.1, u * h, Math.sin(ang) * r * 1.1);
-                float[] c = strand == 0 ? MAGENTA : CYAN;
-                if (prev != null) NanoFx.ribbon(vc, m, prev, pt, cam, 0.03F, c[0], c[1], c[2], 0.5F * on * f, 0.5F * on * f, false);
+                float[] c = strand == 0 ? MAGENTA : strand == 1 ? CYAN : GOLD;
+                float a = (strand == 2 ? 0.75F : 0.5F) * on * f;
+                if (prev != null) NanoFx.ribbon(vc, m, prev, pt, cam, strand == 2 ? 0.04F : 0.03F, c[0], c[1], c[2], a, a, false);
+                prev = pt;
+            }
+        }
+        // 0.1.11.334: the end warning, a white ring pulling in to the middle of the body
+        float w = warning(p, t);
+        if (w > 0) NanoFx.ringFlat(vc, m, base.add(0, h * 0.5, 0), r * (1.6F - w), 0.05F, WHITE[0], WHITE[1], WHITE[2], 0.7F * w * f, 28, false);
+    }
+
+    /** 0.1.11.334: the ripple of a pass-through (two rings across its direction) and the warped trail of its projectile. */
+    private static void passGlow(VertexConsumer vc, Matrix4f m, Pass p, Vec3 cam, float t, Minecraft mc) {
+        if (mc.player != null && p.entity == mc.player.getId() && mc.options.getCameraType().isFirstPerson()) return;
+        float f = fx(), age = t - p.born;
+        if (age < 0) return;
+        if (age < PASS_TICKS) {
+            float k = age / PASS_TICKS;
+            Vec3 n = p.dir, u = n.cross(new Vec3(0, 1, 0));
+            if (u.lengthSqr() < 1.0E-6) u = new Vec3(1, 0, 0);
+            u = u.normalize();
+            Vec3 v = n.cross(u).normalize();
+            for (int ring = 0; ring < 2; ring++) {
+                float rad = 0.1F + k * (0.55F + ring * 0.2F);
+                float[] c = ring == 0 ? MAGENTA : CYAN;
+                float a = (1 - k) * 0.85F * f;
+                Vec3 prev = null;
+                for (int i = 0; i <= 20; i++) {
+                    double ang = i * Math.PI * 2 / 20;
+                    // taller than wide: the body is tall
+                    Vec3 pt = p.at.add(u.scale(Math.cos(ang) * rad * 0.6)).add(v.scale(Math.sin(ang) * rad));
+                    if (prev != null) NanoFx.ribbon(vc, m, prev, pt, cam, 0.04F, c[0], c[1], c[2], a, a, false);
+                    prev = pt;
+                }
+            }
+            if (age < 3) NanoFx.ball(vc, m, p.at, 0.15F + age * 0.08F, WHITE, (1 - age / 3F) * flash(), cam);
+        }
+        // the projectile wriggles through and leaves a warped magenta trail
+        if (p.path.size() >= 2) {
+            float fade = Mth.clamp(1 - (age - PASS_TICKS) / 6F, 0, 1);
+            Vec3 prev = null;
+            for (int i = 0; i < p.path.size(); i++) {
+                Vec3 a = p.path.get(i);
+                Vec3 d = i + 1 < p.path.size() ? p.path.get(i + 1).subtract(a) : a.subtract(p.path.get(i - 1));
+                Vec3 side = d.cross(new Vec3(0, 1, 0));
+                side = side.lengthSqr() < 1.0E-6 ? Vec3.ZERO : side.normalize();
+                Vec3 pt = a.add(side.scale(Math.sin(i * 1.9 + t * 0.9) * 0.08)).add(0, Math.cos(i * 2.3 + t) * 0.05, 0);
+                if (prev != null) NanoFx.ribbon(vc, m, prev, pt, cam, 0.05F, MAGENTA[0], MAGENTA[1], MAGENTA[2],
+                    0.6F * fade * f * (i / (float) p.path.size()), 0.6F * fade * f, false);
                 prev = pt;
             }
         }

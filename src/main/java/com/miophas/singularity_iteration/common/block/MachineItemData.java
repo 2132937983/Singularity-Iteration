@@ -1,12 +1,39 @@
 package com.miophas.singularity_iteration.common.block;
 
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_Semifluid_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_semifluid_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_diesel_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_geomagnetic_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_rt_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_water_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_wind_generator;
+import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_rt_heat_generator;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_furnace_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_harvest_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matron_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_recycler_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_terra_elc;
+import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
+import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -17,6 +44,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -36,10 +64,27 @@ public final class MachineItemData {
     /** Safe ceiling for an item component (client packets cap item NBT at 2 MiB). */
     public static final int MAX_BYTES = 256 * 1024;
 
+    // History, readings and cursors that are recalculated or started afresh when placed elsewhere.
+    private static final Map<Class<? extends BlockEntity>, Set<String>> ITEM_BOOKKEEPING = Map.ofEntries(
+        Map.entry(mio_icif_Thermal_Generator.class, Set.of("ChartHeat", "ChartOutput", "ChartIndex")),
+        Map.entry(mio_icif_geomagnetic_generator.class, Set.of("CurrentTick", "LastSourceValue", "ShouldMachineWork", "BurnTime", "BurnDuration")),
+        Map.entry(mio_icif_solar_generator.class, Set.of("IsGenerating", "SolarDay", "SolarRecordG", "SolarRecordOut", "SolarToday")),
+        Map.entry(mio_icif_wind_generator.class, Set.of("IsGenerating", "WindStrength", "TicksUntilUpdate", "CurrentEnergyOutput", "ObstacleCount", "EffectiveHeight")),
+        Map.entry(mio_icif_water_generator.class, Set.of("IsGenerating", "CurrentEnergyOutput", "HasWaterInFront")),
+        Map.entry(mio_icif_Wind_Kinetic_Generator.class, Set.of("IsGenerating", "WindStrength", "LastObstruction", "TicksUntilUpdate", "CurrentKineticOutput", "CurrentMCU")),
+        Map.entry(mio_icif_Water_Kinetic_Generator.class, Set.of("IsGenerating", "TicksUntilUpdate", "CurrentKineticOutput", "IsInValidBiome", "IsInNaturalWater", "BiomeType")),
+        Map.entry(mio_icif_rt_generator.class, Set.of("CachedPelletCount", "CurrentGenerationRate")),
+        Map.entry(mio_icif_rt_heat_generator.class, Set.of("CachedPelletCount", "CurrentHeatRate")),
+        Map.entry(mio_icif_harvest_elc.class, Set.of("CropScanIndex")),
+        Map.entry(mio_icif_matron_elc.class, Set.of("CropScanIndex")),
+        Map.entry(mio_icif_steam_generator.class, Set.of("isWorking")),
+        Map.entry(mio_icif_terra_elc.class, Set.of("failed_attempts")),
+        Map.entry(BlueprintBuilderBlockEntity.class, Set.of("BuilderOwner", "BuilderOwnerName")));
+
     /** Runtime keys of every SI machine. */
     private static final Set<String> ALWAYS_STRIP = Set.of(
         "scex_fe_uncertain_output", "is_power_source", "power_output", "cable_tier", "remote_disabled",
-        "progress", "is_working", "scex_item_output_pending", "scex_item_input_pending",
+        "progress", "is_working", "scex_work_cycle", "scex_item_output_pending", "scex_item_input_pending",
         "scex_fluid_output_pending", "scex_fluid_input_pending", "scex_machine_action_owner",
         // engine-side transfer ledgers of pipes / generators
         "scex_pipe_source", "scex_pipe_phase", "scex_pipe_transfer_id", "scex_pipe_uncertain",
@@ -84,21 +129,140 @@ public final class MachineItemData {
      */
     @Nullable
     public static CompoundTag capture(BlockEntity be, HolderLookup.Provider registries, boolean withInventory) {
+        var type = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
+        if (type == null) return null;
         CompoundTag tag = be.saveCustomOnly(registries);
-        ALWAYS_STRIP.forEach(tag::remove);
-        for (var e : TYPE_STRIP.entrySet()) if (isA(be, e.getKey())) e.getValue().forEach(tag::remove);
-        // miner ore list Ore{i}X/Y/Z
-        tag.getAllKeys().removeIf(k -> k.matches("Ore\\d+[XYZ]"));
         if (!withInventory) {
             // rci_reserve: the coolant reserve of a reactor coolant injector saved before 0.1.10.14
             for (String k : new String[]{"inventory", "Inventory", "Items", "items", "rci_reserve"}) tag.remove(k);
         }
         // energy stays under "energy" for tooltips and for the legacy placement path
         if (be instanceof AbstractEnergyBlockEntity energy) tag.putLong("energy", energy.getEnergyStorage().getAmount());
-        var type = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
-        if (type == null) return null;
-        tag.putString("id", type.toString());       // BLOCK_ENTITY_DATA requires the id
-        return tag;
+        if (be instanceof mio_icif_steam_generator boiler) tag.putFloat("systemHeat", boiler.getSystemHeatForPickup());
+        tag.putString("id", type.toString());
+        stripRuntime(tag, be);
+        stripItemBookkeeping(tag, be);
+        if (hasStoredEnergy(tag)) return tag;
+        BlockEntity fresh = be.getType().create(BlockPos.ZERO, be.getBlockState().getBlock().defaultBlockState());
+        return omitDefaults(tag, fresh, registries);
+    }
+
+    /** Normalizes machine items already serialized in inventories, storage keys, or patterns. */
+    static void normalizeLoaded(ItemStack stack, mio_icif_entity_block block, CustomData data) {
+        if (!data.contains("id")) return;
+        CompoundTag tag = data.copyTag();
+        BlockEntity fresh = block.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
+        if (fresh == null) return;
+        var type = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(fresh.getType());
+        if (type == null || !type.toString().equals(tag.getString("id"))) return;
+
+        // Old special-purpose drops may contain full transfer or recovery ledgers from saveWithId.
+        stripItemBookkeeping(tag, fresh);
+        HolderLookup.Provider registries = MachineContents.lookup();
+        if (registries == null) registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        CompoundTag normalized = omitDefaults(tag, fresh, registries);
+        if (normalized == null) stack.remove(DataComponents.BLOCK_ENTITY_DATA);
+        else {
+            CustomData updated = CustomData.of(normalized);
+            if (!data.equals(updated)) stack.set(DataComponents.BLOCK_ENTITY_DATA, updated);
+        }
+    }
+
+    private static void stripRuntime(CompoundTag tag, BlockEntity be) {
+        ALWAYS_STRIP.forEach(tag::remove);
+        for (var e : TYPE_STRIP.entrySet()) if (isA(be, e.getKey())) e.getValue().forEach(tag::remove);
+        // miner ore list Ore{i}X/Y/Z
+        tag.getAllKeys().removeIf(k -> k.matches("Ore\\d+[XYZ]"));
+    }
+
+    private static void stripItemBookkeeping(CompoundTag tag, BlockEntity be) {
+        for (var entry : ITEM_BOOKKEEPING.entrySet()) {
+            if (entry.getKey().isInstance(be)) entry.getValue().forEach(tag::remove);
+        }
+        if (be instanceof mio_icif_furnace_elc && (!tag.contains("furnace_temperature")
+                || tag.contains("furnace_temperature", Tag.TAG_ANY_NUMERIC)
+                    && tag.getDouble("furnace_temperature") == mio_icif_furnace_elc.AMBIENT)) {
+            tag.remove("furnace_temperature_time");
+        }
+        if (be instanceof mio_icif_pump_elc) {
+            // The block always assigns the pump to the new placer. The tank and work ledger travel with it.
+            tag.getCompound("scex_pump_v1").remove("ActionOwner");
+        }
+        if (be instanceof mio_icif_batch_crafter && tag.getInt("progress") == 0) {
+            // Only used to rescale the progress of a partly completed operation on load.
+            tag.remove("scex_operation_ticks");
+        }
+        if (be instanceof mio_icif_recycler_elc && tag.contains("recycle_yield_carry", Tag.TAG_ANY_NUMERIC)
+                && tag.getDouble("recycle_yield_carry") == 0) {
+            tag.remove("recycle_yield_product");
+        }
+        if (be instanceof mio_icif_Semifluid_generator || be instanceof mio_icif_advanced_semifluid_generator
+                || be instanceof mio_icif_diesel_generator) {
+            var engine = tag.getCompound("Engine");
+            engine.remove("HistLoad");
+            engine.remove("HistEgt");
+            engine.remove("HistHead");
+        }
+        if (tag.contains("scex_stirling_head", Tag.TAG_COMPOUND)) omitIdleStirlingHead(tag, be);
+        if (be instanceof mio_icif_nuclear_reactor_generator) omitColdReactorBookkeeping(tag);
+        if (be instanceof BlueprintBuilderBlockEntity) BlueprintBuilderBlockEntity.omitDockedDronesFromItem(tag);
+        if ((be instanceof mio_icif_Wind_Kinetic_Generator || be instanceof mio_icif_Water_Kinetic_Generator)
+                && tag.getCompound("Items").getList("Items", Tag.TAG_COMPOUND).isEmpty()) {
+            tag.remove("TicksUntilRotorDamage");
+        }
+        if (be instanceof AbstractEnergyBlockEntity && tag.contains("energy", Tag.TAG_INT)) {
+            tag.putLong("energy", tag.getInt("energy"));
+        }
+        if (be instanceof AbstractGeneratorBlockEntity
+                && tag.getInt("BurnTime") == 0 && tag.getDouble("BurnLeft") == 0) {
+            tag.remove("BurnDuration");
+        }
+    }
+
+    private static void omitIdleStirlingHead(CompoundTag tag, BlockEntity be) {
+        var head = tag.getCompound("scex_stirling_head");
+        if (head.size() != 3 || !head.contains("flow", Tag.TAG_ANY_NUMERIC) || head.getDouble("flow") != 0
+                || !head.contains("hot", Tag.TAG_ANY_NUMERIC) || !head.contains("cold", Tag.TAG_ANY_NUMERIC)) return;
+        double hot = head.getDouble("hot");
+        double cold = head.getDouble("cold");
+        // The kinetic Stirling cooler also approaches its water temperature while idle.
+        if (hot == cold || be instanceof mio_icif_Stirling_Kinetic_Generator && be.getLevel() != null
+                && hot == StirlingPhysics.ambient(be.getLevel(), be.getBlockPos())
+                && Math.min(hot, StirlingPhysics.WATER_TEMPERATURE) <= cold && cold <= hot) {
+            tag.remove("scex_stirling_head");
+        }
+    }
+
+    private static void omitColdReactorBookkeeping(CompoundTag tag) {
+        var ledger = tag.getCompound("scex_reactor");
+        var accident = ledger.getCompound("accident");
+        if (tag.getBoolean("IsRunning") || tag.getLong("HeatStored") != 0
+                || !tag.getList("ReactorItems", Tag.TAG_COMPOUND).isEmpty()
+                || !ledger.getString("failure").isEmpty() || !ledger.getCompound("hold").isEmpty()
+                || !accident.isEmpty() && !accident.getString("state").equals("OPEN")) return;
+        tag.remove("AuditOwner");
+        tag.remove("AuditOwnerName");
+        if (tag.contains("ReactorCycleTicks", Tag.TAG_INT)) {
+            int cycle = tag.getInt("ReactorCycleTicks");
+            if (cycle >= 0 && cycle < 20) tag.remove("ReactorCycleTicks");
+        }
+    }
+
+    private static boolean hasStoredEnergy(CompoundTag tag) {
+        return tag.getLong("energy") != 0 || tag.getLong("scex_energy_fraction") != 0;
+    }
+
+    @Nullable
+    private static CompoundTag omitDefaults(CompoundTag tag, @Nullable BlockEntity fresh, HolderLookup.Provider registries) {
+        if (tag.size() == 1) return null;
+        if (fresh == null || hasStoredEnergy(tag)) return tag;
+        CompoundTag defaults = fresh.saveCustomOnly(registries);
+        stripItemBookkeeping(defaults, fresh);
+        for (String key : tag.getAllKeys()) {
+            if (!key.equals("id") && !Objects.equals(tag.get(key), defaults.get(key))) return tag;
+        }
+        // A freshly crafted item has no block-entity component at all, even if the entity saves default fields.
+        return null;
     }
 
     /** Serialized size in bytes (compressed-free NBT stream). */

@@ -21,7 +21,7 @@ Without EU, the pipe moves one item per cycle. EU from an MV cable increases the
 
 ## Power data
 
-This block uses no EU.
+Accepts up to 128 EU/t at MV and stores up to 128 EU.
 
 ## Procedure
 

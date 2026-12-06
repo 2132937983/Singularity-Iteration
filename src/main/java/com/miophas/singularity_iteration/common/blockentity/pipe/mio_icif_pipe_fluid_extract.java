@@ -2,14 +2,16 @@ package com.miophas.singularity_iteration.common.blockentity.pipe;
 
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_water_extract;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
+import com.miophas.singularity_iteration.core.api.energy.EnergyPortPolicy;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.api.energy.grid.*;
-import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
+import com.miophas.singularity_iteration.core.prefab.component.EnergyComponent;
+import com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHost;
 import com.miophas.singularity_iteration.core.runtime.processing.FluidTransferBuffer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,7 +22,7 @@ import net.neoforged.neoforge.fluids.capability.templates.EmptyFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements IEnergySink {
+public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements EnergyComponentHost {
 
     public static final String PIPE_TYPE = "fluid_extract";
 
@@ -31,13 +33,12 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
     public static final int MAX_TRANSFER_RATE = Integer.MAX_VALUE;
 
     public static final double EU_PER_MB = 0.168;
-    public static final int MAX_EU_CONSUMPTION = 32;
     public static final long ENERGY_CAPACITY = 64;
     public static final long MAX_RECEIVE = 32;
 
+    private final EnergyComponent energy = new EnergyComponent(this, ENERGY_CAPACITY, MAX_RECEIVE, 0,
+            CableTier.LV, EnergyPortPolicy::consumer);
     private int currentTransferRate = BASE_TRANSFER_RATE;
-    private long storedEnergy = 0;
-    private boolean energyRegistered = false;
     private final FluidTransferBuffer inputTransfer = new FluidTransferBuffer(this::markSaved);
     private final FluidTransferBuffer outputTransfer = new FluidTransferBuffer(this::markSaved);
     private long retryAfter;
@@ -52,32 +53,12 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
     }
 
 
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level != null && !level.isClientSide() && !energyRegistered) {
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new EnergyTileLoadEvent(this, level));
-            energyRegistered = true;
-        }
-    }
-
-    @Override
-    public void setRemoved() {
-        if (level != null && !level.isClientSide() && energyRegistered) {
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new EnergyTileUnloadEvent(this, level));
-            energyRegistered = false;
-        }
-        super.setRemoved();
-    }
-
-    @Override
-    public void clearRemoved() {
-        super.clearRemoved();
-        if (level != null && !level.isClientSide() && !energyRegistered) {
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new EnergyTileLoadEvent(this, level));
-            energyRegistered = true;
-        }
-    }
+    @Override public EnergyComponent energyComponent() { return energy; }
+    @Override public void setLevel(Level level) { super.setLevel(level); energy.setLevel(level); }
+    @Override public void onLoad() { super.onLoad(); energy.onLoad(); }
+    @Override public void setRemoved() { energy.setRemoved(); super.setRemoved(); }
+    @Override public void clearRemoved() { super.clearRemoved(); energy.clearRemoved(); }
+    @Override public void onChunkUnloaded() { energy.onChunkUnloaded(); super.onChunkUnloaded(); }
 
     @Override
     protected void doTransfer() {
@@ -112,17 +93,12 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
 
 
     private void updatePowerState() {
-        if (storedEnergy > 0) {
-            int speedBoost = (int) (storedEnergy / EU_PER_MB);
-            currentTransferRate = Math.min(BASE_TRANSFER_RATE + speedBoost, MAX_TRANSFER_RATE);
-            
-            int speedAboveBase = currentTransferRate - BASE_TRANSFER_RATE;
-            if (speedAboveBase > 0) {
-                long energyConsumed = (long) (speedAboveBase * EU_PER_MB);
-                storedEnergy = Math.max(0, storedEnergy - energyConsumed);
-            }
-        } else {
-            currentTransferRate = BASE_TRANSFER_RATE;
+        long availableEnergy = Math.min(energy.stored(), ENERGY_CAPACITY);
+        int speedBoost = (int) (availableEnergy / EU_PER_MB);
+        currentTransferRate = Math.min(BASE_TRANSFER_RATE + speedBoost, MAX_TRANSFER_RATE);
+        if (availableEnergy > 0) {
+            // Rounding the boost's cost down leaves one EU powering a permanent boost.
+            energy.consume(availableEnergy, false);
         }
     }
 
@@ -190,28 +166,6 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
     private record BoundFluidHandler(IFluidHandler handler, java.util.function.BooleanSupplier current) { }
 
     @Override
-    public double getDemandedEnergy() {
-        long spaceAvailable = ENERGY_CAPACITY - storedEnergy;
-        if (spaceAvailable <= 0) return 0;
-        return Math.min(spaceAvailable, MAX_EU_CONSUMPTION);
-    }
-
-    @Override
-    public double injectEnergy(Direction directionFrom, double amount, double voltage) {
-        if (!Double.isFinite(amount) || amount <= 0.0D) return amount;
-        long requested = Math.min((long) Math.floor(amount), MAX_RECEIVE);
-        long accepted = Math.min(requested, Math.max(0L, ENERGY_CAPACITY - storedEnergy));
-        storedEnergy += accepted;
-        return amount - accepted;
-    }
-
-    @Override
-    public int getSinkTier() {
-        return EnergyNetGlobal.cableTierToSourceTier(CableTier.LV);
-    }
-
-
-    @Override
     protected boolean canConnectTo(BlockPos pos, Direction direction) {
         Direction extractDir = getExtractFacing();
         Direction outputDir = extractDir.getOpposite();
@@ -266,7 +220,7 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
         super.saveAdditional(tag, registries);
         tag.putString("extract_facing", extractFacing.getName());
         tag.putInt("current_transfer_rate", currentTransferRate);
-        tag.putLong("stored_energy", storedEnergy);
+        energy.save(tag);
         tag.put("scex_extract_transfer", inputTransfer.save(registries));
         tag.put("scex_output_transfer", outputTransfer.save(registries));
     }
@@ -292,8 +246,12 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
             currentTransferRate = (int) Math.max(BASE_TRANSFER_RATE,
                     Math.min((long) MAX_TRANSFER_RATE, savedRate));
         }
-        if (tag.contains("stored_energy", CompoundTag.TAG_LONG)) {
-            storedEnergy = Math.max(0L, Math.min(ENERGY_CAPACITY, tag.getLong("stored_energy")));
+        if (!tag.contains("energy", CompoundTag.TAG_ANY_NUMERIC) && tag.contains("stored_energy", CompoundTag.TAG_LONG)) {
+            var savedEnergy = new CompoundTag();
+            savedEnergy.putLong("energy", Math.clamp(tag.getLong("stored_energy"), 0, ENERGY_CAPACITY));
+            energy.load(savedEnergy);
+        } else {
+            energy.load(tag);
         }
         this.needsUpdate = true;
     }

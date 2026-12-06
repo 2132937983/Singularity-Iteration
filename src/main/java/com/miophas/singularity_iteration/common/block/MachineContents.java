@@ -90,7 +90,7 @@ public final class MachineContents {
     }
 
     @Nullable
-    private static HolderLookup.Provider lookup() {
+    static HolderLookup.Provider lookup() {
         var server = ServerLifecycleHooks.getCurrentServer();
         if (server != null) return server.registryAccess();
         return clientLookup.get();

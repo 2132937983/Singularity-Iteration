@@ -164,6 +164,8 @@ public final class BuiltinEnergyProfiles {
     }
 
     public static void install() {
+        EnergyNodeRegistry.register(id("pipe/block_pipe_item_input"), EnergyNodeProfile.consumer());
+        EnergyNodeRegistry.register(id("pipe/block_pipe_water_extract"), EnergyNodeProfile.consumer());
         GENERATOR_PACKETS.forEach((id, packet) -> EnergyNodeRegistry.register(id,
             EnergyNodeProfile.generator(packet, DYNAMIC_TIER_GENERATORS.contains(id))));
         STORAGE_PACKETS.forEach((id, packet) -> EnergyNodeRegistry.register(id, EnergyNodeProfile.storage(packet)));

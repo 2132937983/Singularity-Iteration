@@ -24,8 +24,8 @@ The machine sends KU only through its front face.
 
 | Item | Value |
 |---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 1,000 EU/t |
+| Input voltage tier | EV (2,048 EU) |
+| Priority input per tick | 2,048 EU/t |
 | Energy storage | 40,000 EU |
 | Use while working | 100 EU/t |
 

@@ -155,28 +155,38 @@ public final class SolarSkinFx {
             boolean fromRight = sunX * rightX < 0;
             int tierHead = SuitModules.tier(p.getItemBySlot(EquipmentSlot.HEAD), SuitModuleType.SOLAR_SKIN.id());
             int tierChest = SuitModules.tier(p.getItemBySlot(EquipmentSlot.CHEST), SuitModuleType.SOLAR_SKIN.id());
-            VertexConsumer glow = SiFxBuffers.glow(buffers);
-            VertexConsumer tint = SiFxBuffers.translucent(buffers);
-            M model = getParentModel();
-            if (tierHead > 0 && model.head.visible) {
-                Grid g = new Grid(glow, tint, tr, time, col, bright, tierHead >= 2, fromRight);
+            if (tierHead == 0 && tierChest == 0) return;
+            // Draw the tinted cells before requesting the glow buffer. Both types can share one builder.
+            if (tierHead >= 2 || tierChest >= 2) {
+                new Grid(SiFxBuffers.translucent(buffers), tr, time, col, bright, fromRight, true)
+                    .draw(pose, getParentModel(), tierHead, tierChest);
+            }
+            new Grid(SiFxBuffers.glow(buffers), tr, time, col, bright, fromRight, false)
+                .draw(pose, getParentModel(), tierHead, tierChest);
+        }
+    }
+
+    /** One render pass over the solar cells. */
+    private record Grid(VertexConsumer vertices, Track tr, double time, float[] col, float bright, boolean fromRight, boolean fill) {
+        void draw(PoseStack pose, HumanoidModel<?> model, int tierHead, int tierChest) {
+            int minTier = fill ? 2 : 1;
+            if (tierHead >= minTier && model.head.visible) {
                 pose.pushPose();
                 model.head.translateAndRotate(pose);
                 Matrix4f m = pose.last().pose();
                 float e = 0.3175F, top = -0.5F - 0.0625F - 0.006F;
                 // the top: rows run front to back
-                g.face(m, new Vector3f(-e, top, -e), new Vector3f(2 * e, 0, 0), new Vector3f(0, 0, 2 * e), 4, 4, 0F, 0.5F);
+                face(m, new Vector3f(-e, top, -e), new Vector3f(2 * e, 0, 0), new Vector3f(0, 0, 2 * e), 4, 4, 0F, 0.5F, tierHead >= 2);
                 // the brow band on the front, below the top
-                g.face(m, new Vector3f(-e, top, -e - 0.001F), new Vector3f(2 * e, 0, 0), new Vector3f(0, 0.19F, 0), 4, 1, 0.5F, 1F);
+                face(m, new Vector3f(-e, top, -e - 0.001F), new Vector3f(2 * e, 0, 0), new Vector3f(0, 0.19F, 0), 4, 1, 0.5F, 1F, tierHead >= 2);
                 pose.popPose();
             }
-            if (tierChest > 0) {
-                Grid g = new Grid(glow, tint, tr, time, col, bright, tierChest >= 2, fromRight);
+            if (tierChest >= minTier) {
                 if (model.body.visible) {
                     pose.pushPose();
                     model.body.translateAndRotate(pose);
                     Matrix4f m = pose.last().pose();
-                    g.face(m, new Vector3f(-0.3175F, -0.0625F, -0.195F), new Vector3f(0.635F, 0, 0), new Vector3f(0, 0.19F, 0), 4, 1, 0.4F, 1F);
+                    face(m, new Vector3f(-0.3175F, -0.0625F, -0.195F), new Vector3f(0.635F, 0, 0), new Vector3f(0, 0.19F, 0), 4, 1, 0.4F, 1F, tierChest >= 2);
                     pose.popPose();
                 }
                 ModelPart[] arms = {model.rightArm, model.leftArm};
@@ -187,21 +197,17 @@ public final class SolarSkinFx {
                     arms[i].translateAndRotate(pose);
                     Matrix4f m = pose.last().pose();
                     float x0 = xs[i][0], x1 = xs[i][1], top = -0.125F - 0.0625F - 0.006F;
-                    g.face(m, new Vector3f(x0, top, -0.195F), new Vector3f(x1 - x0, 0, 0), new Vector3f(0, 0, 0.39F), 2, 2, 0F, 0.4F);
+                    face(m, new Vector3f(x0, top, -0.195F), new Vector3f(x1 - x0, 0, 0), new Vector3f(0, 0, 0.39F), 2, 2, 0F, 0.4F, tierChest >= 2);
                     pose.popPose();
                 }
             }
         }
-    }
 
-    /** One piece's grid drawing state. */
-    private record Grid(VertexConsumer glow, VertexConsumer tint, Track tr, double time, float[] col, float bright, boolean mk2,
-                        boolean fromRight) {
         /**
          * A grid over the face {@code o + u*U + v*V} (u, v in 0..1) of {@code cu x cv} cells (twice for Mk.II); its rows span
          * {@code row0..row1} of the piece's wake (0 top .. 1 bottom).
          */
-        void face(Matrix4f m, Vector3f o, Vector3f U, Vector3f V, int cu, int cv, float row0, float row1) {
+        void face(Matrix4f m, Vector3f o, Vector3f U, Vector3f V, int cu, int cv, float row0, float row1, boolean mk2) {
             if (mk2) { cu *= 2; cv *= 2; }
             float period = mk2 ? 44F : 64F;
             float sweep = (float) ((time % period) / period) * 1.6F - 0.3F;
@@ -212,15 +218,18 @@ public final class SolarSkinFx {
                 if (a <= 0.01F) continue;
                 for (int c = 0; c < cu; c++) {
                     float u0 = c / (float) cu, u1 = (c + 1F) / cu, v0 = r / (float) cv, v1 = (r + 1F) / cv;
-                    if (mk2) cell(tint, m, o, U, V, u0, u1, v0, v1, 0.08F, 0.19F, 0.42F, 0.45F * a / bright);
+                    if (fill) {
+                        cell(vertices, m, o, U, V, u0, u1, v0, v1, 0.08F, 0.19F, 0.42F, 0.45F * a / bright);
+                        continue;
+                    }
                     float g = Math.max(0, 1 - Math.abs((u0 + u1 + v0 + v1) / 4 - sweep) * 7) * (mk2 ? 0.8F : 0.55F);
-                    if (g > 0.01F) cell(glow, m, o, U, V, u0, u1, v0, v1, 1F, 1F, 1F, g * a);
+                    if (g > 0.01F) cell(vertices, m, o, U, V, u0, u1, v0, v1, 1F, 1F, 1F, g * a);
                     // the cell outline: its top and left edges (the last row and column close the grid)
                     float w = mk2 ? 0.05F : 0.07F;
-                    cell(glow, m, o, U, V, u0, u1, v0, v0 + w / cv, col[0], col[1], col[2], 0.75F * a);
-                    cell(glow, m, o, U, V, u0, u0 + w / cu, v0, v1, col[0], col[1], col[2], 0.75F * a);
-                    if (r == cv - 1) cell(glow, m, o, U, V, u0, u1, 1 - w / cv, 1, col[0], col[1], col[2], 0.75F * a);
-                    if (c == cu - 1) cell(glow, m, o, U, V, 1 - w / cu, 1, v0, v1, col[0], col[1], col[2], 0.75F * a);
+                    cell(vertices, m, o, U, V, u0, u1, v0, v0 + w / cv, col[0], col[1], col[2], 0.75F * a);
+                    cell(vertices, m, o, U, V, u0, u0 + w / cu, v0, v1, col[0], col[1], col[2], 0.75F * a);
+                    if (r == cv - 1) cell(vertices, m, o, U, V, u0, u1, 1 - w / cv, 1, col[0], col[1], col[2], 0.75F * a);
+                    if (c == cu - 1) cell(vertices, m, o, U, V, 1 - w / cu, 1, v0, v1, col[0], col[1], col[2], 0.75F * a);
                 }
             }
         }

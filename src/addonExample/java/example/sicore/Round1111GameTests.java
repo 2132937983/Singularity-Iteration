@@ -14,6 +14,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -170,6 +172,57 @@ public final class Round1111GameTests {
             h.assertTrue(next.getOutputFluidTank().getFluidInTank(0).isEmpty(), "the right tank of the next canner was filled");
             h.succeed();
         });
+    }
+
+    @GameTest(batch = "round1111_canner", template = "empty")
+    public static void cannerButtonsClearOnlyTheSelectedTank(GameTestHelper h) throws ReflectiveOperationException {
+        BlockPos pos = new BlockPos(1, 1, 2);
+        Block cannerBlock = block("producer/block_canner_elc");
+        h.setBlock(pos, cannerBlock);
+        BlockEntity canner = h.getBlockEntity(pos);
+        IFluidPorts ports = (IFluidPorts) canner;
+        IFluidHandler input = ports.getInputFluidTank();
+        IFluidHandler output = ports.getOutputFluidTank();
+        input.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
+        output.fill(new FluidStack(Fluids.LAVA, 2000), IFluidHandler.FluidAction.EXECUTE);
+
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        Vec3 center = Vec3.atCenterOf(h.absolutePos(pos));
+        player.setPos(center.x + 20, center.y, center.z);
+        Class<?> menuType = common("menu.producer.CannerElcMenu");
+        AbstractContainerMenu menu = (AbstractContainerMenu) menuType.getConstructor(int.class, Inventory.class, canner.getClass())
+            .newInstance(1, player.getInventory(), canner);
+        int clearInput = menuType.getField("BUTTON_CLEAR_INPUT").getInt(null);
+        int clearOutput = menuType.getField("BUTTON_CLEAR_OUTPUT").getInt(null);
+        h.assertFalse(menu.clickMenuButton(player, clearInput), "a player out of range could clear the tank");
+        h.assertTrue(input.getFluidInTank(0).getAmount() == 1000, "an invalid click drained the input tank");
+
+        player.setPos(center.x, center.y, center.z);
+        call(canner, "setMode", 2);
+        call(canner, "forceStartWork");
+        h.assertTrue((int) call(canner, "getProgress") > 0, "the fill operation did not start");
+        h.assertTrue(menu.clickMenuButton(player, clearInput), "clear input was rejected");
+        menu.broadcastChanges();
+        h.assertTrue(input.getFluidInTank(0).isEmpty() && (int) call(menu, "getInputFluidAmount") == 0, "input tank was not cleared and synced");
+        h.assertTrue(output.getFluidInTank(0).getAmount() == 2000 && output.getFluidInTank(0).getFluid() == Fluids.LAVA,
+            "clear input altered the output tank");
+        h.assertTrue((int) call(canner, "getProgress") == 0, "the operation could reuse progress after refilling");
+
+        input.fill(new FluidStack(Fluids.WATER, 500), IFluidHandler.FluidAction.EXECUTE);
+        h.assertTrue(menu.clickMenuButton(player, clearOutput), "clear output was rejected");
+        menu.broadcastChanges();
+        h.assertTrue(output.getFluidInTank(0).isEmpty() && (int) call(menu, "getOutputFluidAmount") == 0, "output tank was not cleared and synced");
+        h.assertTrue(input.getFluidInTank(0).getAmount() == 500 && input.getFluidInTank(0).getFluid() == Fluids.WATER,
+            "clear output altered the input tank");
+
+        h.setBlock(pos.east(), cannerBlock);
+        BlockEntity restored = h.getBlockEntity(pos.east());
+        var registries = h.getLevel().registryAccess();
+        restored.loadWithComponents(canner.saveWithoutMetadata(registries), registries);
+        IFluidPorts restoredPorts = (IFluidPorts) restored;
+        h.assertTrue(restoredPorts.getInputFluidTank().getFluidInTank(0).getAmount() == 500
+            && restoredPorts.getOutputFluidTank().getFluidInTank(0).isEmpty(), "tank contents did not survive saving and loading");
+        h.succeed();
     }
 
     // ------------------------------------------------------------------ item 5

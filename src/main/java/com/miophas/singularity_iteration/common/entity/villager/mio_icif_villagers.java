@@ -1,237 +1,119 @@
 package com.miophas.singularity_iteration.common.entity.villager;
 
+import com.google.common.collect.ImmutableSet;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.registry.mio_icif_items;
-import com.google.common.collect.ImmutableSet;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerTrades;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.ItemLike;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.village.VillagerTradesEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
-import java.util.Set;
 import java.util.function.Predicate;
 
-/**
- * Registers the villager system.
- *
- * Tasks:
- * 1. Register the future trader villager profession.
- * 2. Register the point of interest (POI) type.
- * 3. Configure the trades.
- */
+/** The futures exchange terminal is the job site for the futures trader. */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
-@SuppressWarnings("null")
-public class mio_icif_villagers {
+public final class mio_icif_villagers {
+    private static final float TRADE_PRICE_MULTIPLIER = 0.05F;
+    private static final int INTELLIGENCE_PRICE = 1000;
 
-    // Register for POI types.
-public static final DeferredRegister<PoiType> POI_TYPES = 
-            DeferredRegister.create(BuiltInRegistries.POINT_OF_INTEREST_TYPE, Singularity_Iteration.MOD_ID);
+    public static final DeferredRegister<PoiType> POI_TYPES =
+        DeferredRegister.create(BuiltInRegistries.POINT_OF_INTEREST_TYPE, Singularity_Iteration.MOD_ID);
+    public static final DeferredRegister<VillagerProfession> VILLAGER_PROFESSIONS =
+        DeferredRegister.create(BuiltInRegistries.VILLAGER_PROFESSION, Singularity_Iteration.MOD_ID);
 
-    // Register for villager professions.
-public static final DeferredRegister<VillagerProfession> VILLAGER_PROFESSIONS = 
-            DeferredRegister.create(BuiltInRegistries.VILLAGER_PROFESSION, Singularity_Iteration.MOD_ID);
-
-    // ResourceKey of the future machine POI type.
     public static final ResourceKey<PoiType> FUTURE_ELC_POI_KEY = ResourceKey.create(
-            BuiltInRegistries.POINT_OF_INTEREST_TYPE.key(),
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "future_elc_poi")
-    );
+        BuiltInRegistries.POINT_OF_INTEREST_TYPE.key(),
+        ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "future_elc_poi"));
 
-    // 期货机兴趣点 - 使用所有可能的方块状态
-public static final DeferredHolder<PoiType, PoiType> FUTURE_ELC_POI = POI_TYPES.register("future_elc_poi",
-            () -> {
-                // 获取期货机方块的所有可能状态
-            Set<BlockState> states = ImmutableSet.copyOf(
-                        mio_icif_blocks.FUTURE_ELC.get().getStateDefinition().getPossibleStates()
-                );
-                Singularity_Iteration.LOGGER.info("Registering POI type for future_elc with {} states: {}",
-                        states.size(), states);
-                // Create the POI type: 1 villager can use it, and the search range is 1 block.
-            return new PoiType(states, 1, 1);
-            });
+    public static final DeferredHolder<PoiType, PoiType> FUTURE_ELC_POI = POI_TYPES.register("future_elc_poi",
+        () -> new PoiType(ImmutableSet.copyOf(mio_icif_blocks.FUTURE_ELC.get().getStateDefinition().getPossibleStates()), 1, 1));
 
-    // Future trader profession. It matches the POI by Holder, which is the correct method in 1.21.
-public static final DeferredHolder<VillagerProfession, VillagerProfession> FUTURE_TRADER = VILLAGER_PROFESSIONS.register("future_trader",
-            () -> {
-                Singularity_Iteration.LOGGER.info("Registering villager profession: future_trader");
-                
-                // Create the predicate. It matches the POI by ResourceKey.
-                Predicate<Holder<PoiType>> poiPredicate = holder -> holder.is(FUTURE_ELC_POI_KEY);
-                
-                return new VillagerProfession(
-                        Singularity_Iteration.MOD_ID + ":future_trader",
-                        poiPredicate, // heldWorkstation: the workstation that the villager holds
-                    poiPredicate, // acquirableWorkstation: the workstation that the villager can claim
-                    ImmutableSet.of(), // gatherableItems: items that the villager collects
-                    ImmutableSet.of(),  // secondaryJobSites - 辅助工作站点
-                        SoundEvents.VILLAGER_WORK_LIBRARIAN);
-            });
+    public static final DeferredHolder<VillagerProfession, VillagerProfession> FUTURE_TRADER =
+        VILLAGER_PROFESSIONS.register("future_trader", () -> {
+            Predicate<Holder<PoiType>> jobSite = holder -> holder.is(FUTURE_ELC_POI_KEY);
+            return new VillagerProfession(Singularity_Iteration.MOD_ID + ":future_trader", jobSite, jobSite,
+                ImmutableSet.of(), ImmutableSet.of(), SoundEvents.VILLAGER_WORK_LIBRARIAN);
+        });
 
-    /**
-     * 注册到事件总线
-     */
+    private mio_icif_villagers() {}
+
     public static void register(IEventBus eventBus) {
-        Singularity_Iteration.LOGGER.info("Registering villager system...");
         POI_TYPES.register(eventBus);
         VILLAGER_PROFESSIONS.register(eventBus);
-        Singularity_Iteration.LOGGER.info("Villager system registered");
     }
 
-    /**
-     * 自定义交易类 - 用绿宝石购买物品
-     */
-    public static class ItemsForEmeraldsTrade implements VillagerTrades.ItemListing {
-        private final Item item;
-        private final int itemCount;
-        private final int emeraldCost;
-        private final int maxUses;
-        private final float priceMultiplier;
-
-        public ItemsForEmeraldsTrade(Item item, int itemCount, int emeraldCost, int maxUses, float priceMultiplier) {
-            this.item = item;
-            this.itemCount = itemCount;
-            this.emeraldCost = emeraldCost;
-            this.maxUses = maxUses;
-            this.priceMultiplier = priceMultiplier;
-        }
-
-        @Override
-        public MerchantOffer getOffer(net.minecraft.world.entity.Entity trader, net.minecraft.util.RandomSource random) {
-            ItemCost cost = new ItemCost(Items.EMERALD, emeraldCost);
-            ItemStack result = new ItemStack(item, itemCount);
-            return new MerchantOffer(cost, result, maxUses, 1, priceMultiplier);
-        }
-    }
-
-    /**
-     * Custom trade: the villager gives one emerald for items.
-     */
-    public static class EmeraldForItemsTrade implements VillagerTrades.ItemListing {
-        private final Item item;
-        private final int itemCount;
-        private final int maxUses;
-        private final int villagerXp;
-
-        public EmeraldForItemsTrade(Item item, int itemCount, int maxUses, int villagerXp) {
-            this.item = item;
-            this.itemCount = itemCount;
-            this.maxUses = maxUses;
-            this.villagerXp = villagerXp;
-        }
-
-        @Override
-        public MerchantOffer getOffer(net.minecraft.world.entity.Entity trader, net.minecraft.util.RandomSource random) {
-            ItemCost cost = new ItemCost(item, itemCount);
-            ItemStack result = new ItemStack(Items.EMERALD);
-            return new MerchantOffer(cost, result, maxUses, villagerXp, 0.05f);
-        }
-    }
-    
-    /**
-     * Custom trade: the villager sells items for coins.
-     */
-    public static class ItemsForCoinsTrade implements VillagerTrades.ItemListing {
-        private final Item item;
-        private final int itemCount;
-        private final int coinCost;
-        private final int maxUses;
-        private final float priceMultiplier;
-
-        public ItemsForCoinsTrade(Item item, int itemCount, int coinCost, int maxUses, float priceMultiplier) {
-            this.item = item;
-            this.itemCount = itemCount;
-            this.coinCost = coinCost;
-            this.maxUses = maxUses;
-            this.priceMultiplier = priceMultiplier;
-        }
-
-        @Override
-        public MerchantOffer getOffer(net.minecraft.world.entity.Entity trader, net.minecraft.util.RandomSource random) {
-            ItemCost cost = new ItemCost(mio_icif_normal.COIN.get(), coinCost);
-            ItemStack result = new ItemStack(item, itemCount);
-            return new MerchantOffer(cost, result, maxUses, 1, priceMultiplier);
-        }
-    }
-
-    /**
-     * 注册交易内容
-     */
     @SubscribeEvent
     public static void registerTrades(VillagerTradesEvent event) {
-        if (event.getType() == FUTURE_TRADER.get()) {
-            Singularity_Iteration.LOGGER.info("Registering trades for future_trader");
-            
-            // Novice trades (level 1).
-        event.getTrades().put(1, List.of(
-                    // Buy 5 coins for 1 emerald.
-                new ItemsForEmeraldsTrade(mio_icif_normal.COIN.get(), 5, 1, 12, 0.05f),
-                    // 用硬币换绿宝石（10 硬币=1 绿宝石）
-                    new EmeraldForItemsTrade(mio_icif_normal.COIN.get(), 10, 12, 2)
-            ));
+        if (event.getType() != FUTURE_TRADER.get()) return;
 
-            // Apprentice trades (level 2).
-        event.getTrades().put(2, List.of(
-                    // 出售空电池（8 绿宝石）
-                    new ItemsForEmeraldsTrade(mio_icif_normal.BAT_LEV0.get(), 1, 8, 8, 0.05f),
-                    // Sell 4 rubber for 10 emeralds.
-                    new ItemsForEmeraldsTrade(mio_icif_resources.RUBBER.get(), 4, 10, 10, 0.05f)
-            ));
+        var trades = event.getTrades();
+        trades.get(1).addAll(List.of(
+            trade(Items.EMERALD, 1, mio_icif_normal.COIN.get(), 5, 12, 1),
+            trade(Items.PAPER, 24, Items.EMERALD, 1, 16, 2)));
+        trades.get(2).addAll(List.of(
+            trade(Items.EMERALD, 8, mio_icif_normal.BAT_LEV0.get(), 1, 8, 5),
+            trade(Items.EMERALD, 10, mio_icif_resources.RUBBER.get(), 4, 10, 5)));
 
-            // Journeyman trades (level 3).
-        event.getTrades().put(3, List.of(
-                    // 出售木转子（6 绿宝石）
-                    new ItemsForEmeraldsTrade(mio_icif_items.ROTOR_WOOD.get(), 1, 6, 6, 0.05f),
-                    // Sell 4 resin for 8 emeralds.
-                    new ItemsForEmeraldsTrade(mio_icif_resources.HARZ.get(), 4, 8, 8, 0.05f)
-            ));
+        var rotor = trade(Items.EMERALD, 6, mio_icif_items.ROTOR_WOOD.get(), 1, 6, 10);
+        var resin = trade(Items.EMERALD, 8, mio_icif_resources.HARZ.get(), 4, 8, 10);
+        trades.get(3).addAll(List.of(
+            (trader, random) -> (random.nextBoolean() ? rotor : resin).getOffer(trader, random),
+            trade(mio_icif_normal.COIN.get(), INTELLIGENCE_PRICE, mio_icif_normal.INTELLIGENCE.get(), 1, 5, 10)));
 
-            // Expert trades (level 4).
-        event.getTrades().put(4, List.of(
-                    // Sell 1 advanced battery for 4 emeralds.
-                    new ItemsForEmeraldsTrade(mio_icif_normal.ADVBAT_LEV0.get(), 1, 4, 4, 0.05f),
-                    // Sell 2 circuits for 6 emeralds.
-                    new ItemsForEmeraldsTrade(mio_icif_normal.CIRCUIT.get(), 2, 6, 6, 0.05f)
-            ));
+        trades.get(4).addAll(List.of(
+            trade(Items.EMERALD, 4, mio_icif_normal.ADVBAT_LEV0.get(), 1, 4, 15),
+            trade(Items.EMERALD, 6, mio_icif_normal.CIRCUIT.get(), 2, 6, 15)));
+        trades.get(5).addAll(List.of(
+            trade(Items.EMERALD, 2, mio_icif_normal.CRYSTAL_LEV0.get(), 1, 2, 30),
+            trade(Items.EMERALD, 1, mio_icif_normal.CRYSTAL_CHARGEBAT_LEV0.get(), 1, 1, 30)));
+    }
 
-            // Master trades (level 5).
-        event.getTrades().put(5, List.of(
-                    // Sell 1 energy crystal for 2 emeralds.
-                    new ItemsForEmeraldsTrade(mio_icif_normal.CRYSTAL_LEV0.get(), 1, 2, 2, 0.05f),
-                    // 出售兰波顿水晶电池（1 绿宝石）
-                    new ItemsForEmeraldsTrade(mio_icif_normal.CRYSTAL_CHARGEBAT_LEV0.get(), 1, 1, 1, 0.05f)
-            ));
-            
-            // Add the coin trades.
-        // Intelligence costs 1000 coins at level 3. This put replaces the level 3 list above.
-            event.getTrades().put(3, List.of(
-                    new ItemsForCoinsTrade(mio_icif_normal.INTELLIGENCE.get(), 1, 1000, 5, 0.05f)
-            ));
-            
-            // Price modifier costs 2000 coins at level 4. This put replaces the level 4 list above.
-            event.getTrades().put(4, List.of(
-                    new ItemsForCoinsTrade(mio_icif_normal.MODIFY.get(), 1, 2000, 3, 0.05f)
-            ));
+    @SubscribeEvent
+    public static void migrateLegacyOffers(EntityJoinLevelEvent event) {
+        if (!event.loadedFromDisk() || event.getLevel().isClientSide() || !(event.getEntity() instanceof Villager villager)
+                || villager.getVillagerData().getProfession() != FUTURE_TRADER.get()) return;
+
+        var offers = villager.getOffers();
+        for (int index = 0; index < offers.size(); index++) {
+            var offer = offers.get(index);
+            var cost = offer.getBaseCostA();
+            var result = offer.getResult();
+            if (!cost.is(mio_icif_normal.COIN.get()) || !offer.getCostB().isEmpty() || result.getCount() != 1) continue;
+
+            if (cost.getCount() == 10 && result.is(Items.EMERALD) && offer.getMaxUses() == 12 && offer.getXp() == 2) {
+                offers.set(index, offer(Items.PAPER, 24, Items.EMERALD, 1, 16, 2));
+            } else if (cost.getCount() == 2000 && result.is(mio_icif_normal.MODIFY.get()) && offer.getMaxUses() == 3 && offer.getXp() == 1) {
+                offers.set(index, offer(Items.EMERALD, 4, mio_icif_normal.ADVBAT_LEV0.get(), 1, 4, 15));
+            }
         }
     }
-}
 
+    private static VillagerTrades.ItemListing trade(ItemLike cost, int count, ItemLike result, int amount, int maxUses, int xp) {
+        return (trader, random) -> offer(cost, count, result, amount, maxUses, xp);
+    }
+
+    private static MerchantOffer offer(ItemLike cost, int count, ItemLike result, int amount, int maxUses, int xp) {
+        return new MerchantOffer(new ItemCost(cost, count), new ItemStack(result, amount), maxUses, xp, TRADE_PRICE_MULTIPLIER);
+    }
+}

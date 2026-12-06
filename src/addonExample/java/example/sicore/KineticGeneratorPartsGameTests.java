@@ -1,6 +1,7 @@
 package example.sicore;
 
 import com.miophas.singularity_iteration.core.api.item.ILatheItem;
+import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -68,6 +69,30 @@ public final class KineticGeneratorPartsGameTests {
             for (Ingredient i : r.value().getIngredients()) h.assertTrue(!lathePart(i), r.id() + " needs a lathe part");
         }
         h.succeed();
+    }
+
+    @GameTest(batch = "kinetic_parts", template = "empty", timeoutTicks = 60)
+    public static void electricKineticGeneratorAcceptsEvFromCable(GameTestHelper h) {
+        BlockPos sourcePos = new BlockPos(1, 1, 1);
+        BlockPos cablePos = sourcePos.east();
+        BlockPos generatorPos = cablePos.east();
+        var generatorBlock = BuiltInRegistries.BLOCK.get(rl("kugenerator/block_kinetic_generator_elc"));
+        var cableBlock = BuiltInRegistries.BLOCK.get(rl("wiring/cable/block_iron_cable_3"));
+        h.setBlock(sourcePos, BuiltInRegistries.BLOCK.get(rl("wiring/block_mfsu")).defaultBlockState()
+            .setValue(BlockStateProperties.FACING, Direction.EAST));
+        h.setBlock(cablePos, cableBlock);
+        h.setBlock(generatorPos, generatorBlock);
+        AbstractEnergyBlockEntity source = h.getBlockEntity(sourcePos);
+        AbstractEnergyBlockEntity generator = h.getBlockEntity(generatorPos);
+        source.getEnergyStorageInternal().setEnergy(100_000);
+
+        h.assertTrue(generator.getEffectiveCableTier() == CableTier.EV, "the generator input is not EV");
+        h.succeedWhen(() -> {
+            h.assertBlockPresent(cableBlock, cablePos);
+            h.assertBlockPresent(generatorBlock, generatorPos);
+            h.assertTrue(generator.getEnergyStorageInternal().getAmount() >= 2_048,
+                "the EV cable did not charge the generator");
+        });
     }
 
     /** Bootstrap: Electric Kinetic Generator (3 motors, EU) facing a Lathe fills the Lathe's KU buffer; the GUI data shows it. */

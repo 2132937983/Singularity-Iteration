@@ -21,7 +21,7 @@ EU from an LV cable increases the transfer speed. Without EU, the pipe moves flu
 
 ## Power data
 
-This block uses no EU.
+Accepts up to 32 EU/t at LV and stores up to 64 EU.
 
 ## Procedure
 

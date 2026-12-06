@@ -1057,6 +1057,19 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     }
 
     // ------------------------------------------------------------------ persistence and sync
+    /** Empty, docked drones are recreated at the new site. Keep drone tasks and cargo intact. */
+    public static void omitDockedDronesFromItem(CompoundTag tag) {
+        if (!tag.contains("BuilderDrones", Tag.TAG_LIST)) return;
+        var drones = tag.getList("BuilderDrones", Tag.TAG_COMPOUND);
+        for (int i = 0; i < drones.size(); i++) {
+            var drone = drones.getCompound(i);
+            if (!drone.contains("Phase", Tag.TAG_INT) || drone.getInt("Phase") != Agent.DOCKED
+                    || drone.contains("Cargo") || drone.contains("Source")
+                    || !drone.contains("Tasks", Tag.TAG_INT_ARRAY) || drone.getIntArray("Tasks").length != 0) return;
+        }
+        tag.remove("BuilderDrones");
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);

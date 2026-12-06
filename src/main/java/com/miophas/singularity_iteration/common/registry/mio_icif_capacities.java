@@ -65,6 +65,7 @@ import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilitie
 import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
 import com.miophas.singularity_iteration.core.api.energy.storage.EUApi;
 import com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage;
+import com.miophas.singularity_iteration.core.platform.neoforge.CoreCapabilityRegistration;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -950,6 +951,7 @@ public class mio_icif_capacities {
             }
         );
         Singularity_Iteration.LOGGER.debug("Registered fluid capabilities for Water Extract Pipe");
+        CoreCapabilityRegistration.registerComponent(event, mio_icif_block_entities.PIPE_WATER_EXTRACT_ENTITY_TYPE.get());
 
         // Register item handler capability for Item Pipe - Input (输入型物流管)
         event.registerBlockEntity(
@@ -962,6 +964,7 @@ public class mio_icif_capacities {
                 return null;
             }
         );
+        CoreCapabilityRegistration.registerComponent(event, mio_icif_block_entities.PIPE_ITEM_INPUT_ENTITY_TYPE.get());
 
         // Register item handler capability for Item Pipe - Transport (运输型物流管)
         event.registerBlockEntity(

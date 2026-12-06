@@ -216,10 +216,9 @@ public final class GeckoFx {
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer glow = SiFxBuffers.glow(buffers);
-        VertexConsumer tint = SiFxBuffers.translucent(buffers);
         for (Mark mk : MARKS) {
             float age = (float) (time - mk.born());
-            if (age < 0) continue;
+            if (age < 0 || mk.kind() == SNOW_PRINT) continue;
             Vec3 at = mk.at().subtract(cam);
             float[] col = mk.bright() ? BRIGHT : GREEN;
             switch (mk.kind()) {
@@ -248,20 +247,27 @@ public final class GeckoFx {
                     if (u > 1) continue;
                     FxDraw.ring(glow, m, at, new Vec3(0, 1, 0), mk.size() * (0.4F + 0.8F * u), 0.04F, col[0], col[1], col[2], a, 20);
                 }
-                default -> {
-                    // a shallow print in the snow: a soft grey-blue oval along the walk, fading
-                    float a = (1 - age / SNOW) * 0.35F;
-                    double yaw = Math.toRadians(mk.size());
-                    Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)).scale(0.13), right = new Vec3(Math.cos(yaw), 0, Math.sin(yaw)).scale(0.07);
-                    FxDraw.vertex(tint, m, at.subtract(fwd).subtract(right), 0.55F, 0.62F, 0.72F, a);
-                    FxDraw.vertex(tint, m, at.add(fwd).subtract(right), 0.55F, 0.62F, 0.72F, a);
-                    FxDraw.vertex(tint, m, at.add(fwd).add(right), 0.55F, 0.62F, 0.72F, a);
-                    FxDraw.vertex(tint, m, at.subtract(fwd).add(right), 0.55F, 0.62F, 0.72F, a);
-                }
             }
         }
         SiFxBuffers.endGlow(buffers);
-        SiFxBuffers.endTranslucent(buffers);
+
+        // Snow prints use the shared translucent builder after the glow pass is complete.
+        VertexConsumer tint = null;
+        for (Mark mk : MARKS) {
+            float age = (float) (time - mk.born());
+            if (age < 0 || mk.kind() != SNOW_PRINT) continue;
+            if (tint == null) tint = SiFxBuffers.translucent(buffers);
+            float a = (1 - age / SNOW) * 0.35F;
+            double yaw = Math.toRadians(mk.size());
+            Vec3 at = mk.at().subtract(cam);
+            Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)).scale(0.13);
+            Vec3 right = new Vec3(Math.cos(yaw), 0, Math.sin(yaw)).scale(0.07);
+            FxDraw.vertex(tint, m, at.subtract(fwd).subtract(right), 0.55F, 0.62F, 0.72F, a);
+            FxDraw.vertex(tint, m, at.add(fwd).subtract(right), 0.55F, 0.62F, 0.72F, a);
+            FxDraw.vertex(tint, m, at.add(fwd).add(right), 0.55F, 0.62F, 0.72F, a);
+            FxDraw.vertex(tint, m, at.subtract(fwd).add(right), 0.55F, 0.62F, 0.72F, a);
+        }
+        if (tint != null) SiFxBuffers.endTranslucent(buffers);
     }
 
     /** A hexagon outline of radius {@code r} in the plane facing {@code n}. */

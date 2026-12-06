@@ -30,14 +30,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -51,7 +50,7 @@ import java.util.List;
  *     <li><b>无碰撞箱</b>：未硬化前实体可以穿过（对齐 {@code getCollisionBoundingBox} 返回 null）。</li>
  *     <li><b>沙子加速</b>：手持沙子右键立即硬化并消耗 1 个沙子。</li>
  *     <li><b>硬化产物</b>：普通 → CF 墙；强化 → 强化石（防爆石）。</li>
- *     <li><b>掉落</b>：普通泡沫不掉落任何物品；强化泡沫掉落 1 个铁脚手架。</li>
+ *     <li><b>掉落</b>：普通泡沫不掉落任何物品；强化泡沫掉落 1 个原种类的脚手架。</li>
  * </ul>
  */
 @SuppressWarnings("null")
@@ -59,7 +58,7 @@ public class mio_icif_block_foam extends BaseEntityBlock {
 
     public static final MapCodec<mio_icif_block_foam> CODEC = simpleCodec(props -> new mio_icif_block_foam(props, false));
 
-    // 是否为强化泡沫（铁脚手架内填充的泡沫）
+    // 是否为强化泡沫（金属类脚手架内填充的泡沫）
     public static final BooleanProperty REINFORCED = BooleanProperty.create("reinforced");
 
     // 是否有伪装纹理（遮蔽器粘贴后为true）
@@ -193,17 +192,20 @@ public class mio_icif_block_foam extends BaseEntityBlock {
     }
 
     /**
-     * 对齐 IC2 {@code BlockFoam.FoamType#getDrops}：
-     * 普通泡沫不掉落任何物品；强化泡沫掉落 1 个铁脚手架。
+     * 普通泡沫无掉落；强化泡沫返还原脚手架，旧存档中未记录种类时默认返还铁脚手架。
      */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        if (state.getValue(REINFORCED)) {
-            List<ItemStack> drops = new ArrayList<>(1);
-            drops.add(new ItemStack(mio_icif_blocks.SCAFFOLD_IRON.get().asItem()));
-            return drops;
+        if (!state.getValue(REINFORCED)) {
+            return List.of();
         }
-        return Collections.emptyList();
+        if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof mio_icif_block_foam_entity foam) {
+            var scaffold = foam.getSourceScaffold();
+            if (scaffold != null) {
+                return List.of(new ItemStack(scaffold.asItem()));
+            }
+        }
+        return List.of(new ItemStack(mio_icif_blocks.SCAFFOLD_IRON.get().asItem()));
     }
 
     /**

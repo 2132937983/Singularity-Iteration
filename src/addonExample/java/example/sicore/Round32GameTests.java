@@ -117,6 +117,51 @@ public final class Round32GameTests {
         return s.setValue(p, v);
     }
 
+    @GameTest(batch = "round32_foam", template = "reactor_loop")
+    public static void sprayedFoamKeepsScaffoldMaterialAfterReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setYRot(-90);
+        player.setXRot(0);
+        var sprayer = item("build/item_cf_sprayer");
+        var foamFluid = BuiltInRegistries.FLUID.get(id("constructionfoam"));
+        call(sprayer.getItem(), "fillFluid", sprayer, new net.neoforged.neoforge.fluids.FluidStack(foamFluid, 1000));
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        player.setItemInHand(hand, sprayer);
+
+        BlockPos start = new BlockPos(2, 2, 2);
+        List<Block> scaffolds = List.of(block("build/block_scaffold_steel"), block("build/block_scaffold_iron"),
+            block("build/block_scaffold_carbon"), block("build/block_scaffold_titanium"));
+        for (int i = 0; i < scaffolds.size(); i++) {
+            h.setBlock(start.east(i), scaffolds.get(i));
+        }
+        BlockPos clicked = h.absolutePos(start);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(clicked), Direction.UP, clicked, false);
+        h.assertTrue(sprayer.useOn(new net.minecraft.world.item.context.UseOnContext(player, hand, hit)).consumesAction(),
+            "the sprayer must work on the steel scaffold");
+
+        for (int i = 0; i < scaffolds.size(); i++) {
+            BlockPos pos = h.absolutePos(start.east(i));
+            BlockEntity foam = level.getBlockEntity(pos);
+            h.assertTrue(level.getBlockState(pos).is(block("build/block_construction_foam")) && foam != null,
+                "spraying should make foam at " + pos);
+            var saved = foam.saveWithFullMetadata(level.registryAccess());
+            var state = level.getBlockState(pos);
+            level.removeBlock(pos, false);
+            level.setBlockAndUpdate(pos, state);
+            BlockEntity reloaded = level.getBlockEntity(pos);
+            reloaded.loadWithComponents(saved, level.registryAccess());
+            var drops = Block.getDrops(state, level, pos, reloaded);
+            h.assertTrue(drops.size() == 1 && drops.getFirst().is(scaffolds.get(i).asItem()),
+                "breaking wet foam should return the original scaffold, got " + drops);
+        }
+        var oldFoam = with(block("build/block_construction_foam").defaultBlockState(), "reinforced", true);
+        var oldDrops = Block.getDrops(oldFoam, level, clicked, null);
+        h.assertTrue(oldDrops.size() == 1 && oldDrops.getFirst().is(scaffolds.get(1).asItem()),
+            "foam without saved scaffold data should default to an iron scaffold");
+        h.succeed();
+    }
+
     /** Cable laid through an iron scaffold, foamed and set: reinforced stone with a working cable inside. */
     @GameTest(batch = "round32_foam", template = "reactor_loop", timeoutTicks = 120)
     public static void cableEmbeddedInReinforcedStoneStillConducts(GameTestHelper h) {

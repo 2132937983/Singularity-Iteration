@@ -169,17 +169,27 @@ public final class HeatSinkFinsFx {
             if (f == null || entity.isInvisible() || entity.level() != of) return;
             float spread = Mth.lerp(partial, f.prevSpread, f.spread);
             float lit = (0.3F + 0.7F * Math.max(LightTexture.block(light), LightTexture.sky(light)) / 15F);
-            float k = PassiveModuleFx.strength();
+            float intensity = Math.max(0.35F, PassiveModuleFx.strength());
             float[] heat = heatColour(f.heat, f.over);
-            VertexConsumer plate = SiFxBuffers.translucent(buffers);
-            VertexConsumer glow = SiFxBuffers.glow(buffers);
+            // The inventory preview shares a buffer across render types. Finish the plates before switching to glow.
+            drawFins(pose, SiFxBuffers.translucent(buffers), f, spread, lit, heat, intensity, false);
+            if (heat[3] * intensity > 0.02F || spread > 0.2F && (f.chest >= 2 || f.legs >= 2)) {
+                drawFins(pose, SiFxBuffers.glow(buffers), f, spread, lit, heat, intensity, true);
+            }
+        }
+
+        private void drawFins(PoseStack pose, VertexConsumer consumer, Fins f, float spread, float lit, float[] heat,
+                              float intensity, boolean glowing) {
             if (f.chest > 0 && getParentModel().body.visible) {
                 pose.pushPose();
                 getParentModel().body.translateAndRotate(pose);
                 Matrix4f m = pose.last().pose();
                 for (int side = -1; side <= 1; side += 2) {
                     Vec3 hub = new Vec3(side * 0.085, 0.15, 0.2);
-                    box(plate, m, hub, new Vec3(0, -1, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1), 0.04, 0.05, 0.03, 0.16F * lit, 0.18F * lit, 0.21F * lit, 1F);
+                    if (!glowing) {
+                        box(consumer, m, hub, new Vec3(0, -1, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1), 0.04, 0.05, 0.03,
+                            0.16F * lit, 0.18F * lit, 0.21F * lit, 1F);
+                    }
                     for (int i = 0; i < 4; i++) {
                         double ang = side * (0.35 + i * 0.32) * (0.35 + 0.65 * Math.min(1F, spread));
                         Vec3 d = new Vec3(Math.sin(ang), -Math.cos(ang), 0.28).normalize();
@@ -187,7 +197,8 @@ public final class HeatSinkFinsFx {
                         Vec3 t = d.cross(w).normalize();
                         w = t.cross(d).normalize();
                         double len = 0.05 + (f.chest >= 2 ? 0.32 : 0.24) * spread - i * 0.02 * spread;
-                        fin(plate, glow, m, hub, d, w, t, len, 0.065, 0.016, lit, heat, f, f.chest >= 2 && spread > 0.2F, k);
+                        fin(consumer, m, hub, d, w, t, len, 0.065, 0.016, lit, heat, intensity, glowing,
+                            f.chest >= 2 && spread > 0.2F);
                     }
                 }
                 pose.popPose();
@@ -202,8 +213,8 @@ public final class HeatSinkFinsFx {
                     for (int i = 0; i < 3; i++) {
                         Vec3 base = new Vec3(out * 0.15, 0.22 + i * 0.14, 0);
                         double len = 0.03 + (f.legs >= 2 ? 0.13 : 0.09) * Math.min(1.1F, spread);
-                        fin(plate, glow, m, base, new Vec3(out, 0, 0), new Vec3(0, 0, 1), new Vec3(0, 1, 0), len, 0.14, 0.02, lit, heat, f,
-                            f.legs >= 2 && spread > 0.2F, k);
+                        fin(consumer, m, base, new Vec3(out, 0, 0), new Vec3(0, 0, 1), new Vec3(0, 1, 0), len, 0.14, 0.02,
+                            lit, heat, intensity, glowing, f.legs >= 2 && spread > 0.2F);
                     }
                     pose.popPose();
                 }
@@ -224,17 +235,21 @@ public final class HeatSinkFinsFx {
     }
 
     /** One fin: the dark plate, the hot tip and leading edge, and on Mk.II the cold blue tip line. */
-    private static void fin(VertexConsumer plate, VertexConsumer glow, Matrix4f m, Vec3 base, Vec3 d, Vec3 w, Vec3 t, double len,
-                            double width, double thick, float lit, float[] heat, Fins f, boolean cold, float k) {
-        box(plate, m, base.add(d.scale(len / 2)), d, w, t, len / 2, width / 2, thick / 2, 0.17F * lit, 0.19F * lit, 0.22F * lit, 1F);
-        float a = heat[3] * Math.max(0.35F, k);
+    private static void fin(VertexConsumer consumer, Matrix4f m, Vec3 base, Vec3 d, Vec3 w, Vec3 t, double len,
+                            double width, double thick, float lit, float[] heat, float intensity, boolean glowing, boolean cold) {
+        if (!glowing) {
+            box(consumer, m, base.add(d.scale(len / 2)), d, w, t, len / 2, width / 2, thick / 2,
+                0.17F * lit, 0.19F * lit, 0.22F * lit, 1F);
+            return;
+        }
+        float a = heat[3] * intensity;
         if (a > 0.02F) {
             double tip = Math.min(len, 0.035);
-            box(glow, m, base.add(d.scale(len - tip / 2)), d, w, t, tip / 2 + 0.002, width / 2 + 0.002, thick / 2 + 0.002, heat[0], heat[1], heat[2], a);
-            box(glow, m, base.add(d.scale(len / 2)).add(w.scale(width / 2)), d, w, t, len / 2, 0.006, thick / 2 + 0.002, heat[0], heat[1], heat[2], a * 0.6F);
+            box(consumer, m, base.add(d.scale(len - tip / 2)), d, w, t, tip / 2 + 0.002, width / 2 + 0.002, thick / 2 + 0.002, heat[0], heat[1], heat[2], a);
+            box(consumer, m, base.add(d.scale(len / 2)).add(w.scale(width / 2)), d, w, t, len / 2, 0.006, thick / 2 + 0.002, heat[0], heat[1], heat[2], a * 0.6F);
         }
         if (cold) {
-            box(glow, m, base.add(d.scale(len + 0.006)), d, w, t, 0.008, width / 2 + 0.004, thick / 2 + 0.004, 0.62F, 0.85F, 1F, 0.8F * Math.max(0.35F, k));
+            box(consumer, m, base.add(d.scale(len + 0.006)), d, w, t, 0.008, width / 2 + 0.004, thick / 2 + 0.004, 0.62F, 0.85F, 1F, 0.8F * intensity);
         }
     }
 

@@ -1687,6 +1687,18 @@ tick 更新逻辑
         setChanged();
     }
 
+    public void clearFluidTank(boolean input) {
+        if (level == null || level.isClientSide()) return;
+
+        FluidTank tank = input ? inputFluidTank : outputFluidTank;
+        if (tank.isEmpty()) return;
+        // A refill can supply a different fluid before the next tick. Start a new work cycle for it.
+        if (input && (currentMode == Mode.FILL_FROM_TANK || currentMode == Mode.MIX)) {
+            forceStopWork();
+        }
+        tank.drain(tank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
+    }
+
     // ==================== 流体处理相关方法 ====================
 
     /**

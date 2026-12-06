@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
  * {@link SiRenderTypes#VAPOR}) directly with zero wrapping overhead. When an Iris shader pack is active, it routes
  * through {@link SiRenderTypes#SHADER_GLOW} / {@link SiRenderTypes#SHADER_TRANSLUCENT} and automatically supplies the
  * full {@code NEW_ENTITY} attributes (UV, overlay, full-bright lightmap, normal) plus gentle HDR bloom alpha calibration.
+ * Both types may use the same backing buffer, so finish submitting vertices to one consumer before requesting the other.
  */
 public final class SiFxBuffers {
     private SiFxBuffers() {}

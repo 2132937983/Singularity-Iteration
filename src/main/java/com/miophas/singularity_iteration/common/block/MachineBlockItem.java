@@ -3,10 +3,12 @@ package com.miophas.singularity_iteration.common.block;
 import com.miophas.singularity_iteration.common.item.RecoveredPartsItem;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -34,21 +36,21 @@ public class MachineBlockItem extends BlockItem {
         return contents.size() == 1 ? contents.get(0) : RecoveredPartsItem.pack(contents);
     }
 
-    /**
-     * 0.1.10.15: a cable broken with a wrench used to drop with {@code {id, energy}} block-entity data
-     * and never stacked with crafted cables. Such items lose the {@code energy} when they load (save,
-     * chest, network), so stacks already in the world merge again. A painted cable keeps its colour.
-     */
     @Override
     public void verifyComponentsAfterLoad(ItemStack stack) {
         super.verifyComponentsAfterLoad(stack);
-        if (!(getBlock() instanceof com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire)) return;
-        var data = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
-        if (data == null || !data.contains("energy")) return;
-        var tag = data.copyTag();
-        tag.remove("energy");
-        if (tag.contains("CableColor")) stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.of(tag));
-        else stack.remove(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+        CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        if (data == null) return;
+        if (getBlock() instanceof com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire) {
+            // Old cables saved passthrough EU as charge. A painted cable keeps its colour.
+            if (!data.contains("energy")) return;
+            var tag = data.copyTag();
+            tag.remove("energy");
+            if (tag.contains("CableColor")) stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
+            else stack.remove(DataComponents.BLOCK_ENTITY_DATA);
+        } else if (getBlock() instanceof mio_icif_entity_block machine) {
+            MachineItemData.normalizeLoaded(stack, machine, data);
+        }
     }
 
     @Override

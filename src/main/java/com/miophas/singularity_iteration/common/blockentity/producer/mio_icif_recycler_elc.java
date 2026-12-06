@@ -1,11 +1,17 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
+import com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipes;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
-import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -17,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -48,13 +55,14 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     public static final int DEFAULT_WORK_TIME = 45; // 2.25秒（45 ticks）
     public static final long DEFAULT_ENERGY_PER_TICK = 1L; // 每tick耗电（1 EU），对应 IC2 原版
 
-    private static final double RECYCLE_CHANCE = 0.125;
+    private static final int ITEMS_PER_SCRAP = 8;
+    private static final double RECYCLE_CHANCE = 1.0 / ITEMS_PER_SCRAP;
     /** recycler recipes (recipe API, datapacks): their own product and chance for matching items */
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<
         com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput,
-        com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipe> recipes =
+        RecyclerRecipe> recipes =
         new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(
-            com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipes.RECYCLER_TYPE);
+            RecyclerRecipes.RECYCLER_TYPE);
     /**
      * 0.1.11.116 (processing overhaul M9): the yield is counted, not rolled. Each item adds its share (the recipe's chance,
      * else 1/8) to the carry; a whole one makes a product. Eight items give exactly one scrap. The carry belongs to one
@@ -177,7 +185,7 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     }
 
     /** The recycler recipe for the input item, if any. */
-    private @Nullable com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipe recipe() {
+    private @Nullable RecyclerRecipe recipe() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty() || level == null) return null;
         return recipes.findValue(level, new com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput(input.copyWithCount(1)));
@@ -186,13 +194,49 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     /** What a successful recycle gives: the recipe's result, else scrap. */
     private ItemStack product() {
         var recipe = recipe();
-        return recipe != null ? recipe.getResult().copy() : new ItemStack(mio_icif_normal.SCRAP.get());
+        return recipe != null ? recipe.getResult().copy() : scrap();
     }
 
-    /** The chance that recycling gives the product: the recipe's own, else the IC2 1/8. */
+    private static ItemStack scrap() {
+        return new ItemStack(mio_icif_normal.SCRAP.get());
+    }
+
+    /** The share that recycling adds toward the product. */
     private double chance() {
-        var recipe = recipe();
+        return configuredYield(recipe());
+    }
+
+    private static double configuredYield(@Nullable RecyclerRecipe recipe) {
         return recipe != null && recipe.getChance() >= 0 ? recipe.getChance() : RECYCLE_CHANCE;
+    }
+
+    /** Display the fallback without indexing every item, followed by any explicit recycling recipes. */
+    public static List<MachineConversion> conversions(@Nullable RecipeManager recipes) {
+        var machine = mio_icif_blocks.RECYCLER_ELC.get();
+        List<MachineConversion> conversions = new ArrayList<>();
+        long energyPerItem = DEFAULT_ENERGY_PER_TICK * DEFAULT_WORK_TIME;
+        int ticksPerScrap = ITEMS_PER_SCRAP * DEFAULT_WORK_TIME;
+        conversions.add(MachineConversion.of(machine).itemOut(scrap()).time(ticksPerScrap)
+            .note("conversion.mio_icif.recycler.default_input")
+            .note("conversion.mio_icif.recycler.default_yield", ITEMS_PER_SCRAP)
+            .note("conversion.mio_icif.recycler.default_cost", ticksPerScrap, ITEMS_PER_SCRAP * energyPerItem).build());
+        if (recipes == null) return conversions;
+
+        for (var holder : recipes.getAllRecipesFor(RecyclerRecipes.RECYCLER_TYPE.get())) {
+            var recipe = holder.value();
+            double share = configuredYield(recipe);
+            var result = recipe.getResult();
+            if (share <= 0 || result.isEmpty()) continue;
+
+            var inputs = recipe.getIngredient().getItems();
+            if (inputs.length == 0) continue;
+
+            String percentage = share < 0.0001 ? "<0.01%" : MachineConversion.percent(Math.min(share, 1));
+            conversions.add(MachineConversion.of(machine).itemIn(inputs).itemOut(result.copy()).time(DEFAULT_WORK_TIME)
+                .note("conversion.mio_icif.recycler.yield", percentage)
+                .note("conversion.mio_icif.recycler.cost", DEFAULT_WORK_TIME, energyPerItem).build());
+        }
+        return conversions;
     }
 
     /** The share of a product one item gives (the recipe's chance, else 1/8). */

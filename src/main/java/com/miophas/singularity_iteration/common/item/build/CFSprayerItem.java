@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.block.build.mio_icif_block_foam;
 import com.miophas.singularity_iteration.common.block.build.mio_icif_block_scaffold;
 import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_block_foam_entity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.core.api.item.ICFSprayerItem;
 import net.minecraft.ChatFormatting;
@@ -50,7 +51,7 @@ import java.util.function.Consumer;
  *     <li><b>两种模式</b>：普通模式最多铺 10 个方块（BFS 泛洪），单方块模式仅 1 个。</li>
  *     <li><b>目标识别</b>：优先识别脚手架 / 线缆，否则在点击面相邻位置喷洒。</li>
  *     <li><b>强化泡沫</b>：喷洒在金属类（铁、钢、碳纤维）脚手架上生成强化泡沫，
- *         木质脚手架生成普通泡沫；金属类脚手架会被消耗并掉落 1 个铁栅栏。</li>
+ *         木质脚手架生成普通泡沫；喷涂金属类脚手架时掉落 1 个铁栅栏，强化泡沫记录脚手架种类。</li>
  *     <li><b>补充</b>：可在灌装机中注入建筑泡沫流体补充。</li>
  * </ul>
  */
@@ -406,16 +407,17 @@ public class CFSprayerItem extends Item implements ICFSprayerItem {
             BlockState state = level.getBlockState(targetPos);
 
             if (state.getBlock() instanceof mio_icif_block_scaffold scaffold) {
-                boolean ironClass = scaffold.getStrength() >= 3;
-                if (ironClass) {
-                    // IC2：金属类脚手架 → 掉落 1 个铁栅栏，并生成强化泡沫
-                    level.removeBlock(targetPos, false);
-                    Block.popResource(level, targetPos, new ItemStack(mio_icif_blocks.BLOCK_FENCE_IRON.get().asItem()));
-                    level.setBlockAndUpdate(targetPos, foamState(true));
-                } else {
-                    // 木质脚手架 → 正常掉落脚手架本体，并生成普通泡沫
+                boolean reinforced = scaffold.getStrength() >= 3;
+                if (!reinforced) {
                     level.destroyBlock(targetPos, false);
-                    level.setBlockAndUpdate(targetPos, foamState(false));
+                }
+                if (!level.setBlockAndUpdate(targetPos, foamState(reinforced))) {
+                    failedPlacements++;
+                } else if (reinforced) {
+                    if (level.getBlockEntity(targetPos) instanceof mio_icif_block_foam_entity foam) {
+                        foam.setSourceScaffold(scaffold);
+                    }
+                    Block.popResource(level, targetPos, new ItemStack(mio_icif_blocks.BLOCK_FENCE_IRON.get().asItem()));
                 }
                 continue;
             }

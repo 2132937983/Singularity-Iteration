@@ -16,7 +16,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * 装罐机界面. 0.1.11.116 (processing overhaul M9): the instrument screen (docs/gui_processing_machines.md). The headline is
- * the mode; the buttons switch the mode and swap the tanks.
+ * the mode; the buttons switch the mode, swap the tanks or clear either tank.
  *
  * <p>0.1.11.175: the first merged screen. The figure window took the panel's right two thirds for a bare drawing while the
  * slots that matter stood small in the corner; now the machine is drawn on the panel with its slots in it, in pixel art:
@@ -30,6 +30,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMenu> {
 
     private static final String[] MODES = {"mode_canning", "mode_empty_to_tank", "mode_fill_from_tank", "mode_mix"};
+    private static final String[] ICON_CLEAR_TANK = {"..###..", "#######", ".#.#.#.", ".#.#.#.", ".#.#.#.", ".#...#.", ".#####."};
     private float flow;
 
     public mio_icif_gui_canner_elc(CannerElcMenu menu, Inventory playerInventory, Component title) {
@@ -52,9 +53,19 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
     @Override protected int boltY() { return MERGED_BOLT_Y; }
     @Override protected int arrowX() { return MERGED_ARROW_X; }
     @Override protected int arrowY() { return MERGED_ARROW_Y; }
-    /** The mode and swap buttons; 0.1.11.180: side by side right of the hopper (the output tank stands at the right edge). */
-    @Override protected int iconButtonX(int index) { return 106 + (1 - index) * 13; }
-    @Override protected int iconButtonY(int index) { return 19; }
+    @Override protected int iconButtonX(int index) {
+        return switch (index) {
+            case CannerElcMenu.BUTTON_CLEAR_INPUT -> TANK_IN_X + TANK_W + 4;
+            case CannerElcMenu.BUTTON_CLEAR_OUTPUT -> TANK_OUT_X - ICON - 4;
+            case CannerElcMenu.BUTTON_SWITCH_MODE -> 106;
+            default -> 119;
+        };
+    }
+
+    @Override protected int iconButtonY(int index) {
+        return index == CannerElcMenu.BUTTON_CLEAR_INPUT || index == CannerElcMenu.BUTTON_CLEAR_OUTPUT
+            ? TANK_Y + TANK_H - ICON - 3 : 19;
+    }
 
     @Override
     protected void drawMerged(GuiGraphics g, int x, int y, float dt) {
@@ -140,11 +151,15 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
         Component[] modes = new Component[MODES.length + 1];
         for (int i = 0; i < MODES.length; i++) modes[i] = Component.translatable("gui.mio_icif.canner." + MODES[i]);
         modes[MODES.length] = Component.translatable("gui.mio_icif.canner." + MODES[mode()]);
-        iconButton(g, 1, ICON_CYCLE, false, 0, mouseX, mouseY,
+        iconButton(g, CannerElcMenu.BUTTON_SWITCH_MODE, ICON_CYCLE, false, CannerElcMenu.BUTTON_SWITCH_MODE, mouseX, mouseY,
             List.of(Component.translatable(K + "switch_mode"),
                 Component.translatable("gui.mio_icif.canner.tip.switch_mode", (Object[]) modes).withStyle(net.minecraft.ChatFormatting.GRAY)));
-        iconButton(g, 0, ICON_SWAP, false, 1, mouseX, mouseY,
+        iconButton(g, CannerElcMenu.BUTTON_SWAP_TANKS, ICON_SWAP, false, CannerElcMenu.BUTTON_SWAP_TANKS, mouseX, mouseY,
             List.of(Component.translatable(K + "swap"), Component.translatable("gui.mio_icif.canner.swap_fluids").withStyle(net.minecraft.ChatFormatting.GRAY)));
+        iconButton(g, CannerElcMenu.BUTTON_CLEAR_INPUT, ICON_CLEAR_TANK, false, CannerElcMenu.BUTTON_CLEAR_INPUT, mouseX, mouseY,
+            List.of(Component.translatable("gui.mio_icif.canner.clear_input_tank")));
+        iconButton(g, CannerElcMenu.BUTTON_CLEAR_OUTPUT, ICON_CLEAR_TANK, false, CannerElcMenu.BUTTON_CLEAR_OUTPUT, mouseX, mouseY,
+            List.of(Component.translatable("gui.mio_icif.canner.clear_output_tank")));
     }
 
     @Override

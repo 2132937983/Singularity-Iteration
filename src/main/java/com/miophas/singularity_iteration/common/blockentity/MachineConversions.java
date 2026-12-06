@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_condenser;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_core_entity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matter_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_recycler_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_solar_distiller;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_repressurizer;
@@ -26,7 +27,7 @@ public final class MachineConversions {
         return all(null);
     }
 
-    /** {@link #all()} and the conversions that recipes add (Mass Fabricator and Large Fabricator scrap amplifiers), when {@code recipes} is given. */
+    /** {@link #all()} plus any registered recycler and fabrication recipes when {@code recipes} is given. */
     public static List<MachineConversion> all(@org.jetbrains.annotations.Nullable net.minecraft.world.item.crafting.RecipeManager recipes) {
         List<MachineConversion> all = new ArrayList<>();
         all.addAll(mio_icif_steam_generator.conversions());
@@ -37,6 +38,7 @@ public final class MachineConversions {
         all.addAll(mio_icif_fluid_reactor_handler.conversions());
         all.addAll(mio_icif_matter_elc.conversions(recipes));
         all.addAll(mio_icif_large_fabricator_core_entity.conversions(recipes));
+        all.addAll(mio_icif_recycler_elc.conversions(recipes));
         all.addAll(mio_icif_oil_rig_core_entity.conversions());
         all.addAll(mio_icif_dimension_oil_rig_core_entity.conversions());
         return all;

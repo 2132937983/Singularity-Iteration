@@ -108,7 +108,8 @@ private boolean isWorking = false;
 private boolean overheated = false;
 
     // 原版 IC2 核心参数
-    private float systemHeat = 20.0F; // 系统热量/温度（从环境温度开始）
+    private static final float INITIAL_TEMPERATURE = 20.0F;
+    private float systemHeat = INITIAL_TEMPERATURE; // 系统热量/温度（从环境温度开始）
     private int pressure = 0;         // 压力阀 0-300
     private int inputMB = 0;          // 水流量设
 
@@ -720,6 +721,11 @@ public int getLastWaterInput() { return lastWaterInput; }
 1 位小数）
      */
     public float getSystemHeat() { return Math.round(systemHeat * 10.0F) / 10.0F; }
+
+    /** The local biome temperature is supplied automatically and need not travel with the block item. */
+    public float getSystemHeatForPickup() {
+        return level != null && systemHeat == biomeTemperature() ? INITIAL_TEMPERATURE : systemHeat;
+    }
 
     /**
      * 钙化百分比（

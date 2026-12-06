@@ -18,23 +18,6 @@
         0.8
       ]
     },
-    "thirdperson_lefthand": {
-      "rotation": [
-        45.0,
-        -25.0,
-        0.0
-      ],
-      "translation": [
-        15.675,
-        -9.686,
-        -0.048
-      ],
-      "scale": [
-        0.8,
-        0.8,
-        0.8
-      ]
-    },
     "firstperson_righthand": {
       "rotation": [
         0.0,

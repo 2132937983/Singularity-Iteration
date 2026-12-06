@@ -5,8 +5,12 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -103,6 +107,36 @@ public final class MachineConversionGameTests {
             int outputs = ((List<?>) call(conversion, "fluidOutputs")).size() + ((List<?>) call(conversion, "itemOutputs")).size();
             h.assertTrue(outputs > 0, id + " converts into nothing");
         }
+        h.succeed();
+    }
+
+    @GameTest(batch = "conversions", template = "empty", timeoutTicks = 20)
+    public static void recyclerConversionsExposeScrapAndCustomOutputs(GameTestHelper h) throws ReflectiveOperationException {
+        var constructor = type("recipe.generic.RecyclerRecipe")
+            .getConstructor(String.class, Ingredient.class, ItemStack.class, int.class, int.class, float.class);
+        var special = (Recipe<?>) constructor.newInstance("", Ingredient.of(Items.POISONOUS_POTATO),
+            new ItemStack(Items.POTATO, 2), 100, 25, 1.0F);
+        var noYield = (Recipe<?>) constructor.newInstance("", Ingredient.of(Items.APPLE),
+            new ItemStack(Items.GOLD_INGOT), 45, 1, 0.0F);
+        var manager = new RecipeManager(h.getLevel().registryAccess());
+        manager.replaceRecipes(List.of(new RecipeHolder<>(rl("test/recycler_special"), special),
+            new RecipeHolder<>(rl("test/recycler_no_yield"), noYield)));
+
+        var recycler = BuiltInRegistries.ITEM.get(rl("producer/block_recycler_elc"));
+        var scrap = BuiltInRegistries.ITEM.get(rl("normal/item_scrap"));
+        List<?> published = ((List<?>) call(type("blockentity.MachineConversions"), "all", manager)).stream()
+            .filter(conversion -> ((ItemLike) call(conversion, "machine")).asItem() == recycler).toList();
+        h.assertTrue(published.size() == 2, "expected the default and the yielding custom conversion");
+        var defaultEntry = published.stream().filter(conversion -> ((List<?>) call(conversion, "itemInputs")).isEmpty())
+            .findFirst().orElseThrow();
+        h.assertTrue(((ItemStack) ((List<?>) call(defaultEntry, "itemOutputs")).getFirst()).is(scrap)
+            && (int) call(defaultEntry, "ticks") == 360, "the default conversion must show one scrap per eight cycles");
+
+        var customEntry = published.stream().filter(conversion -> conversion != defaultEntry).findFirst().orElseThrow();
+        var input = (ItemStack) ((List<?>) ((List<?>) call(customEntry, "itemInputs")).getFirst()).getFirst();
+        var output = (ItemStack) ((List<?>) call(customEntry, "itemOutputs")).getFirst();
+        h.assertTrue(input.is(Items.POISONOUS_POTATO) && output.is(Items.POTATO) && output.getCount() == 2
+            && (int) call(customEntry, "ticks") == 45, "the custom conversion must show the actual ingredients, yield and time");
         h.succeed();
     }
 

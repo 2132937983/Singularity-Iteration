@@ -51,7 +51,7 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
 
     // 默认配置
     public static final long DEFAULT_CAPACITY = 40000L;
-    public static final long DEFAULT_MAX_RECEIVE = 1000L;  // 最大功1000 EU/t
+    public static final long DEFAULT_MAX_RECEIVE = 2048L;
     public static final long DEFAULT_MAX_EXTRACT = 0L;
 
     // 动能存储（用于能力系统注册，实际动能直接输出到前方方块）
@@ -65,13 +65,13 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
      * 构造函
      */
     public mio_icif_Kinetic_Generator_elc(BlockPos pos, BlockState state) {
-        // 调用父类构造函数：电力容量 40000，最大接1000，不能输出电
+        // 电力容量 40,000 EU，接受 EV 输入。
         // 不需要工作进度，所maxProgress = 1
         // 11 个槽位：1 个电池槽 + 10 个马达槽
         super(pos, state, mio_icif_block_entities.KINETIC_GENERATOR_ELC_ENTITY_TYPE.get(),
                 DEFAULT_CAPACITY, DEFAULT_MAX_RECEIVE, DEFAULT_MAX_EXTRACT,
                 1, LAYOUT,
-                100L, CableTier.LV);
+                100L, CableTier.EV);
 
         // 初始化动能存储（用于能力系统，容量等于最大产生速率
         this.kineticStorage = new KineticStorage(MAX_KINETIC_GENERATION, 0, MAX_KINETIC_GENERATION, 10000, 0.0f);

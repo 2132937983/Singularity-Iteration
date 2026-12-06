@@ -1,8 +1,10 @@
 package example.sicore;
 
+import com.miophas.singularity_iteration.core.api.energy.storage.EUApi;
 import com.miophas.singularity_iteration.core.api.machine.IPipeBlock;
 import com.miophas.singularity_iteration.core.api.transport.PipeGrade;
 import com.miophas.singularity_iteration.core.api.transport.PipeSize;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -13,11 +15,15 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
@@ -172,6 +178,84 @@ public final class FluidPipeGameTests {
             for (int n = 1; n < 3; n++) h.assertTrue(h.getBlockState(spills[n]).getFluidState().isSource(), "Above 1000 mB did not spill a source");
             h.succeed();
         });
+    }
+
+    @GameTest(template = "reactor_loop", batch = "fluid_pipes", timeoutTicks = 70)
+    public static void poweredExtractionPipesMoveMoreThanUnpoweredPipes(GameTestHelper h) {
+        var poweredItemPipe = new BlockPos(4, 2, 2);
+        var unpoweredItemPipe = new BlockPos(4, 2, 5);
+        var poweredFluidPipe = new BlockPos(4, 2, 8);
+        var unpoweredFluidPipe = new BlockPos(4, 2, 11);
+        for (var pipe : new BlockPos[]{poweredItemPipe, unpoweredItemPipe}) {
+            h.setBlock(pipe.west(), Blocks.CHEST);
+            h.setBlock(pipe, block("pipe/block_pipe_item_input"));
+            h.setBlock(pipe.east(), block("pipe/block_pipe_item"));
+            h.setBlock(pipe.east(2), Blocks.CHEST);
+        }
+        for (var pipe : new BlockPos[]{poweredFluidPipe, unpoweredFluidPipe}) {
+            h.setBlock(pipe.west(), block("build/block_iron_tank"));
+            h.setBlock(pipe, facing("pipe/block_pipe_water_extract", Direction.EAST));
+            h.setBlock(pipe.east(), block("build/block_iron_tank"));
+            h.assertTrue(port(h, pipe.west(), null).fill(new FluidStack(Fluids.WATER, 4000), EXECUTE) == 4000,
+                    "Could not seed the source tank");
+        }
+        powerPipe(h, poweredItemPipe, "wiring/block_cesu", "wiring/cable/block_cable");
+        powerPipe(h, poweredFluidPipe, "wiring/block_bat_box", "wiring/cable/block_tin_cable");
+
+        h.runAfterDelay(10, () -> {
+            var pipeEnergy = h.getLevel().getCapability(EUApi.SIDED, h.absolutePos(poweredItemPipe), Direction.UP);
+            AbstractEnergyBlockEntity cesu = h.getBlockEntity(poweredItemPipe.above(2));
+            h.assertTrue(pipeEnergy != null && pipeEnergy.getAmount() > 0, "The MV cable did not charge the empty item pipe"
+                    + " (CESU balance " + cesu.getEnergyStorageInternal().getAmount() + ")");
+            for (var pipe : new BlockPos[]{poweredItemPipe, unpoweredItemPipe}) {
+                ChestBlockEntity source = h.getBlockEntity(pipe.west());
+                for (int slot = 0; slot < source.getContainerSize(); slot++) {
+                    source.setItem(slot, new ItemStack(Items.IRON_INGOT, 64));
+                }
+            }
+        });
+
+        h.runAfterDelay(50, () -> {
+            ChestBlockEntity poweredItems = h.getBlockEntity(poweredItemPipe.east(2));
+            ChestBlockEntity unpoweredItems = h.getBlockEntity(unpoweredItemPipe.east(2));
+            int slowItems = unpoweredItems.getItem(0).getCount();
+            int fastItems = poweredItems.getItem(0).getCount();
+            h.assertTrue(slowItems > 0 && fastItems > slowItems,
+                    "MV cable did not accelerate item extraction: " + fastItems + " compared to " + slowItems);
+
+            int slowFluid = port(h, unpoweredFluidPipe.east(), null).getFluidInTank(0).getAmount();
+            int fastFluid = port(h, poweredFluidPipe.east(), null).getFluidInTank(0).getAmount();
+            h.assertTrue(slowFluid > 0 && fastFluid > slowFluid,
+                    "LV cable did not accelerate fluid extraction: " + fastFluid + " compared to " + slowFluid);
+            h.setBlock(poweredFluidPipe.above(), Blocks.AIR);
+            port(h, poweredFluidPipe.west(), null).fill(new FluidStack(Fluids.WATER, 1000), EXECUTE);
+        });
+        h.runAfterDelay(55, () -> {
+            var target = port(h, poweredFluidPipe.east(), null);
+            int amount = target.getFluidInTank(0).getAmount();
+            h.runAfterDelay(5, () -> {
+                h.assertTrue(target.getFluidInTank(0).getAmount() - amount == 50,
+                        "Disconnected fluid pipe did not return to its 10 mB/t base rate");
+                h.succeed();
+            });
+        });
+    }
+
+    private static void powerPipe(GameTestHelper h, BlockPos pipe, String source, String cable) {
+        h.setBlock(pipe.above(), block(cable));
+        h.setBlock(pipe.above(2), facing(source, Direction.DOWN));
+        var cableState = h.getBlockState(pipe.above());
+        var down = (BooleanProperty) cableState.getBlock().getStateDefinition().getProperty("down");
+        h.assertTrue(cableState.getValue(down), "Cable did not connect visually to the extraction pipe");
+        AbstractEnergyBlockEntity storage = h.getBlockEntity(pipe.above(2));
+        var energy = storage.getEnergyStorageInternal();
+        energy.setStored(energy.getCapacity());
+    }
+
+    private static BlockState facing(String path, Direction direction) {
+        var block = block(path);
+        var property = (DirectionProperty) block.getStateDefinition().getProperty("facing");
+        return block.defaultBlockState().setValue(property, direction);
     }
 
     private static void wrench(GameTestHelper h, Player player, BlockPos pos, Direction side) {

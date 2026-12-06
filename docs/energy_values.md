@@ -95,7 +95,7 @@
 | 热交换机 | `hugenerator/block_heat_source_fluid` | 熔岩 → 熔岩岩浆：1 mB → 1 mB，每 mB 20 HU；热冷却液 → 冷却液：1 mB → 1 mB，每 mB 20 HU；热量输出：每个热传导器 10 HU/t，最多 100 HU/t；流体消耗：每个热传导器 0.5 mB/t，最多 5 mB/t |
 | 放射性同位素温差加热机 | `hugenerator/block_rt_heat_generator` | 热量输出：1 至 6 个靶丸：2、4、8、16、32、64 HU/t；靶丸消耗：无，靶丸不会耗尽 |
 | 固体加热机 | `hugenerator/block_solid_heat_generator` | 热量输出：燃烧时 20 HU/t；燃烧时间：熔炉燃烧时间 ÷ 4 (煤炭：400 t，8,000 HU) |
-| 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | 输入电压等级：LV (32 EU)；每 tick 优先输入：1,000 EU/t；储能：40,000 EU；工作耗电：100 EU/t |
+| 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | 输入电压等级：EV (2,048 EU)；每 tick 优先输入：2,048 EU/t；储能：40,000 EU；工作耗电：100 EU/t |
 | 手摇动能发生机 | `kugenerator/block_manual_kinetic_generator` | - |
 | 斯特林动能发生机 | `kugenerator/block_stirling_kinetic_generator` | 转换：4 HU + 1 mB 水 → 12 KU + 1 mB 热水；飞轮：20,000 KU，满时每 tick 最多给出 2,000 KU；热量缓冲：1,000 HU |
 | 水力动能发生机 | `kugenerator/block_water_kinetic_generator` | - |
@@ -163,7 +163,7 @@ GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输
 | 复制机 | `producer/block_replicator_elc` | EV | 2,048 | 512 | 10,000 | 5,120,000 | 2,000,000 |
 | 特斯拉线圈 | `producer/block_tesla` | MV | 128 | 500 | 100 | 50,000 | 10,000 |
 | 模式扫描机 | `producer/block_scanner_elc` | HV | 512 | 256 | 3,300 | 844,800 | 512,000 |
-| 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | LV | 32 | 100 | 1 | 100 | 40,000 |
+| 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | EV | 2,048 | 100 | 1 | 100 | 40,000 |
 | 地形转换机 | `producer/block_terra_elc` | HV | 512 | 100 | 1 | 100 | 100,000 |
 | 通用套装改装台 | `producer/block_quantum_modification_station` | HV | 512 | 64 | 100 | 6,400 | 40,000 |
 | 进阶金属成型机 | `producer/block_metal_former_advanced` | MV | 128 | 50 | 20 | 1,000 | 1,000 |

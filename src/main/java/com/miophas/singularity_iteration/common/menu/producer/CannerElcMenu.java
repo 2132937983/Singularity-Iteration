@@ -16,6 +16,10 @@ import org.jetbrains.annotations.Nullable;
     public static final int OUTPUT_SLOT = 1;
     public static final int MATERIAL_SLOT = 2;
     public static final int BATTERY_SLOT = 3;
+    public static final int BUTTON_SWITCH_MODE = 0;
+    public static final int BUTTON_SWAP_TANKS = 1;
+    public static final int BUTTON_CLEAR_INPUT = 2;
+    public static final int BUTTON_CLEAR_OUTPUT = 3;
     /**
      * 0.1.11.175: the slots sit in the machine's drawing (the merged screen, mio_icif_gui_canner_elc): the material in the
      * hopper on top, the can or cell under the filler, the output after the arrow, the battery under the energy bolt on the
@@ -148,20 +152,21 @@ import org.jetbrains.annotations.Nullable;
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (blockEntity instanceof mio_icif_canner_elc canner && !player.level().isClientSide()) {
-            if (id == 0) {
-                canner.nextMode();
-                return true;
-            } else if (id == 1) {
-                canner.swapFluids();
-                return true;
+            if (player.isSpectator() || !stillValid(player)) return false;
+            switch (id) {
+                case BUTTON_SWITCH_MODE -> canner.nextMode();
+                case BUTTON_SWAP_TANKS -> canner.swapFluids();
+                case BUTTON_CLEAR_INPUT -> canner.clearFluidTank(true);
+                case BUTTON_CLEAR_OUTPUT -> canner.clearFluidTank(false);
+                default -> { return super.clickMenuButton(player, id); }
             }
+            return true;
         }
         return super.clickMenuButton(player, id);
     }
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_canner_elc canner) {
             this.setSyncData(0, canner.getProgress());
             this.setSyncData(1, canner.getMaxProgress());
@@ -179,5 +184,6 @@ import org.jetbrains.annotations.Nullable;
             this.setSyncData(13, (int) Math.min(Short.MAX_VALUE, canner.getEffectiveEnergyPerTick()));
             this.setSyncData(14, (int) Math.round(1000.0 * canner.getEnergyStorage().getAmount() / Math.max(1, canner.getEnergyStorage().getCapacity())));
         }
+        super.broadcastChanges();
     }
 }

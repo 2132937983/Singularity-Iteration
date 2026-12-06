@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.build;
 
+import com.miophas.singularity_iteration.common.block.build.mio_icif_block_scaffold;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -17,17 +18,30 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 建筑泡沫方块实体
- * 存储伪装方块的ID，用于遮蔽器复制纹理功能
+ * 存储遮蔽器复制的方块和强化泡沫内的脚手架种类。
  */
 @SuppressWarnings("null")
 public class mio_icif_block_foam_entity extends BlockEntity {
 
     private static final String TAG_DISGUISED_BLOCK = "DisguisedBlockId";
+    private static final String TAG_SOURCE_SCAFFOLD = "SourceScaffold";
 
     private ResourceLocation disguisedBlockId = null;
+    @Nullable
+    private mio_icif_block_scaffold sourceScaffold;
 
     public mio_icif_block_foam_entity(BlockPos pos, BlockState state) {
         super(mio_icif_block_entities.FOAM_ENTITY_TYPE.get(), pos, state);
+    }
+
+    @Nullable
+    public mio_icif_block_scaffold getSourceScaffold() {
+        return sourceScaffold;
+    }
+
+    public void setSourceScaffold(mio_icif_block_scaffold scaffold) {
+        sourceScaffold = scaffold;
+        setChanged();
     }
 
     public ResourceLocation getDisguisedBlockId() {
@@ -71,12 +85,18 @@ public class mio_icif_block_foam_entity extends BlockEntity {
         if (disguisedBlockId != null) {
             tag.putString(TAG_DISGUISED_BLOCK, disguisedBlockId.toString());
         }
+        if (sourceScaffold != null) {
+            tag.putString(TAG_SOURCE_SCAFFOLD, BuiltInRegistries.BLOCK.getKey(sourceScaffold).toString());
+        }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         var previous = disguisedBlockId;
         loadDisguise(tag, registries);
+        ResourceLocation scaffoldId = ResourceLocation.tryParse(tag.getString(TAG_SOURCE_SCAFFOLD));
+        sourceScaffold = scaffoldId != null && BuiltInRegistries.BLOCK.get(scaffoldId) instanceof mio_icif_block_scaffold scaffold
+                && scaffold.getStrength() >= 3 ? scaffold : null;
         // 0.1.11.24: the chunk mesh draws the disguise (DisguiseModels): a new disguise on the client re-meshes the section
         if (level != null && level.isClientSide && !java.util.Objects.equals(previous, disguisedBlockId)) refreshClientModel();
     }

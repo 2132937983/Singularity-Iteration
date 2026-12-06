@@ -90,10 +90,10 @@ public abstract class AbstractEnergyGun extends mio_icif_tool_elc implements IWe
         if (t.kind() == GunTrigger.Kind.SPOOL) {
             // 0.1.11.326 (G-13): the gun spools (sparks drawn into the muzzle, a rising whine), then fires by itself
             WeaponChargeFx.spool(level, player, hand, shotCost(stack), spec.color());
-            GunTrigger.schedule(player, hand, this, now + GunTrigger.SPOOL_TICKS, 1, 0, true);
+            GunTrigger.schedule(player, hand, stack, now + GunTrigger.SPOOL_TICKS, 1, 0, true);
         } else {
             if (!fireBolt(level, player, hand, stack, t, false)) return InteractionResultHolder.fail(stack);
-            if (t.roundsPerPress() > 1) GunTrigger.schedule(player, hand, this, now + t.gap(), t.roundsPerPress() - 1, t.gap(), false);
+            if (t.roundsPerPress() > 1) GunTrigger.schedule(player, hand, stack, now + t.gap(), t.roundsPerPress() - 1, t.gap(), false);
         }
         player.getCooldowns().addCooldown(this, t.cooldown());
         // 0.1.11.325 (G-08): no arm swing on either side (the client swung, the server did not: the others saw no swing)

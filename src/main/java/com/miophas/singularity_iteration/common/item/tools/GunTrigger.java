@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -61,17 +60,17 @@ public record GunTrigger(Kind kind, int rounds, int gap, int cooldown, float sha
 
     // ---- the queue of later rounds
 
-    /** A round still to come: the hand, the gun, the tick it fires, rounds left, ticks between them, whether it follows a spool. */
-    record Pending(InteractionHand hand, Item item, long at, int left, int gap, boolean spooled) { }
+    /** A round still to come, tied to the hand and inventory slot that started the trigger. */
+    record Pending(InteractionHand hand, ItemStack gun, int selectedSlot, long at, int left, int gap, boolean spooled) { }
 
     private static final Map<Player, Pending> SERVER = Collections.synchronizedMap(new WeakHashMap<>()),
         CLIENT = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static Map<Player, Pending> queue(Level level) { return level.isClientSide ? CLIENT : SERVER; }
 
-    static void schedule(Player player, InteractionHand hand, Item item, long at, int left, int gap, boolean spooled) {
+    static void schedule(Player player, InteractionHand hand, ItemStack gun, long at, int left, int gap, boolean spooled) {
         if (left <= 0) { queue(player.level()).remove(player); return; }
-        queue(player.level()).put(player, new Pending(hand, item, at, left, gap, spooled));
+        queue(player.level()).put(player, new Pending(hand, gun, player.getInventory().selected, at, left, gap, spooled));
     }
 
     /**
@@ -79,13 +78,22 @@ public record GunTrigger(Kind kind, int rounds, int gap, int cooldown, float sha
      * from.
      */
     static Pending due(Player player, ItemStack stack) {
-        Map<Player, Pending> q = queue(player.level());
+        Level level = player.level();
+        Map<Player, Pending> q = queue(level);
         Pending p = q.get(player);
-        if (p == null || p.item != stack.getItem()) return null;
-        if (player.getItemInHand(p.hand) != stack) { q.remove(player); return null; }
-        if (player.level().getGameTime() < p.at) return null;
+        if (p == null || !stack.is(p.gun.getItem())) return null;
+
+        ItemStack held = player.getItemInHand(p.hand);
+        boolean switchedSlot = p.hand == InteractionHand.MAIN_HAND && player.getInventory().selected != p.selectedSlot;
+        // Inventory synchronization on the client can replace the stack in place after a shot spends EU.
+        boolean switchedGun = level.isClientSide ? !held.is(p.gun.getItem()) : held != p.gun;
+        if (switchedSlot || switchedGun) {
+            q.remove(player);
+            return null;
+        }
+        if (stack != held || level.getGameTime() < p.at) return null;
         if (p.left <= 1) q.remove(player);
-        else q.put(player, new Pending(p.hand, p.item, p.at + p.gap, p.left - 1, p.gap, p.spooled));
+        else q.put(player, new Pending(p.hand, p.gun, p.selectedSlot, p.at + p.gap, p.left - 1, p.gap, p.spooled));
         return p;
     }
 

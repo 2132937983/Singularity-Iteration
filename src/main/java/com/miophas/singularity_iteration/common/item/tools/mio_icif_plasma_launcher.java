@@ -69,7 +69,7 @@ public class mio_icif_plasma_launcher extends mio_icif_tool_elc implements IWeap
         // 0.1.11.326 (G-13, the demo choice "a short spool"): it spools for 0.2 s, then fires by itself (inventoryTick); the
         // cooldown from the click stays 20 ticks
         WeaponChargeFx.spool(level, player, hand, FX_ENERGY, PLASMA_COLOR);
-        GunTrigger.schedule(player, hand, this, level.getGameTime() + GunTrigger.SPOOL_TICKS, 1, 0, true);
+        GunTrigger.schedule(player, hand, stack, level.getGameTime() + GunTrigger.SPOOL_TICKS, 1, 0, true);
         player.getCooldowns().addCooldown(this, PLAYER_COOLDOWN);
         // 0.1.11.325 (G-07): held as a gun, no melee swing
         return InteractionResultHolder.consume(stack);

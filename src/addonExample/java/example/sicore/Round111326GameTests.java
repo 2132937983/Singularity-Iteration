@@ -121,6 +121,69 @@ public final class Round111326GameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "round111326_spool", timeoutTicks = 20)
+    public static void theTachyonDisruptorFiresWithASpareInTheHotbar(GameTestHelper h) {
+        assertSpoolFires(h, "item_tool_tachyon_disruptor", InteractionHand.MAIN_HAND, 50_000);
+    }
+
+    @GameTest(template = "empty", batch = "round111326_spool", timeoutTicks = 20)
+    public static void thePlasmaLauncherFiresWithASpareInTheMainHand(GameTestHelper h) {
+        assertSpoolFires(h, "item_tool_plasma_launcher", InteractionHand.OFF_HAND, 2_000);
+    }
+
+    @GameTest(template = "empty", batch = "round111326_spool", timeoutTicks = 20)
+    public static void theTachyonSpoolCannotFireAReplacementGun(GameTestHelper h) {
+        ServerPlayer player = inside(h);
+        ItemStack held = charged("item_tool_tachyon_disruptor");
+        ItemStack replacement = held.copy();
+        IBatteryItem battery = (IBatteryItem) held.getItem();
+        long initialEnergy = battery.getEnergy(held);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+
+        h.assertTrue(player.gameMode.useItem(player, h.getLevel(), held, InteractionHand.MAIN_HAND).consumesAction(),
+            "the trigger starts the spool");
+        h.runAfterDelay(1, () -> player.setItemInHand(InteractionHand.MAIN_HAND, replacement));
+        h.runAfterDelay(4, () -> {
+            player.getInventory().tick();
+            var shots = h.getLevel().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(8),
+                projectile -> projectile.getOwner() == player);
+            h.assertTrue(shots.isEmpty(), "a different stack in the same hand cannot inherit a shot");
+            h.assertTrue(battery.getEnergy(replacement) == initialEnergy, "the replacement keeps its charge");
+            player.discard();
+            h.succeed();
+        });
+    }
+
+    private static void assertSpoolFires(GameTestHelper h, String id, InteractionHand hand, long cost) {
+        ServerPlayer player = inside(h);
+        ItemStack held = charged(id);
+        ItemStack spare = held.copy();
+        IBatteryItem battery = (IBatteryItem) held.getItem();
+        long initialEnergy = battery.getEnergy(held);
+        player.getInventory().setItem(0, spare);
+        player.getInventory().selected = hand == InteractionHand.MAIN_HAND ? 1 : 0;
+        player.setItemInHand(hand, held);
+
+        h.assertTrue(player.gameMode.useItem(player, h.getLevel(), held, hand).consumesAction(), "the trigger starts the spool");
+        h.runAfterDelay(1, player.getInventory()::tick);
+        h.runAfterDelay(3, () -> {
+            player.getInventory().tick();
+            h.assertTrue(battery.getEnergy(held) == initialEnergy, "spooling should not spend EU early");
+        });
+        h.runAfterDelay(4, () -> {
+            player.getInventory().tick();
+            player.getInventory().tick();
+            var shots = h.getLevel().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(8),
+                projectile -> projectile.getOwner() == player);
+            h.assertTrue(shots.size() == 1, "the held weapon fires exactly once after spooling");
+            h.assertTrue(battery.getEnergy(held) == initialEnergy - cost, "only one shot is charged to the held weapon");
+            h.assertTrue(battery.getEnergy(spare) == initialEnergy, "the spare keeps its charge");
+            shots.forEach(Projectile::discard);
+            player.discard();
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = "round111326_splash", timeoutTicks = 60)
     public static void thePlasmaGunSplashesMobs(GameTestHelper h) {
         ServerPlayer p = inside(h);

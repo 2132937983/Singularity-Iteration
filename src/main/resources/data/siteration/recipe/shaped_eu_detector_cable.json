@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "RIR",
+    " R "
+  ],
+  "key": {
+    "C": "#c:circuits/basic",
+    "R": "minecraft:redstone",
+    "I": "siteration:wiring/cable/block_iron_cable_1"
+  },
+  "result": {
+    "id": "siteration:wiring/block_eu_detector_cable",
+    "count": 1
+  }
+}

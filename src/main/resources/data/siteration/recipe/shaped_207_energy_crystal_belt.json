@@ -1,0 +1,28 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "PSP",
+    "BCB",
+    "PSP"
+  ],
+  "key": {
+    "P": "#c:plates/carbon",
+    "S": "#c:circuits/elite",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_crystal_lev0"
+    },
+    "C": "#c:plates/titanium"
+  },
+  "result": {
+    "id": "siteration:item_trinket_energy_crystal_belt",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "curios"
+    }
+  ]
+}

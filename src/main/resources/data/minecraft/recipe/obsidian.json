@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "siteration:cell/item_cell_water",
+    "siteration:cell/item_cell_water",
+    "siteration:cell/item_cell_lava",
+    "siteration:cell/item_cell_lava"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:obsidian"
+  }
+}

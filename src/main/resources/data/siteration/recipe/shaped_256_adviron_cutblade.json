@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": "#c:plates/steel",
+    "B": "#c:ingots/steel"
+  },
+  "result": {
+    "id": "siteration:resource/item_adviron_cutblade",
+    "count": 1
+  }
+}

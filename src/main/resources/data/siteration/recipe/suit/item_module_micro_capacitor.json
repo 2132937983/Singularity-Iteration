@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PRP",
+    "ECE",
+    "PMP"
+  ],
+  "key": {
+    "P": "#c:plates/carbon",
+    "R": "minecraft:redstone_block",
+    "E": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_crystal_lev0"
+    },
+    "C": "#c:circuits/advanced",
+    "M": "#c:plates/alloy"
+  },
+  "result": {
+    "id": "siteration:module/item_module_micro_capacitor",
+    "count": 1
+  }
+}

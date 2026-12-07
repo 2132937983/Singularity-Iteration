@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siteration:block/build/rubber_hanging_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siteration:block/build/rubber_hanging_sign",
+      "y": 270
+    },
+    "facing=west": {
+      "model": "siteration:block/build/rubber_hanging_sign",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "siteration:block/build/rubber_hanging_sign",
+      "y": 180
+    }
+  }
+}

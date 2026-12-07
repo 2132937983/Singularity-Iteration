@@ -1,0 +1,10 @@
+{
+  "type": "siteration:block_cutter",
+  "ingredient": "minecraft:gold_block",
+  "result": {
+    "count": 9,
+    "id": "siteration:resource/item_golden_plate"
+  },
+  "processingtime": 150,
+  "energypertick": 16
+}

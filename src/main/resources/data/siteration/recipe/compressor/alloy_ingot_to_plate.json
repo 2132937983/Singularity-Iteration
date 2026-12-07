@@ -1,0 +1,10 @@
+{
+  "type": "siteration:compressor",
+  "energypertick": 15,
+  "ingredient": "#c:ingots/alloy",
+  "processingtime": 300,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_alloy_plate"
+  }
+}

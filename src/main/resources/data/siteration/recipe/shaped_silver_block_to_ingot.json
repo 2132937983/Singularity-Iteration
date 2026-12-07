@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B"
+  ],
+  "key": {
+    "B": "siteration:block_silver"
+  },
+  "result": {
+    "id": "siteration:resource/item_silver_ingot",
+    "count": 9
+  }
+}

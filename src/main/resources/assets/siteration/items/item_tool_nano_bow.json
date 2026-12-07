@@ -1,0 +1,39 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "siteration:nano_bow_pulling",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "siteration:item/item_tool_nano_bow"
+    },
+    "entries": [
+      {
+        "threshold": 1,
+        "model": {
+          "type": "minecraft:range_dispatch",
+          "property": "siteration:nano_bow_draw",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "siteration:item/item_tool_nano_bow_pull0"
+          },
+          "entries": [
+            {
+              "threshold": 0.3,
+              "model": {
+                "type": "minecraft:model",
+                "model": "siteration:item/item_tool_nano_bow_pull1"
+              }
+            },
+            {
+              "threshold": 0.9,
+              "model": {
+                "type": "minecraft:model",
+                "model": "siteration:item/item_tool_nano_bow_pull2"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "siteration:molecular_transformer",
+  "input": "minecraft:glowstone_dust",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_sunnarium_small"
+  },
+  "eu_cost": 1000000,
+  "duration": 1,
+  "process": {
+    "kind": "exotic"
+  }
+}

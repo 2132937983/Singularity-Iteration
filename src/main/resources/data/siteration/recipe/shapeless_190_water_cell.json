@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "id": "siteration:cell/item_cell_water",
+    "count": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SS ",
+    "SSS",
+    "SS "
+  ],
+  "key": {
+    "S": "minecraft:stone"
+  },
+  "result": {
+    "id": "siteration:normal/item_empty_mug",
+    "count": 7
+  }
+}

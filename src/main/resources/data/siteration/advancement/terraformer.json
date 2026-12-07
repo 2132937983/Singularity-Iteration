@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:ejector",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_terra_elc"
+    },
+    "title": {
+      "translate": "advancements.siteration.terraformer.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.terraformer.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "terraformer": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_terra_elc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+    "variants": {
+        "": { "model": "siteration:block/oilrig/block_oil_rig_base" }
+    }
+}

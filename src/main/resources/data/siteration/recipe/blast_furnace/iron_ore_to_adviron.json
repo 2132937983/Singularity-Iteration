@@ -1,0 +1,13 @@
+{
+  "type": "siteration:blast_furnace",
+  "ingredient": "minecraft:iron_ore",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_adviron_ingot"
+  },
+  "secondary_result": {
+    "count": 1,
+    "id": "siteration:normal/item_slag"
+  },
+  "duration": 2400
+}

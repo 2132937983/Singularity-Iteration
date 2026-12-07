@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "MES",
+    "III"
+  ],
+  "key": {
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_thermal_generator"
+    },
+    "E": "siteration:resource/item_motor",
+    "S": "#c:shafts/iron",
+    "I": "#c:casings/iron"
+  },
+  "result": {
+    "id": "siteration:generator/block_kinetic_generator",
+    "count": 1
+  }
+}

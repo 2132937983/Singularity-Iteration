@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:ejector",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_tesla"
+    },
+    "title": {
+      "translate": "advancements.siteration.tesla.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.tesla.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "fired": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

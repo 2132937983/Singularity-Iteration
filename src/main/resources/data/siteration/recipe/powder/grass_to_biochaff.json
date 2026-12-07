@@ -1,0 +1,13 @@
+{
+  "type": "siteration:powder",
+  "count": 8,
+  "ingredient": [
+    "minecraft:short_grass",
+    "minecraft:tall_grass",
+    "minecraft:dead_bush"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_biochaff"
+  }
+}

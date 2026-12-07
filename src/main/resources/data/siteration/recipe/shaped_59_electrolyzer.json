@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "c c",
+    "cCc",
+    "EME"
+  ],
+  "key": {
+    "E": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "c": "siteration:wiring/cable/block_tin_cable",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "C": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:producer/block_electrolyzer_elc",
+    "count": 1
+  }
+}

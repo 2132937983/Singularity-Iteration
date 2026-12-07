@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CNC",
+    "NCN",
+    "CNC"
+  ],
+  "key": {
+    "C": "#c:plates/copper",
+    "N": "siteration:reactor/item_reactor_reflector"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_thick_reflector",
+    "count": 1
+  }
+}

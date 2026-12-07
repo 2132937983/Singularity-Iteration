@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "GGG",
+    "CBC"
+  ],
+  "key": {
+    "P": "#c:plates/carbon",
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_solar_generator"
+    },
+    "C": "#c:circuits/elite",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_adv_lithium_battery"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_mets_advanced_solar_generator",
+    "count": 1
+  }
+}

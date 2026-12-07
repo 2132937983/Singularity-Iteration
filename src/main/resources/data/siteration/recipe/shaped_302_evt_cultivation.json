@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "SES",
+    " S "
+  ],
+  "key": {
+    "S": "minecraft:wheat_seeds",
+    "E": "siteration:env_template/evt_empty"
+  },
+  "result": {
+    "id": "siteration:env_template/evt_cultivation",
+    "count": 1
+  }
+}

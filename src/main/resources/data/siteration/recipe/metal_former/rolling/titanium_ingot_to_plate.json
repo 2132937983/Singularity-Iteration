@@ -1,0 +1,10 @@
+{
+  "type": "siteration:metal_former_rolling",
+  "ingredient": "#c:ingots/titanium",
+  "result": {
+    "id": "siteration:resource/item_titanium_plate"
+  },
+  "count": 1,
+  "processingtime": 100,
+  "energypertick": 10
+}

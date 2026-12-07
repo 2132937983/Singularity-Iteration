@@ -1,0 +1,9 @@
+{
+  "type": "siteration:metal_former_rolling",
+  "ingredient": "#c:ingots/iron",
+  "processingtime": 200,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_iron_plate"
+  }
+}

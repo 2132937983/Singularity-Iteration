@@ -1,0 +1,14 @@
+{
+  "type": "siteration:centrifuge",
+  "ingredient": "siteration:normal/item_slag",
+  "minheat": 1500,
+  "primaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_golden_dust_small"
+  },
+  "secondaryCount": 5,
+  "secondaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_coal_dust"
+  }
+}

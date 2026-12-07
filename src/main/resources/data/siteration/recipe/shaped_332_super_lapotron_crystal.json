@@ -1,0 +1,21 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "IPI",
+    "PCP",
+    "IPI"
+  ],
+  "key": {
+    "I": "#c:plates/iridium",
+    "P": "#c:circuits/elite",
+    "C": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lapotron_crystal_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:normal/item_super_lapotron_crystal",
+    "count": 1
+  }
+}

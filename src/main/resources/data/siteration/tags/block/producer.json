@@ -1,0 +1,284 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:producer/block_magnetizer",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_tesla",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_matron_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_harvest_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_teleporter_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_furnace_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_powder_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_powder_advanced_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_washer_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_fermenter_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_blast_furnace",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_blast_furnace_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_blast_furnace_advanced",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_steam_generator",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_steam_repressurizer",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_solar_distiller",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_condenser",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_block_cutter",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_lathe",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_steam_kinetic_generator",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_centrifuge_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_extractor_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_compressor_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_canner_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_miner_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_advanced_miner_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_pump_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_electrolyzer_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_recycler_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_redstone_reactor_coolant_injector",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_lapis_reactor_coolant_injector",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_terra_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_future_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_trade_terminal",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_induction_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_matter_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_large_fabricator_core",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_large_fabricator_input_iv",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_large_fabricator_tank",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_large_fabricator_scrap",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_neutron_polymerizer",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_metal_former",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_scanner_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_molecular_transformer",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_pattern_storage",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_replicator_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_item_buffer_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_sorter_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_item_distributor_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_fluid_distributor_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_weighted_fluid_distributor_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_fluid_regulator_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_batch_crafter",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_chunk_loader",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_compressor_advanced_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_metal_former_advanced",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_oil_refinery_elc",
+      "required": false
+    },
+    {
+      "id": "siteration:energy_converter/energy_converter",
+      "required": false
+    },
+    {
+      "id": "siteration:reactor/block_reactor_chamber",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_laser_defense_tower",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_sky_patrol_laser_tower",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_armory",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_quantum_modification_station",
+      "required": false
+    },
+    "siteration:producer/block_blueprint_builder",
+    "siteration:producer/block_material_interface",
+    "siteration:producer/block_infinite_material_interface",
+    {
+      "id": "siteration:reactor/block_steam_reactor_chamber",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_trade_box",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_trade_box_advanced",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_armory_hangar",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_armory_hangar_deck",
+      "required": false
+    },
+    {
+      "id": "siteration:producer/block_armory_hangar_post",
+      "required": false
+    }
+  ]
+}

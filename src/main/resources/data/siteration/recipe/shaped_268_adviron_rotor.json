@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "BAB",
+    " B "
+  ],
+  "key": {
+    "B": "#c:rotor_blades/adviron",
+    "A": "#c:shafts/adviron"
+  },
+  "result": {
+    "id": "siteration:rotors/item_adviron_rotor",
+    "count": 1
+  }
+}

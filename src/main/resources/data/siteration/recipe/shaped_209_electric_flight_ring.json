@@ -1,0 +1,32 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "SCS",
+    "SBS",
+    "DJD"
+  ],
+  "key": {
+    "S": "#c:plates/niobium_titanium",
+    "C": "#c:circuits/elite",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lapotron_crystal_lev0"
+    },
+    "D": "#c:dusts/energium",
+    "J": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:armor/item_armor_advanced_jetpack"
+    }
+  },
+  "result": {
+    "id": "siteration:item_trinket_flight_ring",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "curios"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "BAB",
+    " B "
+  ],
+  "key": {
+    "B": "#c:rotor_blades/iron",
+    "A": "#c:shafts/iron"
+  },
+  "result": {
+    "id": "siteration:rotors/item_iron_rotor",
+    "count": 1
+  }
+}

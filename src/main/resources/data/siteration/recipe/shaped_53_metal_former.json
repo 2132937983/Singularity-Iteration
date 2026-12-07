@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "TMT",
+    "KKK"
+  ],
+  "key": {
+    "E": "#c:circuits/basic",
+    "T": "siteration:normal/item_toolbox",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "K": "siteration:resource/item_coil"
+  },
+  "result": {
+    "id": "siteration:producer/block_metal_former",
+    "count": 1
+  }
+}

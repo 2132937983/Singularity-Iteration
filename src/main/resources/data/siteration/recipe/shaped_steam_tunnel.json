@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CTC",
+    "THT",
+    "KTK"
+  ],
+  "key": {
+    "C": "#c:circuits/basic",
+    "T": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_steam_turbine"
+    },
+    "H": "siteration:producer/block_machine_hull_advanced",
+    "K": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:build/block_iron_tank"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_steam_tunnel",
+    "count": 1
+  }
+}

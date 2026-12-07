@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XTX",
+    "LSL",
+    "XTX"
+  ],
+  "key": {
+    "S": "#c:circuits/elite",
+    "T": "#c:dense_plates/super_iridium",
+    "L": "#siteration:nano_living_metals",
+    "X": "#siteration:cables"
+  },
+  "result": {
+    "id": "siteration:normal/item_living_circuit",
+    "count": 1
+  }
+}

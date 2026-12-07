@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "UUU",
+    "PPP",
+    "UUU"
+  ],
+  "key": {
+    "U": "siteration:resource/item_uran_238",
+    "P": "siteration:resource/item_plutonium"
+  },
+  "result": {
+    "id": "siteration:resource/item_mox",
+    "count": 1
+  }
+}

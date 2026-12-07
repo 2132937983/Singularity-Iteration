@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B"
+  ],
+  "key": {
+    "B": "siteration:block_tin"
+  },
+  "result": {
+    "id": "siteration:resource/item_ingot_tin",
+    "count": 9
+  }
+}

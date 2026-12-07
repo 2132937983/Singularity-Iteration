@@ -1,0 +1,28 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "SSS",
+    "BCB",
+    "LSL"
+  ],
+  "key": {
+    "S": "#c:casings/titanium",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lithium_battery"
+    },
+    "C": "#c:circuits/elite",
+    "L": "minecraft:blaze_rod"
+  },
+  "result": {
+    "id": "siteration:item_trinket_fire_proof_necklace",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "curios"
+    }
+  ]
+}

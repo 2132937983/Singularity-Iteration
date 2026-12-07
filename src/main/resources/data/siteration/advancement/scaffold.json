@@ -1,0 +1,35 @@
+{
+  "parent": "siteration:root",
+  "display": {
+    "icon": {
+      "id": "siteration:build/block_scaffold_iron"
+    },
+    "title": {
+      "translate": "advancements.siteration.scaffold.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.scaffold.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "scaffold": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:build/block_scaffold_wood",
+              "siteration:build/block_scaffold_iron",
+              "siteration:build/block_scaffold_steel",
+              "siteration:build/block_scaffold_carbon"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

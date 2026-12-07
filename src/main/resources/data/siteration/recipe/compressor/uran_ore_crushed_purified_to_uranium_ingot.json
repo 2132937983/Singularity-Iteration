@@ -1,0 +1,10 @@
+{
+  "type": "siteration:compressor",
+  "energypertick": 20,
+  "ingredient": "#c:purified_ores/uranium",
+  "processingtime": 400,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_uranium_ingot"
+  }
+}

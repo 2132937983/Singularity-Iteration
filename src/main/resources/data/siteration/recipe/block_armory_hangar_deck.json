@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#c:plates/iron",
+    "L": "minecraft:glowstone_dust",
+    "I": "#c:ingots/iron"
+  },
+  "pattern": [
+    "PLP",
+    "III"
+  ],
+  "result": {
+    "count": 4,
+    "id": "siteration:producer/block_armory_hangar_deck"
+  },
+  "show_notification": true
+}

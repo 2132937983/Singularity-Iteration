@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WPW",
+    "PCP",
+    "WPW"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "P": "#c:plates/copper",
+    "C": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:upgrade/thermal_retention_upgrade",
+    "count": 1
+  }
+}

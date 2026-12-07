@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:industrial_age",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_steam_generator"
+    },
+    "title": {
+      "translate": "advancements.siteration.steam_engine.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.steam_engine.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "steam": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_steam_generator"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

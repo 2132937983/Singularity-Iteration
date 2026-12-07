@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MMM",
+    "MMM",
+    "MMM"
+  ],
+  "key": {
+    "M": "#c:ingots/tin"
+  },
+  "result": {
+    "id": "siteration:block_tin",
+    "count": 1
+  }
+}

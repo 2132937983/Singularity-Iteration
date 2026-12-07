@@ -1,0 +1,15 @@
+{
+  "type": "siteration:centrifuge",
+  "ingredient": "siteration:reactor/item_reactor_proton_dual_depleted",
+  "minheat": 4000,
+  "primaryCount": 8,
+  "primaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_uran_238"
+  },
+  "secondaryCount": 3,
+  "secondaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_iron_dust"
+  }
+}

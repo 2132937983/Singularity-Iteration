@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "siteration:block/wiring/block_tesu_relay"
+    },
+    "powered=true": {
+      "model": "siteration:block/wiring/block_tesu_relay_on"
+    }
+  }
+}

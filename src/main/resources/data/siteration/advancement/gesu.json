@@ -1,0 +1,26 @@
+{
+  "parent": "siteration:storage_upgrade",
+  "display": {
+    "icon": {
+      "id": "siteration:wiring/block_gesu_core"
+    },
+    "title": {
+      "translate": "advancements.siteration.gesu.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.gesu.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "formed": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 500
+  }
+}

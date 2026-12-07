@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SMS",
+    "SCS"
+  ],
+  "key": {
+    "S": "#c:casings/titanium",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_blast_furnace"
+    },
+    "C": "#c:plates/alloy"
+  },
+  "result": {
+    "id": "siteration:producer/block_blast_furnace_advanced",
+    "count": 1
+  }
+}

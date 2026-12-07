@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": "#c:dusts/small_iron"
+  },
+  "result": {
+    "id": "siteration:resource/item_iron_dust",
+    "count": 1
+  }
+}

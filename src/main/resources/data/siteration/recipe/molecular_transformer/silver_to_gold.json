@@ -1,0 +1,15 @@
+{
+  "type": "siteration:molecular_transformer",
+  "input": "#c:ingots/silver",
+  "result": {
+    "count": 1,
+    "id": "minecraft:gold_ingot"
+  },
+  "eu_cost": 500000,
+  "duration": 1,
+  "process": {
+    "kind": "nuclear",
+    "from": "Ag",
+    "to": "Au"
+  }
+}

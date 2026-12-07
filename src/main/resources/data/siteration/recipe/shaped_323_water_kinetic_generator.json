@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    " A ",
+    "SMS"
+  ],
+  "key": {
+    "S": "#c:shafts/iron",
+    "A": {
+      "neoforge:ingredient_type": "siteration:lathe_state",
+      "item": "siteration:normal/item_iron_turning_blanks",
+      "state": [
+        4,
+        3,
+        4,
+        3,
+        4
+      ]
+    },
+    "M": "siteration:producer/block_machine_hull_basic"
+  },
+  "result": {
+    "id": "siteration:kugenerator/block_water_kinetic_generator",
+    "count": 1
+  }
+}

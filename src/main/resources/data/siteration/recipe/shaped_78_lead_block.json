@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MMM",
+    "MMM",
+    "MMM"
+  ],
+  "key": {
+    "M": "#c:ingots/lead"
+  },
+  "result": {
+    "id": "siteration:block_lead",
+    "count": 1
+  }
+}

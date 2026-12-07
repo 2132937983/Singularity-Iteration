@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SPS",
+    "AMA",
+    "SCS"
+  ],
+  "key": {
+    "S": "#c:casings/titanium",
+    "P": "#c:plates/titanium",
+    "A": "#c:circuits/advanced",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_drop_generator"
+    },
+    "C": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:generator/block_advanced_drop_generator",
+    "count": 1
+  }
+}

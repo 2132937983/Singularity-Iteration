@@ -1,0 +1,36 @@
+{
+  "values": [
+    "minecraft:wheat_seeds",
+    "minecraft:beetroot_seeds",
+    "minecraft:melon_seeds",
+    "minecraft:pumpkin_seeds",
+    "minecraft:torchflower_seeds",
+    "minecraft:pitcher_pod",
+    "minecraft:carrot",
+    "minecraft:potato",
+    {
+      "id": "siteration:crop/iron_rich_seed",
+      "required": false
+    },
+    {
+      "id": "siteration:crop/copper_rich_seed",
+      "required": false
+    },
+    {
+      "id": "siteration:crop/tin_rich_seed",
+      "required": false
+    },
+    {
+      "id": "siteration:crop/titanium_rich_seed",
+      "required": false
+    },
+    {
+      "id": "siteration:crop/lead_rich_seed",
+      "required": false
+    },
+    {
+      "id": "siteration:crop/uranium_rich_seed",
+      "required": false
+    }
+  ]
+}

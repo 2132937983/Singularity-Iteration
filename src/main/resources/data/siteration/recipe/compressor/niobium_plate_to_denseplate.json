@@ -1,0 +1,11 @@
+{
+  "type": "siteration:compressor",
+  "ingredient": "#c:plates/niobium",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_niobium_denseplate"
+  },
+  "count": 9,
+  "processingtime": 200,
+  "energypertick": 10
+}

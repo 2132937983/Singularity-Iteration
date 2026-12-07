@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CBC",
+    "MAT",
+    "CBC"
+  ],
+  "key": {
+    "A": "siteration:producer/block_machine_hull_advanced",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_miner_elc"
+    },
+    "C": "#c:plates/alloy",
+    "T": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_teleporter_elc"
+    },
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_mfe"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_advanced_miner_elc",
+    "count": 1
+  }
+}

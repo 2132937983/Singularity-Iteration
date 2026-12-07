@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TMT",
+    "TCT"
+  ],
+  "key": {
+    "T": "siteration:item_tool_wooden_treetap",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "C": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:producer/block_extractor_elc",
+    "count": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CPC",
+    "SMS"
+  ],
+  "key": {
+    "S": "#c:rubber",
+    "P": "minecraft:stone_pressure_plate",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_lesu"
+    },
+    "C": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:wiring/block_lesu_charger",
+    "count": 1
+  }
+}

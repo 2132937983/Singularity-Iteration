@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    " A ",
+    "MSM"
+  ],
+  "key": {
+    "A": "siteration:producer/block_machine_hull_advanced",
+    "M": "siteration:resource/item_motor",
+    "S": "#c:shafts/iron",
+    "C": "#c:circuits/advanced"
+  },
+  "result": {
+    "id": "siteration:producer/block_block_cutter",
+    "count": 1
+  }
+}

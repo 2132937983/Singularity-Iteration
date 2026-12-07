@@ -1,0 +1,13 @@
+{
+  "type": "siteration:compressor",
+  "energypertick": 5,
+  "ingredient": {
+    "neoforge:ingredient_type": "siteration:fluid_cell",
+    "fluid": "minecraft:empty"
+  },
+  "processingtime": 100,
+  "result": {
+    "id": "siteration:cell/item_cell_air",
+    "count": 1
+  }
+}

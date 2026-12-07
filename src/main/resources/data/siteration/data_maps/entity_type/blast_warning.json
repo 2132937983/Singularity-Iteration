@@ -1,0 +1,9 @@
+{
+  "values": {
+    "siteration:ic_tnt_primed": { "radius": 8, "fuse": 4, "label": "ITNT" },
+    "siteration:nuke_primed": { "radius": 40, "fuse": 30, "label": "NUKE" },
+    "siteration:dynamite_entity": { "radius": 3, "fuse": 2.5, "label": "DYNAMITE" },
+    "siteration:sticky_dynamite_entity": { "radius": 2, "fuse": 2.5, "label": "STICKY" },
+    "siteration:rocket_entity": { "radius": 5, "label": "ROCKET" }
+  }
+}

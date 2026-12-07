@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UUU",
+    "CCC",
+    "UUU"
+  ],
+  "key": {
+    "U": "siteration:resource/item_uran_238",
+    "C": "siteration:resource/item_uran_235_small"
+  },
+  "result": {
+    "id": "siteration:resource/item_uran",
+    "count": 1
+  }
+}

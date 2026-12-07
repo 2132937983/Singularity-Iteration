@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PEP",
+    "SMS",
+    "PCP"
+  ],
+  "key": {
+    "P": "#c:plates/carbon",
+    "E": "minecraft:ender_eye",
+    "S": "minecraft:glow_ink_sac",
+    "M": "#c:plates/iridium",
+    "C": "#c:circuits/advanced"
+  },
+  "result": {
+    "id": "siteration:module/item_module_recon_cloud",
+    "count": 1
+  }
+}

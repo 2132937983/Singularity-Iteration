@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BVB",
+    "BDB",
+    "BVB"
+  ],
+  "key": {
+    "B": "minecraft:iron_bars",
+    "V": "siteration:reactor/item_reactor_vent",
+    "D": "#c:gems/diamond"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_diamond_vent",
+    "count": 1
+  }
+}

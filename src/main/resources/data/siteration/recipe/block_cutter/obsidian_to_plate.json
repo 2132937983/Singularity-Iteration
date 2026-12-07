@@ -1,0 +1,11 @@
+{
+  "type": "siteration:block_cutter",
+  "hardness": 8,
+  "ingredient": "minecraft:obsidian",
+  "result": {
+    "count": 9,
+    "id": "siteration:resource/item_obsidian_plate"
+  },
+  "processingtime": 1200,
+  "energypertick": 16
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:casings/steel",
+      "required": false
+    }
+  ]
+}

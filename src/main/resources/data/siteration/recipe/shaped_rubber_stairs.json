@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P  ",
+    "PP ",
+    "PPP"
+  ],
+  "key": {
+    "P": "siteration:build/rubber_planks"
+  },
+  "result": {
+    "id": "siteration:build/rubber_stairs",
+    "count": 4
+  }
+}

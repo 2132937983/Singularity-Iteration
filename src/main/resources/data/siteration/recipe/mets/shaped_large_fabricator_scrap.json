@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IMI",
+    "SCS",
+    "IMI"
+  ],
+  "key": {
+    "I": "#c:plates/niobium_titanium",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_recycler_elc"
+    },
+    "C": "siteration:producer/block_machine_hull_advanced",
+    "S": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:producer/block_large_fabricator_scrap",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DDD",
+    "DRD",
+    "DDD"
+  ],
+  "key": {
+    "D": "siteration:normal/item_dynamite",
+    "R": "siteration:resource/item_harz"
+  },
+  "result": {
+    "id": "siteration:normal/item_sticky_dynamite",
+    "count": 8
+  }
+}

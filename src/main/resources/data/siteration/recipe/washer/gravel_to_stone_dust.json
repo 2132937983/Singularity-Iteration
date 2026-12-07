@@ -1,0 +1,9 @@
+{
+  "type": "siteration:washer",
+  "ingredient": "minecraft:gravel",
+  "primaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_stone_dust"
+  },
+  "wateramount": 1000
+}

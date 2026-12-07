@@ -1,0 +1,11 @@
+{
+  "type": "siteration:compressor",
+  "ingredient": "#c:nuggets/silver",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_silver_ingot"
+  },
+  "count": 9,
+  "processingtime": 100,
+  "energypertick": 5
+}

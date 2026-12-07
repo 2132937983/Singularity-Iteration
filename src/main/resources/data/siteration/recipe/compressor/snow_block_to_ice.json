@@ -1,0 +1,10 @@
+{
+  "type": "siteration:compressor",
+  "energypertick": 5,
+  "ingredient": "minecraft:snow_block",
+  "processingtime": 100,
+  "result": {
+    "count": 1,
+    "id": "minecraft:ice"
+  }
+}

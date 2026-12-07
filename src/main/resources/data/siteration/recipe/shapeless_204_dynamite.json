@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "siteration:reactor/block_ic_tnt",
+    "minecraft:string"
+  ],
+  "result": {
+    "id": "siteration:normal/item_dynamite",
+    "count": 8
+  }
+}

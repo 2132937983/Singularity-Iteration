@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "SITERATION_LASER_AIM",
+      "constructor": "(ZZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/miophas/singularity_iteration/common/client/item/LaserGunPose",
+        "field": "ARM_POSE"
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "GA ",
+    "GA ",
+    "CcC"
+  ],
+  "key": {
+    "C": "#c:plates/carbon",
+    "c": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_crystal_lev0"
+    },
+    "G": "#c:dusts/glowstone",
+    "A": "#c:plates/alloy"
+  },
+  "result": {
+    "id": "siteration:item_tool_nanosaber",
+    "count": 1
+  }
+}

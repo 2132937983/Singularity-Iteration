@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "siteration:normal/item_coin",
+    "count": 1000
+  },
+  "gives": {
+    "id": "siteration:normal/item_intelligence",
+    "count": 1
+  },
+  "max_uses": 5,
+  "xp": 10,
+  "reputation_discount": 0.05
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " M ",
+    "MEM",
+    " M "
+  ],
+  "key": {
+    "M": "minecraft:red_mushroom",
+    "E": "siteration:env_template/evt_empty"
+  },
+  "result": {
+    "id": "siteration:env_template/evt_mushroom",
+    "count": 1
+  }
+}

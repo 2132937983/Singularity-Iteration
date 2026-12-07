@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:wrench",
+  "display": {
+    "icon": {
+      "id": "siteration:armor/item_armor_jetpack_electric"
+    },
+    "title": {
+      "translate": "advancements.siteration.jetpack.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.jetpack.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "jetpack": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:armor/item_armor_jetpack_electric"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

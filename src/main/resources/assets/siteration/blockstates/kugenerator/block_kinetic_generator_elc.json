@@ -1,0 +1,27 @@
+{
+    "variants": {
+        "facing=north": {
+            "model": "siteration:block/kugenerator/block_kinetic_generator_elc"
+        },
+        "facing=south": {
+            "model": "siteration:block/kugenerator/block_kinetic_generator_elc",
+            "y": 180
+        },
+        "facing=east": {
+            "model": "siteration:block/kugenerator/block_kinetic_generator_elc",
+            "y": 90
+        },
+        "facing=west": {
+            "model": "siteration:block/kugenerator/block_kinetic_generator_elc",
+            "y": 270
+        },
+        "facing=up": {
+            "model": "siteration:block/kugenerator/block_kinetic_generator_elc",
+            "x": 270
+        },
+        "facing=down": {
+            "model": "siteration:block/kugenerator/block_kinetic_generator_elc",
+            "x": 90
+        }
+    }
+}

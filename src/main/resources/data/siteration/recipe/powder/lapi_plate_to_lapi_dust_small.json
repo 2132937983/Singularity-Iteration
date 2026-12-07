@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "#c:plates/lapis",
+  "result": {
+    "count": 8,
+    "id": "siteration:resource/item_lapi_dust_small"
+  }
+}

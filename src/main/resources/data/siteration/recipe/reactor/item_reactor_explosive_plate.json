@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "siteration:reactor/item_reactor_plate",
+    "#c:plates/alloy",
+    "#c:plates/alloy"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siteration:reactor/item_reactor_explosive_plate"
+  }
+}

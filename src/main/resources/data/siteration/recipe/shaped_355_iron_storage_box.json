@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "C C",
+    "PCP"
+  ],
+  "key": {
+    "P": "#c:plates/iron",
+    "C": "#c:casings/iron"
+  },
+  "result": {
+    "id": "siteration:build/block_iron_storage",
+    "count": 1
+  }
+}

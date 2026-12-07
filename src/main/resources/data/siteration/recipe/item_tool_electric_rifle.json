@@ -1,0 +1,27 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "SSB",
+    "LJC",
+    "SSD"
+  ],
+  "key": {
+    "S": "#c:plates/iron",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lithium_battery"
+    },
+    "L": "siteration:normal/item_lens",
+    "J": "siteration:reactor/item_reactor_reflector",
+    "C": "#c:circuits/advanced",
+    "D": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_power_unit"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_electric_rifle",
+    "count": 1
+  }
+}

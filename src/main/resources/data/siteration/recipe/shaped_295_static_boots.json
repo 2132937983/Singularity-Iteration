@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I I",
+    "IWI",
+    "CCC"
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "W": "minecraft:white_wool",
+    "C": "siteration:wiring/cable/block_cable"
+  },
+  "result": {
+    "id": "siteration:normal/item_static_boots",
+    "count": 1
+  }
+}

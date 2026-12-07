@@ -1,0 +1,23 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/nano_leggings"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "siteration:item/armor/item_armor_nano_leggings",
+      "model": {
+        "type": "siteration:baked_armor",
+        "piece": "nano_leggings"
+      }
+    }
+  }
+}

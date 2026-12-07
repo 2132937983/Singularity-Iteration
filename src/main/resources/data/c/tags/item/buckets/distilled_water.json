@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:distilledwater_bucket",
+      "required": false
+    }
+  ]
+}

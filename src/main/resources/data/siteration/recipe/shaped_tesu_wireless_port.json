@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NWN",
+    "CTC",
+    "NWN"
+  ],
+  "key": {
+    "N": "#c:plates/neutron",
+    "W": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_wireless_power_transmission_node"
+    },
+    "C": "#c:circuits/ultimate",
+    "T": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_tesu_output"
+    }
+  },
+  "result": {
+    "id": "siteration:wiring/block_tesu_wireless_port",
+    "count": 1
+  }
+}

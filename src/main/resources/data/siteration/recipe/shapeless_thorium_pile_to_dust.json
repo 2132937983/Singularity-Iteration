@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#c:dusts/small_thorium",
+    "#c:dusts/small_thorium",
+    "#c:dusts/small_thorium",
+    "#c:dusts/small_thorium"
+  ],
+  "result": {
+    "id": "siteration:resource/item_thorium_dust",
+    "count": 1
+  }
+}

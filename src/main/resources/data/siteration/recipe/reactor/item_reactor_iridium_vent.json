@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GNG",
+    "EIE",
+    "GNG"
+  ],
+  "key": {
+    "G": "#c:casings/titanium",
+    "N": "#c:plates/niobium_titanium",
+    "E": "siteration:reactor/item_reactor_diamond_vent",
+    "I": "#c:ingots/iridium"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_iridium_vent",
+    "count": 1
+  }
+}

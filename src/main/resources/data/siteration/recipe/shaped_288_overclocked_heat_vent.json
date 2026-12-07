@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "GVG",
+    " G "
+  ],
+  "key": {
+    "G": "#c:plates/gold",
+    "V": "siteration:reactor/item_reactor_vent_core"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_golden_vent",
+    "count": 1
+  }
+}

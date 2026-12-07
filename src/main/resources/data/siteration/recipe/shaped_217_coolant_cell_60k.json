@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TCT",
+    "TcT",
+    "TCT"
+  ],
+  "key": {
+    "C": "siteration:reactor/item_reactor_collant_triple",
+    "T": "#c:plates/tin",
+    "c": "#c:plates/iron"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_coolant_six",
+    "count": 1
+  }
+}

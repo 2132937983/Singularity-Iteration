@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GPG",
+    "GMG",
+    "GAG"
+  ],
+  "key": {
+    "G": "minecraft:glass_bottle",
+    "P": "minecraft:piston",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "A": {
+      "neoforge:ingredient_type": "siteration:lathe_state",
+      "item": "siteration:normal/item_iron_turning_blanks",
+      "state": [
+        3,
+        2,
+        3,
+        2,
+        3
+      ]
+    }
+  },
+  "result": {
+    "id": "siteration:kugenerator/block_stirling_kinetic_generator",
+    "count": 1
+  }
+}

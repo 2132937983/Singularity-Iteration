@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:root",
+  "display": {
+    "icon": {
+      "id": "siteration:resource/item_harz"
+    },
+    "title": {
+      "translate": "advancements.siteration.sticky_resin.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.sticky_resin.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "resin": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:resource/item_harz"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

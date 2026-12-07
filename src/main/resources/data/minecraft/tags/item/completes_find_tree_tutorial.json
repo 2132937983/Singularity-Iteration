@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#siteration:rubber_logs",
+      "required": false
+    },
+    {
+      "id": "siteration:block_rub_leaves",
+      "required": false
+    }
+  ]
+}

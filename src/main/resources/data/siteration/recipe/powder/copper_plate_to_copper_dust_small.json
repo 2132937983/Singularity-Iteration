@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "#c:plates/copper",
+  "result": {
+    "count": 8,
+    "id": "siteration:resource/item_copper_dust_small"
+  }
+}

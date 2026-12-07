@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:hotcoolant",
+      "required": false
+    },
+    {
+      "id": "siteration:hotcoolant_flowing",
+      "required": false
+    }
+  ]
+}

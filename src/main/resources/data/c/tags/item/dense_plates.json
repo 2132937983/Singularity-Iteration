@@ -1,0 +1,65 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:dense_plates/adviron",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/bronze",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/copper",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/gold",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/iron",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/lapis",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/lead",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/niobium",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/obsidian",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/super_iridium",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/tin",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/titanium",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/steel",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/refined_iron",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/silver",
+      "required": false
+    }
+  ]
+}

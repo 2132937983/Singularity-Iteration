@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": "#c:tiny_dusts/emerald"
+  },
+  "result": {
+    "id": "siteration:resource/item_emerald_dust"
+  }
+}

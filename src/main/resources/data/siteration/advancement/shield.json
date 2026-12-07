@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:wrench",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_steel_shield"
+    },
+    "title": {
+      "translate": "advancements.siteration.shield.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.shield.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "blocked": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

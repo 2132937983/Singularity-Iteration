@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 4,
+  "ingredient": "#minecraft:saplings",
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_biochaff"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "siteration:resource/item_thorium_dust",
+      "required": false
+    },
+    {
+      "id": "siteration:resource/item_thorium_dust_small",
+      "required": false
+    },
+    {
+      "id": "siteration:normal/item_thorium_scrapbox",
+      "required": false
+    }
+  ]
+}

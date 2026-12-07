@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "siteration:armor/item_armor_quantum_helmet",
+    "siteration:armor/item_armor_quantum_chestplate",
+    "siteration:armor/item_armor_quantum_leggings",
+    "siteration:armor/item_armor_quantum_boots"
+  ]
+}

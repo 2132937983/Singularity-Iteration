@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "level=0": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=1": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=2": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=3": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=4": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=5": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=6": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=7": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=8": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=9": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=10": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=11": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=12": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=13": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=14": {
+      "model": "siteration:block/unstable_hotwater"
+    },
+    "level=15": {
+      "model": "siteration:block/unstable_hotwater"
+    }
+  }
+}

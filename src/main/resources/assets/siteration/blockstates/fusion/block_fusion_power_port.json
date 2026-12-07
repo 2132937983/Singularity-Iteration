@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siteration:block/fusion/block_fusion_power_port"
+    },
+    "facing=east": {
+      "model": "siteration:block/fusion/block_fusion_power_port",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siteration:block/fusion/block_fusion_power_port",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siteration:block/fusion/block_fusion_power_port",
+      "y": 270
+    }
+  }
+}

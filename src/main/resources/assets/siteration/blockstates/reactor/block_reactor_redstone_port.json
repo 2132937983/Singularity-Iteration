@@ -1,0 +1,10 @@
+{
+    "variants": {
+        "powered=false": {
+            "model": "siteration:block/reactor/block_reactor_redstone_port"
+        },
+        "powered=true": {
+            "model": "siteration:block/reactor/block_reactor_redstone_port"
+        }
+    }
+}

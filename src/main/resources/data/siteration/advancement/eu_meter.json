@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:batbox",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_meter"
+    },
+    "title": {
+      "translate": "advancements.siteration.eu_meter.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.eu_meter.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "meter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:item_tool_meter"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

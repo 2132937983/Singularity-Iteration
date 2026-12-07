@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "siteration:block/fluids/crude_oil_still"
+  }
+}

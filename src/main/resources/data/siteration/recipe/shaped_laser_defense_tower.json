@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "CHC",
+    "PBP"
+  ],
+  "key": {
+    "L": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_laser_miner"
+    },
+    "C": "#c:circuits/advanced",
+    "H": "siteration:producer/block_machine_hull_advanced",
+    "P": "#c:plates/alloy",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "tag": "c:crystals/energy"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_laser_defense_tower",
+    "count": 1
+  }
+}

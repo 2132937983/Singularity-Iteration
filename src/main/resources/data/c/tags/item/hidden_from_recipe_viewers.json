@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "siteration:normal/item_solar_helmet", "required": false },
+    { "id": "siteration:armor/item_armor_advanced_solar_helmet", "required": false },
+    { "id": "siteration:armor/item_armor_hybrid_solar_helmet", "required": false },
+    { "id": "siteration:armor/item_armor_ultimate_solar_helmet", "required": false },
+    { "id": "siteration:armor/item_armor_advanced_quantum_chestplate", "required": false },
+    { "id": "siteration:armor/item_armor_heavy_quantum_chestplate", "required": false },
+    { "id": "siteration:generator/block_unlimit_generator", "required": false },
+    { "id": "siteration:resource/item_replication_pattern", "required": false }
+  ]
+}

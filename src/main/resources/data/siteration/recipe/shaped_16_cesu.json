@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "BBB",
+    "PPP"
+  ],
+  "key": {
+    "P": "#c:plates/bronze",
+    "C": "siteration:wiring/cable/block_tin_cable",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_advbat_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:wiring/block_cesu",
+    "count": 1
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/upgrade/thermal_retention_upgrade"
+  }
+}

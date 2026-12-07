@@ -1,0 +1,25 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "ITI",
+    "MBM",
+    "ITI"
+  ],
+  "key": {
+    "I": "siteration:resource/item_iridium",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_electric_force_field_generator"
+    },
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lapotron_crystal_lev0"
+    },
+    "T": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:item_electric_first_aid_life_support",
+    "count": 1
+  }
+}

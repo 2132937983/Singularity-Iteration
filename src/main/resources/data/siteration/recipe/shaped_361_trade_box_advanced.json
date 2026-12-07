@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AUA",
+    " B "
+  ],
+  "key": {
+    "A": "#c:circuits/advanced",
+    "U": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "siteration:uumatter"
+    },
+    "B": "siteration:producer/block_trade_box"
+  },
+  "result": {
+    "id": "siteration:producer/block_trade_box_advanced",
+    "count": 1
+  }
+}

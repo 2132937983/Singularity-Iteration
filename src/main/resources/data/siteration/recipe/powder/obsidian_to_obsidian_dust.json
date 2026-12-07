@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "minecraft:obsidian",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_obsidian_dust"
+  }
+}

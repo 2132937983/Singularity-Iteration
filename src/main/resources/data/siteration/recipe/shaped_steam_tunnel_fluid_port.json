@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "PHP",
+    " P "
+  ],
+  "key": {
+    "P": "siteration:pipe/fluid_pipe_bronze_medium",
+    "H": "siteration:producer/block_machine_hull_basic"
+  },
+  "result": {
+    "id": "siteration:generator/block_steam_tunnel_fluid_port",
+    "count": 1
+  }
+}

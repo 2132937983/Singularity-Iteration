@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "siteration:resource/item_plutonium"
+  ],
+  "result": {
+    "id": "siteration:resource/item_plutonium_small",
+    "count": 9
+  }
+}

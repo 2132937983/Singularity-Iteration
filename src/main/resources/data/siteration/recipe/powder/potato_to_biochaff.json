@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 8,
+  "ingredient": "minecraft:potato",
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_biochaff"
+  }
+}

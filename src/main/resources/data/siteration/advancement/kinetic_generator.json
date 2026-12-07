@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:industrial_age",
+  "display": {
+    "icon": {
+      "id": "siteration:generator/block_kinetic_generator"
+    },
+    "title": {
+      "translate": "advancements.siteration.kinetic_generator.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.kinetic_generator.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "generator": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:generator/block_kinetic_generator"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

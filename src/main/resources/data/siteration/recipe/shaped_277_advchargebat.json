@@ -1,0 +1,24 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "EBE",
+    "BOB",
+    "EBE"
+  ],
+  "key": {
+    "E": "siteration:reactor/item_reactor_heat_switch",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_advbat_lev0"
+    },
+    "O": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_chargebat_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:normal/item_advchargebat_lev0",
+    "count": 1
+  }
+}

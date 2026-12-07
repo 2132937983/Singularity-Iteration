@@ -1,0 +1,17 @@
+{
+  "type": "siteration:fermenter",
+  "input": {
+    "ingredient": "siteration:biomass",
+    "amount": 20
+  },
+  "heat": 4000,
+  "output": {
+    "id": "siteration:biogas",
+    "amount": 400
+  },
+  "byproduct": {
+    "id": "siteration:resource/item_fertilizer",
+    "count": 1
+  },
+  "byproduct_interval": 500
+}

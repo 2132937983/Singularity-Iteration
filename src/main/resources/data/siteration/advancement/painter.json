@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:root",
+  "display": {
+    "icon": {
+      "id": "siteration:build/item_painter_red"
+    },
+    "title": {
+      "translate": "advancements.siteration.painter.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.painter.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "painted": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

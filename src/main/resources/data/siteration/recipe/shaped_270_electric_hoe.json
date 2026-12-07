@@ -1,0 +1,20 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "II",
+    " I",
+    " B"
+  ],
+  "key": {
+    "I": "#c:plates/iron",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_power_unit_small"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_iron_hoe",
+    "count": 1
+  }
+}

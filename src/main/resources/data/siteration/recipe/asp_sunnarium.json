@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": "siteration:resource/item_sunnarium_small"
+  },
+  "result": {
+    "id": "siteration:resource/item_sunnarium",
+    "count": 1
+  }
+}

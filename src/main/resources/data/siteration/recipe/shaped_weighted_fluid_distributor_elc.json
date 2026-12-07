@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "CMC",
+    " B "
+  ],
+  "key": {
+    "B": "minecraft:bucket",
+    "C": "#c:circuits/advanced",
+    "M": "siteration:producer/block_machine_hull_basic"
+  },
+  "result": {
+    "id": "siteration:producer/block_weighted_fluid_distributor_elc",
+    "count": 1
+  }
+}

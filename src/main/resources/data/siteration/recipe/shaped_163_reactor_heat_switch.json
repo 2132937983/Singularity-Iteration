@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CcC",
+    "TCT",
+    "CTC"
+  ],
+  "key": {
+    "c": "#c:circuits/basic",
+    "T": "#c:plates/tin",
+    "C": "#c:plates/copper"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_heat_switch",
+    "count": 1
+  }
+}

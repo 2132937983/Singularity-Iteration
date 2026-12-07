@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "ISI",
+    "III"
+  ],
+  "key": {
+    "I": "#c:plates/iron",
+    "S": "minecraft:stone"
+  },
+  "result": {
+    "id": "siteration:resource/item_iron_cut_blade",
+    "count": 1
+  }
+}

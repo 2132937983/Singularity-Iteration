@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:crudeoil_bucket",
+      "required": false
+    }
+  ]
+}

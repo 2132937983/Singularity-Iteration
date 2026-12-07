@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/upgrade/energy_storage_upgrade"
+  }
+}

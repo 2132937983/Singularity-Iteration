@@ -1,0 +1,27 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "TSB",
+    "OOC",
+    "TSD"
+  ],
+  "key": {
+    "S": "#c:plates/niobium_titanium",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "tag": "c:crystals/energy"
+    },
+    "O": "siteration:resource/item_coil",
+    "T": "siteration:upgrade/ejector_upgrade",
+    "C": "#c:circuits/elite",
+    "D": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_electric_rifle"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_electric_plasma_gun",
+    "count": 1
+  }
+}

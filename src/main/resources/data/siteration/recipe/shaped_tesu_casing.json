@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TPT",
+    "PHP",
+    "TPT"
+  ],
+  "key": {
+    "T": "#c:plates/titanium",
+    "P": "#c:plates/alloy",
+    "H": "siteration:producer/block_machine_hull_advanced"
+  },
+  "result": {
+    "id": "siteration:wiring/block_tesu_casing",
+    "count": 8
+  }
+}

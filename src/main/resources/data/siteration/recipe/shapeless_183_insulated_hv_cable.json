@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#c:rubber",
+    "siteration:wiring/cable/block_iron_cable"
+  ],
+  "result": {
+    "id": "siteration:wiring/cable/block_iron_cable_1",
+    "count": 1
+  }
+}

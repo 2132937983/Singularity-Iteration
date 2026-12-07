@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CgC",
+    "gCg",
+    "cGc"
+  ],
+  "key": {
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_thermal_generator"
+    },
+    "C": "#c:dusts/coal",
+    "g": "minecraft:glass",
+    "c": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:generator/block_solar_generator",
+    "count": 1
+  }
+}

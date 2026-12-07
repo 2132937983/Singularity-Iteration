@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "GMX",
+    "SSS"
+  ],
+  "key": {
+    "S": "#c:plates/titanium",
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_kinetic_generator"
+    },
+    "M": "siteration:rotors/item_titanium_iron_alloy_rotor",
+    "X": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:generator/block_turbo_kinetic_generator",
+    "count": 1
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:blast_furnace",
+  "display": {
+    "icon": {
+      "id": "siteration:resource/item_adviron_ingot"
+    },
+    "title": {
+      "translate": "advancements.siteration.refined_steel.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.refined_steel.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "refined_iron": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:resource/item_adviron_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

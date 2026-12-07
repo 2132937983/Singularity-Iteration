@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UUU",
+    "UUU",
+    "UUU"
+  ],
+  "key": {
+    "U": "siteration:resource/item_plutonium_small"
+  },
+  "result": {
+    "id": "siteration:resource/item_plutonium",
+    "count": 1
+  }
+}

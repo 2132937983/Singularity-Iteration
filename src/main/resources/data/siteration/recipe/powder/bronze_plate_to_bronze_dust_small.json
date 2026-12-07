@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "#c:plates/bronze",
+  "result": {
+    "count": 8,
+    "id": "siteration:resource/item_bronze_dust_small"
+  }
+}

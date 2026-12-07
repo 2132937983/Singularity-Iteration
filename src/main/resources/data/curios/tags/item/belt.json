@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "siteration:item_trinket_energy_crystal_belt",
+      "required": false
+    },
+    {
+      "id": "siteration:item_trinket_lapotron_crystal_belt",
+      "required": false
+    },
+    {
+      "id": "siteration:normal/item_armory_remote",
+      "required": false
+    },
+    {
+      "id": "siteration:item_electric_nutrition_supply",
+      "required": false
+    }
+  ]
+}

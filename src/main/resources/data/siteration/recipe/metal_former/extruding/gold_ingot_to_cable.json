@@ -1,0 +1,9 @@
+{
+  "type": "siteration:metal_former_extruding",
+  "ingredient": "#c:ingots/gold",
+  "processingtime": 200,
+  "result": {
+    "count": 4,
+    "id": "siteration:wiring/cable/block_gold_cable"
+  }
+}

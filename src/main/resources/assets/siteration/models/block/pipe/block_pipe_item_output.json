@@ -1,0 +1,7 @@
+{
+  "parent": "siteration:block/pipe/block_pipe_item",
+  "textures": {
+    "particle": "siteration:block/pipe/block_pipe_item_output",
+    "texture": "siteration:block/pipe/block_pipe_item_output"
+  }
+}

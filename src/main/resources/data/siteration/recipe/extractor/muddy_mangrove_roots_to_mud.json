@@ -1,0 +1,10 @@
+{
+  "type": "siteration:extractor",
+  "energypertick": 10,
+  "ingredient": "minecraft:muddy_mangrove_roots",
+  "processingtime": 100,
+  "result": {
+    "count": 1,
+    "id": "minecraft:mud"
+  }
+}

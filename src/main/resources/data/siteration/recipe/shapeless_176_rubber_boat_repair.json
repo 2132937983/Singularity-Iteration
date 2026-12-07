@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "siteration:normal/entity_rubber_boat",
+    "#c:rubber"
+  ],
+  "result": {
+    "id": "siteration:normal/entity_rubber_boat",
+    "count": 1
+  }
+}

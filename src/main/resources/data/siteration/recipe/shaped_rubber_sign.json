@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "PPP",
+    " S "
+  ],
+  "key": {
+    "P": "siteration:build/rubber_planks",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "siteration:build/rubber_sign",
+    "count": 3
+  }
+}

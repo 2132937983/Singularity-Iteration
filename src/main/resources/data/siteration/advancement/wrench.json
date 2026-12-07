@@ -1,0 +1,33 @@
+{
+  "parent": "siteration:root",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_wrench"
+    },
+    "title": {
+      "translate": "advancements.siteration.wrench.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.wrench.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "wrench": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:item_tool_wrench",
+              "siteration:item_tool_wrench_elc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

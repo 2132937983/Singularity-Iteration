@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "CMC",
+    " B "
+  ],
+  "key": {
+    "R": "minecraft:repeater",
+    "C": "#c:circuits/basic",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "B": "minecraft:bucket"
+  },
+  "result": {
+    "id": "siteration:producer/block_fluid_regulator_elc",
+    "count": 1
+  }
+}

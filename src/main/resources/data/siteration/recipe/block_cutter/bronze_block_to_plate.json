@@ -1,0 +1,11 @@
+{
+  "type": "siteration:block_cutter",
+  "hardness": 5,
+  "ingredient": "siteration:block_bronze",
+  "result": {
+    "count": 9,
+    "id": "siteration:resource/item_bronze_plate"
+  },
+  "processingtime": 750,
+  "energypertick": 16
+}

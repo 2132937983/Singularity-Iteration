@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "www",
+    "WBW",
+    "wEw"
+  ],
+  "key": {
+    "w": "#minecraft:planks",
+    "W": "siteration:wiring/cable/block_cable",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_bat_lev0"
+    },
+    "E": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:upgrade/energy_storage_upgrade",
+    "count": 1
+  }
+}

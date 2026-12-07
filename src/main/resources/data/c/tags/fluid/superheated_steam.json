@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:superheatedsteam",
+      "required": false
+    },
+    {
+      "id": "siteration:superheatedsteam_flowing",
+      "required": false
+    }
+  ]
+}

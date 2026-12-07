@@ -1,0 +1,343 @@
+package com.miophas.singularity_iteration.common.armory;
+
+import com.miophas.singularity_iteration.common.item.armor.ArmorFeatureSlots;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Server side of the Armory section of the Equipment Console.
+ *
+ * <p>The Armory Remote is an accessory: worn in a Curios charm / belt slot (or simply carried),
+ * it links the player to their Armory. The console then lists the Armory's suits <i>and</i> every
+ * Armor Showcase of the network - showcases with their own outfit near the player or near the
+ * Armory - and summons any of them: the pieces fly in, and the suit the player was wearing
+ * bursts off and flies to where the new one came from (an Armory suit slot, or the showcase
+ * mannequin - a two-way exchange). A "return" action sends the worn suit home.
+ */
+@net.neoforged.fml.common.EventBusSubscriber(modid = com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID)
+public final class ArmoryRemoteService {
+    private ArmoryRemoteService() {}
+
+    public static final int REQUEST = 0, SUMMON = 1, SHOWCASE = 2, RETURN = 3;
+    /**
+     * Wingman actions (0.1.8.0). {@code WINGMAN_DEPLOY}: index = set + mode * 256.
+     * {@code WINGMAN_MODE}: index = mode (all Wingmen). {@code WINGMAN_RECALL}: index = row of
+     * the Wingman list, or {@link #ALL} for all.
+     */
+    public static final int WINGMAN_DEPLOY = 4, WINGMAN_MODE = 5, WINGMAN_RECALL = 6, ALL = 255;
+    /** Remote equip onto a companion (0.1.8.0, {@link CompanionEquip}). index = set. */
+    public static final int COMPANION_EQUIP = 7;
+    /** 0.1.11.39: recall one Wingman; index = its entity id ({@link WingmanService.View#entityId()}). */
+    public static final int WINGMAN_RECALL_ID = 8;
+    /** 0.1.11.57 (P5): call one piece ({@code index}: the {@link ArmoryPiece} ordinal), see {@link ArmoryPieceCall}. */
+    public static final int PIECE_CALL = 9;
+    /** 0.1.11.311 (audit P5): the reinforcement switch of suit {@code index}. */
+    public static final int REINFORCE = 10;
+    /**
+     * Default ranges: showcases this close to the player, or to the paired Armory, belong to the
+     * network. The live values come from {@code SiTuningValues.ARMORY_*_RANGE}
+     * (datapack file {@code si_tuning/armory.json}).
+     */
+    public static final int PLAYER_RANGE = 24, ARMORY_RANGE = 16;
+
+    /** A showcase entry of the console list. */
+    public record ShowcaseView(BlockPos pos, String label, List<ItemStack> items) { }
+
+    // ------------------------------------------------------------------ the remote accessory
+    /** The paired remote the player wears (Curios first) or carries; empty when none. */
+    public static ItemStack findRemote(Player player) {
+        for (ItemStack stack : ArmorFeatureSlots.accessoryStacks(player)) if (paired(stack)) return stack;
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) if (paired(stack)) return stack;
+        if (paired(player.getOffhandItem())) return player.getOffhandItem();
+        return ItemStack.EMPTY;
+    }
+
+    /** Any remote, paired or not (for the console's hints). */
+    public static boolean hasRemote(Player player) {
+        for (ItemStack stack : ArmorFeatureSlots.accessoryStacks(player)) if (stack.getItem() instanceof ArmoryRemoteItem) return true;
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) if (stack.getItem() instanceof ArmoryRemoteItem) return true;
+        return player.getOffhandItem().getItem() instanceof ArmoryRemoteItem;
+    }
+
+    private static boolean paired(ItemStack stack) {
+        return stack.getItem() instanceof ArmoryRemoteItem && stack.get(ArmoryComponents.TARGET.get()) != null;
+    }
+
+    @Nullable
+    public static GlobalPos target(Player player) {
+        ItemStack remote = findRemote(player);
+        return remote.isEmpty() ? null : remote.get(ArmoryComponents.TARGET.get());
+    }
+
+    @Nullable
+    static mio_icif_armory armory(ServerPlayer player, @Nullable GlobalPos target) {
+        if (target == null) return null;
+        ServerLevel level = player.level().getServer().getLevel(target.dimension());
+        if (level == null || !level.isInWorldBounds(target.pos())) return null;
+        // A remote Armory may sit in an unloaded chunk: reading it loads the chunk synchronously.
+        // Every console packet reaches this lookup, so a client could spam blocking chunk loads.
+        // Allow one forced load per player per LOAD_COOLDOWN ticks; loaded chunks are always free.
+        if (!level.hasChunk(target.pos().getX() >> 4, target.pos().getZ() >> 4)) {
+            long now = player.level().getServer().getTickCount();
+            Long last = LAST_FORCED_LOAD.get(player.getUUID());
+            if (last != null && now - last < LOAD_COOLDOWN && now >= last) return null;
+            LAST_FORCED_LOAD.put(player.getUUID(), now);
+        }
+        mio_icif_armory found = level.getBlockEntity(target.pos()) instanceof mio_icif_armory a ? a : null;
+        // 0.1.10.19: keep the chunk loaded while the console uses it. A synchronous load only gets the
+        // one-tick vanilla ticket, so the chunk unloaded again at once; the console refreshes every 20
+        // ticks, so every click came inside the forced-load cooldown and found no Armory ("missing").
+        // That broke every Armory in another dimension (a Galacticraft space station, for example) or in
+        // an unloaded chunk. Each lookup renews the ticket; it expires REMOTE_TICKET_TICKS after the last.
+        if (found != null) {
+            var chunk = net.minecraft.world.level.ChunkPos.containing(target.pos());
+            level.getChunkSource().addTicketWithRadius(ArmoryRegistry.REMOTE_TICKET.get(), chunk, 0);
+        }
+        return found;
+    }
+
+    /** Ticks between two forced chunk loads for one player's remote Armory lookups. */
+    static final int LOAD_COOLDOWN = 20;
+    /** 0.1.10.19: ticks a remote Armory's chunk stays loaded after the last console lookup (30 s). */
+    static final int REMOTE_TICKET_TICKS = 600;
+    /** Server thread only (packet handlers run on the main thread). Pruned on logout. */
+    private static final java.util.Map<java.util.UUID, Long> LAST_FORCED_LOAD = new java.util.HashMap<>();
+
+    @net.neoforged.bus.api.SubscribeEvent
+    static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_FORCED_LOAD.remove(event.getEntity().getUUID());
+    }
+
+    // ------------------------------------------------------------------ showcases of the network
+    /** Own-outfit showcases near the player (same dimension) and near the paired Armory. */
+    public static List<ArmorShowcaseBlockEntity> showcases(ServerPlayer player, @Nullable mio_icif_armory armory) {
+        List<ArmorShowcaseBlockEntity> out = new ArrayList<>();
+        collect(player.level(), player.blockPosition(), com.miophas.singularity_iteration.common.tuning.SiTuningValues.ARMORY_PLAYER_RANGE.get(), out);
+        if (armory != null && armory.getLevel() instanceof ServerLevel home) collect(home, armory.getBlockPos(), com.miophas.singularity_iteration.common.tuning.SiTuningValues.ARMORY_ARMORY_RANGE.get(), out);
+        out.removeIf(showcase -> !showcase.remoteUsableBy(player));   // 0.1.11.3: only the player's own showcases
+        out.sort(java.util.Comparator.comparingDouble(s -> s.getLevel() == player.level()
+            ? s.getBlockPos().distSqr(player.blockPosition()) : Double.MAX_VALUE));
+        return out;
+    }
+
+    private static void collect(ServerLevel level, BlockPos center, int range, List<ArmorShowcaseBlockEntity> out) {
+        int c0x = (center.getX() - range) >> 4, c1x = (center.getX() + range) >> 4;
+        int c0z = (center.getZ() - range) >> 4, c1z = (center.getZ() + range) >> 4;
+        for (int cx = c0x; cx <= c1x; cx++) {
+            for (int cz = c0z; cz <= c1z; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (var be : level.getChunk(cx, cz).getBlockEntities().values()) {
+                    if (be instanceof ArmorShowcaseBlockEntity showcase && showcase.hasOwnOutfit()
+                            && be.getBlockPos().distSqr(center) <= (double) range * range && !out.contains(showcase)) {
+                        out.add(showcase);
+                    }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ console actions
+    public static void handle(ServerPlayer player, int action, int index) {
+        GlobalPos target = target(player);
+        mio_icif_armory armory = armory(player, target);
+        Component message = Component.empty();
+        switch (action) {
+            case SUMMON -> message = armory == null ? Component.translatable("message.siteration.armory.missing")
+                : armory.summon(player, index).message();
+            case SHOWCASE -> {
+                List<ArmorShowcaseBlockEntity> list = showcases(player, armory);
+                message = index >= 0 && index < list.size() ? summonShowcase(player, armory, list.get(index))
+                    : Component.translatable("message.siteration.armory.failed");
+            }
+            case RETURN -> message = armory == null ? Component.translatable("message.siteration.armory.missing")
+                : returnSuit(player, armory);
+            case WINGMAN_DEPLOY -> message = armory == null ? Component.translatable("message.siteration.armory.missing")
+                : WingmanService.deploy(player, armory, index & 0xFF, WingmanMode.byId((index >> 8) & 0xFF));
+            case WINGMAN_MODE -> message = WingmanService.setMode(player, WingmanMode.byId(index));
+            case WINGMAN_RECALL -> message = WingmanService.recall(player, index == ALL ? -1 : index);
+            case COMPANION_EQUIP -> message = CompanionEquip.equip(player, armory, index);
+            case WINGMAN_RECALL_ID -> message = WingmanService.recallById(player, index);
+            case PIECE_CALL -> message = ArmoryPieceCall.call(player, armory, index);
+            case REINFORCE -> {
+                if (armory == null) message = Component.translatable("message.siteration.armory.missing");
+                else if (armory.toggleReinforce(player, index)) message = Component.translatable(armory.reinforce(index)
+                    ? "message.siteration.wingman.reinforce_on" : "message.siteration.wingman.reinforce_off", armory.setName(index));
+            }
+            default -> { }
+        }
+        if (!message.getString().isEmpty()) player.sendOverlayMessage(message);
+        push(player, target, armory, message);
+    }
+
+    static void push(ServerPlayer player, @Nullable GlobalPos target, @Nullable mio_icif_armory armory, Component message) {
+        ArmorySnapshot snapshot;
+        if (target == null) snapshot = null;
+        else if (armory == null) snapshot = ArmorySnapshot.of(target, ArmorySnapshot.MISSING);
+        else if (armory.owner() == null) snapshot = ArmorySnapshot.of(target, ArmorySnapshot.UNBOUND);
+        else if (!armory.isOwner(player)) snapshot = ArmorySnapshot.of(target, ArmorySnapshot.NOT_OWNER);
+        else snapshot = ArmorySnapshot.of(target, armory, ArmorySnapshot.OK);
+        List<ShowcaseView> views = new ArrayList<>();
+        if (target != null) {
+            for (ArmorShowcaseBlockEntity showcase : showcases(player, armory)) {
+                List<ItemStack> items = new ArrayList<>();
+                for (ArmoryPiece p : ArmoryPiece.COLUMNS) items.add(showcase.item(p).copy());
+                views.add(new ShowcaseView(showcase.getBlockPos(), showcase.label(), items));
+            }
+        }
+        try {
+            if (player.connection != null && player.connection.hasChannel(ArmoryConsoleSyncPacket.TYPE)) {
+                PacketDistributor.sendToPlayer(player, new ArmoryConsoleSyncPacket(hasRemote(player), snapshot, views,
+                    WingmanService.views(player), WingmanService.count(player), WingmanConfig.maxPerPlayer(), message));
+            }
+        } catch (RuntimeException ignored) {
+            // detached / fake connections (automation, tests) have no client to update
+        }
+    }
+
+    /**
+     * Summons the outfit on a showcase: it flies to the player, and the player's old pieces burst
+     * off and fly onto the mannequin in exchange. Paid from the paired Armory's energy.
+     */
+    public static Component summonShowcase(ServerPlayer player, @Nullable mio_icif_armory armory, ArmorShowcaseBlockEntity showcase) {
+        if (armory == null) return Component.translatable("message.siteration.armory.missing");
+        if (!armory.isOwner(player)) return Component.translatable("message.siteration.armory.not_owner");
+        if (armory.isBusy()) return Component.translatable("message.siteration.armory.busy");
+        if (!showcase.remoteUsableBy(player)) return Component.translatable("message.siteration.armory.not_owner");
+        if (!(showcase.getLevel() instanceof ServerLevel world) || !showcase.hasOwnOutfit())
+            return Component.translatable("message.siteration.armory.failed");
+        if (!player.isAlive() || player.isSpectator()) return Component.translatable("message.siteration.armory.failed");
+        List<ArmoryPiece> flying = new ArrayList<>();
+        for (ArmoryPiece p : ArmoryFlight.SEQUENCE) {
+            if (showcase.item(p).isEmpty() || !ArmoryRules.isSummonable(showcase.item(p))) continue;
+            ItemStack worn = player.getItemBySlot(p.slot);
+            if (!worn.isEmpty() && !player.isCreative() && EnchantmentHelper.has(worn, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) continue;
+            flying.add(p);
+        }
+        if (flying.isEmpty()) return Component.translatable("message.siteration.showcase.empty");
+        boolean sameDimension = player.level() == world;
+        double straight = sameDimension ? player.position().distanceTo(showcase.launchTop()) : -1;
+        long cost = mio_icif_armory.cost(flying.size(), straight, sameDimension);
+        var payment = armory.getEnergyStorageInternal().scexReserveInternal(cost);
+        if (payment == null) return Component.translatable("message.siteration.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
+        payment.commit();
+
+        ServerLevel playerLevel = (ServerLevel) player.level();
+        GlobalPos home = GlobalPos.of(world.dimension(), showcase.getBlockPos());
+        Vec3 feet = player.position();
+        int order = 0;
+        long latest = 0;
+        for (ArmoryPiece p : flying) {
+            ItemStack item = showcase.takePiece(p);
+            if (item.isEmpty()) continue;
+            Vec3 dock = ArmoryFlight.dockPoint(feet, player.getBbHeight(), player.yBodyRot, p);
+            Vec3 hold = ArmoryFlight.holdPoint(dock, player.yBodyRot);
+            Vec3 start = ArmoryFlight.launchPoint(dock, showcase.launchTop(), sameDimension, p);
+            int duration = ArmoryFlight.ticksFor(ArmoryFlight.approachLength(start, hold, ArmoryFlight.forward(player.yBodyRot), p));
+            int delay = ArmoryFlight.SEQUENCE_LEAD / 2 + order++ * ArmoryFlight.STAGGER;
+            playerLevel.addFreshEntity(ArmoryPieceEntity.deliver(playerLevel, player, item, p, start, home, 0, delay, duration));
+            latest = Math.max(latest, delay + ArmoryFlight.arrivalTicks(duration));
+        }
+        // the worn suit bursts off and takes the showcase's place
+        ArmoryPieceEntity.burstPurge(player, flying, home, showcase::storePiece);
+        // 0.1.8.0 auto return: the "return" action sends this suit back to this projector
+        player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.of(home));
+        world.playSound(null, showcase.getBlockPos(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ARMORY_ALARM.get(),
+            SoundSource.BLOCKS, 0.8F, 1.15F);
+        String label = showcase.label().isEmpty() ? showcase.getBlockPos().toShortString() : showcase.label();
+        return Component.translatable("message.siteration.showcase.summoned", label, cost);
+    }
+
+    /** Sends the worn suit home to the Armory (first empty suit), with the burst purge. */
+    public static Component returnSuit(ServerPlayer player, mio_icif_armory armory) {
+        if (!armory.isOwner(player)) return Component.translatable("message.siteration.armory.not_owner");
+        if (!(armory.getLevel() instanceof ServerLevel world)) return Component.translatable("message.siteration.armory.failed");
+        List<ArmoryPiece> worn = new ArrayList<>();
+        for (ArmoryPiece p : ArmoryFlight.SEQUENCE) {
+            ItemStack stack = player.getItemBySlot(p.slot);
+            // hands too (0.1.7.35): weapons and tools of the suit go home with it; the remote itself stays
+            if (!stack.isEmpty() && !(stack.getItem() instanceof ArmoryRemoteItem)
+                    && ArmoryRules.isSummonable(stack) && ArmoryRules.fits(stack, p)) worn.add(p);
+        }
+        if (worn.isEmpty()) return Component.translatable("message.siteration.armory.nothing_worn");
+        // 0.1.8.0 auto return: a suit summoned from a holo projector goes back to that projector;
+        // when every Armory suit position is in use, an empty docked projector takes it.
+        ArmorShowcaseBlockEntity projector = originProjector(player);
+        int set = armory.firstFreeSet();   // 0.1.11.39 (G-1): never a suit that flies as a Wingman
+        if (projector == null && set < 0) projector = freeDockedProjector(armory);
+        if (projector != null) return returnToProjector(player, armory, projector, worn);
+        if (set < 0) set = 0;
+        boolean sameDimension = player.level() == world;
+        double straight = sameDimension ? player.position().distanceTo(armory.launchTop()) : -1;
+        long cost = mio_icif_armory.cost(worn.size(), straight, sameDimension) / 2;
+        var payment = armory.getEnergyStorageInternal().scexReserveInternal(cost);
+        if (payment == null) return Component.translatable("message.siteration.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
+        payment.commit();
+        int target = set;
+        int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(world.dimension(), armory.getBlockPos()),
+            (p, stack) -> armory.store(target, p, stack));
+        return Component.translatable("message.siteration.armory.returned", n, armory.setName(set));
+    }
+
+    /** The loaded projector of the player's origin attachment that can take a suit, else null (and the origin is cleared). */
+    @Nullable
+    static ArmorShowcaseBlockEntity originProjector(ServerPlayer player) {
+        ArmoryOrigin origin = player.getData(ArmoryRegistry.ORIGIN);
+        if (origin.projector().isEmpty()) return null;
+        GlobalPos at = origin.projector().get();
+        ServerLevel level = player.level().getServer().getLevel(at.dimension());
+        if (level != null && level.isLoaded(at.pos()) && level.getBlockEntity(at.pos()) instanceof ArmorShowcaseBlockEntity projector
+                && !projector.linked()) return projector;
+        player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.NONE);
+        return null;
+    }
+
+    /** An empty projector docked to {@code armory}, else null. */
+    @Nullable
+    static ArmorShowcaseBlockEntity freeDockedProjector(mio_icif_armory armory) {
+        if (!(armory.getLevel() instanceof ServerLevel level)) return null;
+        BlockPos home = armory.getBlockPos();
+        int r = ArmorShowcaseBlockEntity.MAX_CHAIN;
+        ArmorShowcaseBlockEntity best = null;
+        for (int cx = (home.getX() - r) >> 4; cx <= (home.getX() + r) >> 4; cx++) {
+            for (int cz = (home.getZ() - r) >> 4; cz <= (home.getZ() + r) >> 4; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (var be : level.getChunk(cx, cz).getBlockEntities().values()) {
+                    if (be instanceof ArmorShowcaseBlockEntity projector && home.equals(projector.dockedArmory())
+                            && !projector.linked() && !projector.hasOwnOutfit()
+                            && (best == null || projector.dockIndex() < best.dockIndex())) best = projector;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Sends the worn suit to a holo projector (paid by the Armory, half the summon cost). */
+    static Component returnToProjector(ServerPlayer player, mio_icif_armory armory, ArmorShowcaseBlockEntity projector, List<ArmoryPiece> worn) {
+        if (!(projector.getLevel() instanceof ServerLevel world)) return Component.translatable("message.siteration.armory.failed");
+        boolean sameDimension = player.level() == world;
+        double straight = sameDimension ? player.position().distanceTo(projector.launchTop()) : -1;
+        long cost = mio_icif_armory.cost(worn.size(), straight, sameDimension) / 2;
+        var payment = armory.getEnergyStorageInternal().scexReserveInternal(cost);
+        if (payment == null) return Component.translatable("message.siteration.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
+        payment.commit();
+        int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(world.dimension(), projector.getBlockPos()), projector::storePiece);
+        player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.NONE);
+        String label = projector.label().isEmpty() ? projector.getBlockPos().toShortString() : projector.label();
+        return Component.translatable("message.siteration.projector.returned", n, label);
+    }
+}

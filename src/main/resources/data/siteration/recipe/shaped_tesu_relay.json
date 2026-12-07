@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PWP",
+    "CHC",
+    "PFP"
+  ],
+  "key": {
+    "P": "#c:plates/titanium",
+    "W": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_wireless_power_transmission_node"
+    },
+    "C": "#c:circuits/elite",
+    "H": "siteration:wiring/block_tesu_casing",
+    "F": "siteration:normal/item_field_generator"
+  },
+  "result": {
+    "id": "siteration:wiring/block_tesu_relay",
+    "count": 1
+  }
+}

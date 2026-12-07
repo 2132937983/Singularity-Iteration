@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "siteration:block/wiring/block_tesu_cell"
+    }
+  }
+}

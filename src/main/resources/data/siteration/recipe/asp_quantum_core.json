@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ANA",
+    "NEN",
+    "ANA"
+  ],
+  "key": {
+    "A": "siteration:resource/item_enriched_sunnarium_alloy",
+    "N": "minecraft:nether_star",
+    "E": "minecraft:end_crystal"
+  },
+  "result": {
+    "id": "siteration:resource/item_quantum_core",
+    "count": 1
+  }
+}

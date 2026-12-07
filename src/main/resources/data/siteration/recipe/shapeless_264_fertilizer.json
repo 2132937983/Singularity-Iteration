@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "siteration:normal/item_scrap",
+    "minecraft:bone_meal"
+  ],
+  "result": {
+    "id": "siteration:resource/item_fertilizer",
+    "count": 2
+  }
+}

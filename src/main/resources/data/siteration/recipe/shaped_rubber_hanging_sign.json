@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "PPP",
+    "PPP"
+  ],
+  "key": {
+    "P": "siteration:build/rubber_planks",
+    "C": "minecraft:iron_chain"
+  },
+  "result": {
+    "id": "siteration:build/rubber_hanging_sign",
+    "count": 6
+  }
+}

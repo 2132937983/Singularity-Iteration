@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:resource/item_adviron_ingot",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/steel",
+      "required": false
+    }
+  ]
+}

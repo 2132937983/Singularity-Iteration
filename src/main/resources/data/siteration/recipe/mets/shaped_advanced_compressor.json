@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B B",
+    "BMB",
+    "BCB"
+  ],
+  "key": {
+    "B": "#c:plates/titanium",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_compressor_elc"
+    },
+    "C": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:producer/block_compressor_advanced_elc",
+    "count": 1
+  }
+}

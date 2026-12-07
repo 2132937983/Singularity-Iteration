@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "#c:chests", "required": false },
+    { "id": "#c:barrels", "required": false },
+    { "id": "#minecraft:shulker_boxes", "required": false },
+    "siteration:build/block_wood_storage",
+    "siteration:build/block_bronze_storage",
+    "siteration:build/block_iron_storage",
+    "siteration:build/block_adviron_storage",
+    "siteration:build/block_iridium_storage",
+    "siteration:build/block_titanium_storage"
+  ]
+}

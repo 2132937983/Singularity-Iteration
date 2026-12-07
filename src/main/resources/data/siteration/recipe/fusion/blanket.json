@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CLC",
+    "LVL",
+    "CLC"
+  ],
+  "key": {
+    "C": "siteration:resource/item_carbon_plate",
+    "L": "siteration:resource/item_lithium_dust",
+    "V": "siteration:fusion/block_fusion_vacuum_vessel"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_blanket",
+    "count": 8
+  }
+}

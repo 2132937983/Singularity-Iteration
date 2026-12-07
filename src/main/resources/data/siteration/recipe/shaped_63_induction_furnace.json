@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "CFC",
+    "CMC"
+  ],
+  "key": {
+    "C": "#c:ingots/copper",
+    "F": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_furnace_elc"
+    },
+    "M": "siteration:producer/block_machine_hull_advanced"
+  },
+  "result": {
+    "id": "siteration:producer/block_induction_elc",
+    "count": 1
+  }
+}

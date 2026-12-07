@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "RIR",
+    "CCC"
+  ],
+  "key": {
+    "C": "siteration:wiring/cable/block_cable",
+    "I": "#c:plates/iron",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "siteration:normal/item_circuit",
+    "count": 1
+  }
+}

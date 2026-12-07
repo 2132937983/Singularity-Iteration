@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TTT",
+    "DID",
+    "TTT"
+  ],
+  "key": {
+    "T": "siteration:reactor/item_reactor_thick_reflector",
+    "D": "#c:dense_plates/copper",
+    "I": "#c:plates/iridium"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_iridium_reflector",
+    "count": 1
+  }
+}

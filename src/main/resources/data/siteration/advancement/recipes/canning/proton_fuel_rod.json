@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_reactor/item_proton_shard": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siteration:reactor/item_proton_shard"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "siteration:canning/proton_fuel_rod"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_reactor/item_proton_shard"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "siteration:canning/proton_fuel_rod"
+    ]
+  }
+}

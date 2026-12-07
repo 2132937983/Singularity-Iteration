@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "thermal"
+    }
+  ],
+  "type": "thermal:insolator",
+  "ingredient": {
+    "item": "siteration:crop/titanium_rich_seed"
+  },
+  "result": [
+    {
+      "item": "siteration:resource/item_titanium_dust_small",
+      "chance": 1.5
+    },
+    {
+      "item": "siteration:crop/titanium_rich_seed",
+      "chance": 1.0
+    }
+  ],
+  "energy": 40000
+}

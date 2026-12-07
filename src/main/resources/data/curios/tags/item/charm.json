@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:normal/item_armory_remote",
+      "required": false
+    },
+    {
+      "id": "siteration:item_electric_first_aid_life_support",
+      "required": false
+    }
+  ]
+}

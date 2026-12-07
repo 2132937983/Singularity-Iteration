@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:hotwater_bucket",
+      "required": false
+    }
+  ]
+}

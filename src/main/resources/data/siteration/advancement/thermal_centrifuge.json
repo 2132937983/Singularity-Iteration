@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:ore_washer",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_centrifuge_elc"
+    },
+    "title": {
+      "translate": "advancements.siteration.thermal_centrifuge.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.thermal_centrifuge.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "centrifuge": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_centrifuge_elc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

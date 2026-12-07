@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "siteration:item/normal/item_solar_helmet",
+    "model": {
+      "type": "siteration:baked_armor",
+      "piece": "solar_helmet"
+    }
+  }
+}

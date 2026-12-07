@@ -1,0 +1,13 @@
+{
+  "type": "siteration:molecular_transformer",
+  "input": "minecraft:wither_skeleton_skull",
+  "result": {
+    "count": 1,
+    "id": "minecraft:nether_star"
+  },
+  "eu_cost": 120000000,
+  "duration": 1,
+  "process": {
+    "kind": "exotic"
+  }
+}

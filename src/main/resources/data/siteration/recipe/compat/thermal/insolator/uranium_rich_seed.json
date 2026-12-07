@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "thermal"
+    }
+  ],
+  "type": "thermal:insolator",
+  "ingredient": {
+    "item": "siteration:crop/uranium_rich_seed"
+  },
+  "result": [
+    {
+      "item": "siteration:resource/item_uran_238_small",
+      "chance": 1.25
+    },
+    {
+      "item": "siteration:crop/uranium_rich_seed",
+      "chance": 1.0
+    }
+  ],
+  "energy": 40000
+}

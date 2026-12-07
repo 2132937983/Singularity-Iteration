@@ -1,0 +1,33 @@
+{
+  "parent": "siteration:industrial_age",
+  "display": {
+    "icon": {
+      "id": "siteration:generator/block_creative_generator"
+    },
+    "title": {
+      "translate": "advancements.siteration.nixiankaide.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.nixiankaide.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "creative_generator": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:generator/block_creative_generator",
+              "siteration:generator/block_unlimit_generator"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

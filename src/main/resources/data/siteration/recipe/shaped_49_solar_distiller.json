@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "G G",
+    "CMC"
+  ],
+  "key": {
+    "C": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "M": "siteration:producer/block_machine_hull_basic",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "siteration:producer/block_solar_distiller",
+    "count": 1
+  }
+}

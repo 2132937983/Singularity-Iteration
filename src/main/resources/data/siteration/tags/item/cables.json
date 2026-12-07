@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:wiring/cable/block_superconducting_cable",
+      "required": false
+    }
+  ]
+}

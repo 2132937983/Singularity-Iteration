@@ -1,0 +1,10 @@
+{
+  "type": "siteration:extractor",
+  "energypertick": 10,
+  "ingredient": "minecraft:bee_nest",
+  "processingtime": 100,
+  "result": {
+    "count": 2,
+    "id": "minecraft:honeycomb"
+  }
+}

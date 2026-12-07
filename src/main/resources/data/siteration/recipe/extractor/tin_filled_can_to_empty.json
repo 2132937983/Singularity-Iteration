@@ -1,0 +1,10 @@
+{
+  "type": "siteration:extractor",
+  "energypertick": 5,
+  "ingredient": "siteration:normal/item_tin_filled_can",
+  "processingtime": 50,
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_tin_empty_can"
+  }
+}

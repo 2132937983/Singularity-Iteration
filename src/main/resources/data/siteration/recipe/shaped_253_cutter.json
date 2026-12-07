@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "A A",
+    " A ",
+    "I I"
+  ],
+  "key": {
+    "A": "#c:plates/iron",
+    "I": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "siteration:item_tool_cutter",
+    "count": 1
+  }
+}

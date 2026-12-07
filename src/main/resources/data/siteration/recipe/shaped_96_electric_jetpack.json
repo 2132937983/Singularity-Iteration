@@ -1,0 +1,22 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "ICI",
+    "IBI",
+    "G G"
+  ],
+  "key": {
+    "I": "#c:casings/iron",
+    "C": "#c:circuits/advanced",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_bat_box"
+    },
+    "G": "minecraft:glowstone_dust"
+  },
+  "result": {
+    "id": "siteration:armor/item_armor_jetpack_electric",
+    "count": 1
+  }
+}

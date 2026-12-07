@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "BAB",
+    "EWE"
+  ],
+  "key": {
+    "A": "siteration:producer/block_machine_hull_basic",
+    "E": "siteration:resource/item_motor",
+    "B": "minecraft:bucket",
+    "W": "#c:circuits/basic",
+    "I": "#c:plates/iron"
+  },
+  "result": {
+    "id": "siteration:producer/block_washer_elc",
+    "count": 1
+  }
+}

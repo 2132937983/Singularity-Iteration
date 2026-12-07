@@ -1,0 +1,12 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "siteration:solar"
+      },
+      {
+        "texture": "siteration:solar_accent"
+      }
+    ]
+  }
+}

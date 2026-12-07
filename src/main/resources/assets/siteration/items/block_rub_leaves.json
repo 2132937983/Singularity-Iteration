@@ -1,0 +1,11 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/block_rub_leaves",
+    "tints": [
+      {
+        "type": "siteration:rubber_leaves"
+      }
+    ]
+  }
+}

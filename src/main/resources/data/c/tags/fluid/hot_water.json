@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:hotwater",
+      "required": false
+    },
+    {
+      "id": "siteration:hotwater_flowing",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "DMD",
+    "IDI"
+  ],
+  "key": {
+    "D": "minecraft:dirt",
+    "G": "minecraft:glowstone_dust",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_compressor_elc"
+    },
+    "I": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "siteration:producer/block_recycler_elc",
+    "count": 1
+  }
+}

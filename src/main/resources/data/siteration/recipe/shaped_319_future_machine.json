@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ACA",
+    "DED",
+    "BFB"
+  ],
+  "key": {
+    "A": "#c:circuits/basic",
+    "B": "#c:casings/gold",
+    "C": "minecraft:emerald",
+    "D": "#c:casings/iron",
+    "E": "#c:casings/bronze",
+    "F": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_power_unit"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_future_elc",
+    "count": 1
+  }
+}

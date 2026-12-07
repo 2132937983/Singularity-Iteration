@@ -1,0 +1,18 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    " C ",
+    "TRT",
+    "TRT"
+  ],
+  "key": {
+    "T": "#c:casings/tin",
+    "R": "minecraft:redstone",
+    "C": "siteration:wiring/cable/block_tin_cable_1"
+  },
+  "result": {
+    "id": "siteration:normal/item_bat_lev0",
+    "count": 1
+  }
+}

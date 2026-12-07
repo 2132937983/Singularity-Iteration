@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "RER",
+    " R "
+  ],
+  "key": {
+    "R": "#c:dusts/thorium",
+    "E": "siteration:normal/item_scrapbox"
+  },
+  "result": {
+    "id": "siteration:normal/item_thorium_scrapbox",
+    "count": 1
+  }
+}

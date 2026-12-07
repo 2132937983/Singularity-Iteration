@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:recycler",
+  "display": {
+    "icon": {
+      "id": "siteration:normal/item_scrapbox"
+    },
+    "title": {
+      "translate": "advancements.siteration.scrap_box.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.scrap_box.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "opened": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "siteration:molecular_transformer",
+  "input": "siteration:reactor/item_proton_octuple_casing",
+  "result": {
+    "count": 1,
+    "id": "siteration:reactor/item_reactor_proton_octuple"
+  },
+  "eu_cost": 2108000000,
+  "duration": 1,
+  "process": {
+    "kind": "exotic"
+  }
+}

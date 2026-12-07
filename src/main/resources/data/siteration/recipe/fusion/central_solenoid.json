@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NSN",
+    "S S",
+    "NSN"
+  ],
+  "key": {
+    "N": "siteration:resource/item_niobium_titanium_plate",
+    "S": "siteration:wiring/cable/block_superconducting_cable"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_central_solenoid",
+    "count": 8
+  }
+}

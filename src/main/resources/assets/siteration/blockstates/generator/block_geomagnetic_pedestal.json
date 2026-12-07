@@ -1,0 +1,7 @@
+{
+    "variants": {
+        "": {
+            "model": "siteration:block/generator/block_geomagnetic_pedestal"
+        }
+    }
+}

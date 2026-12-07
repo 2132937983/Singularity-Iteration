@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NPN",
+    "MCM",
+    "NBN"
+  ],
+  "key": {
+    "N": "#c:plates/niobium_titanium",
+    "P": "minecraft:glowstone",
+    "C": "#c:circuits/elite",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:oilrig/block_oil_rig_base"
+    },
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_advchargebat_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:oilrig/block_oil_rig_panel",
+    "count": 1
+  }
+}

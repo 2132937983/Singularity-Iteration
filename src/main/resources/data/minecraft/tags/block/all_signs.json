@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:build/rubber_sign",
+      "required": false
+    },
+    {
+      "id": "siteration:build/rubber_wall_sign",
+      "required": false
+    }
+  ]
+}

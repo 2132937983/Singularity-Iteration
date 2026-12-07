@@ -1,0 +1,27 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "GEG",
+    "FCF",
+    "IOI"
+  ],
+  "key": {
+    "G": "#c:casings/gold",
+    "E": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_crystal_chargebat_lev0"
+    },
+    "F": "minecraft:glowstone_dust",
+    "C": "#c:circuits/advanced",
+    "I": "siteration:wiring/cable/block_gold_cable_1",
+    "O": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_od_scanner"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_ov_scanner",
+    "count": 1
+  }
+}

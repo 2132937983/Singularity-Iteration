@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SCS",
+    "AMA",
+    "SCS"
+  ],
+  "key": {
+    "M": "siteration:producer/block_machine_hull_basic",
+    "A": "#c:plates/alloy",
+    "S": "#c:plates/steel",
+    "C": "#c:plates/carbon"
+  },
+  "result": {
+    "id": "siteration:producer/block_machine_hull_advanced",
+    "count": 1
+  }
+}

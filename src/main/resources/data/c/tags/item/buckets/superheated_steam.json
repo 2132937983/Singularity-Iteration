@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:superheatedsteam_bucket",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "CMS",
+    "CBA",
+    "CMS"
+  ],
+  "key": {
+    "C": "#c:plates/carbon",
+    "M": "siteration:resource/item_motor",
+    "S": "minecraft:lead",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "tag": "c:crystals/energy"
+    },
+    "A": "#c:circuits/advanced"
+  },
+  "result": {
+    "id": "siteration:item_tool_nano_bow",
+    "count": 1
+  }
+}

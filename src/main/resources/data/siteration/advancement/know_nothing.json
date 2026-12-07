@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:quantum_sword",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_quantum_sword"
+    },
+    "title": {
+      "translate": "advancements.siteration.know_nothing.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.know_nothing.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

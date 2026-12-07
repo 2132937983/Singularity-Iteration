@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "siteration:steel_shield_blocking",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "siteration:item/item_tool_steel_shield"
+    },
+    "entries": [
+      {
+        "threshold": 1,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/item_tool_steel_shield_blocking"
+        }
+      }
+    ]
+  }
+}

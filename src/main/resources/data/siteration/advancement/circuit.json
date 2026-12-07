@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:industrial_prologue",
+  "display": {
+    "icon": {
+      "id": "siteration:normal/item_circuit"
+    },
+    "title": {
+      "translate": "advancements.siteration.circuit.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.circuit.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "circuit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:normal/item_circuit"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

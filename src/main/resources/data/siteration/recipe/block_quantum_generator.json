@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "AMB",
+    "ICI"
+  ],
+  "key": {
+    "I": "#c:ingots/iridium",
+    "C": "siteration:resource/item_quantum_core",
+    "A": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_quantum_solar_panel"
+    },
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_ultimate_photon_resonance_solar_generator"
+    },
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_matter_elc"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_quantum_generator",
+    "count": 1
+  }
+}

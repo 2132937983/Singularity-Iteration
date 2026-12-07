@@ -1,0 +1,35 @@
+{
+  "parent": "siteration:solar",
+  "display": {
+    "icon": {
+      "id": "siteration:generator/block_quantum_solar_panel"
+    },
+    "title": {
+      "translate": "advancements.siteration.quantum_solar.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.quantum_solar.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "solar": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:generator/block_quantum_solar_panel"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 500
+  }
+}

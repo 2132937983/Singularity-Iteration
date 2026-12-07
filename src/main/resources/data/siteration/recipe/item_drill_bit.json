@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "III"
+  ],
+  "key": {
+    "I": "#c:plates/iron"
+  },
+  "result": {
+    "id": "siteration:resource/item_drill_bit",
+    "count": 1
+  }
+}

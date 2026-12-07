@@ -1,0 +1,11 @@
+{
+  "type": "siteration:compressor",
+  "ingredient": "#c:dusts/small_niobium",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_niobium_dust"
+  },
+  "count": 9,
+  "processingtime": 200,
+  "energypertick": 10
+}

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:item_tool_wrench",
+      "required": false
+    },
+    {
+      "id": "siteration:item_tool_wrench_elc",
+      "required": false
+    }
+  ]
+}

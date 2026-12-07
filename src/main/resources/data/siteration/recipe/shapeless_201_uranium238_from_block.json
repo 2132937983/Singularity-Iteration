@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#c:storage_blocks/uranium"
+  ],
+  "result": {
+    "id": "siteration:resource/item_uran_238",
+    "count": 9
+  }
+}

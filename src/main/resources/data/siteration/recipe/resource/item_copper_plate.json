@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#c:ingots/copper",
+    "siteration:item_tool_hammer"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_copper_plate"
+  }
+}

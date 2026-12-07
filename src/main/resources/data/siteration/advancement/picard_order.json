@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:rearrange_not_create",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_replicator_elc"
+    },
+    "title": {
+      "translate": "advancements.siteration.picard_order.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.picard_order.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "replicator_used": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

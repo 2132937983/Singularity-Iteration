@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P"
+  ],
+  "key": {
+    "P": "siteration:build/rubber_planks"
+  },
+  "result": {
+    "id": "siteration:build/rubber_button",
+    "count": 1
+  }
+}

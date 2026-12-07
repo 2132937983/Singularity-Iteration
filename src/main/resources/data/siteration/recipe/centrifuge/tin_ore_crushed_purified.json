@@ -1,0 +1,14 @@
+{
+  "type": "siteration:centrifuge",
+  "ingredient": "#c:purified_ores/tin",
+  "minheat": 1000,
+  "primaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_iron_dust_small"
+  },
+  "secondaryCount": 1,
+  "secondaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_tin_dust"
+  }
+}

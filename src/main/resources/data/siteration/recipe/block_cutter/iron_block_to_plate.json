@@ -1,0 +1,11 @@
+{
+  "type": "siteration:block_cutter",
+  "hardness": 5,
+  "ingredient": "minecraft:iron_block",
+  "result": {
+    "count": 9,
+    "id": "siteration:resource/item_iron_plate"
+  },
+  "processingtime": 750,
+  "energypertick": 16
+}

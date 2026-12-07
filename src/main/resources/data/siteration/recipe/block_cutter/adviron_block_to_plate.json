@@ -1,0 +1,11 @@
+{
+  "type": "siteration:block_cutter",
+  "energypertick": 16,
+  "hardness": 5,
+  "ingredient": "#c:storage_blocks/steel",
+  "processingtime": 750,
+  "result": {
+    "count": 9,
+    "id": "siteration:resource/item_adviron_plate"
+  }
+}

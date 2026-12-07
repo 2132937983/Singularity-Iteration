@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PGP",
+    "GBG",
+    "PGP"
+  ],
+  "key": {
+    "P": "#c:dense_plates/super_iridium",
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_photon_resonance_solar_generator"
+    },
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_charging_super_lapotron_crystal"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_ultimate_photon_resonance_solar_generator",
+    "count": 1
+  }
+}

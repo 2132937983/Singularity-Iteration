@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LCL",
+    "LML",
+    "LAL"
+  ],
+  "key": {
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_mfsu"
+    },
+    "A": "siteration:producer/block_machine_hull_advanced",
+    "C": "#c:circuits/elite",
+    "L": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_super_lapotron_crystal"
+    }
+  },
+  "result": {
+    "id": "siteration:wiring/block_eesu",
+    "count": 1
+  }
+}

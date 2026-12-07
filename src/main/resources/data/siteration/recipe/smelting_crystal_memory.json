@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": "siteration:resource/item_crystal_memory_raw",
+  "result": {
+    "id": "siteration:resource/item_crystal_memory"
+  }
+}

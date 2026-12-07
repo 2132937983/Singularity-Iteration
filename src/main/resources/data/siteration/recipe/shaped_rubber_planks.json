@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W"
+  ],
+  "key": {
+    "W": "siteration:block_rub_wood"
+  },
+  "result": {
+    "id": "siteration:build/rubber_planks",
+    "count": 4
+  }
+}

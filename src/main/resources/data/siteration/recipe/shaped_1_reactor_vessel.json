@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PSP",
+    "SPS",
+    "PSP"
+  ],
+  "key": {
+    "P": "#c:plates/lead",
+    "S": "minecraft:stone"
+  },
+  "result": {
+    "id": "siteration:reactor/block_reactor_vessel",
+    "count": 4
+  }
+}

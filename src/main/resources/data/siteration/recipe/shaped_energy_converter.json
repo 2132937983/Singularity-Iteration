@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BCB",
+    "TMT",
+    "WCW"
+  ],
+  "key": {
+    "W": "siteration:wiring/cable/block_cable",
+    "C": "siteration:resource/item_coil",
+    "T": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/transformer_mv_hv"
+    },
+    "M": "siteration:producer/block_machine_hull_basic",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_advbat_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:energy_converter/energy_converter",
+    "count": 1
+  }
+}

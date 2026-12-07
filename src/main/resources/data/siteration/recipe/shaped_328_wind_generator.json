@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "IGI",
+    " I "
+  ],
+  "key": {
+    "I": "#c:ingots/steel",
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_thermal_generator"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_wind_generator",
+    "count": 1
+  }
+}

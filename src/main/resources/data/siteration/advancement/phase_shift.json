@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:suit_module",
+  "display": {
+    "icon": {
+      "id": "siteration:module/item_module_phase_modulator"
+    },
+    "title": {
+      "translate": "advancements.siteration.phase_shift.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.phase_shift.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "phase": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

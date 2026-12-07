@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:eu_meter",
+  "display": {
+    "icon": {
+      "id": "siteration:wiring/block_energy_terminal"
+    },
+    "title": {
+      "translate": "advancements.siteration.energy_terminal.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.energy_terminal.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "terminal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:wiring/block_energy_terminal"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

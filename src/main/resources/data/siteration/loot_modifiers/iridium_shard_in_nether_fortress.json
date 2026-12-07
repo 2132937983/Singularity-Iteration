@@ -1,0 +1,11 @@
+{
+  "type": "neoforge:add_table",
+  "priority": 1,
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/nether_bridge"
+    }
+  ],
+  "table": "siteration:chests/nether_fortress_iridium"
+}

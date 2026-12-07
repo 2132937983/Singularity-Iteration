@@ -1,0 +1,13 @@
+{
+  "type": "siteration:compressor",
+  "energypertick": 32,
+  "ingredient": {
+    "neoforge:ingredient_type": "siteration:fluid_cell",
+    "fluid": "siteration:air"
+  },
+  "processingtime": 400,
+  "result": {
+    "id": "siteration:normal/item_frozen_neon_pellet",
+    "count": 1
+  }
+}

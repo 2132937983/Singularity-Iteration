@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DFD",
+    "QGQ",
+    "DFD"
+  ],
+  "key": {
+    "D": "#c:dense_plates/super_iridium",
+    "F": "siteration:normal/item_field_generator",
+    "Q": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_super_lapotron_crystal"
+    },
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_gesu_core"
+    }
+  },
+  "result": {
+    "id": "siteration:wiring/block_tesu_controller",
+    "count": 1
+  }
+}

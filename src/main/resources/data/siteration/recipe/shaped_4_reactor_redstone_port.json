@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "VVV",
+    "VRV",
+    "VVV"
+  ],
+  "key": {
+    "V": "siteration:reactor/block_reactor_vessel",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "siteration:reactor/block_reactor_redstone_port",
+    "count": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "SCS",
+    "CTC",
+    "SBS"
+  ],
+  "key": {
+    "S": "#c:plates/titanium",
+    "C": "#c:circuits/advanced",
+    "T": "siteration:normal/item_freq",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lithium_battery"
+    }
+  },
+  "result": {
+    "id": "siteration:item_electric_wireless_manager",
+    "count": 1
+  }
+}

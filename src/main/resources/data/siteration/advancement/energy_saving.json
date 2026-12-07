@@ -1,0 +1,36 @@
+{
+  "parent": "siteration:wrench",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_iron_driller"
+    },
+    "title": {
+      "translate": "advancements.siteration.energy_saving.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.energy_saving.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "enchanted": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "predicates": {
+              "minecraft:enchantments": [
+                {
+                  "enchantments": "siteration:energy_saving"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

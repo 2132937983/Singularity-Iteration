@@ -1,0 +1,21 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "IPI",
+    "IBI",
+    "IPI"
+  ],
+  "key": {
+    "I": "#c:plates/iron",
+    "P": "#c:circuits/basic",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lithium_battery"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_steel_shield",
+    "count": 1
+  }
+}

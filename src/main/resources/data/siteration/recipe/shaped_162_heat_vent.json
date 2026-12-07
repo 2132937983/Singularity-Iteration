@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#I#",
+    "IMI",
+    "#I#"
+  ],
+  "key": {
+    "#": "minecraft:iron_bars",
+    "I": "#c:plates/iron",
+    "M": "siteration:resource/item_motor"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_vent",
+    "count": 1
+  }
+}

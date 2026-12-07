@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "CHC"
+  ],
+  "key": {
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_electric_wireless_manager"
+    },
+    "C": "#c:circuits/advanced",
+    "H": "siteration:wiring/block_tesu_casing"
+  },
+  "result": {
+    "id": "siteration:normal/item_tesu_connector",
+    "count": 1
+  }
+}

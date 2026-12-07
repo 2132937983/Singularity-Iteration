@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "minecraft:copper_block",
+  "result": {
+    "count": 9,
+    "id": "siteration:resource/item_copper_dust"
+  }
+}

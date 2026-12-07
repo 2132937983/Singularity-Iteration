@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TRT",
+    "RCR",
+    "TRT"
+  ],
+  "key": {
+    "T": "#c:plates/tin",
+    "R": "minecraft:redstone",
+    "C": "siteration:reactor/item_reactor_collant_simple"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_condensator",
+    "count": 1
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "AFA",
+    " B "
+  ],
+  "key": {
+    "G": "minecraft:glass_pane",
+    "A": "#c:circuits/advanced",
+    "F": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_future_elc"
+    },
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_bat_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:normal/item_portable_futures_trader",
+    "count": 1
+  }
+}

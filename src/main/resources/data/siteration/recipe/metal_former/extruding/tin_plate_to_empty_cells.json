@@ -1,0 +1,9 @@
+{
+  "type": "siteration:metal_former_extruding",
+  "ingredient": "#c:plates/tin",
+  "processingtime": 300,
+  "result": {
+    "count": 3,
+    "id": "siteration:cell/item_cell_empty"
+  }
+}

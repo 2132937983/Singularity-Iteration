@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PRP",
+    "P P",
+    "PRP"
+  ],
+  "key": {
+    "P": "siteration:build/block_irradiant_glass_pane",
+    "R": "siteration:reactor/item_reactor_thick_reflector"
+  },
+  "result": {
+    "id": "siteration:resource/item_molecular_transformer_core",
+    "count": 1
+  }
+}

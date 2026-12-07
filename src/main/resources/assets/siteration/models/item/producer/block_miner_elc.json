@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "siteration:block/producer/miner/chassis"
+  },
+  "children": {
+    "body": {
+      "parent": "siteration:block/producer/block_miner_elc"
+    },
+    "mast": {
+      "parent": "siteration:block/producer/miner/mast_folded"
+    },
+    "flywheel": {
+      "parent": "siteration:block/producer/miner/flywheel"
+    }
+  }
+}

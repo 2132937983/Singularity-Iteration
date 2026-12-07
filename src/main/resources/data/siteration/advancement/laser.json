@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:wrench",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_laser_miner"
+    },
+    "title": {
+      "translate": "advancements.siteration.laser.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.laser.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "laser": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:item_tool_laser_miner"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

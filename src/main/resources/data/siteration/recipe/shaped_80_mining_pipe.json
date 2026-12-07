@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I I",
+    "I I",
+    "ITI"
+  ],
+  "key": {
+    "I": "#c:plates/iron",
+    "T": "siteration:item_tool_wooden_treetap"
+  },
+  "result": {
+    "id": "siteration:produce/block_mining_pipe",
+    "count": 8
+  }
+}

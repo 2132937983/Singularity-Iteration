@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:kinetic_generator",
+  "display": {
+    "icon": {
+      "id": "siteration:kugenerator/block_wind_kinetic_generator"
+    },
+    "title": {
+      "translate": "advancements.siteration.kinetic_running.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.kinetic_running.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "running": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

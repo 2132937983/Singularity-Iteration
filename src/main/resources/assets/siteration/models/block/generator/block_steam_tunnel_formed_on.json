@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "siteration:block/generator/block_steam_tunnel_casing",
+    "side": "siteration:block/generator/block_steam_tunnel_casing",
+    "front": "siteration:block/generator/steam_tunnel/fan_center_spin",
+    "particle": "siteration:block/generator/block_steam_tunnel_casing"
+  }
+}

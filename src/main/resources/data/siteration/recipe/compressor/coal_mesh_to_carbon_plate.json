@@ -1,0 +1,8 @@
+{
+  "type": "siteration:compressor",
+  "ingredient": "siteration:resource/item_coal_mesh",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_carbon_plate"
+  }
+}

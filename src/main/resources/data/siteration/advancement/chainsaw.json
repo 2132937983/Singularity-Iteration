@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:wrench",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_iron_chainsaw"
+    },
+    "title": {
+      "translate": "advancements.siteration.chainsaw.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.chainsaw.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "chainsaw": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:item_tool_iron_chainsaw"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

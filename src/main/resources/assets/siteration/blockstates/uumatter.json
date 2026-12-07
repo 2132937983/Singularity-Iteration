@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "level=0": { "model": "siteration:block/uumatter" },
+    "level=1": { "model": "siteration:block/uumatter" },
+    "level=2": { "model": "siteration:block/uumatter" },
+    "level=3": { "model": "siteration:block/uumatter" },
+    "level=4": { "model": "siteration:block/uumatter" },
+    "level=5": { "model": "siteration:block/uumatter" },
+    "level=6": { "model": "siteration:block/uumatter" },
+    "level=7": { "model": "siteration:block/uumatter" },
+    "level=8": { "model": "siteration:block/uumatter" },
+    "level=9": { "model": "siteration:block/uumatter" },
+    "level=10": { "model": "siteration:block/uumatter" },
+    "level=11": { "model": "siteration:block/uumatter" },
+    "level=12": { "model": "siteration:block/uumatter" },
+    "level=13": { "model": "siteration:block/uumatter" },
+    "level=14": { "model": "siteration:block/uumatter" },
+    "level=15": { "model": "siteration:block/uumatter" }
+  }
+}

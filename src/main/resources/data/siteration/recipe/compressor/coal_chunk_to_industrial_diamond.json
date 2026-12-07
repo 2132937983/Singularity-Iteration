@@ -1,0 +1,10 @@
+{
+  "type": "siteration:compressor",
+  "energypertick": 30,
+  "ingredient": "siteration:resource/item_coal_chunk",
+  "processingtime": 600,
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_industrial_diamond"
+  }
+}

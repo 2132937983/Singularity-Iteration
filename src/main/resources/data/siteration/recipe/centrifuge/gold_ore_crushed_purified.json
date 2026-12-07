@@ -1,0 +1,14 @@
+{
+  "type": "siteration:centrifuge",
+  "ingredient": "#c:purified_ores/gold",
+  "minheat": 2000,
+  "primaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_silver_dust_small"
+  },
+  "secondaryCount": 1,
+  "secondaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_golden_dust"
+  }
+}

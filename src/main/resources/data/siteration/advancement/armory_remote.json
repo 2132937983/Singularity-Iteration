@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:armory",
+  "display": {
+    "icon": {
+      "id": "siteration:normal/item_armory_remote"
+    },
+    "title": {
+      "translate": "advancements.siteration.armory_remote.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.armory_remote.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "remote": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:normal/item_armory_remote"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

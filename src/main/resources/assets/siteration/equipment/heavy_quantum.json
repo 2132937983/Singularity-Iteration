@@ -1,0 +1,12 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "siteration:heavy_quantum"
+      },
+      {
+        "texture": "siteration:heavy_quantum_accent"
+      }
+    ]
+  }
+}

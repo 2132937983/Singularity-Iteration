@@ -1,0 +1,10 @@
+{
+    "variants": {
+        "reinforced=false": {
+            "model": "siteration:block/build/block_scaffold_carbon"
+        },
+        "reinforced=true": {
+            "model": "siteration:block/build/block_scaffold_carbon"
+        }
+    }
+}

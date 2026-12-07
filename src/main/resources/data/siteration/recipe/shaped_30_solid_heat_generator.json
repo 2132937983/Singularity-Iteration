@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "III",
+    " F "
+  ],
+  "key": {
+    "B": "siteration:resource/item_heatconductor",
+    "I": "#c:plates/iron",
+    "F": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_furnace_elc"
+    }
+  },
+  "result": {
+    "id": "siteration:hugenerator/block_solid_heat_generator",
+    "count": 1
+  }
+}

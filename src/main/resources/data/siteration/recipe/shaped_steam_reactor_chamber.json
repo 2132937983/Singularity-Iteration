@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XYX",
+    "YCY",
+    "XYX"
+  ],
+  "key": {
+    "X": "#c:plates/alloy",
+    "Y": "siteration:build/block_alloy_glass",
+    "C": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:reactor/block_reactor_chamber"
+    }
+  },
+  "result": {
+    "id": "siteration:reactor/block_steam_reactor_chamber",
+    "count": 1
+  }
+}

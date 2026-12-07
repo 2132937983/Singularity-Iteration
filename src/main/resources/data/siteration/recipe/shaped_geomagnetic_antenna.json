@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SMS",
+    "SCS",
+    "SMS"
+  ],
+  "key": {
+    "S": "siteration:wiring/cable/block_superconducting_cable",
+    "M": "#siteration:nano_living_metals",
+    "C": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_tesla"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_geomagnetic_antenna",
+    "count": 1
+  }
+}

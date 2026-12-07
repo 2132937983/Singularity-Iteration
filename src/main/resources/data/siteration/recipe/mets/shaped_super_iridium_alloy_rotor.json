@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "ABA",
+    " A "
+  ],
+  "key": {
+    "A": "#c:rotor_blades/super_iridium_alloy",
+    "B": "#c:shafts/titanium"
+  },
+  "result": {
+    "id": "siteration:rotors/item_super_iridium_alloy_rotor",
+    "count": 1
+  }
+}

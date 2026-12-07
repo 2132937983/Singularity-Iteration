@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TTT",
+    "TVT",
+    "TTT"
+  ],
+  "key": {
+    "T": "siteration:resource/item_titanium_plate",
+    "V": "siteration:fusion/block_fusion_vacuum_vessel"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_cryostat",
+    "count": 8
+  }
+}

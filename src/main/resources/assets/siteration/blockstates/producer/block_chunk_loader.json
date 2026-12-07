@@ -1,0 +1,6 @@
+{
+    "variants": {
+        "lit=false": { "model": "siteration:block/producer/block_chunk_loader" },
+        "lit=true":  { "model": "siteration:block/producer/block_chunk_loader_on" }
+    }
+}

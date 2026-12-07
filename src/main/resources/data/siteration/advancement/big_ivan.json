@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:trinity",
+  "display": {
+    "icon": {
+      "id": "siteration:reactor/block_reactor_nuke"
+    },
+    "title": {
+      "translate": "advancements.siteration.big_ivan.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.big_ivan.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "max_yield_nuke": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

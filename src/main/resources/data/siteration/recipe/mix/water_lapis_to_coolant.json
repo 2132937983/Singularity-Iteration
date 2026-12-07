@@ -1,0 +1,17 @@
+{
+  "type": "siteration:mix",
+  "input_fluid": {
+    "amount": 1000,
+    "id": "minecraft:water"
+  },
+  "material": "#c:dusts/lapis",
+  "material_count": 8,
+  "result_cell": {
+    "count": 1,
+    "id": "siteration:cell/item_cell_coolant"
+  },
+  "result_fluid": {
+    "amount": 1000,
+    "id": "siteration:coolant"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "PGP",
+    "CBC",
+    "ccc"
+  ],
+  "key": {
+    "P": "#c:casings/gold",
+    "G": "minecraft:glowstone_dust",
+    "C": "#c:circuits/basic",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_advbat_lev0"
+    },
+    "c": "siteration:wiring/cable/block_tin_cable"
+  },
+  "result": {
+    "id": "siteration:item_tool_od_scanner",
+    "count": 1
+  }
+}

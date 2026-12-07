@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    " A ",
+    "R R"
+  ],
+  "key": {
+    "C": "#c:circuits/basic",
+    "A": "#c:circuits/advanced",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "siteration:env_template/evt_empty",
+    "count": 1
+  }
+}

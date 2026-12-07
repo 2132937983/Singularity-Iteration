@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "siteration:block/stripped_rubber_log_top",
+    "side": "siteration:block/stripped_rubber_log"
+  }
+}

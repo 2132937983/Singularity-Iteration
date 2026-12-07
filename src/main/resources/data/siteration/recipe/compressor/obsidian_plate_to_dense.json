@@ -1,0 +1,11 @@
+{
+  "type": "siteration:compressor",
+  "count": 9,
+  "energypertick": 20,
+  "ingredient": "#c:plates/obsidian",
+  "processingtime": 400,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_obsidian_denseplate"
+  }
+}

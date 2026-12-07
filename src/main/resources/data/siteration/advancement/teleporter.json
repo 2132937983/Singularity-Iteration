@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:ejector",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_teleporter_elc"
+    },
+    "title": {
+      "translate": "advancements.siteration.teleporter.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.teleporter.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "teleporter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_teleporter_elc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

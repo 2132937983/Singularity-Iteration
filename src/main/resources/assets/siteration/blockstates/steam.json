@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "level=0": { "model": "siteration:block/steam" },
+    "level=1": { "model": "siteration:block/steam" },
+    "level=2": { "model": "siteration:block/steam" },
+    "level=3": { "model": "siteration:block/steam" },
+    "level=4": { "model": "siteration:block/steam" },
+    "level=5": { "model": "siteration:block/steam" },
+    "level=6": { "model": "siteration:block/steam" },
+    "level=7": { "model": "siteration:block/steam" },
+    "level=8": { "model": "siteration:block/steam" },
+    "level=9": { "model": "siteration:block/steam" },
+    "level=10": { "model": "siteration:block/steam" },
+    "level=11": { "model": "siteration:block/steam" },
+    "level=12": { "model": "siteration:block/steam" },
+    "level=13": { "model": "siteration:block/steam" },
+    "level=14": { "model": "siteration:block/steam" },
+    "level=15": { "model": "siteration:block/steam" }
+  }
+}

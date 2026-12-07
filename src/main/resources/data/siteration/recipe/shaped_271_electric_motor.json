@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    "CIC",
+    " T "
+  ],
+  "key": {
+    "T": "#c:casings/tin",
+    "C": "siteration:resource/item_coil",
+    "I": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "siteration:resource/item_motor",
+    "count": 1
+  }
+}

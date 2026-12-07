@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CWC",
+    "FPF",
+    "CWC"
+  ],
+  "key": {
+    "C": "#c:circuits/ultimate",
+    "W": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_wireless_power_transmission_node"
+    },
+    "F": "siteration:normal/item_field_generator",
+    "P": "siteration:wiring/block_tesu_wireless_port"
+  },
+  "result": {
+    "id": "siteration:wiring/block_tesu_induction_port",
+    "count": 1
+  }
+}

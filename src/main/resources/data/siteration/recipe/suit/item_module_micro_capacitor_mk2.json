@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "NAN",
+    "AUA",
+    "NLN"
+  ],
+  "key": {
+    "N": "#c:plates/iridium",
+    "A": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_crystal_lev0"
+    },
+    "U": "siteration:module/item_module_micro_capacitor",
+    "L": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:module/item_module_micro_capacitor_mk2",
+    "count": 1
+  }
+}

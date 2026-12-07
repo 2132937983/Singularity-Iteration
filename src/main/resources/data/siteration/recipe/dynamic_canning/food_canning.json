@@ -1,0 +1,7 @@
+{
+  "type": "siteration:dynamic_canning",
+  "can": "siteration:normal/item_tin_empty_can",
+  "energypertick": 5,
+  "food": "#siteration:cannable_foods",
+  "processingtime": 100
+}

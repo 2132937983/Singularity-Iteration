@@ -1,0 +1,9 @@
+{
+  "type": "siteration:metal_former_extruding",
+  "ingredient": "#c:storage_blocks/steel",
+  "processingtime": 400,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_adviron_shaft"
+  }
+}

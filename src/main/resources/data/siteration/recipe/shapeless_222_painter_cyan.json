@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "siteration:build/item_painter",
+    "minecraft:cyan_dye"
+  ],
+  "result": {
+    "id": "siteration:build/item_painter_cyan",
+    "count": 1
+  }
+}

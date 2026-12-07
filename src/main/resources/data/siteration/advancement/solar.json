@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:industrial_age",
+  "display": {
+    "icon": {
+      "id": "siteration:generator/block_solar_generator"
+    },
+    "title": {
+      "translate": "advancements.siteration.solar.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.solar.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "solar": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:generator/block_solar_generator"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

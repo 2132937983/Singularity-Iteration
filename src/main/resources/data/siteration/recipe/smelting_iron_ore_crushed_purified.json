@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": "#c:purified_ores/iron",
+  "result": {
+    "id": "minecraft:iron_ingot"
+  }
+}

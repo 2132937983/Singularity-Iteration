@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "ABA",
+    "ABA"
+  ],
+  "key": {
+    "A": "#c:plates/steel",
+    "B": "#c:ingots/steel"
+  },
+  "result": {
+    "id": "siteration:resource/item_adviron_rotor_blade",
+    "count": 1
+  }
+}

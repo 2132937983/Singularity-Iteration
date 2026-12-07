@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TGT",
+    "GVG",
+    "TGT"
+  ],
+  "key": {
+    "T": "siteration:resource/item_titanium_plate",
+    "G": "#c:glass_blocks",
+    "V": "siteration:fusion/block_fusion_vacuum_vessel"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_viewport",
+    "count": 2
+  }
+}

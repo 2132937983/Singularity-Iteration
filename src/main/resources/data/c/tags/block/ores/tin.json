@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:block_ore_tin",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_tin_in_deep",
+      "required": false
+    }
+  ]
+}

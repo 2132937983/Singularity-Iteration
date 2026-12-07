@@ -1,0 +1,33 @@
+{
+  "parent": "siteration:hammer_time",
+  "display": {
+    "icon": {
+      "id": "siteration:upgrade/ejector_upgrade"
+    },
+    "title": {
+      "translate": "advancements.siteration.ejector.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.ejector.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "ejector": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:upgrade/ejector_upgrade",
+              "siteration:upgrade/fluid_ejector_upgrade"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

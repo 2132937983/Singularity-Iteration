@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CPC",
+    "RBR"
+  ],
+  "key": {
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_mfe"
+    },
+    "R": "#c:rubber",
+    "C": "#c:circuits/basic",
+    "P": "minecraft:stone_pressure_plate"
+  },
+  "result": {
+    "id": "siteration:wiring/block_mfe_charger",
+    "count": 1
+  }
+}

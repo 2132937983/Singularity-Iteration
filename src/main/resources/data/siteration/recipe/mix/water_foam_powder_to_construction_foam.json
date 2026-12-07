@@ -1,0 +1,16 @@
+{
+  "type": "siteration:mix",
+  "input_fluid": {
+    "amount": 1000,
+    "id": "minecraft:water"
+  },
+  "material": "#c:dusts/cf",
+  "result_cell": {
+    "count": 1,
+    "id": "siteration:cell/item_cell_constructionfoam"
+  },
+  "result_fluid": {
+    "amount": 1000,
+    "id": "siteration:constructionfoam"
+  }
+}

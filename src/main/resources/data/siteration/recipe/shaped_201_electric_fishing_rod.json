@@ -1,0 +1,21 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    " SL",
+    "SDL",
+    " SL"
+  ],
+  "key": {
+    "S": "#c:casings/iron",
+    "L": "#c:string",
+    "D": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_power_unit_small"
+    }
+  },
+  "result": {
+    "id": "siteration:item_electric_fishing_rod",
+    "count": 1
+  }
+}

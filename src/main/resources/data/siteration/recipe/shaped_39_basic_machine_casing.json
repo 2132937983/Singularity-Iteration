@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "I I",
+    "III"
+  ],
+  "key": {
+    "I": "#c:plates/iron"
+  },
+  "result": {
+    "id": "siteration:producer/block_machine_hull_basic",
+    "count": 1
+  }
+}

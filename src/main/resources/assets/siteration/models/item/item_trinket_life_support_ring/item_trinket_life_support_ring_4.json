@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "siteration:item/item_trinket_life_support_ring_4"
+  }
+}

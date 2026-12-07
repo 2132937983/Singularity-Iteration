@@ -1,0 +1,6 @@
+{
+    "parent": "block/cube_all",
+    "textures": {
+        "all": "siteration:block/oilrig/block_dimension_oil_rig_core"
+    }
+}

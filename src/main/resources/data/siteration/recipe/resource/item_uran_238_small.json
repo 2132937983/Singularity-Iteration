@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "siteration:resource/item_uran_238"
+  ],
+  "result": {
+    "count": 9,
+    "id": "siteration:resource/item_uran_238_small"
+  }
+}

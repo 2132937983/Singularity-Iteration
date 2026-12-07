@@ -1,0 +1,10 @@
+{
+    "variants": {
+        "working=false": {
+            "model": "siteration:block/producer/block_harvest_elc"
+        },
+        "working=true": {
+            "model": "siteration:block/producer/block_harvest_elc_on"
+        }
+    }
+}

@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:suit_module",
+  "display": {
+    "icon": {
+      "id": "siteration:module/item_module_deflector_mk2"
+    },
+    "title": {
+      "translate": "advancements.siteration.force_field.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.force_field.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "stopped": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

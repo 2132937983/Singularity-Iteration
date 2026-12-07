@@ -1,0 +1,14 @@
+{
+  "type": "siteration:centrifuge",
+  "ingredient": "siteration:resource/item_rtg_pellet",
+  "primaryCount": 3,
+  "primaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_plutonium"
+  },
+  "secondaryCount": 54,
+  "secondaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_iron_dust"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_right",
+  "textures": {
+    "bottom": "siteration:block/build/rubber_door_bottom",
+    "top": "siteration:block/build/rubber_door_top"
+  }
+}

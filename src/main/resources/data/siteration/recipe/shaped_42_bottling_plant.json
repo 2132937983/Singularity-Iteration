@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    " T ",
+    "CMC"
+  ],
+  "key": {
+    "T": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "M": "siteration:producer/block_machine_hull_basic",
+    "C": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:producer/block_canner_elc",
+    "count": 1
+  }
+}

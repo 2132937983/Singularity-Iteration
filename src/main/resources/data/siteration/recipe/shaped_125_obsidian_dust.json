@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": "#c:dusts/small_obsidian"
+  },
+  "result": {
+    "id": "siteration:resource/item_obsidian_dust",
+    "count": 1
+  }
+}

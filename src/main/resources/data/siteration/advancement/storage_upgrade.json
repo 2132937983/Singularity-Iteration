@@ -1,0 +1,36 @@
+{
+  "parent": "siteration:batbox",
+  "display": {
+    "icon": {
+      "id": "siteration:wiring/block_cesu"
+    },
+    "title": {
+      "translate": "advancements.siteration.storage_upgrade.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.storage_upgrade.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "storage": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:wiring/block_cesu",
+              "siteration:wiring/block_mfe",
+              "siteration:wiring/block_mfsu",
+              "siteration:wiring/block_lesu",
+              "siteration:wiring/block_eesu"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

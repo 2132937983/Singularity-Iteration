@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:ejector",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_matron_elc"
+    },
+    "title": {
+      "translate": "advancements.siteration.crop_monitor.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.crop_monitor.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "matron": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_matron_elc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

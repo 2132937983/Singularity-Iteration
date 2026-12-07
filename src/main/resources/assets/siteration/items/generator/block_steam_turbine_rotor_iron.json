@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/generator/block_steam_turbine_rotor_iron"
+  }
+}

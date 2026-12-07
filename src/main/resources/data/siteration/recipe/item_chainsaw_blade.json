@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " II",
+    "III"
+  ],
+  "key": {
+    "I": "#c:plates/iron"
+  },
+  "result": {
+    "id": "siteration:resource/item_chainsaw_blade",
+    "count": 1
+  }
+}

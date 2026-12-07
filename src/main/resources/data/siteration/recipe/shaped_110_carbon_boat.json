@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X X",
+    "XXX"
+  ],
+  "key": {
+    "X": "#c:plates/carbon"
+  },
+  "result": {
+    "id": "siteration:normal/entity_coal_boat",
+    "count": 1
+  }
+}

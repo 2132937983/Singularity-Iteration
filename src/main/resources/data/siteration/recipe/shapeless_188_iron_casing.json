@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#c:plates/iron",
+    "siteration:item_tool_hammer"
+  ],
+  "result": {
+    "id": "siteration:resource/item_iron_casing",
+    "count": 2
+  }
+}

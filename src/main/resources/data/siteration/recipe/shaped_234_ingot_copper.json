@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B"
+  ],
+  "key": {
+    "B": "minecraft:copper_block"
+  },
+  "result": {
+    "id": "minecraft:copper_ingot",
+    "count": 9
+  }
+}

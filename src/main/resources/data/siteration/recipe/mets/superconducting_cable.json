@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "STS",
+    "XXX"
+  ],
+  "key": {
+    "S": "#c:dusts/energium",
+    "T": "siteration:wiring/cable/block_glass_cable",
+    "X": "#c:plates/niobium_titanium"
+  },
+  "result": {
+    "id": "siteration:wiring/cable/block_superconducting_cable",
+    "count": 2
+  }
+}

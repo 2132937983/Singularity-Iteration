@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#siteration:twilight_forest",
+  "features": "siteration:uran_ore_deep_twilight_forest_placed",
+  "step": "underground_ores"
+}

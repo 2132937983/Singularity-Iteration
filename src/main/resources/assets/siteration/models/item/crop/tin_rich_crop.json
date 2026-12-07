@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "siteration:block/enriched_crop/tin_rich_8"
+  }
+}

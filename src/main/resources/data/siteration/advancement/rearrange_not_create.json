@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:reality_refactor",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_replicator_elc"
+    },
+    "title": {
+      "translate": "advancements.siteration.rearrange_not_create.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.rearrange_not_create.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "replicator": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_replicator_elc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

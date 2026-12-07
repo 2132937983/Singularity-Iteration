@@ -1,0 +1,8 @@
+{
+  "type": "siteration:extractor",
+  "ingredient": "siteration:resource/item_harz",
+  "result": {
+    "count": 3,
+    "id": "siteration:resource/item_rubber"
+  }
+}

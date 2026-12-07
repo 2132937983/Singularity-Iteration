@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "all": "siteration:block/build/block_scaffold_steel",
+    "particle": "siteration:block/producer/block_machine"
+  }
+}

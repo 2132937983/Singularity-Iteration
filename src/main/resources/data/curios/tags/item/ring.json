@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:item_trinket_life_support_ring",
+      "required": false
+    },
+    {
+      "id": "siteration:item_trinket_flight_ring",
+      "required": false
+    }
+  ]
+}

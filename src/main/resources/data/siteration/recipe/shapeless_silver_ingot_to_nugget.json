@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#c:ingots/silver"
+  ],
+  "result": {
+    "id": "siteration:resource/item_silver_nugget",
+    "count": 9
+  }
+}

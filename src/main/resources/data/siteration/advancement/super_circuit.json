@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:circuit",
+  "display": {
+    "icon": {
+      "id": "siteration:normal/item_super_circuit"
+    },
+    "title": {
+      "translate": "advancements.siteration.super_circuit.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.super_circuit.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "circuit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:normal/item_super_circuit"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

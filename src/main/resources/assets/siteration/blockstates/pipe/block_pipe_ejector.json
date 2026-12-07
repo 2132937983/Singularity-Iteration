@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siteration:block/pipe/block_pipe_ejector"
+    },
+    "facing=south": {
+      "model": "siteration:block/pipe/block_pipe_ejector",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "siteration:block/pipe/block_pipe_ejector",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "siteration:block/pipe/block_pipe_ejector",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "siteration:block/pipe/block_pipe_ejector",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "siteration:block/pipe/block_pipe_ejector",
+      "x": 90
+    }
+  }
+}

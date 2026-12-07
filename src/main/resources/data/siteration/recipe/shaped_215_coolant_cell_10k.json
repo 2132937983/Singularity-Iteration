@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    "TWT",
+    " T "
+  ],
+  "key": {
+    "W": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "siteration:coolant"
+    },
+    "T": "#c:plates/tin"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_collant_simple",
+    "count": 1
+  }
+}

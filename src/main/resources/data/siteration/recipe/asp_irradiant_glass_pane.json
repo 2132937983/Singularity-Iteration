@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "UDU",
+    "GGG"
+  ],
+  "key": {
+    "G": "siteration:build/block_alloy_glass",
+    "U": "#siteration:irradiant_uranium",
+    "D": "minecraft:glowstone_dust"
+  },
+  "result": {
+    "id": "siteration:build/block_irradiant_glass_pane",
+    "count": 8
+  }
+}

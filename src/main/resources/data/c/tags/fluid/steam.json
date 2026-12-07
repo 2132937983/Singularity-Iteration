@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:steam",
+      "required": false
+    },
+    {
+      "id": "siteration:steam_flowing",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FSF",
+    "RBM",
+    "FSF"
+  ],
+  "key": {
+    "F": "#siteration:field_generators",
+    "S": "#c:circuits/ultimate",
+    "R": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_replicator_elc"
+    },
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_matter_elc"
+    },
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_eesu"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_neutron_polymerizer",
+    "count": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "level=0": { "model": "siteration:block/hotcoolant" },
+    "level=1": { "model": "siteration:block/hotcoolant" },
+    "level=2": { "model": "siteration:block/hotcoolant" },
+    "level=3": { "model": "siteration:block/hotcoolant" },
+    "level=4": { "model": "siteration:block/hotcoolant" },
+    "level=5": { "model": "siteration:block/hotcoolant" },
+    "level=6": { "model": "siteration:block/hotcoolant" },
+    "level=7": { "model": "siteration:block/hotcoolant" },
+    "level=8": { "model": "siteration:block/hotcoolant" },
+    "level=9": { "model": "siteration:block/hotcoolant" },
+    "level=10": { "model": "siteration:block/hotcoolant" },
+    "level=11": { "model": "siteration:block/hotcoolant" },
+    "level=12": { "model": "siteration:block/hotcoolant" },
+    "level=13": { "model": "siteration:block/hotcoolant" },
+    "level=14": { "model": "siteration:block/hotcoolant" },
+    "level=15": { "model": "siteration:block/hotcoolant" }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "GSG",
+    " G "
+  ],
+  "key": {
+    "G": "#c:plates/gold",
+    "S": "siteration:reactor/item_reactor_heat_switch"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_heat_switch_spread",
+    "count": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "T": "#c:plates/tin",
+    "E": "minecraft:ender_pearl",
+    "L": "minecraft:lapis_lazuli",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "C": "#c:circuits/basic"
+  },
+  "pattern": [
+    "TET",
+    "LML",
+    "TCT"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siteration:producer/block_chunk_loader"
+  },
+  "show_notification": true
+}

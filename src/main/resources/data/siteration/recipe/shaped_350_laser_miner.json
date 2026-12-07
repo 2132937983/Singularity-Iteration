@@ -1,0 +1,33 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "RRc",
+    "AAC",
+    " HA"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "c": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_crystal_lev0"
+    },
+    "A": "#c:plates/alloy",
+    "C": "#c:circuits/advanced",
+    "H": {
+      "neoforge:ingredient_type": "siteration:lathe_state",
+      "item": "siteration:normal/item_iron_turning_blanks",
+      "state": [
+        4,
+        3,
+        2,
+        2,
+        2
+      ]
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_laser_miner",
+    "count": 1
+  }
+}

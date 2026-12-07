@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:ejector",
+  "display": {
+    "icon": {
+      "id": "siteration:upgrade/overclocker_upgrade"
+    },
+    "title": {
+      "translate": "advancements.siteration.overclocker.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.overclocker.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "overclocker": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:upgrade/overclocker_upgrade"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

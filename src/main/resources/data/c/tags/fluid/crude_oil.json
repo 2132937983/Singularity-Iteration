@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:crudeoil",
+      "required": false
+    },
+    {
+      "id": "siteration:crudeoil_flowing",
+      "required": false
+    }
+  ]
+}

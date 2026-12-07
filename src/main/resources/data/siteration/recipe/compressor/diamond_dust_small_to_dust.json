@@ -1,0 +1,11 @@
+{
+  "type": "siteration:compressor",
+  "count": 9,
+  "energypertick": 5,
+  "ingredient": "#c:tiny_dusts/diamond",
+  "processingtime": 100,
+  "result": {
+    "id": "siteration:resource/item_diamond_dust",
+    "count": 1
+  }
+}

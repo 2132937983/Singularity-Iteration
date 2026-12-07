@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SPS",
+    "AMA",
+    "SCS"
+  ],
+  "key": {
+    "S": "#c:casings/titanium",
+    "P": "#c:plates/titanium",
+    "A": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_super_lapotron_crystal"
+    },
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_experience_generator"
+    },
+    "C": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:generator/block_advanced_experience_generator",
+    "count": 1
+  }
+}

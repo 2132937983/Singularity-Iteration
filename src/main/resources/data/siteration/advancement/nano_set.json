@@ -1,0 +1,50 @@
+{
+  "parent": "siteration:wrench",
+  "display": {
+    "icon": {
+      "id": "siteration:armor/item_armor_nano_chestplate"
+    },
+    "title": {
+      "translate": "advancements.siteration.nano_set.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.nano_set.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "set": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:armor/item_armor_nano_helmet"
+            ]
+          },
+          {
+            "items": [
+              "siteration:armor/item_armor_nano_chestplate"
+            ]
+          },
+          {
+            "items": [
+              "siteration:armor/item_armor_nano_leggings"
+            ]
+          },
+          {
+            "items": [
+              "siteration:armor/item_armor_nano_boots"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

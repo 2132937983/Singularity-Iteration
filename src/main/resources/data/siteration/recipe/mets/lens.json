@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GFG",
+    "FRF",
+    "GFG"
+  ],
+  "key": {
+    "F": "#c:plates/iron",
+    "G": "minecraft:glass",
+    "R": "#c:plates/irradiant_reinforced"
+  },
+  "result": {
+    "id": "siteration:normal/item_lens",
+    "count": 1
+  }
+}

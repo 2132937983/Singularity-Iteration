@@ -1,0 +1,11 @@
+{
+  "type": "siteration:metal_former_rolling",
+  "ingredient": "#c:plates/titanium",
+  "result": {
+    "id": "siteration:resource/item_titanium_casing",
+    "count": 2
+  },
+  "count": 1,
+  "processingtime": 100,
+  "energypertick": 10
+}

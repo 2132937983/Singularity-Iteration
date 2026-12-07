@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:block_rub_leaves",
+      "required": false
+    },
+    {
+      "id": "siteration:crop/stick",
+      "required": false
+    },
+    {
+      "id": "siteration:crop/stick_upgraded",
+      "required": false
+    }
+  ]
+}

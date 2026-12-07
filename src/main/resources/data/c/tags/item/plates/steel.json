@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:resource/item_adviron_plate",
+      "required": false
+    }
+  ]
+}

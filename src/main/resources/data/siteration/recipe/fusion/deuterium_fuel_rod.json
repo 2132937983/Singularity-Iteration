@@ -1,0 +1,12 @@
+{
+  "type": "siteration:canning",
+  "can": {
+    "neoforge:ingredient_type": "siteration:fluid_cell",
+    "fluid": "siteration:unstable_hotwater"
+  },
+  "food": "siteration:normal/item_fuel_rod",
+  "result": {
+    "id": "siteration:normal/item_deuterium_cell",
+    "count": 1
+  }
+}

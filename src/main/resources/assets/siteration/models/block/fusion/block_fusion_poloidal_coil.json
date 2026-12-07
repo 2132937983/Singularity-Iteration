@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "siteration:block/fusion/poloidal_coil_end",
+    "side": "siteration:block/fusion/poloidal_coil_side"
+  }
+}

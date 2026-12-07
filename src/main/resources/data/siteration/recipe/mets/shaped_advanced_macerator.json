@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DDD",
+    "BMB",
+    " C "
+  ],
+  "key": {
+    "D": "#c:gems/diamond",
+    "B": "#c:plates/titanium",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_powder_elc"
+    },
+    "C": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:producer/block_powder_advanced_elc",
+    "count": 1
+  }
+}

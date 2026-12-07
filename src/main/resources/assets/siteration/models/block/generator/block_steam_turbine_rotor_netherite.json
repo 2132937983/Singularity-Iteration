@@ -1,0 +1,6 @@
+{
+  "parent": "siteration:block/generator/block_steam_turbine_rotor",
+  "textures": {
+    "rotor": "siteration:block/generator/steam_turbine_rotor_netherite"
+  }
+}

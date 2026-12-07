@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PFP",
+    "SMS",
+    "PCP"
+  ],
+  "key": {
+    "P": "#c:plates/carbon",
+    "F": "minecraft:rabbit_foot",
+    "S": "minecraft:slime_ball",
+    "M": "#c:plates/iridium",
+    "C": "#c:circuits/advanced"
+  },
+  "result": {
+    "id": "siteration:module/item_module_myofiber",
+    "count": 1
+  }
+}

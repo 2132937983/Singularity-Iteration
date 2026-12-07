@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NWN",
+    "FOF",
+    "NWN"
+  ],
+  "key": {
+    "N": "#c:plates/neutron",
+    "W": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_wireless_power_transmission_node"
+    },
+    "F": "siteration:normal/item_field_generator",
+    "O": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_gesu_output_luv"
+    }
+  },
+  "result": {
+    "id": "siteration:wiring/block_gesu_induction_port",
+    "count": 1
+  }
+}

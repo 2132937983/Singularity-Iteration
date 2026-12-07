@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:nano_set",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_nano_bow"
+    },
+    "title": {
+      "translate": "advancements.siteration.nano_bow.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.nano_bow.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "bow": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:item_tool_nano_bow"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

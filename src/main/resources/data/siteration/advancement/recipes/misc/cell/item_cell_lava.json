@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_cell/item_cell_empty": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siteration:cell/item_cell_empty"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "siteration:cell/item_cell_lava"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_cell/item_cell_empty"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "siteration:cell/item_cell_lava"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "minecraft:bone",
+  "result": {
+    "count": 4,
+    "id": "minecraft:bone_meal"
+  }
+}

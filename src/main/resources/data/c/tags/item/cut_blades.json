@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:cut_blades/adviron",
+      "required": false
+    },
+    {
+      "id": "#c:cut_blades/diamond",
+      "required": false
+    },
+    {
+      "id": "#c:cut_blades/iron",
+      "required": false
+    }
+  ]
+}

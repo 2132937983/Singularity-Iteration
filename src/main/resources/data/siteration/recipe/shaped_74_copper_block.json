@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MMM",
+    "MMM",
+    "MMM"
+  ],
+  "key": {
+    "M": "#c:ingots/copper"
+  },
+  "result": {
+    "id": "minecraft:copper_block",
+    "count": 1
+  }
+}

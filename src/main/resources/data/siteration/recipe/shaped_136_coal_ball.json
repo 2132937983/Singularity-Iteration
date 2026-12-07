@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "CFC",
+    "CCC"
+  ],
+  "key": {
+    "C": "#c:dusts/coal",
+    "F": "minecraft:flint"
+  },
+  "result": {
+    "id": "siteration:resource/item_coal_ball",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siteration:block/wiring/block_tesu_input"
+    },
+    "facing=east": {
+      "model": "siteration:block/wiring/block_tesu_input"
+    },
+    "facing=south": {
+      "model": "siteration:block/wiring/block_tesu_input"
+    },
+    "facing=west": {
+      "model": "siteration:block/wiring/block_tesu_input"
+    }
+  }
+}

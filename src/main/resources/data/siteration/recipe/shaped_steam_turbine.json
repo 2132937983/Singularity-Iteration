@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "GET",
+    "SSS"
+  ],
+  "key": {
+    "S": "#c:casings/steel",
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_thermal_generator"
+    },
+    "E": "siteration:resource/item_motor",
+    "T": "siteration:normal/item_steam_turbin"
+  },
+  "result": {
+    "id": "siteration:generator/block_steam_turbine",
+    "count": 1
+  }
+}

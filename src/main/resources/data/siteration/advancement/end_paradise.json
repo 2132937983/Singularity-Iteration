@@ -1,0 +1,26 @@
+{
+  "parent": "siteration:terraformer",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_terra_elc"
+    },
+    "title": {
+      "translate": "advancements.siteration.end_paradise.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.end_paradise.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "end_terraform": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

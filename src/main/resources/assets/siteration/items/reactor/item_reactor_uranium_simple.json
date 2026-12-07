@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/reactor/item_reactor_uranium_simple"
+  }
+}

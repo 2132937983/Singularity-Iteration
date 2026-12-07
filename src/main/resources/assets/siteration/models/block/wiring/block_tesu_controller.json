@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "siteration:block/wiring/block_tesu_controller_front",
+    "side": "siteration:block/wiring/block_tesu_casing",
+    "top": "siteration:block/wiring/block_tesu_casing"
+  }
+}

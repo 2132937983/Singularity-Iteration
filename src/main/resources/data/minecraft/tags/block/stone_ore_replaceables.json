@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:environment/block_radiating_stone",
+      "required": false
+    },
+    {
+      "id": "siteration:environment/block_radiating_deepslate",
+      "required": false
+    }
+  ]
+}

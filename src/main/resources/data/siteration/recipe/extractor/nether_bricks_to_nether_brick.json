@@ -1,0 +1,10 @@
+{
+  "type": "siteration:extractor",
+  "energypertick": 10,
+  "ingredient": "minecraft:nether_bricks",
+  "processingtime": 100,
+  "result": {
+    "count": 4,
+    "id": "minecraft:nether_brick"
+  }
+}

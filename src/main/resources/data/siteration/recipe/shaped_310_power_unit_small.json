@@ -1,0 +1,23 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    " AC",
+    "BIM",
+    " AC"
+  ],
+  "key": {
+    "A": "siteration:wiring/cable/block_cable_o",
+    "C": "#c:casings/iron",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_bat_lev0"
+    },
+    "I": "#c:circuits/basic",
+    "M": "siteration:resource/item_motor"
+  },
+  "result": {
+    "id": "siteration:item_tool_power_unit_small",
+    "count": 1
+  }
+}

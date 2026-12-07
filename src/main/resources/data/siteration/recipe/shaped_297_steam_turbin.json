@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB"
+  ],
+  "key": {
+    "B": "siteration:normal/item_steam_turbine_blade"
+  },
+  "result": {
+    "id": "siteration:normal/item_steam_turbin",
+    "count": 1
+  }
+}

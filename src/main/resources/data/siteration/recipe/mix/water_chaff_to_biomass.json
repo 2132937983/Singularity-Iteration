@@ -1,0 +1,16 @@
+{
+  "type": "siteration:mix",
+  "input_fluid": {
+    "amount": 1000,
+    "id": "minecraft:water"
+  },
+  "material": "siteration:normal/item_biochaff",
+  "result_cell": {
+    "count": 1,
+    "id": "siteration:cell/item_cell_biomass"
+  },
+  "result_fluid": {
+    "amount": 1000,
+    "id": "siteration:biomass"
+  }
+}

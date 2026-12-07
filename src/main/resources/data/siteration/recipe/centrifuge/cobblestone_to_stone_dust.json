@@ -1,0 +1,9 @@
+{
+  "type": "siteration:centrifuge",
+  "ingredient": "minecraft:cobblestone",
+  "minheat": 100,
+  "primaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_stone_dust"
+  }
+}

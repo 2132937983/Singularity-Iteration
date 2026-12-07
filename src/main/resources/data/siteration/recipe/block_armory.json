@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#c:plates/alloy",
+    "C": "#c:circuits/advanced",
+    "S": "minecraft:armor_stand",
+    "M": "siteration:producer/block_machine_hull_advanced",
+    "B": "minecraft:chest"
+  },
+  "pattern": [
+    "PCP",
+    "SMS",
+    "PBP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siteration:producer/block_armory"
+  },
+  "show_notification": true
+}

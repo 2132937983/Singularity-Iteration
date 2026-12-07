@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:build/block_irradiant_glass_pane",
+      "required": false
+    }
+  ]
+}

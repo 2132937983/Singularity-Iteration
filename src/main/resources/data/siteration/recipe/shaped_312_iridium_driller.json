@@ -1,0 +1,20 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    " I ",
+    "IDI",
+    " I "
+  ],
+  "key": {
+    "I": "siteration:resource/item_iridium",
+    "D": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_diamond_driller"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_iridium_driller",
+    "count": 1
+  }
+}

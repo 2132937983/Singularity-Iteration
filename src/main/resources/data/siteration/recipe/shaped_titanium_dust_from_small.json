@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": "#c:dusts/small_titanium"
+  },
+  "result": {
+    "id": "siteration:resource/item_titanium_dust",
+    "count": 1
+  }
+}

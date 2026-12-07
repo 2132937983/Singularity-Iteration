@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "IBI",
+    "IGI"
+  ],
+  "key": {
+    "I": "#c:casings/iron",
+    "B": "siteration:producer/block_machine_hull_basic",
+    "G": "siteration:resource/item_heatconductor"
+  },
+  "result": {
+    "id": "siteration:producer/block_blast_furnace",
+    "count": 1
+  }
+}

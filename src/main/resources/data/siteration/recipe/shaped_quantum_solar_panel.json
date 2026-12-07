@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SQS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_ultimate_hybrid_solar_panel"
+    },
+    "Q": "siteration:resource/item_quantum_core"
+  },
+  "result": {
+    "id": "siteration:generator/block_quantum_solar_panel",
+    "count": 1
+  }
+}

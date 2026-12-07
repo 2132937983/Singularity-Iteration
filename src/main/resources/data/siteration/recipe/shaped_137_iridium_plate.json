@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IAI",
+    "ADA",
+    "IAI"
+  ],
+  "key": {
+    "I": "siteration:resource/item_iridium",
+    "A": "#c:plates/alloy",
+    "D": "#c:gems/diamond"
+  },
+  "result": {
+    "id": "siteration:resource/item_iridium_plate",
+    "count": 1
+  }
+}

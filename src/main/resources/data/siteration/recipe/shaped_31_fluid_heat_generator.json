@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "CGC",
+    "ICI"
+  ],
+  "key": {
+    "G": "siteration:resource/item_heatconductor",
+    "C": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "I": "#c:casings/iron"
+  },
+  "result": {
+    "id": "siteration:hugenerator/block_fluid_heat_generator",
+    "count": 1
+  }
+}

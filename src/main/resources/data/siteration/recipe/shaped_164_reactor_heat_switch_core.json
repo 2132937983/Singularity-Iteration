@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "CSC",
+    "CCC"
+  ],
+  "key": {
+    "S": "siteration:reactor/item_reactor_heat_switch",
+    "C": "#c:plates/copper"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_heat_switch_core",
+    "count": 1
+  }
+}

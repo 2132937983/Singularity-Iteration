@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AOA",
+    "OMO",
+    "AOA"
+  ],
+  "key": {
+    "A": "#siteration:plant_extracts",
+    "O": "siteration:resource/item_mox",
+    "M": "minecraft:wheat_seeds"
+  },
+  "result": {
+    "id": "siteration:crop/uranium_rich_seed",
+    "count": 1
+  }
+}

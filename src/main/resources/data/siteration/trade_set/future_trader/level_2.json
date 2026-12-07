@@ -1,0 +1,8 @@
+{
+  "trades": [
+    "siteration:future_trader/2/battery",
+    "siteration:future_trader/2/rubber"
+  ],
+  "amount": 2,
+  "random_sequence": "siteration:trade_set/future_trader/level_2"
+}

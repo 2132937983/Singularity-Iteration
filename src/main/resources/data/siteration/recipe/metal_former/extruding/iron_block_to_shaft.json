@@ -1,0 +1,9 @@
+{
+  "type": "siteration:metal_former_extruding",
+  "ingredient": "minecraft:iron_block",
+  "processingtime": 400,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_iron_shaft"
+  }
+}

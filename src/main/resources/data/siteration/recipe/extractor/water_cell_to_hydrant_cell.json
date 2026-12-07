@@ -1,0 +1,11 @@
+{
+  "type": "siteration:extractor",
+  "ingredient": {
+    "neoforge:ingredient_type": "siteration:fluid_cell",
+    "fluid": "minecraft:water"
+  },
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_hydrant_cell"
+  }
+}

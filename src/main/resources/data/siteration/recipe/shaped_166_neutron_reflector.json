@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TcT",
+    "cCc",
+    "TcT"
+  ],
+  "key": {
+    "c": "#c:dusts/coal",
+    "C": "#c:plates/copper",
+    "T": "#c:dusts/tin"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_reflector",
+    "count": 1
+  }
+}

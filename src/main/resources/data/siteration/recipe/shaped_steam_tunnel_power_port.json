@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "GHG",
+    " G "
+  ],
+  "key": {
+    "G": "siteration:wiring/cable/block_gold_cable_1",
+    "H": "siteration:producer/block_machine_hull_basic"
+  },
+  "result": {
+    "id": "siteration:generator/block_steam_tunnel_power_port",
+    "count": 1
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "siteration:metal_former_extruding",
+  "ingredient": "siteration:block_bronze",
+  "processingtime": 400,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_bronze_shaft"
+  }
+}

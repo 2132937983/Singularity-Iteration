@@ -1,0 +1,19 @@
+{
+  "type": "siteration:block_cutter",
+  "energypertick": 2,
+  "hardness": 1,
+  "ingredient": {
+    "neoforge:ingredient_type": "neoforge:compound",
+    "children": [
+      "#minecraft:logs",
+      "#minecraft:bamboo_blocks",
+      "#c:stripped_logs"
+    ]
+  },
+  "processingtime": 100,
+  "result": {
+    "count": 6,
+    "id": "minecraft:oak_planks"
+  },
+  "wood": true
+}

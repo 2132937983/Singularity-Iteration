@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "DRD",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "R": "#c:dusts/silver",
+    "D": "#c:dusts/energium"
+  },
+  "result": {
+    "id": "siteration:wiring/cable/block_glass_cable",
+    "count": 6
+  }
+}

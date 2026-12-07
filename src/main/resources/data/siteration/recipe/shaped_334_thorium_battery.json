@@ -1,0 +1,18 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "TPT",
+    "PRP",
+    "TPT"
+  ],
+  "key": {
+    "T": "#c:dusts/thorium",
+    "P": "#c:plates/iridium",
+    "R": "siteration:resource/item_rtg_pellet"
+  },
+  "result": {
+    "id": "siteration:normal/item_thorium_battery",
+    "count": 1
+  }
+}

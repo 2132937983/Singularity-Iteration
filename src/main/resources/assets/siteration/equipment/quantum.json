@@ -1,0 +1,20 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "siteration:quantum"
+      },
+      {
+        "texture": "siteration:quantum_accent"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "siteration:quantum"
+      },
+      {
+        "texture": "siteration:quantum_accent"
+      }
+    ]
+  }
+}

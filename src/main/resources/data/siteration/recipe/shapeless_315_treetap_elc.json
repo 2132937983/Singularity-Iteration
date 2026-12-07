@@ -1,0 +1,16 @@
+{
+  "type": "siteration:charge_carrying_shapeless",
+  "transfer_charge": true,
+  "ingredients": [
+    "siteration:item_tool_wooden_treetap",
+    {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_power_unit_small"
+    },
+    "siteration:wiring/cable/block_tin_cable"
+  ],
+  "result": {
+    "id": "siteration:item_tool_treetap_elc",
+    "count": 1
+  }
+}

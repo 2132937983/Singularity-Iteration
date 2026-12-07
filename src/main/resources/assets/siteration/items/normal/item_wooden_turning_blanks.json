@@ -1,0 +1,26 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:special",
+          "base": "siteration:item/normal/item_wooden_turning_blanks",
+          "model": {
+            "type": "siteration:lathe_profile",
+            "flat": true
+          }
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "siteration:item/normal/item_wooden_turning_blanks",
+      "model": {
+        "type": "siteration:lathe_profile"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/pipe/fluid_pipe_steel_large",
+    "tints": [
+      {
+        "type": "siteration:fluid_pipe"
+      }
+    ]
+  }
+}

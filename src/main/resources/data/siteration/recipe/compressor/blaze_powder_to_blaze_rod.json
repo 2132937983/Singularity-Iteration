@@ -1,0 +1,11 @@
+{
+  "type": "siteration:compressor",
+  "count": 5,
+  "energypertick": 8,
+  "ingredient": "minecraft:blaze_powder",
+  "processingtime": 150,
+  "result": {
+    "count": 1,
+    "id": "minecraft:blaze_rod"
+  }
+}

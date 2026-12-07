@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "CVC",
+    "DDD"
+  ],
+  "key": {
+    "D": "siteration:resource/item_titanium_denseplate",
+    "C": "siteration:resource/item_carbon_plate",
+    "V": "siteration:fusion/block_fusion_vacuum_vessel"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_divertor",
+    "count": 8
+  }
+}

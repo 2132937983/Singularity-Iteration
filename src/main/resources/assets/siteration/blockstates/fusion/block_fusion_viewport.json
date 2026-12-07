@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "siteration:block/fusion/block_fusion_viewport"
+    }
+  }
+}

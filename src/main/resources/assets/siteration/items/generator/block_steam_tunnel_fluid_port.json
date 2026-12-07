@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/generator/block_steam_tunnel_fluid_port"
+  }
+}

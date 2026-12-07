@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PGP",
+    "MLM",
+    "CAC"
+  ],
+  "key": {
+    "L": "siteration:build/block_alloy_glass",
+    "A": "siteration:producer/block_machine_hull_advanced",
+    "C": "#c:circuits/advanced",
+    "M": "siteration:resource/item_motor",
+    "G": "siteration:build/block_alloy_glass",
+    "P": "#c:plates/iron"
+  },
+  "result": {
+    "id": "siteration:producer/block_scanner_elc",
+    "count": 1
+  }
+}

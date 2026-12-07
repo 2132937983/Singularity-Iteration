@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:canner",
+  "display": {
+    "icon": {
+      "id": "siteration:normal/item_tin_filled_can"
+    },
+    "title": {
+      "translate": "advancements.siteration.canned_food.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.canned_food.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "can": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:normal/item_tin_filled_can"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

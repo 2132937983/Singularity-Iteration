@@ -1,0 +1,19 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "CTC",
+    "TST",
+    "TLT"
+  ],
+  "key": {
+    "C": "siteration:wiring/cable/block_cable",
+    "T": "#c:casings/bronze",
+    "S": "#c:dusts/sulfur",
+    "L": "#c:dusts/lead"
+  },
+  "result": {
+    "id": "siteration:normal/item_advbat_lev0",
+    "count": 1
+  }
+}

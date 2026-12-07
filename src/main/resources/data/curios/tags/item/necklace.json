@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:item_trinket_fire_proof_necklace",
+      "required": false
+    },
+    {
+      "id": "siteration:item_electric_force_field_generator",
+      "required": false
+    }
+  ]
+}

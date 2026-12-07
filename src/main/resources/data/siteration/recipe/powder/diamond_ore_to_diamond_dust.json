@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "minecraft:diamond_ore",
+  "result": {
+    "count": 2,
+    "id": "siteration:resource/item_diamond_dust"
+  }
+}

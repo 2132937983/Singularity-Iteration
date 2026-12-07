@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ILI",
+    "CTC",
+    "IBI"
+  ],
+  "key": {
+    "L": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_advanced_electric_rifle"
+    },
+    "C": "#c:circuits/elite",
+    "T": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_laser_defense_tower"
+    },
+    "I": "#c:plates/iridium",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "tag": "c:crystals/energy"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_sky_patrol_laser_tower",
+    "count": 1
+  }
+}

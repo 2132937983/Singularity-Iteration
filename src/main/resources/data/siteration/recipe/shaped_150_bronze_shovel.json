@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "S",
+    "S"
+  ],
+  "key": {
+    "B": "#c:ingots/bronze",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "siteration:item_tool_bronze_shovel",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " X ",
+    "VKV",
+    " A "
+  ],
+  "key": {
+    "X": "siteration:wiring/cable/block_superconducting_cable",
+    "V": "siteration:fusion/block_fusion_vacuum_vessel",
+    "K": "siteration:fusion/block_fusion_cryostat",
+    "A": "siteration:normal/item_advcircuit"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_power_port",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "siteration:molecular_transformer",
+  "input": "minecraft:netherrack",
+  "result": {
+    "count": 1,
+    "id": "minecraft:gunpowder"
+  },
+  "eu_cost": 70000,
+  "duration": 1,
+  "process": {
+    "kind": "molecular"
+  }
+}

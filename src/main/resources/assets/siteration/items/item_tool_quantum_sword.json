@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "siteration:quantum_sword_hyper",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "siteration:item/item_tool_quantum_sword"
+    },
+    "entries": [
+      {
+        "threshold": 1,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/item_tool_quantum_sword_hyper"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TCT",
+    "GSK",
+    "TBT"
+  ],
+  "key": {
+    "T": "#c:casings/titanium",
+    "S": "#c:shafts/titanium",
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_semifluid_generator"
+    },
+    "C": "#c:circuits/elite",
+    "K": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_kinetic_generator"
+    },
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_crystal_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_diesel_generator",
+    "count": 1
+  }
+}

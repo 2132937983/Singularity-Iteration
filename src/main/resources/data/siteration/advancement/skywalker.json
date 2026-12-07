@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:nano_set",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_nanosaber"
+    },
+    "title": {
+      "translate": "advancements.siteration.skywalker.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.skywalker.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "nanosaber": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:item_tool_nanosaber"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "siteration",
+  "pattern": [
+    "CFC",
+    "SBS",
+    "PIP"
+  ],
+  "key": {
+    "C": "siteration:normal/item_field_generator",
+    "F": "#c:plates/neutron",
+    "S": "#c:circuits/ultimate",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_eesu"
+    },
+    "P": "#c:dense_plates/super_iridium",
+    "I": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/transformer_ev_sc"
+    }
+  },
+  "result": {
+    "id": "siteration:wiring/block_gesu_input_iv",
+    "count": 1
+  }
+}

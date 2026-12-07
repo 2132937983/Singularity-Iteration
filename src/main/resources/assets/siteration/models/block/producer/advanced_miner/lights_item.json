@@ -1,0 +1,6 @@
+{
+  "parent": "siteration:block/producer/advanced_miner/lights_folded",
+  "textures": {
+    "lights": "siteration:block/producer/advanced_miner/lights_item"
+  }
+}

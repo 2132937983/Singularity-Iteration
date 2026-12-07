@@ -1,0 +1,10 @@
+{
+    "variants": {
+        "facing=north": { "model": "siteration:block/wiring/block_gesu_induction_port" },
+        "facing=south": { "model": "siteration:block/wiring/block_gesu_induction_port", "y": 180 },
+        "facing=east":  { "model": "siteration:block/wiring/block_gesu_induction_port", "y": 90 },
+        "facing=west":  { "model": "siteration:block/wiring/block_gesu_induction_port", "y": 270 },
+        "facing=up":    { "model": "siteration:block/wiring/block_gesu_induction_port", "x": 270 },
+        "facing=down":  { "model": "siteration:block/wiring/block_gesu_induction_port", "x": 90 }
+    }
+}

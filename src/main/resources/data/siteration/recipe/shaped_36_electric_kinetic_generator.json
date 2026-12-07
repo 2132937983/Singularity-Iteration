@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IBI",
+    "ISI",
+    "IMI"
+  ],
+  "key": {
+    "I": "#c:casings/iron",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_bat_lev0"
+    },
+    "M": "siteration:resource/item_motor",
+    "S": "#c:shafts/iron"
+  },
+  "result": {
+    "id": "siteration:kugenerator/block_kinetic_generator_elc",
+    "count": 1
+  }
+}

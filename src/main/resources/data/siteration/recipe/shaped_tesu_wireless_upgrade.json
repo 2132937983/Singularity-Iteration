@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "CUC",
+    " P "
+  ],
+  "key": {
+    "W": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_wireless_power_transmission_node"
+    },
+    "C": "#c:circuits/advanced",
+    "U": "siteration:upgrade/transformer_upgrade",
+    "P": "#c:plates/alloy"
+  },
+  "result": {
+    "id": "siteration:upgrade/wireless_upgrade",
+    "count": 1
+  }
+}

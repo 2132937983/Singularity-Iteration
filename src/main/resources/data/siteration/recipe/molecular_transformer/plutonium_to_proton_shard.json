@@ -1,0 +1,13 @@
+{
+  "type": "siteration:molecular_transformer",
+  "input": "siteration:resource/item_plutonium",
+  "result": {
+    "count": 1,
+    "id": "siteration:reactor/item_proton_shard"
+  },
+  "eu_cost": 15500000,
+  "duration": 1,
+  "process": {
+    "kind": "exotic"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "siteration:block/fusion/central_solenoid_end",
+    "side": "siteration:block/fusion/central_solenoid_side"
+  }
+}

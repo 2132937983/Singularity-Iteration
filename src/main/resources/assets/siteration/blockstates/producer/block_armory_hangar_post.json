@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "top=false": {
+      "model": "siteration:block/producer/block_armory_hangar_post"
+    },
+    "top=true": {
+      "model": "siteration:block/producer/block_armory_hangar_post_top"
+    }
+  }
+}

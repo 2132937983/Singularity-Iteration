@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "ALA",
+    "GCG"
+  ],
+  "key": {
+    "A": "siteration:producer/block_machine_hull_advanced",
+    "L": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lapotron_crystal_lev0"
+    },
+    "G": "minecraft:glowstone_dust",
+    "C": "#c:circuits/advanced"
+  },
+  "result": {
+    "id": "siteration:producer/block_matter_elc",
+    "count": 1
+  }
+}

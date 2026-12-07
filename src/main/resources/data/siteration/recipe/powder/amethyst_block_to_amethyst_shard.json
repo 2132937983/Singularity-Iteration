@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "minecraft:amethyst_block",
+  "result": {
+    "count": 4,
+    "id": "minecraft:amethyst_shard"
+  }
+}

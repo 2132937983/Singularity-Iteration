@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "BAI",
+    "USS"
+  ],
+  "key": {
+    "S": "#c:casings/steel",
+    "B": "siteration:resource/item_copper_boiler",
+    "A": {
+      "neoforge:ingredient_type": "siteration:lathe_state",
+      "item": "siteration:normal/item_iron_turning_blanks",
+      "state": [
+        1,
+        3,
+        5,
+        3,
+        1
+      ]
+    },
+    "I": "#c:shafts/iron",
+    "U": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_steam_kinetic_generator",
+    "count": 1
+  }
+}

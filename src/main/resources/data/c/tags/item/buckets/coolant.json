@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:coolant_bucket",
+      "required": false
+    }
+  ]
+}

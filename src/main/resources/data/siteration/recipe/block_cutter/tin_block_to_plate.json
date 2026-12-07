@@ -1,0 +1,10 @@
+{
+  "type": "siteration:block_cutter",
+  "ingredient": "siteration:block_tin",
+  "result": {
+    "count": 9,
+    "id": "siteration:resource/item_tin_plate"
+  },
+  "processingtime": 150,
+  "energypertick": 16
+}

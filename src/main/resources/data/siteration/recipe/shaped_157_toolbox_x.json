@@ -1,0 +1,17 @@
+{
+  "type": "siteration:charge_carrying",
+  "pattern": [
+    "PTP",
+    "PPP"
+  ],
+  "key": {
+    "P": "#c:plates/carbon",
+    "T": "siteration:normal/item_toolbox"
+  },
+  "result": {
+    "id": "siteration:normal/item_toolbox_x",
+    "count": 1
+  },
+  "transfer_charge": false,
+  "carry_contents": true
+}

@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:environment/block_radiating_dirt",
+      "required": false
+    }
+  ]
+}

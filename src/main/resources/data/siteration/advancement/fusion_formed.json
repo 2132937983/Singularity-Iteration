@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:clean_energy",
+  "display": {
+    "icon": {
+      "id": "siteration:fusion/block_fusion_controller"
+    },
+    "title": {
+      "translate": "advancements.siteration.fusion_formed.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.fusion_formed.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "formed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

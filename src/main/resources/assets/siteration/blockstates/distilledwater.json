@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "level=0": { "model": "siteration:block/distilledwater" },
+    "level=1": { "model": "siteration:block/distilledwater" },
+    "level=2": { "model": "siteration:block/distilledwater" },
+    "level=3": { "model": "siteration:block/distilledwater" },
+    "level=4": { "model": "siteration:block/distilledwater" },
+    "level=5": { "model": "siteration:block/distilledwater" },
+    "level=6": { "model": "siteration:block/distilledwater" },
+    "level=7": { "model": "siteration:block/distilledwater" },
+    "level=8": { "model": "siteration:block/distilledwater" },
+    "level=9": { "model": "siteration:block/distilledwater" },
+    "level=10": { "model": "siteration:block/distilledwater" },
+    "level=11": { "model": "siteration:block/distilledwater" },
+    "level=12": { "model": "siteration:block/distilledwater" },
+    "level=13": { "model": "siteration:block/distilledwater" },
+    "level=14": { "model": "siteration:block/distilledwater" },
+    "level=15": { "model": "siteration:block/distilledwater" }
+  }
+}

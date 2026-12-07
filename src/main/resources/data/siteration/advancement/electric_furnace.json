@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:circuit",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_furnace_elc"
+    },
+    "title": {
+      "translate": "advancements.siteration.electric_furnace.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.electric_furnace.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "furnace": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_furnace_elc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

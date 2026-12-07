@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SGS",
+    "TTT",
+    "VFV"
+  ],
+  "key": {
+    "T": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_scanner_elc"
+    },
+    "S": "siteration:build/block_alloy_glass",
+    "G": "siteration:build/block_alloy_glass",
+    "F": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_mfe"
+    },
+    "V": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/transformer_hv_ev"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_replicator_elc",
+    "count": 1
+  }
+}

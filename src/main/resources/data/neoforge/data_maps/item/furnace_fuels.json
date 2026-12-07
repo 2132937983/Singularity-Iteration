@@ -1,0 +1,16 @@
+{
+  "values": {
+    "siteration:block_rub_leaves": {
+      "burn_time": 100
+    },
+    "siteration:block_rub_sapling": {
+      "burn_time": 100
+    },
+    "siteration:normal/item_scrapbox": {
+      "burn_time": 1600
+    },
+    "siteration:normal/item_thorium_scrapbox": {
+      "burn_time": 1600
+    }
+  }
+}

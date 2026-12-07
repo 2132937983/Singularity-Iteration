@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "siteration:module/item_core_solar_array_2",
+    {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_ultimate_hybrid_solar_panel"
+    }
+  ],
+  "result": {
+    "id": "siteration:module/item_core_solar_array_3",
+    "count": 1
+  }
+}

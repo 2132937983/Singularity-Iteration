@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "T T",
+    " E ",
+    "T T"
+  ],
+  "key": {
+    "T": "#c:plates/tin",
+    "E": "siteration:resource/item_motor"
+  },
+  "result": {
+    "id": "siteration:upgrade/fluid_ejector_upgrade",
+    "count": 1
+  }
+}

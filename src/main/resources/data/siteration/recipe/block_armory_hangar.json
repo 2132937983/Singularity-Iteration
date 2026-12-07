@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#c:plates/alloy",
+    "C": "#c:circuits/advanced",
+    "M": "siteration:producer/block_machine_hull_advanced",
+    "L": "minecraft:glowstone_dust"
+  },
+  "pattern": [
+    "PCP",
+    "LML",
+    "PCP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siteration:producer/block_armory_hangar"
+  },
+  "show_notification": true
+}

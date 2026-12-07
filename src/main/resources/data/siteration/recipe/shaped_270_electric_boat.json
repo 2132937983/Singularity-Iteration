@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "IMI",
+    "IRI"
+  ],
+  "key": {
+    "C": "siteration:wiring/cable/block_cable",
+    "I": "#c:plates/iron",
+    "M": "siteration:resource/item_motor",
+    "R": "siteration:rotors/item_iron_rotor"
+  },
+  "result": {
+    "id": "siteration:normal/entity_electric_boat",
+    "count": 1
+  }
+}

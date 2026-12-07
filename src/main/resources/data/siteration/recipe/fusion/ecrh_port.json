@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CXC",
+    "VKV",
+    "CAC"
+  ],
+  "key": {
+    "X": "siteration:normal/item_crystal_lev0",
+    "C": "siteration:resource/item_coil",
+    "V": "siteration:fusion/block_fusion_vacuum_vessel",
+    "K": "siteration:fusion/block_fusion_cryostat",
+    "A": "siteration:normal/item_advcircuit"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_ecrh_port",
+    "count": 1
+  }
+}

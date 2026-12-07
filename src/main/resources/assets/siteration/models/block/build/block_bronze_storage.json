@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "siteration:block/block_bronze_storage",
+    "particle": "siteration:block/block_bronze_storage"
+  }
+}

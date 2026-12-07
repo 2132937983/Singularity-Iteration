@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/kugenerator/block_kinetic_generator_elc"
+  }
+}

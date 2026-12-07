@@ -1,0 +1,9 @@
+{
+  "parent": "siteration:block/producer/block_molecular_transformer",
+  "display": {
+    "gui": {
+      "rotation": [19, 143, 0],
+      "scale": [0.65, 0.65, 0.65]
+    }
+  }
+}

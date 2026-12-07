@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/reactor/block_reactor_access_hatch"
+  }
+}

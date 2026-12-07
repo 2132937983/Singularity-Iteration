@@ -1,0 +1,13 @@
+{
+  "type": "siteration:centrifuge",
+  "ingredient": {
+    "neoforge:ingredient_type": "siteration:fluid_cell",
+    "fluid": "siteration:hotwater"
+  },
+  "minheat": 4000,
+  "processingtime": 1200,
+  "primaryResult": {
+    "id": "siteration:cell/item_cell_unstable_hotwater",
+    "count": 1
+  }
+}

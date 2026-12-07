@@ -1,0 +1,29 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "SSB",
+    "LJC",
+    "SSB"
+  ],
+  "key": {
+    "S": "#c:dense_plates/super_iridium",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_super_lapotron_crystal"
+    },
+    "L": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_quantum_sword"
+    },
+    "J": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_advanced_electric_rifle"
+    },
+    "C": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:item_tool_tactical_laser_rifle",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "HHH",
+    "CMC",
+    " R "
+  ],
+  "key": {
+    "H": "minecraft:hopper",
+    "C": "#c:circuits/basic",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "R": "minecraft:comparator"
+  },
+  "result": {
+    "id": "siteration:producer/block_item_distributor_elc",
+    "count": 1
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "siteration:block/producer/miner/bit",
+  "textures": {
+    "bit": "siteration:block/producer/miner/bit_diamond"
+  }
+}

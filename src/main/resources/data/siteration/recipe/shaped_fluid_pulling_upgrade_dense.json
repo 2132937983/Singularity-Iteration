@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TXT",
+    " E ",
+    "T T"
+  ],
+  "key": {
+    "T": "#c:dense_plates/tin",
+    "E": "siteration:resource/item_motor",
+    "X": "siteration:item_tool_wooden_treetap"
+  },
+  "result": {
+    "id": "siteration:upgrade/fluid_pulling_upgrade",
+    "count": 8
+  }
+}

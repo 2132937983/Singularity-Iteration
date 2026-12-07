@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "NAN",
+    "AUA",
+    "NLN"
+  ],
+  "key": {
+    "N": "#c:plates/iridium",
+    "A": "minecraft:slime_block",
+    "U": "siteration:module/item_module_shock_gel",
+    "L": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:module/item_module_shock_gel_mk2",
+    "count": 1
+  }
+}

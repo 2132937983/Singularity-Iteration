@@ -1,0 +1,17 @@
+{
+  "values": [
+    "siteration:normal/item_coin",
+    "siteration:normal/item_debug",
+    "siteration:normal/item_matter",
+    "siteration:resource/item_replication_pattern",
+    "siteration:cell/item_cell_uumatter",
+    "siteration:uumatter_bucket",
+    "siteration:producer/block_infinite_material_interface",
+    "siteration:generator/block_unlimit_generator",
+    "siteration:generator/block_creative_generator",
+    "siteration:reactor/item_reactor_blackbox",
+    "minecraft:spawner",
+    "minecraft:trial_spawner",
+    "minecraft:vault"
+  ]
+}

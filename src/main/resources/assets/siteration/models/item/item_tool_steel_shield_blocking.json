@@ -1,0 +1,107 @@
+{
+  "parent": "siteration:item/item_tool_steel_shield",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        45.0,
+        -25.0,
+        0.0
+      ],
+      "translation": [
+        0.675,
+        -5.686,
+        -4.548
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0.0,
+        0.0,
+        5.0
+      ],
+      "translation": [
+        -3.556,
+        -11.064,
+        -1.875
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0.0,
+        0.0,
+        5.0
+      ],
+      "translation": [
+        16.444,
+        -11.064,
+        -1.875
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gui": {
+      "rotation": [
+        15.0,
+        155.0,
+        5.0
+      ],
+      "translation": [
+        -1.388,
+        -3.305,
+        -8.745
+      ],
+      "scale": [
+        0.52,
+        0.52,
+        0.52
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "translation": [
+        -0.1,
+        -2.98,
+        -0.985
+      ],
+      "scale": [
+        0.44,
+        0.44,
+        0.44
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        0.6,
+        0.175
+      ],
+      "scale": [
+        0.2,
+        0.2,
+        0.2
+      ]
+    }
+  }
+}

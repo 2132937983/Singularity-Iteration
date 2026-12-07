@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "siteration:bronze"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "siteration:bronze"
+      }
+    ]
+  }
+}

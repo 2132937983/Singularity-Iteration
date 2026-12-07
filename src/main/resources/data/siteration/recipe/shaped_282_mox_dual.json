@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MIM"
+  ],
+  "key": {
+    "M": "siteration:reactor/item_reactor_mox_simple",
+    "I": "#c:plates/iron"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_mox_dual",
+    "count": 1
+  }
+}

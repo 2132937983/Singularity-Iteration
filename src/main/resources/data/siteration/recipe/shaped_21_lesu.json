@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ALA",
+    "BBB",
+    "AAA"
+  ],
+  "key": {
+    "A": "#c:plates/iron",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_adv_lithium_battery"
+    },
+    "L": "siteration:wiring/cable/block_gold_cable_1"
+  },
+  "result": {
+    "id": "siteration:wiring/block_lesu",
+    "count": 1
+  }
+}

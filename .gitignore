@@ -1,0 +1,19 @@
+/*
+!/src/
+!/gradle/
+!/LICENSE
+!/README.md
+!/CHANGELOG.md
+!/build.gradle
+!/settings.gradle
+!/gradle.properties
+!/gradlew
+!/gradlew.bat
+!/.gitignore
+!/.gitattributes
+
+# 已跟踪目录内的杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+**/src/generated/**/.cache/

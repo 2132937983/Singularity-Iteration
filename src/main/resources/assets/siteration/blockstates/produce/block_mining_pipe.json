@@ -1,0 +1,7 @@
+{
+    "variants": {
+        "": {
+            "model": "siteration:block/produce/block_mining_pipe"
+        }
+    }
+}

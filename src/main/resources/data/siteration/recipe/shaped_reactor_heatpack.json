@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PRP",
+    "RLR",
+    "PRP"
+  ],
+  "key": {
+    "P": "#c:plates/copper",
+    "R": "minecraft:redstone",
+    "L": "minecraft:lava_bucket"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_heatpack",
+    "count": 1
+  }
+}

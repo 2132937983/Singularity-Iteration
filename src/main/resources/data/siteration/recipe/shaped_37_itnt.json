@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FFF",
+    "TTT",
+    "FFF"
+  ],
+  "key": {
+    "F": "minecraft:flint",
+    "T": "minecraft:tnt"
+  },
+  "result": {
+    "id": "siteration:reactor/block_ic_tnt",
+    "count": 4
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NNN",
+    "NNN",
+    "NNN"
+  ],
+  "key": {
+    "N": "#c:nuggets/lead"
+  },
+  "result": {
+    "id": "siteration:resource/item_lead_ingot",
+    "count": 1
+  }
+}

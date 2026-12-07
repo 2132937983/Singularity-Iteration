@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/producer/block_lapis_reactor_coolant_injector"
+  }
+}

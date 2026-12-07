@@ -1,0 +1,35 @@
+{
+  "parent": "siteration:refined_steel",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_compressor_advanced_elc"
+    },
+    "title": {
+      "translate": "advancements.siteration.advanced_machine.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.advanced_machine.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "machine": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_powder_advanced_elc",
+              "siteration:producer/block_compressor_advanced_elc",
+              "siteration:producer/block_metal_former_advanced",
+              "siteration:producer/block_blast_furnace_advanced"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

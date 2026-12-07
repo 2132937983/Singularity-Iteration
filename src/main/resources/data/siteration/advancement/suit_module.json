@@ -1,0 +1,30 @@
+{
+  "parent": "siteration:armory",
+  "display": {
+    "icon": {
+      "id": "siteration:module/item_module_phase_jump_drive"
+    },
+    "title": {
+      "translate": "advancements.siteration.suit_module.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.suit_module.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "module": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#siteration:suit_modules"
+          }
+        ]
+      }
+    }
+  }
+}

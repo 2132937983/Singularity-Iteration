@@ -1,0 +1,49 @@
+{
+  "parent": "siteration:root",
+  "display": {
+    "icon": {
+      "id": "siteration:resource/item_raw_tin_ore"
+    },
+    "title": {
+      "translate": "advancements.siteration.singularity_ore.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.singularity_ore.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "ore": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:block_ore_tin",
+              "siteration:block_ore_tin_in_deep",
+              "siteration:block_ore_lead",
+              "siteration:block_ore_lead_in_deep",
+              "siteration:block_ore_silver",
+              "siteration:block_ore_silver_in_deep",
+              "siteration:block_ore_uran",
+              "siteration:block_ore_uran_in_deep",
+              "siteration:block_ore_niobium",
+              "siteration:block_ore_niobium_in_deep",
+              "siteration:block_ore_titanium",
+              "siteration:block_ore_titanium_in_deep",
+              "siteration:resource/item_raw_tin_ore",
+              "siteration:resource/item_raw_lead_ore",
+              "siteration:resource/item_raw_uran_ore",
+              "siteration:resource/item_raw_silver_ore",
+              "siteration:resource/item_raw_niobium_ore",
+              "siteration:resource/item_raw_titanium_ore"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

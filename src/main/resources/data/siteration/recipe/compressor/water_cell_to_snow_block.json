@@ -1,0 +1,13 @@
+{
+  "type": "siteration:compressor",
+  "energypertick": 5,
+  "ingredient": {
+    "neoforge:ingredient_type": "siteration:fluid_cell",
+    "fluid": "minecraft:water"
+  },
+  "processingtime": 100,
+  "result": {
+    "count": 1,
+    "id": "minecraft:snow_block"
+  }
+}

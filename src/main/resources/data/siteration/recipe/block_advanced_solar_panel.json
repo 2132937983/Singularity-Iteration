@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SAS",
+    "SGS"
+  ],
+  "key": {
+    "S": "siteration:build/block_irradiant_glass_pane",
+    "A": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_solar_generator"
+    },
+    "G": "#c:plates/alloy"
+  },
+  "result": {
+    "id": "siteration:generator/block_advanced_solar_panel",
+    "count": 1
+  }
+}

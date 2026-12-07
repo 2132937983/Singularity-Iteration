@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:paper",
+    "minecraft:gold_nugget",
+    "#c:circuits/basic"
+  ],
+  "result": {
+    "id": "siteration:normal/item_id_card",
+    "count": 2
+  }
+}

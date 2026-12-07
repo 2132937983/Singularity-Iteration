@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DCD",
+    "SMS",
+    "DCD"
+  ],
+  "key": {
+    "D": "siteration:build/block_scaffold_titanium",
+    "C": "#c:circuits/advanced",
+    "S": "#c:ingots/alloy",
+    "M": "siteration:producer/block_machine_hull_basic"
+  },
+  "result": {
+    "id": "siteration:oilrig/block_oil_rig_base",
+    "count": 1
+  }
+}

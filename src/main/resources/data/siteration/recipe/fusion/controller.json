@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ALA",
+    "RHR",
+    "AIA"
+  ],
+  "key": {
+    "A": "siteration:normal/item_advcircuit",
+    "L": "siteration:normal/item_lapotron_crystal_lev0",
+    "R": "siteration:reactor/block_reactor_chamber",
+    "H": "siteration:producer/block_machine_hull_advanced",
+    "I": "siteration:resource/item_iridium_plate"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_controller",
+    "count": 1
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "siteration:compressor",
+  "ingredient": "#c:dusts/lapis",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_lapi_plate"
+  }
+}

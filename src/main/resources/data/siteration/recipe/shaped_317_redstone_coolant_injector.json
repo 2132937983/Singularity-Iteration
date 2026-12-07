@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "RUR",
+    "ICI"
+  ],
+  "key": {
+    "I": "#c:plates/iron",
+    "C": "siteration:reactor/item_reactor_condensator",
+    "R": "minecraft:redstone",
+    "U": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "siteration:coolant"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_redstone_reactor_coolant_injector",
+    "count": 1
+  }
+}

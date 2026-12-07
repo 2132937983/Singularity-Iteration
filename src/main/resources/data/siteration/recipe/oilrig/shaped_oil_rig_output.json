@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "TMT",
+    "GCG"
+  ],
+  "key": {
+    "G": "#c:plates/titanium",
+    "C": "#c:circuits/advanced",
+    "T": "minecraft:bucket",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:oilrig/block_oil_rig_base"
+    }
+  },
+  "result": {
+    "id": "siteration:oilrig/block_oil_rig_output",
+    "count": 1
+  }
+}

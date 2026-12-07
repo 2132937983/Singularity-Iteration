@@ -1,0 +1,10 @@
+{
+    "variants": {
+        "facing=north": { "model": "siteration:block/oilrig/block_oil_rig_output" },
+        "facing=south": { "model": "siteration:block/oilrig/block_oil_rig_output", "y": 180 },
+        "facing=east":  { "model": "siteration:block/oilrig/block_oil_rig_output", "y": 90 },
+        "facing=west":  { "model": "siteration:block/oilrig/block_oil_rig_output", "y": 270 },
+        "facing=up":    { "model": "siteration:block/oilrig/block_oil_rig_output", "x": 270 },
+        "facing=down":  { "model": "siteration:block/oilrig/block_oil_rig_output", "x": 90 }
+    }
+}

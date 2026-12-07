@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LCL",
+    "LML",
+    "LAL"
+  ],
+  "key": {
+    "M": "siteration:item_tool_wrench",
+    "A": "siteration:producer/block_machine_hull_advanced",
+    "C": "#c:circuits/advanced",
+    "L": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lapotron_crystal_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:normal/item_tool_mfsu_upgrade_kit",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "C C",
+    "PCP"
+  ],
+  "key": {
+    "P": "#c:plates/bronze",
+    "C": "#c:casings/bronze"
+  },
+  "result": {
+    "id": "siteration:build/block_bronze_storage",
+    "count": 1
+  }
+}

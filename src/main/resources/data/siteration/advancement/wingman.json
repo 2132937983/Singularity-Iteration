@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:armory_remote",
+  "display": {
+    "icon": {
+      "id": "siteration:normal/item_armory_remote"
+    },
+    "title": {
+      "translate": "advancements.siteration.wingman.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.wingman.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "summoned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

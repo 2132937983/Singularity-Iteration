@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "siteration:item/cell/item_cell_empty",
+    "layer1": "siteration:item/cell/item_cell_dynamic_base"
+  }
+}

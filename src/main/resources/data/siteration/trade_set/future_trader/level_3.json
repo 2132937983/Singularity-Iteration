@@ -1,0 +1,9 @@
+{
+  "trades": [
+    "siteration:future_trader/3/rotor",
+    "siteration:future_trader/3/resin",
+    "siteration:future_trader/3/intelligence"
+  ],
+  "amount": 2,
+  "random_sequence": "siteration:trade_set/future_trader/level_3"
+}

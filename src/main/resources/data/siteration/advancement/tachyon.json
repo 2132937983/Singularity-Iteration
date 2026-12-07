@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:electric_rifle",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_tachyon_disruptor"
+    },
+    "title": {
+      "translate": "advancements.siteration.tachyon.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.tachyon.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "tachyon": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:item_tool_tachyon_disruptor"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

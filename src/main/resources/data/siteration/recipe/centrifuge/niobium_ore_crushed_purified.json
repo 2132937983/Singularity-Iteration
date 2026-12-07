@@ -1,0 +1,14 @@
+{
+  "type": "siteration:centrifuge",
+  "ingredient": "#c:purified_ores/niobium",
+  "minheat": 1500,
+  "primaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_niobium_dust"
+  },
+  "secondaryCount": 1,
+  "secondaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_thorium_dust_small"
+  }
+}

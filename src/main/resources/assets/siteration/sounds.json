@@ -1,0 +1,1353 @@
+{
+  "nuclear.explosion": {
+    "subtitle": "subtitles.siteration.nuclear_explosion",
+    "sounds": [
+      {
+        "name": "siteration:nuclear_explosion",
+        "stream": false
+      }
+    ]
+  },
+  "machine.demolish": {
+    "subtitle": "siteration.subtitle.machine.demolish",
+    "sounds": [
+      {
+        "name": "siteration:sfx_demolish",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.work": {
+    "subtitle": "siteration.subtitle.machine.work",
+    "sounds": [
+      {
+        "name": "siteration:sfx_machine_work",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "cable.break": {
+    "subtitle": "siteration.subtitle.cable.break",
+    "sounds": [
+      {
+        "name": "siteration:sfx_cable_break",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "tower.lock": {
+    "subtitle": "siteration.subtitle.tower.lock",
+    "sounds": [
+      {
+        "name": "siteration:sfx_tower_lock",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tower.charge": {
+    "subtitle": "siteration.subtitle.tower.charge",
+    "sounds": [
+      {
+        "name": "siteration:sfx_tower_charge",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tower.fire": {
+    "subtitle": "siteration.subtitle.tower.fire",
+    "sounds": [
+      {
+        "name": "siteration:sfx_tower_fire",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tower.hit": {
+    "subtitle": "siteration.subtitle.tower.hit",
+    "sounds": [
+      {
+        "name": "siteration:sfx_tower_hit",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "ui.click": {
+    "subtitle": "siteration.subtitle.ui.click",
+    "sounds": [
+      {
+        "name": "siteration:sfx_ui_click",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "ui.toggle": {
+    "subtitle": "siteration.subtitle.ui.toggle",
+    "sounds": [
+      {
+        "name": "siteration:sfx_ui_toggle",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "terminal.ambient": {
+    "subtitle": "siteration.subtitle.terminal.ambient",
+    "sounds": [
+      {
+        "name": "siteration:sfx_terminal_ambient",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.complete": {
+    "subtitle": "siteration.subtitle.machine.complete",
+    "sounds": [
+      {
+        "name": "siteration:sfx_machine_complete",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.loop.centrifuge": {
+    "subtitle": "siteration.subtitle.machine.loop.centrifuge",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_centrifuge",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.saw": {
+    "subtitle": "siteration.subtitle.machine.loop.saw",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_saw",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.macerator": {
+    "subtitle": "siteration.subtitle.machine.loop.macerator",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_macerator",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.recycler": {
+    "subtitle": "siteration.subtitle.machine.loop.recycler",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_recycler",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.compressor": {
+    "subtitle": "siteration.subtitle.machine.loop.compressor",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_compressor",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.extruder": {
+    "subtitle": "siteration.subtitle.machine.loop.extruder",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_extruder",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.metal_former": {
+    "subtitle": "siteration.subtitle.machine.loop.metal_former",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_metal_former",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.lathe": {
+    "subtitle": "siteration.subtitle.machine.loop.lathe",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_lathe",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.extractor": {
+    "subtitle": "siteration.subtitle.machine.loop.extractor",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_extractor",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.washer": {
+    "subtitle": "siteration.subtitle.machine.loop.washer",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_washer",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.batch_crafter": {
+    "subtitle": "siteration.subtitle.machine.loop.batch_crafter",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_batch_crafter",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.servo": {
+    "subtitle": "siteration.subtitle.machine.loop.servo",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_servo",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.magnetizer": {
+    "subtitle": "siteration.subtitle.machine.loop.magnetizer",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_magnetizer",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.crop_matron": {
+    "subtitle": "siteration.subtitle.machine.loop.crop_matron",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_crop_matron",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.electric_furnace": {
+    "subtitle": "siteration.subtitle.machine.loop.electric_furnace",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_electric_furnace",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.induction_furnace": {
+    "subtitle": "siteration.subtitle.machine.loop.induction_furnace",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_induction_furnace",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.blast_furnace": {
+    "subtitle": "siteration.subtitle.machine.loop.blast_furnace",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_blast_furnace",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.combustion_heat": {
+    "subtitle": "siteration.subtitle.machine.loop.combustion_heat",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_combustion_heat",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.electric_heater": {
+    "subtitle": "siteration.subtitle.machine.loop.electric_heater",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_electric_heater",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.pump": {
+    "subtitle": "siteration.subtitle.machine.loop.pump",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_pump",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.canner": {
+    "subtitle": "siteration.subtitle.machine.loop.canner",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_canner",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.fermenter": {
+    "subtitle": "siteration.subtitle.machine.loop.fermenter",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_fermenter",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.fluid_valve": {
+    "subtitle": "siteration.subtitle.machine.loop.fluid_valve",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_fluid_valve",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.distiller": {
+    "subtitle": "siteration.subtitle.machine.loop.distiller",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_distiller",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.refinery": {
+    "subtitle": "siteration.subtitle.machine.loop.refinery",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_refinery",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.coolant_injector": {
+    "subtitle": "siteration.subtitle.machine.loop.coolant_injector",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_coolant_injector",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.steam_boiler": {
+    "subtitle": "siteration.subtitle.machine.loop.steam_boiler",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_steam_boiler",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.heat_exchanger": {
+    "subtitle": "siteration.subtitle.machine.loop.heat_exchanger",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_heat_exchanger",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.electrolyzer": {
+    "subtitle": "siteration.subtitle.machine.loop.electrolyzer",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_electrolyzer",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.diesel": {
+    "subtitle": "siteration.subtitle.machine.loop.diesel",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_diesel",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.geothermal": {
+    "subtitle": "siteration.subtitle.machine.loop.geothermal",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_geothermal",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.item_burner": {
+    "subtitle": "siteration.subtitle.machine.loop.item_burner",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_item_burner",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.kinetic_gen": {
+    "subtitle": "siteration.subtitle.machine.loop.kinetic_gen",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_kinetic_gen",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.electric_motor": {
+    "subtitle": "siteration.subtitle.machine.loop.electric_motor",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_electric_motor",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.stirling": {
+    "subtitle": "siteration.subtitle.machine.loop.stirling",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_stirling",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.steam_turbine": {
+    "subtitle": "siteration.subtitle.machine.loop.steam_turbine",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_steam_turbine",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.wind": {
+    "subtitle": "siteration.subtitle.machine.loop.wind",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_wind",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.water_wheel": {
+    "subtitle": "siteration.subtitle.machine.loop.water_wheel",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_water_wheel",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.reactor": {
+    "subtitle": "siteration.subtitle.machine.loop.reactor",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_reactor",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.rtg": {
+    "subtitle": "siteration.subtitle.machine.loop.rtg",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_rtg",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.quantum_gen": {
+    "subtitle": "siteration.subtitle.machine.loop.quantum_gen",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_quantum_gen",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.geomagnetic": {
+    "subtitle": "siteration.subtitle.machine.loop.geomagnetic",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_geomagnetic",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.photon_solar": {
+    "subtitle": "siteration.subtitle.machine.loop.photon_solar",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_photon_solar",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.matter_fab": {
+    "subtitle": "siteration.subtitle.machine.loop.matter_fab",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_matter_fab",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.replicator": {
+    "subtitle": "siteration.subtitle.machine.loop.replicator",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_replicator",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.teleporter": {
+    "subtitle": "siteration.subtitle.machine.loop.teleporter",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_teleporter",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.molecular": {
+    "subtitle": "siteration.subtitle.machine.loop.molecular",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_molecular",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.neutron": {
+    "subtitle": "siteration.subtitle.machine.loop.neutron",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_neutron",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.chunk_loader": {
+    "subtitle": "siteration.subtitle.machine.loop.chunk_loader",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_chunk_loader",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.terraformer": {
+    "subtitle": "siteration.subtitle.machine.loop.terraformer",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_terraformer",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.scanner": {
+    "subtitle": "siteration.subtitle.machine.loop.scanner",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_scanner",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.quantum_station": {
+    "subtitle": "siteration.subtitle.machine.loop.quantum_station",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_quantum_station",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.pattern_storage": {
+    "subtitle": "siteration.subtitle.machine.loop.pattern_storage",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_pattern_storage",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.tesla": {
+    "subtitle": "siteration.subtitle.machine.loop.tesla",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_tesla",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.drill": {
+    "subtitle": "siteration.subtitle.machine.loop.drill",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_drill",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.transformer": {
+    "subtitle": "siteration.subtitle.machine.loop.transformer",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_transformer",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.charger": {
+    "subtitle": "siteration.subtitle.machine.loop.charger",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_charger",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.wireless_node": {
+    "subtitle": "siteration.subtitle.machine.loop.wireless_node",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_wireless_node",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.loop.fluid": {
+    "subtitle": "siteration.subtitle.machine.loop.fluid",
+    "sounds": [
+      {
+        "name": "siteration:sfx_loop_fluid",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "armory.jet_loop": {
+    "subtitle": "siteration.subtitle.armory.jet_loop",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_jet_loop",
+        "attenuation_distance": 32,
+        "stream": false
+      }
+    ]
+  },
+  "armory.launch": {
+    "subtitle": "siteration.subtitle.armory.launch",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_launch",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "armory.flyby": {
+    "subtitle": "siteration.subtitle.armory.flyby",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_flyby",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "armory.latch": {
+    "subtitle": "siteration.subtitle.armory.latch",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_latch",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "armory.lock": {
+    "subtitle": "siteration.subtitle.armory.lock",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_lock",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "armory.hiss": {
+    "subtitle": "siteration.subtitle.armory.hiss",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_hiss",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "armory.unlock": {
+    "subtitle": "siteration.subtitle.armory.unlock",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_unlock",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "armory.purge": {
+    "subtitle": "siteration.subtitle.armory.purge",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_purge",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "armory.complete": {
+    "subtitle": "siteration.subtitle.armory.complete",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_complete",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "armory.turbine_loop": {
+    "subtitle": "siteration.subtitle.armory.turbine_loop",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_turbine_loop",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "armory.alarm": {
+    "subtitle": "siteration.subtitle.armory.alarm",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_alarm",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "armory.hatch": {
+    "subtitle": "siteration.subtitle.armory.hatch",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_hatch",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "armory.brake": {
+    "subtitle": "siteration.subtitle.armory.brake",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_brake",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "armory.pulse": {
+    "subtitle": "siteration.subtitle.armory.pulse",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_pulse",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.metal_former.switch": {
+    "subtitle": "siteration.subtitle.machine.metal_former.switch",
+    "sounds": [
+      {
+        "name": "siteration:sfx_metal_former_switch",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tool.laser.shot": {
+    "subtitle": "siteration.subtitle.tool.laser.shot",
+    "sounds": [
+      {
+        "name": "siteration:sfx_laser_shot",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "weapon.rifle.shot": {
+    "subtitle": "siteration.subtitle.weapon.rifle.shot",
+    "sounds": [
+      {
+        "name": "siteration:sfx_weapon_rifle_shot",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "weapon.plasma.shot": {
+    "subtitle": "siteration.subtitle.weapon.plasma.shot",
+    "sounds": [
+      {
+        "name": "siteration:sfx_weapon_plasma_shot",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "weapon.tachyon.shot": {
+    "subtitle": "siteration.subtitle.weapon.tachyon.shot",
+    "sounds": [
+      {
+        "name": "siteration:sfx_weapon_tachyon_shot",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "weapon.tachyon.hit": {
+    "subtitle": "siteration.subtitle.weapon.tachyon.hit",
+    "sounds": [
+      {
+        "name": "siteration:sfx_weapon_tachyon_hit",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "weapon.energy.hit": {
+    "subtitle": "siteration.subtitle.weapon.energy.hit",
+    "sounds": [
+      {
+        "name": "siteration:sfx_weapon_energy_hit",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "weapon.laser.ultra_blast": {
+    "subtitle": "siteration.subtitle.weapon.laser.ultra_blast",
+    "sounds": [
+      {
+        "name": "siteration:sfx_laser_ultra_blast",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "weapon.air_cannon.charge": {
+    "subtitle": "siteration.subtitle.weapon.air_cannon.charge",
+    "sounds": [
+      {
+        "name": "siteration:sfx_weapon_air_cannon_charge",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "weapon.air_cannon.blast": {
+    "subtitle": "siteration.subtitle.weapon.air_cannon.blast",
+    "sounds": [
+      {
+        "name": "siteration:sfx_weapon_air_cannon_blast",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "weapon.air_cannon.hit": {
+    "subtitle": "siteration.subtitle.weapon.air_cannon.hit",
+    "sounds": [
+      {
+        "name": "siteration:sfx_weapon_air_cannon_hit",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "weapon.rocket.launch": {
+    "subtitle": "siteration.subtitle.weapon.rocket.launch",
+    "sounds": [
+      {
+        "name": "siteration:sfx_weapon_rocket_launch",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "suit.em_hum": {
+    "subtitle": "siteration.subtitle.suit.em_hum",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/ambient",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "maneuver.boom": {
+    "subtitle": "subtitles.siteration.maneuver.boom",
+    "sounds": [
+      {
+        "name": "siteration:maneuver_boom",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "maneuver.wind": {
+    "subtitle": "subtitles.siteration.maneuver.wind",
+    "sounds": [
+      {
+        "name": "siteration:maneuver_wind",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "maneuver.takeoff": {
+    "subtitle": "subtitles.siteration.maneuver.takeoff",
+    "sounds": [
+      {
+        "name": "siteration:maneuver_takeoff",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "fcs.echo": {
+    "subtitle": "subtitles.siteration.fcs.echo",
+    "sounds": [
+      {
+        "name": "siteration:fcs_echo",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "fcs.lock": {
+    "subtitle": "subtitles.siteration.fcs.lock",
+    "sounds": [
+      {
+        "name": "siteration:fcs_lock",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "fcs.blast_beep": {
+    "subtitle": "subtitles.siteration.fcs.blast_beep",
+    "sounds": [
+      {
+        "name": "siteration:fcs_blast_beep",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "armory.seal": {
+    "subtitle": "siteration.subtitle.armory.seal",
+    "sounds": [
+      {
+        "name": "siteration:sfx_armory_seal",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "jetpack.electric.loop": {
+    "subtitle": "siteration.subtitle.jetpack.electric.loop",
+    "sounds": [
+      {
+        "name": "siteration:sfx_jetpack_electric_loop",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "jetpack.advanced.loop": {
+    "subtitle": "siteration.subtitle.jetpack.advanced.loop",
+    "sounds": [
+      {
+        "name": "siteration:sfx_jetpack_advanced_loop",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "jetpack.ionic.loop": {
+    "subtitle": "siteration.subtitle.jetpack.ionic.loop",
+    "sounds": [
+      {
+        "name": "siteration:sfx_jetpack_ionic_loop",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "jetpack.ignite": {
+    "subtitle": "siteration.subtitle.jetpack.ignite",
+    "sounds": [
+      {
+        "name": "siteration:sfx_jetpack_ignite",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "jetpack.shutdown": {
+    "subtitle": "siteration.subtitle.jetpack.shutdown",
+    "sounds": [
+      {
+        "name": "siteration:sfx_jetpack_shutdown",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "nano.dash": {
+    "subtitle": "siteration.subtitle.nano.dash",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_dash",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "nano.emp": {
+    "subtitle": "siteration.subtitle.nano.emp",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_emp",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nano.camo_on": {
+    "subtitle": "siteration.subtitle.nano.camo_on",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_camo_on",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "nano.camo_off": {
+    "subtitle": "siteration.subtitle.nano.camo_off",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_camo_off",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "nano.overheat": {
+    "subtitle": "siteration.subtitle.nano.overheat",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_overheat",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "nano.denied": {
+    "subtitle": "siteration.subtitle.nano.denied",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_denied",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "nano.hf_sync": {
+    "subtitle": "siteration.subtitle.nano.hf_sync",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_hf_sync",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "nano.mesh_on": {
+    "subtitle": "siteration.subtitle.nano.mesh_on",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_mesh_on",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "nano.mesh_hit": {
+    "subtitle": "siteration.subtitle.nano.mesh_hit",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_mesh_hit",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "nano.recon": {
+    "subtitle": "siteration.subtitle.nano.recon",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_recon",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "nano.rebound": {
+    "subtitle": "siteration.subtitle.nano.rebound",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_rebound",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "nano.repair": {
+    "subtitle": "siteration.subtitle.nano.repair",
+    "sounds": [
+      {
+        "name": "siteration:sfx_nano_repair",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "core.discharge": {
+    "subtitle": "siteration.subtitle.core.discharge",
+    "sounds": [
+      {
+        "name": "siteration:sfx_core_discharge",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "core.install": {
+    "subtitle": "siteration.subtitle.core.install",
+    "sounds": [
+      {
+        "name": "siteration:sfx_core_install",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "wingman.boost": {
+    "subtitle": "siteration.subtitle.wingman.boost",
+    "sounds": [
+      {
+        "name": "siteration:sfx_wingman_boost",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "wingman.lock": {
+    "subtitle": "siteration.subtitle.wingman.lock",
+    "sounds": [
+      {
+        "name": "siteration:sfx_wingman_lock",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "suit.photon_barrier": {
+    "subtitle": "siteration.subtitle.suit.photon_barrier",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_photon_barrier",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "suit.quantum_blink": {
+    "subtitle": "siteration.subtitle.suit.quantum_blink",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_quantum_blink",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "suit.phase_on": {
+    "subtitle": "siteration.subtitle.suit.phase_on",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_phase_on",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "suit.phase_off": {
+    "subtitle": "siteration.subtitle.suit.phase_off",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_phase_off",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "suit.field_on": {
+    "subtitle": "siteration.subtitle.suit.field_on",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_field_on",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "suit.field_off": {
+    "subtitle": "siteration.subtitle.suit.field_off",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_field_off",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "suit.field_catch": {
+    "subtitle": "siteration.subtitle.suit.field_catch",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_field_catch",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "suit.dilation_on": {
+    "subtitle": "siteration.subtitle.suit.dilation_on",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_dilation_on",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "suit.dilation_off": {
+    "subtitle": "siteration.subtitle.suit.dilation_off",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_dilation_off",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "suit.volley_order": {
+    "subtitle": "siteration.subtitle.suit.volley_order",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_volley_order",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "suit.volley_impact": {
+    "subtitle": "siteration.subtitle.suit.volley_impact",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_volley_impact",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "suit.decoherence": {
+    "subtitle": "siteration.subtitle.suit.decoherence",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_decoherence",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "suit.visor_boot": {
+    "subtitle": "siteration.subtitle.suit.visor_boot",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_visor_boot",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "suit.link_on": {
+    "subtitle": "siteration.subtitle.suit.link_on",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_link_on",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "suit.link_off": {
+    "subtitle": "siteration.subtitle.suit.link_off",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_link_off",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "suit.combo": {
+    "subtitle": "siteration.subtitle.suit.combo",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_combo",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "suit.resonance_burst": {
+    "subtitle": "siteration.subtitle.suit.resonance_burst",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_resonance_burst",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "command.wheel_open": {
+    "subtitle": "siteration.subtitle.command.wheel_open",
+    "sounds": [
+      {
+        "name": "siteration:sfx_command_wheel_open",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "command.wheel_select": {
+    "subtitle": "siteration.subtitle.command.wheel_select",
+    "sounds": [
+      {
+        "name": "siteration:sfx_command_wheel_select",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "command.order_ack": {
+    "subtitle": "siteration.subtitle.command.order_ack",
+    "sounds": [
+      {
+        "name": "siteration:sfx_command_order_ack",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "command.quantum_recall": {
+    "subtitle": "siteration.subtitle.command.quantum_recall",
+    "sounds": [
+      {
+        "name": "siteration:sfx_command_quantum_recall",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "command.holo_open": {
+    "subtitle": "siteration.subtitle.command.holo_open",
+    "sounds": [
+      {
+        "name": "siteration:sfx_command_holo_open",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "command.holo_close": {
+    "subtitle": "siteration.subtitle.command.holo_close",
+    "sounds": [
+      {
+        "name": "siteration:sfx_command_holo_close",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "suit.thruster_land": {
+    "subtitle": "siteration.subtitle.suit.thruster_land",
+    "sounds": [
+      {
+        "name": "siteration:sfx_suit_thruster_land",
+        "attenuation_distance": 16
+      }
+    ]
+  }
+}

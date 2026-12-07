@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SKS",
+    "GMG",
+    "SCS"
+  ],
+  "key": {
+    "S": "#c:casings/titanium",
+    "C": "#c:circuits/elite",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_metal_former"
+    },
+    "K": "siteration:item_tool_cutter",
+    "G": "siteration:resource/item_motor"
+  },
+  "result": {
+    "id": "siteration:producer/block_metal_former_advanced",
+    "count": 1
+  }
+}

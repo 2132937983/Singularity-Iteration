@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "minecraft:observer",
+  "result": {
+    "count": 4,
+    "id": "minecraft:quartz"
+  }
+}

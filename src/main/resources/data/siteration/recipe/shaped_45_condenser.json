@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CIC",
+    "CAC",
+    "IBI"
+  ],
+  "key": {
+    "C": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "I": "#c:casings/iron",
+    "A": "siteration:producer/block_machine_hull_basic",
+    "B": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:producer/block_condenser",
+    "count": 1
+  }
+}

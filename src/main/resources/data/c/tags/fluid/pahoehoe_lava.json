@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:pahoehoelava",
+      "required": false
+    },
+    {
+      "id": "siteration:pahoehoelava_flowing",
+      "required": false
+    }
+  ]
+}

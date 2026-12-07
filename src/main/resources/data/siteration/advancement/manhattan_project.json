@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:clean_energy",
+  "display": {
+    "icon": {
+      "id": "siteration:reactor/block_reactor_nuke"
+    },
+    "title": {
+      "translate": "advancements.siteration.manhattan_project.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.manhattan_project.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "nuke": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:reactor/block_reactor_nuke"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

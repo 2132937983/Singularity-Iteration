@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:block_ore_titanium",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_titanium_in_deep",
+      "required": false
+    }
+  ]
+}

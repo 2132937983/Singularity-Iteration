@@ -1,0 +1,10 @@
+{
+  "bounties": [
+    { "id": "siteration:diamonds", "tier": "normal", "weight": 6, "cooldown_days": 3,
+      "requirements": [ { "item": "minecraft:diamond", "count": 6 } ] },
+    { "id": "siteration:emeralds", "tier": "normal", "weight": 6, "cooldown_days": 3,
+      "requirements": [ { "item": "minecraft:emerald", "count": 8 } ] },
+    { "id": "siteration:gold", "tier": "normal", "weight": 6, "cooldown_days": 3,
+      "requirements": [ { "item": "minecraft:gold_ingot", "count": 12 } ] }
+  ]
+}

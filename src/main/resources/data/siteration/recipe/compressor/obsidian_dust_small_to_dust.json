@@ -1,0 +1,11 @@
+{
+  "type": "siteration:compressor",
+  "count": 9,
+  "energypertick": 5,
+  "ingredient": "#c:dusts/small_obsidian",
+  "processingtime": 100,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_obsidian_dust"
+  }
+}

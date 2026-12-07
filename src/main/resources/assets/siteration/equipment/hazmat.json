@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "siteration:hazmat"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "siteration:hazmat"
+      }
+    ]
+  }
+}

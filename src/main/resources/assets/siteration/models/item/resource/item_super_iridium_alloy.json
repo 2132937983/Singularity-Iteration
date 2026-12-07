@@ -1,0 +1,7 @@
+﻿{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "siteration:item/resource/item_super_iridium_alloy"
+  }
+}
+

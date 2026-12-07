@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "siteration:item/item_electric_wireless_manager"
+  }
+}

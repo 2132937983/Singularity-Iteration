@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "INI"
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "N": "#c:casings/iron"
+  },
+  "result": {
+    "id": "siteration:normal/item_iron_turning_blanks",
+    "count": 1
+  }
+}

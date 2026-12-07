@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "siteration:item_geomagnetic_detector"
+  ],
+  "result": {
+    "id": "siteration:item_tool_meter",
+    "count": 1
+  }
+}

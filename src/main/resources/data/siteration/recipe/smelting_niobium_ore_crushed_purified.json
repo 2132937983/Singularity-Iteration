@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": "#c:purified_ores/niobium",
+  "result": {
+    "id": "siteration:resource/item_niobium_ingot"
+  }
+}

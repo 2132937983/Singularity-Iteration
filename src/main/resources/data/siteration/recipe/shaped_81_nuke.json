@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RCR",
+    "RMR",
+    "RCR"
+  ],
+  "key": {
+    "R": "siteration:reactor/item_reactor_thick_reflector",
+    "C": "#c:circuits/advanced",
+    "M": "siteration:producer/block_machine_hull_advanced"
+  },
+  "result": {
+    "id": "siteration:reactor/block_reactor_nuke",
+    "count": 1
+  }
+}

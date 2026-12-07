@@ -1,0 +1,26 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "MLM",
+    "InI",
+    "G G"
+  ],
+  "key": {
+    "n": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:armor/item_armor_nano_leggings"
+    },
+    "I": "#c:plates/iridium",
+    "L": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lapotron_crystal_lev0"
+    },
+    "G": "minecraft:glowstone_dust",
+    "M": "siteration:producer/block_machine_hull_basic"
+  },
+  "result": {
+    "id": "siteration:armor/item_armor_quantum_leggings",
+    "count": 1
+  }
+}

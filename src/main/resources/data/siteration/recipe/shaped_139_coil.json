@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "CXC",
+    "CCC"
+  ],
+  "key": {
+    "C": "siteration:wiring/cable/block_cable_o",
+    "X": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "siteration:resource/item_coil",
+    "count": 1
+  }
+}

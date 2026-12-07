@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "M",
+    "F"
+  ],
+  "key": {
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_bat_lev0"
+    },
+    "M": "siteration:producer/block_machine_hull_basic",
+    "F": "minecraft:furnace"
+  },
+  "result": {
+    "id": "siteration:generator/block_thermal_generator",
+    "count": 1
+  }
+}

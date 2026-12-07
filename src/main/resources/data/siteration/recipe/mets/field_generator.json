@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TLT",
+    "LSL",
+    "TLT"
+  ],
+  "key": {
+    "S": "minecraft:ender_eye",
+    "L": "#c:circuits/ultimate",
+    "T": "#siteration:cables"
+  },
+  "result": {
+    "id": "siteration:normal/item_field_generator",
+    "count": 1
+  }
+}

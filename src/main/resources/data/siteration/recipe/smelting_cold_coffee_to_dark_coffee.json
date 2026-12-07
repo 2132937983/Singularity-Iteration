@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": "siteration:normal/item_coffee_0",
+  "result": {
+    "id": "siteration:normal/item_coffee_1"
+  }
+}

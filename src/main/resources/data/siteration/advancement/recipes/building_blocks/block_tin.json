@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_resource/item_ingot_tin": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siteration:resource/item_ingot_tin"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "siteration:block_tin"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_resource/item_ingot_tin"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "siteration:block_tin"
+    ]
+  }
+}

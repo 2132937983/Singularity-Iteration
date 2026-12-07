@@ -1,0 +1,28 @@
+{
+  "values": [
+    {
+      "id": "siteration:block_ore_tin",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_uran",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_lead",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_niobium",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_titanium",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_silver",
+      "required": false
+    }
+  ]
+}

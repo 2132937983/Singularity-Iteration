@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "cCc",
+    "cMc",
+    "PTP"
+  ],
+  "key": {
+    "c": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "C": "#c:circuits/basic",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "T": "siteration:item_tool_wooden_treetap",
+    "P": "siteration:produce/block_mining_pipe"
+  },
+  "result": {
+    "id": "siteration:producer/block_pump_elc",
+    "count": 1
+  }
+}

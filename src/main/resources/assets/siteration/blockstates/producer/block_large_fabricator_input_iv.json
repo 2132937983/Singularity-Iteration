@@ -1,0 +1,7 @@
+{
+    "variants": {
+        "": {
+            "model": "siteration:block/producer/block_large_fabricator_input_iv"
+        }
+    }
+}

@@ -1,0 +1,38 @@
+{
+  "parent": "siteration:wind_kinetic",
+  "display": {
+    "icon": {
+      "id": "siteration:rotors/item_iron_rotor"
+    },
+    "title": {
+      "translate": "advancements.siteration.rotor.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.rotor.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "rotor": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:rotors/item_wood_rotor",
+              "siteration:rotors/item_bronze_rotor",
+              "siteration:rotors/item_iron_rotor",
+              "siteration:rotors/item_carbon_rotor",
+              "siteration:rotors/item_adviron_rotor",
+              "siteration:rotors/item_titanium_iron_alloy_rotor",
+              "siteration:rotors/item_super_iridium_alloy_rotor"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

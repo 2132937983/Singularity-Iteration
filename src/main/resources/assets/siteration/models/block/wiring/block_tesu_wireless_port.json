@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "siteration:block/wiring/block_tesu_wireless_port"
+  }
+}

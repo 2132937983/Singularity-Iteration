@@ -1,0 +1,24 @@
+{
+  "values": [
+    {
+      "id": "siteration:resource/item_sunnarium",
+      "required": false
+    },
+    {
+      "id": "siteration:resource/item_sunnarium_small",
+      "required": false
+    },
+    {
+      "id": "siteration:resource/item_sunnarium_alloy",
+      "required": false
+    },
+    {
+      "id": "siteration:resource/item_enriched_sunnarium",
+      "required": false
+    },
+    {
+      "id": "siteration:resource/item_enriched_sunnarium_alloy",
+      "required": false
+    }
+  ]
+}

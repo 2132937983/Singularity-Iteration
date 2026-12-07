@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "siteration:resource/item_coal_fabre",
+    "siteration:resource/item_coal_fabre"
+  ],
+  "result": {
+    "id": "siteration:resource/item_coal_mesh",
+    "count": 1
+  }
+}

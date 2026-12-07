@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ISI",
+    "MCM",
+    "ISI"
+  ],
+  "key": {
+    "I": "#c:plates/iridium",
+    "S": "siteration:producer/block_machine_hull_advanced",
+    "C": "#c:circuits/elite",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_matter_elc"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_large_fabricator_core",
+    "count": 1
+  }
+}

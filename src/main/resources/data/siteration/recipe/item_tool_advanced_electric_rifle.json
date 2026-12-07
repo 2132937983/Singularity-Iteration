@@ -1,0 +1,27 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "SSB",
+    "LJC",
+    "SSD"
+  ],
+  "key": {
+    "S": "#c:plates/niobium_titanium",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "tag": "c:crystals/energy"
+    },
+    "L": "siteration:normal/item_diamond_lens",
+    "J": "#c:ingots/iridium",
+    "C": "#c:circuits/elite",
+    "D": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_electric_rifle"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_advanced_electric_rifle",
+    "count": 1
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ISI",
+    "MBM",
+    "ISI"
+  ],
+  "key": {
+    "I": "#c:plates/iridium",
+    "S": "#c:circuits/elite",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/transformer_ev_sc"
+    },
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_super_lapotron_crystal"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_large_fabricator_input_iv",
+    "count": 1
+  }
+}

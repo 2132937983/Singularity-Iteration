@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:constructionfoam",
+      "required": false
+    },
+    {
+      "id": "siteration:constructionfoam_flowing",
+      "required": false
+    }
+  ]
+}

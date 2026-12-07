@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "#O#",
+    "###"
+  ],
+  "key": {
+    "#": "siteration:resource/item_zip_coal_block",
+    "O": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "siteration:resource/item_coal_chunk",
+    "count": 1
+  }
+}

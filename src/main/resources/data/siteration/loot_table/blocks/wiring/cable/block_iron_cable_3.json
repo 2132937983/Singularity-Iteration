@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "siteration:wiring/cable/block_iron_cable_3"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "siteration:blocks/wiring/cable/block_iron_cable_3"
+}

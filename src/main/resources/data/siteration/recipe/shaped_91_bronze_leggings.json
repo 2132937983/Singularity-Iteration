@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "B B",
+    "B B"
+  ],
+  "key": {
+    "B": "#c:ingots/bronze"
+  },
+  "result": {
+    "id": "siteration:armor/item_armor_bronze_leggings",
+    "count": 1
+  }
+}

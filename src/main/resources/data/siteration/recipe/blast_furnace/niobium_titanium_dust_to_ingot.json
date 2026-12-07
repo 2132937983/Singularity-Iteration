@@ -1,0 +1,13 @@
+{
+  "type": "siteration:blast_furnace",
+  "ingredient": "#c:dusts/niobium_titanium",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_niobium_titanium_ingot"
+  },
+  "secondary_result": {
+    "count": 1,
+    "id": "siteration:normal/item_slag"
+  },
+  "duration": 1000
+}

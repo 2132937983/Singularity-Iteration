@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 16,
+  "ingredient": "minecraft:pumpkin_seeds",
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_biochaff"
+  }
+}

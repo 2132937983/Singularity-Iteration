@@ -1,0 +1,11 @@
+{
+  "type": "siteration:compressor",
+  "count": 9,
+  "energypertick": 25,
+  "ingredient": "siteration:resource/item_shard_iridium",
+  "processingtime": 500,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_iridium"
+  }
+}

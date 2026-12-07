@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "NAN",
+    "AUA",
+    "NLN"
+  ],
+  "key": {
+    "N": "#c:plates/neutron",
+    "A": "minecraft:crossbow",
+    "U": "siteration:module/item_module_ballistic",
+    "L": "siteration:normal/item_living_circuit"
+  },
+  "result": {
+    "id": "siteration:module/item_module_ballistic_mk2",
+    "count": 1
+  }
+}

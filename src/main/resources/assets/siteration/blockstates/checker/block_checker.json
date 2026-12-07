@@ -1,0 +1,19 @@
+{
+    "variants": {
+        "facing=north": {
+            "model": "siteration:block/checker/block_checker"
+        },
+        "facing=south": {
+            "model": "siteration:block/checker/block_checker",
+            "y": 180
+        },
+        "facing=east": {
+            "model": "siteration:block/checker/block_checker",
+            "y": 90
+        },
+        "facing=west": {
+            "model": "siteration:block/checker/block_checker",
+            "y": 270
+        }
+    }
+}

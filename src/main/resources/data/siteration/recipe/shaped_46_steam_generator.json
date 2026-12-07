@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "IBI",
+    "IGI"
+  ],
+  "key": {
+    "I": "#c:casings/iron",
+    "B": "siteration:resource/item_copper_boiler",
+    "G": "siteration:resource/item_heatconductor"
+  },
+  "result": {
+    "id": "siteration:producer/block_steam_generator",
+    "count": 1
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BTB",
+    "PAP",
+    "PGP"
+  ],
+  "key": {
+    "A": "#c:circuits/advanced",
+    "T": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lithium_battery"
+    },
+    "P": "#c:casings/steel",
+    "B": "minecraft:blaze_rod",
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_stirling_generator"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_drop_generator",
+    "count": 1
+  }
+}

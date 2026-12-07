@@ -1,0 +1,50 @@
+{
+    "variants": {
+        "active=false,facing=north": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv"
+        },
+        "active=false,facing=south": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv",
+            "y": 180
+        },
+        "active=false,facing=east": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv",
+            "y": 90
+        },
+        "active=false,facing=west": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv",
+            "y": 270
+        },
+        "active=false,facing=up": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv",
+            "x": 270
+        },
+        "active=false,facing=down": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv",
+            "x": 90
+        },
+        "active=true,facing=north": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv_on"
+        },
+        "active=true,facing=south": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv_on",
+            "y": 180
+        },
+        "active=true,facing=east": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv_on",
+            "y": 90
+        },
+        "active=true,facing=west": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv_on",
+            "y": 270
+        },
+        "active=true,facing=up": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv_on",
+            "x": 270
+        },
+        "active=true,facing=down": {
+            "model": "siteration:block/wiring/transformer_luv_zpmv_on",
+            "x": 90
+        }
+    }
+}

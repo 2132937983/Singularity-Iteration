@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "siteration:block/build/block_construction_wall"
+    }
+  }
+}

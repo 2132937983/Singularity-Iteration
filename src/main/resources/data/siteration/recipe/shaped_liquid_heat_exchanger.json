@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "GCG",
+    "IHI"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "C": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "I": "#c:casings/iron",
+    "H": "siteration:resource/item_heatconductor"
+  },
+  "result": {
+    "id": "siteration:hugenerator/block_heat_source_fluid",
+    "count": 1
+  }
+}

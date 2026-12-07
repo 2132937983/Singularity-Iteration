@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:ejector",
+  "display": {
+    "icon": {
+      "id": "siteration:resource/item_nano_living_metal"
+    },
+    "title": {
+      "translate": "advancements.siteration.nano_metal.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.nano_metal.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "metal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:resource/item_nano_living_metal"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

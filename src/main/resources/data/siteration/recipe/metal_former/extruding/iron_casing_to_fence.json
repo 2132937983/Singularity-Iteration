@@ -1,0 +1,9 @@
+{
+  "type": "siteration:metal_former_extruding",
+  "ingredient": "#c:casings/iron",
+  "processingtime": 300,
+  "result": {
+    "count": 1,
+    "id": "siteration:block_fence_iron"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "siteration:compressor",
+  "count": 9,
+  "energypertick": 20,
+  "ingredient": "#c:ingots/copper",
+  "processingtime": 400,
+  "result": {
+    "count": 1,
+    "id": "minecraft:copper_block"
+  }
+}

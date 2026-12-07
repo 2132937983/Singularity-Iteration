@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#c:plates/gold",
+    "siteration:item_tool_cutter"
+  ],
+  "result": {
+    "id": "siteration:wiring/cable/block_gold_cable",
+    "count": 4
+  }
+}

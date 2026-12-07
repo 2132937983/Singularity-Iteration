@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "siteration:resource/item_fuel_plant_ball",
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_biochaff"
+  }
+}

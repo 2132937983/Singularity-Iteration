@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:armor/item_armor_jetpack_electric",
+      "required": false
+    },
+    {
+      "id": "siteration:armor/item_armor_advanced_jetpack",
+      "required": false
+    }
+  ]
+}

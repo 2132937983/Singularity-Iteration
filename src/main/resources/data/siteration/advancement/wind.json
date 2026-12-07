@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:industrial_age",
+  "display": {
+    "icon": {
+      "id": "siteration:generator/block_wind_generator"
+    },
+    "title": {
+      "translate": "advancements.siteration.wind.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.wind.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "wind": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:generator/block_wind_generator"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

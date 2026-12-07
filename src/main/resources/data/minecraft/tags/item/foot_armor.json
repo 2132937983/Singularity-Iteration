@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:armor/item_armor_bronze_boots",
+      "required": false
+    },
+    {
+      "id": "siteration:armor/item_armor_hazmat_boots",
+      "required": false
+    }
+  ]
+}

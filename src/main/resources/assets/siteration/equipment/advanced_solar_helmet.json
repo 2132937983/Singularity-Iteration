@@ -1,0 +1,12 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "siteration:advanced_solar_helmet"
+      },
+      {
+        "texture": "siteration:advanced_solar_helmet_accent"
+      }
+    ]
+  }
+}

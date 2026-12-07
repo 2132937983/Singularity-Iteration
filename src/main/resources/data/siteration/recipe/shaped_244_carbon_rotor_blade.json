@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PSP",
+    "PSP",
+    "PSP"
+  ],
+  "key": {
+    "P": "#c:plates/carbon",
+    "S": "siteration:resource/item_coal_mesh"
+  },
+  "result": {
+    "id": "siteration:resource/item_carbon_rotorblade",
+    "count": 1
+  }
+}

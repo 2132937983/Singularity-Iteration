@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "IMI",
+    "PPP"
+  ],
+  "key": {
+    "C": "#c:casings/iron",
+    "I": "#c:shafts/iron",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "P": "#c:plates/iron"
+  },
+  "result": {
+    "id": "siteration:producer/block_lathe",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "VHV",
+    "PCP"
+  ],
+  "key": {
+    "V": "siteration:reactor/item_reactor_vent",
+    "H": "siteration:resource/item_heatconductor",
+    "P": "#c:plates/carbon",
+    "C": "#c:circuits/advanced"
+  },
+  "result": {
+    "id": "siteration:module/item_module_heat_sink_fins",
+    "count": 1
+  }
+}

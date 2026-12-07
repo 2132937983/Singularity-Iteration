@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "siteration:block/generator/block_steam_tunnel_casing"
+  }
+}

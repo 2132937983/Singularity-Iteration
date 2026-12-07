@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GFG",
+    "FRF",
+    "GFG"
+  ],
+  "key": {
+    "F": "#c:plates/niobium_titanium",
+    "G": "#c:plates/irradiant_reinforced",
+    "R": "#c:gems/diamond"
+  },
+  "result": {
+    "id": "siteration:normal/item_diamond_lens",
+    "count": 1
+  }
+}

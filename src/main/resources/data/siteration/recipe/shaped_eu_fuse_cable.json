@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "TRT",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:glass_pane",
+    "T": "siteration:wiring/cable/block_tin_cable_1",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "siteration:wiring/block_eu_fuse_cable",
+    "count": 4
+  }
+}

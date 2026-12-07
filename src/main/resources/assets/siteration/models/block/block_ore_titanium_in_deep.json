@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "siteration:block/block_ore_titanium_in_deep"
+  }
+}

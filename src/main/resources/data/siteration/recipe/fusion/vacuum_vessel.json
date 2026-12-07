@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TPT",
+    "PTP",
+    "TPT"
+  ],
+  "key": {
+    "T": "siteration:resource/item_titanium_plate",
+    "P": "siteration:resource/item_lead_plate"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_vacuum_vessel",
+    "count": 16
+  }
+}

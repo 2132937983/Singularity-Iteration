@@ -1,0 +1,34 @@
+{
+    "variants": {
+        "active=false,facing=north": {
+            "model": "siteration:block/generator/block_geomagnetic_generator"
+        },
+        "active=false,facing=south": {
+            "model": "siteration:block/generator/block_geomagnetic_generator",
+            "y": 180
+        },
+        "active=false,facing=east": {
+            "model": "siteration:block/generator/block_geomagnetic_generator",
+            "y": 90
+        },
+        "active=false,facing=west": {
+            "model": "siteration:block/generator/block_geomagnetic_generator",
+            "y": 270
+        },
+        "active=true,facing=north": {
+            "model": "siteration:block/generator/block_geomagnetic_generator_on"
+        },
+        "active=true,facing=south": {
+            "model": "siteration:block/generator/block_geomagnetic_generator_on",
+            "y": 180
+        },
+        "active=true,facing=east": {
+            "model": "siteration:block/generator/block_geomagnetic_generator_on",
+            "y": 90
+        },
+        "active=true,facing=west": {
+            "model": "siteration:block/generator/block_geomagnetic_generator_on",
+            "y": 270
+        }
+    }
+}

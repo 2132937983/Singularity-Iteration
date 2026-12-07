@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "RCR",
+    "PPP"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "R": "minecraft:redstone",
+    "C": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_config_card",
+    "count": 1
+  }
+}

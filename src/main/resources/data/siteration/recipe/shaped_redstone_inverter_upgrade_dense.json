@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "T T",
+    " L ",
+    "T T"
+  ],
+  "key": {
+    "T": "#c:dense_plates/tin",
+    "L": "minecraft:lever"
+  },
+  "result": {
+    "id": "siteration:upgrade/redstone_inv_upgrade",
+    "count": 8
+  }
+}

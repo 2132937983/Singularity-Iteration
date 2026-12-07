@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CMC",
+    "RAR",
+    "RER"
+  ],
+  "key": {
+    "C": "siteration:resource/item_coil",
+    "R": "#c:ingots/iron",
+    "A": "siteration:producer/block_machine_hull_advanced",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_laser_miner"
+    },
+    "E": "siteration:resource/item_motor"
+  },
+  "result": {
+    "id": "siteration:producer/block_centrifuge_elc",
+    "count": 1
+  }
+}

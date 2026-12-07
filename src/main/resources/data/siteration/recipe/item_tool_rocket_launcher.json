@@ -1,0 +1,28 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "SSB",
+    "XLC",
+    "SFD"
+  ],
+  "key": {
+    "S": "#c:plates/titanium",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "tag": "c:crystals/energy"
+    },
+    "X": "siteration:resource/item_coil",
+    "L": "siteration:upgrade/ejector_upgrade",
+    "C": "#c:circuits/advanced",
+    "F": "siteration:normal/item_freq",
+    "D": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_power_unit"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_rocket_launcher",
+    "count": 1
+  }
+}

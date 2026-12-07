@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "WEW"
+  ],
+  "key": {
+    "C": "siteration:reactor/item_reactor_collant_triple",
+    "W": "siteration:wiring/cable/block_cable",
+    "E": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:upgrade/overclocker_upgrade",
+    "count": 6
+  }
+}

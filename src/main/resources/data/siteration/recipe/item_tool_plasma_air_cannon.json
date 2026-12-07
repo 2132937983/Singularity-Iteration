@@ -1,0 +1,26 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "CCB",
+    "LPA",
+    "LLB"
+  ],
+  "key": {
+    "C": "siteration:resource/item_coil",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lithium_battery"
+    },
+    "L": "#c:ingots/alloy",
+    "P": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "A": "#c:circuits/advanced"
+  },
+  "result": {
+    "id": "siteration:item_tool_plasma_air_cannon",
+    "count": 1
+  }
+}

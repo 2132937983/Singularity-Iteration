@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:producer/block_industrial_workbench",
+      "required": false
+    }
+  ]
+}

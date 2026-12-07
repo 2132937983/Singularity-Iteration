@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "slashblade"
+    }
+  ],
+  "name": "siteration:nano_blade",
+  "properties": {
+    "attack_base": 6.0,
+    "max_damage": 60,
+    "slash_art": "siteration:piezo_cleave",
+    "sword_type": [
+      "bewitched"
+    ],
+    "special_effects": [
+      "siteration:piezo_edge"
+    ]
+  },
+  "enchantments": [
+    {
+      "id": "minecraft:sharpness",
+      "lvl": 3
+    },
+    {
+      "id": "minecraft:unbreaking",
+      "lvl": 3
+    }
+  ],
+  "render": {
+    "carry_type": "default",
+    "model": "siteration:model/slashblade/nano/model.obj",
+    "summon_sword_color": 16742943,
+    "texture": "siteration:model/slashblade/nano/texture.png"
+  }
+}

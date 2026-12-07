@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:biomass_bucket",
+      "required": false
+    }
+  ]
+}

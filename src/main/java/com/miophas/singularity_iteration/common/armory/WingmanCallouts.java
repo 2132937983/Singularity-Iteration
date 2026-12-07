@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.armory;
+
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 0.1.11.58 (gaze and Iron Man phase P6, decisions A / all four groups): short J.A.R.V.I.S.-style callouts of the
+ * Wingmen, shown on the owner's screen as a subtitle line beside the squad HUD ({@code CalloutHud}) with a chirp. The
+ * events: lock-on and kill; a piece badly damaged and the flight home for repairs; the reserve under a minute, the flight
+ * home for low power and the escort speed it cannot pay; the owner hit, a projectile intercepted, a suit swap, an eject, a
+ * catch, a deployment.
+ *
+ * <p>Not every event is said: one Wingman says at most one line every {@link #WINGMAN_GAP} ticks and the squad one every
+ * {@link #SQUAD_GAP} ticks; urgent lines (repairs, low power, a catch, a suit-up) always go through.
+ */
+@EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
+public final class WingmanCallouts {
+    private WingmanCallouts() {}
+
+    public enum Kind {
+        LOCK, KILL, DAMAGED, REPAIR(true), RESERVE_LOW, LOW_POWER(true), SPEED_STARVED, OWNER_HIT, OWNER_HURT, INTERCEPT,
+        SUITED(true), REJOINED, EJECTED, CAUGHT(true), RESCUE_SUIT(true), DEPLOYED,
+        /** 0.1.11.304: low health, help wanted; shot down. */
+        HELP(true), DOWN(true),
+        /** 0.1.11.311: the squad finisher; the suit skills (arc discharge, gravity well, force field); a reserve suit flies in. */
+        FINISHER(true), ARC, WELL, FIELD(true), REINFORCE(true),
+        /** 0.1.11.312: promoted; the flight time is down to a minute, to 15 seconds; a piece is worn to a fifth; it finishes its fight before it goes home. */
+        RANK_UP(true), POWER_60, POWER_15(true), WORN_SOON, FINISHING(true),
+        /** 0.1.11.321: an energy weapon ran dry (it was a plain action bar line without the Wingman's name). */
+        NO_CHARGE(true);
+
+        public final boolean urgent;
+
+        Kind() { this(false); }
+
+        Kind(boolean urgent) { this.urgent = urgent; }
+
+        public String key() { return "callout.siteration.wingman." + name().toLowerCase(Locale.ROOT); }
+    }
+
+    /** Ticks between two lines of one Wingman, and of the squad. */
+    public static final int WINGMAN_GAP = 60, SQUAD_GAP = 30;
+    /** 0.1.11.317 (T5): damage without an attacker (fire, a fall, drowning) said as "owner hurt" from this much on. */
+    public static final float OWNER_HURT_MIN = 6;
+
+    private static final Map<UUID, Long> LAST_SQUAD = new HashMap<>();
+
+    /** True when a line may be said now. */
+    public static boolean allow(long now, long lastWingman, long lastSquad, boolean urgent) {
+        return urgent || now - lastWingman >= WINGMAN_GAP && now - lastSquad >= SQUAD_GAP;
+    }
+
+    /** The callout payload: the line and whether it is urgent (a sharper chirp, a warm colour). */
+    public record Line(Component text, boolean urgent, int kind, int who) implements CustomPacketPayload {
+        /** 0.1.11.317 (T5): {@code kind} the {@link Kind} ordinal, {@code who} the squad label number (1 for W1), so kills merge. */
+        public Line(Component text, boolean urgent) { this(text, urgent, -1, 0); }
+
+        public boolean kill() { return kind == Kind.KILL.ordinal(); }
+
+        public static final Type<Line> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_callout"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Line> CODEC = StreamCodec.composite(
+            ComponentSerialization.TRUSTED_STREAM_CODEC, Line::text, ByteBufCodecs.BOOL, Line::urgent, ByteBufCodecs.VAR_INT, Line::kind,
+            ByteBufCodecs.VAR_INT, Line::who, Line::new);
+
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client hook (set by the client setup). */
+    public static volatile java.util.function.Consumer<Line> HOOK;
+
+    /** {@code w} says {@code kind} to its owner (when the limits allow); its squad label ("W1"..) is the first argument. */
+    public static boolean say(WingmanEntity w, Kind kind, Object... args) {
+        ServerPlayer owner = w.ownerPlayer();
+        if (owner == null) return false;
+        long now = w.level().getGameTime();
+        if (!allow(now, w.lastCallout, LAST_SQUAD.getOrDefault(owner.getUUID(), Long.MIN_VALUE / 2), kind.urgent)) return false;
+        return send(w, owner, kind, now, args);
+    }
+
+    /**
+     * 0.1.11.302 (Wingman combat batch 1): a kill is always said, whatever the limits (before, the lock-on line just before
+     * it often took its place); kills of one Wingman closer than {@link WingmanImpact#KILL_LINE_GAP} ticks are one line.
+     */
+    public static boolean sayKill(WingmanEntity w, Component name) {
+        ServerPlayer owner = w.ownerPlayer();
+        if (owner == null) return false;
+        long now = w.level().getGameTime();
+        if (now - w.lastKillLine < WingmanImpact.KILL_LINE_GAP) return false;
+        w.lastKillLine = now;
+        return send(w, owner, Kind.KILL, now, name);
+    }
+
+    private static boolean send(WingmanEntity w, ServerPlayer owner, Kind kind, long now, Object... args) {
+        w.lastCallout = now;
+        LAST_SQUAD.put(owner.getUUID(), now);
+        Object[] all = new Object[args.length + 1];
+        int who = Math.floorMod(w.set(), 32) + 1;
+        all[0] = Component.literal("W" + who);   // as the squad HUD labels it
+        System.arraycopy(args, 0, all, 1, args.length);
+        Line line = new Line(Component.translatable(kind.key(), all), kind.urgent, kind.ordinal(), who);
+        if (owner.connection != null && owner.connection.hasChannel(Line.TYPE)) PacketDistributor.sendToPlayer(owner, line);
+        return true;
+    }
+
+    /** The owner was hurt: the nearest Wingman calls it (with the attacker when there is one). */
+    @SubscribeEvent
+    static void onOwnerHurt(LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer owner) || event.getHealthDamage() <= 0) return;
+        WingmanEntity nearest = null;
+        double best = 48 * 48;
+        for (WingmanEntity w : WingmanService.of(owner)) {
+            if (w.level() != owner.level() || w.state() != WingmanEntity.ACTIVE) continue;
+            double d = w.distanceToSqr(owner);
+            if (d < best) { best = d; nearest = w; }
+        }
+        if (nearest == null) return;
+        @Nullable Entity attacker = event.getSource().getEntity();
+        if (attacker != null && attacker != owner) say(nearest, Kind.OWNER_HIT, attacker.getName());
+        // 0.1.11.317 (T5): a burn, a fall or a drowning tick is not called unless it hurts (standing in fire it was said every 1.5 s)
+        else if (event.getHealthDamage() >= OWNER_HURT_MIN) say(nearest, Kind.OWNER_HURT);
+    }
+
+    @SubscribeEvent
+    static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_SQUAD.remove(event.getEntity().getUUID());
+        WingmanEntity.forgetSquad(event.getEntity().getUUID());   // 0.1.11.317
+    }
+}

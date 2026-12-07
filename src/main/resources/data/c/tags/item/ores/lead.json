@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:block_ore_lead",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_lead_in_deep",
+      "required": false
+    }
+  ]
+}

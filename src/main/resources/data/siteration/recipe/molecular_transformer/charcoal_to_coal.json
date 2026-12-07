@@ -1,0 +1,13 @@
+{
+  "type": "siteration:molecular_transformer",
+  "input": "minecraft:charcoal",
+  "result": {
+    "count": 1,
+    "id": "minecraft:coal"
+  },
+  "eu_cost": 60000,
+  "duration": 1,
+  "process": {
+    "kind": "lattice"
+  }
+}

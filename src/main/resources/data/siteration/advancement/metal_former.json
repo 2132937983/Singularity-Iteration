@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:circuit",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_metal_former"
+    },
+    "title": {
+      "translate": "advancements.siteration.metal_former.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.metal_former.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "former": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_metal_former"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

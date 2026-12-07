@@ -1,0 +1,9 @@
+{
+  "type": "siteration:metal_former_extruding",
+  "ingredient": "#c:plates/iron",
+  "processingtime": 300,
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_fuel_rod"
+  }
+}

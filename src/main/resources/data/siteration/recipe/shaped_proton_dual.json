@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UIU"
+  ],
+  "key": {
+    "U": "siteration:reactor/item_reactor_proton_simple",
+    "I": "#c:plates/iron"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_proton_dual",
+    "count": 1
+  }
+}

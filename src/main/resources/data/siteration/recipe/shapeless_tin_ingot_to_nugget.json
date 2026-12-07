@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#c:ingots/tin"
+  ],
+  "result": {
+    "id": "siteration:resource/item_tin_nugget",
+    "count": 9
+  }
+}

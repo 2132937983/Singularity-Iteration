@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "   ",
+    "CCC"
+  ],
+  "key": {
+    "C": "#c:plates/bronze"
+  },
+  "result": {
+    "id": "siteration:pipe/fluid_pipe_bronze_medium",
+    "count": 2
+  }
+}

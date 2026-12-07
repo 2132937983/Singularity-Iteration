@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:wind",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_meter"
+    },
+    "title": {
+      "translate": "advancements.siteration.wind_meter.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.wind_meter.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "used": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

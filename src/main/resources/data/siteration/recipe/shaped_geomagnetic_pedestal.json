@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "SCS",
+    "TTT"
+  ],
+  "key": {
+    "T": "#c:storage_blocks/titanium",
+    "S": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_geo_generator"
+    },
+    "C": "#c:circuits/ultimate",
+    "G": "siteration:normal/item_field_generator"
+  },
+  "result": {
+    "id": "siteration:generator/block_geomagnetic_pedestal",
+    "count": 1
+  }
+}

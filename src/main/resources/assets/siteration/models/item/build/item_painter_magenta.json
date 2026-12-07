@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "siteration:item/item_tool_painter",
+    "layer1": "siteration:item/painter/painter_magenta"
+  }
+}

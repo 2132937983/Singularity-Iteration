@@ -1,0 +1,10 @@
+{
+  "type": "siteration:fluid_refining",
+  "input_fluid": "siteration:steam",
+  "output_fluid": {
+    "id": "siteration:distilledwater",
+    "amount": 1
+  },
+  "processingtime": 10,
+  "energypertick": 8
+}

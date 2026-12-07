@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "siteration:item/reactor/block_steam_reactor_chamber"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SES",
+    "GMG",
+    "SES"
+  ],
+  "key": {
+    "S": "siteration:resource/item_iridium",
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_turbo_kinetic_generator"
+    },
+    "M": "siteration:rotors/item_super_iridium_alloy_rotor",
+    "E": "siteration:reactor/item_reactor_golden_vent"
+  },
+  "result": {
+    "id": "siteration:generator/block_twin_turbo_kinetic_generator",
+    "count": 1
+  }
+}

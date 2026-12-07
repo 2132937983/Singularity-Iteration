@@ -1,0 +1,23 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/quantum_boots"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "siteration:item/armor/item_armor_quantum_boots",
+      "model": {
+        "type": "siteration:baked_armor",
+        "piece": "quantum_boots"
+      }
+    }
+  }
+}

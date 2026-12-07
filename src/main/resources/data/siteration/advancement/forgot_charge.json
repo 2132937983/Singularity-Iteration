@@ -1,0 +1,26 @@
+{
+  "parent": "siteration:quantum_set",
+  "display": {
+    "icon": {
+      "id": "siteration:armor/item_armor_quantum_helmet"
+    },
+    "title": {
+      "translate": "advancements.siteration.forgot_charge.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.forgot_charge.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "died": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

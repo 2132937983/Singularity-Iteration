@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#c:plates/gold",
+    "siteration:item_tool_hammer"
+  ],
+  "result": {
+    "count": 2,
+    "id": "siteration:resource/item_golden_casing"
+  }
+}

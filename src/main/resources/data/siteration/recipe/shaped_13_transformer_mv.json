@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C",
+    "M",
+    "C"
+  ],
+  "key": {
+    "M": "siteration:producer/block_machine_hull_basic",
+    "C": "siteration:wiring/cable/block_tin_cable"
+  },
+  "result": {
+    "id": "siteration:wiring/transformer_mv_hv",
+    "count": 1
+  }
+}

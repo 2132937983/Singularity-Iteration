@@ -1,0 +1,27 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "OSB",
+    "TTC",
+    "OSD"
+  ],
+  "key": {
+    "S": "#siteration:nano_living_metals",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_super_lapotron_crystal"
+    },
+    "O": "#c:plates/neutron",
+    "T": "siteration:normal/item_field_generator",
+    "C": "#c:circuits/ultimate",
+    "D": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_tactical_laser_rifle"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_tachyon_disruptor",
+    "count": 1
+  }
+}

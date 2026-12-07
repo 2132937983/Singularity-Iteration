@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:biogas",
+      "required": false
+    },
+    {
+      "id": "siteration:biogas_flowing",
+      "required": false
+    }
+  ]
+}

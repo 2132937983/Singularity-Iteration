@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "minecraft:blaze_rod",
+  "result": {
+    "count": 5,
+    "id": "minecraft:blaze_powder"
+  }
+}

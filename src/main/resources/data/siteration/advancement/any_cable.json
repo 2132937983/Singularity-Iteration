@@ -1,0 +1,44 @@
+{
+  "parent": "siteration:wire_cutter",
+  "display": {
+    "icon": {
+      "id": "siteration:wiring/cable/block_tin_cable"
+    },
+    "title": {
+      "translate": "advancements.siteration.any_cable.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.any_cable.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "cable": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:wiring/cable/block_tin_cable",
+              "siteration:wiring/cable/block_tin_cable_1",
+              "siteration:wiring/cable/block_cable_o",
+              "siteration:wiring/cable/block_cable",
+              "siteration:wiring/cable/block_gold_cable",
+              "siteration:wiring/cable/block_gold_cable_1",
+              "siteration:wiring/cable/block_gold_cable_2",
+              "siteration:wiring/cable/block_iron_cable",
+              "siteration:wiring/cable/block_iron_cable_1",
+              "siteration:wiring/cable/block_iron_cable_2",
+              "siteration:wiring/cable/block_iron_cable_3",
+              "siteration:wiring/cable/block_glass_cable",
+              "siteration:wiring/cable/block_superconducting_cable"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

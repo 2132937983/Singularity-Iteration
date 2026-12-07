@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NNN",
+    "NNN",
+    "NNN"
+  ],
+  "key": {
+    "N": "#c:nuggets/tin"
+  },
+  "result": {
+    "id": "siteration:resource/item_ingot_tin",
+    "count": 1
+  }
+}

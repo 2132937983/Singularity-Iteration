@@ -1,0 +1,35 @@
+{
+  "parent": "siteration:compressor",
+  "display": {
+    "icon": {
+      "id": "siteration:normal/item_industrial_diamond"
+    },
+    "title": {
+      "translate": "advancements.siteration.industrial_diamond.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.industrial_diamond.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "diamond": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:normal/item_industrial_diamond"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

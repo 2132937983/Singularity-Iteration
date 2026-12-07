@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "minecraft:iron_chain",
+  "result": {
+    "count": 11,
+    "id": "minecraft:iron_nugget"
+  }
+}

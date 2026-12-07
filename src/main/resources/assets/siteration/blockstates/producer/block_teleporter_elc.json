@@ -1,0 +1,12 @@
+{
+    "variants": {
+        "active=false,facing=north": { "model": "siteration:block/producer/block_teleporter_elc" },
+        "active=false,facing=south": { "model": "siteration:block/producer/block_teleporter_elc" },
+        "active=false,facing=west": { "model": "siteration:block/producer/block_teleporter_elc" },
+        "active=false,facing=east": { "model": "siteration:block/producer/block_teleporter_elc" },
+        "active=true,facing=north": { "model": "siteration:block/producer/block_teleporter_elc_on" },
+        "active=true,facing=south": { "model": "siteration:block/producer/block_teleporter_elc_on" },
+        "active=true,facing=west": { "model": "siteration:block/producer/block_teleporter_elc_on" },
+        "active=true,facing=east": { "model": "siteration:block/producer/block_teleporter_elc_on" }
+    }
+}

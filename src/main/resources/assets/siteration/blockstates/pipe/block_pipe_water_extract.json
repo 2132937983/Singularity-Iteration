@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siteration:block/pipe/block_pipe_water_extract"
+    },
+    "facing=south": {
+      "model": "siteration:block/pipe/block_pipe_water_extract",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siteration:block/pipe/block_pipe_water_extract",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "siteration:block/pipe/block_pipe_water_extract",
+      "y": 90
+    },
+    "facing=up": {
+      "model": "siteration:block/pipe/block_pipe_water_extract",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "siteration:block/pipe/block_pipe_water_extract",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siteration:block/producer/block_trade_box_advanced"
+    },
+    "facing=south": {
+      "model": "siteration:block/producer/block_trade_box_advanced",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "siteration:block/producer/block_trade_box_advanced",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "siteration:block/producer/block_trade_box_advanced",
+      "y": 270
+    }
+  }
+}

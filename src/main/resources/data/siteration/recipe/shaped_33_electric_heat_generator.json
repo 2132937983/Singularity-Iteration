@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IBI",
+    "ICI",
+    "IGI"
+  ],
+  "key": {
+    "I": "#c:casings/iron",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_bat_lev0"
+    },
+    "C": "#c:circuits/basic",
+    "G": "siteration:resource/item_heatconductor"
+  },
+  "result": {
+    "id": "siteration:hugenerator/block_heat_generator_elc",
+    "count": 1
+  }
+}

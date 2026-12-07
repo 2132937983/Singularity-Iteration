@@ -1,0 +1,7 @@
+{
+    "variants": {
+        "": {
+            "model": "siteration:block/reactor/block_steam_reactor_chamber"
+        }
+    }
+}

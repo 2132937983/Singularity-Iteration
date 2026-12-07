@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IMI",
+    "SCS",
+    "IMI"
+  ],
+  "key": {
+    "I": "#c:plates/niobium_titanium",
+    "M": "minecraft:bucket",
+    "C": "siteration:producer/block_machine_hull_advanced",
+    "S": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:producer/block_large_fabricator_tank",
+    "count": 1
+  }
+}

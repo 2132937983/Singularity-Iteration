@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "BEB",
+    " B "
+  ],
+  "key": {
+    "B": "minecraft:water_bucket",
+    "E": "siteration:env_template/evt_empty"
+  },
+  "result": {
+    "id": "siteration:env_template/evt_irrigation",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NCN",
+    "C C",
+    "NCN"
+  ],
+  "key": {
+    "N": "siteration:resource/item_niobium_titanium_plate",
+    "C": "siteration:resource/item_coil"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_poloidal_coil",
+    "count": 8
+  }
+}

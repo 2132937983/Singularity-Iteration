@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#c:plates/alloy",
+    "C": "#c:circuits/advanced",
+    "R": "minecraft:map",
+    "M": "siteration:producer/block_machine_hull_advanced",
+    "F": "minecraft:feather"
+  },
+  "pattern": [
+    "PRP",
+    "CMC",
+    "FPF"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siteration:producer/block_blueprint_builder"
+  },
+  "show_notification": true
+}

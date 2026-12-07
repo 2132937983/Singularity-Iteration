@@ -1,0 +1,13 @@
+{
+  "type": "siteration:extractor",
+  "energypertick": 10,
+  "ingredient": {
+    "neoforge:ingredient_type": "siteration:fluid_cell",
+    "fluid": "siteration:air"
+  },
+  "processingtime": 100,
+  "result": {
+    "count": 1,
+    "id": "siteration:cell/item_cell_empty"
+  }
+}

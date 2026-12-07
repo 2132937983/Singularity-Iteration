@@ -1,0 +1,24 @@
+{
+  "loader": "siteration:steam_tunnel_shell",
+  "textures": {
+    "particle": "siteration:block/generator/block_steam_tunnel_fluid_port"
+  },
+  "tiles": [
+    "siteration:block/generator/block_steam_tunnel_fluid_port",
+    "siteration:block/generator/steam_tunnel/fluid_port_1",
+    "siteration:block/generator/steam_tunnel/fluid_port_2",
+    "siteration:block/generator/steam_tunnel/fluid_port_3",
+    "siteration:block/generator/steam_tunnel/fluid_port_4",
+    "siteration:block/generator/steam_tunnel/fluid_port_5",
+    "siteration:block/generator/steam_tunnel/fluid_port_6",
+    "siteration:block/generator/steam_tunnel/fluid_port_7",
+    "siteration:block/generator/steam_tunnel/fluid_port_8",
+    "siteration:block/generator/steam_tunnel/fluid_port_9",
+    "siteration:block/generator/steam_tunnel/fluid_port_10",
+    "siteration:block/generator/steam_tunnel/fluid_port_11",
+    "siteration:block/generator/steam_tunnel/fluid_port_12",
+    "siteration:block/generator/steam_tunnel/fluid_port_13",
+    "siteration:block/generator/steam_tunnel/fluid_port_14",
+    "siteration:block/generator/steam_tunnel/fluid_port_15"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PSP",
+    "S S",
+    "PSP"
+  ],
+  "key": {
+    "P": "#c:plates/titanium",
+    "S": "#c:casings/titanium"
+  },
+  "result": {
+    "id": "siteration:build/block_titanium_storage",
+    "count": 1
+  }
+}

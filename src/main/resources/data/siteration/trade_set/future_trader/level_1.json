@@ -1,0 +1,8 @@
+{
+  "trades": [
+    "siteration:future_trader/1/coins",
+    "siteration:future_trader/1/paper"
+  ],
+  "amount": 2,
+  "random_sequence": "siteration:trade_set/future_trader/level_1"
+}

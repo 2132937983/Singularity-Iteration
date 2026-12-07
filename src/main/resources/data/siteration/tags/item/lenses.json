@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:normal/item_lens",
+      "required": false
+    },
+    {
+      "id": "siteration:normal/item_diamond_lens",
+      "required": false
+    }
+  ]
+}

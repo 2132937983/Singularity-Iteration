@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:industrial_prologue",
+  "display": {
+    "icon": {
+      "id": "siteration:generator/block_thermal_generator"
+    },
+    "title": {
+      "translate": "advancements.siteration.industrial_age.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.industrial_age.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "generator": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:generator/block_thermal_generator"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

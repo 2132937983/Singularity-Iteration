@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PSP",
+    "PSP",
+    "PSP"
+  ],
+  "key": {
+    "P": "#c:plates/bronze",
+    "S": "#c:ingots/bronze"
+  },
+  "result": {
+    "id": "siteration:resource/item_bronze_rotor_blade",
+    "count": 1
+  }
+}

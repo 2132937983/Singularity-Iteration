@@ -1,0 +1,25 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "SBS",
+    "SJS",
+    "P P"
+  ],
+  "key": {
+    "S": "#c:plates/titanium",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_crystal_lev0"
+    },
+    "J": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:armor/item_armor_jetpack_electric"
+    },
+    "P": "siteration:upgrade/fluid_ejector_upgrade"
+  },
+  "result": {
+    "id": "siteration:armor/item_armor_advanced_jetpack",
+    "count": 1
+  }
+}

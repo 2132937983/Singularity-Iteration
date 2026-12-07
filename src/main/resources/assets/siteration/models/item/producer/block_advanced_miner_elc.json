@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "siteration:block/producer/advanced_miner/body_b"
+  },
+  "children": {
+    "body": {
+      "parent": "siteration:block/producer/block_advanced_miner_elc"
+    },
+    "cradle": {
+      "parent": "siteration:block/producer/advanced_miner/cradle_folded"
+    },
+    "lights": {
+      "parent": "siteration:block/producer/advanced_miner/lights_item"
+    }
+  }
+}

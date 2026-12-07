@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C  ",
+    " C ",
+    " FC"
+  ],
+  "key": {
+    "C": "#c:casings/iron",
+    "F": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    }
+  },
+  "result": {
+    "id": "siteration:build/item_cf_sprayer",
+    "count": 1
+  }
+}

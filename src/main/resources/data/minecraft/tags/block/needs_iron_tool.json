@@ -1,0 +1,53 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:energy_converter/energy_converter",
+      "required": false
+    },
+    {
+      "id": "siteration:build/block_adviron_storage",
+      "required": false
+    },
+    {
+      "id": "siteration:build/block_construction_wall",
+      "required": false
+    },
+    {
+      "id": "siteration:generator/block_advanced_solar_panel",
+      "required": false
+    },
+    {
+      "id": "siteration:generator/block_hybrid_solar_panel",
+      "required": false
+    },
+    {
+      "id": "siteration:generator/block_ultimate_hybrid_solar_panel",
+      "required": false
+    },
+    {
+      "id": "siteration:generator/block_quantum_solar_panel",
+      "required": false
+    },
+    {
+      "id": "siteration:generator/block_quantum_generator",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_silver",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_silver_in_deep",
+      "required": false
+    },
+    {
+      "id": "siteration:block_silver",
+      "required": false
+    },
+    {
+      "id": "siteration:block_raw_silver",
+      "required": false
+    }
+  ]
+}

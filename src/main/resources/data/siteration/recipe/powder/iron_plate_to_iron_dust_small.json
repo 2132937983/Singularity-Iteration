@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "#c:plates/iron",
+  "result": {
+    "count": 8,
+    "id": "siteration:resource/item_iron_dust_small"
+  }
+}

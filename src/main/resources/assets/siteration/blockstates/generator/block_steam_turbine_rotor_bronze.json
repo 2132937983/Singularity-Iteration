@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siteration:block/generator/block_steam_turbine_rotor_bronze"
+    },
+    "facing=east": {
+      "model": "siteration:block/generator/block_steam_turbine_rotor_bronze",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siteration:block/generator/block_steam_turbine_rotor_bronze",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siteration:block/generator/block_steam_turbine_rotor_bronze",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "siteration:block/generator/block_steam_turbine_rotor_bronze",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "siteration:block/generator/block_steam_turbine_rotor_bronze",
+      "x": 90
+    }
+  }
+}

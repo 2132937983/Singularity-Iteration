@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "#c:ingots/lead",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_lead_dust"
+  }
+}

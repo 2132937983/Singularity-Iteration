@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "STS",
+    "XXX"
+  ],
+  "key": {
+    "S": "#c:circuits/advanced",
+    "T": "#c:plates/niobium_titanium",
+    "X": "#siteration:cables"
+  },
+  "result": {
+    "id": "siteration:normal/item_super_circuit",
+    "count": 2
+  }
+}

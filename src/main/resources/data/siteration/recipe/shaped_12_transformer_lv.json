@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "PcP",
+    "PCP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "C": "siteration:wiring/cable/block_tin_cable_1",
+    "c": "siteration:resource/item_coil"
+  },
+  "result": {
+    "id": "siteration:wiring/transformer_lv_mv",
+    "count": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "ASA",
+    "IMI"
+  ],
+  "key": {
+    "I": "#c:ingots/iridium",
+    "C": "#c:circuits/advanced",
+    "A": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_advanced_solar_panel"
+    },
+    "S": "siteration:resource/item_sunnarium",
+    "M": "siteration:producer/block_machine_hull_advanced"
+  },
+  "result": {
+    "id": "siteration:generator/block_hybrid_solar_panel",
+    "count": 1
+  }
+}

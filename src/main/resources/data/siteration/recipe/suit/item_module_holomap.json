@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PTP",
+    "CXC",
+    "PBP"
+  ],
+  "key": {
+    "P": "#c:plates/carbon",
+    "T": "siteration:normal/item_diamond_lens",
+    "C": "#c:circuits/advanced",
+    "X": "minecraft:map",
+    "B": "#c:plates/iridium"
+  },
+  "result": {
+    "id": "siteration:module/item_module_holomap",
+    "count": 1
+  }
+}

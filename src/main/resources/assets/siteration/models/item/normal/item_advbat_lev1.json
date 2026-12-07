@@ -1,0 +1,6 @@
+{
+    "parent": "siteration:item/normal/item_advbat_lev0",
+    "textures": {
+        "layer0": "siteration:item/normal/item_advbat_lev1"
+    }
+}

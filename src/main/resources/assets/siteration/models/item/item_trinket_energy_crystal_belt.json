@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "siteration:item/item_trinket_energy_crystal_belt"
+  }
+}

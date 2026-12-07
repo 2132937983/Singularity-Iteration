@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "c",
+    "C",
+    "R"
+  ],
+  "key": {
+    "c": "siteration:wiring/cable/block_tin_cable",
+    "C": "siteration:wiring/cable/block_cable",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "siteration:normal/item_su_bat",
+    "count": 8
+  }
+}

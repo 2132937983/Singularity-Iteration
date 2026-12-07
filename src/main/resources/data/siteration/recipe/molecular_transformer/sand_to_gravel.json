@@ -1,0 +1,13 @@
+{
+  "type": "siteration:molecular_transformer",
+  "input": "minecraft:sand",
+  "result": {
+    "count": 1,
+    "id": "minecraft:gravel"
+  },
+  "eu_cost": 50000,
+  "duration": 1,
+  "process": {
+    "kind": "lattice"
+  }
+}

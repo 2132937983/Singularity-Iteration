@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 32,
+  "ingredient": "siteration:normal/item_weed",
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_biochaff"
+  }
+}

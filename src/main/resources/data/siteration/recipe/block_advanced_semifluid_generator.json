@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SPS",
+    "MEM",
+    "SCS"
+  ],
+  "key": {
+    "S": "#c:casings/titanium",
+    "C": "#c:circuits/elite",
+    "E": "#c:circuits/elite",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_semifluid_generator"
+    },
+    "P": "siteration:upgrade/fluid_pulling_upgrade"
+  },
+  "result": {
+    "id": "siteration:generator/block_advanced_semifluid_generator",
+    "count": 1
+  }
+}

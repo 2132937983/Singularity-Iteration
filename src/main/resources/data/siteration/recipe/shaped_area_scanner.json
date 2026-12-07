@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "ICI",
+    " R "
+  ],
+  "key": {
+    "G": "#c:glass_panes",
+    "I": "#c:ingots/iron",
+    "C": "#c:circuits/basic",
+    "R": "#c:dusts/redstone"
+  },
+  "result": {
+    "id": "siteration:item_tool_area_scanner",
+    "count": 1
+  }
+}

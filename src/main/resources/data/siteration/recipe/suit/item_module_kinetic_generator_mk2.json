@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "NAN",
+    "AUA",
+    "NLN"
+  ],
+  "key": {
+    "N": "#c:plates/iridium",
+    "A": "minecraft:piston",
+    "U": "siteration:module/item_module_kinetic_generator",
+    "L": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:module/item_module_kinetic_generator_mk2",
+    "count": 1
+  }
+}

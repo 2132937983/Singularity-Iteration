@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:wiring/transformer_hv_ev",
+      "required": false
+    }
+  ]
+}

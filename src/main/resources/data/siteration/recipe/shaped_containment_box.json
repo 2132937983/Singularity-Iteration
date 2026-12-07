@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "C C",
+    "CCC"
+  ],
+  "key": {
+    "C": "#c:casings/lead"
+  },
+  "result": {
+    "id": "siteration:normal/item_contain_ment_box",
+    "count": 1
+  }
+}

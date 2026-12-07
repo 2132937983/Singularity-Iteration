@@ -1,0 +1,9 @@
+{
+  "type": "siteration:canning",
+  "can": "siteration:normal/item_fuel_rod",
+  "food": "siteration:resource/item_mox",
+  "result": {
+    "count": 1,
+    "id": "siteration:reactor/item_reactor_mox_simple"
+  }
+}

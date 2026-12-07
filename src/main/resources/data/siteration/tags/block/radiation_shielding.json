@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "siteration:block_lead",
+    { "id": "#c:storage_blocks/lead", "required": false }
+  ]
+}

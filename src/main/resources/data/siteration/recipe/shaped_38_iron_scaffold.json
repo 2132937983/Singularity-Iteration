@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "sss",
+    "PPP"
+  ],
+  "key": {
+    "P": "#c:plates/iron",
+    "s": "siteration:block_fence_iron"
+  },
+  "result": {
+    "id": "siteration:build/block_scaffold_iron",
+    "count": 16
+  }
+}

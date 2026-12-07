@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_item_tool_wooden_treetap": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siteration:item_tool_wooden_treetap"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "siteration:item_tool_treetap_elc"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_item_tool_wooden_treetap"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "siteration:item_tool_treetap_elc"
+    ]
+  }
+}

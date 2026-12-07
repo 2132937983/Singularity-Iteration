@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " X ",
+    "CMC",
+    " P "
+  ],
+  "key": {
+    "X": "minecraft:chest",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "C": "#c:circuits/basic",
+    "P": "siteration:produce/block_mining_pipe"
+  },
+  "result": {
+    "id": "siteration:producer/block_miner_elc",
+    "count": 1
+  }
+}

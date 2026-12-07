@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "ICI",
+    "IGI"
+  ],
+  "key": {
+    "I": "#c:casings/iron",
+    "C": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:reactor/block_reactor_chamber"
+    },
+    "G": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_thermal_generator"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_rt_generator",
+    "count": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IHI",
+    "ICI",
+    "III"
+  ],
+  "key": {
+    "C": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_thermal_generator"
+    },
+    "H": "siteration:resource/item_heatconductor",
+    "I": "#c:casings/iron"
+  },
+  "result": {
+    "id": "siteration:generator/block_stirling_generator",
+    "count": 1
+  }
+}

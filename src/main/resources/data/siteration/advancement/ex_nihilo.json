@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:ejector",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_matter_elc"
+    },
+    "title": {
+      "translate": "advancements.siteration.ex_nihilo.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.ex_nihilo.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "matter_fabricator": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_matter_elc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

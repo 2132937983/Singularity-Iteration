@@ -1,0 +1,19 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "cc ",
+    "RGR",
+    "RCR"
+  ],
+  "key": {
+    "c": "siteration:wiring/cable/block_cable",
+    "G": "minecraft:glass",
+    "R": "minecraft:redstone",
+    "C": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:normal/item_crop_analyzer",
+    "count": 1
+  }
+}

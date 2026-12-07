@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EOE",
+    "OSO",
+    "EOE"
+  ],
+  "key": {
+    "E": "#siteration:plant_extracts",
+    "O": "#c:crushed_ores/iron",
+    "S": "minecraft:wheat_seeds"
+  },
+  "result": {
+    "id": "siteration:crop/iron_rich_seed",
+    "count": 1
+  }
+}

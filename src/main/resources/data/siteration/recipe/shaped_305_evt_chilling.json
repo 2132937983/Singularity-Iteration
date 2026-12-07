@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "IEI",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:ice",
+    "E": "siteration:env_template/evt_empty"
+  },
+  "result": {
+    "id": "siteration:env_template/evt_chilling",
+    "count": 1
+  }
+}

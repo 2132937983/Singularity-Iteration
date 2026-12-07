@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GAG",
+    "GGG",
+    "GAG"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "A": "#c:plates/alloy"
+  },
+  "result": {
+    "id": "siteration:build/block_alloy_glass",
+    "count": 7
+  }
+}

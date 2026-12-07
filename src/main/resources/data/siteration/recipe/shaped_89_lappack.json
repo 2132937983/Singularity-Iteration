@@ -1,0 +1,28 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "CLC",
+    "LAL",
+    "LEL"
+  ],
+  "key": {
+    "C": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lapotron_crystal_lev0"
+    },
+    "A": "#c:circuits/advanced",
+    "E": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:armor/item_armor_energypack"
+    },
+    "L": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_lapotron_crystal_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:armor/item_armor_lappack",
+    "count": 1
+  }
+}

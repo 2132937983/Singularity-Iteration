@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#c:plates/tin",
+    "siteration:item_tool_cutter"
+  ],
+  "result": {
+    "id": "siteration:wiring/cable/block_tin_cable",
+    "count": 3
+  }
+}

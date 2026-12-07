@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "#siteration:rubber_logs"
+  ],
+  "result": {
+    "count": 4,
+    "id": "siteration:build/rubber_planks"
+  }
+}

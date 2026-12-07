@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "minecraft:ender_pearl",
+    "G": "#c:glass_panes",
+    "C": "#c:circuits/advanced",
+    "P": "#c:plates/iron",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    " E ",
+    "GCG",
+    "PRP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siteration:normal/item_armory_remote"
+  },
+  "show_notification": true
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_industrial_workbench"
+    },
+    "A": "#c:circuits/advanced",
+    "C": "siteration:producer/block_machine_hull_advanced",
+    "H": "siteration:item_tool_hammer",
+    "W": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "tag": "c:tools/wrench"
+    }
+  },
+  "pattern": [
+    " I ",
+    "ACA",
+    "HWH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siteration:producer/block_batch_crafter"
+  },
+  "show_notification": true
+}

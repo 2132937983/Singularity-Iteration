@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "CVC",
+    "CCC"
+  ],
+  "key": {
+    "V": "siteration:reactor/item_reactor_vent",
+    "C": "#c:plates/copper"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_vent_core",
+    "count": 1
+  }
+}

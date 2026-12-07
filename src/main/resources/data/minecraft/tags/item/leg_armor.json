@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:armor/item_armor_bronze_leggings",
+      "required": false
+    },
+    {
+      "id": "siteration:armor/item_armor_hazmat_leggings",
+      "required": false
+    }
+  ]
+}

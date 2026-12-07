@@ -1,0 +1,22 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "RAR",
+    "GCG",
+    "RRR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "A": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_advchargebat_lev0"
+    },
+    "G": "siteration:wiring/cable/block_gold_cable",
+    "C": "#c:circuits/advanced"
+  },
+  "result": {
+    "id": "siteration:build/item_obscurator",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "siteration:block/wiring/block_energy_terminal",
+  "textures": {
+    "0": "siteration:block/wiring/block_energy_terminal_off",
+    "particle": "siteration:block/wiring/block_energy_terminal_off"
+  }
+}

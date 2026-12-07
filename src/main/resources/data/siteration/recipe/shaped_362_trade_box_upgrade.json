@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AUA",
+    " I "
+  ],
+  "key": {
+    "A": "#c:circuits/advanced",
+    "U": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "siteration:uumatter"
+    },
+    "I": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "siteration:normal/item_trade_box_upgrade",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "siteration:block/environment/block_radiating_stone"
+    }
+  }
+}

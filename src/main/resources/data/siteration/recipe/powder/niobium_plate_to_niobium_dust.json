@@ -1,0 +1,9 @@
+{
+  "type": "siteration:powder",
+  "count": 1,
+  "ingredient": "#c:plates/niobium",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_niobium_dust"
+  }
+}

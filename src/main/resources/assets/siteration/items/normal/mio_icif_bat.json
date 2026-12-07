@@ -1,0 +1,47 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "siteration:energy_level",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "siteration:item/normal/mio_icif_bat"
+    },
+    "entries": [
+      {
+        "threshold": 0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/normal/item_bat_lev0"
+        }
+      },
+      {
+        "threshold": 1,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/normal/item_bat_lev1"
+        }
+      },
+      {
+        "threshold": 2,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/normal/item_bat_lev2"
+        }
+      },
+      {
+        "threshold": 3,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/normal/item_bat_lev3"
+        }
+      },
+      {
+        "threshold": 4,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/normal/item_bat_lev4"
+        }
+      }
+    ]
+  }
+}

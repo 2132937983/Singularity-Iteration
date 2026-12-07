@@ -1,0 +1,20 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    " H ",
+    "IBI"
+  ],
+  "key": {
+    "H": "siteration:resource/item_drill_bit",
+    "I": "#c:plates/iron",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_power_unit"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_iron_driller",
+    "count": 1
+  }
+}

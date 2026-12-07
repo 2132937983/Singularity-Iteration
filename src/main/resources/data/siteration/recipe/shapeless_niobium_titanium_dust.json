@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#c:dusts/niobium",
+    "#c:dusts/titanium",
+    "#c:dusts/titanium",
+    "#c:dusts/titanium"
+  ],
+  "result": {
+    "id": "siteration:resource/item_niobium_titanium_dust",
+    "count": 2
+  }
+}

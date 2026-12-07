@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "crossing=false": {
+      "model": "siteration:block/crop/stick_upgraded"
+    },
+    "crossing=true": {
+      "model": "siteration:block/crop/stick_upgraded_cross"
+    }
+  }
+}

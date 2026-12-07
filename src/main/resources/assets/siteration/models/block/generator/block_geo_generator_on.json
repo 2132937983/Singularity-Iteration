@@ -1,0 +1,37 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"parent": "block/cube",
+	"render_type": "minecraft:cutout",
+	"textures": {
+		"1": "siteration:block/generator/block_geo_generator_on",
+		"2": "block/lava_still",
+		"particle": "siteration:block/producer/block_machine"
+	},
+	"elements": [
+		{
+			"from": [0, 0, 0],
+			"to": [16, 16, 16],
+			"faces": {
+				"north": {"uv": [10.66667, 0, 16, 16], "texture": "#1", "cullface": "north"},
+				"east": {"uv": [10.66667, 0, 16, 16], "texture": "#1", "cullface": "east"},
+				"south": {"uv": [10.66667, 0, 16, 16], "texture": "#1", "cullface": "south"},
+				"west": {"uv": [10.66667, 0, 16, 16], "texture": "#1", "cullface": "west"},
+				"up": {"uv": [0, 0, 5.33333, 16], "texture": "#1", "cullface": "up"},
+				"down": {"uv": [5.33333, 0, 10.66667, 16], "texture": "#1", "cullface": "down"}
+			}
+		},
+		{
+			"name": "lava",
+			"from": [0.01, 0.01, 0.01],
+			"to": [15.99, 15.99, 15.99],
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#2", "cullface": "north"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#2", "cullface": "east"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#2", "cullface": "south"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#2", "cullface": "west"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#2", "cullface": "down"}
+			}
+		}
+	]
+}

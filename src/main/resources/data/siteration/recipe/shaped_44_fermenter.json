@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "CCC",
+    "IGI"
+  ],
+  "key": {
+    "C": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "G": "siteration:resource/item_heatconductor",
+    "I": "#c:casings/iron"
+  },
+  "result": {
+    "id": "siteration:producer/block_fermenter_elc",
+    "count": 1
+  }
+}

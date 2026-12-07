@@ -1,0 +1,17 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 6
+  },
+  "gives": {
+    "id": "siteration:rotors/item_wood_rotor",
+    "count": 1
+  },
+  "max_uses": 6,
+  "xp": 10,
+  "reputation_discount": 0.05,
+  "merchant_predicate": {
+    "condition": "siteration:futures_trade_variant",
+    "rotor": true
+  }
+}

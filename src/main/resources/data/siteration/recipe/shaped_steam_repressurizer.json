@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IBI",
+    "CHC",
+    "IGI"
+  ],
+  "key": {
+    "I": "#c:plates/iron",
+    "B": "siteration:resource/item_copper_boiler",
+    "C": "#c:circuits/basic",
+    "H": "siteration:producer/block_machine_hull_basic",
+    "G": "siteration:resource/item_heatconductor"
+  },
+  "result": {
+    "id": "siteration:producer/block_steam_repressurizer",
+    "count": 1
+  }
+}

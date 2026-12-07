@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "siteration:block/misc/industrial_workbench_top",
+    "down": "siteration:block/misc/industrial_workbench_bottom",
+    "up": "siteration:block/misc/industrial_workbench_top",
+    "north": "siteration:block/misc/industrial_workbench_front",
+    "east": "siteration:block/misc/industrial_workbench_right",
+    "south": "siteration:block/misc/industrial_workbench_back",
+    "west": "siteration:block/misc/industrial_workbench_left"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "loader": "siteration:steam_tunnel_shell",
+  "textures": {
+    "particle": "siteration:block/generator/block_steam_tunnel_casing"
+  },
+  "tiles": [
+    "siteration:block/generator/block_steam_tunnel_casing",
+    "siteration:block/generator/steam_tunnel/casing_1",
+    "siteration:block/generator/steam_tunnel/casing_2",
+    "siteration:block/generator/steam_tunnel/casing_3",
+    "siteration:block/generator/steam_tunnel/casing_4",
+    "siteration:block/generator/steam_tunnel/casing_5",
+    "siteration:block/generator/steam_tunnel/casing_6",
+    "siteration:block/generator/steam_tunnel/casing_7",
+    "siteration:block/generator/steam_tunnel/casing_8",
+    "siteration:block/generator/steam_tunnel/casing_9",
+    "siteration:block/generator/steam_tunnel/casing_10",
+    "siteration:block/generator/steam_tunnel/casing_11",
+    "siteration:block/generator/steam_tunnel/casing_12",
+    "siteration:block/generator/steam_tunnel/casing_13",
+    "siteration:block/generator/steam_tunnel/casing_14",
+    "siteration:block/generator/steam_tunnel/casing_15"
+  ],
+  "fan": "siteration:block/generator/steam_tunnel/fan_"
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "S S",
+    " S "
+  ],
+  "key": {
+    "S": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "siteration:pipe/block_pipe_item",
+    "count": 4
+  }
+}

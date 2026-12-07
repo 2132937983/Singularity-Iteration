@@ -1,0 +1,24 @@
+{
+  "values": [
+    {
+      "id": "siteration:resource/item_copper_nugget",
+      "required": false
+    },
+    {
+      "id": "siteration:resource/item_tin_nugget",
+      "required": false
+    },
+    {
+      "id": "siteration:resource/item_titanium_nugget",
+      "required": false
+    },
+    {
+      "id": "siteration:resource/item_lead_nugget",
+      "required": false
+    },
+    {
+      "id": "siteration:resource/item_silver_nugget",
+      "required": false
+    }
+  ]
+}

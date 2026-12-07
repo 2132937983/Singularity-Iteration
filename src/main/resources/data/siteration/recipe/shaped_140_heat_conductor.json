@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RCR",
+    "RCR",
+    "RCR"
+  ],
+  "key": {
+    "R": "#c:rubber",
+    "C": "#c:plates/copper"
+  },
+  "result": {
+    "id": "siteration:resource/item_heatconductor",
+    "count": 1
+  }
+}

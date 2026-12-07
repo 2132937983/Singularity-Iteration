@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "SMS",
+    "SCS"
+  ],
+  "key": {
+    "S": "#c:stones",
+    "M": "siteration:producer/block_machine_hull_basic",
+    "C": "#c:circuits/basic"
+  },
+  "result": {
+    "id": "siteration:producer/block_compressor_elc",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "BBB",
+    "TTT"
+  ],
+  "key": {
+    "I": "#c:plates/iron",
+    "B": "#c:plates/bronze",
+    "T": "#c:plates/tin"
+  },
+  "result": {
+    "id": "siteration:resource/item_alloy_ingot",
+    "count": 2
+  }
+}

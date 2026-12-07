@@ -1,0 +1,15 @@
+{
+  "type": "siteration:neutron_polymerizer",
+  "ingredient": "#c:ingots/titanium",
+  "result": {
+    "id": "siteration:resource/item_iridium",
+    "count": 1
+  },
+  "processingtime": 1500,
+  "energyPerTick": 1536,
+  "process": {
+    "kind": "transmute",
+    "density_from": 4.51,
+    "density_to": 22.56
+  }
+}

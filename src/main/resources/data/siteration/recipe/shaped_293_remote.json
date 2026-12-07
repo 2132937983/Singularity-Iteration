@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "RCR",
+    " T "
+  ],
+  "key": {
+    "B": "minecraft:stone_button",
+    "R": "minecraft:redstone",
+    "C": "#c:circuits/basic",
+    "T": "#c:plates/tin"
+  },
+  "result": {
+    "id": "siteration:normal/item_remote",
+    "count": 1
+  }
+}

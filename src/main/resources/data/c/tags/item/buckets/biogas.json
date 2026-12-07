@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:biogas_bucket",
+      "required": false
+    }
+  ]
+}

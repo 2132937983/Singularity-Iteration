@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GFG",
+    "CMC",
+    "GDG"
+  ],
+  "key": {
+    "M": "siteration:producer/block_machine_hull_advanced",
+    "C": "siteration:wiring/cable/block_glass_cable",
+    "F": "siteration:normal/item_freq",
+    "G": "#c:circuits/advanced",
+    "D": "#c:gems/diamond"
+  },
+  "result": {
+    "id": "siteration:producer/block_teleporter_elc",
+    "count": 1
+  }
+}

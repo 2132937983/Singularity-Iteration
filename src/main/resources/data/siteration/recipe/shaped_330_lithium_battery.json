@@ -1,0 +1,19 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    " C ",
+    "TLT",
+    "TRT"
+  ],
+  "key": {
+    "C": "siteration:wiring/cable/block_tin_cable_1",
+    "T": "#c:plates/tin",
+    "L": "#c:dusts/lithium",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "siteration:normal/item_lithium_battery",
+    "count": 1
+  }
+}

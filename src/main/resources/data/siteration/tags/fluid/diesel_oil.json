@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:dieseloil",
+      "required": false
+    },
+    {
+      "id": "siteration:dieseloil_flowing",
+      "required": false
+    }
+  ]
+}

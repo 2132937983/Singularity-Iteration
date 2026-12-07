@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SPS",
+    "SMS",
+    "SSS"
+  ],
+  "key": {
+    "S": "#c:casings/titanium",
+    "P": "#c:circuits/elite",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_stirling_generator"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_advanced_stirling_generator",
+    "count": 1
+  }
+}

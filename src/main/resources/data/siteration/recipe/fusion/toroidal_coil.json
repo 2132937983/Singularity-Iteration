@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NSN",
+    "SCS",
+    "NSN"
+  ],
+  "key": {
+    "N": "siteration:resource/item_niobium_titanium_plate",
+    "S": "siteration:wiring/cable/block_superconducting_cable",
+    "C": "siteration:resource/item_coil"
+  },
+  "result": {
+    "id": "siteration:fusion/block_fusion_toroidal_coil",
+    "count": 8
+  }
+}

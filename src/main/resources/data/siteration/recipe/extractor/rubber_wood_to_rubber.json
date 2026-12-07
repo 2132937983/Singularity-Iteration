@@ -1,0 +1,9 @@
+{
+  "type": "siteration:extractor",
+  "ingredient": "siteration:block_rub_wood",
+  "processingtime": 300,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_rubber"
+  }
+}

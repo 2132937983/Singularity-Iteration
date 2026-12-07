@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:ex_nihilo",
+  "display": {
+    "icon": {
+      "id": "siteration:producer/block_molecular_transformer"
+    },
+    "title": {
+      "translate": "advancements.siteration.reality_refactor.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.reality_refactor.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "molecular_transformer": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:producer/block_molecular_transformer"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

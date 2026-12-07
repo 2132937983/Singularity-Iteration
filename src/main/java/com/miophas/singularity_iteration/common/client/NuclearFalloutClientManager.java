@@ -1,0 +1,195 @@
+package com.miophas.singularity_iteration.common.client;
+
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import com.miophas.singularity_iteration.core.runtime.radiation.FalloutVisualRange;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/**
+ * 核爆辐射尘客户端管理器
+ * 处理核爆区域的迷雾效果和天空变暗
+ * 参考玄武岩三角洲的迷雾效果
+ */
+@EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
+@SuppressWarnings("null")
+public class NuclearFalloutClientManager {
+
+    // 辐射区域检测半径
+    private static final int CHECK_RADIUS = FalloutVisualRange.HORIZONTAL;
+    // 迷雾密度
+    private static final float FOG_DENSITY = 0.15f;
+    // 天空变暗程度 (0-1, 越大越暗)
+
+    // 当前玩家是否在辐射区域
+    private static boolean inRadiationZone = false;
+    private static ClientLevel sampledLevel;
+    // 距离最近的辐射方块的距离
+    @SuppressWarnings("unused")
+    private static double distanceToRadiation = Double.MAX_VALUE;
+    // 辐射强度 (0-1)
+    private static float radiationIntensity = 0.0f;
+    // 目标辐射强度（用于平滑过渡）
+    private static float targetRadiationIntensity = 0.0f;
+
+    /**
+     * 客户端tick事件 - 检测玩家是否在辐射区域
+     */
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Pre event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+
+        if(level!=sampledLevel){
+            sampledLevel=level;inRadiationZone=false;distanceToRadiation=Double.MAX_VALUE;
+            radiationIntensity=targetRadiationIntensity=0;
+        }
+        if(level==null||minecraft.player==null){
+            inRadiationZone=false;radiationIntensity=targetRadiationIntensity=0;return;
+        }
+        Vec3 playerPos=minecraft.player.position();
+        BlockPos playerBlockPos=minecraft.player.blockPosition();
+        if(level.getGameTime()%5==0){
+            float strongest=0;double closest=Double.MAX_VALUE;
+            // Inspect local columns at full block resolution, including the ground below a flying player.
+            for(int x=-CHECK_RADIUS;x<=CHECK_RADIUS;x++)for(int z=-CHECK_RADIUS;z<=CHECK_RADIUS;z++)
+                for(int y=-FalloutVisualRange.VERTICAL;y<=2;y++){
+                    BlockPos at=playerBlockPos.offset(x,y,z);Block block=level.getBlockState(at).getBlock();
+                    if(block!=mio_icif_blocks.BLOCK_RADIATING_STONE.get()&&block!=mio_icif_blocks.BLOCK_RADIATING_DIRT.get()
+                            &&block!=mio_icif_blocks.BLOCK_RADIATING_DEEPSLATE.get())continue;
+                    double dx=playerPos.x-at.getX()-.5,dy=playerPos.y-at.getY()-.5,dz=playerPos.z-at.getZ()-.5;
+                    float value=FalloutVisualRange.intensity(dx,dy,dz);
+                    strongest=Math.max(strongest,value);if(value>0)closest=Math.min(closest,Math.sqrt(dx*dx+dy*dy+dz*dz));
+                }
+            targetRadiationIntensity=strongest;distanceToRadiation=closest;inRadiationZone=strongest>0;
+        }
+
+        // 平滑过渡辐射强度
+        radiationIntensity = Mth.lerp(0.05f, radiationIntensity, targetRadiationIntensity);
+
+        // 在辐射区域内生成粒子效果（辐射尘）
+    if (radiationIntensity > 0.1f) {
+            spawnFalloutParticles(level, playerPos);
+        }
+    }
+
+    /**
+     * 生成辐射尘粒子 - 类似玄武岩三角洲的白色灰烬效果
+     */
+    private static void spawnFalloutParticles(ClientLevel level, Vec3 playerPos) {
+        // 根据辐射强度决定粒子生成概率
+        if (level.getRandom().nextFloat() > radiationIntensity * 0.5f) {
+            return;
+        }
+
+        // 在玩家周围随机位置生成粒子
+    double offsetX = (level.getRandom().nextDouble() - 0.5) * 48;
+        double offsetY = level.getRandom().nextDouble() * 30 + 5;
+        double offsetZ = (level.getRandom().nextDouble() - 0.5) * 48;
+
+        double x = playerPos.x + offsetX;
+        double y = playerPos.y + offsetY;
+        double z = playerPos.z + offsetZ;
+
+        BlockPos pos = BlockPos.containing(x, y, z);
+
+        // 只在露天位置生成
+        if (level.canSeeSky(pos)) {
+            // 使用白色灰烬粒子（类似玄武岩三角洲）
+            // 或者使用大型烟雾粒子
+        if (level.getRandom().nextFloat() < 0.7f) {
+                // 白色灰烬粒子 - 类似下界灰烬
+                level.addParticle(
+                    ParticleTypes.WHITE_ASH,
+                    x, y, z,
+                    (level.getRandom().nextDouble() - 0.5) * 0.1,
+                    -0.05 - level.getRandom().nextDouble() * 0.1,
+                    (level.getRandom().nextDouble() - 0.5) * 0.1
+                );
+            } else {
+                // 大型烟雾粒子 - 更浓的辐射尘
+                level.addParticle(
+                    ParticleTypes.LARGE_SMOKE,
+                    x, y, z,
+                    (level.getRandom().nextDouble() - 0.5) * 0.02,
+                    -0.02 - level.getRandom().nextDouble() * 0.03,
+                    (level.getRandom().nextDouble() - 0.5) * 0.02
+                );
+            }
+        }
+    }
+
+    /**
+     * 渲染迷雾事件 - 修改迷雾密度和颜色
+     * 参考玄武岩三角洲的效果
+     */
+    @SubscribeEvent
+    public static void onRenderFog(ViewportEvent.RenderFog event) {
+        if (radiationIntensity <= 0.01f) {
+            return;
+        }
+
+        // 计算迷雾密度
+        float density = FOG_DENSITY * radiationIntensity;
+        var fog = event.getFogData();
+        float farPlane = Math.max(fog.renderDistanceEnd * (1.0F - density * 0.7F), 20.0F);
+        float nearPlane = Math.max(fog.renderDistanceStart * (1.0F - density * 0.3F), 1.0F);
+        fog.renderDistanceStart = Math.min(nearPlane, farPlane - 1.0F);
+        fog.renderDistanceEnd = farPlane;
+    }
+
+    /**
+     * 计算迷雾颜色 - 改为灰暗的辐射尘颜色
+     * 参考玄武岩三角洲的灰暗色调
+     */
+    @SubscribeEvent
+    public static void onComputeFogColor(ViewportEvent.ComputeFogColor event) {
+        if (radiationIntensity <= 0.01f) {
+            return;
+        }
+
+        // 玄武岩三角洲风格的灰暗色调
+    // 灰暗的棕灰色调，类似核冬天的天空
+        float baseR = 0.35f; // 基础红色
+        float baseG = 0.32f; // 基础绿色
+        float baseB = 0.28f; // 基础蓝色
+
+        // 获取原始颜色
+        float originalR = event.getRed();
+        float originalG = event.getGreen();
+        float originalB = event.getBlue();
+
+        // 混合原始颜色和辐射尘颜色
+        float blendFactor = radiationIntensity * 0.8f;
+
+        event.setRed(Mth.lerp(blendFactor, originalR, baseR));
+        event.setGreen(Mth.lerp(blendFactor, originalG, baseG));
+        event.setBlue(Mth.lerp(blendFactor, originalB, baseB));
+    }
+
+    /**
+     * 获取当前辐射强度
+     */
+    public static float getRadiationIntensity() {
+        return radiationIntensity;
+    }
+
+    /**
+     * 检查是否在辐射区域
+     */
+    public static boolean isInRadiationZone() {
+        return inRadiationZone;
+    }
+}
+

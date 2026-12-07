@@ -1,0 +1,11 @@
+{
+  "type": "siteration:compressor",
+  "count": 4,
+  "energypertick": 5,
+  "ingredient": "minecraft:nether_brick",
+  "processingtime": 100,
+  "result": {
+    "count": 1,
+    "id": "minecraft:nether_bricks"
+  }
+}

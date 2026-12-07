@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GEG",
+    "DAD",
+    "GDG"
+  ],
+  "key": {
+    "G": "minecraft:glowstone_dust",
+    "E": "siteration:env_template/evt_empty",
+    "D": "minecraft:dirt",
+    "A": "#c:casings/steel"
+  },
+  "result": {
+    "id": "siteration:producer/block_terra_elc",
+    "count": 1
+  }
+}

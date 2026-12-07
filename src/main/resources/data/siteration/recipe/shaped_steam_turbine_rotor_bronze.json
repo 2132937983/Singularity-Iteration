@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B B",
+    " S ",
+    "B B"
+  ],
+  "key": {
+    "B": "siteration:resource/item_bronze_rotor_blade",
+    "S": "siteration:resource/item_bronze_shaft"
+  },
+  "result": {
+    "id": "siteration:generator/block_steam_turbine_rotor_bronze",
+    "count": 1
+  }
+}

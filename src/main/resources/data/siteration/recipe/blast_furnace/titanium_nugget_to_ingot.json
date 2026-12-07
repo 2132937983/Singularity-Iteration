@@ -1,0 +1,14 @@
+{
+  "type": "siteration:blast_furnace",
+  "count": 9,
+  "ingredient": "#c:nuggets/titanium",
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_titanium_ingot"
+  },
+  "secondary_result": {
+    "count": 1,
+    "id": "siteration:normal/item_slag"
+  },
+  "duration": 750
+}

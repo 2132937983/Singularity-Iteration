@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B"
+  ],
+  "key": {
+    "B": "siteration:block_lead"
+  },
+  "result": {
+    "id": "siteration:resource/item_lead_ingot",
+    "count": 9
+  }
+}

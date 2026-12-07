@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:producer/block_future_elc",
+      "required": false
+    }
+  ]
+}

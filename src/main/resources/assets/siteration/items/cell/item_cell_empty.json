@@ -1,0 +1,277 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "siteration:cell_type",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "siteration:item/cell/item_cell_empty",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        },
+        {
+          "type": "siteration:dynamic_cell"
+        }
+      ]
+    },
+    "entries": [
+      {
+        "threshold": 0.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_dynamic_empty",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 1.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_water",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 2.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_lava",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 3.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_biogas",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 4.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_hotwater",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 5.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_biomass",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 6.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_constructionfoam",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 7.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_coolant",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 8.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_distilledwater",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 9.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_hotcoolant",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 10.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_pahoehoelava",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 11.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_steam",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 12.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_superheatedsteam",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 13.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_uumatter",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 14.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_air",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 15.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "siteration:item/cell/item_cell_dynamic_generic",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "siteration:dynamic_cell"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

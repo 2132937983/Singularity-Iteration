@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ACA",
+    "BEB",
+    "AHA"
+  ],
+  "key": {
+    "A": "#c:circuits/basic",
+    "B": "minecraft:hopper",
+    "C": "minecraft:emerald",
+    "E": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:producer/block_future_elc"
+    },
+    "H": "siteration:producer/block_trade_box_advanced"
+  },
+  "result": {
+    "id": "siteration:producer/block_trade_terminal",
+    "count": 1
+  }
+}

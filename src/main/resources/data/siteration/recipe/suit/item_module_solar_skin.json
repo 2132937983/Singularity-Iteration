@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "DDD",
+    "PCP"
+  ],
+  "key": {
+    "D": "minecraft:daylight_detector",
+    "P": "#c:plates/carbon",
+    "C": "#c:circuits/advanced"
+  },
+  "result": {
+    "id": "siteration:module/item_module_solar_skin",
+    "count": 1
+  }
+}

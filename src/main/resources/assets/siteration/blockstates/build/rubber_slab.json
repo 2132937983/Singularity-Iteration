@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "siteration:block/build/rubber_slab"
+    },
+    "type=double": {
+      "model": "siteration:block/build/rubber_planks"
+    },
+    "type=top": {
+      "model": "siteration:block/build/rubber_slab_top"
+    }
+  }
+}

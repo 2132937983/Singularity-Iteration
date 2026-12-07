@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "siteration:normal/item_industrial_diamond",
+      "required": false
+    }
+  ]
+}

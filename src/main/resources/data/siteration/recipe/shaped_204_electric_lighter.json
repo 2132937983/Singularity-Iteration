@@ -1,0 +1,28 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "NSB",
+    "LJC",
+    "NSD"
+  ],
+  "key": {
+    "N": "siteration:reactor/item_reactor_reflector",
+    "S": "#c:plates/iron",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_adv_lithium_battery"
+    },
+    "L": "siteration:normal/item_lens",
+    "J": "#c:dusts/glowstone",
+    "C": "#c:circuits/advanced",
+    "D": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_power_unit"
+    }
+  },
+  "result": {
+    "id": "siteration:item_electric_lighter",
+    "count": 1
+  }
+}

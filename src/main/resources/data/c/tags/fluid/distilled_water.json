@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:distilledwater",
+      "required": false
+    },
+    {
+      "id": "siteration:distilledwater_flowing",
+      "required": false
+    }
+  ]
+}

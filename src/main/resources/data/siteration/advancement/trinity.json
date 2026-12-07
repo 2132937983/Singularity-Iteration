@@ -1,0 +1,23 @@
+{
+  "parent": "siteration:manhattan_project",
+  "display": {
+    "icon": {
+      "id": "siteration:reactor/block_reactor_nuke"
+    },
+    "title": {
+      "translate": "advancements.siteration.trinity.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.trinity.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "nuke_detonated": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

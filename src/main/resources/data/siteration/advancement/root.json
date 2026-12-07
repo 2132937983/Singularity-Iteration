@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "siteration:armor/item_armor_quantum_helmet"
+    },
+    "title": {
+      "translate": "advancements.siteration.root.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.root.description"
+    },
+    "background": "siteration:textures/achievements/background.png",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "enter_world": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

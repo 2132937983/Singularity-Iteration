@@ -1,0 +1,9 @@
+{
+  "type": "siteration:canning",
+  "can": "siteration:normal/item_fuel_rod",
+  "food": "#c:dusts/lithium",
+  "result": {
+    "count": 1,
+    "id": "siteration:reactor/item_reactor_lithium_cell"
+  }
+}

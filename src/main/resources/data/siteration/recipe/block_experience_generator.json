@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SMS",
+    "BCB",
+    "SMS"
+  ],
+  "key": {
+    "S": "#c:casings/titanium",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:generator/block_drop_generator"
+    },
+    "C": "#c:circuits/elite",
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_crystal_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:generator/block_experience_generator",
+    "count": 1
+  }
+}

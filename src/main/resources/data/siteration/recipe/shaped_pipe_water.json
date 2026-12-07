@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "CPC",
+    " C "
+  ],
+  "key": {
+    "C": "#c:casings/copper",
+    "P": "#c:plates/copper"
+  },
+  "result": {
+    "id": "siteration:pipe/block_pipe_water",
+    "count": 4
+  }
+}

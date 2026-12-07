@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DDD",
+    "DAD",
+    "DDD"
+  ],
+  "key": {
+    "D": "#c:gems/diamond",
+    "A": "#c:ingots/steel"
+  },
+  "result": {
+    "id": "siteration:resource/item_diamond_cut_blade",
+    "count": 1
+  }
+}

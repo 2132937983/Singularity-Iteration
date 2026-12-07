@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "siteration:item/armor/item_armor_heavy_quantum_chestplate",
+    "model": {
+      "type": "siteration:baked_armor",
+      "piece": "heavy_quantum_chestplate"
+    }
+  }
+}

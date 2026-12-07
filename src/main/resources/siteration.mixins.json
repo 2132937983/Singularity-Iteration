@@ -1,0 +1,31 @@
+{
+  "required": true,
+  "package": "com.miophas.singularity_iteration.common.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "minVersion": "0.8",
+  "mixins": [
+    "RecipeManagerAccessor",
+    "FoodDataAccessor",
+    "FireBlockAccessor",
+    "ItemStackMaxStackMixin",
+    "ArrowDamageAccessor",
+    "DataComponentMaxStackMixin",
+    "LargeStackContainerMixin",
+    "LargeStackSlotMixin",
+    "LivingEquipEnergyMixin",
+    "ArmorEquipSoundMixin",
+    "LevelEntityTickGuardMixin",
+    "ChunkSerializerWireCasingMixin",
+    "NbtUtilsWireCasingMixin"
+  ],
+  "client": [
+    "client.ItemInHandReequipMixin",
+    "client.AdvancementTabMiophaMixin",
+    "client.AdvancementWidgetHintMixin",
+    "client.FcsGlowMixin",
+    "client.FcsTeamColorMixin",
+    "client.PlayerManeuverPoseMixin",
+    "client.HumanoidArmorLayerGlintMixin",
+    "client.EntitySplitHideMixin"
+  ]
+}

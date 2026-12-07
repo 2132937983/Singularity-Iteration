@@ -1,0 +1,32 @@
+{
+  "parent": "siteration:hammer_time",
+  "display": {
+    "icon": {
+      "id": "siteration:item_tool_cutter"
+    },
+    "title": {
+      "translate": "advancements.siteration.wire_cutter.title"
+    },
+    "description": {
+      "translate": "advancements.siteration.wire_cutter.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "cutter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siteration:item_tool_cutter"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

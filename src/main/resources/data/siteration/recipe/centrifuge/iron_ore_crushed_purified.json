@@ -1,0 +1,14 @@
+{
+  "type": "siteration:centrifuge",
+  "ingredient": "#c:purified_ores/iron",
+  "minheat": 1500,
+  "primaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_golden_dust_small"
+  },
+  "secondaryCount": 1,
+  "secondaryResult": {
+    "count": 1,
+    "id": "siteration:resource/item_iron_dust"
+  }
+}

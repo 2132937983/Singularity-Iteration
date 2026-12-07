@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "siteration:constructionfoam_bucket",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "cBc",
+    "UMU",
+    "CCC"
+  ],
+  "key": {
+    "M": "siteration:producer/block_machine_hull_basic",
+    "C": "siteration:crop/stick",
+    "c": "#c:circuits/basic",
+    "B": "minecraft:chest",
+    "U": {
+      "neoforge:ingredient_type": "siteration:fluid_cell",
+      "fluid": "minecraft:empty"
+    }
+  },
+  "result": {
+    "id": "siteration:producer/block_matron_elc",
+    "count": 1
+  }
+}

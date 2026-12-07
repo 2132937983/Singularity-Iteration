@@ -1,0 +1,20 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "siteration:nano"
+      },
+      {
+        "texture": "siteration:nano_accent"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "siteration:nano"
+      },
+      {
+        "texture": "siteration:nano_accent"
+      }
+    ]
+  }
+}

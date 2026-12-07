@@ -1,0 +1,9 @@
+{
+  "type": "siteration:metal_former_rolling",
+  "ingredient": "#c:ingots/copper",
+  "processingtime": 200,
+  "result": {
+    "count": 1,
+    "id": "siteration:resource/item_copper_plate"
+  }
+}

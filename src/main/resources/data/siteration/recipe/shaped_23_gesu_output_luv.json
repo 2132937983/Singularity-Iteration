@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "siteration",
+  "pattern": [
+    " B ",
+    "IMT",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_super_lapotron_crystal"
+    },
+    "T": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/transformer_luv_zpmv"
+    },
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:wiring/block_gesu_output_iv"
+    },
+    "I": "#c:circuits/elite"
+  },
+  "result": {
+    "id": "siteration:wiring/block_gesu_output_luv",
+    "count": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:block_rub_wood",
+      "required": false
+    },
+    {
+      "id": "siteration:block_have_rub_wood",
+      "required": false
+    }
+  ]
+}

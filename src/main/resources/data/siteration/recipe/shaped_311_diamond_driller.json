@@ -1,0 +1,31 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    " D ",
+    "DtD",
+    " d "
+  ],
+  "key": {
+    "D": "#c:gems/diamond",
+    "t": {
+      "neoforge:ingredient_type": "siteration:lathe_state",
+      "item": "siteration:normal/item_iron_turning_blanks",
+      "state": [
+        5,
+        4,
+        3,
+        2,
+        1
+      ]
+    },
+    "d": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_tool_iron_driller"
+    }
+  },
+  "result": {
+    "id": "siteration:item_tool_diamond_driller",
+    "count": 1
+  }
+}

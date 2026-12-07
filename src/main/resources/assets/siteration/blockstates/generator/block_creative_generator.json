@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siteration:block/generator/block_creative_generator"
+    },
+    "facing=south": {
+      "model": "siteration:block/generator/block_creative_generator",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "siteration:block/generator/block_creative_generator",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "siteration:block/generator/block_creative_generator",
+      "y": 270
+    }
+  }
+}

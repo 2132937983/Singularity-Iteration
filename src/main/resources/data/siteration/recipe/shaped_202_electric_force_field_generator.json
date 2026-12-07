@@ -1,0 +1,25 @@
+{
+  "type": "siteration:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "SCS",
+    "MBM",
+    "SCS"
+  ],
+  "key": {
+    "S": "#c:casings/titanium",
+    "C": "#c:circuits/advanced",
+    "M": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:item_electric_nutrition_supply"
+    },
+    "B": {
+      "neoforge:ingredient_type": "siteration:electric",
+      "item": "siteration:normal/item_crystal_lev0"
+    }
+  },
+  "result": {
+    "id": "siteration:item_electric_force_field_generator",
+    "count": 1
+  }
+}

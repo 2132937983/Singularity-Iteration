@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "level=0": { "model": "siteration:block/crudeoil" },
+    "level=1": { "model": "siteration:block/crudeoil" },
+    "level=2": { "model": "siteration:block/crudeoil" },
+    "level=3": { "model": "siteration:block/crudeoil" },
+    "level=4": { "model": "siteration:block/crudeoil" },
+    "level=5": { "model": "siteration:block/crudeoil" },
+    "level=6": { "model": "siteration:block/crudeoil" },
+    "level=7": { "model": "siteration:block/crudeoil" },
+    "level=8": { "model": "siteration:block/crudeoil" },
+    "level=9": { "model": "siteration:block/crudeoil" },
+    "level=10": { "model": "siteration:block/crudeoil" },
+    "level=11": { "model": "siteration:block/crudeoil" },
+    "level=12": { "model": "siteration:block/crudeoil" },
+    "level=13": { "model": "siteration:block/crudeoil" },
+    "level=14": { "model": "siteration:block/crudeoil" },
+    "level=15": { "model": "siteration:block/crudeoil" }
+  }
+}

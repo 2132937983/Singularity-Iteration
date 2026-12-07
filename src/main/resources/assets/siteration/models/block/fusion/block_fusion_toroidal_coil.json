@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "siteration:block/fusion/toroidal_coil",
+    "north": "siteration:block/fusion/toroidal_coil_edge",
+    "south": "siteration:block/fusion/toroidal_coil_edge",
+    "east": "siteration:block/fusion/toroidal_coil",
+    "west": "siteration:block/fusion/toroidal_coil",
+    "up": "siteration:block/fusion/toroidal_coil_end",
+    "down": "siteration:block/fusion/toroidal_coil_end"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "siteration:extractor",
+  "energypertick": 12,
+  "ingredient": "siteration:resource/item_bobs_yer_uncle_ranks_berry",
+  "processingtime": 150,
+  "result": {
+    "id": "siteration:resource/item_emerald_dust_small",
+    "count": 1
+  },
+  "count": 1
+}

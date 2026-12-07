@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I#I",
+    "#X#",
+    "I#I"
+  ],
+  "key": {
+    "I": "#c:glass_blocks",
+    "#": "minecraft:iron_bars",
+    "X": "siteration:reactor/item_reactor_diamond_vent"
+  },
+  "result": {
+    "id": "siteration:reactor/item_reactor_steam_vent_advanced",
+    "count": 1
+  }
+}

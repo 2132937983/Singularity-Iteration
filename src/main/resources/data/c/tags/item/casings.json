@@ -1,0 +1,53 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:casings/adviron",
+      "required": false
+    },
+    {
+      "id": "#c:casings/bronze",
+      "required": false
+    },
+    {
+      "id": "#c:casings/copper",
+      "required": false
+    },
+    {
+      "id": "#c:casings/gold",
+      "required": false
+    },
+    {
+      "id": "#c:casings/iron",
+      "required": false
+    },
+    {
+      "id": "#c:casings/lead",
+      "required": false
+    },
+    {
+      "id": "#c:casings/niobium",
+      "required": false
+    },
+    {
+      "id": "#c:casings/silver",
+      "required": false
+    },
+    {
+      "id": "#c:casings/tin",
+      "required": false
+    },
+    {
+      "id": "#c:casings/titanium",
+      "required": false
+    },
+    {
+      "id": "#c:casings/steel",
+      "required": false
+    },
+    {
+      "id": "#c:casings/refined_iron",
+      "required": false
+    }
+  ]
+}

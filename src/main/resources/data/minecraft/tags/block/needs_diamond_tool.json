@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siteration:build/block_iridium_storage",
+      "required": false
+    },
+    {
+      "id": "siteration:block_ore_iridium_in_deep",
+      "required": false
+    }
+  ]
+}

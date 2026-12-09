@@ -68,6 +68,11 @@ public final class PerfBenchmarkGameTests {
         tests.add(test("storage_bank", PerfBenchmarkGameTests::storageBank));
         // 0.1.11.300: induction furnaces asked by an exporter for 32 kinds of item every tick (a player report)
         tests.add(test("probed_inductions", PerfBenchmarkGameTests::probedInductions));
+        // 0.1.11.357: induction furnaces left alone (cold, and hot so they cool), working, and overclocked past one smelting a tick
+        tests.add(test("idle_inductions", () -> inductions(false, false, 0)));
+        tests.add(test("cooling_inductions", () -> inductions(false, true, 0)));
+        tests.add(test("active_inductions", () -> inductions(true, true, 0)));
+        tests.add(test("overclocked_inductions", () -> inductions(true, true, Integer.getInteger("si.bench.overclockers", 32))));
         // -Dsi.bench.only=big_base,cable_network: run only these scenarios
         String only = System.getProperty("si.bench.only", "");
         if (!only.isBlank()) {
@@ -278,6 +283,59 @@ public final class PerfBenchmarkGameTests {
                 }
             };
             measure(h, "overclocked " + label + " (" + overclockers + " overclockers)", positions, WINDOW, refill);
+        };
+    }
+
+    /**
+     * 0.1.11.357: 50 induction furnaces. {@code input}: both lanes working (raw iron and sand), topped up, emptied and fed before
+     * each tick (outside the timing); without it they stand empty with a full buffer. {@code hot}: they start at 1,600 degrees (a
+     * furnace that just ran: it cools for minutes). {@code overclockers} in the upgrade slots. The log adds the smeltings per
+     * furnace and tick, so a change can be checked to smelt as much as before. Run one at a time (-PsiBenchOnly=...): the
+     * grids of scenarios run together overlap.
+     */
+    private static Consumer<GameTestHelper> inductions(boolean input, boolean hot, int overclockers) {
+        return h -> {
+            List<BlockPos> positions = new ArrayList<>();
+            for (int i = 0; i < MACHINES; i++) {
+                BlockPos at = new BlockPos((i % 10) * 2, 1, (i / 10) * 2);
+                h.setBlock(at, BuiltInRegistries.BLOCK.get(id("mio_icif:producer/block_induction_elc")));
+                positions.add(h.absolutePos(at));
+            }
+            var level = h.getLevel();
+            var oc = BuiltInRegistries.ITEM.get(id("mio_icif:upgrade/overclocker_upgrade"));
+            for (BlockPos at : positions) {
+                BlockEntity be = level.getBlockEntity(at);
+                var items = (net.neoforged.neoforge.items.IItemHandlerModifiable) call(be, "getItemHandler");
+                int start = (Integer) call(be, "getUpgradeSlotStart");
+                for (int left = overclockers, slot = start; left > 0; slot++) {
+                    int n = Math.min(left, oc.getDefaultMaxStackSize());
+                    items.setStackInSlot(slot, new ItemStack(oc, n));
+                    left -= n;
+                }
+                if (hot) setField(be, "temperature", 1600.0D);
+                setEu(be, capacity(be));
+            }
+            String scenario = (input ? overclockers > 0 ? "overclocked (" + overclockers + ")" : "active" : hot ? "cooling" : "idle") + " induction furnaces";
+            long[] made = {0};
+            int[] tick = {0};
+            Runnable refill = !input ? null : () -> {
+                int now = tick[0]++;
+                for (BlockPos at : positions) {
+                    BlockEntity be = level.getBlockEntity(at);
+                    if (be == null) continue;
+                    var items = (net.neoforged.neoforge.items.IItemHandlerModifiable) call(be, "getItemHandler");
+                    if (now > WARMUP) made[0] += 128 - items.getStackInSlot(0).getCount() - items.getStackInSlot(1).getCount();
+                    items.setStackInSlot(0, new ItemStack(Items.RAW_IRON, 64));
+                    items.setStackInSlot(1, new ItemStack(Items.SAND, 64));
+                    items.setStackInSlot(3, ItemStack.EMPTY);
+                    items.setStackInSlot(4, ItemStack.EMPTY);
+                    setEu(be, capacity(be));
+                }
+                if (now == WARMUP + WINDOWS * WINDOW - 1)
+                    LOG.info("[bench] {} | smeltings per furnace and tick {}", scenario,
+                        String.format("%.3f", made[0] / (double) positions.size() / (WINDOWS * WINDOW)));
+            };
+            measure(h, scenario, positions, WINDOW, refill);
         };
     }
 

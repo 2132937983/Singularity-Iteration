@@ -228,23 +228,24 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
      * 判断指定槽位是否可以加工
      */
     private boolean canProcessSlot(int inputSlot, int outputSlot) {
-        return prepareLane(inputSlot, outputSlot).isPresent();
+        // 0.1.11.357: the check alone, without copying the stacks (RecipeSlots.fits; prepare copied five stacks a lane)
+        ItemStack result = laneResult(inputSlot);
+        return !result.isEmpty() && RecipeSlots.fits(itemHandler, inputSlot, 1, outputSlot == OUTPUT_SLOT_1 ? OUT_1 : OUT_2, java.util.List.of(result));
+    }
+
+    private static final int[] OUT_1 = {OUTPUT_SLOT_1}, OUT_2 = {OUTPUT_SLOT_2};
+
+    /** 0.1.11.357: what a lane makes from its input now; EMPTY without input, recipe or result. */
+    private ItemStack laneResult(int inputSlot) {
+        var recipe = findRecipe(inputSlot);
+        // 0.1.10.13: a smelting recipe of another mod may give a null result (GitHub issue #18)
+        return recipe.isEmpty() ? ItemStack.EMPTY : com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe.get().value(), level.registryAccess());
     }
 
     private Optional<RecipeSlots.Prepared> prepareLane(int inputSlot, int outputSlot) {
-        var recipe = findRecipe(inputSlot);
-        if (recipe.isEmpty()) return Optional.empty();
-        // 0.1.10.13: a smelting recipe of another mod may give a null result (GitHub issue #18)
-        ItemStack result = com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe.get().value(), level.registryAccess());
+        ItemStack result = laneResult(inputSlot);
         if (result.isEmpty()) return Optional.empty();
-        return RecipeSlots.prepare(itemHandler, inputSlot, 1, new int[]{outputSlot}, java.util.List.of(result));
-    }
-
-    private Optional<RecipeSlots.Prepared> prepareWorkingLanes() {
-        var lanes = new java.util.ArrayList<RecipeSlots.Prepared>();
-        prepareLane(INPUT_SLOT_1, OUTPUT_SLOT_1).ifPresent(lanes::add);
-        prepareLane(INPUT_SLOT_2, OUTPUT_SLOT_2).ifPresent(lanes::add);
-        return RecipeSlots.combine(lanes);
+        return RecipeSlots.prepare(itemHandler, inputSlot, 1, outputSlot == OUTPUT_SLOT_1 ? OUT_1 : OUT_2, java.util.List.of(result));
     }
 
     /**
@@ -326,7 +327,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
             return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
         if (findRecipe(INPUT_SLOT_1).isEmpty() && findRecipe(INPUT_SLOT_2).isEmpty())
             return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        if (prepareWorkingLanes().isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
+        if (!canWork()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
         if (isWorking()) return smeltRate() <= 0
             ? com.miophas.singularity_iteration.common.processing.ProcessStatus.HEATING : com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
@@ -362,7 +363,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
      */
     @Override
     protected void doWork() {
-        if (prepareWorkingLanes().isEmpty()) { stopWork(); return; }
+        if (!canWork()) { stopWork(); return; }   // 0.1.11.357: the check, not the plan (it copied every stack on every tick)
         if (progress < PROGRESS_TARGET) {
             // 0.1.11.294: past one smelting a tick (a cold melt) a tick pays one smelting at its frozen energy, not 15 x 1.6^n
             long workCost = pastOneTick() ? parallelEnergyPerOperation() : scaledCost(WORK_ENERGY_COST);
@@ -380,11 +381,18 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
      * 完成冶炼 - 同一时间处理两个槽位
      */
     private void finishSmeltingBoth() {
-        var operation = prepareWorkingLanes();
-        if (operation.isEmpty()) { stopWork(); return; }
+        // 0.1.11.357: each lane planned once (both lanes were planned three times over)
+        var lanes = new java.util.ArrayList<RecipeSlots.Prepared>(2);
         float xp = 0;
-        if (prepareLane(INPUT_SLOT_1, OUTPUT_SLOT_1).isPresent()) xp += findRecipe(INPUT_SLOT_1).map(r -> r.value().getExperience()).orElse(0F);
-        if (prepareLane(INPUT_SLOT_2, OUTPUT_SLOT_2).isPresent()) xp += findRecipe(INPUT_SLOT_2).map(r -> r.value().getExperience()).orElse(0F);
+        for (int lane = 0; lane < 2; lane++) {
+            int in = lane == 0 ? INPUT_SLOT_1 : INPUT_SLOT_2;
+            var prepared = prepareLane(in, lane == 0 ? OUTPUT_SLOT_1 : OUTPUT_SLOT_2);
+            if (prepared.isEmpty()) continue;
+            lanes.add(prepared.get());
+            xp += findRecipe(in).map(r -> r.value().getExperience()).orElse(0F);
+        }
+        var operation = RecipeSlots.combine(lanes);
+        if (operation.isEmpty()) { stopWork(); return; }
         int completed = progress;
         progress = 0; isWorking = false;
         if (!operation.get().commit()) progress = completed;
@@ -454,6 +462,36 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     @Override
     protected boolean parallelCapable() {
         return true;
+    }
+
+    /**
+     * 0.1.11.357: the tick's smeltings in one step, as the electric furnace (one lookup per lane, take N, put N, one payment).
+     * The default ran the full check and one smelting per operation, up to 64 times a tick: 67 us a tick for a furnace with
+     * 32 overclockers. As before, an operation smelts in every lane that can, so a lane goes on alone when the other runs out
+     * or its output is full, and an operation costs the same with one lane or two.
+     */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        int max = affordableOperations(operations, energyPerOperation);
+        if (max <= 0 || level == null) return 0;
+        var r1 = findRecipe(INPUT_SLOT_1);
+        var r2 = findRecipe(INPUT_SLOT_2);
+        ItemStack res1 = laneResult(INPUT_SLOT_1), res2 = laneResult(INPUT_SLOT_2);
+        int n1 = res1.isEmpty() ? 0 : RecipeSlots.batchFits(itemHandler, INPUT_SLOT_1, 1, OUT_1, java.util.List.of(res1), max);
+        int n2 = res2.isEmpty() ? 0 : RecipeSlots.batchFits(itemHandler, INPUT_SLOT_2, 1, OUT_2, java.util.List.of(res2), max);
+        int done = Math.max(n1, n2);
+        if (done <= 0) return 0;
+        var lanes = new java.util.ArrayList<RecipeSlots.Prepared>(2);
+        if (n1 > 0) RecipeSlots.prepareBatch(itemHandler, INPUT_SLOT_1, 1, OUT_1, java.util.List.of(res1), n1).ifPresent(lanes::add);
+        if (n2 > 0) RecipeSlots.prepareBatch(itemHandler, INPUT_SLOT_2, 1, OUT_2, java.util.List.of(res2), n2).ifPresent(lanes::add);
+        if (lanes.size() != (n1 > 0 ? 1 : 0) + (n2 > 0 ? 1 : 0)) return 0;
+        var batch = RecipeSlots.combine(lanes);
+        if (batch.isEmpty() || !batch.get().commit()) return 0;
+        payParallelOperations(done, energyPerOperation);
+        countFinishedOperations(done);
+        float xp = (n1 > 0 ? r1.get().value().getExperience() * n1 : 0) + (n2 > 0 ? r2.get().value().getExperience() * n2 : 0);
+        if (xp > 0) storedXp.add(xp);
+        return done;
     }
 
     @Override

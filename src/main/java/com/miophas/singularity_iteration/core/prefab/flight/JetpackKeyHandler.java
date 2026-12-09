@@ -23,13 +23,18 @@ public class JetpackKeyHandler {
         return player.level().isClientSide ? CLIENT_STATES : STATES;
     }
 
+    /**
+     * @deprecated since 0.1.11.359: its only caller, the separate jetpack key packet, is removed. The keys arrive through
+     * {@link #processKeyboardUpdate}. Kept for addons until the next API major version.
+     */
+    @Deprecated(since = "0.1.11.359")
     public static void processKeyUpdate(Player player, int keyState) {
         if (player == null) return;
         Snapshot previous = state(player);
         update(player, keyState & VALID_MASK, previous.safety);
     }
 
-    /** KeyboardStatePacket uses bit four for safety, unlike JetpackKeyStatePacket's mode bit. */
+    /** KeyboardStatePacket uses bit four for safety, unlike the mode bit of the removed jetpack key packet. */
     public static void processKeyboardUpdate(Player player, int keyState) {
         if (player == null) return;
         Snapshot previous = state(player);

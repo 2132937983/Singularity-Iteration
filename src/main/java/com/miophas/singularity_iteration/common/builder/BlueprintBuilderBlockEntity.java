@@ -249,6 +249,16 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     private String clientName = "";
     private List<String> clientMissing = List.of();
 
+    /**
+     * 0.1.11.359: may {@code player} move, turn, mirror or preview this builder's plan from outside its screen? Its owner
+     * (anyone for a builder placed before owners were kept) or an operator, and only where the player may edit the block.
+     */
+    public boolean mayAdjust(Player player) {
+        if (level == null) return false;
+        boolean own = owner == null || owner.equals(player.getUUID()) || player.hasPermissions(2);
+        return own && com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, worldPosition, null, net.minecraft.world.item.ItemStack.EMPTY);
+    }
+
     void setOwner(Player player) {
         owner = player.getUUID();
         ownerName = player.getGameProfile().getName();

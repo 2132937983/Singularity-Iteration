@@ -49,7 +49,7 @@ public interface IEnergyDistributable extends IBatteryItem {
             if (BatteryTransfer.isEquipment(s) && s.getItem() instanceof IBatteryItem item) {
                 if (item.getEnergy(s) < item.getMaxEnergy(s)) targets.add(s);
             } else if (!(s.getItem() instanceof IBatteryItem) && s.getCount() == 1
-                    && com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging.canCharge(s)) {
+                    && BatteryTransfer.canChargeForeign(s)) {   // 0.1.11.359: was a runtime class (NoClassDefFoundError with the API JAR alone)
                 targets.add(s);   // 0.1.10.39: another mod's FE item (an AE2 wireless terminal, a Mekanism tool)
             }
         }
@@ -68,7 +68,7 @@ public interface IEnergyDistributable extends IBatteryItem {
                 BatteryTransfer.move(batteryStack, this, target, to, energyPerTarget);
             } else {
                 // 0.1.10.39: an FE item takes whole EU (4 FE each); the battery gives exactly the EU it took
-                long taken = com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging.charge(target,
+                long taken = BatteryTransfer.chargeForeign(target,
                     Math.min(energyPerTarget, getEnergy(batteryStack)));
                 if (taken > 0) extractEnergy(batteryStack, taken);
             }

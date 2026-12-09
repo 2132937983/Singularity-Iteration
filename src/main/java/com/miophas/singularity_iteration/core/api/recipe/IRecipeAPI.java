@@ -10,6 +10,11 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * <p><b>EN:</b> The recipe types of the SI machines, for addons that add or read machine recipes.
+ * <p><b>ZH:</b> SI 机器的配方类型，供添加或读取机器配方的附属使用。
+ * <p><b>JA:</b> SI 機械のレシピタイプ。機械レシピを追加または読み取るアドオン向け。
+ */
 @SuppressWarnings("rawtypes")
 public interface IRecipeAPI {
 
@@ -27,13 +32,18 @@ public interface IRecipeAPI {
      * @deprecated The metal former is now split into the rolling machine, the cutting machine and the extruder.
      * Use {@link #getRollingMachineRecipeType()}, {@link #getCuttingRecipeType()} or {@link #getExtrudingRecipeType()} instead.
      */
-    @Deprecated
+    @Deprecated(since = "0.1.11.359")
     RecipeType<?> getMetalFormerRecipeType();
 
     /**
-     * @deprecated Rolling machine recipe type. Use {@link #getMetalFormerRecipeType()} instead.
+     * <p><b>EN:</b> The rolling machine recipe type. 0.1.11.359: not deprecated any more; it and the deprecated
+     * {@link #getMetalFormerRecipeType()} named each other as the replacement.
+     * <p><b>ZH:</b> 辊压机配方类型。0.1.11.359：不再废弃；它和已废弃的 {@link #getMetalFormerRecipeType()} 曾互相写作替代。
+     * <p><b>JA:</b> ローリングマシンのレシピタイプ。0.1.11.359：非推奨を解除。非推奨の {@link #getMetalFormerRecipeType()} と互いを代替として指していた。
+     *
+     * @return the rolling machine recipe type
      */
-    @Deprecated
+    @SuppressWarnings("deprecation")
     default RecipeType<?> getRollingMachineRecipeType() { return getMetalFormerRecipeType(); }
 
     RecipeType<?> getBlastFurnaceRecipeType();

@@ -40,7 +40,8 @@ public record ArmorFeatureCyclePacket(String slotId, String featureKey) implemen
     /** 处理包。 */
     public static void handle(ArmorFeatureCyclePacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) return;
+            if (!(context.player() instanceof ServerPlayer player)
+                || !com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.ARMOR_FEATURE)) return;   // 0.1.11.359
             if (packet.featureKey.isEmpty()) return;
 
             String slotId = packet.slotId;

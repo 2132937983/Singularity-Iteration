@@ -56,6 +56,8 @@ public final class GridPackets {
             var level = player.serverLevel();
             if (!level.isLoaded(p.pos) || player.distanceToSqr(p.pos.getX() + 0.5, p.pos.getY() + 0.5, p.pos.getZ() + 0.5) > 64.0) return;
             if (!(level.getBlockEntity(p.pos) instanceof IndependentSpecialCableBlockEntity cable) || !cable.protective()) return;
+            // 0.1.11.359: the screen opens on the client alone, so claims did not stop anyone in reach changing another's breaker
+            if (!com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, p.pos, null, net.minecraft.world.item.ItemStack.EMPTY)) return;
             if (p.reset) cable.resetProtection();
             else cable.configure(p.ratedFlow, p.ratedVoltage, p.delay, p.autoReclose);
         });

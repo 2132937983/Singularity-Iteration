@@ -47,7 +47,6 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><td>{@code FutureTradePacket}</td><td>C2S</td><td>a futures trade request at a market block</td></tr>
  *   <tr><td>{@code ScannerButtonPacket}</td><td>C2S</td><td>delete or save button of the Scanner</td></tr>
  *   <tr><td>{@code JetpackModeSwitchPacket}</td><td>C2S</td><td>toggles the hover mode of the worn jetpack</td></tr>
- *   <tr><td>{@code JetpackKeyStatePacket}</td><td>C2S</td><td>jetpack key state (bit mask)</td></tr>
  *   <tr><td>{@code ToolTogglePacket}</td><td>C2S</td><td>toggles the tool in the main hand (G key)</td></tr>
  *   <tr><td>{@code QuantumJumpPacket}</td><td>C2S</td><td>legacy quantum boots jump. Kept for compatibility. It has no effect.</td></tr>
  *   <tr><td>{@code KeyboardStatePacket}</td><td>C2S</td><td>key state of the player, sent on change (IC2 key update)</td></tr>
@@ -227,12 +226,7 @@ public class mio_icif_Network {
             JetpackModeSwitchPacket::handle
         );
 
-        // C2S: jetpack key state (IC2 style, separate from the general key state).
-        registrar.playToServer(
-            JetpackKeyStatePacket.TYPE,
-            JetpackKeyStatePacket.CODEC,
-            JetpackKeyStatePacket::handle
-        );
+        // 0.1.11.359: the separate jetpack key packet is gone (no client sent it since KeyboardStatePacket carries the keys)
 
         // C2S: tool on/off toggle.
         registrar.playToServer(
@@ -596,14 +590,6 @@ public class mio_icif_Network {
      */
     public static void sendJetpackModeSwitch() {
         PacketDistributor.sendToServer(new JetpackModeSwitchPacket());
-    }
-
-    /**
-     * 发送喷气背包按键状态到服务端
-     * @param keyState 按键状态（位掩码）
-     */
-    public static void sendJetpackKeyState(int keyState) {
-        PacketDistributor.sendToServer(new JetpackKeyStatePacket(keyState));
     }
 
     /**

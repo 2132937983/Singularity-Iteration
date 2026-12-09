@@ -65,7 +65,12 @@ public class Singularity_Iteration_Client {
         }
         // 0.1.8.0: Create ponder scenes; only with the Ponder library (bundled in Create 6)
         if (net.neoforged.fml.ModList.get().isLoaded("ponder")) {
-            com.miophas.singularity_iteration.common.client.ponder.PonderIntegration.register();
+            // 0.1.11.359: an incompatible Ponder version must not stop the game (as for AE2 and SlashBlade)
+            try {
+                com.miophas.singularity_iteration.common.client.ponder.PonderIntegration.register();
+            } catch (LinkageError | RuntimeException e) {
+                com.mojang.logging.LogUtils.getLogger().warn("Ponder scenes not registered (incompatible Ponder version?)", e);
+            }
         }
         // Allows NeoForge to create a config screen for this mod's configs.
         // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.

@@ -29,7 +29,8 @@ public record JetpackModeSwitchPacket() implements CustomPacketPayload {
 
     public static void handle(JetpackModeSwitchPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) return;
+            if (!(context.player() instanceof ServerPlayer player)
+                || !com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.ARMOR_FEATURE)) return;   // 0.1.11.359
             ItemStack stack = findModeTarget(player);
             if (!(stack.getItem() instanceof IJetpackItem jetpack)) return;
             if (!ArmorFeatures.cycleMode(stack, IJetpackItem.FEATURE_MODE_KEY)) return;

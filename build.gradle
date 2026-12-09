@@ -298,6 +298,26 @@ def apiSourcesJar = tasks.register('apiSourcesJar', Jar) {
 
 tasks.named('assemble') { dependsOn apiJar, apiSourcesJar }
 
+// 0.1.11.359: the API JAR must not need a runtime, prefab or platform class. The comment above promised it, but
+// IEnergyDistributable called a runtime class (NoClassDefFoundError with the API JAR alone). Reads the class files,
+// so a {@link} in a Javadoc does not count.
+tasks.register('checkApiSelfContained') {
+    group = 'verification'
+    dependsOn apiJar
+    inputs.files(apiJar.flatMap { it.archiveFile })
+    doLast {
+        def outside = ~/com\/miophas\/singularity_iteration\/core\/(?!api\/)[A-Za-z_]+\//
+        new java.util.zip.ZipFile(apiJar.get().archiveFile.get().asFile).withCloseable { jar ->
+            java.util.Collections.list(jar.entries()).findAll { it.name.endsWith('.class') }.each { entry ->
+                def text = new String(jar.getInputStream(entry).bytes, 'ISO-8859-1')
+                def m = outside.matcher(text)
+                if (m.find()) throw new GradleException("API class ${entry.name} references ${m.group()} (not in the API JAR)")
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn 'checkApiSelfContained' }
+
 // Deliberately consume the JAR, not sourceSets.main/core.output. No common or optional APIs.
 dependencies {
     if (providers.gradleProperty('coreExampleFromRepository').isPresent()) {

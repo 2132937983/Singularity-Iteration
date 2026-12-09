@@ -61,6 +61,10 @@ public final class PacketRateLimit {
     public static final Bucket TOOL_TOGGLE = new Bucket("tool_toggle", 6, 4);
     /** 0.1.11.338: the holomap detail view state (on change, and every 2 s while held). */
     public static final Bucket HOLO_VIEW = new Bucket("holo_view", 6, 8);
+    /** 0.1.11.359: moving, turning, mirroring or previewing a Blueprint Builder's plan from outside its screen. */
+    public static final Bucket BUILDER_ADJUST = new Bucket("builder_adjust", 10, 2);
+    /** 0.1.11.359: armor feature toggles and mode cycles, and the jetpack mode key (each one writes and syncs the slot). */
+    public static final Bucket ARMOR_FEATURE = new Bucket("armor_feature", 12, 2);
 
     private static final class State {
         double tokens;

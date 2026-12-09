@@ -4,8 +4,7 @@ import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
-import com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage;
-import com.miophas.singularity_iteration.core.api.kinetic.KUCapabilities;
+import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -88,7 +87,11 @@ public enum KUKineticStorageProvider implements IBlockComponentProvider, IServer
         }
 
         // 普通动能存储方法
-    IKineticStorage kineticStorage = accessor.getLevel().getCapability(KUCapabilities.KineticStorage.BLOCK, blockEntity.getBlockPos(), accessor.getSide());
+        // 0.1.11.359: the capability the blocks register (KUCapabilities.KineticStorage.BLOCK never was: no reading at all)
+        IMioIcifCapabilities.IKineticStorage kineticStorage = accessor.getLevel().getCapability(
+            IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, blockEntity.getBlockPos(), null);
+        if (kineticStorage == null) kineticStorage = accessor.getLevel().getCapability(
+            IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, blockEntity.getBlockPos(), accessor.getSide());
 
         if (kineticStorage != null) {
             long kinetic = kineticStorage.getKineticStored();

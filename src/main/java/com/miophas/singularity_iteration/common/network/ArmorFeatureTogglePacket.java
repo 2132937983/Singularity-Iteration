@@ -45,7 +45,8 @@ public record ArmorFeatureTogglePacket(String slotId, String featureKey, boolean
     /** 处理包。 */
     public static void handle(ArmorFeatureTogglePacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) return;
+            if (!(context.player() instanceof ServerPlayer player)
+                || !com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.ARMOR_FEATURE)) return;   // 0.1.11.359
             if (packet.featureKey.isEmpty()) return;
 
             String slotId = packet.slotId;

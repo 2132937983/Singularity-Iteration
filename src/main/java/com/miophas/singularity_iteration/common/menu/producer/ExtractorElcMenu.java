@@ -59,7 +59,7 @@ public class ExtractorElcMenu extends mio_icif_machine_menu {
     @Override
     protected void addMachineSlots() {
         addInputSlot(INPUT_SLOT, INPUT_X, INPUT_Y);
-        this.addSlot(new LargeSlot(itemHandler, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y, 16, 16));
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y));
         addBatterySlot(BATTERY_SLOT, BATTERY_X, BATTERY_Y);
         for (int i = 0; i < 4; i++) {
             addUpgradeSlot(UPGRADE_SLOT_START + i, UPGRADE_SLOT_X[i], UPGRADE_SLOT_Y[i]);
@@ -163,21 +163,4 @@ public class ExtractorElcMenu extends mio_icif_machine_menu {
     /**
      * Large slot class (26x26).
      */
-    public static class LargeSlot extends SlotItemHandler {
-        @SuppressWarnings("unused")
-        private final int slotWidth;
-        @SuppressWarnings("unused")
-        private final int slotHeight;
-
-        public LargeSlot(IItemHandler itemHandler, int index, int xPosition, int yPosition, int width, int height) {
-            super(itemHandler, index, xPosition, yPosition);
-            this.slotWidth = width;
-            this.slotHeight = height;
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            return false;
-        }
-    }
 }

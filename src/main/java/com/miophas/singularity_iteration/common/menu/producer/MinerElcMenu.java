@@ -119,12 +119,7 @@ public class MinerElcMenu extends mio_icif_base_menu implements MinerMenu {
                 int slotIndex = SLOT_STORAGE_START + row * 9 + col;
                 int x = STORAGE_START_X + col * 18;
                 int y = STORAGE_START_Y + row * 18;
-                this.addSlot(new SlotItemHandler(itemHandler, slotIndex, x, y) {
-                    @Override
-                    public boolean mayPlace(ItemStack stack) {
-                        return false; // Players cannot put items into the storage slots manually
-                    }
-                });
+                this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, slotIndex, x, y));
             }
         }
 

@@ -104,3 +104,4 @@ com/miophas/singularity_iteration/core/api/exchange/BountyPostingEvent.java  all
 com/miophas/singularity_iteration/core/api/exchange/BountyCompletedEvent.java  all
 com/miophas/singularity_iteration/core/api/item/BatteryTransfer.java
 com/miophas/singularity_iteration/core/api/recipe/IRecipeAPI.java
+com/miophas/singularity_iteration/core/prefab/blockentity/LitLamp.java  all

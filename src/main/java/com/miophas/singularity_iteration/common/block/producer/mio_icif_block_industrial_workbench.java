@@ -62,27 +62,6 @@ public class mio_icif_block_industrial_workbench extends mio_icif_entity_block {
         }
     }
 
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level.isClientSide()) {
-            super.onRemove(state, level, pos, newState, movedByPiston);
-            return;
-        }
-        if (state.getBlock() != newState.getBlock()) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof mio_icif_industrial_workbench workbench) {
-                // 掉落所有物品栏中的物品
-                var handler = workbench.getItemHandler();
-                for (int i = 0; i < handler.getSlots(); i++) {
-                    ItemStack stack = handler.getStackInSlot(i);
-                    if (!stack.isEmpty()) {
-                        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
-                    }
-                }
-            }
-            super.onRemove(state, level, pos, newState, movedByPiston);
-        }
-    }
 
     @Nullable
     @Override
@@ -100,5 +79,20 @@ public class mio_icif_block_industrial_workbench extends mio_icif_entity_block {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType) {
         // 工业工作台不需要tick更新
         return null;
+    }
+
+    /**
+     * 0.1.11.362: the inventory the shared removal hook spills (it had its own copy of that hook). The two tool outputs are
+     * previews of the hammer and cutter results, made from the tool and input slots; they are emptied first; the old hook
+     * spilled them as well as the inputs, so breaking the workbench gave the result for free.
+     */
+    @Override
+    protected net.neoforged.neoforge.items.IItemHandler spilledInventory(net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        if (!(blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench owner))
+            return super.spilledInventory(blockEntity);
+        var items = owner.getItemHandler();
+        items.setStackInSlot(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench.LEFT_OUTPUT_SLOT, ItemStack.EMPTY);
+        items.setStackInSlot(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench.RIGHT_OUTPUT_SLOT, ItemStack.EMPTY);
+        return items;
     }
 }

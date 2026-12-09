@@ -177,12 +177,7 @@ public class BatchCrafterMenu extends mio_icif_machine_menu {
             }
         }
 
-        this.addSlot(new SlotItemHandler(itemHandler, CRAFTING_OUTPUT_SLOT, 124, 35) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, CRAFTING_OUTPUT_SLOT, 124, 35));
 
         for (int i = 0; i < INGREDIENT_SLOT_COUNT; i++) {
             final int ingredientIndex = i;
@@ -195,12 +190,7 @@ public class BatchCrafterMenu extends mio_icif_machine_menu {
         }
 
         for (int i = 0; i < CONTAINER_OUTPUT_COUNT; i++) {
-            this.addSlot(new SlotItemHandler(itemHandler, CONTAINER_OUTPUT_START + i, 8 + i * 18, 102) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return false;
-                }
-            });
+            this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, CONTAINER_OUTPUT_START + i, 8 + i * 18, 102));
         }
     }
 

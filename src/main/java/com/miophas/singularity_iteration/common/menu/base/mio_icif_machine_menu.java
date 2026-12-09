@@ -248,12 +248,7 @@ public abstract class mio_icif_machine_menu extends mio_icif_base_menu {
      * Adds an output slot to the container. Players cannot put items into it.
      */
     protected void addOutputSlot(int index, int x, int y) {
-        this.addSlot(new SlotItemHandler(itemHandler, index, x, y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, index, x, y));
     }
 
     /**

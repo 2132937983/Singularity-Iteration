@@ -52,25 +52,6 @@ public class mio_icif_block_item_distributor_elc extends mio_icif_entity_block {
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level.isClientSide()) {
-            super.onRemove(state, level, pos, newState, movedByPiston);
-            return;
-        }
-        if (state.getBlock() != newState.getBlock()) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof mio_icif_item_distributor_elc distributor) {
-                for (int i = 0; i < distributor.getItemHandler().getSlots(); i++) {
-                    ItemStack stack = distributor.getItemHandler().getStackInSlot(i);
-                    if (!stack.isEmpty()) {
-                        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
-                    }
-                }
-            }
-            super.onRemove(state, level, pos, newState, movedByPiston);
-        }
-    }
 
     @Nullable
     @Override
@@ -84,5 +65,10 @@ public class mio_icif_block_item_distributor_elc extends mio_icif_entity_block {
         if (level.isClientSide()) return null;
         return createTickerHelper(blockEntityType, mio_icif_block_entities.ITEM_DISTRIBUTOR_ELC.get(), mio_icif_item_distributor_elc::tick);
     }
-}
 
+    /** 0.1.11.362: the inventory the shared removal hook spills (it had its own copy of that hook). */
+    @Override
+    protected net.neoforged.neoforge.items.IItemHandler spilledInventory(net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        return blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_item_distributor_elc owner ? owner.getItemHandler() : super.spilledInventory(blockEntity);
+    }
+}

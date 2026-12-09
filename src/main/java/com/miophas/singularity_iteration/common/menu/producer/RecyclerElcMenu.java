@@ -131,12 +131,7 @@ import org.jetbrains.annotations.Nullable;
     protected void addMachineSlots() {
         this.addSlot(new SlotItemHandler(itemHandler, INPUT_SLOT, INPUT_X, INPUT_Y));
         this.addSlot(new SlotItemHandler(itemHandler, BATTERY_SLOT, BATTERY_X, BATTERY_Y));
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y));
         for (int i = 0; i < UPGRADE_SLOT_COUNT; i++) {
             addUpgradeSlot(itemHandler, UPGRADE_SLOT_START + i, UPGRADE_X, UPGRADE_Y[i]);
         }

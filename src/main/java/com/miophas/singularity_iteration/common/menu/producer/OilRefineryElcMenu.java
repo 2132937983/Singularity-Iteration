@@ -62,24 +62,14 @@ public class OilRefineryElcMenu extends mio_icif_machine_menu {
         });
         // 0.1.11.77: the container left by the input cell comes out here; nothing goes in (Shift-click sent empty cells
         // here, not to the top-right slot that fills them)
-        this.addSlot(new SlotItemHandler(itemHandler, INPUT_EMPTY_CELL_SLOT, 25, 48) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, INPUT_EMPTY_CELL_SLOT, 25, 48));
         this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_EMPTY_CELL_SLOT, 127, 17) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return mio_icif_cells.isEmptyCell(stack);
             }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_CELL_SLOT, 127, 48) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_CELL_SLOT, 127, 48));
         this.addSlot(new SlotItemHandler(itemHandler, BATTERY_SLOT, 76, 63) {
             @Override
             public boolean mayPlace(ItemStack stack) {

@@ -78,27 +78,10 @@ public static final BooleanProperty WORKING = BooleanProperty.create("working");
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level.isClientSide()) {
-            super.onRemove(state, level, pos, newState, movedByPiston);
-            return;
-        }
-        if (state.getBlock() != newState.getBlock()) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof mio_icif_harvest_elc harvest) {
-                // Drop the items in all slots.
-            for (int i = 0; i < harvest.getItemHandler().getSlots(); i++) {
-                    ItemStack stack = harvest.getItemHandler().getStackInSlot(i);
-                    if (!stack.isEmpty()) {
-                        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
-                    }
-                }
-                // EN: 0.1.8.1: also drop the drops that waited for free storage.
-                // ZH: 0.1.8.1：同时掉落等待存储空位的物品。
-                // JA: 0.1.8.1：格納待ちのドロップも落とす。
-                harvest.dropPending(level, pos);
-            }
-            super.onRemove(state, level, pos, newState, movedByPiston);
-        }
+        // 0.1.8.1: also drop the drops that waited for free storage; the slots spill in the base block (0.1.11.362)
+        if (!level.isClientSide() && !state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof mio_icif_harvest_elc harvest)
+            harvest.dropPending(level, pos);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Nullable

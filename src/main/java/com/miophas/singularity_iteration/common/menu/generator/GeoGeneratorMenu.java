@@ -42,10 +42,7 @@ public class GeoGeneratorMenu extends MimicGeneratorMenu {
                 return capacity > 0 && amount < capacity;
             }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, EMPTY_BUCKET_SLOT, CONTAINER_X, CONTAINER_OUT_Y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) { return false; }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, EMPTY_BUCKET_SLOT, CONTAINER_X, CONTAINER_OUT_Y));
         addBatterySlot(BATTERY_SLOT, BATTERY_X, BATTERY_Y);
     }
 

@@ -87,14 +87,9 @@ public class FluidReactorMenu extends mio_icif_base_menu implements ReactorGuide
                 }
             });
 
-            this.addSlot(new SlotItemHandler(fluidHandler.getItemHandler(),
+            this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(fluidHandler.getItemHandler(),
                 mio_icif_fluid_reactor_handler.OUTPUT_EMPTY_SLOT_1,
-                INPUT_TANK_OUTPUT_SLOT_X, INPUT_TANK_OUTPUT_SLOT_Y) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return false;
-                }
-            });
+                INPUT_TANK_OUTPUT_SLOT_X, INPUT_TANK_OUTPUT_SLOT_Y));
 
             this.addSlot(new SlotItemHandler(fluidHandler.getItemHandler(),
                 mio_icif_fluid_reactor_handler.INPUT_CELL_SLOT_2,
@@ -105,14 +100,9 @@ public class FluidReactorMenu extends mio_icif_base_menu implements ReactorGuide
                 }
             });
 
-            this.addSlot(new SlotItemHandler(fluidHandler.getItemHandler(),
+            this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(fluidHandler.getItemHandler(),
                 mio_icif_fluid_reactor_handler.OUTPUT_EMPTY_SLOT_2,
-                OUTPUT_TANK_OUTPUT_SLOT_X, OUTPUT_TANK_OUTPUT_SLOT_Y) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return false;
-                }
-            });
+                OUTPUT_TANK_OUTPUT_SLOT_X, OUTPUT_TANK_OUTPUT_SLOT_Y));
         } else {
             SimpleContainer dummyFluidContainer = new SimpleContainer(4);
             this.addSlot(new Slot(dummyFluidContainer, 0, INPUT_TANK_INPUT_SLOT_X, INPUT_TANK_INPUT_SLOT_Y));

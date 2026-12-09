@@ -195,21 +195,4 @@ public class FurnaceElcMenu extends mio_icif_machine_menu {
     /**
      * Large slot class (26x26).
      */
-    public static class LargeSlot extends SlotItemHandler {
-        @SuppressWarnings("unused")
-        private final int slotWidth;
-        @SuppressWarnings("unused")
-        private final int slotHeight;
-
-        public LargeSlot(IItemHandler itemHandler, int index, int xPosition, int yPosition, int width, int height) {
-            super(itemHandler, index, xPosition, yPosition);
-            this.slotWidth = width;
-            this.slotHeight = height;
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            return false; // 输出槽不允许放入
-        }
-    }
 }

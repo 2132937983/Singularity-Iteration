@@ -85,30 +85,6 @@ public class mio_icif_block_washer_elc extends mio_icif_entity_block {
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
-    /**
-     * Handles the removal of the block.
-     * Drops the items that are in the block entity.
-     */
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level.isClientSide()) {
-            super.onRemove(state, level, pos, newState, movedByPiston);
-            return;
-        }
-        if (state.getBlock() != newState.getBlock()) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof mio_icif_washer_elc washer) {
-                // Drop all items in the inventory.
-                for (int i = 0; i < washer.getItemHandler().getSlots(); i++) {
-                    ItemStack stack = washer.getItemHandler().getStackInSlot(i);
-                    if (!stack.isEmpty()) {
-                        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
-                    }
-                }
-            }
-            super.onRemove(state, level, pos, newState, movedByPiston);
-        }
-    }
 
     /**
      * 是否有模拟输出信号（用于红石比较器）

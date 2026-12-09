@@ -48,30 +48,15 @@ public class BlastFurnaceAdvancedMenu extends mio_icif_machine_menu {
     @Override
     protected void addMachineSlots() {
         this.addSlot(new SlotItemHandler(itemHandler, INPUT_SLOT, 35, 33));
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT_1, 134, 56) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT_2, 152, 56) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT_1, 134, 56));
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT_2, 152, 56));
         this.addSlot(new SlotItemHandler(itemHandler, AIR_CELL_SLOT, 26, 56) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return mio_icif_cells.isCellContainingFluid(stack, mio_icif_fluids.AIR.get());
             }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, EMPTY_CELL_SLOT, 44, 56) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, EMPTY_CELL_SLOT, 44, 56));
         this.addUpgradeSlot(UPGRADE_SLOT_START, 152, 8);
         this.addUpgradeSlot(UPGRADE_SLOT_START + 1, 152, 26);
     }

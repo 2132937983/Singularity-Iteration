@@ -171,8 +171,7 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
             m.handleAutomationUpgrades();
         }
         m.updateAdmission();
-        var actual=m.getBlockState();if(actual.getValue(mio_icif_block_matter_elc.LIT)!=m.isWorking)
-            level.setBlock(pos,actual.setValue(mio_icif_block_matter_elc.LIT,m.isWorking),3);
+        m.syncLit();   // 0.1.11.362: off only after a pause
     }
     private void fabricate(){
         var offered=energyStorage.scexExactAmount();

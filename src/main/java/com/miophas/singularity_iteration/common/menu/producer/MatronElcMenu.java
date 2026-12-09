@@ -93,12 +93,7 @@ import org.jetbrains.annotations.Nullable;
     protected void addMachineSlots() {
         this.addSlot(new SlotItemHandler(itemHandler, BATTERY_SLOT, BATTERY_X, BATTERY_Y));
         this.addSlot(new SlotItemHandler(itemHandler, WATER_CELL_INPUT_SLOT, WATER_CELL_X, WATER_CELL_Y));
-        this.addSlot(new SlotItemHandler(itemHandler, WATER_CELL_OUTPUT_SLOT, WATER_CELL_OUTPUT_X, WATER_CELL_OUTPUT_Y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, WATER_CELL_OUTPUT_SLOT, WATER_CELL_OUTPUT_X, WATER_CELL_OUTPUT_Y));
         for (int i = 0; i < 7; i++) {
             this.addSlot(new SlotItemHandler(itemHandler, WEEDEX_START_SLOT + i, WEEDEX_START_X + i * 18, WEEDEX_Y));
         }

@@ -76,29 +76,6 @@ public class mio_icif_block_magnetizer extends mio_icif_entity_block {
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level.isClientSide()) {
-            super.onRemove(state, level, pos, newState, movedByPiston);
-            return;
-        }
-        if (state.getBlock() != newState.getBlock()) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof mio_icif_megnetizer magnetizer) {
-                // Drop the items in the inventory. Only the battery slot drops. The armor display slots do not drop.
-                for (int i = 0; i < magnetizer.getItemHandler().getSlots(); i++) {
-                    // Only the battery slot drops its item. The other slots are display slots and do not drop.
-                if (i == mio_icif_megnetizer.BATTERY_SLOT) {
-                        ItemStack stack = magnetizer.getItemHandler().getStackInSlot(i);
-                        if (!stack.isEmpty()) {
-                            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
-                        }
-                    }
-                }
-            }
-            super.onRemove(state, level, pos, newState, movedByPiston);
-        }
-    }
 
     @Nullable
     @Override

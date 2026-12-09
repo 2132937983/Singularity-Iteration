@@ -72,9 +72,7 @@ public class EngineMenu extends mio_icif_generator_menu {
         this.addSlot(new SlotItemHandler(itemHandler, FUEL_SLOT, SLOT_X, FUEL_Y) {
             @Override public boolean mayPlace(ItemStack stack) { return isValidFuel(stack) && itemHandler.isItemValid(FUEL_SLOT, stack); }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, EMPTY_SLOT, SLOT_X, EMPTY_Y) {
-            @Override public boolean mayPlace(ItemStack stack) { return false; }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, EMPTY_SLOT, SLOT_X, EMPTY_Y));
         addBatterySlot(BATTERY_SLOT, BATTERY_X, BATTERY_Y);
     }
 

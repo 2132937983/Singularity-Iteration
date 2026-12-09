@@ -30,18 +30,9 @@ import org.jetbrains.annotations.Nullable;
     @Override
     protected void addMachineSlots() {
         addInputSlot(INPUT_SLOT, MergedSlots.Centrifuge.IN_X, MergedSlots.Centrifuge.IN_Y);   // 0.1.11.114: two columns on the left of the instrument screen
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT_1, MergedSlots.Centrifuge.OUT_X, MergedSlots.Centrifuge.OUT_TOP_Y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) { return false; }
-        });
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT_2, MergedSlots.Centrifuge.OUT_X, MergedSlots.Centrifuge.OUT_TOP_Y + MergedSlots.Centrifuge.OUT_STEP) {
-            @Override
-            public boolean mayPlace(ItemStack stack) { return false; }
-        });
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT_3, MergedSlots.Centrifuge.OUT_X, MergedSlots.Centrifuge.OUT_TOP_Y + 2 * MergedSlots.Centrifuge.OUT_STEP) {
-            @Override
-            public boolean mayPlace(ItemStack stack) { return false; }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT_1, MergedSlots.Centrifuge.OUT_X, MergedSlots.Centrifuge.OUT_TOP_Y));
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT_2, MergedSlots.Centrifuge.OUT_X, MergedSlots.Centrifuge.OUT_TOP_Y + MergedSlots.Centrifuge.OUT_STEP));
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT_3, MergedSlots.Centrifuge.OUT_X, MergedSlots.Centrifuge.OUT_TOP_Y + 2 * MergedSlots.Centrifuge.OUT_STEP));
         addBatterySlot(BATTERY_SLOT, MergedSlots.BATTERY_X, MergedSlots.BATTERY_Y);   // 0.1.11.118: the furnace block
         this.addUpgradeSlot(UPGRADE_SLOT_START, 152, 8);
         this.addUpgradeSlot(UPGRADE_SLOT_START + 1, 152, 26);

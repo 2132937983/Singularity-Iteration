@@ -215,6 +215,23 @@ public class AbstractHeatBlockEntity extends BlockEntity implements MenuProvider
         return generated;
     }
 
+    private final LitLamp lamp = new LitLamp();
+
+    /**
+     * 0.1.11.362: sets the block's {@code lit} property from {@code working} through a {@link LitLamp}: on at once, off after
+     * {@link LitLamp#OFF_DELAY} ticks without work; nothing when the block has no such property.
+     * <p><b>ZH:</b> 通过 {@link LitLamp} 按 {@code working} 设置方块的 {@code lit} 属性：工作时立即点亮，停工
+     * {@link LitLamp#OFF_DELAY} 刻后才熄灭；方块没有该属性时什么也不做。
+     * <p><b>JA:</b> {@link LitLamp} を通して {@code working} から {@code lit} を設定する。作業中はすぐ点灯し、
+     * 作業が止まって {@link LitLamp#OFF_DELAY} tick 後に消灯する。プロパティが無いブロックでは何もしない。
+     */
+    protected final void syncLit(boolean working) {
+        if (level == null || level.isClientSide) return;
+        BlockState state = getBlockState();
+        var lit = LitLamp.litProperty(state);
+        if (lit != null) lamp.sync(level, worldPosition, state, lit, working);
+    }
+
     @Nullable
     public IItemHandler getItemHandler() {
         return itemHandler;

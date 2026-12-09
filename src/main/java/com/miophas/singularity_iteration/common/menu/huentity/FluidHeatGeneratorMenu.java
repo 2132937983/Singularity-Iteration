@@ -48,12 +48,7 @@ import org.jetbrains.annotations.Nullable;
                 return !content.isEmpty() && SemifluidFuels.accepts(content.getFluid());
             }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, EMPTY_BUCKET_SLOT, 27, 54) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, EMPTY_BUCKET_SLOT, 27, 54));
     }
 
     public int getBurnTime() { return data.get(0); }

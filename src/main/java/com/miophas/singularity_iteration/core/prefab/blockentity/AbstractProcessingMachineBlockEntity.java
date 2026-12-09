@@ -606,8 +606,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     }
 
     /** 0.1.10.38: ticks a machine stays lit after it stopped working. */
-    public static final int LIT_OFF_DELAY = 20;
-    private int litIdleTicks;
+    public static final int LIT_OFF_DELAY = LitLamp.OFF_DELAY;
+    private final LitLamp lamp = new LitLamp();
 
     /**
      * 0.1.10.38: sets the machine's lit block state from {@code isWorking}: on at once, off after LIT_OFF_DELAY ticks without
@@ -615,18 +615,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * and a machine short of power or fed slowly used to switch every tick or two.
      */
     protected final void syncLit(Level level, BlockPos pos, BlockState state, net.minecraft.world.level.block.state.properties.BooleanProperty lit) {
-        boolean on = state.getValue(lit);
-        if (isWorking) {
-            litIdleTicks = 0;
-            if (on) return;
-        } else if (!on || ++litIdleTicks < LIT_OFF_DELAY) {
-            if (!on) litIdleTicks = 0;
-            return;
-        } else {
-            litIdleTicks = 0;
-        }
-        level.setBlock(pos, state.setValue(lit, !on), 3);
-        com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.LIT_FLIPS);
+        lamp.sync(level, pos, state, lit, isWorking);
     }
 
     /**
@@ -644,12 +633,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     protected final void syncLit() {
         if (level == null || level.isClientSide) return;
         BlockState state = getBlockState();
-        for (var property : state.getProperties()) {
-            if (property instanceof net.minecraft.world.level.block.state.properties.BooleanProperty lit && "lit".equals(lit.getName())) {
-                syncLit(level, worldPosition, state, lit);
-                return;
-            }
-        }
+        var lit = LitLamp.litProperty(state);
+        if (lit != null) syncLit(level, worldPosition, state, lit);
     }
 
     /** 0.1.10.38: the sleep ended only because its recheck time came: stamp, work, progress and stored energy are unchanged. */

@@ -87,12 +87,7 @@ public class MatterElcMenu extends mio_icif_machine_menu {
         });
 
         // 输出槽 - (125, 59)
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y));
 
         // 容器槽（空单元输入）- (125, 23)
         this.addSlot(new SlotItemHandler(itemHandler, CONTAINER_SLOT, CONTAINER_X, CONTAINER_Y));

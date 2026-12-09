@@ -56,12 +56,7 @@ import org.jetbrains.annotations.Nullable;
                 return mayPlace(stack) ? Math.min(getMaxStackSize(), stack.getMaxStackSize()) : 0;
             }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y));
         this.addSlot(new SlotItemHandler(itemHandler, MATERIAL_SLOT, MATERIAL_X, MATERIAL_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {

@@ -107,10 +107,7 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
         if (batches > 0 && machine.getHeatStored() < (long) batches * HEAT_PER_BATCH) machine.drawHeat(batches * HEAT_PER_BATCH);
         machine.isWorking = machine.repressurizeSteam() > 0;
         // Keep the project's lit model, but never claim work without an actual conversion.
-        BlockState actual = machine.getBlockState();
-        if (actual.getValue(mio_icif_block_steam_repressurizer.LIT) != machine.isWorking) {
-            level.setBlock(pos, actual.setValue(mio_icif_block_steam_repressurizer.LIT, machine.isWorking), 3);
-        }
+        machine.syncLit(machine.isWorking);   // 0.1.11.362: off only after a pause (LitLamp)
     }
 
     private void drawHeat(int aim) {

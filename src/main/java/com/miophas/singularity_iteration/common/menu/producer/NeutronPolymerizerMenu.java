@@ -61,7 +61,7 @@ public class NeutronPolymerizerMenu extends mio_icif_machine_menu {
 
         addInputSlot(inputSlot, INPUT_X, INPUT_Y);
         addBatterySlot(batterySlot, BATTERY_X, BATTERY_Y);
-        this.addSlot(new LargeSlot(itemHandler, outputSlots[0], OUTPUT_X, OUTPUT_Y, 16, 16));
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, outputSlots[0], OUTPUT_X, OUTPUT_Y));
         for (int i = 0; i < upgradeSlots.length; i++) {
             addUpgradeSlot(upgradeSlots[i], UPGRADE_X, UPGRADE_Y[i]);
         }
@@ -143,21 +143,4 @@ public class NeutronPolymerizerMenu extends mio_icif_machine_menu {
         for (int i = 0; i < 9; ++i) this.addSlot(new net.minecraft.world.inventory.Slot(playerInventory, i, INVENTORY_X + i * 18, hotbarY));
     }
 
-    public static class LargeSlot extends SlotItemHandler {
-        @SuppressWarnings("unused")
-        private final int slotWidth;
-        @SuppressWarnings("unused")
-        private final int slotHeight;
-
-        public LargeSlot(IItemHandler itemHandler, int index, int xPosition, int yPosition, int width, int height) {
-            super(itemHandler, index, xPosition, yPosition);
-            this.slotWidth = width;
-            this.slotHeight = height;
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            return false;
-        }
-    }
 }

@@ -43,12 +43,7 @@ import org.jetbrains.annotations.Nullable;
                 return isFuel(stack);
             }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, ASH_SLOT, 113, 45) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, ASH_SLOT, 113, 45));
     }
 
     public boolean isWorking() { return data.get(0) == 1; }

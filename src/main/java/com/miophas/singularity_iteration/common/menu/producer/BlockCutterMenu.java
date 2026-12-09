@@ -33,12 +33,7 @@ import org.jetbrains.annotations.Nullable;
     protected void addMachineSlots() {
         this.addSlot(new SlotItemHandler(itemHandler, INPUT_SLOT, MergedSlots.Cutter.IN_X, MergedSlots.Cutter.IN_Y));
         this.addSlot(new SlotItemHandler(itemHandler, BLADE_SLOT, MergedSlots.Cutter.BLADE_X, MergedSlots.Cutter.BLADE_Y));
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT, MergedSlots.Cutter.OUT_X, MergedSlots.Cutter.OUT_Y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT, MergedSlots.Cutter.OUT_X, MergedSlots.Cutter.OUT_Y));
         this.addSlot(new SlotItemHandler(itemHandler, BATTERY_SLOT, MergedSlots.BATTERY_X, MergedSlots.BATTERY_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {

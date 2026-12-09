@@ -53,10 +53,7 @@ public class LatheMenu extends mio_icif_machine_menu {
             }
         });
 
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT, 10, 57) {
-            @Override
-            public boolean mayPlace(ItemStack stack) { return false; }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_SLOT, 10, 57));
     }
 
     @Override

@@ -48,12 +48,7 @@ public class WeightedFluidDistributorElcMenu extends mio_icif_machine_menu {
                 return stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM) != null;
             }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, FLUID_OUTPUT_SLOT, 152, 108) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, FLUID_OUTPUT_SLOT, 152, 108));
     }
 
     @Override

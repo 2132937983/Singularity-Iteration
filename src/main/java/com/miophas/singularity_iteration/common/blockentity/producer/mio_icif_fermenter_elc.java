@@ -306,10 +306,7 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
         blockEntity.isWorking = blockEntity.computeActive(runnable);
 
         // Update the LIT block state
-        boolean isLit = state.getValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fermenter_elc.LIT);
-        if (blockEntity.isWorking != isLit) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fermenter_elc.LIT, blockEntity.isWorking), 3);
-        }
+        blockEntity.syncLit(blockEntity.isWorking);   // 0.1.11.362: off only after a pause (LitLamp)
 
         blockEntity.setChanged();
     }

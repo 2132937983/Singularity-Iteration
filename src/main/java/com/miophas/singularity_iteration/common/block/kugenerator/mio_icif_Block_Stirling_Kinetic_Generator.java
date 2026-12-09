@@ -100,4 +100,10 @@ public class mio_icif_Block_Stirling_Kinetic_Generator extends mio_icif_entity_b
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
+
+    /** 0.1.11.362: its slots spill when it is broken (they were lost). */
+    @Override
+    protected net.neoforged.neoforge.items.IItemHandler spilledInventory(net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        return blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator owner ? owner.getItemHandler() : super.spilledInventory(blockEntity);
+    }
 }

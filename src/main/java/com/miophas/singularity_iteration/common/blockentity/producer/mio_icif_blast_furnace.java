@@ -142,8 +142,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
         if(m.received==0&&m.getHeatStored()>0){m.heatStorage.consumeHeatInternal(1,false);m.dirty();}
         m.working=holder!=null&&(m.received>0||m.isHot());
         m.process(holder);
-        var actual=m.getBlockState();if(actual.getValue(mio_icif_block_blast_furnace.LIT)!=m.working)
-            level.setBlock(pos,actual.setValue(mio_icif_block_blast_furnace.LIT,m.working),3);
+        m.syncLit(m.working);   // 0.1.11.362: off only after a pause (LitLamp)
     }
     private void fillCell(){
         var stack=itemHandler.getStackInSlot(AIR_CELL_SLOT);if(!mio_icif_cells.isCellContainingFluid(stack,mio_icif_fluids.AIR.get()))return;

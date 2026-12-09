@@ -81,23 +81,10 @@ public class mio_icif_block_chunk_loader extends mio_icif_entity_block {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level.isClientSide()) {
-            super.onRemove(state, level, pos, newState, movedByPiston);
-            return;
-        }
-        if (state.getBlock() != newState.getBlock()) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof mio_icif_chunk_loader loader) {
-                loader.destroy();
-                for (int i = 0; i < loader.getItemHandler().getSlots(); i++) {
-                    ItemStack stack = loader.getItemHandler().getStackInSlot(i);
-                    if (!stack.isEmpty()) {
-                        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
-                    }
-                }
-            }
-            super.onRemove(state, level, pos, newState, movedByPiston);
-        }
+        // releases its chunks; the slots spill in the base block (0.1.11.362)
+        if (!level.isClientSide() && !state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof mio_icif_chunk_loader loader)
+            loader.destroy();
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Nullable
@@ -111,5 +98,11 @@ public class mio_icif_block_chunk_loader extends mio_icif_entity_block {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType) {
         if (level.isClientSide()) return null;
         return createTickerHelper(blockEntityType, mio_icif_block_entities.CHUNK_LOADER.get(), mio_icif_chunk_loader::tick);
+    }
+
+    /** 0.1.11.362: the inventory the shared removal hook spills (it had its own copy of that hook). */
+    @Override
+    protected net.neoforged.neoforge.items.IItemHandler spilledInventory(net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        return blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader owner ? owner.getItemHandler() : super.spilledInventory(blockEntity);
     }
 }

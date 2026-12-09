@@ -76,18 +76,8 @@ import org.jetbrains.annotations.Nullable;
                 return mio_icif_cells.isEmptyCell(stack);
             }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, BIOGAS_CELL_SLOT, 148, 61) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
-        this.addSlot(new SlotItemHandler(itemHandler, FERTILIZER_SLOT, 86, 83) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, BIOGAS_CELL_SLOT, 148, 61));
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, FERTILIZER_SLOT, 86, 83));
         int[] upgradeX = {125, 143};
         int[] upgradeY = {83, 83};
         for (int i = 0; i < 2; i++) {

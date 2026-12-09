@@ -164,41 +164,69 @@ public abstract class mio_icif_entity_block extends BaseEntityBlock implements c
     }
 
     /**
-     * 方块被破坏时掉落物品栏中的物品
-     * @param state 当前方块状态
-     * @param level 世界
-     * @param pos 方块位置
-     * @param newState 新方块状态
-     * @param movedByPiston 是否由活塞移动
+     * Spills the inventory when the block is replaced by another block (broken, exploded, set by a command).
+     *
+     * <p>0.1.11.362 (structure review, group 3): the one removal hook of the machine blocks. A container block entity spills
+     * and clears its container (as before); any other spills {@link #spilledInventory}. Forty-one blocks had a copy of this
+     * hook for their own item handler; the drop generator's ash pit, the Stirling kinetic generator, the solar distiller and
+     * the large fabricator's scrap port had none and lost their items. Subclasses that do more on removal (multiblocks, chunk
+     * loader, pending drops) do it and call this method. DropSnapshotGameTests checks every block.
      */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())) {
             if (!level.isClientSide) {
                 BlockEntity blockEntity = level.getBlockEntity(pos);
-                if (blockEntity instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity producer) {
-                    producer.dropPendingItems();
-                }
-                if (blockEntity instanceof Container container) {
-                    // 掉落物品栏中的所有物品
-                    for (int i = 0; i < container.getContainerSize(); i++) {
-                        ItemStack itemStack = container.getItem(i);
-                        if (!itemStack.isEmpty()) {
-                            // 在原位置生成物品实体
-                            double x = pos.getX() + 0.5;
-                            double y = pos.getY() + 0.5;
-                            double z = pos.getZ() + 0.5;
-                            ItemEntity itemEntity = new ItemEntity(level, x, y, z, itemStack);
-                            level.addFreshEntity(itemEntity);
-                        }
-                    }
-                    // 清空物品栏，避免重复掉落
-                    container.clearContent();
-                }
+                if (blockEntity != null) spill(level, pos, blockEntity);
             }
-            // 调用父类方法处理其他逻辑
             super.onRemove(state, level, pos, newState, movedByPiston);
         }
+    }
+
+    private void spill(Level level, BlockPos pos, BlockEntity blockEntity) {
+        if (blockEntity instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity producer) {
+            producer.dropPendingItems();
+        }
+        boolean any = false;
+        if (blockEntity instanceof Container container) {
+            for (int i = 0; i < container.getContainerSize(); i++) {
+                ItemStack itemStack = container.getItem(i);
+                if (!itemStack.isEmpty()) {
+                    level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, itemStack));
+                    any = true;
+                }
+            }
+            // cleared, so that nothing spills a second copy
+            container.clearContent();
+        } else {
+            net.neoforged.neoforge.items.IItemHandler handler = spilledInventory(blockEntity);
+            if (handler != null) {
+                for (int i = 0; i < handler.getSlots(); i++) {
+                    ItemStack itemStack = handler.getStackInSlot(i);
+                    if (itemStack.isEmpty()) continue;
+                    // a copy: some handlers hand out views; the modifiable ones are emptied
+                    net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), itemStack.copy());
+                    if (handler instanceof net.neoforged.neoforge.items.IItemHandlerModifiable modifiable) modifiable.setStackInSlot(i, ItemStack.EMPTY);
+                    any = true;
+                }
+            }
+        }
+        if (any) level.updateNeighbourForOutputSignal(pos, this);
+    }
+
+    /**
+     * The item handler spilled on removal when the block entity is not a {@link Container}: by default the inventory of the
+     * SI block entity kinds that keep one; null for none. A block narrows or widens it here (the magnetizer spills only its
+     * battery slot).
+     */
+    @org.jetbrains.annotations.Nullable
+    protected net.neoforged.neoforge.items.IItemHandler spilledInventory(BlockEntity blockEntity) {
+        if (blockEntity instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity heat) return heat.getItemHandler();
+        if (blockEntity instanceof com.miophas.singularity_iteration.core.api.machine.IProducerBlock producer) return producer.getItemHandler();
+        if (blockEntity instanceof com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock generator) return generator.getItemHandler();
+        if (blockEntity instanceof com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock container) return container.getItemHandler();
+        if (blockEntity instanceof com.miophas.singularity_iteration.core.api.reactor.IReactorController reactor) return reactor.getItemHandler();
+        return null;
     }
 
     @Override

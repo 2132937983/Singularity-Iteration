@@ -190,10 +190,7 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
             }
         }
 
-        boolean isLit = state.getValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_blast_furnace_advanced.LIT);
-        if (blockEntity.isWorking != isLit) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_blast_furnace_advanced.LIT, blockEntity.isWorking), 3);
-        }
+        blockEntity.syncLit(blockEntity.isWorking);   // 0.1.11.362: off only after a pause (LitLamp)
 
         blockEntity.handleAutomationUpgrades();
 

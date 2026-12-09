@@ -58,24 +58,14 @@ import org.jetbrains.annotations.Nullable;
                 return stack.is(Items.LAVA_BUCKET) || mio_icif_cells.isCellContainingFluid(stack, mio_icif_fluids.HOTCOOLANT.get());
             }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, INPUT_EMPTY_SLOT, 26, 103) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, INPUT_EMPTY_SLOT, 26, 103));
         this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_BUCKET_SLOT, 134, 103) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(Items.BUCKET) || mio_icif_cells.isFluidCell(stack);
             }
         });
-        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_FULL_SLOT, 152, 103) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, OUTPUT_FULL_SLOT, 152, 103));
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 5; col++) {
                 int slotIndex = HEAT_CONDUCTOR_START + row * 5 + col;

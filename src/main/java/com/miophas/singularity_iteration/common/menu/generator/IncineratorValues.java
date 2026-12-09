@@ -56,8 +56,6 @@ public final class IncineratorValues {
 
     /** The ash slot: taken out only. */
     public static SlotItemHandler ashSlot(IItemHandler items) {
-        return new SlotItemHandler(items, 0, ASH_X, ASH_Y) {
-            @Override public boolean mayPlace(ItemStack stack) { return false; }
-        };
+        return new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(items, 0, ASH_X, ASH_Y);
     }
 }

@@ -475,7 +475,7 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
 
         blockEntity.handleBatterySlot();
         blockEntity.handleAutomationUpgrades();
-        blockEntity.setLit(blockEntity.isWorking());
+        blockEntity.syncLit();   // 0.1.11.361: off 20 ticks after the work
         blockEntity.setChanged();
     }
 

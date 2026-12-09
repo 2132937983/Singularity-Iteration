@@ -358,7 +358,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
         if (pump.uncertainRemoval != null && !pump.changing) { pump.uncertainRemoval = null; ContainerToTank.markUnsaved(pump); }
         if (!pump.operational() || pump.hasHeldState() || !pump.actionOwner.canAct()) return;
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, pump);
-        pump.setLit(pump.isWorking);
+        pump.syncLit();   // 0.1.11.361: off 20 ticks after the work, as the other machines
         pump.surveyTick();
         if (level.getGameTime() % 10 == 0) {
             int signal = pump.comparatorSignal();

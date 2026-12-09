@@ -225,6 +225,25 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
     @Override
     protected void updateProgress() { /* doWork owns the paid increment. */ }
 
+    /** 0.1.11.361: past one forming a tick it forms several in the same tick, as the metal former does. */
+    @Override
+    protected boolean parallelCapable() {
+        return true;
+    }
+
+    /** 0.1.11.361: the batch of one tick in one step: one recipe lookup (for the mode), take N, put N, one payment. */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        updateProcessingParameters();   // the length follows the current recipe and mode, as in doWork
+        var recipe = findRecipeForMode();
+        if (recipe.isEmpty()) return 0;
+        var api = MioIcifAPI.instance().getRecipeAPI();
+        int count = api.getRecipeIngredientCount(recipe.get());
+        ItemStack result = api.getRecipeOutput(recipe.get());
+        if (count <= 0 || result.isEmpty()) return 0;
+        return settleBatch(operations, energyPerOperation, inputSlot, count, new int[]{outputSlot}, java.util.List.of(result));
+    }
+
     private void finishProcessing() {
         var operation = prepareOperation();
         if (operation.isEmpty()) { stopWork(); return; }
@@ -300,7 +319,7 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
         if (blockEntity instanceof IProducerBlock producer) {
             producer.serverTick();
         }
-        blockEntity.setLit(blockEntity.isWorking());
+        blockEntity.syncLit();   // 0.1.11.361: off 20 ticks after the work
     }
 
     @Override

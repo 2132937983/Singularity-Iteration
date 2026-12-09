@@ -138,6 +138,25 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
             && existing.getCount() <= Math.min(limit, existing.getMaxStackSize()) - result.getCount();
     }
 
+    /** 0.1.11.361: past one smelting a tick it smelts several in the same tick, as the other electric machines do. */
+    @Override
+    protected boolean parallelCapable() {
+        return true;
+    }
+
+    /** 0.1.11.361: the batch of one tick in one step: one recipe lookup, take N, put N, one payment. */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        if (!scexLiveWorkOwner()) return 0;
+        var recipe = findRecipe();
+        if (recipe.isEmpty()) return 0;
+        IRecipeAPI api = MioIcifAPI.instance().getRecipeAPI();
+        int count = api.getRecipeIngredientCount(recipe.get());
+        ItemStack result = api.getRecipeOutput(recipe.get());
+        if (count <= 0 || result.isEmpty()) return 0;
+        return settleBatch(operations, energyPerOperation, inputSlot, count, new int[]{outputSlot}, java.util.List.of(result));
+    }
+
     @Override
     protected void updateProgress() {
         // Generic.doWork already owns this machine's single paid increment.
@@ -227,7 +246,7 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
             producer.serverTick();
         }
         // A public completion callback may have removed or replaced this owner.
-        if (blockEntity.scexLiveWorkOwner()) blockEntity.setLit(blockEntity.isWorking());
+        if (blockEntity.scexLiveWorkOwner()) blockEntity.syncLit();   // 0.1.11.361: off 20 ticks after the work
     }
 
     @Override

@@ -15,6 +15,7 @@ import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -73,6 +74,22 @@ public final class PerfBenchmarkGameTests {
         tests.add(test("cooling_inductions", () -> inductions(false, true, 0)));
         tests.add(test("active_inductions", () -> inductions(true, true, 0)));
         tests.add(test("overclocked_inductions", () -> inductions(true, true, Integer.getInteger("si.bench.overclockers", 32))));
+        // 0.1.11.361 (structure review, group 3): machines without their own batch or sleep, idle (no input, full buffer) and
+        // overclocked (si.bench.overclockers, default 32) with their input topped up
+        String[][] kinds = {
+            {"blast_furnaces", "mio_icif:producer/block_blast_furnace_elc", "minecraft:deepslate_iron_ore"},
+            {"advanced_formers", "mio_icif:producer/block_metal_former_advanced", "minecraft:iron_ingot"},
+            {"advanced_macerators", "mio_icif:producer/block_powder_advanced_elc", "minecraft:cobblestone"},
+            {"advanced_compressors", "mio_icif:producer/block_compressor_advanced_elc", "minecraft:sand"},
+            {"block_cutters", "mio_icif:producer/block_block_cutter", null},
+            {"magnetizers", "mio_icif:producer/block_magnetizer", null},
+            {"molecular_transformers", "mio_icif:producer/block_molecular_transformer", null},
+            {"electrolyzers", "mio_icif:producer/block_electrolyzer_elc", null},
+            {"neutron_polymerizers", "mio_icif:producer/block_neutron_polymerizer", null}};
+        for (String[] k : kinds) {
+            tests.add(test("idle_" + k[0], () -> kind(k[1], null, 0)));
+            if (k[2] != null) tests.add(test("overclocked_" + k[0], () -> kind(k[1], k[2], Integer.getInteger("si.bench.overclockers", 32))));
+        }
         // -Dsi.bench.only=big_base,cable_network: run only these scenarios
         String only = System.getProperty("si.bench.only", "");
         if (!only.isBlank()) {
@@ -283,6 +300,59 @@ public final class PerfBenchmarkGameTests {
                 }
             };
             measure(h, "overclocked " + label + " (" + overclockers + " overclockers)", positions, WINDOW, refill);
+        };
+    }
+
+    /**
+     * 0.1.11.361: 50 machines of one kind. With {@code input} (an item id) its first input slot is topped up to 64, the output
+     * slots emptied and the buffer filled before each tick (outside the timing), with {@code overclockers} in the upgrade
+     * slots; the log adds the inputs used per machine and tick. Without input they stand with a full buffer. Run one at a time.
+     */
+    private static Consumer<GameTestHelper> kind(String machine, String input, int overclockers) {
+        return h -> {
+            Block block = BuiltInRegistries.BLOCK.get(id(machine));
+            if (block == Blocks.AIR) { h.fail("no block " + machine); return; }
+            List<BlockPos> positions = new ArrayList<>();
+            for (int i = 0; i < MACHINES; i++) {
+                BlockPos at = new BlockPos((i % 10) * 2, 1, (i / 10) * 2);
+                h.setBlock(at, block);
+                positions.add(h.absolutePos(at));
+            }
+            var level = h.getLevel();
+            var oc = BuiltInRegistries.ITEM.get(id("mio_icif:upgrade/overclocker_upgrade"));
+            var in = input == null ? null : BuiltInRegistries.ITEM.get(id(input));
+            int[] inSlot = new int[MACHINES];
+            int[][] outSlots = new int[MACHINES][];
+            for (int i = 0; i < MACHINES; i++) {
+                BlockEntity be = level.getBlockEntity(positions.get(i));
+                setEu(be, capacity(be));
+                if (in == null) continue;
+                var items = (net.neoforged.neoforge.items.IItemHandlerModifiable) call(be, "getItemHandler");
+                inSlot[i] = ((int[]) call(be, "getInputSlots"))[0];
+                outSlots[i] = (int[]) call(be, "getOutputSlots");
+                if (overclockers > 0) items.setStackInSlot((Integer) call(be, "getUpgradeSlotStart"), new ItemStack(oc, overclockers));
+            }
+            long[] used = {0};
+            int[] tick = {0};
+            String name = machine.substring(machine.indexOf('/') + 1);
+            Runnable refill = in == null ? null : () -> {
+                int now = tick[0]++;
+                for (int i = 0; i < MACHINES; i++) {
+                    BlockEntity be = level.getBlockEntity(positions.get(i));
+                    if (be == null) continue;
+                    var items = (net.neoforged.neoforge.items.IItemHandlerModifiable) call(be, "getItemHandler");
+                    if (now > WARMUP) used[0] += 64 - items.getStackInSlot(inSlot[i]).getCount();
+                    for (int o : outSlots[i]) items.setStackInSlot(o, ItemStack.EMPTY);
+                    items.setStackInSlot(inSlot[i], new ItemStack(in, 64));
+                    setEu(be, capacity(be));
+                }
+                if (now == WARMUP + WINDOWS * WINDOW - 1) {
+                    BlockEntity be = level.getBlockEntity(positions.get(0));
+                    LOG.info("[bench] {} | inputs used per machine and tick {} | runs parallel {}", name,
+                        String.format("%.3f", used[0] / (double) MACHINES / (WINDOWS * WINDOW)), call(be, "runsParallel"));
+                }
+            };
+            measure(h, (in == null ? "idle " : "overclocked (" + overclockers + ") ") + name, positions, WINDOW, refill);
         };
     }
 

@@ -629,6 +629,29 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.LIT_FLIPS);
     }
 
+    /**
+     * 0.1.11.361: {@link #syncLit(Level, BlockPos, BlockState, net.minecraft.world.level.block.state.properties.BooleanProperty)}
+     * for the block's boolean property named {@code lit}; nothing when the block has none.
+     *
+     * <p><b>EN:</b> Call it once a tick after the work. Machines that set the lamp straight from {@code isWorking} switched it on
+     * and off around every operation; each switch is a full block update (the electric blast furnace with 8 overclockers spent
+     * most of its tick there).
+     * <p><b>ZH:</b> 每刻工作后调用一次。原来直接按 {@code isWorking} 设置指示灯的机器，每次加工前后都会开关一次，
+     * 每次开关都是一次完整的方块更新（装 8 个超频的电力高炉大部分时间花在这里）。
+     * <p><b>JA:</b> 毎 tick、作業の後に一度呼ぶ。{@code isWorking} から直接ランプを設定していた機械は加工のたびに
+     * 点滅し、その都度ブロック全体の更新が起きていた（オーバークロッカー 8 個の電気高炉は tick の大半をそこで使っていた）。
+     */
+    protected final void syncLit() {
+        if (level == null || level.isClientSide) return;
+        BlockState state = getBlockState();
+        for (var property : state.getProperties()) {
+            if (property instanceof net.minecraft.world.level.block.state.properties.BooleanProperty lit && "lit".equals(lit.getName())) {
+                syncLit(level, worldPosition, state, lit);
+                return;
+            }
+        }
+    }
+
     /** 0.1.10.38: the sleep ended only because its recheck time came: stamp, work, progress and stored energy are unchanged. */
     private boolean wokeByTimerOnly() {
         return com.miophas.singularity_iteration.core.runtime.processing.MachineSleep.enabled()

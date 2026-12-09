@@ -344,7 +344,7 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         if (blockEntity instanceof IProducerBlock producer) {
             producer.serverTick();
         }
-        blockEntity.setLit(blockEntity.isWorking());
+        blockEntity.syncLit();   // 0.1.11.361: off 20 ticks after the work
         // 0.1.11.8: the accelerator cools when it does not work
         if (!blockEntity.isWorking() && blockEntity.ramp > 0) blockEntity.ramp = Math.max(0F, blockEntity.ramp - 1F / (2 * WARMUP_TICKS));
     }

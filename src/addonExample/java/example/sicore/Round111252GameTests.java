@@ -262,7 +262,11 @@ public final class Round111252GameTests {
         var capture = data.getMethod("capture", BlockEntity.class, net.minecraft.core.HolderLookup.Provider.class, boolean.class);
         h.setBlock(6, 2, 2, block("producer/block_advanced_miner_elc"));
         for (BlockPos pos : new BlockPos[]{new BlockPos(2, 2, 2), new BlockPos(6, 2, 2)}) {
-            CompoundTag tag = (CompoundTag) capture.invoke(null, h.getBlockEntity(pos), registries, true);
+            // 0.1.11.357: since 0.1.11.355 a machine with nothing to keep gives no data (null); stored energy makes it keep some
+            BlockEntity be = h.getBlockEntity(pos);
+            call(call(be, "getEnergyStorageInternal"), "setStored", 1_000L);
+            CompoundTag tag = (CompoundTag) capture.invoke(null, be, registries, true);
+            h.assertTrue(tag != null, "a miner holding energy gives no item data");
             for (String key : new String[]{"scex_layer_skipped", "scex_layer_unloaded", "scex_skipped_more", "scex_layer_left", "scex_pass_radius"})
                 h.assertTrue(!tag.contains(key), key + " travels in the item");
         }

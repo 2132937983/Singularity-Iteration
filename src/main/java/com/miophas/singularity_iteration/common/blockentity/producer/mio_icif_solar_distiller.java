@@ -53,7 +53,7 @@ import org.jetbrains.annotations.Nullable;
  * Every 80 ticks (4 seconds), the machine uses 1 mB of water and makes 1 mB of distilled water.
  */
 @SuppressWarnings("null")
-public class mio_icif_solar_distiller extends BlockEntity implements MenuProvider, com.miophas.singularity_iteration.core.api.machine.IProducerBlock {
+public class mio_icif_solar_distiller extends BlockEntity implements MenuProvider, com.miophas.singularity_iteration.core.api.machine.IProducerBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
     private final com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent fluidAutomation =
         new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent(
             new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent.Host() {

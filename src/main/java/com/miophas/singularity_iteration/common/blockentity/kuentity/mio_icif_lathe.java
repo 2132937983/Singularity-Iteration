@@ -39,7 +39,7 @@ import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
  * </ul>
  */
 @SuppressWarnings("null")
-public class mio_icif_lathe extends BlockEntity implements MenuProvider, Container, com.miophas.singularity_iteration.core.api.machine.IProducerBlock {
+public class mio_icif_lathe extends BlockEntity implements MenuProvider, Container, com.miophas.singularity_iteration.core.api.machine.IProducerBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .tool()

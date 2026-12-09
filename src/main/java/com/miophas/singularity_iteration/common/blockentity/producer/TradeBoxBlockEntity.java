@@ -52,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
  * basic box into an advanced one with its contents ({@link #upgrading}).
  */
 @SuppressWarnings("null")
-public class TradeBoxBlockEntity extends BlockEntity implements MenuProvider {
+public class TradeBoxBlockEntity extends BlockEntity implements MenuProvider, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
     private static final String OWNER_KEY = "ActionOwner";
     private static final GameProfile NO_LEGACY = new GameProfile(new UUID(0L, 0L), "[SI trade box]");
 

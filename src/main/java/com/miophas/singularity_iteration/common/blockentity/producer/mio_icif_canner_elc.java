@@ -51,7 +51,7 @@ import java.util.Optional;
  * 4. MIX - 混合流体与固体（使用水槽或单元）
  */
 @SuppressWarnings("null")
-public class mio_icif_canner_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.core.api.fluid.ISeparateFluidPorts {
+public class mio_icif_canner_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.core.api.fluid.ISeparateFluidPorts, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     // 工作模式枚举
     public enum Mode {

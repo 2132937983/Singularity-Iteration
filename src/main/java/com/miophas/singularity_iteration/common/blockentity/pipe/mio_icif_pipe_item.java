@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.WeakHashMap;
 
 /** R53: bounded, server-owned custody and endpoint routing. Old buffer keys remain readable. */
-public class mio_icif_pipe_item extends mio_icif_pipe_default {
+public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
     public enum PipeMode { INPUT, TRANSPORT }
     public static final String PIPE_TYPE = "item";
     public static final int TRANSFER_RATE = 1, MAX_TRANSFER_RATE = 64, TRANSFER_COOLDOWN = 8;

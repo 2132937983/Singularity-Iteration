@@ -41,7 +41,7 @@ import java.util.Set;
  * {@link #WORKING_HOLD_TICKS} tick の間 WORKING 状態を保つ。
  */
 @SuppressWarnings("null")
-public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider {
+public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     // 对齐 1.7.10 TileEntityCropmatron：肥料 7 格 + 除草剂容器 7 格 + 水容器输入/输出各 1 格。
     // 1.7.10 原版不支持升级；此处升级槽 4 格与电池槽 1 格均为本项目有意保留的扩展。

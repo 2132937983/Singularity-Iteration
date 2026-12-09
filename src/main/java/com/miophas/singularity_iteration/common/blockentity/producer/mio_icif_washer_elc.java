@@ -37,7 +37,7 @@ import java.util.Optional;
  * 槽位布局说明：输入 + 3输出 + 1电池 + 1水桶输入 + 1空桶输出 + 4升级 = 11槽位
  */
 @SuppressWarnings("null")
-public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity {
+public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipeInput, com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_WasherRecipes.WASHER_TYPE);
 

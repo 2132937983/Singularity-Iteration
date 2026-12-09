@@ -40,7 +40,7 @@ import java.util.List;
  * IC2's external registered "steam" output is mapped to this mod's ordinary steam.
  */
 @SuppressWarnings("null")
-public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity {
+public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
     public static final int INPUT_TANK_CAPACITY = 10_000;
     public static final int OUTPUT_TANK_CAPACITY = 10_000;
     public static final int INPUT_BATCH = 10;

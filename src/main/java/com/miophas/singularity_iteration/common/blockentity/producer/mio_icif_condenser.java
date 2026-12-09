@@ -42,7 +42,7 @@ import java.util.List;
  * drain = 基础 100 + 每个散热片 100 mB/t（最多 4 个），每个散热片耗 2 EU/t（无散热片则完全不耗电）；
  * 散热片槽只接受普通散热片。旧存档的罐体迁移仍需单独证据。
  */
-public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity {
+public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
     public static final int TOTAL_SLOTS = 8;
     public static final int VENT_SLOT_1 = 0, VENT_SLOT_2 = 1, VENT_SLOT_3 = 2, VENT_SLOT_4 = 3;
     public static final int INPUT_BUCKET_SLOT = 4, EMPTY_BUCKET_SLOT = 5, BATTERY_SLOT = 6, UPGRADE_SLOT = 7;

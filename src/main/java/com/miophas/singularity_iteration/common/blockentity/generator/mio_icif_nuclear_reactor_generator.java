@@ -54,7 +54,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 
 /** Independently authored from R116/R117 finite reference behavior and SI public factory/save contracts. */
-public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEntity implements IReactorController,DemandEnergySource, com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource {
+public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEntity implements IReactorController,DemandEnergySource, com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
     public static final int SLOT_COUNT=54,BASE_COLUMNS=3,MAX_COLUMNS=9,ROWS=6,HEAT_CAPACITY_BASE=10000,
         HEAT_CAPACITY_PER_CHAMBER=0,HEAT_MAX_RECEIVE=0,HEAT_MAX_EXTRACT=1000,HEAT_BASE_TEMP=20,HEAT_MAX_TEMP=5000;
     public static final float HEAT_LOSS_FACTOR=0;

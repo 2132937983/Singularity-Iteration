@@ -31,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 @SuppressWarnings("null")
-public class mio_icif_item_buffer_elc extends BlockEntity implements WorldlyContainer, MenuProvider, IItemBuffer {
+public class mio_icif_item_buffer_elc extends BlockEntity implements WorldlyContainer, MenuProvider, IItemBuffer, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
 
     private static final List<Direction> ALL_DIRECTIONS = List.of(Direction.values());
 

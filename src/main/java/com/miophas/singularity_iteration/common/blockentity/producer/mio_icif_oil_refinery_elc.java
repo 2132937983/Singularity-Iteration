@@ -38,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 @SuppressWarnings("null")
-public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity {
+public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     public static final long DEFAULT_CAPACITY = 2000L;
     public static final long DEFAULT_MAX_RECEIVE = 128L;

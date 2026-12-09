@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @SuppressWarnings("null")
-public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingMachineBlockEntity {
+public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     /**
  * 加权流体分配机方块实体

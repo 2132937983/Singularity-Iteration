@@ -42,7 +42,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 /** Independent R94 paid-copy implementation; predecessor body was not used. */
-public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntity {
+public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
     /** What the machine does with its first row: until 0.1.11.261 the mode the player chose, now read from the queue. */
     public enum WorkMode { STOPPED, SINGLE, LOOP }
     public static final int SLOT_COUNT=14,UU_CELL_SLOT=0,EMPTY_CELL_SLOT=1,MEMORY_SLOT=2,OUTPUT_SLOT=3,BATTERY_SLOT=4,UPGRADE_SLOT_START=5;

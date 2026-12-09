@@ -14,7 +14,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class mio_icif_oil_rig_output_entity extends BlockEntity {
+public class mio_icif_oil_rig_output_entity extends BlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     private static final int TANK_CAPACITY = 128000;
 

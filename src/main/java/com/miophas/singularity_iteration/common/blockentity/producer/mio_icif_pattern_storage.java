@@ -36,7 +36,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /** Bounded pattern ownership, registry-aware saves and paid copy operations. */
-public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implements Container {
+public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implements Container, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
     @Override protected boolean supportsFeCapability() { return true; }
     public static final int MAX_PATTERNS=64,SLOT_COUNT=1,MEMORY_SLOT=0;
     public static final long ENERGY_PER_OPERATION=100,DEFAULT_CAPACITY=100000,DEFAULT_MAX_RECEIVE=128,DEFAULT_MAX_EXTRACT=0;

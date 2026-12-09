@@ -33,7 +33,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 /** Independently authored from normal R102 HU/EU receipts. No predecessor implementation was inspected. */
 public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
-        implements com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, IEnergySource, IGeneratorBlock, DemandEnergySource {
+        implements com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, IEnergySource, IGeneratorBlock, DemandEnergySource, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
     private final CustomEUEnergyStorage energy=new CustomEUEnergyStorage(200000,0,128,CableTier.MV);
     private long lastFrame=Long.MIN_VALUE,frameHu,generatedFrame,uncertainHu;
     private long generatedAt=Long.MIN_VALUE,lastOutput;

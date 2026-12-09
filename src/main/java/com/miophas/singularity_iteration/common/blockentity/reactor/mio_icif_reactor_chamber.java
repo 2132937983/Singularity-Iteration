@@ -24,7 +24,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.items.IItemHandler;
 
 /** A live contact of exactly one adjacent core; owns neither heat nor EU nor items. */
-public class mio_icif_reactor_chamber extends BlockEntity implements MenuProvider,IEnergySource,IReactorChamber {
+public class mio_icif_reactor_chamber extends BlockEntity implements MenuProvider,IEnergySource,IReactorChamber, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
  private BlockPos savedConnection;private long lastValidationTick;
  public mio_icif_reactor_chamber(BlockPos pos,BlockState state){super(mio_icif_block_entities.REACTOR_CHAMBER_ENTITY_TYPE.get(),pos,state);}
  /** 0.1.10.36: for the steam reactor chamber. */

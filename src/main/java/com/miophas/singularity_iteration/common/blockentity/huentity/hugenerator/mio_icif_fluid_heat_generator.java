@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * 通过燃烧沼气液体来产生热能
  */
 @SuppressWarnings("null")
-public class mio_icif_fluid_heat_generator extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements WorldlyContainer {
+public class mio_icif_fluid_heat_generator extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements WorldlyContainer, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(1)

@@ -65,7 +65,7 @@ import org.jetbrains.annotations.Nullable;
  * to the owner's mailbox (plain stacks; others drop).
  */
 @SuppressWarnings("null")
-public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity {
+public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
     public static final int DATA_LEVEL = 0, DATA_COUNT = 1;
     public static final int MAX_LOG = 32;
     private static final String OWNER_KEY = "ActionOwner";

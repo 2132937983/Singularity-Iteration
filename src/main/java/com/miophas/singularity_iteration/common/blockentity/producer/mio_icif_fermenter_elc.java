@@ -46,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
  * - A higher heat input makes the machine work faster.
  */
 @SuppressWarnings("null")
-public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity {
+public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(2)

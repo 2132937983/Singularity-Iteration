@@ -37,7 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @SuppressWarnings("null")
-public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore {
+public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     private static final long DEFAULT_CAPACITY = 0L;
     private static final ICableTier MAX_TIER =

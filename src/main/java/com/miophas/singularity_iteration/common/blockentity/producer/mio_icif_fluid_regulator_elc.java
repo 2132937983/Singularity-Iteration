@@ -19,7 +19,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 @SuppressWarnings("null")
-public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlockEntity {
+public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .battery()

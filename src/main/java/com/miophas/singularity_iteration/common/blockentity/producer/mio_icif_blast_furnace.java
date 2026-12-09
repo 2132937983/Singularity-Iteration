@@ -42,7 +42,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 /** R113 independent implementation from R112 ordinary observations and SI public integration.
  * Existing SI recipes remain data driven. Only the measured iron recipe is aligned to6000ticks.
  * No predecessor body or original mod API/implementation was used. */
-public class mio_icif_blast_furnace extends AbstractHeatBlockEntity {
+public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput, com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe> recipeCache1 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
     public static final int INPUT_SLOT=0,OUTPUT_SLOT_1=1,OUTPUT_SLOT_2=2,AIR_CELL_SLOT=3,EMPTY_CELL_SLOT=4,

@@ -50,7 +50,7 @@ import org.jetbrains.annotations.Nullable;
  * Bounded connected search, lava, automation and miner requests are SI candidate behavior.
  * The excluded predecessor was archived without inspecting its implementation.
  */
-public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider {
+public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
     public static final int SLOT_BATTERY = 0, SLOT_UPGRADE_START = 1, SLOT_UPGRADE_COUNT = 4,
         SLOT_UPGRADE_END = 5, SLOT_EMPTY_CONTAINER = 5, SLOT_OUTPUT = 6, TOTAL_SLOTS = 7;
     public static final long DEFAULT_CAPACITY = 20, DEFAULT_MAX_RECEIVE = 32, DEFAULT_MAX_EXTRACT = 0,

@@ -40,7 +40,7 @@ import javax.annotation.Nullable;
  */
 @SuppressWarnings("null")
 public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlockEntity
-        implements com.miophas.singularity_iteration.common.machine.ClientRunState {
+        implements com.miophas.singularity_iteration.common.machine.ClientRunState, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
     /** EN: 0.1.8.1: rotor loop sound; "IsGenerating" is already in the update tag. ZH: 0.1.8.1：转子循环音效，“IsGenerating”已在更新标签中。JA: 0.1.8.1：ローター音。「IsGenerating」は更新タグに含まれる。 */
     @Override public boolean clientRunning() { return isGenerating; }
 

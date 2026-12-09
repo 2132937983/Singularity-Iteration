@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @SuppressWarnings("null")
-public class mio_icif_item_distributor_elc extends BlockEntity implements net.minecraft.world.MenuProvider, IItemDistributor {
+public class mio_icif_item_distributor_elc extends BlockEntity implements net.minecraft.world.MenuProvider, IItemDistributor, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
 
     public static final int BUFFER_SLOT_COUNT = 9;
     public static final int PRIORITY_DATA_SIZE = 6;

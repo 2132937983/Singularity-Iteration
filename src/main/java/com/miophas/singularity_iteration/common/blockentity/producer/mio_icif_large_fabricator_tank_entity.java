@@ -19,7 +19,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class mio_icif_large_fabricator_tank_entity extends MultiblockEnergyPart {
+public class mio_icif_large_fabricator_tank_entity extends MultiblockEnergyPart implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     private static final long BUFFER_CAPACITY = 0L;
     private static final ICableTier MAX_TIER =

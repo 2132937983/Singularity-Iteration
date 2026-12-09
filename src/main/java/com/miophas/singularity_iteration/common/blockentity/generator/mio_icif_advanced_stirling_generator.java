@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
 public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, IEnergySource, IGeneratorBlock,
-        com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource {
+        com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
 
     private final CustomEUEnergyStorage energyStorage;
 

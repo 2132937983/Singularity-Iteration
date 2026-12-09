@@ -49,7 +49,7 @@ import java.util.List;
  * - 热缓冲上限 = 一 tick 产热（与原版 IC2 一致，无过热爆炸）
  */
 @SuppressWarnings("null")
-public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements WorldlyContainer, IHeatGeneratorBlock, IBurnControl {
+public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements WorldlyContainer, IHeatGeneratorBlock, IBurnControl, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)            // 0 热流体容器输入（IC2: hotfluidinputSlot, TOP）

@@ -31,7 +31,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 /** Independent R106 adapter. R102 normal fixed-binary observations specify 1 EU/HU and 10 HU/coil/tick.
  * R104 public SI ABI specifies inventory/menu integration. The predecessor body was never opened. */
 public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockEntity
-        implements IHeatGeneratorBlock, IMioIcifCapabilities.IHeatStorage {
+        implements IHeatGeneratorBlock, IMioIcifCapabilities.IHeatStorage, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
     public static final int BATTERY_SLOT=0, COIL_SLOT_START=1, COIL_SLOT_COUNT=10, TOTAL_SLOTS=11;
     /** IC2 getMaxHeatEmittedPerTick() 的绝对上限：10 枚线圈 × 10 HU/t。 */
     private static final int MAX_HEAT=100;

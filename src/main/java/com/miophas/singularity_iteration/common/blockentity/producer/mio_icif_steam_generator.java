@@ -49,7 +49,7 @@ HU 热量
  * - 使用普通水会钙化，蒸馏水不
  */
 @SuppressWarnings("null")
-public class mio_icif_steam_generator extends AbstractHeatBlockEntity {
+public class mio_icif_steam_generator extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(2)

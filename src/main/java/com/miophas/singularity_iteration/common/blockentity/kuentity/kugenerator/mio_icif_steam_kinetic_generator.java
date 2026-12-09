@@ -56,7 +56,7 @@ import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
  * 按转速全向传输）全部雪藏，见 {@link #AUX_AUTOMATION_ENABLED} 与 {@link #KINETIC_CAPACITY} 一带注释。
  */
 @SuppressWarnings("null")
-public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IProducerBlock, IKineticGeneratorBlock {
+public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IProducerBlock, IKineticGeneratorBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(2)

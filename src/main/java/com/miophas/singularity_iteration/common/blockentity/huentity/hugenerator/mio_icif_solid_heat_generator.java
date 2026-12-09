@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
  * - 等效于火力发电加电力加热器
  */
 @SuppressWarnings("null")
-public class mio_icif_solid_heat_generator extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements WorldlyContainer, IHeatGeneratorBlock, IBurnControl {
+public class mio_icif_solid_heat_generator extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements WorldlyContainer, IHeatGeneratorBlock, IBurnControl, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
 
     // 槽位定义
     public static final int FUEL_SLOT = 0;

@@ -31,7 +31,7 @@ import java.util.Set;
  * 3. 管道间采用均衡分配算法，防止循环和死 * 4. 使用简单的冲存储，容量基于传输速率
  */
 @SuppressWarnings("null")
-public class mio_icif_pipe_fluid extends mio_icif_pipe_default {
+public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     public static final String PIPE_TYPE = "fluid";
 

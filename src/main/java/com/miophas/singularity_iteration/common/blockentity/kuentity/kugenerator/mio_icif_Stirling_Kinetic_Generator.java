@@ -63,7 +63,7 @@ import java.util.List;
  * </ul>
  */
 @SuppressWarnings("null")
-public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEntity implements IKineticGeneratorBlock, IBurnControl {
+public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEntity implements IKineticGeneratorBlock, IBurnControl, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
 
     // ==================== IC2 对齐参数 ====================
 

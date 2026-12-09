@@ -45,7 +45,7 @@ import java.util.List;
 /** R115 independent implementation from R114 normal gameplay observations and public SI ABI.
  * Fabrication progress is not electrical storage. Only newly received EU can consume amplifier
  * credit. Pending EU, completed work and fractional credit each survive saves independently. */
-public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity {
+public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
     public static final int SLOT_COUNT=7,AMPLIFIER_SLOT=0,OUTPUT_SLOT=1,CONTAINER_SLOT=2,UPGRADE_SLOT_START=3,UPGRADE_SLOT_COUNT=4;
     public static final long DEFAULT_CAPACITY=1000000,DEFAULT_MAX_EXTRACT=0,DEFAULT_ENERGY_PER_TICK=0,EU_PER_MB=1000000;
     /**

@@ -24,7 +24,7 @@ import java.util.Iterator;
 import java.util.Map;
 
 @SuppressWarnings("null")
-public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlockEntity {
+public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .fluidInput(1)

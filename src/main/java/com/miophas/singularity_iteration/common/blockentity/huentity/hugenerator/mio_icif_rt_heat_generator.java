@@ -39,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
  *   6 pellets = 64 HU/t
  */
 @SuppressWarnings("null")
-public class mio_icif_rt_heat_generator extends AbstractHeatGeneratorBlockEntity {
+public class mio_icif_rt_heat_generator extends AbstractHeatGeneratorBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
 
     // Number of slots: 6 pellet slots.
 public static final int SLOT_COUNT = 6;

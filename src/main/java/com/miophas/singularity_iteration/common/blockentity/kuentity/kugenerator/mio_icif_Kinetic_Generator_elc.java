@@ -31,7 +31,7 @@ import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock
  * - 11 个槽位：1 个电池槽 + 10 个马达槽
  */
 @SuppressWarnings("null")
-public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlockEntity implements IKineticGeneratorBlock {
+public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlockEntity implements IKineticGeneratorBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .battery()

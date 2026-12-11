@@ -43,8 +43,40 @@ public final class QuantumField {
         s.fieldLow = 0;
         s.pushFxAt.clear();
         s.sentHash = 0;
+        float kinetic = com.miophas.singularity_iteration.common.suit.ManeuverMode.consumeKineticDischarge(player);
+        if (kinetic > 0F) {
+            ServerLevel level = player.serverLevel();
+            Vec3 c = centre(player), look = player.getViewVector(1.0F);
+            double coneR = QuantumConfig.fieldRadius() + 3.0 + 2.0 * kinetic;
+            boolean pvp = QuantumConfig.fieldVsPlayers();
+            FloatArrayList pushed = new FloatArrayList();
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(coneR),
+                    e -> e.distanceToSqr(c) <= coneR * coneR)) {
+                if (!QuantumActions.affects(e, player, pvp)) continue;
+                Vec3 to = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(c);
+                if (to.lengthSqr() > 1.0E-4 && to.normalize().dot(look) < 0.35) continue;
+                Vec3 dir = new Vec3(to.x + look.x * 1.5, 0, to.z + look.z * 1.5);
+                dir = dir.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : dir.normalize();
+                double shove = (1.15 + 0.65 * kinetic) * (1.0 - 0.35 * Math.sqrt(e.distanceToSqr(c)) / coneR);
+                if (!com.miophas.singularity_iteration.common.suit.core.FrameCores.anchored(e)) {
+                    e.setDeltaMovement(e.getDeltaMovement().add(dir.x * shove, 0.36 + 0.15 * kinetic, dir.z * shove));
+                    e.hurtMarked = true;
+                }
+                if (e instanceof net.minecraft.world.entity.monster.Enemy) {
+                    com.miophas.singularity_iteration.common.armory.WingmanLinkage.mark(player, e);
+                }
+                if (pushed.size() + 3 <= NanoPackets.Fx.MAX_POINTS) {
+                    pushed.add((float) e.getX()); pushed.add((float) (e.getY() + e.getBbHeight() * 0.5)); pushed.add((float) e.getZ());
+                }
+            }
+            if (!pushed.isEmpty()) {
+                NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), QuantumPackets.FX_FIELD_PUSH,
+                    (float) c.x, (float) c.y, (float) c.z, (float) coneR, 0, 0, new int[0], pushed.toFloatArray()), 96);
+            }
+            QuantumSynergies.combo(player, QuantumSynergies.COMBO_KINETIC_DISCHARGE);
+        }
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_FIELD_ON, QuantumConfig.fieldRadius(), tier, 0), 128);
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.FIELD_ON.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.FIELD_ON.get(), SoundSource.PLAYERS, 1.0F, kinetic > 0F ? 1.15F : 1.0F);
         return true;
     }
 

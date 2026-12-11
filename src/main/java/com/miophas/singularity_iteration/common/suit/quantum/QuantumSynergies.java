@@ -51,7 +51,8 @@ import org.jetbrains.annotations.Nullable;
 public final class QuantumSynergies {
     private QuantumSynergies() {}
 
-    public static final int COMBO_TUNNEL = 0, COMBO_FROZEN_VOLLEY = 1, COMBO_STATIC_BARRAGE = 2;
+    public static final int COMBO_TUNNEL = 0, COMBO_FROZEN_VOLLEY = 1, COMBO_STATIC_BARRAGE = 2,
+        COMBO_MOMENTUM_TUNNEL = 3, COMBO_KINETIC_DISCHARGE = 4;
     static final double DECOY_RANGE = 24, DATALINK_RANGE = 24, MARK_RANGE = 64;
 
     // ------------------------------------------------------------------ Resonant Deflection
@@ -220,7 +221,7 @@ public final class QuantumSynergies {
     }
 
     /** Shows a combo to the wearer and the players near (banner, flash, sound). */
-    static void combo(ServerPlayer player, int combo) {
+    public static void combo(ServerPlayer player, int combo) {
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_COMBO, combo, 0, 0), 64);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.COMBO.get(), SoundSource.PLAYERS, 0.9F,
             1.0F + combo * 0.08F);

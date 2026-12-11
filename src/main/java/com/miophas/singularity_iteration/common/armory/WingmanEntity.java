@@ -825,9 +825,13 @@ public class WingmanEntity extends Mob {
         }
         Vec3 carry = speedStarved ? Vec3.ZERO : ownerAirborne ? ownerVelocity : new Vec3(ownerVelocity.x, 0, ownerVelocity.z);   // 0.1.11.322 (S5)
         double ownerSpeed = carry.length();
-        double cap = WingmanFlight.cap(ownerSpeed, CRUISE);
+        boolean specialAir = ownerAirborne && com.miophas.singularity_iteration.common.suit.ManeuverMode.isArmed(player);
+        boolean inWake = specialAir && com.miophas.singularity_iteration.common.suit.ManeuverMode.inPhaseWake(player);
+        double cap = specialAir ? WingmanFlight.slipstreamCap(ownerSpeed, CRUISE, inWake) : WingmanFlight.cap(ownerSpeed, CRUISE);
         // 0.1.11.322 (S3): it brakes as hard as it flies (an owner stopping from speed left it 30 blocks past)
-        double accel = WingmanFlight.brake(getDeltaMovement().length(), WingmanFlight.accel(ownerSpeed, ACCEL));
+        double baseAccel = specialAir ? WingmanFlight.slipstreamAccel(ownerSpeed, ACCEL, inWake) : WingmanFlight.accel(ownerSpeed, ACCEL);
+        double accel = specialAir ? WingmanFlight.slipstreamBrake(getDeltaMovement().length(), baseAccel, inWake)
+                                  : WingmanFlight.brake(getDeltaMovement().length(), baseAccel);
         Vec3 to = post.subtract(position());   // with the owner's velocity flown this tick, it is at the next place
         // 0.1.11.222 (G2): a place behind a wall or round a corner is flown to along a path (at the escort speed limit)
         Vec3 aim = nav.aim(post);
@@ -840,7 +844,7 @@ public class WingmanEntity extends Mob {
         Vec3 v = WingmanFlight.accelerate(getDeltaMovement(), want, accel);
         v = wallAndCeiling(v);   // 0.1.11.221: climb only where it helps, never into the ceiling
         setDeltaMovement(v);
-        if (WingmanConfig.upkeepEuPerSecond() > 0) speedDue += WingmanFlight.speedCost(v.length(), CRUISE) * WingmanConfig.speedCostFactor();
+        if (WingmanConfig.upkeepEuPerSecond() > 0) speedDue += WingmanFlight.wakeSpeedCost(v.length(), CRUISE, inWake) * WingmanConfig.speedCostFactor();
         faceFlight(v, player);
         trackStuck(to.length(), player);
     }
@@ -3233,15 +3237,18 @@ public class WingmanEntity extends Mob {
     static final float FORMATION_TURN = 8;
     private float formationYaw = Float.NaN;
     private int formationYawAt = -1;
+    private float brakeScatter;
 
     /**
      * Escort place of this Wingman: behind and to the side of the owner, at shoulder height; 0.1.11.51 (F2): with speed it
-     * follows the flight direction and opens into a V ({@link WingmanFlight#place}).
+     * follows the flight direction and opens into a V ({@link WingmanFlight#place}); in airborne Special Maneuver V2 flight
+     * it tilts in 3D pitch &amp; bank roll and scatters onto combat flanking arcs on Palm Air-Brake ({@link WingmanFlight#place3D}).
      */
     private Vec3 formation(ServerPlayer player) {
         // 0.1.8.4: tighter guard when the owner is below 40 % health
         double k = player.getHealth() < player.getMaxHealth() * 0.4F ? 0.6 : 1.0;
         boolean fresh = formationYawAt != tickCount;
+        boolean specialAir = ownerAirborne && !ground() && com.miophas.singularity_iteration.common.suit.ManeuverMode.isArmed(player);
         if (fresh) {   // 0.1.11.319 (R3)
             formationYawAt = tickCount;
             float view = player.getYRot();
@@ -3255,9 +3262,15 @@ public class WingmanEntity extends Mob {
                 formationTurning = !moving && off > 2;   // a re-anchor turns all the way round once it has started
                 formationYaw = Mth.approachDegrees(formationYaw, view, FORMATION_TURN);
             }
+            float wantScatter = specialAir && com.miophas.singularity_iteration.common.suit.ManeuverMode.airBraking(player) ? 1.0F : 0.0F;
+            brakeScatter += (wantScatter - brakeScatter) * (wantScatter > brakeScatter ? 0.35F : 0.12F);
+            if (brakeScatter < 0.005F) brakeScatter = 0F;
         }
         Vec3 at = Double.isNaN(ownerFloor) ? player.position() : new Vec3(player.getX(), ownerFloor, player.getZ());
-        Vec3 post = WingmanFlight.place(at, formationYaw, speedStarved ? Vec3.ZERO : ownerVelocity, slot, k);
+        Vec3 post = specialAir
+            ? WingmanFlight.place3D(player.position(), formationYaw, speedStarved ? Vec3.ZERO : ownerVelocity,
+                com.miophas.singularity_iteration.common.suit.ManeuverMode.bankRollOf(player), slot, k, brakeScatter)
+            : WingmanFlight.place(at, formationYaw, speedStarved ? Vec3.ZERO : ownerVelocity, slot, k);
         // Low-ceiling / doorway crouch: if the shoulder-height post hits a roof, drop to the owner's level. 0.1.11.322 (S11): the
         // change waits a few ticks and eases over half a second (the squad bobbed under every tree and door frame)
         Vec3 low = new Vec3(post.x, at.y + 0.25, post.z);

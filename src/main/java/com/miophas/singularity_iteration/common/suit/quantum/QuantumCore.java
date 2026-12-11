@@ -91,7 +91,10 @@ public final class QuantumCore {
      */
     @Nullable
     public static ItemStack corePiece(Player player) {
-        if (QuantumActions.available(player).isEmpty() && !capacitor(player) && SuitModules.livingLiningCount(player) == 0) return null;
+        boolean propulsionFlight = com.miophas.singularity_iteration.common.suit.ManeuverMode.isArmed(player)
+            && com.miophas.singularity_iteration.common.suit.core.FrameCores.active(player,
+                com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION);
+        if (QuantumActions.available(player).isEmpty() && !capacitor(player) && SuitModules.livingLiningCount(player) == 0 && !propulsionFlight) return null;
         for (EquipmentSlot slot : ARMOR) {
             ItemStack s = player.getItemBySlot(slot);
             if (SuitModules.isQuantumPiece(s)) return s;
@@ -132,12 +135,27 @@ public final class QuantumCore {
         return false;
     }
 
+    /** Drains coherence for one tick of Metric Slipstream flight; returns false when decohered or unable to sustain. */
+    public static boolean drainSlipstream(ServerPlayer player, float amount) {
+        if (!wearsQuantum(player)) return false;
+        QuantumCoreState s = state(player);
+        if (s.decoherentTicks > 0) {
+            s.slipstreamOn = false;
+            return false;
+        }
+        return drain(player, s, amount);
+    }
+
     /** The coherence collapses: actions lock, running ones fall. */
     static void decohere(ServerPlayer player, QuantumCoreState s) {
         s.coherence = 0;
         int ticks = QuantumConfig.decoherenceTicks();
         s.decoherentTicks = s.decoherentMax = ticks;
         if (s.fieldOn) QuantumField.stop(player, s, 2);
+        if (s.slipstreamOn) {
+            s.slipstreamOn = false;
+            com.miophas.singularity_iteration.common.suit.ManeuverMode.onSlipstreamCollapsed(player);
+        }
         if (!s.addonKey.isEmpty()) QuantumActions.endAddon(player, s, false);
         s.sentHash = 0;
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_DECOHERE, ticks, 0, 0), 64);
@@ -246,11 +264,12 @@ public final class QuantumCore {
         hash = SyncHash.add(hash, s.decoherentTicks > 0);
         hash = SyncHash.add(hash, s.phaseTicks > 0);
         hash = SyncHash.add(hash, s.fieldOn);
+        hash = SyncHash.add(hash, s.slipstreamOn);
         hash = SyncHash.add(hash, s.dilationTicks > 0);
         hash = SyncHash.add(hash, s.blinkCharges);
         hash = SyncHash.add(hash, blinkMax);
         hash = SyncHash.add(hash, max);
-        boolean running = s.phaseTicks > 0 || s.fieldOn || s.dilationTicks > 0 || s.decoherentTicks > 0 || s.blinkRecharge > 0;
+        boolean running = s.phaseTicks > 0 || s.fieldOn || s.slipstreamOn || s.dilationTicks > 0 || s.decoherentTicks > 0 || s.blinkRecharge > 0;
         boolean changed = hash != s.sentHash || Math.abs(s.coherence - s.sentCoherence) >= 0.5F || running;
         if (!changed && s.syncTimer < 20) return;
         s.syncTimer = 0;

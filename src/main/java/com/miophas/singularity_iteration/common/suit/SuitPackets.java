@@ -256,6 +256,58 @@ public final class SuitPackets {
     }
 
     /**
+     * Client to server (Special Maneuver V2): mode bitflags ({@link ManeuverRules}), local measured speed and bank roll.
+     * The server validates core capabilities and coherence before honouring slipstream or graviton slam requests.
+     */
+    public record ManeuverControl(byte flags, float speed, float bankRoll) implements CustomPacketPayload {
+        public static final Type<ManeuverControl> TYPE = new Type<>(id("maneuver_control"));
+        public static final StreamCodec<ByteBuf, ManeuverControl> CODEC = StreamCodec.of((b, p) -> {
+            FriendlyByteBuf f = new FriendlyByteBuf(b);
+            f.writeByte(p.flags); f.writeFloat(p.speed); f.writeFloat(p.bankRoll);
+        }, b -> {
+            FriendlyByteBuf f = new FriendlyByteBuf(b);
+            return new ManeuverControl(f.readByte(), f.readFloat(), f.readFloat());
+        });
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Server to client (Special Maneuver V2): validated flags, speed and bank roll of a flyer (or self override on collapse).
+     */
+    public record ManeuverV2State(int entityId, byte flags, float speed, float bankRoll) implements CustomPacketPayload {
+        public static final Type<ManeuverV2State> TYPE = new Type<>(id("maneuver_v2_state"));
+        public static final StreamCodec<ByteBuf, ManeuverV2State> CODEC = StreamCodec.of((b, p) -> {
+            FriendlyByteBuf f = new FriendlyByteBuf(b);
+            f.writeVarInt(p.entityId); f.writeByte(p.flags); f.writeFloat(p.speed); f.writeFloat(p.bankRoll);
+        }, b -> {
+            FriendlyByteBuf f = new FriendlyByteBuf(b);
+            return new ManeuverV2State(f.readVarInt(), f.readByte(), f.readFloat(), f.readFloat());
+        });
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Server to client (up to 512 blocks): high-altitude spectral transit flash and speed-of-sound delayed spatial thunder
+     * for Phase Breach, Metric Slipstream ignition, Decoherence Collapse or Graviton Collapse Slam.
+     */
+    public record PhaseTransitCue(int entityId, float x, float y, float z, float dx, float dy, float dz, byte kind)
+            implements CustomPacketPayload {
+        public static final Type<PhaseTransitCue> TYPE = new Type<>(id("phase_transit_cue"));
+        public static final StreamCodec<ByteBuf, PhaseTransitCue> CODEC = StreamCodec.of((b, p) -> {
+            FriendlyByteBuf f = new FriendlyByteBuf(b);
+            f.writeVarInt(p.entityId);
+            f.writeFloat(p.x); f.writeFloat(p.y); f.writeFloat(p.z);
+            f.writeFloat(p.dx); f.writeFloat(p.dy); f.writeFloat(p.dz);
+            f.writeByte(p.kind);
+        }, b -> {
+            FriendlyByteBuf f = new FriendlyByteBuf(b);
+            return new PhaseTransitCue(f.readVarInt(), f.readFloat(), f.readFloat(), f.readFloat(),
+                f.readFloat(), f.readFloat(), f.readFloat(), f.readByte());
+        });
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
      * 0.1.10.23 (FCS P2) server to client (the wearer only): the next path nodes of the nearby creatures for a Behavior
      * Predictor Mk.II ({@link PathLink}). Each packet replaces the previous list.
      *
@@ -329,6 +381,15 @@ public final class SuitPackets {
                 ManeuverMode.relayState(player, p.throttle(), p.forward(), p.sideways(), p.locked());
         }));
         registrar.playToClient(ManeuverState.TYPE, ManeuverState.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptManeuver(p)));
+        registrar.playToServer(ManeuverControl.TYPE, ManeuverControl.CODEC, (p, c) -> c.enqueueWork(() -> {
+            if (c.player() instanceof ServerPlayer player
+                    && com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.MANEUVER_CONTROL)
+                    && Float.isFinite(p.speed()) && Float.isFinite(p.bankRoll())) {
+                ManeuverMode.handleControl(player, p.flags(), p.speed(), p.bankRoll());
+            }
+        }));
+        registrar.playToClient(ManeuverV2State.TYPE, ManeuverV2State.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptManeuverV2(p)));
+        registrar.playToClient(PhaseTransitCue.TYPE, PhaseTransitCue.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptTransitCue(p)));
         registrar.playToClient(Threats.TYPE, Threats.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptThreats(p.ids, p.levels)));
         registrar.playToClient(ShieldHit.TYPE, ShieldHit.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptShieldHit(p)));
         registrar.playToClient(ShieldState.TYPE, ShieldState.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptShieldState(p)));

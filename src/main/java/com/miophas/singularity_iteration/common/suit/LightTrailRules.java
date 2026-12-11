@@ -71,13 +71,16 @@ public final class LightTrailRules {
     /** Lower Mach ramp for Wingmen so cruising V-formations draw crisp stance-colored light-wing trails. */
     public static final double WINGMAN_RAMP_START_MACH = 0.14, WINGMAN_RAMP_FULL_MACH = 0.55;
 
-    /** Quantum Suit dynamic palette: subsonic cyan (#3EE8FF) -> transonic violet (#A86BFF) -> supersonic white-hot core. */
+    /** Quantum Suit dynamic palette: subsonic cyan (#3EE8FF) -> transonic violet (#A86BFF) -> slipstream Doppler magenta (#FF4AD8). */
     public static final float[] CYAN_LINE = {0x3E / 255F, 0xE8 / 255F, 1.0F};
     public static final float[] CYAN_CURTAIN = {0x0F / 255F, 0xB8 / 255F, 1.0F};
     public static final float[] CYAN_CORE = {0.86F, 0.98F, 1.0F};
     public static final float[] VIOLET_LINE = {0xA8 / 255F, 0x6B / 255F, 1.0F};
     public static final float[] VIOLET_CURTAIN = {0x7A / 255F, 0x3B / 255F, 1.0F};
     public static final float[] SUPERSONIC_CORE = {1.0F, 0.97F, 1.0F};
+    public static final float[] SLIPSTREAM_LINE = {1.0F, 0x4A / 255F, 0xD8 / 255F};
+    public static final float[] SLIPSTREAM_CURTAIN = {0xD8 / 255F, 0x24 / 255F, 0xB8 / 255F};
+    public static final float[] SLIPSTREAM_CORE = {1.0F, 0.94F, 0.86F};
 
     /** Wingman stance palettes (OFFENSIVE crimson-orange, DISPERSAL amber-gold, ESCORT neon cyan, Living Lining emerald core). */
     public static final float[] WINGMAN_OFFENSIVE_LINE = {1.0F, 0x3B / 255F, 0x30 / 255F};
@@ -100,22 +103,28 @@ public final class LightTrailRules {
         return RIBBON_CURTAIN_HEIGHT * (1 - CURTAIN_TAPER * clamp(age));
     }
 
-    /** Speed-graded line colour for a Quantum Suit player: cyan below Mach 0.70, shifting to electric violet across Mach 1.0. */
+    /** Speed-graded line colour for a Quantum Suit player: cyan -> electric violet -> slipstream Doppler magenta. */
     public static float[] playerLineColor(double mach) {
         float t = clamp((float) ((mach - 0.70) / 0.40));
-        return lerpColor(CYAN_LINE, VIOLET_LINE, t);
+        float[] base = lerpColor(CYAN_LINE, VIOLET_LINE, t);
+        float slip = clamp((float) ((mach - 1.75) / 1.15));
+        return slip > 0F ? lerpColor(base, SLIPSTREAM_LINE, slip) : base;
     }
 
     /** Speed-graded curtain colour for a Quantum Suit player. */
     public static float[] playerCurtainColor(double mach) {
         float t = clamp((float) ((mach - 0.70) / 0.40));
-        return lerpColor(CYAN_CURTAIN, VIOLET_CURTAIN, t);
+        float[] base = lerpColor(CYAN_CURTAIN, VIOLET_CURTAIN, t);
+        float slip = clamp((float) ((mach - 1.75) / 1.15));
+        return slip > 0F ? lerpColor(base, SLIPSTREAM_CURTAIN, slip) : base;
     }
 
-    /** Speed-graded core colour for a Quantum Suit player (white-hot past Mach 1.0). */
+    /** Speed-graded core colour for a Quantum Suit player (white-hot past Mach 1.0, golden-white in Metric Slipstream). */
     public static float[] playerCoreColor(double mach) {
         float t = clamp((float) ((mach - 0.85) / 0.30));
-        return lerpColor(CYAN_CORE, SUPERSONIC_CORE, t);
+        float[] base = lerpColor(CYAN_CORE, SUPERSONIC_CORE, t);
+        float slip = clamp((float) ((mach - 1.75) / 1.15));
+        return slip > 0F ? lerpColor(base, SLIPSTREAM_CORE, slip) : base;
     }
 
     /** Stance-colored line RGB for a Wingman (with subtle emerald infusion when Living Nano Lining is awakened). */

@@ -122,6 +122,20 @@ public final class ManeuverMode {
     private static final Map<UUID, Vec3> lastPos = new HashMap<>();
     /** Energy owed by each flyer since the last extraction, in EU. */
     private static final Map<UUID, Double> bill = new HashMap<>();
+    /** Validated server-side V2 flight state per player. */
+    private static final Map<UUID, ServerFlight> serverStates = new HashMap<>();
+
+    private static final class ServerFlight {
+        byte flags;
+        float clientSpeed;
+        float bankRoll;
+        double measuredSpeed;
+        Vec3 lastDir = new Vec3(0, 0, 1);
+        boolean wasBreach;
+        boolean slamArmed;
+        double slamStartY;
+        long slamArmedTick = -1000;
+    }
 
     static {
         // opt-in: the switch starts off so the jetpack keeps its usual controls
@@ -226,18 +240,265 @@ public final class ManeuverMode {
         }
         Vec3 now = player.position();
         Vec3 before = lastPos.put(player.getUUID(), now);
+        ServerFlight st = serverStates.get(player.getUUID());
+        boolean activeFlight = use && player.getAbilities().flying && !player.isPassenger();
+        if (!activeFlight) {
+            endServerSlipstream(player, st);
+            if (st != null && player.onGround() && player.level().getGameTime() - st.slamArmedTick > 60) {
+                st.slamArmed = false;
+            }
+            if (st != null) {
+                st.measuredSpeed = 0;
+                st.wasBreach = false;
+                st.flags = 0;
+                st.bankRoll = 0;
+            }
+        }
         // 0.1.10.3: no bill while riding (a mount moves the player, not the thrusters)
-        if (!use || creative || !player.getAbilities().flying || player.isPassenger() || before == null) {
+        if (!activeFlight || before == null) {
             bill.remove(player.getUUID());
             return;
         }
-        double speed = Math.min(MAX_SPEED * 1.5, now.distanceTo(before));
+        if (st == null) serverStates.put(player.getUUID(), st = new ServerFlight());
+        Vec3 delta = now.subtract(before);
+        double rawDist = delta.length();
+        double speed = Math.min(ManeuverRules.SLIPSTREAM_TOP_SPEED * 1.5, rawDist);
+        st.measuredSpeed = speed;
+        if (rawDist > 1.0E-3) st.lastDir = delta.scale(1.0 / rawDist);
+        if (st.slamArmed) {
+            st.slamStartY = Math.max(st.slamStartY, now.y);
+            if (player.level().getGameTime() - st.slamArmedTick > 160) st.slamArmed = false;
+        }
+
+        boolean graviton = com.miophas.singularity_iteration.common.suit.core.FrameCores.active(
+            player, com.miophas.singularity_iteration.common.suit.core.FrameCore.GRAVITON);
+        boolean propulsion = com.miophas.singularity_iteration.common.suit.core.FrameCores.active(
+            player, com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION);
+        boolean breachNow = !graviton && ManeuverRules.breached(st.wasBreach, speed);
+        if (breachNow && !st.wasBreach) {
+            broadcastTransitCue(player, st.lastDir, ManeuverRules.CUE_PHASE_BREACH);
+        }
+        st.wasBreach = breachNow;
+
+        var qs = player.getExistingDataOrNull(SuitRegistry.QUANTUM_CORE);
+        if (qs != null && qs.slipstreamOn) {
+            if (!propulsion || graviton) {
+                endServerSlipstream(player, st);
+            } else if (!creative) {
+                com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.drainSlipstream(
+                    player, ManeuverRules.SLIPSTREAM_COHERENCE_PER_SEC / 20.0F);
+            }
+        }
+
+        if (creative) {
+            bill.remove(player.getUUID());
+            return;
+        }
         double owed = bill.getOrDefault(player.getUUID(), 0.0) + costPerTick(speed);
         if (player.tickCount % BILL_INTERVAL == 0) {
             SuitModules.extract(player, player.getItemBySlot(EquipmentSlot.CHEST), (long) Math.ceil(owed));
             owed = 0;
         }
         bill.put(player.getUUID(), owed);
+    }
+
+    /** Eliminates the vanilla 5x airborne mining speed penalty while hovering or flying in Special Maneuver Mode. */
+    @SubscribeEvent
+    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        Player player = event.getEntity();
+        if (player != null && !player.onGround() && player.getAbilities().flying && !player.isPassenger() && canUse(player)) {
+            event.setNewSpeed(event.getNewSpeed() * 5.0F);
+        }
+    }
+
+    /**
+     * Validates and relays Special Maneuver V2 control flags (slipstream, air-brake, speed lock, autopilot, graviton slam).
+     */
+    public static void handleControl(ServerPlayer player, byte rawFlags, float clientSpeed, float bankRoll) {
+        ServerFlight st = serverStates.computeIfAbsent(player.getUUID(), k -> new ServerFlight());
+        boolean allowed = canUse(player) && player.getAbilities().flying && !player.isPassenger();
+        byte cleanFlags = allowed ? rawFlags : 0;
+        boolean graviton = allowed && com.miophas.singularity_iteration.common.suit.core.FrameCores.active(
+            player, com.miophas.singularity_iteration.common.suit.core.FrameCore.GRAVITON);
+        boolean propulsion = allowed && com.miophas.singularity_iteration.common.suit.core.FrameCores.active(
+            player, com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION);
+
+        // 1. Validate Metric Slipstream request against Propulsion core and Quantum Core coherence
+        var qs = com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.state(player);
+        boolean wantSlip = (cleanFlags & ManeuverRules.FLAG_SLIPSTREAM) != 0;
+        if (wantSlip && propulsion && !graviton && qs.decoherentTicks == 0
+                && (qs.slipstreamOn || player.isCreative() || qs.coherence >= ManeuverRules.SLIPSTREAM_MIN_COHERENCE)) {
+            if (!qs.slipstreamOn) {
+                qs.slipstreamOn = true;
+                qs.sentHash = 0;
+                broadcastTransitCue(player, st.lastDir, ManeuverRules.CUE_SLIPSTREAM_IGNITE);
+            }
+        } else {
+            cleanFlags &= ~ManeuverRules.FLAG_SLIPSTREAM;
+            if (qs.slipstreamOn) {
+                qs.slipstreamOn = false;
+                qs.sentHash = 0;
+            }
+        }
+
+        // 2. Track high-speed electromagnetic air-brake for the Kinetic Discharge combo window
+        if ((cleanFlags & ManeuverRules.FLAG_AIR_BRAKE) != 0 && (st.flags & ManeuverRules.FLAG_AIR_BRAKE) == 0) {
+            float refSpeed = (float) Math.max(st.measuredSpeed, Math.min(ManeuverRules.SLIPSTREAM_TOP_SPEED, Math.max(0F, clientSpeed)));
+            if (refSpeed >= 2.0F) {
+                qs.lastAirBrakeTick = player.level().getGameTime();
+                qs.airBrakeSpeed = refSpeed;
+            }
+        }
+
+        // 3. Validate Graviton Collapse Slam arming against Graviton core and server clearance
+        if ((cleanFlags & ManeuverRules.FLAG_GRAVITON_SLAM) != 0) {
+            if (graviton && !player.onGround() && serverClearance(player) >= ManeuverRules.SLAM_MIN_ALTITUDE * 0.75) {
+                if (!st.slamArmed) {
+                    st.slamStartY = player.getY();
+                } else {
+                    st.slamStartY = Math.max(st.slamStartY, player.getY());
+                }
+                st.slamArmed = true;
+                st.slamArmedTick = player.level().getGameTime();
+            } else {
+                cleanFlags &= ~ManeuverRules.FLAG_GRAVITON_SLAM;
+            }
+        }
+
+        float clampedSpeed = Math.max(0F, Math.min((float) (ManeuverRules.SLIPSTREAM_TOP_SPEED * 1.5), clientSpeed));
+        float clampedRoll = Math.max(-75F, Math.min(75F, bankRoll));
+        boolean rejected = cleanFlags != rawFlags;
+        st.flags = cleanFlags;
+        st.clientSpeed = clampedSpeed;
+        st.bankRoll = clampedRoll;
+        relayV2State(player, st, rejected);
+    }
+
+    private static double serverClearance(ServerPlayer player) {
+        Vec3 start = player.position().add(0, 0.1, 0);
+        Vec3 end = start.add(0, -40.0, 0);
+        var hit = player.level().clip(new net.minecraft.world.level.ClipContext(
+            start, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.ANY, player));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS
+            ? 40.0 : Math.max(0.0, player.getY() - hit.getLocation().y);
+    }
+
+    private static void endServerSlipstream(ServerPlayer player, @org.jetbrains.annotations.Nullable ServerFlight st) {
+        var qs = player.getExistingDataOrNull(SuitRegistry.QUANTUM_CORE);
+        boolean changed = false;
+        if (qs != null && qs.slipstreamOn) {
+            qs.slipstreamOn = false;
+            qs.sentHash = 0;
+            changed = true;
+        }
+        if (st != null && (st.flags & ManeuverRules.FLAG_SLIPSTREAM) != 0) {
+            st.flags &= ~ManeuverRules.FLAG_SLIPSTREAM;
+            changed = true;
+        }
+        if (changed && st != null) relayV2State(player, st, true);
+    }
+
+    /** Called by {@code QuantumCore.decohere} when Metric Slipstream burns coherence down to zero. */
+    public static void onSlipstreamCollapsed(ServerPlayer player) {
+        ServerFlight st = serverStates.get(player.getUUID());
+        Vec3 dir = st != null ? st.lastDir : player.getViewVector(1.0F);
+        if (st != null) {
+            st.flags &= ~ManeuverRules.FLAG_SLIPSTREAM;
+            relayV2State(player, st, true);
+        } else {
+            SuitPackets.send(player, new SuitPackets.ManeuverV2State(player.getId(), (byte) 0, 0F, 0F));
+        }
+        broadcastTransitCue(player, dir, ManeuverRules.CUE_DECOHERENCE_COLLAPSE);
+    }
+
+    private static void relayV2State(ServerPlayer player, ServerFlight st, boolean includeSelf) {
+        var packet = new SuitPackets.ManeuverV2State(player.getId(), st.flags, st.clientSpeed, st.bankRoll);
+        if (includeSelf) SuitPackets.send(player, packet);
+        for (ServerPlayer viewer : ((ServerLevel) player.level()).players()) {
+            if (viewer != player && viewer.distanceToSqr(player) <= 192 * 192) SuitPackets.send(viewer, packet);
+        }
+    }
+
+    /** Broadcasts a high-altitude Phase Transit cue to observers within {@link ManeuverRules#TRANSIT_SYNC_RANGE} (512 blocks). */
+    public static void broadcastTransitCue(ServerPlayer flyer, Vec3 dir, byte kind) {
+        Vec3 c = flyer.position().add(0, flyer.getBbHeight() * 0.5, 0);
+        Vec3 axis = dir != null && dir.lengthSqr() > 1.0E-4 ? dir.normalize() : flyer.getViewVector(1.0F);
+        var cue = new SuitPackets.PhaseTransitCue(flyer.getId(),
+            (float) c.x, (float) c.y, (float) c.z,
+            (float) axis.x, (float) axis.y, (float) axis.z, kind);
+        double rangeSq = ManeuverRules.TRANSIT_SYNC_RANGE * ManeuverRules.TRANSIT_SYNC_RANGE;
+        for (ServerPlayer viewer : ((ServerLevel) flyer.level()).players()) {
+            if (viewer.distanceToSqr(flyer) <= rangeSq) SuitPackets.send(viewer, cue);
+        }
+    }
+
+    /** True while {@code player} is sustaining Metric Slipstream on the server. */
+    public static boolean inSlipstream(ServerPlayer player) {
+        var qs = player.getExistingDataOrNull(SuitRegistry.QUANTUM_CORE);
+        return qs != null && qs.slipstreamOn;
+    }
+
+    /** True while {@code player} flies fast enough to generate a drag-reducing phase wake for escorting Wingmen. */
+    public static boolean inPhaseWake(ServerPlayer player) {
+        ServerFlight st = serverStates.get(player.getUUID());
+        if (st == null) return inSlipstream(player);
+        return inSlipstream(player) || st.wasBreach || Math.max(st.measuredSpeed, st.clientSpeed) >= ManeuverRules.PHASE_BREACH_REARM;
+    }
+
+    /** True while {@code player} is actively firing palm electromagnetic air-brakes. */
+    public static boolean airBraking(ServerPlayer player) {
+        ServerFlight st = serverStates.get(player.getUUID());
+        return st != null && (st.flags & ManeuverRules.FLAG_AIR_BRAKE) != 0;
+    }
+
+    /** Smoothed bank roll angle (degrees) reported by {@code player} in flight, 0 at rest. */
+    public static float bankRollOf(ServerPlayer player) {
+        ServerFlight st = serverStates.get(player.getUUID());
+        return st == null ? 0F : st.bankRoll;
+    }
+
+    /** Last server-measured maneuver speed (blocks/tick) of {@code player}. */
+    public static double measuredSpeed(ServerPlayer player) {
+        ServerFlight st = serverStates.get(player.getUUID());
+        return st == null ? 0.0 : Math.max(st.measuredSpeed, st.clientSpeed);
+    }
+
+    /** Unit flight direction vector of {@code player} on the server. */
+    public static Vec3 flightDirection(ServerPlayer player) {
+        ServerFlight st = serverStates.get(player.getUUID());
+        return st != null && st.lastDir.lengthSqr() > 1.0E-4 ? st.lastDir : player.getViewVector(1.0F);
+    }
+
+    /**
+     * Consumes an armed Graviton Collapse Slam touchdown and returns the validated server drop height (blocks),
+     * or 0 when no slam was armed or the drop was too shallow.
+     */
+    public static double consumeGravitonSlamTouchdown(ServerPlayer player) {
+        ServerFlight st = serverStates.get(player.getUUID());
+        if (st == null || !st.slamArmed) return 0.0;
+        st.slamArmed = false;
+        st.flags &= ~ManeuverRules.FLAG_GRAVITON_SLAM;
+        if (player.level().getGameTime() - st.slamArmedTick > 160) return 0.0;
+        if (!com.miophas.singularity_iteration.common.suit.core.FrameCores.active(
+                player, com.miophas.singularity_iteration.common.suit.core.FrameCore.GRAVITON)) return 0.0;
+        double drop = st.slamStartY - player.getY();
+        return drop >= ManeuverRules.SLAM_MIN_ALTITUDE * 0.8 ? drop : 0.0;
+    }
+
+    /**
+     * Consumes the Kinetic Discharge combo window (0.8 s after high-speed air-braking) and returns normalized bonus
+     * strength (0.35..1.0), or 0 when not within the window.
+     */
+    public static float consumeKineticDischarge(ServerPlayer player) {
+        var qs = player.getExistingDataOrNull(SuitRegistry.QUANTUM_CORE);
+        if (qs == null) return 0F;
+        long age = player.level().getGameTime() - qs.lastAirBrakeTick;
+        if (age < 0 || age > ManeuverRules.KINETIC_DISCHARGE_WINDOW_TICKS || qs.airBrakeSpeed < 2.0F) return 0F;
+        float speed = qs.airBrakeSpeed;
+        qs.lastAirBrakeTick = -1000;
+        qs.airBrakeSpeed = 0F;
+        return 0.35F + 0.65F * Math.min(1.0F, (speed - 2.0F) / 5.5F);
     }
 
     /**
@@ -269,7 +530,9 @@ public final class ManeuverMode {
     /** Removes the per-player state when a player logs out. This bounds the memory of the maps. */
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        lastPos.remove(event.getEntity().getUUID());
-        bill.remove(event.getEntity().getUUID());
+        UUID id = event.getEntity().getUUID();
+        lastPos.remove(id);
+        bill.remove(id);
+        serverStates.remove(id);
     }
 }

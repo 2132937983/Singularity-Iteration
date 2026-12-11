@@ -12,7 +12,8 @@
     "ArmorEquipSoundMixin",
     "LevelEntityTickGuardMixin",
     "ChunkSerializerWireCasingMixin",
-    "NbtUtilsWireCasingMixin"
+    "NbtUtilsWireCasingMixin",
+    "ServerMoveSpeedMixin"
   ],
   "client": [
     "client.ItemInHandReequipMixin",

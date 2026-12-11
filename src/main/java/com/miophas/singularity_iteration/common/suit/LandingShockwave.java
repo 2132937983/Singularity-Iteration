@@ -47,6 +47,13 @@ public final class LandingShockwave {
         double fall = last == null ? 0 : last.y() - player.getY();
         int flewAt = flying ? player.tickCount : last == null ? Integer.MIN_VALUE / 2 : last.flewAt();
         LAST.put(player.getUUID(), new Last(player.getY(), player.onGround(), fall, flewAt));
+        if (player.onGround() && (last == null || !last.ground())) {
+            double slamDrop = ManeuverMode.consumeGravitonSlamTouchdown(player);
+            if (slamDrop > 0) {
+                gravitonSlam(player, slamDrop);
+                return;
+            }
+        }
         if (last == null) return;
         float strength = touchdown(player.tickCount - last.flewAt(), last.ground(), player.onGround(), Math.max(fall, last.fall()));
         if (strength > 0) shockwave(player, strength);
@@ -82,6 +89,43 @@ public final class LandingShockwave {
             com.miophas.singularity_iteration.common.armory.WingmanLinkage.mark(player, e);   // 0.1.11.311 (P11)
             moved++;
         }
+        return moved;
+    }
+
+    /**
+     * Graviton Collapse Slam impact (Graviton Bulwark core): pure-physics zero-damage gravitational ripple that launches
+     * nearby hostile/non-allied creatures into the air (up to 9.0 blocks radius) and marks them for Wingman follow-up.
+     * Never damages entities or blocks, and spares players, armour stands, pets/allies and own Wingmen.
+     */
+    public static int gravitonSlam(ServerPlayer player, double dropBlocks) {
+        float strength = ManeuverRules.slamStrength(dropBlocks);
+        if (strength <= 0F) return 0;
+        Vec3 at = player.position();
+        float r = ManeuverRules.slamRadius(strength);
+        int moved = 0;
+        for (LivingEntity e : player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r, 3.2, r),
+                e -> e != player && e.isAlive() && !(e instanceof Player) && !(e instanceof ArmorStand) && !e.isSpectator()
+                    && !player.isAlliedTo(e)
+                    && !(e instanceof net.minecraft.world.entity.OwnableEntity own && player.getUUID().equals(own.getOwnerUUID()))
+                    && !(e instanceof WingmanEntity w && player.getUUID().equals(w.owner())))) {
+            Vec3 away = e.position().subtract(at);
+            Vec3 flat = new Vec3(away.x, 0, away.z);
+            float d = (float) flat.length();
+            float[] push = ManeuverRules.slamShove(d, strength);
+            if (push[0] <= 0F && push[1] <= 0F) continue;
+            double resist = Math.max(0, Math.min(1, e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
+            Vec3 dir = d < 1.0E-3 ? new Vec3(1, 0, 0) : flat.scale(1 / d);
+            e.setDeltaMovement(e.getDeltaMovement().add(dir.scale(push[0] * (1 - resist))).add(0, push[1] * (1 - resist), 0));
+            e.hasImpulse = true;
+            e.hurtMarked = true;
+            com.miophas.singularity_iteration.common.armory.WingmanLinkage.mark(player, e);
+            moved++;
+        }
+        player.resetFallDistance();
+        ManeuverMode.broadcastTransitCue(player, new Vec3(0, -1, 0), ManeuverRules.CUE_GRAVITON_SLAM);
+        player.serverLevel().playSound(null, at.x, at.y, at.z,
+            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.RESONANCE_BURST.get(),
+            net.minecraft.sounds.SoundSource.PLAYERS, 1.3F, 0.65F);
         return moved;
     }
 

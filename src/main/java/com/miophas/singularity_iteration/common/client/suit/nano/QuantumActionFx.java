@@ -209,6 +209,12 @@ final class QuantumActionFx {
         Vec3 from = new Vec3(fx.x(), fx.y(), fx.z()), to = new Vec3(fx.a(), fx.b(), fx.c());
         int tier = fx.targets().length > 0 ? fx.targets()[0] : 1;
         BLINKS.add(new Blink(fx.entityId(), from, to, now, tier));
+        if (self && fx.points().length >= 3) {
+            Vec3 pv = new Vec3(fx.points()[0], fx.points()[1], fx.points()[2]);
+            com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.preserveMomentum(pv);
+            var me = Minecraft.getInstance().player;
+            if (me != null) me.setDeltaMovement(pv);
+        }
         // afterimages: the start and three points along the path
         for (float k : new float[]{0F, 0.3F, 0.55F, 0.8F}) NanoFx.ghost(fx.entityId(), from.lerp(to, k), NanoFx.QUANTUM);
         Minecraft mc = Minecraft.getInstance();
@@ -234,7 +240,11 @@ final class QuantumActionFx {
             || q.decoherent() > 0 || q.coherence() < q.blinkCost() || p.isPassenger() || p.isSleeping() || p.isFallFlying() || p.isSpectator())
             return null;
         if (now - QuantumClient.blinkAt < 4) return null;                    // not while the last one plays
-        return com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.blinkSpot(mc.level, p, q.blinkRange());
+        boolean momentum = com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.isFlying()
+            && (com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.supersonic(p)
+                || com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.isSlipstream());
+        double range = q.blinkRange() * (momentum ? 1.35 : 1.0);
+        return com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.blinkSpot(mc.level, p, range);
     }
 
     /** 0.1.11.335: the own blink found no landing: a ripple runs ahead and breaks on what is in the way. */
@@ -1541,6 +1551,24 @@ final class QuantumActionFx {
                     NanoFx.ribbon(vc, m, feet.add(Math.cos(ang) * r0, 0, Math.sin(ang) * r0), feet.add(Math.cos(ang) * r1, 0, Math.sin(ang) * r1), cam, 0.08F,
                         GOLD[0], GOLD[1], GOLD[2], 0.9F * a, 0.9F * a, false);
                 }
+            }
+            case 3 -> {
+                Vec3 dir = e.getViewVector(partial);
+                for (int i = 0; i < 3; i++) {
+                    float r = 1.0F + (2.6F - i * 0.45F) * k;
+                    FxDraw.ring(vc, m, ctr.subtract(dir.scale(i * 0.85)), dir, r, 0.16F,
+                        0.40F, 0.95F, 1.0F, 0.85F * a * (1F - i * 0.22F), 40);
+                }
+            }
+            case 4 -> {
+                Vec3 dir = e.getViewVector(partial);
+                for (int i = 1; i <= 3; i++) {
+                    float r = (0.75F + 1.15F * i) * (0.4F + 0.6F * k);
+                    FxDraw.ring(vc, m, ctr.add(dir.scale(i * 1.35 * (0.5 + 0.5 * k))), dir, r, 0.20F,
+                        1.0F, 0.42F, 0.90F, 0.85F * a * (1F - i * 0.20F), 40);
+                }
+                if (age < 5) FxDraw.star(vc, m, ctr.add(dir.scale(1.2)), event.getCamera().getLeftVector(),
+                    event.getCamera().getUpVector(), 1.8F * (1 - age / 5F) + 0.35F, 1.0F, 0.72F, 0.96F, (1 - age / 5F) * flash());
             }
             default -> {
                 FxDraw.ring(vc, m, ctr, new Vec3(0, 1, 0), 0.8F + 4F * k, 0.25F, FIELD_BLUE[0], FIELD_BLUE[1], FIELD_BLUE[2], 0.8F * a, 48);

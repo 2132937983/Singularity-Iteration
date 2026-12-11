@@ -54,6 +54,13 @@ public final class QuantumCoreState {
     /** Key of the running sustained addon action ("" = none). */
     public String addonKey = "";
 
+    // ---------------------------------------------------------------- Special Maneuver V2 (Metric Slipstream & combos)
+    /** True while Metric Slipstream overdrive is actively sustained by the Advanced Propulsion core. */
+    public boolean slipstreamOn;
+    /** Server game time and pre-brake speed of the last high-speed electromagnetic air-brake (Kinetic Discharge window). */
+    public long lastAirBrakeTick = -1000;
+    public float airBrakeSpeed;
+
     // ---------------------------------------------------------------- 0.1.10.1 synergies and combos
     /** Static Barrage combo: the velocity of each held projectile when the field caught it. */
     final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<net.minecraft.world.phys.Vec3> frozenVelocity = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
@@ -74,7 +81,8 @@ public final class QuantumCoreState {
 
     // ---------------------------------------------------------------- sync
     float sentCoherence = -1;
-    int sentHash, syncTimer;
+    public int sentHash;
+    int syncTimer;
     boolean sentOffline;
 
     public static final Codec<QuantumCoreState> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -87,7 +95,7 @@ public final class QuantumCoreState {
 
     /** True while an action keeps running (no regeneration then). */
     public boolean sustaining() {
-        return fieldOn || !addonKey.isEmpty();
+        return fieldOn || slipstreamOn || !addonKey.isEmpty();
     }
 
     public boolean phased() {
@@ -96,7 +104,7 @@ public final class QuantumCoreState {
 
     /** Nothing runs and nothing waits: the core may sleep without units. */
     boolean idle() {
-        return !fieldOn && phaseTicks <= 0 && dilationTicks <= 0 && decoherentTicks <= 0 && addonKey.isEmpty() && blinkSafeTicks <= 0
+        return !fieldOn && !slipstreamOn && phaseTicks <= 0 && dilationTicks <= 0 && decoherentTicks <= 0 && addonKey.isEmpty() && blinkSafeTicks <= 0
             && frozen.isEmpty() && slowed.isEmpty() && projectileSpeed.isEmpty() && !realSlow && decoyTicks <= 0 && decoyed.isEmpty();
     }
 }

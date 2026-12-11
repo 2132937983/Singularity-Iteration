@@ -35,11 +35,28 @@ Wake trails come from the hands and the feet at high speed.
 With the throttle closed, the suit hovers. The body leans forward a little.
 Use the movement keys to drift slowly. Use jump and sneak to climb and descend.
 
-## Flight HUD
+## Four-Stage Flight Envelope & Frame-Core Archetypes
 
-The pitch ladder turns with the bank angle. The ring shows the flight path.
-The left tape shows the speed in km/h. The right tape shows the altitude.
-The bottom gauge shows the throttle. The line on the gauge is the shock barrier.
+The quantum suit flies via reactionless electromagnetic and metric-phase fields across four progressive stages:
+
+- **Stage 1 · Lorentz Hover (0 ~ 47 km/h)**: precision attitude hold that eliminates the vanilla 5x airborne mining penalty.
+- **Stage 2 · Deflection Cruise (47 ~ 230 km/h)**: the aerodynamic deflection field forms, cutting speed power draw by up to 30 %.
+- **Stage 3 · Phase Breach (230 ~ 324 km/h; up to 396 km/h with Advanced Propulsion Core)**: a brief vacuum-hush medium evacuation precedes a dual-ring phase gate breach, broadcasting a high-altitude spectral flash and speed-of-sound delayed thunder up to 512 blocks away.
+- **Stage 4 · Metric Slipstream (up to 634 km/h, Advanced Propulsion Core exclusive)**: **double-tap and hold Boost/Sprint** at speed to ignite Metric Slipstream (draining 10 Coherence/s). Releasing Boost exits cleanly; exhausting Coherence triggers a 4 s Decoherence Collapse back to cruise. Approaching unloaded chunks automatically engages a soft Phase Buffer speed ceiling.
+- **Graviton Bulwark Core Archetype (Graviton Anchor)**: capped just below Phase Breach (230 km/h) with razor-sharp vectoring and instant zero-drift hover lock on key release. **Double-tapping Sneak** while hovering at least 6 blocks above ground triggers **Graviton Collapse Slam** — a pure-physics zero-damage launch shockwave that marks launched foes for escorting Wingmen.
+
+## Context Gestures (Zero Extra Keybinds)
+
+- **Palm Electromagnetic Air-Brake**: release Boost and hold `S` in cruise to fire palm reverse-thrust rings and halt into hover in ~1 s.
+- **Vector Speed Lock**: single-tap Sneak in cruise to lock current airspeed.
+- **Geodesic Autopilot**: double-tap Sneak in cruise to lock heading and altitude with automatic forward terrain-clearance lift and a cyan holographic flight path on the visor; any movement key overrides immediately.
+
+## Optical Visor HUD, Wingman Escort & Flight Combos
+
+- **First-Person Optical Visor**: displays the flight path marker, true 3D G-load, barometric and radar altitude (`RALT`), and flashing terrain pull-up warnings.
+- **Wingman 3D Slipstream Escort**: airborne Wingmen tilt in 3D pitch and bank roll with their owner, pay 50 % less EU speed upkeep inside the owner's phase wake, and scatter onto forward flanking arcs when the owner air-brakes.
+- **Momentum Tunneling**: casting Quantum Blink during Phase Breach or Metric Slipstream extends blink range by 35 %, leaves a phase ring at departure and preserves full flight momentum on arrival.
+- **Kinetic Discharge**: triggering Propulsion Core Discharge or Quantum Force Field within 0.8 s of a high-speed Air-Brake channels shed kinetic energy into a boosted forward directional electromagnetic shockcone.
 
 ## Power data
 

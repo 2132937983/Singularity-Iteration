@@ -64,26 +64,40 @@ public final class CoreEvents {
         SuitModules.extract(player, chest, cost);
         s.cooldown.put(DISCHARGE_KEY, CoreConfig.dischargeCooldown());
         ServerLevel level = player.serverLevel();
+        float kinetic = com.miophas.singularity_iteration.common.suit.ManeuverMode.consumeKineticDischarge(player);
+        Vec3 look = player.getViewVector(1.0F);
         double r = CoreConfig.dischargeRadius();
+        double coneR = kinetic > 0F ? r * (1.55 + 0.35 * kinetic) : r;
         Vec3 c = player.position().add(0, player.getBbHeight() * 0.5, 0);
-        AABB box = new AABB(c, c).inflate(r);
+        AABB box = new AABB(c, c).inflate(coneR);
         boolean pvp = CoreConfig.dischargeVsPlayers() && player.server.isPvpAllowed();
         float damage = (float) CoreConfig.dischargeDamage();
         double push = CoreConfig.dischargePush();
         IntArrayList targets = new IntArrayList();
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive() && !e.isSpectator()
-                && e.distanceToSqr(c) <= r * r)) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive() && !e.isSpectator())) {
+            double distSq = e.distanceToSqr(c);
+            Vec3 toCenter = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(c);
+            boolean inCone = kinetic > 0F && distSq <= coneR * coneR
+                && toCenter.lengthSqr() > 1.0E-4 && toCenter.normalize().dot(look) >= 0.42;
+            if (distSq > r * r && !inCone) continue;
             if (player.isAlliedTo(e)) continue;
             if (e instanceof OwnableEntity own && player.getUUID().equals(own.getOwnerUUID())) continue;
+            if (e instanceof com.miophas.singularity_iteration.common.armory.WingmanEntity w && player.getUUID().equals(w.owner())) continue;
             if (e instanceof Player other && (!pvp || other.isCreative())) continue;
             Vec3 away = e.position().subtract(player.position());
             Vec3 flat = new Vec3(away.x, 0, away.z);
             double d = Math.max(0.5, flat.length());
-            double falloff = 1.0 - Math.min(1.0, d / (r + 1));
-            if (damage > 0) e.hurt(player.damageSources().playerAttack(player), damage * (float) (0.6 + 0.4 * falloff));
-            Vec3 dir = flat.lengthSqr() < 1.0E-4 ? player.getViewVector(1.0F).multiply(1, 0, 1) : flat.scale(1 / d);
+            double effR = inCone ? coneR : r;
+            double falloff = 1.0 - Math.min(1.0, d / (effR + 1));
+            float dmgBoost = inCone ? (1.0F + 0.45F * kinetic) : 1.0F;
+            if (damage > 0) e.hurt(player.damageSources().playerAttack(player), damage * dmgBoost * (float) (0.6 + 0.4 * falloff));
+            Vec3 baseDir = flat.lengthSqr() < 1.0E-4 ? look.multiply(1, 0, 1) : flat.scale(1 / d);
+            Vec3 dir = inCone ? baseDir.add(new Vec3(look.x, 0, look.z)).normalize() : baseDir;
+            double pushBoost = inCone ? (1.0 + 0.70 * kinetic) : 1.0;
             if (!FrameCores.anchored(e)) {
-                e.push(dir.x * push * (0.4 + 0.6 * falloff), 0.35 + 0.25 * falloff, dir.z * push * (0.4 + 0.6 * falloff));
+                e.push(dir.x * push * pushBoost * (0.4 + 0.6 * falloff),
+                    (0.35 + 0.25 * falloff) * (inCone ? 1.2 : 1.0),
+                    dir.z * push * pushBoost * (0.4 + 0.6 * falloff));
                 e.hurtMarked = true;
             }
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ(), 12, 0.3, 0.4, 0.3, 0.4);
@@ -93,12 +107,19 @@ public final class CoreEvents {
             if (p.getOwner() instanceof Player && !pvp) continue;
             Vec3 away = p.position().subtract(c);
             if (away.lengthSqr() < 1.0E-4) continue;
-            p.setDeltaMovement(away.normalize().scale(Math.max(0.6, p.getDeltaMovement().length())));
+            boolean inCone = kinetic > 0F && away.normalize().dot(look) >= 0.35;
+            if (away.lengthSqr() > r * r && !inCone) continue;
+            Vec3 repel = inCone ? look : away.normalize();
+            p.setDeltaMovement(repel.scale(Math.max(inCone ? 1.2 : 0.6, p.getDeltaMovement().length() * (inCone ? 1.5 : 1.0))));
             p.hurtMarked = true;
         }
+        if (kinetic > 0F) {
+            com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.combo(
+                player, com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.COMBO_KINETIC_DISCHARGE);
+        }
         NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), NanoPackets.FX_DISCHARGE, (float) c.x, (float) c.y, (float) c.z,
-            (float) r, 0, 0, targets.toIntArray(), new float[0]), 96);
-        level.playSound(null, c.x, c.y, c.z, mio_icif_sounds.CORE_DISCHARGE.get(), SoundSource.PLAYERS, 1.3F, 1.0F);
+            (float) coneR, 0, 0, targets.toIntArray(), new float[0]), 96);
+        level.playSound(null, c.x, c.y, c.z, mio_icif_sounds.CORE_DISCHARGE.get(), SoundSource.PLAYERS, 1.3F, kinetic > 0F ? 1.18F : 1.0F);
     }
 
     private static void deny(ServerPlayer player, int reason) {

@@ -247,14 +247,23 @@ public final class QuantumActions {
      * body must fit at the landing (a step up of up to 1.8 blocks is tried); no lava or fire there;
      * the chunk must be loaded and inside the world border. A failed search sends DENY_BLOCKED.
      */
+    /** True when {@code player} is flying in Phase Breach or Metric Slipstream, arming the Momentum Tunneling blink combo. */
+    public static boolean momentumTunnelingReady(ServerPlayer player) {
+        return player.getAbilities().flying && !player.isPassenger()
+            && com.miophas.singularity_iteration.common.suit.ManeuverMode.canUse(player)
+            && com.miophas.singularity_iteration.common.suit.ManeuverMode.inPhaseWake(player);
+    }
+
     static boolean blink(ServerPlayer player, QuantumCoreState s, int tier) {
         if (player.isPassenger() || player.isSleeping() || player.isFallFlying()) { deny(player, DENY_BLOCKED); return false; }
-        Vec3 spot = blinkSpot(player.serverLevel(), player, QuantumConfig.blinkRange(tier));
+        boolean momentum = momentumTunnelingReady(player);
+        double range = QuantumConfig.blinkRange(tier) * (momentum ? 1.35 : 1.0);
+        Vec3 spot = blinkSpot(player.serverLevel(), player, range);
         if (spot == null) {
             deny(player, DENY_BLOCKED);
             return false;
         }
-        teleport(player, s, player.position(), spot, tier);
+        teleport(player, s, player.position(), spot, tier, momentum);
         return true;
     }
 
@@ -306,16 +315,40 @@ public final class QuantumActions {
         return true;
     }
 
-    private static void teleport(ServerPlayer player, QuantumCoreState s, Vec3 from, Vec3 to, int tier) {
+    private static void teleport(ServerPlayer player, QuantumCoreState s, Vec3 from, Vec3 to, int tier, boolean momentum) {
         ServerLevel level = player.serverLevel();
-        // the /tp path: moves the server player and tells its client (no momentum carried over)
+        Vec3 look = player.getViewVector(1.0F);
+        double tunnelSpeed = momentum
+            ? Math.max(com.miophas.singularity_iteration.common.suit.ManeuverMode.measuredSpeed(player),
+                       com.miophas.singularity_iteration.common.suit.ManeuverRules.PHASE_BREACH_SPEED)
+            : 0.0;
+        Vec3 tunnelVel = momentum ? look.scale(tunnelSpeed) : Vec3.ZERO;
         player.teleportTo(level, to.x, to.y, to.z, player.getYRot(), player.getXRot());
         player.resetFallDistance();
+        float[] pts;
+        if (momentum) {
+            player.setDeltaMovement(tunnelVel);
+            player.hurtMarked = true;
+            pts = new float[]{(float) tunnelVel.x, (float) tunnelVel.y, (float) tunnelVel.z};
+            Vec3 originCentre = from.add(0, player.getBbHeight() * 0.5, 0);
+            var cue = new SuitPackets.PhaseTransitCue(player.getId(),
+                (float) originCentre.x, (float) originCentre.y, (float) originCentre.z,
+                (float) look.x, (float) look.y, (float) look.z,
+                com.miophas.singularity_iteration.common.suit.ManeuverRules.CUE_PHASE_BREACH);
+            double rangeSq = com.miophas.singularity_iteration.common.suit.ManeuverRules.TRANSIT_SYNC_RANGE
+                           * com.miophas.singularity_iteration.common.suit.ManeuverRules.TRANSIT_SYNC_RANGE;
+            for (ServerPlayer viewer : level.players()) {
+                if (viewer.distanceToSqr(originCentre) <= rangeSq) SuitPackets.send(viewer, cue);
+            }
+            QuantumSynergies.combo(player, QuantumSynergies.COMBO_MOMENTUM_TUNNEL);
+        } else {
+            pts = new float[0];
+        }
         s.blinkSafeTicks = 10;
         s.lastBlink = level.getGameTime();                      // 0.1.10.1 Quantum Tunnel combo window
         QuantumSynergies.decoy(player, s, from);                // 0.1.10.1 Afterimage Decoy synergy
         NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), QuantumPackets.FX_BLINK, (float) from.x, (float) from.y, (float) from.z,
-            (float) to.x, (float) to.y, (float) to.z, new int[]{tier}, new float[0]), 128);
+            (float) to.x, (float) to.y, (float) to.z, new int[]{tier}, pts), 128);
         level.playSound(null, from.x, from.y, from.z, mio_icif_sounds.QUANTUM_BLINK.get(), SoundSource.PLAYERS, 0.9F, 1.15F);
         level.playSound(null, to.x, to.y, to.z, mio_icif_sounds.QUANTUM_BLINK.get(), SoundSource.PLAYERS, 1.0F, 0.95F);
     }

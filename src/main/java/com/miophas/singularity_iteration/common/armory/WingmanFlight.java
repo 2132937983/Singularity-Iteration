@@ -127,4 +127,97 @@ public final class WingmanFlight {
         double rx = -fz, rz = fx;                          // right
         return owner.add(rx * ox + fx * oz, oy, rz * ox + fz * oz);
     }
+
+    // ---- Special Maneuver V2: 3D Slipstream Escort Formation, Phase-Wake Discount & Air-Brake Combat Scatter
+
+    /** Maximum escort speed (blocks/tick) when riding the owner's Phase Breach / Metric Slipstream wake. */
+    public static final double MAX_SLIPSTREAM_ESCORT = 11.5;
+    /** Maximum acceleration / braking (blocks/tick^2) during high-phase slipstream escort. */
+    public static final double MAX_SLIPSTREAM_ACCEL = 1.45;
+    /** Fraction of above-cruise EU speed cost removed when flying inside the owner's phase wake (50 % discount). */
+    public static final double WAKE_COST_DISCOUNT = 0.50;
+
+    /** Speed limit of an escorting Wingman, scaling up to {@link #MAX_SLIPSTREAM_ESCORT} in Special Maneuver V2 flight. */
+    public static double slipstreamCap(double ownerSpeed, double base, boolean inPhaseWake) {
+        if (!inPhaseWake && ownerSpeed <= ManeuverMode.MAX_SPEED) return cap(ownerSpeed, base);
+        return Math.max(base, Math.min(MAX_SLIPSTREAM_ESCORT, ownerSpeed * 1.25 + 0.5));
+    }
+
+    /** Acceleration limit of an escorting Wingman in Special Maneuver V2 flight. */
+    public static double slipstreamAccel(double ownerSpeed, double base, boolean inPhaseWake) {
+        if (!inPhaseWake && ownerSpeed <= ManeuverMode.MAX_SPEED) return accel(ownerSpeed, base);
+        return Math.min(MAX_SLIPSTREAM_ACCEL, base + Math.max(0.0, ownerSpeed) * 0.16);
+    }
+
+    /** Deceleration/acceleration ceiling when braking from high-phase slipstream speeds. */
+    public static double slipstreamBrake(double speed, double accel, boolean inPhaseWake) {
+        if (!inPhaseWake && speed <= MAX_ESCORT) return brake(speed, accel);
+        return Math.min(MAX_SLIPSTREAM_ACCEL, Math.max(accel, 0.28 * Math.max(0.0, speed)));
+    }
+
+    /**
+     * EU speed cost per tick with phase-wake drag reduction: escorting inside the owner's Phase Breach or Metric
+     * Slipstream wake cuts above-cruise EU draw by {@link #WAKE_COST_DISCOUNT} (50 %).
+     */
+    public static double wakeSpeedCost(double speed, double cruise, boolean inPhaseWake) {
+        double raw = speedCost(speed, cruise);
+        return inPhaseWake ? raw * (1.0 - WAKE_COST_DISCOUNT) : raw;
+    }
+
+    /**
+     * 3D pitch- and bank-tilted V-wedge formation around an airborne Special Maneuver owner, with dynamic delta sweep
+     * in Metric Slipstream and lateral-forward combat scatter when the owner fires Palm Electromagnetic Air-Brakes.
+     *
+     * <p>At level low-speed hover ({@code ownerVelocity.y == 0}, {@code ownerBankDeg == 0}, {@code brakeScatter == 0})
+     * this reduces continuously to {@link #place(Vec3, float, Vec3, int, double)}.
+     */
+    public static Vec3 place3D(Vec3 owner, float ownerYaw, Vec3 ownerVelocity, float ownerBankDeg,
+                               int slot, double tighten, float brakeScatter) {
+        double spd3d = ownerVelocity.length();
+        float scatter = Float.isFinite(brakeScatter) ? Math.max(0F, Math.min(1F, brakeScatter)) : 0F;
+        if (spd3d < HEADING_START && Math.abs(ownerBankDeg) < 0.5F && scatter <= 0.001F) {
+            return place(owner, ownerYaw, ownerVelocity, slot, tighten);
+        }
+        int i = Math.floorMod(slot, SLOW.length);
+        double s = spread(spd3d);
+        double ox = (SLOW[i][0] + (FAST[i][0] - SLOW[i][0]) * s) * tighten;
+        double oy = SLOW[i][1] + (FAST[i][1] - SLOW[i][1]) * s;
+        double oz = (SLOW[i][2] + (FAST[i][2] - SLOW[i][2]) * s) * tighten;
+
+        // Sleek supersonic delta-arrow sweep above 4.0 b/t (Metric Slipstream)
+        double slip = Math.max(0.0, Math.min(1.0, (spd3d - SPREAD_FULL) / 4.8));
+        if (slip > 0.0) {
+            ox *= 1.0 - 0.14 * slip;
+            oy *= 1.0 - 0.18 * slip;
+            oz *= 1.0 + 0.16 * slip;
+        }
+        // Air-Brake Combat Scatter: fan outward and surge onto forward flanking arcs when owner hard-brakes
+        if (scatter > 0F) {
+            ox *= 1.0 + 0.65 * scatter;
+            oy += 0.45 * scatter;
+            oz += 3.8 * scatter;
+        }
+
+        double yawRad = Math.toRadians(ownerYaw);
+        Vec3 viewFwd = new Vec3(-Math.sin(yawRad), 0.0, Math.cos(yawRad));
+        double w = Math.max(0.0, Math.min(1.0, (spd3d - HEADING_START) / (HEADING_FULL - HEADING_START)));
+        Vec3 fwd3D = viewFwd;
+        if (w > 0.0 && spd3d > 1.0E-4) {
+            Vec3 velUnit = ownerVelocity.scale(1.0 / spd3d);
+            Vec3 blended = viewFwd.add(velUnit.subtract(viewFwd).scale(w));
+            fwd3D = blended.lengthSqr() < 1.0E-6 ? velUnit : blended.normalize();
+        }
+        Vec3 refUp = Math.abs(fwd3D.y) < 0.96 ? new Vec3(0.0, 1.0, 0.0) : new Vec3(1.0, 0.0, 0.0);
+        // fwd3D x worldUp yields (-fz, 0, fx) for horizontal flight, matching place()'s right vector sign exactly
+        Vec3 right0 = fwd3D.cross(refUp).normalize();
+        Vec3 up0 = right0.cross(fwd3D).normalize();
+
+        double bankClamped = Float.isFinite(ownerBankDeg) ? Math.max(-60.0, Math.min(60.0, ownerBankDeg)) : 0.0;
+        double rollRad = Math.toRadians(bankClamped * Math.max(w, 0.25));
+        double cr = Math.cos(rollRad), sr = Math.sin(rollRad);
+        Vec3 right3D = right0.scale(cr).add(up0.scale(sr));
+        Vec3 up3D = up0.scale(cr).subtract(right0.scale(sr));
+
+        return owner.add(right3D.scale(ox)).add(up3D.scale(oy)).add(fwd3D.scale(oz));
+    }
 }

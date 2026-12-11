@@ -6,11 +6,15 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.mio_icif_ClientEvents;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
+import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.ManeuverMode;
+import com.miophas.singularity_iteration.common.suit.ManeuverRules;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.SuitPackets;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
+import com.miophas.singularity_iteration.common.suit.core.FrameCore;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayDeque;
@@ -34,6 +38,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -123,13 +129,36 @@ public final class ManeuverModeClient {
     /** Camera roll in degrees, smoothed. */
     private static float roll;
     /** View yaw of the last camera frame, in degrees. */
-    private static float lastYaw;
-    /** FOV increase as a fraction, smoothed. 0..0.30. */
+    private static float lastYaw = Float.NaN;
+    /** FOV increase as a fraction, smoothed. 0..0.38. */
     private static float fovBlend;
     /** Ticks since the last state packet. */
-    private static int sendTimer;
+    private static int sendTimer, sendV2Timer;
     private static SuitPackets.ManeuverInput lastSent;
+    private static SuitPackets.ManeuverControl lastSentV2;
     private static WindSound wind;
+    private static EmHumSound emHum;
+
+    // ---- Special Maneuver V2 local state (4-stage physics, context gestures, autopilot, 3D telemetry)
+    private static int clientTicks;
+    private static boolean slipstream, airBraking, autopilot, gravitonSlamming, chunkBuffered;
+    private static float slipBlend;
+    private static boolean boostWasDown, apIgnoreForwardUntilRelease;
+    private static int lastBoostPressTick = -100, lastSneakPressTick = -100, brakeStopPauseTicks;
+    private static double lockedSpeed, apAltitude, lastAheadGroundY = Double.NaN, slamSpeed, radarAlt = 128.0;
+    private static float apYaw, currentG = 1.0F, camYawRate;
+    private static long lastCamNs, ownSlipstreamAt;
+    private static Vec3 prevTickVel = Vec3.ZERO;
+
+    private record TransitFlash(Vec3 pos, Vec3 axis, byte kind, long startMs, boolean own) { }
+    private static final List<TransitFlash> TRANSIT_FLASHES = new ArrayList<>();
+    private record PendingThunder(long dueGameTime, Vec3 pos, byte kind, double distance) { }
+    private static final List<PendingThunder> PENDING_THUNDERS = new ArrayList<>();
+
+    static {
+        SuitSensorData.MANEUVER_V2_HOOK = ManeuverModeClient::onManeuverV2Packet;
+        SuitSensorData.TRANSIT_HOOK = ManeuverModeClient::onTransitCue;
+    }
 
     /**
      * One shock ring in the world.
@@ -196,9 +225,39 @@ public final class ManeuverModeClient {
      * null level (no world) it removes all entries. Called by {@code ClientSessionCleanup}.
      */
     public static void pruneVisuals(@org.jetbrains.annotations.Nullable net.minecraft.client.multiplayer.ClientLevel level) {
-        if (level == null) { VISUALS.clear(); return; }
+        if (level == null) {
+            VISUALS.clear();
+            BOOMS.clear();
+            TRANSIT_FLASHES.clear();
+            PENDING_THUNDERS.clear();
+            resetV2Local();
+            return;
+        }
         if (VISUALS.isEmpty()) return;
         VISUALS.keySet().removeIf((int id) -> !(level.getEntity(id) instanceof Player));
+    }
+
+    private static void resetV2Local() {
+        slipstream = airBraking = autopilot = gravitonSlamming = chunkBuffered = false;
+        slipBlend = 0F;
+        brakeStopPauseTicks = 0;
+        slamSpeed = 0;
+        currentG = 1.0F;
+        prevTickVel = Vec3.ZERO;
+        lastSentV2 = null;
+    }
+
+    /** True while the local player is sustaining Stage 4 Metric Slipstream. */
+    public static boolean isSlipstream() { return flying && slipstream; }
+    /** True while Geodesic Autopilot is holding heading and altitude. */
+    public static boolean isAutopilot() { return flying && autopilot; }
+    /** True while Palm Electromagnetic Air-Brake is firing. */
+    public static boolean isAirBraking() { return flying && airBraking; }
+    /** True while Graviton Collapse Slam is plunging toward ground impact. */
+    public static boolean isGravitonSlamming() { return flying && gravitonSlamming; }
+    /** Preserves or updates client maneuver velocity across a Quantum Blink (Momentum Tunneling). */
+    public static void preserveMomentum(Vec3 nextVel) {
+        if (flying && nextVel != null) velocity = nextVel;
     }
 
     /** True while the local player is in maneuver flight. */
@@ -305,17 +364,21 @@ public final class ManeuverModeClient {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onInput(MovementInputUpdateEvent event) {
         if (!(event.getEntity() instanceof LocalPlayer player)) return;
+        clientTicks++;
         boolean now = active(player);
         if (now && !flying) {
             velocity = player.getDeltaMovement();
             throttle = prevThrottle = 0;
             locked = false;
+            resetV2Local();
             if (groundTicks > 0) launch(player);
         }
         if (!now && flying) {
             throttle = prevThrottle = 0;
             locked = false;
+            resetV2Local();
             sendState(true);
+            sendV2Control(true);
         }
         flying = now;
         // take-off window: 4 ticks after the player leaves the ground
@@ -330,48 +393,201 @@ public final class ManeuverModeClient {
         boolean accelerate = (mio_icif_ClientEvents.BOOST_KEY != null && mio_icif_ClientEvents.BOOST_KEY.isDown())
             || Minecraft.getInstance().options.keySprint.isDown();
 
-        // a sneak tap in cruise locks or unlocks the throttle (edge detection: key down now, up in the last tick)
-        if (down && !sneakWasDown && throttle > 0.2F) locked = !locked;
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        FrameCore core = FrameCores.core(chest);
+        boolean graviton = core == FrameCore.GRAVITON;
+        boolean propulsion = core == FrameCore.PROPULSION;
+        double baseTop = ManeuverRules.topSpeed(graviton, propulsion, false);
+        var qSync = QuantumClient.sync();
+        float coherence = player.isCreative() ? 100F : (qSync != null ? qSync.coherence() : 100F);
+        boolean decoherent = !player.isCreative() && qSync != null && qSync.decoherent() > 0;
+
+        // 1. Double-tap & hold Boost/Sprint -> Stage 4 Metric Slipstream (Propulsion core exclusive)
+        if (accelerate && !boostWasDown) {
+            if (!slipstream && clientTicks - lastBoostPressTick <= ManeuverRules.DOUBLE_TAP_TICKS
+                    && ManeuverRules.canIgniteSlipstream(propulsion, graviton, Math.max(speed, velocity.length()), coherence, decoherent)) {
+                slipstream = true;
+                airBraking = gravitonSlamming = locked = autopilot = false;
+                throttle = Math.max(throttle, 0.85F);
+                ownSlipstreamAt = System.currentTimeMillis();
+                FlightImpactClient.jump(player);
+                player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                    mio_icif_sounds.PHASE_ON.get(), SoundSource.PLAYERS, 0.85F, 1.25F, false);
+                player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                    mio_icif_sounds.WINGMAN_BOOST.get(), SoundSource.PLAYERS, 0.90F, 0.80F, false);
+            }
+            lastBoostPressTick = clientTicks;
+        }
+        boostWasDown = accelerate;
+        if (slipstream && (!accelerate || !propulsion || graviton || decoherent || player.horizontalCollision
+                || (!player.isCreative() && qSync != null && qSync.coherence() <= 0.2F))) {
+            slipstream = false;
+        }
+
+        // 2. Shift single-tap vs double-tap context gestures (Vector Speed Lock, Geodesic Autopilot, Graviton Collapse Slam)
+        if (down && !sneakWasDown) {
+            boolean doubleTapShift = clientTicks - lastSneakPressTick <= ManeuverRules.DOUBLE_TAP_TICKS;
+            lastSneakPressTick = clientTicks;
+            double curSpd = Math.max(speed, velocity.length());
+            if (graviton && !gravitonSlamming && throttle < 0.20F && curSpd < 1.1 && doubleTapShift) {
+                if (computeRadarAltitude(player) >= ManeuverRules.SLAM_MIN_ALTITUDE) {
+                    gravitonSlamming = true;
+                    slamSpeed = ManeuverRules.SLAM_START_SPEED;
+                    throttle = 0F;
+                    locked = autopilot = slipstream = airBraking = false;
+                    FlightImpactClient.boost(player);
+                    player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                        mio_icif_sounds.AIR_CANNON_CHARGE.get(), SoundSource.PLAYERS, 0.85F, 0.75F, false);
+                }
+            } else if (throttle > 0.2F || curSpd >= ManeuverRules.LOCK_MIN_SPEED) {
+                if (doubleTapShift) {
+                    autopilot = !autopilot;
+                    if (autopilot) {
+                        locked = true;
+                        lockedSpeed = Mth.clamp(curSpd, ManeuverRules.LOCK_MIN_SPEED, baseTop);
+                        throttle = Mth.clamp((float) (lockedSpeed / baseTop), 0.22F, 1.0F);
+                        apYaw = player.getYRot();
+                        apAltitude = player.getY();
+                        apIgnoreForwardUntilRelease = forward > 0.1F;
+                        player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                            mio_icif_sounds.FCS_LOCK.get(), SoundSource.PLAYERS, 0.75F, 1.25F, false);
+                    } else {
+                        locked = false;
+                        player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                            mio_icif_sounds.UI_TOGGLE.get(), SoundSource.PLAYERS, 0.6F, 0.85F, false);
+                    }
+                } else if (autopilot) {
+                    autopilot = false;
+                    locked = false;
+                    player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                        mio_icif_sounds.UI_TOGGLE.get(), SoundSource.PLAYERS, 0.6F, 0.85F, false);
+                } else {
+                    locked = !locked;
+                    if (locked) {
+                        lockedSpeed = Mth.clamp(curSpd, ManeuverRules.LOCK_MIN_SPEED, baseTop);
+                        throttle = Mth.clamp((float) (lockedSpeed / baseTop), 0.22F, 1.0F);
+                    }
+                    player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                        mio_icif_sounds.UI_TOGGLE.get(), SoundSource.PLAYERS, 0.6F, locked ? 1.3F : 0.9F, false);
+                }
+            }
+        }
         sneakWasDown = down;
+
+        // Seamless manual override for Geodesic Autopilot on WASD / Jump
+        if (autopilot) {
+            if (forward <= 0.1F) apIgnoreForwardUntilRelease = false;
+            boolean manualStick = (!apIgnoreForwardUntilRelease && forward > 0.1F) || forward < -0.1F || Math.abs(strafe) > 0.1F || up;
+            if (manualStick || player.horizontalCollision || accelerate) {
+                autopilot = false;
+                if (forward < -0.1F || player.horizontalCollision) locked = false;
+            }
+        }
+
+        // 3. Release Boost + hold S in cruise -> Palm Electromagnetic Air-Brake
+        boolean wantAirBrake = !accelerate && forward < -0.1F && !gravitonSlamming
+            && (airBraking ? velocity.length() > ManeuverRules.AIR_BRAKE_HANDOFF_SPEED
+                           : (velocity.length() > 0.55 || throttle > 0.12F));
+        if (wantAirBrake && !airBraking) {
+            airBraking = true;
+            slipstream = locked = autopilot = false;
+            FlightImpactClient.brake(player, Mth.clamp((float) (velocity.length() / 4.5), 0.35F, 1.0F));
+            player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                mio_icif_sounds.ARMORY_BRAKE.get(), SoundSource.PLAYERS, 0.85F, 1.15F, false);
+        } else if (!wantAirBrake && airBraking) {
+            airBraking = false;
+            if (velocity.length() <= ManeuverRules.AIR_BRAKE_HANDOFF_SPEED + 0.05) {
+                velocity = Vec3.ZERO;
+                throttle = 0F;
+                brakeStopPauseTicks = 6;
+            }
+        }
+        if (forward >= -0.05F) brakeStopPauseTicks = 0;
+        else if (brakeStopPauseTicks > 0) brakeStopPauseTicks--;
 
         prevThrottle = throttle;
         if (player.horizontalCollision && throttle > 0) {
             throttle = 0;
-            locked = false;
+            locked = autopilot = slipstream = false;
+        } else if (airBraking) {
+            throttle = Math.max(0F, throttle - ManeuverMode.THROTTLE_DOWN * 3.2F);
         } else if (!locked) {
-            // 0.1.9.0 advanced propulsion core: the throttle spools up faster
-            float spool = propulsionVectoring(player) > 1 ? 1.3F : 1F;
-            throttle = accelerate ? Math.min(1F, throttle + ManeuverMode.THROTTLE_UP * spool) : Math.max(0F, throttle - ManeuverMode.THROTTLE_DOWN);
+            float spool = propulsion ? 1.35F : (graviton ? 1.15F : 1.0F);
+            throttle = accelerate ? Math.min(1F, throttle + ManeuverMode.THROTTLE_UP * spool)
+                                  : Math.max(0F, throttle - ManeuverMode.THROTTLE_DOWN);
         }
+        slipBlend = slipstream ? Math.min(1F, slipBlend + 0.045F) : Math.max(0F, slipBlend - 0.075F);
 
         Vec3 look = player.getViewVector(1.0F);
-        // heading vectors in the horizontal plane. Minecraft yaw 0 looks to +Z. right is the right-hand side.
         float yaw = (float) Math.toRadians(player.getYRot());
         Vec3 fwdFlat = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
         Vec3 v = velocity;
-        if (takeoffTicks > 0) {
+
+        if (gravitonSlamming) {
+            if (player.onGround() || !graviton || player.isInWater() || up) {
+                gravitonSlamming = false;
+                slamSpeed = 0;
+            } else {
+                slamSpeed = Math.min(ManeuverRules.SLAM_MAX_SPEED, slamSpeed + ManeuverRules.SLAM_ACCEL);
+                v = new Vec3(0, -slamSpeed, 0);
+            }
+        } else if (takeoffTicks > 0) {
             takeoffTicks--;
             v = new Vec3(v.x * 0.6, 1.25, v.z * 0.6);
-        } else if (throttle > 0) {
-            // cruise: move the velocity towards the view axis by the grip fraction. The grip falls
-            // when the throttle rises. Thus the old velocity stays longer at high speed (drift).
-            Vec3 target = look.scale(throttle * ManeuverMode.MAX_SPEED);
-            // 0.1.9.0 advanced propulsion core: vector thrusters pull the velocity onto the view axis faster
-        double grip = Math.min(0.6, ManeuverMode.grip(throttle) * propulsionVectoring(player));
-            v = v.add(target.subtract(v).scale(grip));
-            // leftImpulse is positive for left. -strafe * right points to the left for a left key.
-            if (strafe != 0) v = v.add(right.scale(-strafe * LATERAL));
+        } else if (airBraking) {
+            v = ManeuverRules.applyAirBrake(v);
+            if (v.lengthSqr() == 0) {
+                throttle = 0F;
+                airBraking = false;
+                brakeStopPauseTicks = 6;
+            }
+        } else if (throttle > 0 || slipBlend > 0.01F || autopilot) {
+            double stageTop = ManeuverRules.topSpeed(graviton, propulsion, slipstream);
+            double desiredSpeed = locked
+                ? Math.min(lockedSpeed, baseTop)
+                : Mth.lerp(slipBlend, throttle * baseTop, ManeuverRules.SLIPSTREAM_TOP_SPEED);
+            Vec3 probeDir = autopilot
+                ? new Vec3(-Math.sin(Math.toRadians(apYaw)), 0, Math.cos(Math.toRadians(apYaw)))
+                : (v.lengthSqr() > 0.04 ? v : look);
+            int clearChunks = loadedChunksAhead(player, probeDir);
+            double safeLimit = ManeuverRules.chunkBufferLimit(stageTop, clearChunks);
+            chunkBuffered = desiredSpeed > safeLimit + 0.05;
+            double effectiveSpeed = Math.min(desiredSpeed, safeLimit);
+
+            if (autopilot) {
+                double apRad = Math.toRadians(apYaw);
+                Vec3 apDir = new Vec3(-Math.sin(apRad), 0, Math.cos(apRad));
+                lastAheadGroundY = probeAheadGroundY(player, apDir);
+                double vyTarget = ManeuverRules.autopilotVertical(player.getY(), apAltitude, lastAheadGroundY, v.y);
+                Vec3 target = apDir.scale(effectiveSpeed).add(0, vyTarget, 0);
+                v = v.add(target.subtract(v).scale(0.28));
+            } else {
+                lastAheadGroundY = Double.NaN;
+                Vec3 target = look.scale(effectiveSpeed);
+                double grip = graviton ? ManeuverRules.GRAVITON_CRUISE_GRIP
+                    : (slipstream ? 0.16 : Math.min(0.6, ManeuverMode.grip(throttle) * propulsionVectoring(player)));
+                v = v.add(target.subtract(v).scale(grip));
+                if (strafe != 0) v = v.add(right.scale(-strafe * LATERAL));
+            }
         } else {
-            // hover: smooth start and smooth stop on the stick
-            Vec3 wish = fwdFlat.scale(forward).add(right.scale(-strafe));
+            chunkBuffered = false;
+            lastAheadGroundY = Double.NaN;
+            float effForward = brakeStopPauseTicks > 0 && forward < 0 ? 0F : forward;
+            Vec3 wish = fwdFlat.scale(effForward).add(right.scale(-strafe));
             if (wish.lengthSqr() > 1) wish = wish.normalize();
             double vy = (up ? 1 : 0) - (down ? 1 : 0);
-            v = new Vec3(v.x * HOVER_DRAG, v.y * 0.8, v.z * HOVER_DRAG).add(wish.scale(HOVER_ACCEL)).add(0, vy * 0.09, 0);
-            double h = v.horizontalDistance();
-            if (h > HOVER_MAX) v = new Vec3(v.x / h * HOVER_MAX, v.y, v.z / h * HOVER_MAX);
-            v = new Vec3(v.x, Mth.clamp(v.y, -0.55, 0.55), v.z);
-            if (wish.lengthSqr() == 0 && vy == 0 && v.lengthSqr() < 1.0E-4) v = Vec3.ZERO;
+            if (graviton && wish.lengthSqr() == 0 && vy == 0) {
+                // Graviton Anchor zero-drift stop: rapidly locks stationary in mid-air
+                v = v.scale(ManeuverRules.GRAVITON_STOP_DRAG);
+                if (v.lengthSqr() < 4.0E-4) v = Vec3.ZERO;
+            } else {
+                v = new Vec3(v.x * HOVER_DRAG, v.y * 0.8, v.z * HOVER_DRAG).add(wish.scale(HOVER_ACCEL)).add(0, vy * 0.09, 0);
+                double h = v.horizontalDistance();
+                if (h > HOVER_MAX) v = new Vec3(v.x / h * HOVER_MAX, v.y, v.z / h * HOVER_MAX);
+                v = new Vec3(v.x, Mth.clamp(v.y, -0.55, 0.55), v.z);
+                if (wish.lengthSqr() == 0 && vy == 0 && v.lengthSqr() < 1.0E-4) v = Vec3.ZERO;
+            }
         }
         velocity = v;
 
@@ -385,6 +601,7 @@ public final class ManeuverModeClient {
         player.setDeltaMovement(v.x, vy, v.z);
         player.hasImpulse = true;
         sendState(false);
+        sendV2Control(false);
     }
 
     /**
@@ -434,6 +651,132 @@ public final class ManeuverModeClient {
         }
     }
 
+    private static void sendV2Control(boolean force) {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null || !connection.hasChannel(SuitPackets.ManeuverControl.TYPE)) return;
+        byte flags = 0;
+        if (flying) {
+            if (slipstream) flags |= ManeuverRules.FLAG_SLIPSTREAM;
+            if (airBraking) flags |= ManeuverRules.FLAG_AIR_BRAKE;
+            if (locked) flags |= ManeuverRules.FLAG_SPEED_LOCK;
+            if (autopilot) flags |= ManeuverRules.FLAG_AUTOPILOT;
+            if (gravitonSlamming) flags |= ManeuverRules.FLAG_GRAVITON_SLAM;
+        }
+        var msg = new SuitPackets.ManeuverControl(flags, flying ? (float) Math.max(speed, velocity.length()) : 0F, flying ? roll : 0F);
+        boolean flagsChanged = lastSentV2 == null || lastSentV2.flags() != msg.flags();
+        boolean telemetryChanged = lastSentV2 == null || Math.abs(lastSentV2.speed() - msg.speed()) > 0.20F
+            || Math.abs(lastSentV2.bankRoll() - msg.bankRoll()) > 4.0F;
+        sendV2Timer++;
+        if (force || flagsChanged || sendV2Timer >= 20 || (telemetryChanged && sendV2Timer >= 3)) {
+            sendV2Timer = 0;
+            lastSentV2 = msg;
+            PacketDistributor.sendToServer(msg);
+        }
+    }
+
+    private static void onManeuverV2Packet(SuitPackets.ManeuverV2State state) {
+        LocalPlayer me = Minecraft.getInstance().player;
+        if (me != null && state.entityId() == me.getId()) {
+            if (slipstream && (state.flags() & ManeuverRules.FLAG_SLIPSTREAM) == 0) {
+                slipstream = false;
+                FlightImpactClient.brake(me, 0.7F);
+            }
+            if (gravitonSlamming && (state.flags() & ManeuverRules.FLAG_GRAVITON_SLAM) == 0) {
+                gravitonSlamming = false;
+                slamSpeed = 0;
+            }
+        }
+    }
+
+    private static void onTransitCue(SuitPackets.PhaseTransitCue cue) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer me = mc.player;
+        if (me == null || mc.level == null) return;
+        Vec3 pos = new Vec3(cue.x(), cue.y(), cue.z());
+        Vec3 axis = new Vec3(cue.dx(), cue.dy(), cue.dz());
+        if (axis.lengthSqr() < 1.0E-4) axis = new Vec3(0, 0, 1); else axis = axis.normalize();
+        boolean own = cue.entityId() == me.getId();
+        if (!(own && cue.kind() == ManeuverRules.CUE_PHASE_BREACH)) {
+            TRANSIT_FLASHES.add(new TransitFlash(pos, axis, cue.kind(), System.currentTimeMillis(), own));
+            if (TRANSIT_FLASHES.size() > 16) TRANSIT_FLASHES.remove(0);
+        }
+        if (own) {
+            if (cue.kind() == ManeuverRules.CUE_DECOHERENCE_COLLAPSE) {
+                slipstream = false;
+                FlightImpactClient.brake(me, 0.85F);
+                me.level().playLocalSound(me.getX(), me.getY(), me.getZ(),
+                    mio_icif_sounds.MANEUVER_BOOM.get(), SoundSource.PLAYERS, 0.9F, 0.55F, false);
+            }
+            return;
+        }
+        double dist = me.getEyePosition().distanceTo(pos);
+        if (dist > ManeuverRules.TRANSIT_SYNC_RANGE) return;
+        int delay = ManeuverRules.soundDelayTicks(dist);
+        PENDING_THUNDERS.add(new PendingThunder(mc.level.getGameTime() + delay, pos, cue.kind(), dist));
+        if (PENDING_THUNDERS.size() > 24) PENDING_THUNDERS.remove(0);
+    }
+
+    private static void tickPendingThunders(LocalPlayer me) {
+        if (PENDING_THUNDERS.isEmpty()) return;
+        long nowTick = me.level().getGameTime();
+        Vec3 eye = me.getEyePosition();
+        for (Iterator<PendingThunder> it = PENDING_THUNDERS.iterator(); it.hasNext(); ) {
+            PendingThunder pt = it.next();
+            if (nowTick < pt.dueGameTime) continue;
+            it.remove();
+            float vol = ManeuverRules.distantThunderVolume(pt.distance);
+            if (vol <= 0.02F) continue;
+            float pitch = ManeuverRules.distantThunderPitch(pt.distance);
+            Vec3 toSrc = pt.pos.subtract(eye);
+            Vec3 soundPos = toSrc.lengthSqr() > 1.0 ? eye.add(toSrc.normalize().scale(Math.min(12.0, pt.distance))) : pt.pos;
+            var snd = pt.kind == ManeuverRules.CUE_GRAVITON_SLAM
+                ? mio_icif_sounds.RESONANCE_BURST.get()
+                : mio_icif_sounds.MANEUVER_BOOM.get();
+            me.level().playLocalSound(soundPos.x, soundPos.y, soundPos.z, snd, SoundSource.PLAYERS, vol, pitch, false);
+        }
+    }
+
+    private static int loadedChunksAhead(LocalPlayer player, Vec3 dir) {
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        if (flat.lengthSqr() < 1.0E-4) return 3;
+        Vec3 unit = flat.normalize();
+        var src = player.level().getChunkSource();
+        int clear = 0;
+        for (int step = 1; step <= 3; step++) {
+            int cx = Mth.floor(player.getX() + unit.x * (step * 16.0)) >> 4;
+            int cz = Mth.floor(player.getZ() + unit.z * (step * 16.0)) >> 4;
+            if (src.getChunkNow(cx, cz) == null) break;
+            clear++;
+        }
+        return clear;
+    }
+
+    private static double computeRadarAltitude(LocalPlayer player) {
+        Vec3 start = player.position().add(0, 0.1, 0);
+        Vec3 end = start.add(0, -128.0, 0);
+        var hit = player.level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
+        return hit.getType() == HitResult.Type.MISS ? 128.0 : Math.max(0.0, player.getY() - hit.getLocation().y);
+    }
+
+    private static double probeAheadGroundY(LocalPlayer player, Vec3 horizUnit) {
+        double highest = Double.NaN;
+        double topProbeY = Math.max(player.getY(), apAltitude) + 18.0;
+        double botProbeY = Math.min(player.getY(), apAltitude) - 24.0;
+        var src = player.level().getChunkSource();
+        for (double dist : new double[]{12.0, 24.0, 38.0}) {
+            double px = player.getX() + horizUnit.x * dist;
+            double pz = player.getZ() + horizUnit.z * dist;
+            if (src.getChunkNow(Mth.floor(px) >> 4, Mth.floor(pz) >> 4) == null) continue;
+            var hit = player.level().clip(new ClipContext(
+                new Vec3(px, topProbeY, pz), new Vec3(px, botProbeY, pz),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
+            if (hit.getType() != HitResult.Type.MISS) {
+                highest = Double.isNaN(highest) ? hit.getLocation().y : Math.max(highest, hit.getLocation().y);
+            }
+        }
+        return highest;
+    }
+
     /**
      * Client tick of each player, after the move.
      *
@@ -451,15 +794,26 @@ public final class ManeuverModeClient {
         if (!p.level().isClientSide) return;
         boolean local = p instanceof LocalPlayer;
         if (local) {
+            tickPendingThunders((LocalPlayer) p);
             if (!flying) {
                 prevSpeed = speed = 0;
+                currentG = 1.0F;
+                prevTickVel = Vec3.ZERO;
                 stopWind();
             } else {
                 // stop the commanded vertical speed at a floor or a ceiling. Otherwise it stays and pushes into the block.
                 if (p.verticalCollision && takeoffTicks == 0) velocity = new Vec3(velocity.x, 0, velocity.z);
+                Vec3 localMoved = p.position().subtract(p.xo, p.yo, p.zo);
                 prevSpeed = speed;
-                speed = p.position().subtract(p.xo, p.yo, p.zo).length();
-                if (p.onGround() && throttle == 0) flying = false;
+                speed = localMoved.length();
+                currentG = Mth.lerp(0.35F, currentG, ManeuverRules.gLoad(prevTickVel, localMoved));
+                prevTickVel = localMoved;
+                radarAlt = computeRadarAltitude((LocalPlayer) p);
+                if (p.onGround()) {
+                    gravitonSlamming = false;
+                    slamSpeed = 0;
+                    if (throttle == 0 && !slipstream) flying = false;
+                }
                 startWind((LocalPlayer) p);
             }
         }
@@ -496,9 +850,11 @@ public final class ManeuverModeClient {
         // not the throttle; re-armed below Mach 0.9
         Vec3 moved = p.position().subtract(p.xo, p.yo, p.zo);
         vis.speed = Mth.lerp(0.45, vis.speed, moved.length());
-        double mach = ManeuverMode.mach(vis.speed);
-        boolean shock = ManeuverMode.supersonic(vis.wasShock, mach);
-        warpTick(p, vis, mach, shock, local);
+        boolean graviton = FrameCores.core(p.getItemBySlot(EquipmentSlot.CHEST)) == FrameCore.GRAVITON;
+        double phaseIdx = ManeuverRules.phaseIndex(vis.speed);
+        boolean shock = !graviton && ManeuverRules.breached(vis.wasShock, vis.speed);
+        if (!graviton) warpTick(p, vis, phaseIdx, shock, local);
+        else vis.gatherTick = Integer.MIN_VALUE;
         if (shock && !vis.wasShock) {
             vis.crossTick = p.tickCount;                       // 0.1.11.72 (W2): the warp
             vis.gatherTick = Integer.MIN_VALUE;
@@ -729,17 +1085,22 @@ public final class ManeuverModeClient {
             wind = new WindSound(p);
             Minecraft.getInstance().getSoundManager().play(wind);
         }
+        if (emHum == null || emHum.isStopped()) {
+            emHum = new EmHumSound(p);
+            Minecraft.getInstance().getSoundManager().play(emHum);
+        }
     }
 
     private static void stopWind() {
         if (wind != null) wind.end();
         wind = null;
+        if (emHum != null) emHum.end();
+        emHum = null;
     }
 
     /**
-     * Wind loop, relative to the listener. Each tick sets the volume (0.08..0.98) and the pitch
-     * (0.7..1.4) from the speed as a fraction of {@link ManeuverMode#MAX_SPEED}. The sound stops
-     * when the flight ends.
+     * Wind loop, relative to the listener. Dips toward near-silence during pre-breach medium evacuation
+     * ("vacuum hush") right before Phase Breach snaps open.
      */
     static final class WindSound extends AbstractTickableSoundInstance {
         private final LocalPlayer player;
@@ -754,47 +1115,81 @@ public final class ManeuverModeClient {
         void end() { stop(); }
         @Override public void tick() {
             if (player.isRemoved() || !flying) { stop(); return; }
-            float s = (float) Math.min(1, speed / ManeuverMode.MAX_SPEED);
-            volume = 0.08F + s * 0.9F;
-            pitch = 0.7F + s * 0.7F;
+            float s = (float) Math.min(1.35, speed / ManeuverRules.STANDARD_TOP_SPEED);
+            float gather = warpGather(player, 1.0F);
+            float hush = 1.0F - 0.80F * gather;
+            volume = (0.08F + Math.min(1.0F, s) * 0.88F) * hush;
+            pitch = (0.68F + s * 0.60F) * (1.0F - 0.25F * gather) * (slipstream ? 1.15F : 1.0F);
+        }
+    }
+
+    /**
+     * Subtle reactionless electromagnetic harmonic drive hum (rises in harmonic pitch during pre-breach gather
+     * and Metric Slipstream while aerodynamic wind evacuates).
+     */
+    static final class EmHumSound extends AbstractTickableSoundInstance {
+        private final LocalPlayer player;
+        EmHumSound(LocalPlayer player) {
+            super(mio_icif_sounds.SUIT_EM_HUM.get(), SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
+            this.player = player;
+            this.looping = true;
+            this.delay = 0;
+            this.volume = 0.01F;
+            this.relative = true;
+        }
+        void end() { stop(); }
+        @Override public void tick() {
+            if (player.isRemoved() || !flying) { stop(); return; }
+            float s = (float) Math.min(1.5, speed / ManeuverRules.PHASE_BREACH_SPEED);
+            float gather = warpGather(player, 1.0F);
+            volume = Math.min(0.65F, 0.05F + 0.16F * s + 0.26F * gather + 0.22F * slipBlend);
+            pitch = 0.80F + 0.30F * s + 0.35F * gather + 0.30F * slipBlend;
         }
     }
 
     // ------------------------------------------------------------------ camera
 
     /**
-     * Speed FOV. The target increase is {@code 0.075 x speed} (speed in blocks per tick), at most
-     * 0.30 (30 % at 4 blocks per tick). The value moves 12 % of the way to the target on each call.
-     * Vanilla calls this event one time per tick.
+     * Speed FOV: widens cleanly with speed up to +30 % in Phase Breach and +38 % in Metric Slipstream,
+     * with a subtle inward vacuum-gather pull right before Phase Breach.
      */
     @SubscribeEvent
     public static void onFov(ComputeFovModifierEvent event) {
-        float target = flying && FcsClientConfig.speedFov() ? (float) Math.min(0.30, speed * 0.075) : 0;
-        fovBlend += (target - fovBlend) * 0.12F;
-        if (fovBlend > 0.001F) event.setNewFovModifier(event.getNewFovModifier() * (1 + fovBlend));
+        float target = 0F;
+        if (flying && FcsClientConfig.speedFov()) {
+            float cap = 0.30F + 0.08F * slipBlend;
+            float gatherPull = Minecraft.getInstance().player != null ? 0.045F * warpGather(Minecraft.getInstance().player, 1.0F) : 0F;
+            target = Math.max(-0.03F, (float) Math.min(cap, speed * 0.068) - gatherPull);
+        }
+        fovBlend += (target - fovBlend) * 0.14F;
+        if (Math.abs(fovBlend) > 0.001F) event.setNewFovModifier(event.getNewFovModifier() * (1 + fovBlend));
     }
 
     /**
-     * Camera bank. In cruise, the roll is 1.4 x the yaw change since the last frame, in degrees,
-     * limited to +-22 degrees. In hover, the strafe key gives 2.5 degrees. The two parts blend
-     * with the cruise factor {@code throttle / 0.35}. The roll moves 8 % of the way to the target in
-     * each frame.
-     *
-     * <p>Vanilla fires this event one time per frame. The yaw change and the smoothing are per
-     * frame, not per second. Thus the bank depends on the frame rate.
+     * Frame-rate-independent first-person camera bank roll using wall-clock {@code dt} and exponential smoothing
+     * {@code 1 - exp(-rate * dt)}. Identical response across 30, 60, 144 and 360 FPS.
      */
     @SubscribeEvent
     public static void onCamera(ViewportEvent.ComputeCameraAngles event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
-        float target = 0;
+        long nowNs = System.nanoTime();
+        float dt = lastCamNs == 0L ? 0.016F : Math.min(0.1F, Math.max(1.0E-4F, (nowNs - lastCamNs) * 1.0E-9F));
+        lastCamNs = nowNs;
+        float currentYaw = player.getViewYRot((float) event.getPartialTick());
+        if (Float.isNaN(lastYaw)) lastYaw = currentYaw;
+        float yawDegPerSec = Mth.wrapDegrees(currentYaw - lastYaw) / dt;
+        lastYaw = currentYaw;
+        camYawRate += (yawDegPerSec - camYawRate) * ManeuverRules.expAlpha(14.0F, dt);
+
+        float target = 0F;
         if (flying && FcsClientConfig.cameraRoll()) {
-            float yawRate = Mth.wrapDegrees(player.getYRot() - lastYaw);
-            target = Mth.clamp(yawRate * 1.4F, -22, 22) * Math.min(1, throttle / 0.35F) - stickSideways * 2.5F * (1 - Math.min(1, throttle / 0.35F));
+            float cruise = Math.min(1F, Math.max(throttle, slipBlend) / 0.35F);
+            float maxBank = slipstream ? 28F : 22F;
+            target = Mth.clamp(camYawRate * 0.024F, -maxBank, maxBank) * cruise - stickSideways * 2.5F * (1F - cruise);
         }
-        lastYaw = player.getYRot();
-        roll += (target - roll) * 0.08F;
-        if (Math.abs(roll) > 0.05F) event.setRoll(event.getRoll() + roll);
+        roll += (target - roll) * ManeuverRules.expAlpha(7.5F, dt);
+        if (Math.abs(roll) > 0.03F) event.setRoll(event.getRoll() + roll);
     }
 
     // ------------------------------------------------------------------ body pose
@@ -1020,7 +1415,11 @@ public final class ManeuverModeClient {
         if (!first) {
             float rate = -(look - vis.rcsLookPitch) * 20F;
             vis.pitchRate += (rate - vis.pitchRate) * 0.5F;
-            float decel = Math.max((vis.rcsSpeed - speed) * 4F, (vis.rcsThrottle - thr) / ManeuverMode.THROTTLE_DOWN);   // a throttle closing at full rate is a full brake
+            float decel = Math.max((vis.rcsSpeed - speed) * 4F, (vis.rcsThrottle - thr) / ManeuverMode.THROTTLE_DOWN);
+            boolean v2Brake = p == Minecraft.getInstance().player ? airBraking
+                : (SuitSensorData.maneuverV2(p.getId()) != null
+                    && (SuitSensorData.maneuverV2(p.getId()).flags() & ManeuverRules.FLAG_AIR_BRAKE) != 0);
+            if (v2Brake) decel = Math.max(decel, 1.0F);
             vis.brake = Math.max(Mth.clamp(decel, 0, 1), vis.brake * 0.7F);
         }
         vis.rcsSpeed = speed;
@@ -1092,7 +1491,7 @@ public final class ManeuverModeClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         boolean vapour = FcsClientConfig.vaporEffects() && FcsClientConfig.classicFlightFx();
-        if (!vapour && BOOMS.isEmpty()) return;   // skip empty legacy buffer flushes in modern electromagnetic mode
+        if (!vapour && BOOMS.isEmpty() && TRANSIT_FLASHES.isEmpty()) return;
         long now = System.currentTimeMillis();
         Vec3 cam = event.getCamera().getPosition();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -1104,17 +1503,32 @@ public final class ManeuverModeClient {
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         alphaScale = FcsClientConfig.vaporIntensity();
 
-        if (!vapour) {
-            // Modern electromagnetic flight mode: Mach 1.0 dual-ring Phase Boom (cyan inner + violet outer + 6 radial spikes)
-            VertexConsumer phase = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
-            for (Iterator<Boom> it = BOOMS.iterator(); it.hasNext(); ) {
-                Boom b = it.next();
-                float age = (now - b.start) / (float) PHASE_BOOM_LIFE_MS;
+        if (!TRANSIT_FLASHES.isEmpty()) {
+            VertexConsumer transitVc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
+            for (Iterator<TransitFlash> it = TRANSIT_FLASHES.iterator(); it.hasNext(); ) {
+                TransitFlash tf = it.next();
+                long life = tf.kind == ManeuverRules.CUE_GRAVITON_SLAM ? 750L : 950L;
+                float age = (now - tf.startMs) / (float) life;
                 if (age >= 1F) { it.remove(); continue; }
-                if (b.own && firstPerson) continue;
-                phaseBoom(phase, m, b, age, boomCentre(mc, b, age, partial));
+                if (tf.own && firstPerson && tf.kind != ManeuverRules.CUE_GRAVITON_SLAM) continue;
+                renderTransitFlash(transitVc, m, tf, age);
             }
             com.miophas.singularity_iteration.common.client.render.SiFxBuffers.endGlow(buffers);
+        }
+
+        if (!vapour) {
+            if (!BOOMS.isEmpty()) {
+                // Modern electromagnetic flight mode: Dual-ring Phase Breach Boom (cyan inner + violet outer + 6 radial spikes)
+                VertexConsumer phase = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
+                for (Iterator<Boom> it = BOOMS.iterator(); it.hasNext(); ) {
+                    Boom b = it.next();
+                    float age = (now - b.start) / (float) PHASE_BOOM_LIFE_MS;
+                    if (age >= 1F) { it.remove(); continue; }
+                    if (b.own && firstPerson) continue;
+                    phaseBoom(phase, m, b, age, boomCentre(mc, b, age, partial));
+                }
+                com.miophas.singularity_iteration.common.client.render.SiFxBuffers.endGlow(buffers);
+            }
             pose.popPose();
             return;
         }
@@ -1522,6 +1936,60 @@ public final class ManeuverModeClient {
      * @param primary the HUD colour, 0xRRGGBB.
      * @param partial the partial tick.
      */
+    /**
+     * Long-range (up to 512 blocks) high-altitude Phase Transit &amp; Graviton Slam visual cues:
+     * Doppler spectral streaks across the sky for Phase Breach / Metric Slipstream ignition,
+     * an inward-contracting crimson-violet implosion ring on Decoherence Collapse, and an expanding
+     * golden-violet graviton wave on Graviton Collapse Slam.
+     */
+    private static void renderTransitFlash(VertexConsumer vc, Matrix4f m, TransitFlash tf, float age) {
+        Vec3 t = perp(tf.axis), bn = tf.axis.cross(t).normalize();
+        float ease = 1F - (1F - age) * (1F - age);
+        float fade = (1F - age) * (1F - age);
+        if (tf.kind == ManeuverRules.CUE_GRAVITON_SLAM) {
+            Vec3 up = new Vec3(0, 1, 0), hx = new Vec3(1, 0, 0), hz = new Vec3(0, 0, 1);
+            float r = 1.2F + 7.4F * ease;
+            drawPhaseRing(vc, m, tf.pos.add(0, 0.18, 0), hx, hz, r, 0.45F + 0.4F * age,
+                0.78F, 0.48F, 1.0F, 1.0F, 0.86F, 0.48F, fade * 0.82F, 48);
+            drawPhaseRing(vc, m, tf.pos.add(0, 0.45 + 0.6 * ease, 0), hx, hz, r * 0.62F, 0.25F,
+                0.56F, 0.30F, 1.0F, 0.92F, 0.72F, 1.0F, fade * 0.65F, 36);
+            // Vertical graviton collapse pillar
+            float pillarH = 6.5F * (1F - age * 0.5F), pw = 0.22F * (1F - age);
+            for (Vec3 side : new Vec3[]{hx.scale(pw), hz.scale(pw)}) {
+                put(vc, m, tf.pos.subtract(side), 1.0F, 0.84F, 0.46F, fade * 0.7F);
+                put(vc, m, tf.pos.add(side), 1.0F, 0.84F, 0.46F, fade * 0.7F);
+                put(vc, m, tf.pos.add(up.scale(pillarH)).add(side), 0.68F, 0.36F, 1.0F, 0F);
+                put(vc, m, tf.pos.add(up.scale(pillarH)).subtract(side), 0.68F, 0.36F, 1.0F, 0F);
+            }
+            return;
+        }
+        if (tf.kind == ManeuverRules.CUE_DECOHERENCE_COLLAPSE) {
+            float r = 4.6F * (1F - ease) + 0.45F;
+            drawPhaseRing(vc, m, tf.pos, t, bn, r, 0.35F, 1.0F, 0.18F, 0.42F, 0.85F, 0.35F, 1.0F, fade * 0.85F, 40);
+            return;
+        }
+        boolean slip = tf.kind == ManeuverRules.CUE_SLIPSTREAM_IGNITE;
+        float rRing = (slip ? 1.4F : 1.1F) + (slip ? 5.6F : 4.2F) * ease;
+        drawPhaseRing(vc, m, tf.pos, t, bn, rRing, 0.28F + 0.32F * age,
+            slip ? 1.0F : 0.24F, slip ? 0.29F : 0.91F, slip ? 0.85F : 1.0F,
+            1.0F, slip ? 0.92F : 0.98F, 1.0F, fade * 0.85F, 44);
+        // High-altitude axial Doppler streak visible across hundreds of blocks
+        double len = (slip ? 22.0 : 14.0) * (0.4 + 0.6 * ease);
+        double width = (slip ? 0.28 : 0.20) * (1.0 - 0.55 * age);
+        Vec3 tail = tf.pos.subtract(tf.axis.scale(len * 0.35));
+        Vec3 head = tf.pos.add(tf.axis.scale(len * 0.65));
+        for (Vec3 s : new Vec3[]{t.scale(width), bn.scale(width)}) {
+            put(vc, m, tail.subtract(s), 0.48F, 0.28F, 1.0F, 0F);
+            put(vc, m, tail.add(s), 0.48F, 0.28F, 1.0F, 0F);
+            put(vc, m, tf.pos.add(s), slip ? 1.0F : 0.35F, slip ? 0.45F : 0.92F, 1.0F, fade * 0.88F);
+            put(vc, m, tf.pos.subtract(s), slip ? 1.0F : 0.35F, slip ? 0.45F : 0.92F, 1.0F, fade * 0.88F);
+            put(vc, m, tf.pos.subtract(s), slip ? 1.0F : 0.35F, slip ? 0.45F : 0.92F, 1.0F, fade * 0.88F);
+            put(vc, m, tf.pos.add(s), slip ? 1.0F : 0.35F, slip ? 0.45F : 0.92F, 1.0F, fade * 0.88F);
+            put(vc, m, head.add(s), 1.0F, 0.96F, 1.0F, 0F);
+            put(vc, m, head.subtract(s), 1.0F, 0.96F, 1.0F, 0F);
+        }
+    }
+
     static void renderHud(GuiGraphics g, int w, int h, int primary, float partial) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
@@ -1529,16 +1997,52 @@ public final class ManeuverModeClient {
         float thr = Mth.lerp(partial, prevThrottle, throttle);
         double kmh = s * 20 * 3.6;
         double mach = s / ManeuverMode.BOOM_SPEED;
+        double phaseIdx = ManeuverRules.phaseIndex(s);
         double vs = (player.getY() - player.yo) * 20;
-        boolean superSonic = supersonic(player) || mach >= 1.0;
-        int acc = superSonic ? VisorHudPrimitives.AMBER : primary;
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        FrameCore core = FrameCores.core(chest);
+        boolean graviton = core == FrameCore.GRAVITON;
+        ManeuverRules.Stage stg = ManeuverRules.stage(s, thr, graviton, slipstream, supersonic(player));
+        boolean highPhase = stg == ManeuverRules.Stage.PHASE_BREACH || stg == ManeuverRules.Stage.METRIC_SLIPSTREAM;
+        int acc = switch (stg) {
+            case METRIC_SLIPSTREAM -> 0xFF5AE8;
+            case PHASE_BREACH -> VisorHudPrimitives.AMBER;
+            default -> graviton ? VisorHudPrimitives.GOLD : primary;
+        };
         float cx = w / 2F, cy = h / 2F;
         float rollRad = (float) Math.toRadians(-roll);
 
         boolean cockpit = Minecraft.getInstance().options.getCameraType().isFirstPerson();
         long now = System.currentTimeMillis();
-        if (thr > 0 || kmh > 3 || Math.abs(vs) > 1) movingAtMs = now;
+        if (thr > 0 || slipBlend > 0.02F || autopilot || kmh > 3 || Math.abs(vs) > 1) movingAtMs = now;
         boolean folded = now - movingAtMs > 3000;
+
+        // 0. Geodesic Autopilot 3D Holographic Flight Guide Path on First-Person Visor
+        if (cockpit && autopilot) {
+            double apRad = Math.toRadians(apYaw);
+            Vec3 apDir = new Vec3(-Math.sin(apRad), 0, Math.cos(apRad));
+            double guideY = Double.isFinite(lastAheadGroundY)
+                ? Math.max(apAltitude, lastAheadGroundY + ManeuverRules.AUTOPILOT_SAFE_CLEARANCE)
+                : apAltitude;
+            float[] prevPt = null;
+            double[] dists = {14.0, 28.0, 44.0, 64.0};
+            for (int i = 0; i < dists.length; i++) {
+                Vec3 wp = new Vec3(player.getX() + apDir.x * dists[i],
+                    Mth.lerp(Math.min(1.0, dists[i] / 28.0), player.getEyeY() - 0.35, guideY),
+                    player.getZ() + apDir.z * dists[i]);
+                float[] pt = FcsProjection.project(wp);
+                if (pt == null) continue;
+                float px = Mth.clamp(pt[0], 24, w - 24), py = Mth.clamp(pt[1], 24, h - 24);
+                float aSeg = 0.78F - i * 0.14F;
+                if (prevPt != null) {
+                    VisorHudPrimitives.opticalLine(g, prevPt[0], prevPt[1], px, py, 1.0F, VisorHudPrimitives.CYAN, aSeg);
+                }
+                float ch = 5.5F - i * 0.9F;
+                VisorHudPrimitives.opticalLine(g, px - ch * 1.4F, py + ch * 0.55F, px, py - ch * 0.45F, 1.0F, VisorHudPrimitives.CYAN, aSeg);
+                VisorHudPrimitives.opticalLine(g, px, py - ch * 0.45F, px + ch * 1.4F, py + ch * 0.55F, 1.0F, VisorHudPrimitives.CYAN, aSeg);
+                prevPt = new float[]{px, py};
+            }
+        }
 
         // 1. Center Boresight (- v -) + Live Flight Path Marker (FPM) + Subtle Bank-Tilted Horizon Wings
         if (cockpit) {
@@ -1567,9 +2071,21 @@ public final class ManeuverModeClient {
                     VisorHudPrimitives.opticalLine(g, x0, y0, x0 - 3.5F * sr, y0 + 3.5F * cr, 0.9F, acc, 0.55F);
                 }
             }
+
+            // Radar terrain clearance & pull-up warning chevrons
+            int warn = gravitonSlamming ? 0 : ManeuverRules.terrainWarning(radarAlt, s, player.getY() - player.yo);
+            if (warn > 0) {
+                float pulse = warn == 2 ? (0.55F + 0.45F * Math.abs((float) Math.sin(now * 0.014))) : 0.85F;
+                int wCol = warn == 2 ? VisorHudPrimitives.RED : VisorHudPrimitives.AMBER;
+                float wy = cy + 20F;
+                VisorHudPrimitives.opticalLine(g, cx - 14F, wy + 5F, cx, wy, 1.3F, wCol, pulse);
+                VisorHudPrimitives.opticalLine(g, cx, wy, cx + 14F, wy + 5F, 1.3F, wCol, pulse);
+                AsciiHud.centred(g, warn == 2 ? "hud.mio_icif.flight.pull_up" : "hud.mio_icif.flight.terrain",
+                    cx, wy + 7F, FcsDraw.argb(wCol, pulse), 0.58F);
+            }
         }
 
-        // Own sonic boom edge flash
+        // Own Phase Breach / Metric Slipstream edge flash
         long sinceBoom = now - ownBoomAt;
         if (cockpit && sinceBoom >= 0 && sinceBoom < EDGE_FLASH_MS && FcsClientConfig.vaporEffects()) {
             float f = sinceBoom / (float) EDGE_FLASH_MS;
@@ -1579,48 +2095,66 @@ public final class ManeuverModeClient {
             FcsDraw.circle(g, cx, cy, r, 10F, FcsDraw.argb(0xEAF6FF, 0.10F * a));
             FcsDraw.circle(g, cx, cy, r - 6, 1.5F, FcsDraw.argb(0xF4FBFF, 0.45F * a));
         }
+        long sinceSlip = now - ownSlipstreamAt;
+        if (cockpit && sinceSlip >= 0 && sinceSlip < 550 && FcsClientConfig.vaporEffects()) {
+            float f = sinceSlip / 550F;
+            float r = Mth.lerp(1 - (1 - f) * (1 - f), (float) Math.hypot(cx, cy), Math.min(cx, cy) * 0.84F);
+            float a = (1 - f) * (1 - f);
+            FcsDraw.circle(g, cx, cy, r, 12F, FcsDraw.argb(0xFF5AE8, 0.14F * a));
+            FcsDraw.circle(g, cx, cy, r - 7, 1.6F, FcsDraw.argb(0x78EEFF, 0.50F * a));
+        }
 
-        // High-Mach outer visor airflow compression streaks (Plan F peripheral physics)
-        if (cockpit && mach >= 0.85 && FcsClientConfig.vaporEffects()) {
-            float str = Mth.clamp((float) ((mach - 0.85) / 0.35), 0F, 1F);
-            float r0 = Math.min(w, h) * 0.42F, r1 = Math.min(w, h) * 0.54F;
+        // High-Phase / Metric Slipstream outer visor refraction streaks
+        if (cockpit && (phaseIdx >= 0.80 || slipBlend > 0.05F) && FcsClientConfig.vaporEffects()) {
+            float str = Mth.clamp(Math.max((float) ((phaseIdx - 0.80) / 0.35), slipBlend), 0F, 1F);
+            int streakCol = slipBlend > 0.25F ? 0xF5B8FF : 0xDCEEFF;
+            float r0 = Math.min(w, h) * 0.42F, r1 = Math.min(w, h) * (0.54F + 0.05F * slipBlend);
             for (int side : new int[]{-1, 1}) {
                 for (int k = 0; k < 5; k++) {
                     double ang = Math.toRadians(-28 + k * 14);
                     float x0 = cx + side * (float) Math.cos(ang) * r0, y0 = cy + (float) Math.sin(ang) * r0 * 0.72F;
                     float x1 = cx + side * (float) Math.cos(ang) * r1, y1 = cy + (float) Math.sin(ang) * r1 * 0.72F;
-                    VisorHudPrimitives.opticalLine(g, x0, y0, x1, y1, 1.0F, 0xDCEEFF, 0.42F * str);
+                    VisorHudPrimitives.opticalLine(g, x0, y0, x1, y1, 1.0F + 0.4F * slipBlend, streakCol, 0.44F * str);
                 }
             }
         }
 
         // 2. Top Curved Visor Mode & Heading Brow (always shown in flight; sole element when folded)
-        String modeKey = superSonic ? "supersonic" : thr <= 0 ? "hover" : "cruise";
+        String modeKey = graviton ? "graviton" : stg.hudKey;
         float yaw = Mth.wrapDegrees(player.getViewYRot(partial) + 180F);
         int hdg = Math.round(Math.floorMod((int) yaw, 360));
         var brow = Component.literal(String.format(Locale.ROOT, "%03d°  |  ", hdg))
             .append(Component.translatable("hud.mio_icif.flight.mode." + modeKey));
-        if (superSonic) brow.append(Component.literal(String.format(Locale.ROOT, " M %.2f ▲", mach)));
-        if (locked) brow.append(Component.literal("  |  ")).append(Component.translatable("hud.mio_icif.flight.lock"));
+        if (highPhase) brow.append(Component.literal(String.format(Locale.ROOT, " \u03A6 %.2f \u25B2", phaseIdx)));
+        if (autopilot) brow.append(Component.literal("  |  ")).append(Component.translatable("hud.mio_icif.flight.autopilot"));
+        else if (locked) brow.append(Component.literal("  |  ")).append(Component.translatable("hud.mio_icif.flight.slock"));
+        if (chunkBuffered) brow.append(Component.literal("  |  ")).append(Component.translatable("hud.mio_icif.flight.buffer"));
         VisorHudPrimitives.topBrowPill(g, cx, 7F, w, brow, acc, 0.95F);
 
         if (folded) return;
 
-        // 3. Left & Right Curved Aerospace Wings (Speed + Throttle Arc on Left, Altitude + Energy Arc on Right)
+        // 3. Left & Right Curved Aerospace Wings (Speed/Phase Arc on Left, Altitude/Energy Arc on Right)
         float wingR = Math.min(w * 0.21F, 92F);
         float aL0 = (float) Math.toRadians(235), aL1 = (float) Math.toRadians(305);
         VisorHudPrimitives.opticalArc(g, cx, cy, wingR, aL0, aL1, 2.2F, acc, 0.22F);
-        if (thr > 0.01F) {
-            VisorHudPrimitives.opticalArc(g, cx, cy, wingR, aL0, Mth.lerp(Mth.clamp(thr, 0F, 1F), aL0, aL1), 2.2F, acc, 0.92F);
+        float arcFill = slipstream ? Mth.clamp((float) (s / ManeuverRules.SLIPSTREAM_TOP_SPEED), 0F, 1F) : Mth.clamp(thr, 0F, 1F);
+        if (arcFill > 0.01F) {
+            VisorHudPrimitives.opticalArc(g, cx, cy, wingR, aL0, Mth.lerp(arcFill, aL0, aL1), 2.2F, acc, 0.92F);
         }
-        // Sound barrier notch on left throttle arc
-        float shockAng = Mth.lerp((float) ManeuverMode.SHOCK_THROTTLE, aL0, aL1);
+        // Phase Breach notch on left arc
+        double topForNotch = ManeuverRules.topSpeed(graviton, core == FrameCore.PROPULSION, slipstream);
+        float breachFrac = Mth.clamp((float) (ManeuverRules.PHASE_BREACH_SPEED / Math.max(0.1, topForNotch)), 0.1F, 1.0F);
+        float shockAng = Mth.lerp(breachFrac, aL0, aL1);
         VisorHudPrimitives.opticalLine(g,
             cx + (float) Math.sin(shockAng) * (wingR - 4F), cy - (float) Math.cos(shockAng) * (wingR - 4F),
             cx + (float) Math.sin(shockAng) * (wingR + 4F), cy - (float) Math.cos(shockAng) * (wingR + 4F),
             1.1F, VisorHudPrimitives.AMBER, 0.85F);
 
-        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (slipBlend > 0.05F) {
+            VisorHudPrimitives.curvedWave(g, cx, cy + 38F, cx - 44F, cx + 44F, 4.5F, 44F,
+                1.6F * slipBlend, 22F, (now % 100_000L) * 0.018F, 0.15F, 0xFF5AE8, 0.72F * slipBlend, 20);
+        }
+
         long e = SuitModules.energy(chest), max = chest.getItem() instanceof AbstractElectricArmor a ? a.getMaxEnergy(chest) : 1;
         float euFrac = Mth.clamp((float) ((double) e / Math.max(1L, max)), 0F, 1F);
         float aR0 = (float) Math.toRadians(125), aR1 = (float) Math.toRadians(55);
@@ -1629,24 +2163,29 @@ public final class ManeuverModeClient {
             VisorHudPrimitives.opticalArc(g, cx, cy, wingR, Mth.lerp(euFrac, aR0, aR1), aR0, 2.2F, primary, 0.90F);
         }
 
-        // Translucent chamfered Speed & Altitude telemetry cards flanking the two curved wings
-        float sc = 0.65F, big = 1.45F;
-        float cardW = 58F, cardH = 34F;
+        // Translucent chamfered Speed/G-Load & Altitude/Radar-Clearance telemetry cards
+        float sc = 0.62F, big = 1.42F;
+        float cardW = 64F, cardH = 35F;
         float lx0 = Math.max(8F, cx - wingR - 8F - cardW), rx0 = Math.min(w - 8F - cardW, cx + wingR + 8F);
         float cardY = cy - cardH / 2F;
 
+        int gCol = currentG >= 6.5F ? VisorHudPrimitives.RED : currentG >= 3.5F ? VisorHudPrimitives.AMBER : AsciiHud.DIM;
         VisorHudPrimitives.glassCard(g, lx0, cardY, cardW, cardH, acc, 0.55F, 0.56F);
-        AsciiHud.text(g, Component.translatable("hud.mio_icif.flight.speed").getString() + " km/h", lx0 + 4F, cardY + 3F, AsciiHud.DIM, sc);
+        AsciiHud.text(g, Component.translatable("hud.mio_icif.flight.speed").getString(), lx0 + 4F, cardY + 3F, AsciiHud.DIM, sc);
+        AsciiHud.text(g, String.format(Locale.ROOT, "%.1fG", currentG), lx0 + cardW - 22F, cardY + 3F, gCol, 0.56F);
         AsciiHud.text(g, String.format(Locale.ROOT, "%.0f", kmh), lx0 + 4F, cardY + 11F, VisorHudPrimitives.WHITE, big);
-        AsciiHud.text(g, String.format(Locale.ROOT, "M %.2f · %d%%", mach, Math.round(thr * 100)),
-            lx0 + 4F, cardY + 25.5F, superSonic ? VisorHudPrimitives.AMBER : primary, 0.55F);
+        AsciiHud.text(g, String.format(Locale.ROOT, "\u03A6 %.2f · M %.2f", phaseIdx, mach),
+            lx0 + 4F, cardY + 26F, highPhase ? acc : primary, 0.52F);
 
+        String raltStr = radarAlt >= 127.5 ? "R>128m" : String.format(Locale.ROOT, "R %.0fm", radarAlt);
+        int raltCol = radarAlt < 10.0 && s > 1.2 ? VisorHudPrimitives.AMBER : AsciiHud.DIM;
         VisorHudPrimitives.glassCard(g, rx0, cardY, cardW, cardH, primary, 0.55F, 0.56F);
-        AsciiHud.text(g, Component.translatable("hud.mio_icif.flight.alt").getString() + " Y", rx0 + 4F, cardY + 3F, AsciiHud.DIM, sc);
+        AsciiHud.text(g, Component.translatable("hud.mio_icif.flight.alt").getString(), rx0 + 4F, cardY + 3F, AsciiHud.DIM, sc);
+        AsciiHud.text(g, raltStr, rx0 + cardW - 28F, cardY + 3F, raltCol, 0.54F);
         AsciiHud.text(g, String.format(Locale.ROOT, "%.0f", player.getY()), rx0 + 4F, cardY + 11F, VisorHudPrimitives.WHITE, big);
         String vsStr = String.format(Locale.ROOT, "%s%.0f · %.0f EU/t", vs < -0.5 ? "\u2193" : vs > 0.5 ? "\u2191" : "=",
             Math.abs(vs), ManeuverMode.costPerTick(s));
-        AsciiHud.text(g, vsStr, rx0 + 4F, cardY + 25.5F, vs < -15 ? VisorHudPrimitives.RED : primary, 0.52F);
+        AsciiHud.text(g, vsStr, rx0 + 4F, cardY + 26F, vs < -15 ? VisorHudPrimitives.RED : primary, 0.50F);
     }
 
     /** 0.1.11.5: wall-clock time the wearer last moved in flight (the flight HUD folds after 3 s of hover). */

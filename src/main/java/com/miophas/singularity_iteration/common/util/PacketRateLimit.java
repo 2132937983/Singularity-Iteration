@@ -36,6 +36,8 @@ public final class PacketRateLimit {
 
     /** Throttle and stick: the client sends at most once per tick on change. */
     public static final Bucket MANEUVER_INPUT = new Bucket("maneuver_input", 10, 1);
+    /** Special Maneuver V2 mode flags (slipstream, air-brake, speed lock, geodesic autopilot, graviton slam). */
+    public static final Bucket MANEUVER_CONTROL = new Bucket("maneuver_control", 12, 1);
     /** Armory console: a refresh per 20 ticks plus button clicks. */
     public static final Bucket ARMORY_CONSOLE = new Bucket("armory_console", 10, 4);
     /** Equipment console buttons. Slider updates bypass this bucket so the last value is not lost. */

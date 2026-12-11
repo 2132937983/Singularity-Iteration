@@ -161,6 +161,33 @@ public final class SuitSensorData {
         return System.currentTimeMillis() - at > 3000 ? null : maneuver.get(entityId);
     }
 
+    /** Special Maneuver V2 validated state per entity id. */
+    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<SuitPackets.ManeuverV2State> maneuverV2 =
+        new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+    private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap maneuverV2At =
+        new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
+    /** Client listener for 512-block {@link SuitPackets.PhaseTransitCue} broadcasts (kept free of client imports). */
+    public static volatile java.util.function.Consumer<SuitPackets.PhaseTransitCue> TRANSIT_HOOK;
+    /** Client listener for validated {@link SuitPackets.ManeuverV2State} updates (e.g. server slipstream collapse). */
+    public static volatile java.util.function.Consumer<SuitPackets.ManeuverV2State> MANEUVER_V2_HOOK;
+
+    public static synchronized void acceptManeuverV2(SuitPackets.ManeuverV2State state) {
+        maneuverV2.put(state.entityId(), state);
+        maneuverV2At.put(state.entityId(), System.currentTimeMillis());
+        var hook = MANEUVER_V2_HOOK;
+        if (hook != null) hook.accept(state);
+    }
+
+    public static synchronized SuitPackets.ManeuverV2State maneuverV2(int entityId) {
+        long at = maneuverV2At.getOrDefault(entityId, 0L);
+        return System.currentTimeMillis() - at > 3000 ? null : maneuverV2.get(entityId);
+    }
+
+    public static void acceptTransitCue(SuitPackets.PhaseTransitCue cue) {
+        var hook = TRANSIT_HOOK;
+        if (hook != null) hook.accept(cue);
+    }
+
     /** 0.1.10.23 (P2): entity id to its next path nodes (x, y, z of the bottom centres), from {@link SuitPackets.PathNodes}. */
     private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<double[]> pathNodes = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
     private static long pathNodesAt;
@@ -191,6 +218,8 @@ public final class SuitSensorData {
     public static synchronized void clear() {
         maneuver.clear();
         maneuverAt.clear();
+        maneuverV2.clear();
+        maneuverV2At.clear();
         threats.clear();
         hits.clear();
         shieldPoints = shieldPrevPoints = 0F;

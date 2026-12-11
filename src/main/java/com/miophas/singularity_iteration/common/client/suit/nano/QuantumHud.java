@@ -208,8 +208,14 @@ public final class QuantumHud {
         return base.append(Component.literal("  |  ")).append(part);
     }
 
-    private static final String[] COMBO_NAMES = {"hud.mio_icif.quantum.combo.tunnel", "hud.mio_icif.quantum.combo.volley", "hud.mio_icif.quantum.combo.barrage"};
-    private static final int[] COMBO_COLORS = {0xB98CFF, 0xFFD27A, 0x5AB8FF};
+    private static final String[] COMBO_NAMES = {
+        "hud.mio_icif.quantum.combo.tunnel",
+        "hud.mio_icif.quantum.combo.volley",
+        "hud.mio_icif.quantum.combo.barrage",
+        "hud.mio_icif.quantum.combo.momentum",
+        "hud.mio_icif.quantum.combo.kinetic"
+    };
+    private static final int[] COMBO_COLORS = {0xB98CFF, 0xFFD27A, 0x5AB8FF, 0x66F2FF, 0xFF6AE6};
 
     /** Combo banner: the name slides in on a slanted light bar and fades over 1.5 s. */
     private static void comboBanner(GuiGraphics g, int w, int h, float t) {

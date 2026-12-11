@@ -23,17 +23,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("HEAD"))
     private void mio_icif$markHand(T entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, CallbackInfo ci) {
-        if (FirstPersonArm.isHandSetup(limbSwing, limbSwingAmount, age, headYaw, headPitch)) FirstPersonArm.enter();
+        if (FirstPersonArm.isHandSetup(limbSwing, limbSwingAmount, age, headYaw, headPitch)) {
+            FirstPersonArm.enter();
+        } else if (!FirstPersonArm.active() && entity instanceof Player player) {
+            ManeuverModeClient.prepareModelForSetup((HumanoidModel<?>) (Object) this, player);
+        }
     }
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void mio_icif$maneuverPose(T entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, CallbackInfo ci) {
         boolean hand = FirstPersonArm.isHandSetup(limbSwing, limbSwingAmount, age, headYaw, headPitch);
         if (!hand && !FirstPersonArm.active() && entity instanceof Player player) {
-            ManeuverModeClient.applyLimbPose((HumanoidModel<?>) (Object) this, player);
-            // 0.1.11.229 (AN1 part 3): the suit's keyframe moments (third person; GeckoLib only)
-            com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.pose(player, (HumanoidModel<?>) (Object) this,
-                net.minecraft.util.Mth.clamp(age - player.tickCount, 0, 1));
+            HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
+            ManeuverModeClient.applyLimbPose(model, player);
+            // 0.1.11.229 (AN1 part 3): the suit's keyframe moments (third person; GeckoLib only), smoothly blended
+            if (com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.pose(player, model,
+                    net.minecraft.util.Mth.clamp(age - player.tickCount, 0, 1))) {
+                ManeuverModeClient.markRigTouched(player);
+            }
+            ManeuverModeClient.finishPoseAndCaptureAfterimage(model, player);
         }
         if (hand) FirstPersonArm.exit();
     }

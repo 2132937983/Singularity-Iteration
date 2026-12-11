@@ -40,8 +40,12 @@ public final class SuitKeyframes {
         Kind(String animation, int ticks, boolean upper) { this.animation = animation; this.ticks = ticks; this.upper = upper; }
     }
 
-    /** What a player plays now: an animation (short name), its trigger (a new one restarts it) and the upper-body-only flag. */
-    public record Pick(String animation, int trigger, boolean upper) { }
+    /** What a player plays now: an animation (short name), its trigger (a new one restarts it), upper-body-only flag, and smooth 0..1 blend weight. */
+    public record Pick(String animation, int trigger, boolean upper, float weight) {
+        public Pick(String animation, int trigger, boolean upper) {
+            this(animation, trigger, upper, 1.0F);
+        }
+    }
 
     /** Poses a player's model from keyframes. */
     public interface Driver {
@@ -78,10 +82,32 @@ public final class SuitKeyframes {
     /** What {@code p} plays now, or null. */
     @Nullable
     public static Pick pick(Player p) {
+        return pick(p, 0F);
+    }
+
+    /** What {@code p} plays now with sub-tick fade-in/fade-out blend weight, yielding cleanly to Cobra Air-Brake &amp; Graviton Slam. */
+    @Nullable
+    public static Pick pick(Player p, float partialTick) {
+        if (ManeuverModeClient.slamPoseActive(p)) return null;
+        float cobra = ManeuverModeClient.brakeOf(p);
         Mark m = MARKS.get(p.getId());
-        if (m != null && p.tickCount - m.at >= 0 && p.tickCount - m.at < m.kind.ticks) return new Pick(m.kind.animation, m.at, m.kind.upper);
+        if (m != null && p.tickCount - m.at >= 0 && p.tickCount - m.at < m.kind.ticks) {
+            if ((m.kind == Kind.BRAKE || m.kind == Kind.BOOST) && (cobra > 0.12F || ManeuverModeClient.throttleOf(p, partialTick) > 0.35F)) {
+                // In horizontal cruise or Cobra reverse-thrust flare, keep full-body flight kinematics unbroken (no 1-frame head snap!)
+                return null;
+            }
+            float age = (p.tickCount - m.at) + partialTick;
+            float fadeIn = Math.min(1.0F, (age + 0.5F) / 2.0F);
+            float fadeOut = Math.min(1.0F, (m.kind.ticks - age) / 2.5F);
+            float w = Math.max(0F, Math.min(1F, fadeIn * fadeOut)) * (1.0F - cobra);
+            return w > 0.01F ? new Pick(m.kind.animation, m.at, m.kind.upper, w) : null;
+        }
         if (m != null && (p.tickCount - m.at >= m.kind.ticks || p.tickCount < m.at)) MARKS.remove(p.getId());
-        if (ManeuverModeClient.hovering(p)) return new Pick("hover", 0, false);
+        if (ManeuverModeClient.hovering(p) && cobra < 0.08F) {
+            float hoverFade = Math.max(0F, Math.min(1F, (float) ((0.16 - ManeuverModeClient.speed()) / 0.10))) * (1.0F - cobra);
+            if (p != net.minecraft.client.Minecraft.getInstance().player) hoverFade = 1.0F - cobra;
+            return hoverFade > 0.02F ? new Pick("hover", 0, false, hoverFade * 0.65F) : null;
+        }
         return null;
     }
 
@@ -89,7 +115,7 @@ public final class SuitKeyframes {
     public static boolean pose(Player p, HumanoidModel<?> model, float partialTick) {
         Driver d = driver;
         if (d == null || !suited(p)) return false;
-        Pick pick = pick(p);
+        Pick pick = pick(p, partialTick);
         if (pick == null) return false;
         try {
             return d.pose(p, model, partialTick, pick);

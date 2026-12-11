@@ -57,6 +57,7 @@ public final class FcsClientConfig {
     public static final ModConfigSpec.BooleanValue SHOW_COMPASS;
     public static final ModConfigSpec.BooleanValue FLIGHT_CAMERA_ROLL;
     public static final ModConfigSpec.BooleanValue FLIGHT_FOV;
+    public static final ModConfigSpec.DoubleValue DYNAMIC_CHASE_CAM;
     /** 0.1.8.0: the gauntlet covers the hand in first person (the arm you see) and in third person. */
     public static final ModConfigSpec.BooleanValue HAND_ARMOR_FIRST_PERSON;
     public static final ModConfigSpec.BooleanValue HAND_ARMOR_THIRD_PERSON;
@@ -131,6 +132,9 @@ public final class FcsClientConfig {
         b.push("flight");
         FLIGHT_CAMERA_ROLL = b.comment("The camera banks in turns in Special Maneuver Mode.").define("camera_roll", true);
         FLIGHT_FOV = b.comment("The field of view widens with speed in Special Maneuver Mode.").define("speed_fov", true);
+        DYNAMIC_CHASE_CAM = b.comment("Dynamic third-person chase camera in Special Maneuver Mode: elastic boost/breach distance lag,",
+                "Anthem-style off-center banking framing, brake compression, and high-speed aerodynamic buffet (0 = off, 1 = default, 2 = strong).")
+            .defineInRange("dynamic_chase_cam", 1.0, 0.0, 2.0);
         VAPOR_EFFECTS = b.comment("Vapour cone, wake trails, sonic boom rings and condensation bursts in Special Maneuver Mode.")
             .define("vapor_effects", true);
         VAPOR_INTENSITY = b.comment("Opacity of the flight vapour effects (1.0 = default).").defineInRange("vapor_intensity", 1.0, 0.25, 1.5);
@@ -248,6 +252,7 @@ public final class FcsClientConfig {
     public static void setShowCompass(boolean on) { if (loaded()) { SHOW_COMPASS.set(on); SPEC.save(); } }
     public static boolean cameraRoll() { return !loaded() || FLIGHT_CAMERA_ROLL.get(); }
     public static boolean speedFov() { return !loaded() || FLIGHT_FOV.get(); }
+    public static float dynamicChaseCam() { return loaded() ? DYNAMIC_CHASE_CAM.get().floatValue() : 1.0F; }
     public static boolean handArmorFirstPerson() { return !loaded() || HAND_ARMOR_FIRST_PERSON.get(); }
     public static boolean handArmorThirdPerson() { return !loaded() || HAND_ARMOR_THIRD_PERSON.get(); }
     public static void setHandArmor(boolean firstPerson, boolean thirdPerson) {

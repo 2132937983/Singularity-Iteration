@@ -100,27 +100,29 @@ public final class GeckoSuit implements SuitKeyframes.Driver {
         if (pick.upper()) { deg[WingmanRig.ROOT] = new float[3]; px[WingmanRig.ROOT] = new float[3]; }
         float[][][] local = WingmanRig.fromAuthored(deg, px);
         WingmanRig.Part[] parts = WingmanRig.flatten(local[0], local[1]);
-        float headY = target.head.yRot, headX = target.head.xRot;   // the vanilla look (net head yaw and pitch)
-        set(target.body, parts[WingmanRig.BODY]);
-        set(target.head, parts[WingmanRig.HEAD]);
-        set(target.rightArm, parts[WingmanRig.RIGHT_ARM]);
-        set(target.leftArm, parts[WingmanRig.LEFT_ARM]);
+        float w = Mth.clamp(pick.weight(), 0F, 1F);
+        float headY = target.head.yRot, headX = target.head.xRot;   // current look / flight head angles
+        blend(target.body, parts[WingmanRig.BODY], 0F, 0F, 0F, w);
+        blend(target.head, parts[WingmanRig.HEAD], 0F, 0F, 0F, w);
+        blend(target.rightArm, parts[WingmanRig.RIGHT_ARM], -5F, 2F, 0F, w);
+        blend(target.leftArm, parts[WingmanRig.LEFT_ARM], 5F, 2F, 0F, w);
         if (!pick.upper()) {
-            set(target.rightLeg, parts[WingmanRig.RIGHT_LEG]);
-            set(target.leftLeg, parts[WingmanRig.LEFT_LEG]);
+            blend(target.rightLeg, parts[WingmanRig.RIGHT_LEG], -1.9F, 12F, 0F, w);
+            blend(target.leftLeg, parts[WingmanRig.LEFT_LEG], 1.9F, 12F, 0F, w);
         }
-        target.head.yRot += headY;
-        target.head.xRot += Mth.clamp(headX, -0.8F, 0.8F);
+        target.head.yRot = Mth.lerp(w, headY, parts[WingmanRig.HEAD].yRot() + headY);
+        target.head.xRot = Mth.lerp(w, headX, parts[WingmanRig.HEAD].xRot() + Mth.clamp(headX, -0.8F, 0.8F));
         target.hat.copyFrom(target.head);
         return true;
     }
 
-    private static void set(ModelPart part, WingmanRig.Part p) {
-        part.x = p.x();
-        part.y = p.y();
-        part.z = p.z();
-        part.xRot = p.xRot();
-        part.yRot = p.yRot();
-        part.zRot = p.zRot();
+    private static void blend(ModelPart part, WingmanRig.Part p, float refX, float refY, float refZ, float w) {
+        var init = part.getInitialPose();
+        part.x = Mth.lerp(w, part.x, init.x + (p.x() - refX));
+        part.y = Mth.lerp(w, part.y, init.y + (p.y() - refY));
+        part.z = Mth.lerp(w, part.z, init.z + (p.z() - refZ));
+        part.xRot = Mth.lerp(w, part.xRot, p.xRot());
+        part.yRot = Mth.lerp(w, part.yRot, p.yRot());
+        part.zRot = Mth.lerp(w, part.zRot, p.zRot());
     }
 }

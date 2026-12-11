@@ -40,6 +40,12 @@ public static final Supplier<SimpleParticleType> NUCLEAR_SMOKE_MEDIUM = PARTICLE
         () -> new SimpleParticleType(true)
     );
 
+    // 机动飞行电离气浪 / 高能等离子云雾粒子（原生粒子图集 + Bliss/Iris 光影全兼容）
+    public static final Supplier<SimpleParticleType> PLASMA_MIST = PARTICLE_TYPES.register(
+        "plasma_mist",
+        () -> new SimpleParticleType(true)
+    );
+
     public static void register(IEventBus eventBus) {
         PARTICLE_TYPES.register(eventBus);
     }

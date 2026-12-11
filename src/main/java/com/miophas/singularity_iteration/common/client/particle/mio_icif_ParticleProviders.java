@@ -23,6 +23,7 @@ public class mio_icif_ParticleProviders {
         event.registerSpriteSet(mio_icif_Particles.NUCLEAR_SMOKE_MEDIUM.get(), NuclearSmokeParticle.MediumProvider::new);
         event.registerSpriteSet(mio_icif_Particles.NUCLEAR_SMOKE_LIGHT.get(), NuclearSmokeParticle.LightProvider::new);
         event.registerSpriteSet(mio_icif_Particles.NUCLEAR_GLOW.get(), NuclearSmokeParticle.GlowProvider::new);
+        event.registerSpriteSet(mio_icif_Particles.PLASMA_MIST.get(), PlasmaMistParticle.Provider::new);
     }
 }
 

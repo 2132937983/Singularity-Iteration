@@ -170,6 +170,60 @@ public final class SiRenderTypes extends RenderType {
     public static final ResourceLocation WHITE_TEXTURE =
         ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/effect/white.png");
 
+    /** Procedural soft-falloff FBM textures (zero border alpha) for volumetric shader-native flight VFX. */
+    public static final ResourceLocation PLASMA_PLUME_TEX =
+        ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/effect/plasma_plume.png");
+    public static final ResourceLocation PLASMA_STREAM_TEX =
+        ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/effect/plasma_stream.png");
+    public static final ResourceLocation BOW_SHOCK_TEX =
+        ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/effect/bow_shock_veil.png");
+    public static final ResourceLocation SHOCK_HALO_TEX =
+        ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/effect/shock_halo.png");
+    public static final ResourceLocation MACH_JET_TEX =
+        ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/effect/mach_jet.png");
+    public static final ResourceLocation STAR_FLARE_TEX =
+        ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/effect/star_flare.png");
+    public static final ResourceLocation SINGULARITY_RIFT_TEX =
+        ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/effect/singularity_rift.png");
+
+    /**
+     * Soft bilinear-filtered additive emissive quads with real UV coordinates ({@code NEW_ENTITY} +
+     * {@code RENDERTYPE_EYES_SHADER}, zero 0.1-alpha discard in vanilla and routed to {@code gbuffers_spidereyes}
+     * HDR bloom in Bliss / Iris shader packs).
+     */
+    public static final java.util.function.Function<ResourceLocation, RenderType> TEXTURED_GLOW =
+        net.minecraft.Util.memoize(texture -> create("mio_icif_textured_glow",
+            DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 16384, false, false,
+            CompositeState.builder()
+                .setShaderState(RENDERTYPE_EYES_SHADER)
+                .setTextureState(new TextureStateShard(texture, true, false))
+                .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                .setCullState(NO_CULL)
+                .setLightmapState(LIGHTMAP)
+                .setOverlayState(OVERLAY)
+                .setDepthTestState(LEQUAL_DEPTH_TEST)
+                .setWriteMaskState(COLOR_WRITE)
+                .createCompositeState(false)));
+
+    /**
+     * Soft bilinear-filtered alpha-blended emissive plasma/mist quads with real UV coordinates ({@code NEW_ENTITY} +
+     * {@code RENDERTYPE_EYES_SHADER} + {@code TRANSLUCENT_TRANSPARENCY}): keeps sub-10% Gaussian/FBM feathering intact
+     * without hard alpha-test cutouts and preserves rich cyan/violet/magenta contrast even against a bright daytime sky.
+     */
+    public static final java.util.function.Function<ResourceLocation, RenderType> TEXTURED_MIST =
+        net.minecraft.Util.memoize(texture -> create("mio_icif_textured_mist",
+            DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 16384, false, true,
+            CompositeState.builder()
+                .setShaderState(RENDERTYPE_EYES_SHADER)
+                .setTextureState(new TextureStateShard(texture, true, false))
+                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                .setCullState(NO_CULL)
+                .setLightmapState(LIGHTMAP)
+                .setOverlayState(OVERLAY)
+                .setDepthTestState(LEQUAL_DEPTH_TEST)
+                .setWriteMaskState(COLOR_WRITE)
+                .createCompositeState(false)));
+
     /**
      * Shader-friendly additive emissive quads ({@code NEW_ENTITY} + {@code RENDERTYPE_EYES_SHADER} + pure white
      * texture): routed by Iris to {@code gbuffers_spidereyes} so energy wings, rings, trails, and portals receive real

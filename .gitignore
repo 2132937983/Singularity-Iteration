@@ -4,3 +4,4 @@ run/
 *.log
 __pycache__/
 *.py[cod]
+src/generated/resources/.cache/

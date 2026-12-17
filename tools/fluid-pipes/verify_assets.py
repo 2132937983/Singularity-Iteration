@@ -36,7 +36,7 @@ for grade, material in (("bronze", "bronze"), ("steel", "adviron")):
         assert recipe["key"]["C"] == expected and recipe["result"] == {"id": "mio_icif:" + path, "count": count}
         assert sum(row.count("C") for row in recipe["pattern"]) == 6
         assert [entry["name"] for entry in drops if entry["conditions"][0]["properties"]["size"] == size] == ["mio_icif:" + path]
-        unlock = read(DATA / f"advancement/recipes/{path}.json")
+        unlock = read(DATA.parents[3] / f"generated/resources/data/mio_icif/advancement/recipes/{path}.json")
         assert unlock["rewards"]["recipes"] == ["mio_icif:" + path]
         for lang in ("zh_cn", "en_us"):
             assert f"item.mio_icif.{path.replace('/', '.')}" in read(ASSETS / f"lang/{lang}.json")

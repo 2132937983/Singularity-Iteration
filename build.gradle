@@ -44,7 +44,7 @@ sourceSets.main.resources {
 
     // Exclude common development only resources from finalized outputs
     exclude("**/*.bbmodel") // BlockBench project files
-    exclude("src/generated/**/.cache") // datagen cache files
+    exclude(".cache/**") // datagen cache files
     exclude("**/*.bat") // Windows batch files (CurseForge compliance)
     exclude("**/*.exe") // Windows executables (CurseForge compliance)
     exclude("**/*.sh") // Shell scripts (CurseForge compliance)
@@ -154,6 +154,12 @@ neoForge {
 
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        // 0.1.11.380: the same generators into build/, for checkGeneratedResources.
+        dataCheck {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('build/datagen-check/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
 
         // applies to all the run configs above
@@ -275,6 +281,7 @@ tasks.named('jar').configure {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     // development-only screenshot director (inert without -Dsi.capture) is not shipped
     exclude "com/miophas/singularity_iteration/common/client/dev/**"
+    exclude "com/miophas/singularity_iteration/common/datagen/**"   // 0.1.11.380: runs only in runData
     from sourceSets.core.output
 }
 
@@ -731,12 +738,28 @@ tasks.register('docLint', Exec) {
     description = 'Trilingual comment lint (tools/doc_lint_181.py).'
     commandLine 'python3', 'tools/doc_lint_181.py', '.'
 }
+// 0.1.11.380: the committed files in src/generated/resources are what the generators make now.
+tasks.register('checkGeneratedResources') {
+    group = 'verification'
+    description = 'src/generated/resources is up to date with the data generators (run runData when it fails).'
+    dependsOn 'runDataCheck'
+    doLast {
+        def read = { File root ->
+            root.exists() ? fileTree(root) { exclude '.cache/**' }.files.collectEntries { f ->
+                [(root.toPath().relativize(f.toPath()).toString().replace('\\', '/')): f.getText('UTF-8').replace('\r\n', '\n')] } : [:]
+        }
+        def made = read(file('build/datagen-check')), kept = read(file('src/generated/resources'))
+        if (made.isEmpty()) throw new GradleException('the data generators made no files')
+        def wrong = (made.keySet() + kept.keySet()).findAll { made[it] != kept[it] }.sort()
+        if (!wrong.isEmpty()) throw new GradleException("${wrong.size()} generated files are out of date, run ./gradlew runData and commit the result: ${wrong.take(5)}")
+    }
+}
 tasks.register('verifyAll') {
     group = 'verification'
-    description = 'Everything to run before a push: check, the addon GameTests, docLint and checkResourceText.'
-    dependsOn 'check', 'checkResourceText', 'docLint', 'runAddonGameTestServer'
+    description = 'Everything to run before a push: check, the addon GameTests, docLint, checkResourceText and checkGeneratedResources.'
+    dependsOn 'check', 'checkResourceText', 'docLint', 'checkGeneratedResources', 'runAddonGameTestServer'
 }
-tasks.named('runAddonGameTestServer') { mustRunAfter 'check', 'checkResourceText', 'docLint' }
+tasks.named('runAddonGameTestServer') { mustRunAfter 'check', 'checkResourceText', 'docLint', 'checkGeneratedResources' }
 
 // 0.1.11.370: tests of the mod's own content.
 //  - contentTest: GameTests that call the mod's classes directly, so a rename breaks the build, not a test run.

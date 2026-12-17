@@ -81,6 +81,7 @@ public final class Round111303GameTests {
         Mob w = (Mob) Round1102GameTests.wingman(h, owner, new Vec3(2.5, 2.5, 2.5));
         Zombie z = zombie(h, 4.5, 2.5);
         h.runAfterDelay(2, () -> {
+            z.invulnerableTime = 0;   // 0.1.11.380: the sun may have burnt it already, then only the difference counts
             float a = z.getHealth();
             z.hurt(h.getLevel().damageSources().mobAttack(w), 6);
             float normal = a - z.getHealth();

@@ -253,7 +253,7 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         ItemStack emptyCell = mio_icif_cells.getEmptyCellForStack(cellStack);
         if (emptyCell.isEmpty()) emptyCell = new ItemStack(mio_icif_cells.CELL_EMPTY.get());
         if (!currentEmptyCellSlot.isEmpty()) {
-            if (!ItemStack.isSameItem(currentEmptyCellSlot, emptyCell) ||
+            if (!ItemStack.isSameItemSameComponents(currentEmptyCellSlot, emptyCell) ||   // 0.1.11.375: components too
                 currentEmptyCellSlot.getCount() >= currentEmptyCellSlot.getMaxStackSize()) {
                 return;
             }
@@ -297,48 +297,21 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
             return false;
         }
 
-        if (!canAddItem(OUTPUT_SLOT_1, recipe.getResult())) {
-            return false;
-        }
-        if (!canAddItem(OUTPUT_SLOT_2, recipe.getSecondaryResult())) {
-            return false;
-        }
-
-        return true;
+        // 0.1.11.375: item and components, the slot limit and the input count, as the settlement below checks them
+        return com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUTS, results(recipe));
     }
 
-    private boolean canAddItem(int slot, ItemStack stack) {
-        ItemStack current = itemHandler.getStackInSlot(slot);
-        if (current.isEmpty()) {
-            return true;
-        }
-        if (!ItemStack.isSameItem(current, stack)) {
-            return false;
-        }
-        return current.getCount() + stack.getCount() <= current.getMaxStackSize();
+    private static final int[] OUTPUTS = {OUTPUT_SLOT_1, OUTPUT_SLOT_2};
+
+    private static java.util.List<ItemStack> results(mio_icif_BlastFurnaceRecipe recipe) {
+        return java.util.List.of(recipe.getResult(), recipe.getSecondaryResult());
     }
 
     private void operate(mio_icif_BlastFurnaceRecipe recipe) {
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) {
-            return;
-        }
-
-        input.shrink(recipe.getIngredientCount());
-
-        addItemToSlot(OUTPUT_SLOT_1, recipe.getResult().copy());
-        addItemToSlot(OUTPUT_SLOT_2, recipe.getSecondaryResult().copy());
-
-        setChanged();
-    }
-
-    private void addItemToSlot(int slot, ItemStack stack) {
-        ItemStack current = itemHandler.getStackInSlot(slot);
-        if (current.isEmpty()) {
-            itemHandler.setStackInSlot(slot, stack);
-        } else if (ItemStack.isSameItem(current, stack)) {
-            current.grow(stack.getCount());
-        }
+        // 0.1.11.375: input and both outputs in one commit. Before, an output of the same item with other components (a
+        // renamed stack, say) was grown, so the steel took that stack's name.
+        var operation = com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.prepare(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUTS, results(recipe));
+        if (operation.isPresent() && operation.get().commit()) setChanged();
     }
 
     @Override

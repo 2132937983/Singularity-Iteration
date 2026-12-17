@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IItemBuffer;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -194,7 +195,7 @@ public class mio_icif_item_buffer_elc extends com.miophas.singularity_iteration.
         IItemHandler[] found = new IItemHandler[6];
         for (Direction side : sides)
             if (level.isLoaded(worldPosition.relative(side)))
-                found[side.ordinal()] = level.getCapability(Capabilities.ItemHandler.BLOCK, worldPosition.relative(side), side.getOpposite());
+                found[side.ordinal()] = NeighbourCaps.at(this, Capabilities.ItemHandler.BLOCK, worldPosition.relative(side), side.getOpposite());
         return found;
     }
 

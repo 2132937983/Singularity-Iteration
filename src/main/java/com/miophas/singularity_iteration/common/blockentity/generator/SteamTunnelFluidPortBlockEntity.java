@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_fluid_port;
 import com.miophas.singularity_iteration.common.menu.generator.ReactorFluidPortMenu;
@@ -97,7 +98,7 @@ public class SteamTunnelFluidPortBlockEntity extends com.miophas.singularity_ite
         if (level == null || !level.isLoaded(pos)) return null;
         BlockEntity there = level.getBlockEntity(pos);
         if (there instanceof SteamTunnelBlockEntity.SteamTunnelPart || there instanceof SteamTunnelBlockEntity) return null;
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
+        return NeighbourCaps.at(this, Capabilities.FluidHandler.BLOCK, pos, side);
     }
 
     // ------------------------------------------------------------------ fluids, through the tunnel

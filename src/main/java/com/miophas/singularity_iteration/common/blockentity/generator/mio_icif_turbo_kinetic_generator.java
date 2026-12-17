@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.common.energy.ShaftMachine;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.menu.generator.KineticGeneratorMenu;
@@ -133,16 +134,8 @@ public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEnti
 
         Direction facing = getBlockState().getValue(
             net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos sourcePos = worldPosition.relative(facing);
-        if (!level.isLoaded(sourcePos)) return;
 
-        IMioIcifCapabilities.IKineticStorage source = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, facing);
-        if (source == null) {
-            net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(sourcePos);
-            if (be != null) {
-                source = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(be);
-            }
-        }
+        IMioIcifCapabilities.IKineticStorage source = KineticOutput.neighbour(this, facing);
 
         if (source == null || !source.canExtractKinetic()) return;
 

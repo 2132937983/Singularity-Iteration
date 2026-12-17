@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
@@ -98,7 +99,7 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
             if (side == front()) continue;
             BlockPos neighbour = worldPosition.relative(side);
             if (!level.hasChunkAt(neighbour)) continue;
-            var source = level.getCapability(IMioIcifCapabilities.HEAT_STORAGE_BLOCK,
+            var source = NeighbourCaps.at(this, IMioIcifCapabilities.HEAT_STORAGE_BLOCK,
                 neighbour, side.getOpposite());
             if (source == null || !source.canExtractHeat()) continue;
             long request = Math.min(remaining, heatStorage.generateHeatInternal(remaining, true));

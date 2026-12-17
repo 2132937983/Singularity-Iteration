@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticBlockEntity;
@@ -8,7 +10,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandle
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_condenser;
@@ -248,7 +249,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     @Nullable
     private IFluidHandler getAdjacentFluidHandler(BlockPos pos, @Nullable Direction side) {
         if (level == null || !level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) return null;
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
+        return NeighbourCaps.at(this, Capabilities.FluidHandler.BLOCK, pos, side);
     }
 
     /**
@@ -436,7 +437,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
                 || (hotSteam && neighbor instanceof mio_icif_steam_kinetic_generator);
             if (!accepted) continue;
 
-            IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, neighborPos, dir.getOpposite());
+            IFluidHandler handler = NeighbourCaps.at(this, Capabilities.FluidHandler.BLOCK, neighborPos, dir.getOpposite());
             if (handler == null) continue;
 
             int filled = handler.fill(new FluidStack(mio_icif_fluids.STEAM.get(), remaining), IFluidHandler.FluidAction.EXECUTE);
@@ -508,13 +509,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     private IMioIcifCapabilities.IKineticStorage frontKinetic() {
         Direction facing = getBlockState().getValue(
             net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos frontPos = worldPosition.relative(facing);
-        IMioIcifCapabilities.IKineticStorage frontKinetic = level.getCapability(
-            IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, frontPos, facing.getOpposite());
-        if (frontKinetic == null) {
-            BlockEntity be = level.getBlockEntity(frontPos);
-            frontKinetic = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(be);
-        }
+        IMioIcifCapabilities.IKineticStorage frontKinetic = KineticOutput.neighbour(this, facing);
         return frontKinetic;
     }
 
@@ -566,7 +561,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
 
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = worldPosition.relative(dir);
-            IFluidHandler neighborHandler = level.getCapability(
+            IFluidHandler neighborHandler = NeighbourCaps.at(this,
                 net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
                 neighborPos, dir.getOpposite());
 
@@ -591,7 +586,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
 
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = worldPosition.relative(dir);
-            IFluidHandler neighborHandler = level.getCapability(
+            IFluidHandler neighborHandler = NeighbourCaps.at(this,
                 net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
                 neighborPos, dir.getOpposite());
 

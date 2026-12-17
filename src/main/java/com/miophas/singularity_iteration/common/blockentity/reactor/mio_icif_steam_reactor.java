@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
@@ -101,7 +102,7 @@ public class mio_icif_steam_reactor extends mio_icif_nuclear_reactor_generator {
             if (!server.isLoaded(at)) continue;
             var be = server.getBlockEntity(at);
             if (be instanceof mio_icif_reactor_chamber || be instanceof mio_icif_nuclear_reactor_generator) continue;
-            IFluidHandler target = server.getCapability(Capabilities.FluidHandler.BLOCK, at, side.getOpposite());
+            IFluidHandler target = NeighbourCaps.at(reactor, Capabilities.FluidHandler.BLOCK, at, side.getOpposite());
             if (target == null) continue;
             var offer = reactor.steam.drain(PUSH_PER_SIDE, IFluidHandler.FluidAction.SIMULATE);
             int accepted = target.fill(offer, IFluidHandler.FluidAction.EXECUTE);

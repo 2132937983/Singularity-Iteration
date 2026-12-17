@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IItemDistributor;
 
@@ -94,7 +95,7 @@ public class mio_icif_item_distributor_elc extends com.miophas.singularity_itera
     @Nullable
     protected IItemHandler getAdjacentItemHandler(BlockPos pos, @Nullable Direction side) {
         if (level == null) return null;
-        return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+        return NeighbourCaps.at(this, Capabilities.ItemHandler.BLOCK, pos, side);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_item_distributor_elc blockEntity) {

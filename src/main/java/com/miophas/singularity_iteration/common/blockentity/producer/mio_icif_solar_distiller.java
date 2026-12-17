@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -487,7 +488,7 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
         if (target == null) {
             return null;
         }
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
+        return NeighbourCaps.at(this, Capabilities.FluidHandler.BLOCK, pos, side);
     }
 
     /**

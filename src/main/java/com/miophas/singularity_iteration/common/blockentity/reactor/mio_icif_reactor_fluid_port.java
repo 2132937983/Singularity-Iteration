@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
@@ -322,7 +323,7 @@ public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iterati
         if (target == null || target instanceof mio_icif_reactor_fluid_port) {
             return null;
         }
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
+        return NeighbourCaps.at(this, Capabilities.FluidHandler.BLOCK, pos, side);
     }
 
     @Override

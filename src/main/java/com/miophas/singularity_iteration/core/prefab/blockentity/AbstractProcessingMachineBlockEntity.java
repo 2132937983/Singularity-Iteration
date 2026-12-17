@@ -20,16 +20,13 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
@@ -53,65 +50,16 @@ import java.util.List;
  */
 @SuppressWarnings("null")
 public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnergyBlockEntity implements WorldlyContainer, ISlotValidator, com.miophas.singularity_iteration.core.api.machine.IProducerBlock {
-    private static final List<Direction> ALL_DIRECTIONS = List.of(Direction.values());
-    private final com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent fluidAutomation =
-        new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent(
-            new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent.Host() {
-                @Override public Level level() { return level; }
-                @Override public BlockPos worldPosition() { return worldPosition; }
-                @Override public IFluidHandler ownFluidHandler() { return getFluidHandlerCapability(null); }
-                @Override public IFluidHandler adjacentFluidHandler(BlockPos pos, Direction side) {
-                    return getAdjacentFluidHandler(pos, side);
-                }
-                @Override public com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats upgradeStats() {
-                    recalculateUpgradeStats();
-                    return upgradeStats;
-                }
-                @Override public void markUnsaved() {
-                    fluidMoves++;   // 0.1.10.8: fluid upgrade pacing (a move or a buffer change)
-                    ContainerToTank.markUnsaved(AbstractProcessingMachineBlockEntity.this);
-                }
-                @Override public void markNeighborUnsaved(BlockPos pos) {
-                    com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent
-                        .markNeighborUnsaved(level, pos);
-                }
-            });
-    private final com.miophas.singularity_iteration.core.runtime.processing.ItemTransferBuffer scexItemOutput = new com.miophas.singularity_iteration.core.runtime.processing.ItemTransferBuffer(() -> ContainerToTank.markUnsaved(this));
-    private final com.miophas.singularity_iteration.core.runtime.processing.ItemTransferBuffer scexItemInput = new com.miophas.singularity_iteration.core.runtime.processing.ItemTransferBuffer(() -> ContainerToTank.markUnsaved(this));
-    private boolean automationRunning;
-    private long automationRetryAfter;
-    /**
-     * 0.1.10.7 item automation pacing: item moves of the ejector / pulling upgrades so far, runs
-     * in a row that moved nothing, and the game time of the next run. After runs that moved
-     * nothing the item upgrades wait 4, 8, 16, then 20 ticks; a change of this machine's
-     * inventory runs them at the next tick again. Fluid upgrades: see {@code fluidMoves}.
-     */
-    private long automationMoves;
-    private int automationIdleRuns;
-    private long automationNextRun = Long.MIN_VALUE;
-    /**
-     * 0.1.10.8 fluid upgrade pacing (machines with the built-in fluid transfer): fluid moves and
-     * buffer changes so far, runs in a row that moved nothing, the game time of the next run, and
-     * the signature of the machine's own tanks after the last run (a change runs them at once).
-     */
-    private long fluidMoves;
-    private int fluidIdleRuns;
-    private long fluidNextRun = Long.MIN_VALUE;
-    private long fluidSignatureSeen;
-    /**
-     * Runs of the built-in fluid transfer, counted only when the built-in eject and pull ran for
-     * every installed kind (an override of handleFluidUpgrades, ejectFluids or pullFluids is not
-     * paced), and whether the last run was one.
-     */
-    private long fluidBuiltInRuns, fluidBuiltInEjects, fluidBuiltInPulls;
-    private boolean fluidPaced = true;
+    /** The ejector and pulling upgrades, for items and for fluids. */
+    private final MachineAutomation automation = new MachineAutomation(this);
     /**
      * 0.1.10.8 idle sleep (see {@code MachineSleep}): quiet idle ticks in a row, the change stamp
      * (every {@code setChanged}, so every inventory change too), the stored energy at the end of the
      * last full tick, and while asleep: the stamp at sleep and the game time of the safety recheck.
      */
     private int sleepQuietTicks;
-    private long sleepStamp, sleepStampSeen, sleepEnergy, sleepUntil;
+    long sleepStamp;   // also read by MachineAutomation
+    private long sleepStampSeen, sleepEnergy, sleepUntil;
     private boolean asleep;
 
 
@@ -359,8 +307,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     /** Custom inventories must propagate this hook, including deserialization and atomic commits. */
     protected final void onInventoryChanged(int slot) {
         if (slotLayout.isType(slot, SlotType.UPGRADE)) upgradeStatsDirty = true;
-        automationNextRun = Long.MIN_VALUE;   // 0.1.10.7: wake the item upgrades
-        fluidNextRun = Long.MIN_VALUE;        // 0.1.10.8: and the fluid upgrades
+        automation.wake();
         setChanged();
     }
 
@@ -369,7 +316,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * with their own item transfers call it; the built-in transfers do).
      */
     protected final void noteAutomationMove() {
-        automationMoves++;
+        automation.noteMove();
     }
 
     /** @deprecated Does nothing. The slot layout ({@code SlotType.UPGRADE}) sets the upgrade slots. */
@@ -651,7 +598,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         }
         long energy = apiGetStoredEnergy();
         int battery = getBatterySlot();
-        boolean quiet = production && !isWorking && progress == 0 && !workCycleHeld && sleepStamp == stampBefore && energy == sleepEnergy
+        boolean quiet = production && !isWorking && progress == 0 && !cycle.held && sleepStamp == stampBefore && energy == sleepEnergy
             && (battery < 0 || battery >= itemHandler.getSlots() || itemHandler.getStackInSlot(battery).isEmpty());
         sleepEnergy = energy;
         if (!quiet) { sleepQuietTicks = 0; return; }
@@ -674,7 +621,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         lastTickOperations = 0;
         if (canWork()) {
             // 0.1.11.2: work cycle upgrades and MachineWorkStartEvent. A hold behaves like a wait for energy.
-            if (!workCycleOpen && progress == 0 && !beginWorkCycle()) {
+            if (!cycle.open && progress == 0 && !beginWorkCycle()) {
                 stopWork();
                 updateProgress();
                 return;
@@ -686,7 +633,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
                 completeWorkCycles(finishedOperations - finished);
                 // The next cycle starts in this tick when the machine goes on working.
                 if (isWorking && progress == 0 && !beginWorkCycle()) stopWork();
-            } else if (workCycleOpen && progressBefore > 0 && progress == 0) {
+            } else if (cycle.open && progressBefore > 0 && progress == 0) {
                 // 0.1.11.3: a machine that ends its operation without finishWork() or countFinishedOperation() (an
                 // addon machine, for example) still ends the cycle; its factors stuck for good and a hold was never
                 // asked again. No completion callback, since nothing says an output was made.
@@ -695,7 +642,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         } else {
             if (shouldResetProgress()) progress = 0;
             stopWork();
-            workCycleHeld = false;   // 0.1.11.3: a hold ends with the work, so the idle machine can sleep again
+            cycle.held = false;   // 0.1.11.3: a hold ends with the work, so the idle machine can sleep again
             if (progress == 0) closeWorkCycle();
         }
         updateProgress();
@@ -703,20 +650,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     // ------------------------------------------------------------------ 0.1.11.2: work cycle upgrades
 
-    /** True between the start of a work cycle and its end (not saved; a reload in the middle of a cycle sees progress above 0). */
-    private boolean workCycleOpen;
-    /** True while an upgrade or an event listener holds the start: the machine does not sleep then. */
-    private boolean workCycleHeld;
-    /** Factors of the open cycle (1 = none). */
-    private float cycleDurationFactor = 1.0F, cycleEnergyFactor = 1.0F;
-    /** maxProgress before the duration factor (-1 = not recorded). */
-    private int cycleUnscaledTicks = -1;
-    /** The recipe id taken at the start of the open cycle, and whether it was taken. */
-    private @Nullable net.minecraft.resources.ResourceLocation cycleRecipeId;
-    private boolean cycleRecipeKnown;
-    /** Context values taken at the start of the open cycle (-1 = not taken). */
-    private int cycleBaseTicks = -1;
-    private long cycleBaseEnergy = -1;
+    private final WorkCycle cycle = new WorkCycle(this);
     /** Operations finished through {@link #finishWork()} so far (not saved). */
     private int finishedOperations;
 
@@ -731,46 +665,24 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /** 0.1.11.2: ticks of one cycle with the installed upgrades, before the cycle factors. */
     protected int workCycleBaseTicks() {
-        int ticks = cycleUnscaledTicks >= 0 ? cycleUnscaledTicks : maxProgress;
+        int ticks = cycle.unscaledTicks();
         return Math.max(1, (int) Math.ceil(ticks / exactProgressPerTick() - 1e-9));   // 0.1.11.111: exact 0.7^n
     }
 
     /** 0.1.11.2: the duration factor of the open cycle (1 when none). */
-    public final float getCycleDurationFactor() { return cycleDurationFactor; }
+    public final float getCycleDurationFactor() { return cycle.duration; }
 
     /** 0.1.11.2: the energy factor of the open cycle (1 when none). */
-    public final float getCycleEnergyFactor() { return cycleEnergyFactor; }
+    public final float getCycleEnergyFactor() { return cycle.energy; }
 
     /** 0.1.11.2: {@code ticks} with the duration factor of the open cycle; records {@code ticks} as the unscaled length. */
     protected final int cycleScaledTicks(int ticks) {
-        if (cycleDurationFactor == 1.0F) {
-            cycleUnscaledTicks = -1;
-            return ticks;
-        }
-        cycleUnscaledTicks = ticks;
-        return (int) Math.max(1L, Math.min(Integer.MAX_VALUE, Math.round((double) ticks * cycleDurationFactor)));
+        return cycle.scaledTicks(ticks);
     }
 
     /** 0.1.11.2: {@code euPerTick} with the energy factor of the open cycle. */
     protected final long cycleScaledEnergy(long euPerTick) {
-        if (cycleEnergyFactor == 1.0F || euPerTick <= 0) return euPerTick;
-        double scaled = (double) euPerTick * cycleEnergyFactor;
-        return scaled >= Long.MAX_VALUE ? Long.MAX_VALUE : Math.max(1L, Math.round(scaled));
-    }
-
-    /** The work cycle upgrade stacks in the upgrade slots (an empty list when none). */
-    private List<ItemStack> workCycleUpgrades() {
-        int start = slotLayout.getStart(SlotType.UPGRADE), count = slotLayout.getCount(SlotType.UPGRADE);
-        int end = Math.min(itemHandler.getSlots(), start + Math.max(0, count));
-        List<ItemStack> found = List.of();
-        for (int slot = Math.max(0, start); slot < end; slot++) {
-            ItemStack stack = itemHandler.getStackInSlot(slot);
-            if (!stack.isEmpty() && stack.getItem() instanceof com.miophas.singularity_iteration.core.api.upgrade.tile.IWorkCycleUpgrade) {
-                if (found.isEmpty()) found = new java.util.ArrayList<>(2);
-                found.add(stack);
-            }
-        }
-        return found;
+        return cycle.scaledEnergy(euPerTick);
     }
 
     /**
@@ -778,95 +690,23 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * them holds (the cycle stays closed and the machine asks again in the next tick). On true the cycle factors apply.
      */
     protected final boolean beginWorkCycle() {
-        if (level == null || level.isClientSide) return true;
-        List<ItemStack> upgrades = workCycleUpgrades();
-        double duration = 1.0, energy = 1.0;
-        net.minecraft.resources.ResourceLocation recipe = null;
-        int baseTicks = workCycleBaseTicks();
-        long baseEnergy = getEffectiveEnergyPerTick();
-        if (!upgrades.isEmpty()) {
-            recipe = currentRecipeId();
-            var ctx = new com.miophas.singularity_iteration.core.api.upgrade.tile.WorkCycleContext(level, worldPosition, recipe, baseTicks, baseEnergy, this);
-            for (ItemStack stack : upgrades) {
-                var decision = ((com.miophas.singularity_iteration.core.api.upgrade.tile.IWorkCycleUpgrade) stack.getItem()).onCycleStart(stack, ctx);
-                if (decision == null) continue;
-                if (decision.isHold()) {
-                    workCycleHeld = true;
-                    return false;
-                }
-                duration *= decision.durationFactor();
-                energy *= decision.energyFactor();
-            }
-        }
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
-                new com.miophas.singularity_iteration.core.api.event.MachineWorkStartEvent(level, worldPosition, this)).isCanceled()) {
-            workCycleHeld = true;
-            return false;
-        }
-        workCycleHeld = false;
-        workCycleOpen = true;
-        cycleRecipeId = recipe;
-        cycleRecipeKnown = !upgrades.isEmpty();
-        cycleBaseTicks = baseTicks;
-        cycleBaseEnergy = baseEnergy;
-        setCycleFactors(com.miophas.singularity_iteration.core.api.upgrade.tile.CycleDecision.clamp((float) duration),
-            com.miophas.singularity_iteration.core.api.upgrade.tile.CycleDecision.clamp((float) energy));
-        return true;
+        return cycle.begin();
     }
 
     /** 0.1.11.2: ends the open cycle (its factors no longer apply). */
     protected final void closeWorkCycle() {
-        workCycleOpen = false;
-        workCycleHeld = false;   // 0.1.11.3
-        cycleRecipeId = null;
-        cycleRecipeKnown = false;
-        cycleBaseTicks = -1;
-        cycleBaseEnergy = -1;
-        setCycleFactors(1.0F, 1.0F);
+        cycle.close();
     }
 
     /** 0.1.11.2: true while a cycle is open. */
-    public final boolean isWorkCycleOpen() { return workCycleOpen; }
-
-    private void setCycleFactors(float duration, float energy) {
-        if (duration == cycleDurationFactor && energy == cycleEnergyFactor) return;
-        boolean durationChanged = duration != cycleDurationFactor;
-        int unscaled = cycleUnscaledTicks >= 0 ? cycleUnscaledTicks : maxProgress;
-        cycleDurationFactor = duration;
-        cycleEnergyFactor = energy;
-        if (durationChanged) {
-            maxProgress = cycleScaledTicks(unscaled);
-            if (progress > maxProgress) progress = maxProgress;
-        }
-    }
+    public final boolean isWorkCycleOpen() { return cycle.open; }
 
     /**
      * 0.1.11.2: the end of {@code operations} operations that made an output: calls the work cycle upgrades and posts
      * MachineWorkCompleteEvent once for each, then closes the cycle.
      */
     protected final void completeWorkCycles(int operations) {
-        if (level == null || level.isClientSide || operations <= 0) {
-            closeWorkCycle();
-            return;
-        }
-        List<ItemStack> upgrades = workCycleUpgrades();
-        com.miophas.singularity_iteration.core.api.upgrade.tile.WorkCycleContext ctx = null;
-        if (!upgrades.isEmpty()) {
-            net.minecraft.resources.ResourceLocation recipe = cycleRecipeKnown ? cycleRecipeId : currentRecipeId();
-            int ticks = cycleBaseTicks >= 0 ? cycleBaseTicks : workCycleBaseTicks();
-            long energy = cycleBaseEnergy >= 0 ? cycleBaseEnergy : Math.round(getEffectiveEnergyPerTick() / (double) cycleEnergyFactor);
-            ctx = new com.miophas.singularity_iteration.core.api.upgrade.tile.WorkCycleContext(level, worldPosition, recipe, ticks, energy, this);
-        }
-        for (int i = 0; i < operations; i++) {
-            if (ctx != null) {
-                for (ItemStack stack : upgrades)
-                    ((com.miophas.singularity_iteration.core.api.upgrade.tile.IWorkCycleUpgrade) stack.getItem())
-                        .onCycleComplete(stack, ctx, this::addBonusOutput);
-            }
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
-                new com.miophas.singularity_iteration.core.api.event.MachineWorkCompleteEvent(level, worldPosition, this, ItemStack.EMPTY));
-        }
-        closeWorkCycle();
+        cycle.complete(operations);
     }
 
     /** Operations finished through {@link #finishWork()} so far (for the cycle dispatch of subclasses with their own scheduler). */
@@ -885,9 +725,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * before it completes, so {@code onCycleComplete} reports the recipe that made the output. The factors stay.
      */
     protected final void refreshCycleRecipe() {
-        if (!workCycleOpen || !cycleRecipeKnown || level == null || level.isClientSide) return;
-        var now = currentRecipeId();
-        if (now != null) cycleRecipeId = now;
+        cycle.refreshRecipe();
     }
 
     /**
@@ -1182,12 +1020,12 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
             boolean changed = isWorking || progress != 0;
             operationCarry = 0;
             lastTickOperations = 0;
-            if (!ready) { progress = 0; closeWorkCycle(); workCycleHeld = false; }
+            if (!ready) { progress = 0; closeWorkCycle(); cycle.held = false; }
             stopWork();
             if (changed) setChanged();
             return;
         }
-        if (!workCycleOpen && !beginWorkCycle()) { stopWork(); return; }
+        if (!cycle.open && !beginWorkCycle()) { stopWork(); return; }
         double v = operationsPerTick() + operationCarry;
         int wanted = (int) Math.min(MAX_OPERATIONS_PER_TICK, Math.floor(v + 1e-9));
         operationCarry = wanted >= MAX_OPERATIONS_PER_TICK ? 0 : Math.max(0, v - wanted);
@@ -1443,204 +1281,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * Subclasses can override it to add more specific fluid or item interaction.
      */
     protected void handleAutomationUpgrades() {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        if (automationRunning || level.getGameTime() < automationRetryAfter) return;
-        automationRunning = true;
-        try {
-        // These items/fluids already belong to us; delivery must not depend on
-        // the continued existence (or slot count) of the external source.
-        if (scexItemInput.hasPending()) {
-            for (int input : getInputSlots()) {
-                scexItemInput.deliverPending(itemHandler, input, Integer.MAX_VALUE);
-                if (!scexItemInput.hasPending()) break;
-            }
-        }
-        if (fluidAutomation.inputBuffer().hasPending()) {
-            IFluidHandler target = this instanceof com.miophas.singularity_iteration.core.api.fluid.ISeparateFluidPorts canner
-                ? canner.getInputFluidTank() : getFluidHandlerCapability(null);
-            if (target != null) fluidAutomation.inputBuffer().deliverPending(target, Integer.MAX_VALUE, () -> !isRemoved());
-        }
-        if (isRemoved()) return;
-        // Fast path: most machines carry no automation upgrade. Skip the registry lookup,
-        // slot scan and neighbour capability queries below entirely.
-        if (!hasAutomationUpgrade()) return;
-        // 0.1.10.7: item upgrades are paced (see automationNextRun); 0.1.10.8: fluid upgrades too (runFluidUpgrades)
-        long now = level.getGameTime();
-        boolean itemsDue = !com.miophas.singularity_iteration.core.runtime.processing.AutomationPacing.enabled()
-            || now >= automationNextRun;
-        long movesBefore = automationMoves;
-        boolean ranItems = false;
-        // tick() refreshes the immutable snapshot after an upgrade-slot mutation.
-        if (hasMeasuredItemAutomation()) {
-            if (itemsDue) { transferMeasuredItems(); ranItems = true; }
-            runFluidUpgrades(now);
-            if (ranItems) paceItemAutomation(now, movesBefore);
-            return;
-        }
-        if (itemsDue && upgradeStats.getEjectorCount() > 0) {
-            ejectItems(upgradeStats.getEjectorCount());
-            ranItems = true;
-        }
-        if (itemsDue && upgradeStats.getPullingCount() > 0) {
-            pullItems(upgradeStats.getPullingCount());
-            ranItems = true;
-        }
-        if (ranItems) paceItemAutomation(now, movesBefore);
-        runFluidUpgrades(now);
-        } catch (RuntimeException externalFailure) {
-            // An untrusted handler must not crash the tile tick; the buffers have written off the open call.
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("machine-automation",
-                "Item or fluid upgrade of " + getBlockState().getBlock() + " at " + worldPosition, externalFailure);   // 0.1.11.384
-            automationRetryAfter = level.getGameTime() + 20;
-        } finally { automationRunning = false; }
-    }
-
-    /**
-     * 0.1.10.8: the fluid upgrades with the waits of the item upgrades, for machines that use the
-     * built-in fluid transfer: a run that moved fluid runs again at the next tick; after a run that
-     * moved nothing they wait 4, 8, 16, then 20 ticks, unless the machine's own tanks or inventory
-     * change (then at the next tick). Machines that override the fluid transfer, and every machine
-     * when the pacing is off, run it every tick as before.
-     */
-    private void runFluidUpgrades(long now) {
-        if (!com.miophas.singularity_iteration.core.runtime.processing.AutomationPacing.enabled()) {
-            handleFluidUpgrades();
-            return;
-        }
-        if (upgradeStats.getFluidEjectorCount() == 0 && upgradeStats.getFluidPullingCount() == 0) {
-            handleFluidUpgrades();
-            return;
-        }
-        long signature = fluidSignature();
-        if (fluidPaced && now < fluidNextRun && signature == fluidSignatureSeen) return;
-        long movesBefore = fluidMoves, builtInBefore = fluidBuiltInRuns, stampBefore = sleepStamp;
-        handleFluidUpgrades();
-        // Only a run of the built-in transfer is paced: an override runs every tick, as before.
-        fluidPaced = fluidBuiltInRuns != builtInBefore;
-        long after = fluidSignature();
-        if (!fluidPaced || fluidMoves != movesBefore || after != signature || sleepStamp != stampBefore
-                || fluidAutomation.outputBuffer().hasPending() || fluidAutomation.inputBuffer().hasPending()) {
-            fluidIdleRuns = 0;
-            fluidNextRun = Long.MIN_VALUE;
-        } else {
-            fluidIdleRuns = Math.min(fluidIdleRuns + 1, 8);
-            fluidNextRun = now + com.miophas.singularity_iteration.core.runtime.processing.AutomationPacing.idleDelay(fluidIdleRuns);
-        }
-        fluidSignatureSeen = after;
-    }
-
-    /** Fluid and amount of every own tank (both ports of a machine with separate ports), as one number. */
-    private long fluidSignature() {
-        if (this instanceof com.miophas.singularity_iteration.core.api.fluid.IFluidPorts ports) {
-            return tankSignature(ports.fluidPort(true, null)) * 31 + tankSignature(ports.fluidPort(false, null));
-        }
-        return tankSignature(getFluidHandlerCapability(null));
-    }
-
-    private static long tankSignature(@Nullable IFluidHandler handler) {
-        if (handler == null) return 0;
-        long hash = 1;
-        for (int tank = 0; tank < handler.getTanks(); tank++) {
-            var fluid = handler.getFluidInTank(tank);
-            hash = hash * 31 + fluid.getAmount();
-            hash = hash * 31 + (fluid.isEmpty() ? 0 : System.identityHashCode(fluid.getFluid()));
-        }
-        return hash;
-    }
-
-    /** 0.1.10.7: after an item upgrade run: busy again at once, or wait longer after a run that moved nothing. */
-    private void paceItemAutomation(long now, long movesBefore) {
-        if (automationMoves != movesBefore || scexItemOutput.hasPending() || scexItemInput.hasPending()) {
-            automationIdleRuns = 0;
-            automationNextRun = Long.MIN_VALUE;
-        } else {
-            automationIdleRuns = Math.min(automationIdleRuns + 1, 8);
-            automationNextRun = now + com.miophas.singularity_iteration.core.runtime.processing.AutomationPacing.idleDelay(automationIdleRuns);
-        }
-    }
-
-    // R27: normal-game observations, four basic processors only. Each upgrade
-    // slot acts separately; the sampled budgets are 1, 4, 16 and a full stack.
-    // Keep other SI machines and extended upgrade stacks on their existing path.
-    private boolean hasAutomationUpgrade() {
-        return upgradeStats.getEjectorCount() > 0 || upgradeStats.getPullingCount() > 0
-            || upgradeStats.getFluidEjectorCount() > 0 || upgradeStats.getFluidPullingCount() > 0;
-    }
-
-    /** The block of a tile never changes, so the registry-profile answer is memoised (null = unknown). */
-    private @Nullable Boolean standardProcessor;
-
-    private boolean hasMeasuredItemAutomation() {
-        if (standardProcessor == null) {
-            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock());
-            standardProcessor = com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry.standardProcessor(id);
-        }
-        if (!standardProcessor) return false;
-        for (int slot = 0; slot < itemHandler.getSlots(); slot++) {
-            if (itemHandler.getStackInSlot(slot).getCount() > 64) return false;
-        }
-        return true;
-    }
-
-    private static final Direction[] OBSERVED_TRANSFER_FACES = {
-        Direction.EAST, Direction.WEST, Direction.SOUTH,
-        Direction.NORTH, Direction.UP, Direction.DOWN
-    };
-
-    private void transferMeasuredItems() {
-        if (upgradeStats.getEjectorCount() == 0 && upgradeStats.getPullingCount() == 0) return;
-        IItemAPI api = getItemAPI();
-        int start = getUpgradeSlotStart();
-        int end = Math.min(start + getUpgradeSlotCount(), itemHandler.getSlots());
-        // 0.1.10.6: storage neighbours first, processing machines last (observed order within a kind)
-        Direction[] faces = byTargetPriority(java.util.Arrays.asList(OBSERVED_TRANSFER_FACES));
-        for (int slot = start; slot < end; slot++) {
-            ItemStack upgrade = itemHandler.getStackInSlot(slot);
-            if (upgrade.isEmpty()) continue;
-            String type = api.getUpgradeType(upgrade);
-            boolean eject = "ejector".equals(type);
-            if (!eject && !"pulling".equals(type)) continue;
-            int budget = switch (upgrade.getCount()) {
-                case 1 -> 1;
-                case 2 -> 4;
-                case 3 -> 16;
-                default -> 64;
-            };
-            if (runsParallel()) budget = MAX_OPERATIONS_PER_TICK;   // 0.1.11.286: keep up with a parallel machine
-            Direction selected = api.getUpgradeDirection(upgrade);
-            for (Direction face : faces) {
-                if (selected != null && selected != face) continue;
-                if (pingPong(face, eject)) continue;
-                IItemHandler adjacent = getAdjacentItemHandler(worldPosition.relative(face), face.getOpposite());
-                if (adjacent == null) continue;
-                if (eject) {
-                    for (int output : getOutputSlots()) {
-                        if (scexItemOutput.move(itemHandler, output, adjacent, -1, budget) > 0) {
-                            markItemTransferSaved(worldPosition.relative(face));
-                            noteTransfer(face, true);
-                        }
-                    }
-                } else {
-                    // a pass that found nothing to pull waits a second before scanning the neighbour again
-                    if (level != null && level.getGameTime() < pullIdleUntil) continue;
-                    int remaining = budget;
-                    for (int sourceSlot = 0; sourceSlot < adjacent.getSlots() && remaining > 0; sourceSlot++) {
-                        if (adjacent.getStackInSlot(sourceSlot).isEmpty()) continue;
-                        for (int input : getInputSlots()) {
-                            int moved = scexItemInput.move(adjacent, sourceSlot, itemHandler, input, remaining);
-                            if (moved <= 0) continue;
-                            remaining -= moved;
-                            markItemTransferSaved(worldPosition.relative(face));
-                            noteTransfer(face, false);
-                            break;
-                        }
-                    }
-                    if (remaining == budget && level != null) pullIdleUntil = level.getGameTime() + PULL_IDLE_TICKS;
-                }
-            }
-        }
+        automation.run();
     }
 
     // ------------------------------------------------------------------ 0.1.10.6: item routing
@@ -1664,19 +1305,6 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> AUTOMATION_PROCESSOR =
         net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "automation/processor"));
-    private static final long NEVER = Long.MIN_VALUE / 2;
-    private final long[] lastPullFrom = {NEVER, NEVER, NEVER, NEVER, NEVER, NEVER};
-    private final long[] lastEjectTo = {NEVER, NEVER, NEVER, NEVER, NEVER, NEVER};
-
-    /** Kind of the neighbour on {@code face}: 0 storage, 1 other, 2 processing machine. */
-    /** 0.1.10.7: neighbour kinds per face (-1: unknown), when they were worked out, and the caches that invalidate them. */
-    private final int[] cachedKinds = {-1, -1, -1, -1, -1, -1};
-    private final long[] kindsCheckedAt = new long[6];
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private final net.neoforged.neoforge.capabilities.BlockCapabilityCache<IItemHandler, Direction>[] kindWatches =
-        new net.neoforged.neoforge.capabilities.BlockCapabilityCache[6];
-    /** Ticks a neighbour kind is kept at most (block tags can change on a reload). */
-    private static final int KIND_RECHECK = 200;
 
     /**
      * Kind of the neighbour on {@code face} for the routing order: 0 storage, 1 other, 2 processing
@@ -1684,60 +1312,17 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * that position), at most {@link #KIND_RECHECK} ticks.
      */
     protected int neighbourKind(Direction face) {
-        int i = face.ordinal();
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return computeNeighbourKind(face);
-        long now = server.getGameTime();
-        if (cachedKinds[i] >= 0 && now - kindsCheckedAt[i] < KIND_RECHECK) return cachedKinds[i];
-        int kind = computeNeighbourKind(face);
-        var watch = kindWatches[i];
-        if (watch == null || watch.level() != server) {
-            watch = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, server,
-                worldPosition.relative(face), face.getOpposite(), () -> !isRemoved(), () -> cachedKinds[i] = -1);
-            kindWatches[i] = watch;
-        }
-        watch.getCapability();   // arms the invalidation listener
-        cachedKinds[i] = kind;
-        kindsCheckedAt[i] = now;
-        return kind;
-    }
-
-    private int computeNeighbourKind(Direction face) {
-        if (level == null) return 1;
-        BlockPos pos = worldPosition.relative(face);
-        if (!level.isLoaded(pos)) return 1;
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be == null) return 1;
-        BlockState state = be.getBlockState();
-        if (state.is(AUTOMATION_PROCESSOR) || be instanceof AbstractProcessingMachineBlockEntity
-                || be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
-                || be instanceof net.minecraft.world.level.block.entity.BrewingStandBlockEntity) return 2;
-        if (state.is(AUTOMATION_STORAGE) || be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity
-                || be instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity
-                || be instanceof net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity) return 0;
-        return 1;
+        return automation.kind(face);
     }
 
     /** {@code faces} sorted by target priority: storage, other, processing machine (stable). */
     protected Direction[] byTargetPriority(Iterable<Direction> faces) {
-        java.util.List<Direction> list = new java.util.ArrayList<>(6);
-        for (Direction face : faces) list.add(face);
-        int[] kind = new int[6];
-        for (Direction face : list) kind[face.ordinal()] = neighbourKind(face);
-        list.sort(java.util.Comparator.comparingInt(face -> kind[face.ordinal()]));
-        return list.toArray(new Direction[0]);
+        return automation.sorted(faces);
     }
 
     /** True when an eject ({@code eject}) or a pull on {@code face} would send items back and forth with a machine. */
     protected boolean pingPong(Direction face, boolean eject) {
-        if (level == null || neighbourKind(face) != 2) return false;
-        long now = level.getGameTime();
-        if (eject) {
-            if (now - lastPullFrom[face.ordinal()] < PING_PONG_TICKS) return true;
-            // the neighbour's own ejector reaches this machine: what goes in comes straight back
-            return level.getBlockEntity(worldPosition.relative(face)) instanceof AbstractProcessingMachineBlockEntity other
-                && other.ejectsToward(face.getOpposite());
-        }
-        return now - lastEjectTo[face.ordinal()] < PING_PONG_TICKS;
+        return automation.returns(face, eject);
     }
 
     /** True when an item ejector of this machine can put items out through {@code face}. */
@@ -1747,57 +1332,12 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         return dirs.isEmpty() || dirs.contains(face);
     }
 
-    private void noteTransfer(Direction face, boolean eject) {
-        automationMoves++;   // 0.1.10.7: item automation pacing
-        if (level == null) return;
-        (eject ? lastEjectTo : lastPullFrom)[face.ordinal()] = level.getGameTime();
-    }
-
-    private static final int PULL_IDLE_TICKS = 20;
-    /** Game time before which a pulling upgrade does not rescan a neighbour that had nothing to give. */
-    private long pullIdleUntil;
-
-    private void markItemTransferSaved(BlockPos neighborPos) {
-        // Also mark the neighbor: third-party inventory handlers may not notify their owner.
-        // 0.1.10.38: this machine's own inventory already ran setChanged() (onContentsChanged); a second one updated the
-        // neighbours and comparators again for nothing.
-        BlockEntity neighbor = level.getBlockEntity(neighborPos);
-        if (neighbor != null) neighbor.setChanged();
-    }
-
     /**
      * Ejector upgrade: pushes output slot items into adjacent containers.
      * @param upgradeCount the number of ejector upgrades
      */
     protected void ejectItems(int upgradeCount) {
-        int maxPerTick = automationBatch(upgradeCount);
-        List<Direction> dirs = upgradeStats.getEjectorDirections();
-        // 0.1.10.6: storage first, processing machines last; no ping-pong with a machine
-        // 0.1.10.7: the order is worked out only when an output slot has something to send
-        Direction[] targetDirs = null;
-        for (int outputSlot : getOutputSlots()) {
-            ItemStack stack = itemHandler.getStackInSlot(outputSlot);
-            if (stack.isEmpty() && !scexItemOutput.hasPending()) {
-                continue;
-            }
-            if (targetDirs == null) targetDirs = byTargetPriority(!dirs.isEmpty() ? dirs : ALL_DIRECTIONS);
-            for (Direction dir : targetDirs) {
-                if (pingPong(dir, true)) continue;
-                IItemHandler target = getAdjacentItemHandler(worldPosition.relative(dir), dir.getOpposite());
-                if (target == null) {
-                    continue;
-                }
-                int moved = scexItemOutput.move(itemHandler, outputSlot, target, -1, maxPerTick);
-                if (moved > 0) {
-                    markItemTransferSaved(worldPosition.relative(dir));
-                    noteTransfer(dir, true);
-                    stack = itemHandler.getStackInSlot(outputSlot);
-                    if (stack.isEmpty() && !scexItemOutput.hasPending()) {
-                        break;
-                    }
-                }
-            }
-        }
+        automation.ejectItems(automationBatch(upgradeCount));
     }
 
     /** 0.1.11.286: items an ejector or pulling upgrade moves per slot and run: a whole stack while the machine runs parallel. */
@@ -1810,34 +1350,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * @param upgradeCount the number of import upgrades
      */
     protected void pullItems(int upgradeCount) {
-        int maxPerTick = automationBatch(upgradeCount);
-        List<Direction> dirs = upgradeStats.getPullingDirections();
-        Iterable<Direction> targetDirs = !dirs.isEmpty() ? dirs : ALL_DIRECTIONS;
-        for (int inputSlot : getInputSlots()) {
-            ItemStack current = itemHandler.getStackInSlot(inputSlot);
-            if (current.getCount() >= itemHandler.getSlotLimit(inputSlot)) {
-                continue;
-            }
-            for (Direction dir : targetDirs) {
-                if (pingPong(dir, false)) continue;   // 0.1.10.6
-                IItemHandler source = getAdjacentItemHandler(worldPosition.relative(dir), dir.getOpposite());
-                if (source == null) {
-                    continue;
-                }
-                boolean pulled = false;
-                for (int i = 0; i < source.getSlots(); i++) {
-                    if (scexItemInput.move(source, i, itemHandler, inputSlot, maxPerTick) > 0) {
-                        markItemTransferSaved(worldPosition.relative(dir));
-                        noteTransfer(dir, false);
-                        pulled = true;
-                        break;
-                    }
-                }
-                if (pulled) {
-                    break;
-                }
-            }
-        }
+        automation.pullItems(automationBatch(upgradeCount));
     }
 
     /** Called only for block replacement, never for chunk unload or normal save. */
@@ -1845,8 +1358,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         if (level == null || level.isClientSide) return;
         java.util.function.Consumer<ItemStack> drop = stack -> net.minecraft.world.Containers.dropItemStack(
                 level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
-        scexItemOutput.closeForRemoval(drop);
-        scexItemInput.closeForRemoval(drop);
+        automation.drop(drop);
         dropMachineSpecificPending(drop);
     }
 
@@ -1859,46 +1371,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      */
     @Nullable
     protected IItemHandler getAdjacentItemHandler(BlockPos pos, @Nullable Direction side) {
-        if (side != null && level instanceof net.minecraft.server.level.ServerLevel server
-                && pos.equals(worldPosition.relative(side.getOpposite()))) {
-            var cache = itemNeighbourCaches[side.ordinal()];
-            if (cache == null) {
-                cache = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(
-                    Capabilities.ItemHandler.BLOCK, server, pos.immutable(), side);
-                itemNeighbourCaches[side.ordinal()] = cache;
-            }
-            return withBlockEntity(pos, cache.getCapability());
-        }
-        if (level == null || !level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
-            return null;
-        }
-        BlockEntity target = level.getBlockEntity(pos);
-        if (target == null) {
-            return null;
-        }
-        return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
-    }
-
-    /*
-     * Neighbour capability caches, one per face, created lazily on the server. NeoForge
-     * invalidates them itself when the neighbour changes, so the per-tick automation path no
-     * longer resolves capability providers on every call. Indexed by the side passed to the
-     * getter (the neighbour's face), i.e. Direction.ordinal().
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private final net.neoforged.neoforge.capabilities.BlockCapabilityCache<IItemHandler, Direction>[] itemNeighbourCaches =
-        new net.neoforged.neoforge.capabilities.BlockCapabilityCache[6];
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private final net.neoforged.neoforge.capabilities.BlockCapabilityCache<IFluidHandler, Direction>[] fluidNeighbourCaches =
-        new net.neoforged.neoforge.capabilities.BlockCapabilityCache[6];
-
-    /**
-     * Keeps the historical contract that only block entities (not block-only providers)
-     * are automation targets. The cache has already confirmed the chunk is loaded.
-     */
-    @Nullable
-    private <T> T withBlockEntity(BlockPos pos, @Nullable T capability) {
-        return capability != null && level.getBlockEntity(pos) != null ? capability : null;
+        return automation.items.at(pos, side);
     }
 
     /**
@@ -1906,24 +1379,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      */
     @Nullable
     protected IFluidHandler getAdjacentFluidHandler(BlockPos pos, @Nullable Direction side) {
-        if (side != null && level instanceof net.minecraft.server.level.ServerLevel server
-                && pos.equals(worldPosition.relative(side.getOpposite()))) {
-            var cache = fluidNeighbourCaches[side.ordinal()];
-            if (cache == null) {
-                cache = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(
-                    Capabilities.FluidHandler.BLOCK, server, pos.immutable(), side);
-                fluidNeighbourCaches[side.ordinal()] = cache;
-            }
-            return withBlockEntity(pos, cache.getCapability());
-        }
-        if (level == null || !level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
-            return null;
-        }
-        BlockEntity target = level.getBlockEntity(pos);
-        if (target == null) {
-            return null;
-        }
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
+        return automation.fluids.at(pos, side);
     }
 
     /**
@@ -1931,72 +1387,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * Subclasses with more than one fluid tank or special output sides can override it.
      */
     protected void handleFluidUpgrades() {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        if (this instanceof com.miophas.singularity_iteration.core.api.fluid.IFluidPorts ports) {
-            transferMeasuredCannerFluids(ports);
-            fluidBuiltInRuns++;
-            return;
-        }
-        IFluidHandler own = getFluidHandlerCapability(null);
-        if (own == null || own.getTanks() == 0) {
-            fluidBuiltInRuns++;
-            return;
-        }
-
-        long ejectsBefore = fluidBuiltInEjects, pullsBefore = fluidBuiltInPulls;
-        int ejectorCount = upgradeStats.getFluidEjectorCount();
-        if (ejectorCount > 0) {
-            ejectFluids(own, ejectorCount);
-        }
-        int pullingCount = upgradeStats.getFluidPullingCount();
-        if (pullingCount > 0) {
-            pullFluids(own, pullingCount);
-        }
-        if ((ejectorCount <= 0 || fluidBuiltInEjects != ejectsBefore) && (pullingCount <= 0 || fluidBuiltInPulls != pullsBefore))
-            fluidBuiltInRuns++;   // 0.1.10.8: the built-in transfer ran (see runFluidUpgrades)
-    }
-
-    // R27: the observed canner input reservoir is never a source for automation.
-    // Work through its separate reservoirs, not the historical combined capability.
-    private void transferMeasuredCannerFluids(
-            com.miophas.singularity_iteration.core.api.fluid.IFluidPorts canner) {
-        if (upgradeStats.getFluidEjectorCount() == 0 && upgradeStats.getFluidPullingCount() == 0) return;
-        int start = getUpgradeSlotStart();
-        int end = Math.min(start + getUpgradeSlotCount(), itemHandler.getSlots());
-        IItemAPI api = getItemAPI();
-        for (int slot = start; slot < end; slot++) {
-            ItemStack upgrade = itemHandler.getStackInSlot(slot);
-            if (upgrade.isEmpty()) continue;
-            String type = api.getUpgradeType(upgrade);
-            boolean eject = "fluid_ejector".equals(type);
-            if (!eject && !"fluid_pulling".equals(type)) continue;
-            // 50, 200, 800 mB observed; later quantities require forward validation.
-            int budget = 50 << (2 * (Math.min(upgrade.getCount(), 5) - 1));
-            Direction selected = api.getUpgradeDirection(upgrade);
-            for (Direction face : OBSERVED_TRANSFER_FACES) {
-                if (selected != null && selected != face) continue;
-                BlockPos neighborPos = worldPosition.relative(face);
-                IFluidHandler adjacent = getAdjacentFluidHandler(neighborPos, face.getOpposite());
-                if (adjacent == null) continue;
-                BlockEntity neighbor = level.getBlockEntity(neighborPos);
-                if (neighbor instanceof com.miophas.singularity_iteration.core.api.fluid.IFluidPorts other) {
-                    // 0.1.10.11: ejecting goes into the neighbour's input port (the left tank of a
-                    // canner), pulling takes from its output port. Before, the ports were swapped: a
-                    // canner ejecting into the next canner filled that canner's right (output) tank.
-                    adjacent = other.fluidPort(eject, face.getOpposite());
-                }
-                IFluidHandler from = eject ? canner.fluidPort(false, null) : adjacent;
-                IFluidHandler to = eject ? adjacent : canner.fluidPort(true, null);
-                int moved = (eject ? fluidAutomation.outputBuffer() : fluidAutomation.inputBuffer()).move(from, to, budget);
-                if (moved > 0) {
-                    fluidMoves++;   // 0.1.10.8: fluid upgrade pacing
-                    setChanged();
-                    if (neighbor != null) neighbor.setChanged();
-                }
-            }
-        }
+        automation.runFluids();
     }
 
     /**
@@ -2006,8 +1397,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * @param upgradeCount the number of fluid ejector upgrades
      */
     protected void ejectFluids(IFluidHandler own, int upgradeCount) {
-        fluidBuiltInEjects++;
-        fluidAutomation.ejectFluids(own, upgradeCount);
+        automation.ejectFluids(own, upgradeCount);
     }
 
     /**
@@ -2017,8 +1407,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * @param upgradeCount the number of fluid import upgrades
      */
     protected void pullFluids(IFluidHandler own, int upgradeCount) {
-        fluidBuiltInPulls++;
-        fluidAutomation.pullFluids(own, upgradeCount);
+        automation.pullFluids(own, upgradeCount);
     }
 
     /**
@@ -2174,7 +1563,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     public void forceStartWork() {
         // 0.1.11.3: a forced start opens a work cycle like any start (upgrades and MachineWorkStartEvent are asked;
         // a hold keeps the machine stopped). It used to skip both.
-        if (!workCycleOpen && progress == 0 && !beginWorkCycle()) return;
+        if (!cycle.open && progress == 0 && !beginWorkCycle()) return;
         this.isWorking = true;
         this.progress = Math.min(this.progress + 1, this.maxProgress);
     }
@@ -2523,36 +1912,18 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     @Override
     protected void state(StateIO s) {
         super.state(s);
-        s.part("scex_item_output_pending", () -> scexItemOutput.save(s.registries()), t -> scexItemOutput.load(s.registries(), t), StateIO.PLACE);
-        s.part("scex_item_input_pending", () -> scexItemInput.save(s.registries()), t -> scexItemInput.load(s.registries(), t), StateIO.PLACE);
-        fluidAutomation.state(s);
+        automation.state(s);
         s.items("inventory", itemHandler, syncInventoryToClient() ? StateIO.SYNC : 0);
         progress = s.io("progress", progress, StateIO.SYNC, StateIO.PLACE);
         isWorking = s.io("is_working", isWorking, StateIO.SYNC, StateIO.PLACE);
         overclockThrottle = s.opt("scex_oc_throttle", overclockThrottle, 100);   // 0.1.10.6
-        // 0.1.11.2: the factors of a cycle in progress, only when it has some (the unscaled length follows from
-        // recalculateUpgradeStats below)
-        CompoundTag cycle = s.loading() ? s.tag().getCompound("scex_work_cycle") : new CompoundTag();
-        if (!s.loading() && workCycleOpen && (cycleDurationFactor != 1.0F || cycleEnergyFactor != 1.0F)) {
-            cycle.putFloat("duration", cycleDurationFactor);
-            cycle.putFloat("energy", cycleEnergyFactor);
-            s.part("scex_work_cycle", () -> cycle, t -> { }, StateIO.PLACE);
-        }
-        if (s.loading()) afterLoad(s, cycle);
+        cycle.state(s);
+        if (s.loading()) afterLoad(s);
     }
 
-    private void afterLoad(StateIO s, CompoundTag cycle) {
+    private void afterLoad(StateIO s) {
         overclockThrottle = Math.max(0, Math.min(100, overclockThrottle));
         upgradeStatsDirty = true;
-        cycleUnscaledTicks = -1;
-        workCycleOpen = !cycle.isEmpty();
-        cycleDurationFactor = cycle.isEmpty() ? 1.0F
-            : com.miophas.singularity_iteration.core.api.upgrade.tile.CycleDecision.clamp(cycle.getFloat("duration"));
-        cycleEnergyFactor = cycle.isEmpty() ? 1.0F
-            : com.miophas.singularity_iteration.core.api.upgrade.tile.CycleDecision.clamp(cycle.getFloat("energy"));
-        cycleRecipeKnown = false;
-        cycleBaseTicks = -1;
-        cycleBaseEnergy = -1;
         lastInputStacks = null;   // the next tick fills the cache of the input slots
         recalculateUpgradeStats();
         // The energy base class loads before the upgrade inventory. Restore against

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -185,7 +186,7 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
             Direction frontDir = getFrontSide();
             BlockPos frontPos = worldPosition.relative(frontDir);
 
-            IMioIcifCapabilities.IHeatStorage frontHeat = level.getCapability(
+            IMioIcifCapabilities.IHeatStorage frontHeat = NeighbourCaps.at(this,
                 IMioIcifCapabilities.HEAT_STORAGE_BLOCK, frontPos, frontDir.getOpposite());
 
             if (frontHeat != null && frontHeat.canExtractHeat()) {

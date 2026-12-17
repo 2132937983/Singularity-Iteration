@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.runtime.energy;
 
+import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunk;
+import org.jetbrains.annotations.Nullable;
 
 /** Loaded-neighbor KU access; callers own a shared source budget across faces. */
 public final class KineticOutput {
@@ -23,10 +26,17 @@ public final class KineticOutput {
         var pos = owner.getBlockPos().relative(side);
         var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
         if (chunk == null) return null;
-        var target = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(owner, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, side);
+        var target = NeighbourCaps.get(owner, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, side);
         if (target != null) return target;
         var tile = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
         return tile instanceof IMioIcifCapabilities.IKineticStorage storage ? storage : null;
+    }
+    /** The KU storage beside {@code owner}; a block that declares none may still have an older interface. Loads no chunk. */
+    public static IMioIcifCapabilities.@Nullable IKineticStorage neighbour(BlockEntity owner, Direction side) {
+        var declared = NeighbourCaps.get(owner, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, side);
+        var at = owner.getBlockPos().relative(side);
+        if (declared != null || owner.getLevel() == null || !owner.getLevel().isLoaded(at)) return declared;
+        return MioIcifAPI.instance().getCapabilities().adaptKineticStorage(owner.getLevel().getBlockEntity(at));
     }
     public static long room(IMioIcifCapabilities.IKineticStorage target, int sourceRPM) {
         if (target == null || !target.canReceiveKinetic() || sourceRPM <= target.getRPM()) return 0;

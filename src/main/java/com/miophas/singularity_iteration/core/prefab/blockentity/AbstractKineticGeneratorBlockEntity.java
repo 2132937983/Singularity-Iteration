@@ -1,7 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
 import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock;
@@ -112,14 +112,8 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
         if (level == null) return false;
 
         Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos frontPos = worldPosition.relative(facing);
-        if (!level.isLoaded(frontPos)) return false;
 
-        IMioIcifCapabilities.IKineticStorage frontKinetic = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, facing);
-        if (frontKinetic == null) {
-            frontKinetic = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(
-                level.getBlockEntity(frontPos));
-        }
+        IMioIcifCapabilities.IKineticStorage frontKinetic = KineticOutput.neighbour(this, facing);
 
         if (frontKinetic != null && frontKinetic.canReceiveKinetic()) {
             return frontKinetic.getKineticStored() < frontKinetic.getMaxKineticStored();
@@ -190,13 +184,7 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
         int myRPM = kineticStorage.getMaxKineticStored() <= 0 ? Integer.MAX_VALUE : kineticStorage.getRPM();
 
         Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos frontPos = worldPosition.relative(facing);
-        if (!level.isLoaded(frontPos)) return;
-        IMioIcifCapabilities.IKineticStorage frontKinetic = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, facing);
-        if (frontKinetic == null) {
-            frontKinetic = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(
-                level.getBlockEntity(frontPos));
-        }
+        IMioIcifCapabilities.IKineticStorage frontKinetic = KineticOutput.neighbour(this, facing);
 
         if (frontKinetic != null && frontKinetic.canReceiveKinetic()) {
             int adjacentRPM = frontKinetic.getRPM();
@@ -214,13 +202,7 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
             for (Direction direction : Direction.values()) {
                 if (direction == facing) continue;
 
-                BlockPos adjacentPos = worldPosition.relative(direction);
-                if (!level.isLoaded(adjacentPos)) continue;
-                IMioIcifCapabilities.IKineticStorage adjacentKinetic = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, direction);
-                if (adjacentKinetic == null) {
-                    adjacentKinetic = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(
-                        level.getBlockEntity(adjacentPos));
-                }
+                IMioIcifCapabilities.IKineticStorage adjacentKinetic = KineticOutput.neighbour(this, direction);
 
                 if (adjacentKinetic != null && adjacentKinetic.canReceiveKinetic()) {
                     int adjacentRPM = adjacentKinetic.getRPM();

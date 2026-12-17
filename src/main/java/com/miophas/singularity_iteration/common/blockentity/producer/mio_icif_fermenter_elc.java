@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -207,7 +208,7 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
         BlockPos neighborPos = worldPosition.relative(front);
         if (!level.isLoaded(neighborPos)) return;
 
-        IMioIcifCapabilities.IHeatStorage adjacentHeat = level.getCapability(
+        IMioIcifCapabilities.IHeatStorage adjacentHeat = NeighbourCaps.at(this,
             IMioIcifCapabilities.HEAT_STORAGE_BLOCK, neighborPos, front.getOpposite());
         if (adjacentHeat == null || !adjacentHeat.canExtractHeat()) return;
 

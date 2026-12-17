@@ -1,7 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.tool.IWrenchable;
 import net.minecraft.core.BlockPos;
@@ -164,14 +164,8 @@ public class AbstractKineticBlockEntity extends StatefulBlockEntity implements M
 
         for (Direction direction : Direction.values()) {
             BlockPos adjacentPos = worldPosition.relative(direction);
-            if (!level.isLoaded(adjacentPos)) continue;
 
-            IMioIcifCapabilities.IKineticStorage adjacentKinetic = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, direction);
-
-            if (adjacentKinetic == null) {
-                adjacentKinetic = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(
-                    level.getBlockEntity(adjacentPos));
-            }
+            IMioIcifCapabilities.IKineticStorage adjacentKinetic = KineticOutput.neighbour(this, direction);
 
             if (adjacentKinetic != null && adjacentKinetic.canReceiveKinetic()) {
                 int adjacentRPM = adjacentKinetic.getRPM();

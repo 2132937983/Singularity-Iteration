@@ -1,11 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.item.IKineticRotor;
 import net.minecraft.core.BlockPos;
@@ -18,7 +18,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -224,13 +223,8 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
 
         Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
         Direction backDirection = facing.getOpposite();
-        BlockPos backPos = worldPosition.relative(backDirection);
 
-        IMioIcifCapabilities.IKineticStorage backKinetic = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, backDirection);
-        if (backKinetic == null) {
-            BlockEntity be = level.getBlockEntity(backPos);
-            backKinetic = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(be);
-        }
+        IMioIcifCapabilities.IKineticStorage backKinetic = KineticOutput.neighbour(this, backDirection);
 
         if (backKinetic != null && backKinetic.canReceiveKinetic()) {
             long transferred = backKinetic.receiveKinetic(currentKineticOutput, false);

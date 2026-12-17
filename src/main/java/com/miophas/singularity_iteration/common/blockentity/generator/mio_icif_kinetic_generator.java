@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.common.energy.ShaftMachine;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -8,7 +9,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyB
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -94,16 +94,8 @@ public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity imp
 
         Direction facing = getBlockState().getValue(
             net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos sourcePos = worldPosition.relative(facing);
-        if (!level.isLoaded(sourcePos)) return;
 
-        IMioIcifCapabilities.IKineticStorage source = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, facing);
-        if (source == null) {
-            net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(sourcePos);
-            if (be != null) {
-                source = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(be);
-            }
-        }
+        IMioIcifCapabilities.IKineticStorage source = KineticOutput.neighbour(this, facing);
 
         if (source == null || !source.canExtractKinetic()) return;
 

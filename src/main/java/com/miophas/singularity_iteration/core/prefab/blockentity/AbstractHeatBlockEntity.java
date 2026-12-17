@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -474,7 +475,7 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
         if (level == null || !level.isLoaded(pos) || level.getBlockEntity(pos) == null) {
             return null;
         }
-        return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+        return NeighbourCaps.at(this, Capabilities.ItemHandler.BLOCK, pos, side);
     }
 
     @Nullable
@@ -497,7 +498,7 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
         if (target == null) {
             return null;
         }
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
+        return NeighbourCaps.at(this, Capabilities.FluidHandler.BLOCK, pos, side);
     }
 
     protected void ejectFluids(IFluidHandler own, int upgradeCount) {

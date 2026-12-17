@@ -1,10 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity;
 
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.item.ILatheItem;
 import net.minecraft.core.BlockPos;
@@ -157,12 +157,7 @@ public class mio_icif_lathe extends com.miophas.singularity_iteration.core.prefa
 
     @Nullable
     private IMioIcifCapabilities.IKineticStorage kineticNeighbour(Direction dir) {
-        IMioIcifCapabilities.IKineticStorage storage = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(
-            this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, dir);
-        if (storage != null) return storage;
-        BlockPos adjacentPos = worldPosition.relative(dir);
-        if (!level.isLoaded(adjacentPos)) return null;
-        return MioIcifAPI.instance().getCapabilities().adaptKineticStorage(level.getBlockEntity(adjacentPos));
+        return KineticOutput.neighbour(this, dir);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
@@ -230,13 +231,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
     private boolean hasHeatRequest() {
         Direction facing = getBlockState().getValue(
             net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos adjacentPos = worldPosition.relative(facing);
-
-        IMioIcifCapabilities.IHeatStorage adjacentHeat = level.getCapability(
-                IMioIcifCapabilities.HEAT_STORAGE_BLOCK, adjacentPos, facing.getOpposite());
-        if (adjacentHeat == null) {
-            adjacentHeat = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.undeclared(level, adjacentPos);
-        }
+        IMioIcifCapabilities.IHeatStorage adjacentHeat = ThermalOutput.neighbour(this, facing);
 
         return adjacentHeat != null && adjacentHeat.canReceiveHeat();
     }

@@ -79,9 +79,15 @@ public final class Round1106GameTests {
         var macerator = (AbstractProcessingMachineBlockEntity) h.getBlockEntity(at);
         Direction east = h.getTestRotation().rotate(Direction.EAST), west = h.getTestRotation().rotate(Direction.WEST);
         h.assertTrue(!(Boolean) Round33GameTests.call(macerator, "pingPong", east, true), "a fresh machine is blocked");
-        Round33GameTests.call(macerator, "noteTransfer", east, false);   // pulled from the furnace
+        Object automation;
+        try {
+            var field = AbstractProcessingMachineBlockEntity.class.getDeclaredField("automation");
+            field.setAccessible(true);
+            automation = field.get(macerator);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        Round33GameTests.call(automation, "noteTransfer", east, false);   // pulled from the furnace
         h.assertTrue((Boolean) Round33GameTests.call(macerator, "pingPong", east, true), "ejects back into the machine it pulled from");
-        Round33GameTests.call(macerator, "noteTransfer", west, false);   // pulled from the chest
+        Round33GameTests.call(automation, "noteTransfer", west, false);   // pulled from the chest
         h.assertTrue(!(Boolean) Round33GameTests.call(macerator, "pingPong", west, true), "storage is limited");
         h.succeed();
     }

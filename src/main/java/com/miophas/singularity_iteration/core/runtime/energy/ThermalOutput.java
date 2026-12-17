@@ -28,6 +28,13 @@ public final class ThermalOutput {
         return tile instanceof IMioIcifCapabilities.IHeatStorage heat && !declaresHeat(level, pos) ? heat : null;
     }
 
+    /** The heat storage beside {@code owner}: its capability, else {@link #undeclared}. Loads no chunk. */
+    public static IMioIcifCapabilities.IHeatStorage neighbour(BlockEntity owner, net.minecraft.core.Direction side) {
+        var declared = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(owner, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, side);
+        var at = owner.getBlockPos().relative(side);
+        return declared != null || owner.getLevel() == null || !owner.getLevel().isLoaded(at) ? declared : undeclared(owner.getLevel(), at);
+    }
+
     /** Whether the block at {@code pos} registers a heat capability (it then decides itself which faces are open). */
     public static boolean declaresHeat(Level level, BlockPos pos) {
         return level.getCapability(IMioIcifCapabilities.HEAT_STORAGE_BLOCK, pos, null) != null;

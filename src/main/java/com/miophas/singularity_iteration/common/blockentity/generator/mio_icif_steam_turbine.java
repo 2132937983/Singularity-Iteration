@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.menu.generator.SteamTurbineMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -97,7 +98,7 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
         var at = worldPosition.relative(side);
         if (!level.isLoaded(at) || !level.getBlockState(at).is(com.miophas.singularity_iteration.common.registry.mio_icif_blocks.CONDENSER.get())
                 || !(level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_condenser)) return null;
-        IFluidHandler handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, at, side.getOpposite());
+        IFluidHandler handler = NeighbourCaps.at(this, net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, at, side.getOpposite());
         if (handler != null && handler.fill(new net.neoforged.neoforge.fluids.FluidStack(mio_icif_fluids.STEAM.get(), 1), IFluidHandler.FluidAction.SIMULATE) > 0) return handler;
         return null;
     }

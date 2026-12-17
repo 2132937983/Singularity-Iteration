@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
 
@@ -404,7 +405,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
         Direction facing = getFacing();
         BlockPos pos = worldPosition.relative(facing);
         if (!available(server, pos)) return null;
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, facing.getOpposite());
+        return NeighbourCaps.at(this, Capabilities.FluidHandler.BLOCK, pos, facing.getOpposite());
     }
     /** 正面容器是否有可被完整承认（≤1000 mB）的流体。 */
     private boolean frontHandlerDrainable() {

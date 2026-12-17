@@ -4,9 +4,11 @@ package com.miophas.singularity_iteration.core.runtime;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.BlockCapability;
+import net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -18,8 +20,8 @@ import java.util.WeakHashMap;
  * <p>Heat and kinetic machines asked {@code level.getCapability} for their neighbours every tick:
  * the neighbour's state and block entity are read, then the provider runs (several providers make a
  * new wrapper object each time). Here the answer is kept per face and reused while the neighbour has
- * the same block state object and the same block entity, for at most {@link #RECHECK} ticks (a
- * provider whose answer depends on data inside its block entity is asked again at least that often).
+ * the same block state object and the same block entity, until the neighbour reports a change of its
+ * capabilities, and for at most {@link #RECHECK} ticks (some providers change their answer without a report).
  *
  * <p>An unloaded neighbour gives {@code null}; the lookup never loads a chunk (a plain
  * {@code getCapability} on an unloaded position loads it). Off the server thread every call asks the
@@ -31,12 +33,18 @@ public final class NeighbourCaps {
     /** Longest reuse of one answer, in game ticks. */
     public static final int RECHECK = 100;
 
-    private static final class Slot {
+    /** The level holds it weakly, so it listens as long as its owner keeps it. */
+    private static final class Slot implements ICapabilityInvalidationListener {
         BlockCapability<?, ?> kind;
         BlockState state;
         BlockEntity tile;
         Object answer;
         long askedAt;
+
+        @Override public boolean onInvalidate() {
+            state = null;
+            return true;
+        }
     }
 
     /** Per owner: two slots per face (two kinds of capability per face). Server thread only. */
@@ -68,9 +76,22 @@ public final class NeighbourCaps {
         if (slot == null) {
             int index = slots[first] == null ? first : slots[second] == null ? second : first;
             slot = slots[index] = new Slot();
+            level.registerCapabilityListener(at, slot);
         }
         slot.kind = capability; slot.state = state; slot.tile = tile; slot.answer = answer; slot.askedAt = now;
         return answer;
+    }
+
+    /**
+     * The capability at {@code at} for its side {@code side}: as {@link #get} when the two blocks touch there, else asked
+     * directly; {@code null} when the place is not loaded.
+     */
+    public static <T> @Nullable T at(BlockEntity owner, BlockCapability<T, Direction> capability, BlockPos at, @Nullable Direction side) {
+        Level level = owner.getLevel();
+        if (level == null || !level.isLoaded(at)) return null;
+        if (side != null && !level.isClientSide && at.equals(owner.getBlockPos().relative(side.getOpposite())))
+            return get(owner, capability, side.getOpposite());
+        return level.getCapability(capability, at, side);
     }
 
     /** Forgets every kept answer of {@code owner} (for example after the owner turned). */

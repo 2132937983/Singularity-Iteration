@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
@@ -14,7 +16,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -344,9 +345,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
                 break;
             }
 
-            BlockPos neighborPos = worldPosition.relative(direction);
-            IMioIcifCapabilities.IHeatStorage heatStorage = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, direction);
-            if (heatStorage == null) heatStorage = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.undeclared(level, neighborPos);
+            IMioIcifCapabilities.IHeatStorage heatStorage = ThermalOutput.neighbour(this, direction);
             if (heatStorage == null || !heatStorage.canExtractHeat()) {
                 continue;
             }
@@ -469,7 +468,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
             if (!level.isLoaded(pos)) {
                 continue;
             }
-            IItemHandler target = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, dir.getOpposite());
+            IItemHandler target = NeighbourCaps.at(this, Capabilities.ItemHandler.BLOCK, pos, dir.getOpposite());
             if (target == null) {
                 continue;
             }
@@ -499,7 +498,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
             if (!level.isLoaded(pos)) {
                 continue;
             }
-            IItemHandler source = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, dir.getOpposite());
+            IItemHandler source = NeighbourCaps.at(this, Capabilities.ItemHandler.BLOCK, pos, dir.getOpposite());
             if (source == null) {
                 continue;
             }
@@ -596,7 +595,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
         if (!level.isLoaded(pos)) {
             return null;
         }
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, dir.getOpposite());
+        return NeighbourCaps.at(this, Capabilities.FluidHandler.BLOCK, pos, dir.getOpposite());
     }
 
     // ==================== tick ====================

@@ -1,19 +1,18 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.runtime.kinetic.KineticStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock;
@@ -247,14 +246,9 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
 
         // 获取方块朝向
         Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        BlockPos frontPos = worldPosition.relative(facing);
 
         // 获取前方方块的动能存储能
-        IMioIcifCapabilities.IKineticStorage frontKinetic = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, facing);
-        if (frontKinetic == null) {
-            BlockEntity be = level.getBlockEntity(frontPos);
-            frontKinetic = MioIcifAPI.instance().getCapabilities().adaptKineticStorage(be);
-        }
+        IMioIcifCapabilities.IKineticStorage frontKinetic = KineticOutput.neighbour(this, facing);
 
         if (frontKinetic != null && frontKinetic.canReceiveKinetic()) {
             // 电力动能机的 RPM 基于马达数量：每个马达提1000 RPM，最10000 RPM

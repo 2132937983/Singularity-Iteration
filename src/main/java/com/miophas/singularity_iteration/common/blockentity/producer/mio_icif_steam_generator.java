@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
@@ -550,7 +551,7 @@ IC2 风格
         int totalTransferred = 0;
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = worldPosition.relative(dir);
-            IFluidHandler neighborHandler = level.getCapability(
+            IFluidHandler neighborHandler = NeighbourCaps.at(this,
                 net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
                 neighborPos, dir.getOpposite());
             if (neighborHandler != null) {

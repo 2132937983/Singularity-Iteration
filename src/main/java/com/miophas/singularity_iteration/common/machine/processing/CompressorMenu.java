@@ -1,171 +1,25 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
+import com.miophas.singularity_iteration.common.menu.base.ProcessingMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import com.miophas.singularity_iteration.common.machine.processing.CompressorBlockEntity;
-import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Menu for the compressor.
- */
-@SuppressWarnings("null")
-public class CompressorMenu extends mio_icif_machine_menu {
-
-    // 槽位索引
+/** The compressor (slot 3 of its inventory is not used). */
+public class CompressorMenu extends ProcessingMenu<CompressorBlockEntity> {
     public static final int INPUT_SLOT = 0;
-    public static final int BATTERY_SLOT = 1;
-    public static final int OUTPUT_SLOT = 2;
-    public static final int UPGRADE_SLOT_START = 4;
-    public static final int SLOT_COUNT = 8;
 
-    // 槽位位置
-    private static final int INPUT_X = MergedSlots.Press.IN_X;
-    private static final int INPUT_Y = MergedSlots.Press.IN_Y;
-    private static final int BATTERY_X = MergedSlots.BATTERY_X;
-    private static final int BATTERY_Y = MergedSlots.BATTERY_Y;   // 0.1.11.118: the furnace block (bolt between input and battery)
-    private static final int OUTPUT_X = MergedSlots.Press.OUT_X;
-    private static final int OUTPUT_Y = MergedSlots.Press.OUT_Y;
-    private static final int[] UPGRADE_SLOT_X = {152, 152, 152, 152};
-    private static final int[] UPGRADE_SLOT_Y = {8, 26, 44, 62};
+    public final Value energyPerOperation = value(m -> m.processCost().energy()), power = value(m -> m.processCost().power()), energyPermille = energyPermille();
 
-    private final ContainerLevelAccess access;
+    public CompressorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
-    public CompressorMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, null);
+    public CompressorMenu(int id, Inventory inventory, @Nullable CompressorBlockEntity machine) {
+        super(mio_icif_menus.COMPRESSOR_ELC_MENU_TYPE.get(), id, inventory, machine, 8, CompressorBlockEntity::processStatus);
+        input(INPUT_SLOT, MergedSlots.Press.IN_X, MergedSlots.Press.IN_Y);
+        battery(1);
+        output(2, MergedSlots.Press.OUT_X, MergedSlots.Press.OUT_Y);
+        upgrades(4, 4);
+        player(inventory);
     }
-
-    public CompressorMenu(int containerId, Inventory playerInventory, @Nullable CompressorBlockEntity blockEntity) {
-        super(mio_icif_menus.COMPRESSOR_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT,
-            playerInventory,
-            blockEntity != null ? (IItemHandler) blockEntity.getItemHandler() : null,
-            null, DATA_COUNT, blockEntity);
-
-        this.access = ContainerLevelAccess.create(playerInventory.player.level(),
-            blockEntity != null ? blockEntity.getBlockPos() : playerInventory.player.blockPosition());
-
-        // Register the quick-move rules.
-        registerMachineMoveRules();
-    }
-
-    @Override
-    protected void addMachineSlots() {
-        // Input slot
-        addInputSlot(INPUT_SLOT, INPUT_X, INPUT_Y);
-
-        // Battery slot
-        addBatterySlot(BATTERY_SLOT, BATTERY_X, BATTERY_Y);
-
-        // Output slot (large slot)
-        addOutputSlot(OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y);
-
-        // 4个升级槽
-        for (int i = 0; i < 4; i++) {
-            addUpgradeSlot(UPGRADE_SLOT_START + i, UPGRADE_SLOT_X[i], UPGRADE_SLOT_Y[i]);
-        }
-    }
-
-    @Override
-    protected int getInputSlotStart() {
-        return INPUT_SLOT;
-    }
-
-    @Override
-    protected int getInputSlotCount() {
-        return 1;
-    }
-
-    @Override
-    protected int getOutputSlotStart() {
-        return OUTPUT_SLOT;
-    }
-
-    @Override
-    protected int getOutputSlotCount() {
-        return 1;
-    }
-
-    @Override
-    protected int getBatterySlotIndex() {
-        return BATTERY_SLOT;
-    }
-
-    @Override
-    public CompressorBlockEntity getBlockEntity() {
-        return this.blockEntity instanceof CompressorBlockEntity be ? be : null;
-    }
-
-    @Override
-    protected boolean isValidInput(ItemStack stack) {
-        var be = getBlockEntity();
-        if (be != null) {
-            return be.isItemValidForSlot(INPUT_SLOT, stack);
-        }
-        return true;
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        return this.access.evaluate((level, pos) ->
-            com.miophas.singularity_iteration.common.machine.StandardMachineBlock.is(level.getBlockState(pos), com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines.COMPRESSOR)
-                && player.distanceToSqr((double) pos.getX() + 0.5, (double) pos.getY() + 0.5, (double) pos.getZ() + 0.5) <= 64.0,
-            true);
-    }
-
-    /** 0.1.11.112: data 5 status (ProcessStatus), 6 EU per pressing, 7 EU/t, 8 stored energy ‰ (the first five as before). */
-    public static final int DATA_COUNT = 9;
-
-    public int getStatus() { return data.get(5); }
-    public int getEnergyPerOperation() { return data.get(6); }
-    public int getPower() { return data.get(7); }
-    public int getEnergyPermille() { return data.get(8); }
-
-    // ---- 0.1.11.112: the instrument screen layout (248 x 204; docs/gui_processing_machines.md) ----
-
-    public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, INVENTORY_X = 8, INVENTORY_Y = 160, HOTBAR_Y = 218;   // 0.1.11.180: the vanilla width
-
-    @Override
-    protected int getPlayerInventoryY() { return INVENTORY_Y; }
-
-    @Override
-    protected int getPlayerHotbarY() { return HOTBAR_Y; }
-
-    @Override
-    protected void addPlayerInventory(Inventory playerInventory, int startY, int hotbarY) {
-        for (int i = 0; i < 3; ++i) for (int j = 0; j < 9; ++j)
-            this.addSlot(new net.minecraft.world.inventory.Slot(playerInventory, j + i * 9 + 9, INVENTORY_X + j * 18, startY + i * 18));
-        for (int i = 0; i < 9; ++i) this.addSlot(new net.minecraft.world.inventory.Slot(playerInventory, i, INVENTORY_X + i * 18, hotbarY));
-    }
-
-    @Override
-    public void broadcastChanges() {
-        var be = getBlockEntity();
-        if (be != null) {
-            this.setSyncData(0, be.getProgress());
-            this.setSyncData(1, be.getMaxProgress());
-            this.setSyncData(2, be.isWorking() ? 1 : 0);
-            int energy = (int) be.getEnergyStorage().getAmount();
-            int maxEnergy = (int) be.getEnergyStorage().getCapacity();
-            this.setSyncData(3, energy);
-            this.setSyncData(4, maxEnergy);
-            if (be instanceof CompressorBlockEntity c) {
-                var cost = c.processCost();
-                this.setSyncData(5, c.processStatus());
-                this.setSyncData(6, (int) Math.min(Integer.MAX_VALUE, cost.energy()));
-                this.setSyncData(7, (int) Math.min(Integer.MAX_VALUE, cost.power()));
-                this.setSyncData(8, (int) Math.round(1000.0 * be.getEnergyStorage().getAmount() / Math.max(1, be.getEnergyStorage().getCapacity())));
-            }
-        }
-        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
-        super.broadcastChanges();
-    }
-
-    /**
-     * Large slot type (26x26).
-     */
 }

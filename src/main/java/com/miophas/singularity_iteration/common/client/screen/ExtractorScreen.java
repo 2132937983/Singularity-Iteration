@@ -29,7 +29,7 @@ public class ExtractorScreen extends ProcessInstrumentScreen<ExtractorMenu> {
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.getStatus() == ProcessStatus.RUNNING; }
+    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
@@ -115,17 +115,17 @@ public class ExtractorScreen extends ProcessInstrumentScreen<ExtractorMenu> {
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
-        int max = menu.getMaxProgress();
-        lines.add(Component.translatable(K + "energy_line", (long) menu.getPower() * max, menu.getPower(), max));
+        int max = menu.maxProgress.get();
+        lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * max, menu.power.get(), max));
         if (max > 0) lines.add(Component.translatable(K + "rate_line", f1(1200.0 / max)));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
-    protected double energyFraction() { return menu.getEnergyPermille() / 1000.0; }
+    protected double energyFraction() { return menu.energyPermille.get() / 1000.0; }
 
     @Override
     protected List<Component> figureTooltip() {

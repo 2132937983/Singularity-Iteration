@@ -29,13 +29,13 @@ public class mio_icif_gui_metal_former_advanced extends ProcessInstrumentScreen<
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.getStatus() == ProcessStatus.RUNNING; }
+    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
         if (running()) spin = (spin + dt * 2.5F) % (float) (2 * Math.PI);
-        int max = menu.getMaxProgress();
-        FormingFigure.draw(g, cx, cy, menu.getMode().name(), max > 0 ? (float) menu.getProgress() / max : 0, spin, running());
+        int max = menu.maxProgress.get();
+        FormingFigure.draw(g, cx, cy, menu.getMode().name(), max > 0 ? (float) menu.progress.get() / max : 0, spin, running());
     }
 
     // ---- 0.1.11.178: the merged drawing (panel coordinates; the slots are MergedSlots.Former's); 0.1.11.180: 176 wide ----
@@ -62,12 +62,12 @@ public class mio_icif_gui_metal_former_advanced extends ProcessInstrumentScreen<
         List<Component> lines = new ArrayList<>();
         ItemStack input = menu.getSlot(0).getItem();
         lines.add(input.isEmpty() ? Component.translatable(K + "no_material") : input.getHoverName());
-        lines.add(Component.translatable(K + "energy_line", (long) menu.getPower() * menu.getMaxProgress(), menu.getPower(), menu.getMaxProgress()));
+        lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * menu.maxProgress.get(), menu.power.get(), menu.maxProgress.get()));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {

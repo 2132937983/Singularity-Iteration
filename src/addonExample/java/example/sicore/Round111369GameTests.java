@@ -29,13 +29,13 @@ public final class Round111369GameTests {
     /** Records the data slot values that a menu sends to its player. */
     private static final class Recorder implements ContainerSynchronizer {
         final List<Integer> values = new ArrayList<>();
-        @Override public void sendInitialData(AbstractContainerMenu menu, NonNullList<ItemStack> items, ItemStack carried, int[] data) {}
+        @Override public void sendInitialData(AbstractContainerMenu menu, NonNullList<ItemStack> items, ItemStack carried, int[] data) { for (int v : data) values.add(v); }   // 0.1.11.391: the opening packet has them too
         @Override public void sendSlotChange(AbstractContainerMenu menu, int slot, ItemStack stack) {}
         @Override public void sendCarriedChange(AbstractContainerMenu menu, ItemStack stack) {}
         @Override public void sendDataChange(AbstractContainerMenu menu, int slot, int value) { values.add(value); }
     }
 
-    /** One broadcast already carries the machine's readouts (its energy capacity is never zero). */
+    /** The opening packet or the first broadcast already carries the machine's readouts (its energy capacity is never zero). */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void theFirstBroadcastCarriesTheReadouts(GameTestHelper h) {
         String[] machines = {"producer/block_powder_elc", "producer/block_induction_elc", "producer/block_compressor_elc"};

@@ -803,6 +803,8 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
             if (m.getData() != null && m.getData().getCount() > 4) {
                 working = m.isWorking(); energy = m.getEnergy(); maxEnergy = m.getMaxEnergy();
             }
+        } else if (this.menu instanceof com.miophas.singularity_iteration.common.menu.base.ProcessingMenu<?> m) {
+            be = m.boundBlockEntity(); working = m.working.on(); energy = m.energy.get(); maxEnergy = m.maxEnergy.get();
         } else if (this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_generator_menu g) {
             be = g.getBlockEntity();
             if (g.getData() != null && g.getData().getCount() > 3) working = g.isGenerating();

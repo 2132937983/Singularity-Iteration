@@ -29,7 +29,7 @@ public class CompressorScreen extends ProcessInstrumentScreen<CompressorMenu> {
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.getStatus() == ProcessStatus.RUNNING; }
+    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
 
     /** Ram travel 0 (up) .. 1 (on the charge) for an operation share: down for 70 %, back up for 30 %. */
     static float stroke(float p) {
@@ -58,8 +58,8 @@ public class CompressorScreen extends ProcessInstrumentScreen<CompressorMenu> {
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
-        int max = menu.getMaxProgress();
-        float p = max > 0 ? (float) menu.getProgress() / max : 0;
+        int max = menu.maxProgress.get();
+        float p = max > 0 ? (float) menu.progress.get() / max : 0;
         boolean loaded = !menu.getSlot(CompressorMenu.INPUT_SLOT).getItem().isEmpty();
         press(g, cx, cy, running() ? stroke(p) : 0, running(), loaded);
     }
@@ -110,16 +110,16 @@ public class CompressorScreen extends ProcessInstrumentScreen<CompressorMenu> {
         List<Component> lines = new ArrayList<>();
         ItemStack input = menu.getSlot(CompressorMenu.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
-        else lines.add(Component.translatable(K + "press_material", input.getHoverName(), f1(Pressing.pressureMpa(menu.getEnergyPerOperation()))));
-        lines.add(Component.translatable(K + "energy_line", menu.getEnergyPerOperation(), menu.getPower(), menu.getMaxProgress()));
+        else lines.add(Component.translatable(K + "press_material", input.getHoverName(), f1(Pressing.pressureMpa(menu.energyPerOperation.get()))));
+        lines.add(Component.translatable(K + "energy_line", menu.energyPerOperation.get(), menu.power.get(), menu.maxProgress.get()));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
-    protected double energyFraction() { return menu.getEnergyPermille() / 1000.0; }
+    protected double energyFraction() { return menu.energyPermille.get() / 1000.0; }
 
     @Override
     protected List<Component> figureTooltip() {

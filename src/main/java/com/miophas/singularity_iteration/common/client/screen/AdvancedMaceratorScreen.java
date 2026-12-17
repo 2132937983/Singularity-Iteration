@@ -30,7 +30,7 @@ public class AdvancedMaceratorScreen extends ProcessInstrumentScreen<AdvancedMac
         super(menu, playerInventory, title);
     }
 
-    private float speed() { return Math.max(0, Math.min(1, menu.getRotorSpeedPermille() / 1000F)); }
+    private float speed() { return Math.max(0, Math.min(1, menu.rotorSpeedPermille.get() / 1000F)); }
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
@@ -122,10 +122,10 @@ public class AdvancedMaceratorScreen extends ProcessInstrumentScreen<AdvancedMac
         List<Component> lines = new ArrayList<>();
         ItemStack input = menu.getSlot(AdvancedMaceratorBlockEntity.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
-        else lines.add(Component.translatable(K + "material", input.getHoverName(), f1(menu.getWorkIndexTenths() / 10.0)));
+        else lines.add(Component.translatable(K + "material", input.getHoverName(), f1(menu.workIndexTenths.get() / 10.0)));
         float s = speed();
-        lines.add(Component.translatable(K + "energy_line", menu.getEnergyPerOperation(), Math.round(AdvancedMaceratorBlockEntity.DEFAULT_ENERGY_PER_TICK * s),
-            menu.getMaxProgress()));
+        lines.add(Component.translatable(K + "energy_line", menu.energyPerOperation.get(), Math.round(AdvancedMaceratorBlockEntity.DEFAULT_ENERGY_PER_TICK * s),
+            menu.maxProgress.get()));
         lines.add(s > 0
             ? Component.translatable(K + "cyclone", Math.round(AdvancedMaceratorBlockEntity.FULL_SPEED_D50 / Math.sqrt(s)),
                 Math.round(AdvancedMaceratorBlockEntity.FULL_SPEED_CIRCULATING_LOAD * s))
@@ -134,12 +134,12 @@ public class AdvancedMaceratorScreen extends ProcessInstrumentScreen<AdvancedMac
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: an icon in the figure window's corner, pressed while the speed is held
-        iconButton(g, 0, ICON_LOCK, menu.isHoldSpeedOn(), AdvancedMaceratorMenu.BUTTON_HOLD_SPEED, mouseX, mouseY,
+        iconButton(g, 0, ICON_LOCK, menu.holdSpeedOn.on(), AdvancedMaceratorMenu.BUTTON_HOLD_SPEED, mouseX, mouseY,
             List.of(Component.translatable(K + "hold"), Component.translatable(K + "tip.hold.1").withStyle(net.minecraft.ChatFormatting.GRAY),
                 Component.translatable(K + "tip.hold.2").withStyle(net.minecraft.ChatFormatting.GRAY)));
     }

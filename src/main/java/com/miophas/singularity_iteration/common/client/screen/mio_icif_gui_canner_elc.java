@@ -37,8 +37,8 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.getStatus() == ProcessStatus.RUNNING; }
-    private int mode() { return Math.max(0, Math.min(3, menu.getMode())); }
+    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
+    private int mode() { return Math.max(0, Math.min(3, menu.mode.get())); }
 
     // ---- 0.1.11.175: the merged layout (panel coordinates; the slots are CannerElcMenu's) ----
     // 0.1.11.180: 176 wide (the tanks narrower, the machine between them closer)
@@ -75,8 +75,8 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
         int m = mode();
         boolean fromLeft = m == 2 || m == 3, toRight = m == 1 || m == 3;
         // the tanks at the two ends
-        MachineArt.tank(g, x + TANK_IN_X, y + TANK_Y, TANK_W, TANK_H, menu.getInputFluid(), menu.getInputFluidCapacity());
-        MachineArt.tank(g, x + TANK_OUT_X, y + TANK_Y, TANK_W, TANK_H, menu.getOutputFluid(), menu.getOutputFluidCapacity());
+        MachineArt.tank(g, x + TANK_IN_X, y + TANK_Y, TANK_W, TANK_H, menu.getInputFluid(), menu.inputFluidCapacity.get());
+        MachineArt.tank(g, x + TANK_OUT_X, y + TANK_Y, TANK_W, TANK_H, menu.getOutputFluid(), menu.outputFluidCapacity.get());
         // the pipes: input tank -> filler head (over and down), filler head -> output tank (over the output slot)
         int inEnd = TANK_IN_X + TANK_W + 2, outStart = TANK_OUT_X - 2, mx = CannerElcMenu.MATERIAL_X, cy = CannerElcMenu.CAN_Y;
         MachineArt.pipeH(g, x + inEnd, x + ELBOW_X + 2, y + PIPE_Y, fromLeft, moving);
@@ -93,17 +93,17 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
         MachineArt.steel(g, x + mx - 6, y + cy + 18, 28, 5);
         // the energy bolt over the battery slot, the progress arrow to the output slot
         VanillaFrame.bolt(g, x + MERGED_BOLT_X, y + MERGED_BOLT_Y, energyFraction());
-        int max = menu.getMaxProgress();
-        VanillaFrame.arrow(g, x + MERGED_ARROW_X, y + MERGED_ARROW_Y, max > 0 ? (double) menu.getProgress() / max : 0);
+        int max = menu.maxProgress.get();
+        VanillaFrame.arrow(g, x + MERGED_ARROW_X, y + MERGED_ARROW_Y, max > 0 ? (double) menu.progress.get() / max : 0);
     }
 
     /** The tanks tell their fluid and amount. */
     @Override
     protected List<Component> mergedTooltip(int rx, int ry) {
         if (inside(rx, ry, TANK_IN_X - 2, TANK_Y - 2, TANK_W + 4, TANK_H + 4))
-            return List.of(tankLine("tank_in", menu.getInputFluid(), menu.getInputFluidAmount(), menu.getInputFluidCapacity()));
+            return List.of(tankLine("tank_in", menu.getInputFluid(), menu.inputFluidAmount.get(), menu.inputFluidCapacity.get()));
         if (inside(rx, ry, TANK_OUT_X - 2, TANK_Y - 2, TANK_W + 4, TANK_H + 4))
-            return List.of(tankLine("tank_out", menu.getOutputFluid(), menu.getOutputFluidAmount(), menu.getOutputFluidCapacity()));
+            return List.of(tankLine("tank_out", menu.getOutputFluid(), menu.outputFluidAmount.get(), menu.outputFluidCapacity.get()));
         return null;
     }
 
@@ -130,19 +130,19 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
         List<Component> lines = new ArrayList<>();
         int m = mode();
         if (!menu.getInputFluid().isEmpty() || m == 2 || m == 3)
-            lines.add(tankLine("tank_in", menu.getInputFluid(), menu.getInputFluidAmount(), menu.getInputFluidCapacity()));
+            lines.add(tankLine("tank_in", menu.getInputFluid(), menu.inputFluidAmount.get(), menu.inputFluidCapacity.get()));
         if (!menu.getOutputFluid().isEmpty() || m == 1 || m == 3)
-            lines.add(tankLine("tank_out", menu.getOutputFluid(), menu.getOutputFluidAmount(), menu.getOutputFluidCapacity()));
-        int max = menu.getMaxProgress();
-        lines.add(Component.translatable(K + "energy_line", (long) menu.getPower() * max, menu.getPower(), max));
+            lines.add(tankLine("tank_out", menu.getOutputFluid(), menu.outputFluidAmount.get(), menu.outputFluidCapacity.get()));
+        int max = menu.maxProgress.get();
+        lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * max, menu.power.get(), max));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
-    protected double energyFraction() { return menu.getEnergyPermille() / 1000.0; }
+    protected double energyFraction() { return menu.energyPermille.get() / 1000.0; }
 
     @Override
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {

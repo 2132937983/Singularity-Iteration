@@ -30,8 +30,8 @@ public class mio_icif_gui_washer_elc extends ProcessInstrumentScreen<WasherElcMe
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.getStatus() == ProcessStatus.RUNNING; }
-    private float tank() { return menu.getFluidCapacity() > 0 ? (float) menu.getFluidAmount() / menu.getFluidCapacity() : 0; }
+    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
+    private float tank() { return menu.fluidCapacity.get() > 0 ? (float) menu.fluidAmount.get() / menu.fluidCapacity.get() : 0; }
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
@@ -75,7 +75,7 @@ public class mio_icif_gui_washer_elc extends ProcessInstrumentScreen<WasherElcMe
     @Override
     protected List<Component> mergedTooltip(int rx, int ry) {
         if (inside(rx, ry, TANK_X - 2, TANK_Y - 2, TANK_W + 4, TANK_H + 4))
-            return List.of(Component.translatable(K + "tank", String.format(java.util.Locale.ROOT, "%,d", menu.getFluidAmount())));
+            return List.of(Component.translatable(K + "tank", String.format(java.util.Locale.ROOT, "%,d", menu.fluidAmount.get())));
         return super.mergedTooltip(rx, ry);
     }
 
@@ -104,7 +104,7 @@ public class mio_icif_gui_washer_elc extends ProcessInstrumentScreen<WasherElcMe
 
     @Override
     protected Component headline() {
-        return Component.translatable(K + "tank", String.format(java.util.Locale.ROOT, "%,d", menu.getFluidAmount()));
+        return Component.translatable(K + "tank", String.format(java.util.Locale.ROOT, "%,d", menu.fluidAmount.get()));
     }
 
     @Override
@@ -115,21 +115,21 @@ public class mio_icif_gui_washer_elc extends ProcessInstrumentScreen<WasherElcMe
 
     @Override
     protected float headlineBarMarker() {
-        return menu.getFluidCapacity() > 0 ? (float) menu.getNetWater() / menu.getFluidCapacity() : -1;
+        return menu.fluidCapacity.get() > 0 ? (float) menu.netWater.get() / menu.fluidCapacity.get() : -1;
     }
 
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable(K + "wash_flow", menu.getGrossWater(), Math.round(mio_icif_washer_elc.RECOVERED_SHARE * 100)));
-        lines.add(Component.translatable(K + "wash_net", menu.getNetWater()));
-        lines.add(Component.translatable(K + "energy_line", mio_icif_washer_elc.DEFAULT_ENERGY_PER_TICK * menu.getMaxProgress(),
-            mio_icif_washer_elc.DEFAULT_ENERGY_PER_TICK, menu.getMaxProgress()));
+        lines.add(Component.translatable(K + "wash_flow", menu.grossWater.get(), Math.round(mio_icif_washer_elc.RECOVERED_SHARE * 100)));
+        lines.add(Component.translatable(K + "wash_net", menu.netWater.get()));
+        lines.add(Component.translatable(K + "energy_line", mio_icif_washer_elc.DEFAULT_ENERGY_PER_TICK * menu.maxProgress.get(),
+            mio_icif_washer_elc.DEFAULT_ENERGY_PER_TICK, menu.maxProgress.get()));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     // 0.1.11.143: the bucket slots say what goes in and what comes out
     @Override

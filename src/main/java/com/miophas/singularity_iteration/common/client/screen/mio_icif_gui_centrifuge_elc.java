@@ -30,7 +30,7 @@ public class mio_icif_gui_centrifuge_elc extends ProcessInstrumentScreen<Centrif
         super(menu, playerInventory, title);
     }
 
-    private float speed() { return Math.max(0, Math.min(1, menu.getRotorSpeedPermille() / 1000F)); }
+    private float speed() { return Math.max(0, Math.min(1, menu.rotorSpeedPermille.get() / 1000F)); }
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
@@ -38,7 +38,7 @@ public class mio_icif_gui_centrifuge_elc extends ProcessInstrumentScreen<Centrif
         angle = (angle + dt * speed() * TURNS_PER_SECOND * tau) % tau;
         FcsDraw.disc(g, cx, cy, 38, SHELL);
         // the heater ring: dark when cold, red from a little heat, pale yellow at 5,000 HU
-        double celsius = menu.getHeat() <= 0 ? 20 : 450 + 1100.0 * menu.getHeat() / Math.max(1, menu.getMaxHeat());
+        double celsius = menu.heat.get() <= 0 ? 20 : 450 + 1100.0 * menu.heat.get() / Math.max(1, menu.maxHeat.get());
         FcsDraw.circle(g, cx, cy, 33, 4.5F, glow(celsius));
         FcsDraw.disc(g, cx, cy, 28, CHAMBER);
         for (int k = 0; k < 6; k++) {                            // the arms and the buckets
@@ -65,7 +65,7 @@ public class mio_icif_gui_centrifuge_elc extends ProcessInstrumentScreen<Centrif
         angle = (angle + dt * speed() * TURNS_PER_SECOND * tau) % tau;
         MachineArt.cable(g, 28, 82, 50, 82);
         MachineArt.iron(g, 50, 38, 60, 57);                                           // the casing
-        double celsius = menu.getHeat() <= 0 ? 20 : 450 + 1100.0 * menu.getHeat() / Math.max(1, menu.getMaxHeat());
+        double celsius = menu.heat.get() <= 0 ? 20 : 450 + 1100.0 * menu.heat.get() / Math.max(1, menu.maxHeat.get());
         FcsDraw.circle(g, ROTOR_X, ROTOR_Y, 23, 3.5F, glow(celsius));                  // the heater ring
         FcsDraw.disc(g, ROTOR_X, ROTOR_Y, 20, MachineArt.WINDOW);
         for (int k = 0; k < 6; k++) {                                                 // the arms and the buckets
@@ -92,20 +92,20 @@ public class mio_icif_gui_centrifuge_elc extends ProcessInstrumentScreen<Centrif
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable(K + "heat_line", String.format(Locale.ROOT, "%,d", menu.getHeat()),
-            String.format(Locale.ROOT, "%,d", menu.getRequiredHeat())));
+        lines.add(Component.translatable(K + "heat_line", String.format(Locale.ROOT, "%,d", menu.heat.get()),
+            String.format(Locale.ROOT, "%,d", menu.requiredHeat.get())));
         double omega = mio_icif_centrifuge_elc.FULL_RPM * speed() * 2 * Math.PI / 60;
         lines.add(Component.translatable(K + "rcf", String.format(Locale.ROOT, "%,d", Math.round(omega * omega * mio_icif_centrifuge_elc.RADIUS_M / 9.81))));
-        lines.add(Component.translatable(K + "energy_line", mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK * menu.getMaxProgress(),
-            mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK, menu.getMaxProgress()));
+        lines.add(Component.translatable(K + "energy_line", mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK * menu.maxProgress.get(),
+            mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK, menu.maxProgress.get()));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
-    protected double energyFraction() { return menu.getEnergyPermille() / 1000.0; }
+    protected double energyFraction() { return menu.energyPermille.get() / 1000.0; }
 
     @Override
     protected List<Component> figureTooltip() {

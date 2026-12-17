@@ -37,7 +37,6 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><td>{@code SuitPackets.ShieldState}</td><td>S2C</td><td>0.1.11.288: the wearer's shield points</td></tr>
  *   <tr><td>{@code SuitPackets.ChunkGrid}</td><td>S2C</td><td>EU grid summary of the player's chunk</td></tr>
  *   <tr><td>{@code SuitPackets.ChunkGridRequest}</td><td>C2S</td><td>asks for {@code ChunkGrid}</td></tr>
- *   <tr><td>{@code MetalFormerModePacket}</td><td>C2S</td><td>sets the mode of a Metal Former</td></tr>
  *   <tr><td>{@code SiMaterials.Sync}</td><td>S2C</td><td>the material table (work indices) for JEI and the machine screens (0.1.11.108)</td></tr>
  *   <tr><td>{@code FutureCommoditySync}</td><td>S2C</td><td>datapack futures commodity list and the commodities that the player has not unlocked</td></tr>
  *   <tr><td>{@code NuclearExplosionAnimationPacket}</td><td>S2C</td><td>starts the mushroom cloud animation of a nuclear explosion</td></tr>
@@ -142,13 +141,6 @@ public class mio_icif_Network {
         // 0.1.10.28 (X4): the account screen of a personal ID card
         com.miophas.singularity_iteration.common.exchange.CardPackets.register(registrar);
         GridPackets.register(registrar);   // 0.1.10.22
-
-        // C2S: Metal Former mode change.
-        registrar.playToServer(
-            MetalFormerModePacket.TYPE,
-            MetalFormerModePacket.CODEC,
-            MetalFormerModePacket::handle
-        );
 
         // C2S (0.1.10.6): overclock slider of a machine GUI.
         registrar.playToServer(

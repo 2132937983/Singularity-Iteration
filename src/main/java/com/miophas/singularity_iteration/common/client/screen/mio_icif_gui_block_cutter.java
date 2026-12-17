@@ -31,7 +31,7 @@ public class mio_icif_gui_block_cutter extends ProcessInstrumentScreen<BlockCutt
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.getStatus() == ProcessStatus.RUNNING; }
+    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
     private ItemStack blade() { return menu.getSlot(mio_icif_block_cutter.BLADE_SLOT).getItem(); }
     private int bladeHardness() {
         ItemStack b = blade();
@@ -42,8 +42,8 @@ public class mio_icif_gui_block_cutter extends ProcessInstrumentScreen<BlockCutt
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
         float tau = 2 * (float) Math.PI;
         if (running()) angle = (angle + dt * 3.5F * tau) % tau;
-        int max = menu.getMaxProgress();
-        float p = running() && max > 0 ? (float) menu.getProgress() / max : 0;
+        int max = menu.maxProgress.get();
+        float p = running() && max > 0 ? (float) menu.progress.get() / max : 0;
         int bx0 = (int) cx - 26, bx1 = (int) cx + 26, by0 = (int) cy + 10, by1 = (int) cy + 34;
         // the blade, coming down with the cut (behind the block: its lower part is in the cut)
         float bcy = cy - 14 + p * 20;
@@ -114,20 +114,20 @@ public class mio_icif_gui_block_cutter extends ProcessInstrumentScreen<BlockCutt
         int bh = bladeHardness();
         if (bh == 0) lines.add(Component.translatable(K + "no_blade"));
         else lines.add(Component.translatable(K + "blade", bh, b.getMaxDamage() - b.getDamageValue(), b.getMaxDamage()));
-        int mh = menu.getMaterialHardness();
+        int mh = menu.materialHardness.get();
         if (mh > 0) {
             double r = bh > 0 ? (double) mh / bh : 0;
             lines.add(Component.translatable(K + "cut_wear", mh, String.format(java.util.Locale.ROOT, "%.2f", r * r)));
         }
-        lines.add(Component.translatable(K + "energy_line", (long) menu.getPower() * menu.getMaxProgress(), menu.getPower(), menu.getMaxProgress()));
+        lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * menu.maxProgress.get(), menu.power.get(), menu.maxProgress.get()));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
-    protected double energyFraction() { return menu.getEnergyPermille() / 1000.0; }
+    protected double energyFraction() { return menu.energyPermille.get() / 1000.0; }
 
     // 0.1.11.143: the blade slot shows a ghost blade and says what goes there
     @Override

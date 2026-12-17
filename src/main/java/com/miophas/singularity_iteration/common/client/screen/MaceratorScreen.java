@@ -31,7 +31,7 @@ public class MaceratorScreen extends ProcessInstrumentScreen<MaceratorMenu> {
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.getStatus() == ProcessStatus.RUNNING; }
+    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
@@ -104,13 +104,13 @@ public class MaceratorScreen extends ProcessInstrumentScreen<MaceratorMenu> {
         List<Component> lines = new ArrayList<>();
         ItemStack input = menu.getSlot(MaceratorMenu.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
-        else lines.add(Component.translatable(K + "material", input.getHoverName(), f1(menu.getWorkIndexTenths() / 10.0)));
-        lines.add(Component.translatable(K + "energy_line", menu.getEnergyPerOperation(), 2, menu.getMaxProgress()));
+        else lines.add(Component.translatable(K + "material", input.getHoverName(), f1(menu.workIndexTenths.get() / 10.0)));
+        lines.add(Component.translatable(K + "energy_line", menu.energyPerOperation.get(), 2, menu.maxProgress.get()));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
     protected List<Component> figureTooltip() {

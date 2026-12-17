@@ -30,14 +30,14 @@ public class AdvancedCompressorScreen extends ProcessInstrumentScreen<AdvancedCo
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.getStatus() == ProcessStatus.RUNNING; }
-    private float pressure() { return (float) Math.max(0, Math.min(1, menu.getPressureMpa() / Pressing.FULL_PRESSURE_MPA)); }
-    private float required() { return (float) Math.max(0, Math.min(1, menu.getRequiredPressureMpa() / Pressing.FULL_PRESSURE_MPA)); }
+    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
+    private float pressure() { return (float) Math.max(0, Math.min(1, (menu.pressureTenths.get() / 10.0) / Pressing.FULL_PRESSURE_MPA)); }
+    private float required() { return (float) Math.max(0, Math.min(1, (menu.requiredPressureTenths.get() / 10.0) / Pressing.FULL_PRESSURE_MPA)); }
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
-        int max = menu.getMaxProgress();
-        float p = max > 0 ? (float) menu.getProgress() / max : 0;
+        int max = menu.maxProgress.get();
+        float p = max > 0 ? (float) menu.progress.get() / max : 0;
         boolean loaded = !menu.getSlot(AdvancedCompressorBlockEntity.INPUT_SLOT).getItem().isEmpty();
         CompressorScreen.press(g, cx - 10, cy, running() ? CompressorScreen.stroke(p) : 0, running(), loaded);
         // the accumulator: a bottle right of the press, oil level = stored share, red line = the next stroke's need
@@ -63,9 +63,9 @@ public class AdvancedCompressorScreen extends ProcessInstrumentScreen<AdvancedCo
     protected List<Component> mergedTooltip(int rx, int ry) {
         if (inside(rx, ry, BOTTLE_X - 2, BOTTLE_Y - 2, BOTTLE_W + 4, BOTTLE_H + 4))
             // EXPLAIN_TIP_HIDDEN (0.1.11.182): only the pressure; the accumulator's how-it-works lines are hidden for now
-            // return List.of(Component.translatable(K + "accumulator", f1(menu.getPressureMpa())), Component.translatable(K + "tip.accumulator.1"),
+            // return List.of(Component.translatable(K + "accumulator", f1((menu.pressureTenths.get() / 10.0))), Component.translatable(K + "tip.accumulator.1"),
             //     Component.translatable(K + "tip.accumulator.2"));
-            return List.of(Component.translatable(K + "accumulator", f1(menu.getPressureMpa())));
+            return List.of(Component.translatable(K + "accumulator", f1((menu.pressureTenths.get() / 10.0))));
         return super.mergedTooltip(rx, ry);
     }
 
@@ -82,7 +82,7 @@ public class AdvancedCompressorScreen extends ProcessInstrumentScreen<AdvancedCo
 
     @Override
     protected Component headline() {
-        return Component.translatable(K + "accumulator", f1(menu.getPressureMpa()));
+        return Component.translatable(K + "accumulator", f1((menu.pressureTenths.get() / 10.0)));
     }
 
     @Override
@@ -99,13 +99,13 @@ public class AdvancedCompressorScreen extends ProcessInstrumentScreen<AdvancedCo
         List<Component> lines = new ArrayList<>();
         ItemStack input = menu.getSlot(AdvancedCompressorBlockEntity.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
-        else lines.add(Component.translatable(K + "press_material", input.getHoverName(), f1(menu.getRequiredPressureMpa())));
-        lines.add(Component.translatable(K + "energy_line", menu.getEnergyPerOperation(), menu.getPower(), menu.getMaxProgress()));
+        else lines.add(Component.translatable(K + "press_material", input.getHoverName(), f1((menu.requiredPressureTenths.get() / 10.0))));
+        lines.add(Component.translatable(K + "energy_line", menu.energyPerOperation.get(), menu.power.get(), menu.maxProgress.get()));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
     protected double energyFraction() { return pressure(); }

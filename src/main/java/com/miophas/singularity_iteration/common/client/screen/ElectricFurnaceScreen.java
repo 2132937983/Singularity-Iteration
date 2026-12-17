@@ -30,7 +30,7 @@ public class ElectricFurnaceScreen extends ProcessInstrumentScreen<ElectricFurna
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
-        int t = menu.getTemperature();
+        int t = menu.temperature.get();
         int x0 = (int) cx - 38, x1 = (int) cx + 38, y0 = (int) cy - 32, y1 = (int) cy + 34;
         FcsDraw.fill(g, x0, y0, x1, y1, STEEL);                               // shell
         FcsDraw.fill(g, x0 + 6, y0 + 6, x1 - 6, y1 - 6, 0xFF2A2F2E);          // chamber
@@ -63,8 +63,8 @@ public class ElectricFurnaceScreen extends ProcessInstrumentScreen<ElectricFurna
 
     @Override
     protected void drawMachine(GuiGraphics g, float dt) {
-        int t = menu.getTemperature();
-        int code = menu.getStatus();
+        int t = menu.temperature.get();
+        int code = menu.status.get();
         boolean on = code == ProcessStatus.RUNNING || code == ProcessStatus.HEATING;
         MachineArt.cable(g, 28, 82, 32, 82);
         MachineArt.steel(g, 31, 64, 14, 26);                                          // the controller
@@ -94,37 +94,37 @@ public class ElectricFurnaceScreen extends ProcessInstrumentScreen<ElectricFurna
 
     @Override
     protected Component headline() {
-        return Component.translatable(K + "chamber", menu.getTemperature());
+        return Component.translatable(K + "chamber", menu.temperature.get());
     }
 
     @Override
     protected int headlineColour() { return INK; }
 
     @Override
-    protected float headlineBar() { return (float) (menu.getTemperature() / ElectricFurnaceBlockEntity.MAX_TEMPERATURE); }
+    protected float headlineBar() { return (float) (menu.temperature.get() / ElectricFurnaceBlockEntity.MAX_TEMPERATURE); }
 
     @Override
-    protected float headlineBarMarker() { return (float) (menu.getRequiredTemperature() / ElectricFurnaceBlockEntity.MAX_TEMPERATURE); }
+    protected float headlineBarMarker() { return (float) (menu.requiredTemperature.get() / ElectricFurnaceBlockEntity.MAX_TEMPERATURE); }
 
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
         ItemStack input = menu.getSlot(ElectricFurnaceBlockEntity.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
-        else lines.add(Component.translatable(K + "needs_temperature", input.getHoverName(), menu.getRequiredTemperature()));
+        else lines.add(Component.translatable(K + "needs_temperature", input.getHoverName(), menu.requiredTemperature.get()));
         lines.add(Component.translatable(K + "energy_line", ElectricFurnaceBlockEntity.DEFAULT_ENERGY_PER_TICK * ElectricFurnaceBlockEntity.DEFAULT_COOK_TIME,
-            ElectricFurnaceBlockEntity.DEFAULT_ENERGY_PER_TICK, menu.getMaxProgress()));
+            ElectricFurnaceBlockEntity.DEFAULT_ENERGY_PER_TICK, menu.maxProgress.get()));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: an icon in the figure window's corner; the stored experience is in its tooltip
         iconButton(g, 0, ICON_XP, false, ElectricFurnaceMenu.BUTTON_COLLECT_XP, mouseX, mouseY,
-            List.of(Component.translatable(K + "collect_xp", f1(menu.getStoredXpTenths() / 10.0)),
+            List.of(Component.translatable(K + "collect_xp", f1(menu.storedXpTenths.get() / 10.0)),
                 Component.translatable(K + "tip.collect_xp").withStyle(net.minecraft.ChatFormatting.GRAY)));
     }
 

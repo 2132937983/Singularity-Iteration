@@ -52,6 +52,15 @@ public final class ArmoryServiceGameTests {
                 }
             }
         }
+        // 0.1.11.391: a menu's number is a field with get() and on(): getStatus is status.get(), isWorking is working.on()
+        boolean flag = name.startsWith("is");
+        if (args.length == 0 && (flag || name.startsWith("get"))) try {
+            String field = name.substring(flag ? 2 : 3);
+            Object value = type.getField(Character.toLowerCase(field.charAt(0)) + field.substring(1)).get(target);
+            return value.getClass().getMethod(flag ? "on" : "get").invoke(value);
+        } catch (ReflectiveOperationException e) {
+            // neither
+        }
         throw new AssertionError("no method " + name + "/" + args.length + " on " + type);
     }
 

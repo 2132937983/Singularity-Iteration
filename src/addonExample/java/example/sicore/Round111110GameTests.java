@@ -8,7 +8,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -62,6 +61,10 @@ public final class Round111110GameTests {
         });
     }
 
+    private static String numbers(AbstractContainerMenu menu) {
+        return call(menu, "getStatus") + ", " + call(menu, "getEnergyPerOperation") + ", " + call(menu, "getWorkIndexTenths");
+    }
+
     /** The menus send status, energy per operation and work index; the slots sit where the screen draws them. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void maceratorMenusFeedTheScreen(GameTestHelper h) {
@@ -75,9 +78,8 @@ public final class Round111110GameTests {
             AbstractContainerMenu b = (AbstractContainerMenu) call(cyclone, "createMenu", 2, player.getInventory(), player);
             a.broadcastChanges();
             b.broadcastChanges();
-            ContainerData da = (ContainerData) call(a, "getData"), db = (ContainerData) call(b, "getData");
-            h.assertTrue(da.get(5) == 4 && da.get(6) == 1191 && da.get(7) == 252, "macerator data: status " + da.get(5) + ", EU " + da.get(6) + ", Wi " + da.get(7));
-            h.assertTrue(db.get(8) == 4 && db.get(9) == 480 && db.get(10) == 127, "cyclone data: status " + db.get(8) + ", EU " + db.get(9) + ", Wi " + db.get(10));
+            h.assertTrue(numbers(a).equals("4, 1191, 252"), "macerator: status, EU, Wi x10: " + numbers(a));
+            h.assertTrue(numbers(b).equals("4, 480, 127"), "cyclone: status, EU, Wi x10: " + numbers(b));
             int[][] hoppers = {{73, 19}, {71, 19}};   // 0.1.11.180: in the mill's hopper (MergedSlots.Mill, .Cyclone), 176 wide; 0.1.11.176 had 35,39
             for (int m = 0; m < 2; m++) {
                 AbstractContainerMenu menu = m == 0 ? a : b;
@@ -90,7 +92,7 @@ public final class Round111110GameTests {
             h.assertTrue(!(boolean) call(cyclone, "isHoldingSpeed"), "hold starts off");
             h.assertTrue(b.clickMenuButton(player, 0) && (boolean) call(cyclone, "isHoldingSpeed"), "the hold button switches hold speed on");
             b.broadcastChanges();
-            h.assertTrue(db.get(6) == 1, "hold on is synced");
+            h.assertTrue((boolean) call(b, "isHoldSpeedOn"), "hold on is synced");
             Round33GameTests.remove(player);
             h.succeed();
         });

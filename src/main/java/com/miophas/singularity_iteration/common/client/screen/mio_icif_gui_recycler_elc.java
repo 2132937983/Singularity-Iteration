@@ -29,7 +29,7 @@ public class mio_icif_gui_recycler_elc extends ProcessInstrumentScreen<RecyclerE
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.getStatus() == ProcessStatus.RUNNING; }
+    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
@@ -55,7 +55,7 @@ public class mio_icif_gui_recycler_elc extends ProcessInstrumentScreen<RecyclerE
         // the bin, filled to the carry towards the next product
         int bx0 = (int) cx - 24, bx1 = (int) cx + 24, by0 = (int) cy + 24, by1 = (int) cy + 38;
         FcsDraw.fill(g, bx0, by0, bx1, by1, SHELL);
-        int h = Math.round((by1 - by0 - 3) * Math.min(1, menu.getCarryPermille() / 1000F));
+        int h = Math.round((by1 - by0 - 3) * Math.min(1, menu.carryPermille.get() / 1000F));
         if (h > 0) FcsDraw.fill(g, bx0 + 2, by1 - 2 - h, bx1 - 2, by1 - 2, SCRAP);
     }
 
@@ -84,7 +84,7 @@ public class mio_icif_gui_recycler_elc extends ProcessInstrumentScreen<RecyclerE
         }
         MachineArt.hopper(g, MergedSlots.Shredder.IN_X, MergedSlots.Shredder.IN_Y, 40);
         MachineArt.sunk(g, 54, 74, 56, 20, MachineArt.GLASS);                         // the bin
-        int h = Math.round(17 * Math.min(1, menu.getCarryPermille() / 1000F));
+        int h = Math.round(17 * Math.min(1, menu.carryPermille.get() / 1000F));
         if (h > 0) FcsDraw.fill(g, 55, 93 - h, 109, 93, SCRAP);
         if (run) for (int k = 0; k < 4; k++) {
             float f = (fall + k * 0.25F) % 1;
@@ -102,19 +102,19 @@ public class mio_icif_gui_recycler_elc extends ProcessInstrumentScreen<RecyclerE
     protected int headlineColour() { return running() ? INK : DIM; }
 
     @Override
-    protected float headlineBar() { return menu.getCarryPermille() / 1000F; }
+    protected float headlineBar() { return menu.carryPermille.get() / 1000F; }
 
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
-        int share = menu.getYieldPermille();
+        int share = menu.yieldPermille.get();
         if (share > 0) {
             lines.add(Component.translatable(K + "yield_line", num(share / 10.0), num(1000.0 / share)));
-            int left = (int) Math.ceil((1000.0 - menu.getCarryPermille()) / share - 1e-6);
-            lines.add(Component.translatable(K + "carry_line", String.format(java.util.Locale.ROOT, "%.3f", menu.getCarryPermille() / 1000.0), Math.max(1, left)));
+            int left = (int) Math.ceil((1000.0 - menu.carryPermille.get()) / share - 1e-6);
+            lines.add(Component.translatable(K + "carry_line", String.format(java.util.Locale.ROOT, "%.3f", menu.carryPermille.get() / 1000.0), Math.max(1, left)));
         }
-        int max = menu.getMaxProgress();
-        lines.add(Component.translatable(K + "energy_line", (long) menu.getPower() * max, menu.getPower(), max));
+        int max = menu.maxProgress.get();
+        lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * max, menu.power.get(), max));
         return lines;
     }
 
@@ -122,10 +122,10 @@ public class mio_icif_gui_recycler_elc extends ProcessInstrumentScreen<RecyclerE
     private static String num(double v) { return Math.abs(v - Math.round(v)) < 0.05 ? Long.toString(Math.round(v)) : f1(v); }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
-    protected double energyFraction() { return menu.getEnergyPermille() / 1000.0; }
+    protected double energyFraction() { return menu.energyPermille.get() / 1000.0; }
 
     @Override
     protected List<Component> figureTooltip() {

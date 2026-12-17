@@ -2,7 +2,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
-import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
+import com.miophas.singularity_iteration.common.menu.base.ProcessingMenu;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import java.util.List;
 import java.util.Locale;
@@ -22,7 +22,7 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public abstract class ProcessInstrumentScreen<T extends mio_icif_machine_menu> extends mio_icif_screen<T> {
+public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> extends mio_icif_screen<T> {
 
     // ---- the palette (see the spec) ----
     public static final int PAPER = 0xFFF4F6F4, GROUND = 0xFFC9CDCF, SLOT_PAPER = 0xFFD5DAD8, SLOT_GROUND = 0xFFA8ACB1,
@@ -82,7 +82,7 @@ public abstract class ProcessInstrumentScreen<T extends mio_icif_machine_menu> e
 
     /** 0.1.11.112: the stored share of the buffer (0..1) for the energy bar; by default from the synced energy. */
     protected double energyFraction() {
-        long e = Integer.toUnsignedLong(menu.getEnergy()), cap = Math.max(1, Integer.toUnsignedLong(menu.getMaxEnergy()));
+        long e = Integer.toUnsignedLong(menu.energy.get()), cap = Math.max(1, Integer.toUnsignedLong(menu.maxEnergy.get()));
         return (double) e / cap;
     }
 
@@ -154,8 +154,8 @@ public abstract class ProcessInstrumentScreen<T extends mio_icif_machine_menu> e
 
     /** 0.1.11.178: the operation's progress (0..1), as the arrow shows it. */
     protected final double progress() {
-        int max = menu.getMaxProgress();
-        return max > 0 ? Math.max(0, Math.min(1, (double) menu.getProgress() / max)) : 0;
+        int max = menu.maxProgress.get();
+        return max > 0 ? Math.max(0, Math.min(1, (double) menu.progress.get() / max)) : 0;
     }
 
     /** 0.1.11.176: the drawing's scale in the figure window (only the old layout draws the figure). */
@@ -242,12 +242,12 @@ public abstract class ProcessInstrumentScreen<T extends mio_icif_machine_menu> e
     /** 0.1.11.141: the text on the right of a calm headline: the progress while running, else the status. */
     protected Component calmSide() {
         int code = status();
-        if (code == ProcessStatus.RUNNING && menu.getParallelPerSecond() > 0)   // 0.1.11.286: several operations a tick
-            return Component.translatable(K + "parallel", menu.getParallelLastTick(),
-                String.format(java.util.Locale.ROOT, "%,d", menu.getParallelPerSecond()));
+        if (code == ProcessStatus.RUNNING && menu.parallelPerSecond.get() > 0)   // 0.1.11.286: several operations a tick
+            return Component.translatable(K + "parallel", menu.parallelLastTick.get(),
+                String.format(java.util.Locale.ROOT, "%,d", menu.parallelPerSecond.get()));
         if (code == ProcessStatus.RUNNING) {
-            int max = menu.getMaxProgress();
-            return Component.literal((max > 0 ? Math.round(100F * menu.getProgress() / max) : 0) + "%");
+            int max = menu.maxProgress.get();
+            return Component.literal((max > 0 ? Math.round(100F * menu.progress.get() / max) : 0) + "%");
         }
         return Component.translatable(K + "status." + ProcessStatus.KEYS[Math.max(0, Math.min(ProcessStatus.KEYS.length - 1, code))]);
     }
@@ -283,8 +283,8 @@ public abstract class ProcessInstrumentScreen<T extends mio_icif_machine_menu> e
         }
         if (furnaceBlock() && !merged()) {
             VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, energyFraction());
-            int max = menu.getMaxProgress();
-            VanillaFrame.arrow(g, x + ARROW_X, y + ARROW_Y, max > 0 ? (double) menu.getProgress() / max : 0);
+            int max = menu.maxProgress.get();
+            VanillaFrame.arrow(g, x + ARROW_X, y + ARROW_Y, max > 0 ? (double) menu.progress.get() / max : 0);
         }
         if (calm()) { renderCalm(g, x, y, dt, mouseX, mouseY); return; }
         // 0.1.11.118: the figure as pixel art, one cell a GUI pixel, inside its window
@@ -528,11 +528,11 @@ public abstract class ProcessInstrumentScreen<T extends mio_icif_machine_menu> e
         // } else if (!merged() && inside(rx, ry, FIG_WIN_X, FIG_WIN_Y, FIG_WIN_W, FIG_WIN_H)) {
         //     g.renderComponentTooltip(this.font, figureTooltip(), mouseX, mouseY);
         } else if (overArrow(rx, ry)) {   // 0.1.11.120: the arrow is the progress (0.1.11.178: any of them)
-            g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.progress", menu.getProgress(), menu.getMaxProgress())), mouseX, mouseY);
+            g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.progress", menu.progress.get(), menu.maxProgress.get())), mouseX, mouseY);
         } else if (inside(rx, ry, boltX() - 2, boltY() - 1, 13, 15)) {   // the bolt is the stored energy
             g.renderComponentTooltip(this.font, withPowerLines(List.of(Component.translatable(K + "tip.energy",
-                String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.getEnergy())),
-                String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.getMaxEnergy()))))), mouseX, mouseY);
+                String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.energy.get())),
+                String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.maxEnergy.get()))))), mouseX, mouseY);
         }
     }
 

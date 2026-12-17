@@ -32,8 +32,8 @@ public class mio_icif_gui_induction_elc extends ProcessInstrumentScreen<Inductio
 
     @Override
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
-        int t = menu.getTemperature();
-        boolean heating = menu.getPowerNow() > 0 && (menu.isWorking() || menu.isHeatHold() || t < mio_icif_induction_elc.MAX_TEMPERATURE - 1);
+        int t = menu.temperature.get();
+        boolean heating = menu.powerNow.get() > 0 && (menu.working.on() || menu.heatHold.on() || t < mio_icif_induction_elc.MAX_TEMPERATURE - 1);
         phase = (phase + dt * 3) % 1F;
         FcsDraw.disc(g, cx, cy, 38, SHELL);
         for (int k = 0; k < 4; k++) {                                  // the coil turns, a pulse running outward while heating
@@ -69,8 +69,8 @@ public class mio_icif_gui_induction_elc extends ProcessInstrumentScreen<Inductio
 
     @Override
     protected void drawMachine(GuiGraphics g, float dt) {
-        int t = menu.getTemperature();
-        boolean heating = menu.getPowerNow() > 0 && (menu.isWorking() || menu.isHeatHold() || t < mio_icif_induction_elc.MAX_TEMPERATURE - 1);
+        int t = menu.temperature.get();
+        boolean heating = menu.powerNow.get() > 0 && (menu.working.on() || menu.heatHold.on() || t < mio_icif_induction_elc.MAX_TEMPERATURE - 1);
         phase = (phase + dt * 3) % 1F;
         MachineArt.cable(g, 28, 82, 56, 82);
         MachineArt.iron(g, 56, 40, 58, 55);                                           // the body
@@ -90,14 +90,14 @@ public class mio_icif_gui_induction_elc extends ProcessInstrumentScreen<Inductio
 
     @Override
     protected Component headline() {
-        return Component.translatable(K + "melt", menu.getTemperature());
+        return Component.translatable(K + "melt", menu.temperature.get());
     }
 
     @Override
     protected int headlineColour() { return INK; }
 
     @Override
-    protected float headlineBar() { return (float) (menu.getTemperature() / mio_icif_induction_elc.MAX_TEMPERATURE); }
+    protected float headlineBar() { return (float) (menu.temperature.get() / mio_icif_induction_elc.MAX_TEMPERATURE); }
 
     @Override
     protected float headlineBarMarker() { return (float) (mio_icif_induction_elc.SMELT_START / mio_icif_induction_elc.MAX_TEMPERATURE); }
@@ -105,24 +105,24 @@ public class mio_icif_gui_induction_elc extends ProcessInstrumentScreen<Inductio
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable(K + "induction_power", menu.getPowerNow(), Math.round(menu.getSmeltRatePermille() / 10.0)));
-        int s = menu.secondsToFullHeat();
+        lines.add(Component.translatable(K + "induction_power", menu.powerNow.get(), Math.round(menu.smeltRatePermille.get() / 10.0)));
+        int s = menu.secondsToFullHeat.get();
         lines.add(s > 0 ? Component.translatable(K + "to_full_heat", s) : Component.translatable(K + "at_full_heat",
-            menu.isInsulated() ? 2 : 8));
+            menu.insulated.on() ? 2 : 8));
         return lines;
     }
 
     @Override
-    protected int status() { return menu.getStatus(); }
+    protected int status() { return menu.status.get(); }
 
     @Override
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: icons in the figure window's corner (heat hold shows pressed while on)
-        iconButton(g, 1, ICON_FLAME, menu.isHeatHold(), InductionElcMenu.BUTTON_HEAT_HOLD, mouseX, mouseY,
+        iconButton(g, 1, ICON_FLAME, menu.heatHold.on(), InductionElcMenu.BUTTON_HEAT_HOLD, mouseX, mouseY,
             List.of(Component.translatable(K + "heat_hold"), Component.translatable(K + "tip.heat_hold.1").withStyle(net.minecraft.ChatFormatting.GRAY),
                 Component.translatable(K + "tip.heat_hold.2").withStyle(net.minecraft.ChatFormatting.GRAY)));
         iconButton(g, 0, ICON_XP, false, InductionElcMenu.BUTTON_COLLECT_XP, mouseX, mouseY,
-            List.of(Component.translatable(K + "collect_xp", f1(menu.getStoredXpTenths() / 10.0)),
+            List.of(Component.translatable(K + "collect_xp", f1(menu.storedXpTenths.get() / 10.0)),
                 Component.translatable(K + "tip.collect_xp").withStyle(net.minecraft.ChatFormatting.GRAY)));
     }
 

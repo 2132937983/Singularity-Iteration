@@ -256,7 +256,7 @@ tick 更新逻辑
 
     /** Brings the temperature to game time {@code now}: an idle chamber (asleep too) cools by Newton's law. */
     private void coolTo(long now) {
-        if (temperatureTime != Long.MIN_VALUE && now > temperatureTime)
+        if (temperatureTime >= 0 && now > temperatureTime)
             temperature = AMBIENT + (temperature - AMBIENT) * Math.exp(-(now - temperatureTime) / COOL_TAU_TICKS);
         temperatureTime = now;
     }

@@ -1,17 +1,15 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.energycontainer.TesuRelayBlock;
 import com.miophas.singularity_iteration.common.block.energycontainer.TesuRelayColumnBlock;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
  * draws the particle stream from the node it is linked to, as the wireless power transmission node does.
  */
 @SuppressWarnings("null")
-public class TesuRelayBlockEntity extends BlockEntity {
+public class TesuRelayBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
     @Nullable private BlockPos parent;
     private boolean powered;
     private int checkIn;
@@ -91,27 +89,11 @@ public class TesuRelayBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (parent != null) tag.putIntArray("TesuParent", new int[]{parent.getX(), parent.getY(), parent.getZ()});
-        if (column) tag.putBoolean("TesuColumn", true);
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        int[] p = tag.getIntArray("TesuParent");
-        parent = p.length == 3 ? new BlockPos(p[0], p[1], p[2]) : null;
-        column = tag.getBoolean("TesuColumn");
-        powered = tag.getBoolean("TesuPowered");   // only in the client update
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        saveAdditional(tag, registries);
-        tag.putBoolean("TesuPowered", powered);
-        return tag;
+    protected void state(StateIO s) {
+        super.state(s);
+        parent = s.opt("TesuParent", parent, StateIO.SYNC);
+        column = s.opt("TesuColumn", column, false, StateIO.SYNC);
+        powered = s.io("TesuPowered", powered, StateIO.SYNC_ONLY);
     }
 
     @Override

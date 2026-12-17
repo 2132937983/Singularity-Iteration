@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -8,8 +9,6 @@ import com.miophas.singularity_iteration.common.menu.producer.MagnetizerMenu;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -390,32 +389,13 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
     // ==================== 数据持久化 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-
-        // 保存磁化铁栏杆的位置集合
-        int[] magnetizedX = new int[magnetizedFences.size()];
-        int[] magnetizedY = new int[magnetizedFences.size()];
-        int[] magnetizedZ = new int[magnetizedFences.size()];
-        int i = 0;
-        for (BlockPos pos : magnetizedFences) {
-            magnetizedX[i] = pos.getX();
-            magnetizedY[i] = pos.getY();
-            magnetizedZ[i] = pos.getZ();
-            i++;
+    protected void state(StateIO s) {
+        super.state(s);
+        s.off(StateIO.READING, "magnetized_x", "magnetized_y", "magnetized_z");   // looked for anew; never read
+        if (s.loading()) {
+            demagnetizeFences();
+            isWorking = false;
         }
-        tag.putIntArray("magnetized_x", magnetizedX);
-        tag.putIntArray("magnetized_y", magnetizedY);
-        tag.putIntArray("magnetized_z", magnetizedZ);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-
-        // Derived connectivity is rebuilt only after a paid natural tick.
-        // Historical arrays may be stale or have different lengths; never trust them as active work.
-        demagnetizeFences();
-        isWorking = false;
-    }
 }

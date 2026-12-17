@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
@@ -14,7 +15,6 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -218,20 +218,26 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
     @Override public int getBurnDuration(){return 0;}
     @Override public int getHeatGenerationRate(){return getHeatGeneration();}
     public long getUncertainHeat(){return uncertainHeat;}
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider provider) {
-        super.saveAdditional(tag,provider);var saved=new CompoundTag();saved.putInt("version",1);
-        saved.putLong("heat",heat);saved.putLong("uncertain",uncertainHeat);
-        saved.putString("failure",transferFailure);tag.put("scex_electric_heater",saved);
-    }
-    @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider provider) {
-        super.loadAdditional(tag,provider);heat=0;uncertainHeat=0;transferFailure="";
-        if(tag.contains("scex_electric_heater",Tag.TAG_COMPOUND)) {
-            var saved=tag.getCompound("scex_electric_heater");
-            heat=Math.max(0,saved.getLong("heat"));
-            transferFailure=saved.getString("failure");   // 0.1.11.384: an open amount of an older save is written off
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            var saved=new CompoundTag();saved.putInt("version",1);
+            saved.putLong("heat",heat);saved.putLong("uncertain",uncertainHeat);
+            saved.putString("failure",transferFailure);tag.put("scex_electric_heater",saved);
         }
-        frameExtracted=0;outputFrame=Long.MIN_VALUE;transferring=false;transmitHeat=0;
+        if (s.loading() && !s.receiving()) {
+            heat=0;uncertainHeat=0;transferFailure="";
+            if(tag.contains("scex_electric_heater",Tag.TAG_COMPOUND)) {
+                var saved=tag.getCompound("scex_electric_heater");
+                heat=Math.max(0,saved.getLong("heat"));
+                transferFailure=saved.getString("failure");   // 0.1.11.384: an open amount of an older save is written off
+            }
+            frameExtracted=0;outputFrame=Long.MIN_VALUE;transferring=false;transmitHeat=0;
+        }
     }
+
     private final class FacePort implements IMioIcifCapabilities.IHeatStorage {
         private final Direction side;
         FacePort(Direction side){this.side=side;}

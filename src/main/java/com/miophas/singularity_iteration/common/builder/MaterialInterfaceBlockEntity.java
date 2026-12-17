@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
@@ -32,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
  * Material Interfaces and Blueprint Builders are skipped (no loops).
  */
 @SuppressWarnings("null")
-public class MaterialInterfaceBlockEntity extends BlockEntity implements MenuProvider, MaterialSource {
+public class MaterialInterfaceBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, MaterialSource {
     public static final int SLOTS = 27;
 
     private final SimpleContainer items = new SimpleContainer(SLOTS) {
@@ -171,14 +170,10 @@ public class MaterialInterfaceBlockEntity extends BlockEntity implements MenuPro
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Items", items.createTag(registries));
+    protected void state(StateIO s) {
+        super.state(s);
+        s.beside(tag -> tag.put("Items", items.createTag(s.registries())),
+            tag -> items.fromTag(tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND), s.registries()));
     }
 
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        items.fromTag(tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND), registries);
-    }
 }

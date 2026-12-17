@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.crop;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick;
 import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick_upgraded;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -27,7 +28,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -45,7 +45,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * 256 tick ごとに IC2 作物サイクル（{@link #performCropCycle()}）を 1 回実行する。計算式は {@link CropGrowthMath}。
  * 見える値が変わったときだけクライアントへ更新を送る（{@link #syncAfterCycle()} を参照）。
  */
-public class mio_icif_crop_entity extends BlockEntity implements IPlanter {
+public class mio_icif_crop_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements IPlanter {
     public static final int FERTILIZER_COOLDOWN = 200;
     public static final int CROP_TICK_RATE = CropGrowthMath.CYCLE_TICKS;
 
@@ -569,80 +569,39 @@ public class mio_icif_crop_entity extends BlockEntity implements IPlanter {
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        String mod = tag.getString("PlantModId");
-        String id = tag.getString("PlantId");
+    protected void state(StateIO s) {
+        super.state(s);
+        int cycle = s.loading() ? s.tag().getInt("CropCycleVersion") : s.io("CropCycleVersion", 2);
+        String mod = s.opt("PlantModId", plant == null ? "" : plant.getModId(), "", StateIO.SYNC);
+        String id = s.opt("PlantId", plant == null ? "" : plant.getTypeId(), "", StateIO.SYNC);
+        growthStage = s.io("GrowthStage", growthStage, StateIO.SYNC);
+        growthSpeed = s.io("GrowthSpeed", growthSpeed, StateIO.SYNC);
+        yield = s.io("Yield", yield, StateIO.SYNC);
+        resilience = s.io("Resilience", resilience, StateIO.SYNC);
+        nutrients = s.io("Nutrients", nutrients, StateIO.SYNC);
+        water = s.io("Water", water, StateIO.SYNC);
+        weedControl = s.io("WeedControl", weedControl, StateIO.SYNC);
+        scanLevel = s.io("ScanLevel", scanLevel, StateIO.SYNC);
+        hybridBase = s.io("HybridBase", hybridBase, StateIO.SYNC);
+        crossStick = s.opt("CrossStick", crossStick, StateIO.SYNC);
+        // 0.1.10.17 (E-2): the clients never read the phases and timers below; the scanner HUD asks the server
+        fertilizerCooldown = Math.max(0, s.io("FertilizerCooldown", fertilizerCooldown));
+        progress = Math.max(0, s.io("Progress", progress));
+        tendedUntil = s.opt("TendedUntil", tendedUntil, 0L);
+        cropTicker = Math.floorMod(s.io("CropTicker", cropTicker), 10240);
+        s.beside(tag -> { if (!customData.isEmpty()) tag.put("CustomData", customData.copy()); },
+            tag -> customData = tag.getCompound("CustomData"), StateIO.SYNC);
+        if (!s.loading()) return;
         plant = mod.isEmpty() || id.isEmpty() ? null : PlantRegistry.instance.getPlant(mod, id);
-        growthStage = tag.getInt("GrowthStage");
-        growthSpeed = tag.getInt("GrowthSpeed");
-        yield = tag.getInt("Yield");
-        resilience = tag.getInt("Resilience");
-        nutrients = tag.contains("Nutrients") ? tag.getInt("Nutrients") : 0;
-        water = tag.contains("Water") ? tag.getInt("Water") : 0;
-        weedControl = tag.getInt("WeedControl");
-        fertilizerCooldown = Math.max(0, tag.getInt("FertilizerCooldown"));
-        progress = Math.max(0, tag.getInt("Progress"));
-        // Legacy thresholds used incompatible units; preserve the plant and traits, restart only this stage.
-        if (tag.getInt("CropCycleVersion") < 1 && plant != null && plant.usesIc2CropCycle()) progress = 0;
-        // EN: 0.1.8.2: titanium / uranium moved from the per-tick model to the IC2 cycle; restart their stage.
-        // ZH: 0.1.8.2：钛／铀从逐 tick 模型改为 IC2 周期，重新开始其当前阶段。
-        // JA: 0.1.8.2：チタン／ウランは毎 tick モデルから IC2 サイクルへ移ったので、現在の段階をやり直す。
-        if (tag.getInt("CropCycleVersion") < 2 && plant instanceof com.miophas.singularity_iteration.common.crop.OreRootCrop) progress = 0;
-        scanLevel = tag.getInt("ScanLevel");
-        hybridBase = tag.getBoolean("HybridBase");
-        crossStick = tag.contains("CrossStick") ? ItemStack.parse(registries, tag.getCompound("CrossStick")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
-        tendedUntil = tag.getLong("TendedUntil");
-        // EN: Repair saves where a plant and the crossing flag were both set.
-        // ZH: 修复同时设置了植物与杂交标志的存档。
-        // JA: 植物と交配フラグが両方立ったセーブを修復する。
+        if (cycle < 1 && plant != null && plant.usesIc2CropCycle()) progress = 0;
+        if (cycle < 2 && plant instanceof com.miophas.singularity_iteration.common.crop.OreRootCrop) progress = 0;
         if (plant != null && hybridBase) { hybridBase = false; crossStick = ItemStack.EMPTY; }
-        cropTicker = Math.floorMod(tag.getInt("CropTicker"), 10240);
         environmentReady = false;
-        customData = tag.contains("CustomData") ? tag.getCompound("CustomData") : new CompoundTag();
-    }
-
-    @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (plant != null) {
-            tag.putString("PlantModId", plant.getModId());
-            tag.putString("PlantId", plant.getTypeId());
-        }
-        tag.putInt("CropCycleVersion", 2);
-        tag.putInt("GrowthStage", growthStage);
-        tag.putInt("GrowthSpeed", growthSpeed);
-        tag.putInt("Yield", yield);
-        tag.putInt("Resilience", resilience);
-        tag.putInt("Nutrients", nutrients);
-        tag.putInt("Water", water);
-        tag.putInt("WeedControl", weedControl);
-        tag.putInt("FertilizerCooldown", fertilizerCooldown);
-        tag.putInt("Progress", progress);
-        tag.putInt("ScanLevel", scanLevel);
-        tag.putBoolean("HybridBase", hybridBase);
-        if (!crossStick.isEmpty()) tag.put("CrossStick", crossStick.save(registries));
-        if (tendedUntil > 0) tag.putLong("TendedUntil", tendedUntil);
-        tag.putInt("CropTicker", cropTicker);
-        if (!customData.isEmpty()) tag.put("CustomData", customData.copy());
     }
 
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    /** 0.1.10.17 (E-2): save keys the client never reads (growth progress, tick phase, timers, save version). */
-    private static final String[] SERVER_ONLY_KEYS = {"Progress", "CropTicker", "FertilizerCooldown", "TendedUntil", "CropCycleVersion"};
-
-    /**
-     * 0.1.10.17 (E-2): the visible state: plant, stage, traits, scan level, resources, crossing and the
-     * addon data (the renderer, the light level and addon plants read them on the client). The keys in
-     * {@link #SERVER_ONLY_KEYS} stay on the server; the scanner HUD asks the server for its readings.
-     */
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = saveWithoutMetadata(registries);
-        for (String key : SERVER_ONLY_KEYS) tag.remove(key);
-        return tag;
-    }
     @Override public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        loadAdditional(tag, registries);
+        super.handleUpdateTag(tag, registries);
         if (level != null && level.isClientSide()) {
             requestModelDataUpdate();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);

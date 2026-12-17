@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_creative_generator;
 import com.miophas.singularity_iteration.common.menu.generator.CreativeGeneratorMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -11,8 +12,6 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -142,22 +141,16 @@ public class mio_icif_creative_generator extends AbstractEnergyBlockEntity imple
     // ------------------------------------------------------------------ save
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putLong("CreativeRate", rate);
-        tag.putBoolean("CreativeEnabled", enabled);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("CreativeRate")) {
-            rate = Math.max(0, Math.min(MAX_RATE, tag.getLong("CreativeRate")));
-            enabled = !tag.contains("CreativeEnabled") || tag.getBoolean("CreativeEnabled");
+    protected void state(StateIO s) {
+        super.state(s);
+        rate = Math.clamp(s.io("CreativeRate", rate), 0, MAX_RATE);
+        enabled = s.io("CreativeEnabled", enabled);
+        if (s.has("CreativeRate")) {
             long limit = Math.max(1, rate);
             energyStorage.setCapacity(limit);
             energyStorage.setMaxExtract(limit);
             setAsPowerSource(limit);
         }
     }
+
 }

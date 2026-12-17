@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.menu.generator.StirlingGeneratorMenu;
@@ -16,7 +17,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -24,7 +24,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -216,21 +215,26 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){
         return new StirlingGeneratorMenu(id,inventory,this);
     }
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider provider){
-        super.saveAdditional(tag,provider);tag.putLong("Energy",energy.getAmount());tag.putLong("scex_energy_fraction",energy.scexSavedFraction());
-        var saved=new CompoundTag();saved.putInt("version",1);saved.putLong("uncertain",uncertainHu);saved.putString("failure",failure);
-        saved.put("legacy_hold",legacyHold.copy());tag.put("scex_stirling",saved);head.save(tag);
-    }
-    @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider provider){
-        super.loadAdditional(tag,provider);energy.setEnergy(Math.max(0,tag.getLong("Energy")));energy.scexLoadFraction(tag.getLong("scex_energy_fraction"));
-        legacyHold=new CompoundTag();uncertainHu=0;failure="";
-        if(tag.contains("scex_stirling",Tag.TAG_COMPOUND)){
-            var saved=tag.getCompound("scex_stirling");
-            if(saved.getInt("version")==1){legacyHold=saved.getCompound("legacy_hold").copy();failure=saved.getString("failure");}
-            else legacyHold.put("unknown_stirling_version",saved.copy());
-        }else if(tag.contains("HeatBuffer") && tag.getLong("HeatBuffer")!=0)legacyHold.put("HeatBuffer",tag.get("HeatBuffer").copy());
-        head.load(tag);
-        acquiring=false;lastFrame=Long.MIN_VALUE;frameHu=0;generatedFrame=0;
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            tag.putLong("Energy",energy.getAmount());tag.putLong("scex_energy_fraction",energy.scexSavedFraction());
+            var saved=new CompoundTag();saved.putInt("version",1);saved.putLong("uncertain",uncertainHu);saved.putString("failure",failure);
+            saved.put("legacy_hold",legacyHold.copy());tag.put("scex_stirling",saved);head.save(tag);
+        }
+        if (s.loading() && !s.receiving()) {
+            energy.setEnergy(Math.max(0,tag.getLong("Energy")));energy.scexLoadFraction(tag.getLong("scex_energy_fraction"));
+            legacyHold=new CompoundTag();uncertainHu=0;failure="";
+            if(tag.contains("scex_stirling",Tag.TAG_COMPOUND)){
+                var saved=tag.getCompound("scex_stirling");
+                if(saved.getInt("version")==1){legacyHold=saved.getCompound("legacy_hold").copy();failure=saved.getString("failure");}
+                else legacyHold.put("unknown_stirling_version",saved.copy());
+            }else if(tag.contains("HeatBuffer") && tag.getLong("HeatBuffer")!=0)legacyHold.put("HeatBuffer",tag.get("HeatBuffer").copy());
+            head.load(tag);
+            acquiring=false;lastFrame=Long.MIN_VALUE;frameHu=0;generatedFrame=0;
+        }
     }
 
     /** 0.1.10.22 (G3): burns fuel only while the grid takes its energy, so the merit order uses it after the must-run sources. */

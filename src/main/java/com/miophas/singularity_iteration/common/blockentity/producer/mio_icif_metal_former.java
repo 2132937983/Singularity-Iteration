@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_metal_former;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -17,8 +18,6 @@ import com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -27,7 +26,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -487,18 +485,10 @@ public enum MetalFormerMode {
     }
 
     @Override
-    protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("Mode", currentMode.ordinal());
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        int modeOrdinal = tag.getInt("Mode");
-        if (modeOrdinal >= 0 && modeOrdinal < MetalFormerMode.values().length) {
-            this.currentMode = MetalFormerMode.values()[modeOrdinal];
-        }
+    protected void state(StateIO s) {
+        super.state(s);
+        int mode = s.io("Mode", currentMode.ordinal());
+        if (mode >= 0 && mode < MetalFormerMode.values().length) currentMode = MetalFormerMode.values()[mode];
     }
 
     /**

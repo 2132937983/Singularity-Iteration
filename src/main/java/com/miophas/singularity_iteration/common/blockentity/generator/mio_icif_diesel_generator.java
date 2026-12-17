@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.prefab.blockentity.GenericGeneratorBlockEntity;
@@ -7,7 +8,6 @@ import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.api.registry.IMioIcifRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -152,60 +152,11 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        engine.save(tag);   // 0.1.11.15
-        tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
-        if (itemHandler != null) {
-            tag.put("Items", itemHandler.serializeNBT(registries));
-        }
-        tag.putInt("BurnTime", burnTime);
-        tag.putInt("BurnDuration", burnDuration);
-        if (fuelTank != null) {
-            tag.put("FuelTank", fuelTank.writeToNBT(registries, new CompoundTag()));
-        }
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (itemHandler != null && tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        }
-        burnTime = tag.getInt("BurnTime");
-        burnDuration = tag.getInt("BurnDuration");
-        if (fuelTank != null && tag.contains("FuelTank")) {
-            fuelTank.readFromNBT(registries, tag.getCompound("FuelTank"));
-        }
-        scexReadFuelCredit(tag);
-        engine.load(tag, scexFuelCredit);   // 0.1.11.15: older saves start cold with their fuel credit
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
-        // 0.1.10.17 (E-2): the parent decides on the inventory (syncInventoryToClient).
-        tag.putInt("BurnTime", burnTime);
-        tag.putInt("BurnDuration", burnDuration);
-        if (fuelTank != null) {
-            tag.put("FuelTank", fuelTank.writeToNBT(registries, new CompoundTag()));
-        }
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (itemHandler != null && tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        }
-        burnTime = tag.getInt("BurnTime");
-        burnDuration = tag.getInt("BurnDuration");
-        if (fuelTank != null && tag.contains("FuelTank")) {
-            fuelTank.readFromNBT(registries, tag.getCompound("FuelTank"));
-        }
-        scexReadFuelCredit(tag);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("FuelTank", fuelTank, StateIO.SYNC);
+        scexFuelCredit = Math.clamp(s.io("scex_fuel_credit_eu", scexFuelCredit, StateIO.SYNC), 0L, ENERGY_GENERATION_RATE);
+        s.beside(engine::save, tag -> engine.load(tag, scexFuelCredit));   // 0.1.11.15: older saves start cold with their fuel credit
     }
 
     public FluidTank getFuelTank() {
@@ -352,14 +303,6 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
             if (state.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)) level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, burnTime > 0), 3);
         }
         setChanged();
-    }
-
-    private void scexReadFuelCredit(CompoundTag tag) {
-        if (tag.contains("scex_fuel_credit_eu", net.minecraft.nbt.Tag.TAG_LONG)) {
-            scexFuelCredit = Math.clamp(tag.getLong("scex_fuel_credit_eu"), 0L, ENERGY_GENERATION_RATE);
-        } else {
-            scexFuelCredit = 0;
-        }
     }
 
     /** 0.1.11.13: comparator by the fuel in the tank. */

@@ -1,16 +1,14 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -234,24 +232,14 @@ private int currentHeatRate = 0;
     // ==================== NBT 数据保存/读取 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("CachedPelletCount", cachedPelletCount);
-        tag.putInt("CurrentHeatRate", currentHeatRate);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.cachedPelletCount = -1;
-        this.currentHeatRate = 0;
-        if (!tag.contains("Items") && tag.contains("RTGItems")) {
-            com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler tempHandler = new com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler(RTG_LAYOUT);
-            tempHandler.deserializeNBT(registries, tag.getCompound("RTGItems"));
-            for (int i = 0; i < SLOT_COUNT; i++) {
-                itemHandler.setStackInSlot(i, tempHandler.getStackInSlot(i));
-            }
+    protected void state(StateIO s) {
+        super.state(s);
+        s.off(StateIO.READING, "CachedPelletCount", "CurrentHeatRate");
+        if (s.loading()) {
+            cachedPelletCount = -1;
+            currentHeatRate = 0;
         }
+        if (s.has("RTGItems") && !s.has("Items")) itemHandler.deserializeNBT(s.registries(), s.tag().getCompound("RTGItems"));
     }
 
     // ==================== MenuProvider 实现 ====================

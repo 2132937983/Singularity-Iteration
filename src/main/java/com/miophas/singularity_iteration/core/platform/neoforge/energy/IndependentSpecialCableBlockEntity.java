@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.platform.neoforge.energy;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.energy.GridAlarms;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay;
 import net.minecraft.core.BlockPos;
@@ -9,7 +10,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * ({@link #tripForVoltage}) and evaluates it at the end of each tick ({@link #evaluateProtection}); a change of
  * conduction is published at the next tick start like a splitter cable.
  */
-public final class IndependentSpecialCableBlockEntity extends BlockEntity {
+public final class IndependentSpecialCableBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
     private final boolean detector;
     private final ProtectionRelay relay;
     private boolean active;
@@ -215,23 +215,25 @@ public final class IndependentSpecialCableBlockEntity extends BlockEntity {
         super.setLevel(newLevel);
     }
 
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("active")) active = tag.getBoolean("active");
-        restoredAge = Math.floorMod(tag.getInt("scex_poll_age"), 32);
-        if (level != null) samplingOrigin = level.getGameTime() - restoredAge;
-        lastTransfer = Long.MIN_VALUE;
-        lastSample = Long.MIN_VALUE;
-        if (relay != null && tag.contains("protection")) relay.load(tag.getLongArray("protection"));
-    }
-
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putBoolean("active", active);
-        tag.putInt("scex_poll_age", level == null ? restoredAge : (int)Math.floorMod(level.getGameTime() - samplingOrigin, 32L));
-        // The new adapter owns these ordinary public saved fields. Other old-world migration is separate.
-        if (detector) tag.putInt("RedstoneLevel", signal());
-        if (relay != null) tag.putLongArray("protection", relay.save());
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            tag.putBoolean("active", active);
+            tag.putInt("scex_poll_age", level == null ? restoredAge : (int)Math.floorMod(level.getGameTime() - samplingOrigin, 32L));
+            // The new adapter owns these ordinary public saved fields. Other old-world migration is separate.
+            if (detector) tag.putInt("RedstoneLevel", signal());
+            if (relay != null) tag.putLongArray("protection", relay.save());
+        }
+        if (s.loading()) {
+            if (tag.contains("active")) active = tag.getBoolean("active");
+            restoredAge = Math.floorMod(tag.getInt("scex_poll_age"), 32);
+            if (level != null) samplingOrigin = level.getGameTime() - restoredAge;
+            lastTransfer = Long.MIN_VALUE;
+            lastSample = Long.MIN_VALUE;
+            if (relay != null && tag.contains("protection")) relay.load(tag.getLongArray("protection"));
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.menu.producer.MetalFormerAdvancedMenu;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -15,8 +16,6 @@ import com.miophas.singularity_iteration.core.api.recipe.IRecipeAPI;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -26,7 +25,6 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -302,16 +300,9 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
     }
 
     @Override
-    protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("Mode", currentMode.getId());
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        int modeOrdinal = tag.getInt("Mode");
-        this.currentMode = IMachineAPI.MetalFormerMode.fromId(modeOrdinal);
+    protected void state(StateIO s) {
+        super.state(s);
+        currentMode = IMachineAPI.MetalFormerMode.fromId(s.io("Mode", currentMode.getId()));
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_metal_former_advanced blockEntity) {

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.fusion;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.fusion.mio_icif_block_fusion_controller;
 import com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes;
 import com.miophas.singularity_iteration.common.fusion.FusionBlanket;
@@ -28,8 +29,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -47,7 +46,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -639,22 +637,6 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.put("Fx", fxTag(level != null && !level.isClientSide ? currentFx() : fx));
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (tag.contains("Fx")) {
-            CompoundTag t = tag.getCompound("Fx");
-            fx = new Fx(t.getInt("State"), t.getFloat("Kev"), t.getBoolean("H"), t.getInt("Elms"), t.getInt("Cause"));
-        }
-    }
-
-    @Override
     public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
@@ -780,38 +762,21 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Items", items.serializeNBT(registries));
-        tag.put("Plasma", plasma.save());
-        tag.putInt("Feed", feed);
-        tag.putLong("Deuterium", deuterium);
-        tag.putLong("Tritium", tritium);
-        tag.putLong("Hull", hull);
-        tag.putLong("MaxHull", maxHull);
-        tag.putLong("Output", output);
-        tag.putLong("Buffer", buffer);
-        tag.putBoolean("Formed", formed);
-        ListTag list = new ListTag();
-        for (BlockPos p : ports) list.add(NbtUtils.writeBlockPos(p));
-        tag.put("Ports", list);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("Items")) items.deserializeNBT(registries, tag.getCompound("Items"));
-        plasma.load(tag.getCompound("Plasma"));
-        feed = FusionPlasma.clampFeed(tag.contains("Feed") ? tag.getInt("Feed") : FusionPlasma.MIN_FEED);
-        deuterium = Math.max(0, Math.min(TANK, tag.getLong("Deuterium")));
-        tritium = Math.max(0, Math.min(TANK, tag.getLong("Tritium")));
-        hull = Math.max(0, tag.getLong("Hull"));
-        maxHull = Math.max(1, tag.contains("MaxHull") ? tag.getLong("MaxHull") : 10_000);
-        output = Math.max(0, Math.min(FusionPlasma.OUTPUT_LIMIT, tag.getLong("Output")));
-        buffer = Math.max(0, Math.min(FusionPlasma.OUTPUT_LIMIT, tag.getLong("Buffer")));
-        formed = tag.getBoolean("Formed");
-        ports.clear();
-        for (Tag t : tag.getList("Ports", Tag.TAG_INT_ARRAY)) NbtUtils.readBlockPos(wrap(t), "P").ifPresent(ports::add);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Items", items);
+        s.part("Plasma", plasma::save, plasma::load);
+        feed = FusionPlasma.clampFeed(s.io("Feed", feed));
+        deuterium = Math.clamp(s.io("Deuterium", deuterium), 0, TANK);
+        tritium = Math.clamp(s.io("Tritium", tritium), 0, TANK);
+        hull = Math.max(0, s.io("Hull", hull));
+        maxHull = Math.max(1, s.io("MaxHull", maxHull));
+        output = Math.clamp(s.io("Output", output), 0, FusionPlasma.OUTPUT_LIMIT);
+        buffer = Math.clamp(s.io("Buffer", buffer), 0, FusionPlasma.OUTPUT_LIMIT);
+        formed = s.io("Formed", formed);
+        s.positions("Ports", ports);
+        s.part("Fx", () -> fxTag(level != null && !level.isClientSide ? currentFx() : fx),
+            t -> fx = new Fx(t.getInt("State"), t.getFloat("Kev"), t.getBoolean("H"), t.getInt("Elms"), t.getInt("Cause")), StateIO.SYNC_ONLY);
     }
 
     private static CompoundTag wrap(Tag t) {

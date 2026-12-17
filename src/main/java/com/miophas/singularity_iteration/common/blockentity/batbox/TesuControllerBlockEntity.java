@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
 import com.miophas.singularity_iteration.common.menu.storage.TesuControllerMenu;
 import com.miophas.singularity_iteration.common.multiblock.TesuStructure;
@@ -15,12 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
@@ -233,36 +229,17 @@ public class TesuControllerBlockEntity extends MultiblockEnergyCore implements C
 
     // ---- save --------------------------------------------------------------------------------------------------------
 
-    private static ListTag positions(List<BlockPos> list) {
-        ListTag tag = new ListTag();
-        for (BlockPos p : list) tag.add(NbtUtils.writeBlockPos(p));
-        return tag;
-    }
-
-    private static void positions(CompoundTag tag, String key, List<BlockPos> into) {
-        into.clear();
-        for (Tag t : tag.getList(key, Tag.TAG_INT_ARRAY)) {
-            if (t instanceof net.minecraft.nbt.IntArrayTag a && a.size() == 3) into.add(new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()));
-        }
-    }
-
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("TesuInputs", positions(inputs));
-        tag.put("TesuOutputs", positions(outputs));
-        tag.put("TesuWireless", positions(wireless));
-        ContainerHelper.saveAllItems(tag, items, registries);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.positions("TesuInputs", inputs);
+        s.positions("TesuOutputs", outputs);
+        s.positions("TesuWireless", wireless);
+        s.beside(tag -> ContainerHelper.saveAllItems(tag, items, s.registries()), tag -> {
+            items.clear();
+            ContainerHelper.loadAllItems(tag, items, s.registries());
+        });
+        if (s.loading()) checkIn = 0;   // check the world on the first tick
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        positions(tag, "TesuInputs", inputs);
-        positions(tag, "TesuOutputs", outputs);
-        positions(tag, "TesuWireless", wireless);
-        items.clear();
-        ContainerHelper.loadAllItems(tag, items, registries);
-        checkIn = 0;   // check the world on the first tick
-    }
 }

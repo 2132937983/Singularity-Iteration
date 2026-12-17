@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.reactor;
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.item.IReactorChamber;
@@ -10,7 +11,6 @@ import com.miophas.singularity_iteration.core.api.heat.IHeatStorage;
 import com.miophas.singularity_iteration.core.runtime.reactor.GuardedReactorHeat;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import net.minecraft.core.*;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
@@ -18,13 +18,12 @@ import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.items.IItemHandler;
 
 /** A live contact of exactly one adjacent core; owns neither heat nor EU nor items. */
-public class mio_icif_reactor_chamber extends BlockEntity implements MenuProvider,IEnergySource,IReactorChamber, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
+public class mio_icif_reactor_chamber extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider,IEnergySource,IReactorChamber, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
  private BlockPos savedConnection;private long lastValidationTick;
  public mio_icif_reactor_chamber(BlockPos pos,BlockState state){super(mio_icif_block_entities.REACTOR_CHAMBER_ENTITY_TYPE.get(),pos,state);}
  /** 0.1.10.36: for the steam reactor chamber. */
@@ -60,13 +59,12 @@ public class mio_icif_reactor_chamber extends BlockEntity implements MenuProvide
  public static void tick(Level world,BlockPos pos,BlockState state,mio_icif_reactor_chamber chamber){if(!chamber.live())return;if(world.getGameTime()%20==0)com.miophas.singularity_iteration.common.reactor.ChamberTopology.checkAndDrop(world,pos);if(!chamber.live())return;chamber.refresh();chamber.spawnHeatParticles(world,pos);}
  @Override public Component getDisplayName(){var core=getConnectedReactor();return core==null?Component.translatable("container.mio_icif.reactor_chamber"):core.getDisplayName();}
  @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){var core=getConnectedReactor();return core==null?null:core.createMenu(id,inventory,player);}
- @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider provider){
-  super.saveAdditional(tag,provider);var at=getConnectedReactorPos();
-  if(at!=null){tag.putInt("ReactorX",at.getX());tag.putInt("ReactorY",at.getY());tag.putInt("ReactorZ",at.getZ());}
-  tag.putBoolean("ConnectionValidated",at!=null);tag.putLong("LastValidationTick",lastValidationTick);
- }
- @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider provider){
-  super.loadAdditional(tag,provider);savedConnection=tag.contains("ReactorX")&&tag.contains("ReactorY")&&tag.contains("ReactorZ")?new BlockPos(tag.getInt("ReactorX"),tag.getInt("ReactorY"),tag.getInt("ReactorZ")):null;lastValidationTick=tag.getLong("LastValidationTick");
+ @Override protected void state(StateIO s){
+  super.state(s);
+  var at=s.pos("Reactor",s.saving()?getConnectedReactorPos():null);
+  s.io("ConnectionValidated",at!=null);
+  lastValidationTick=s.io("LastValidationTick",lastValidationTick);
+  if(s.loading())savedConnection=at;
  }
  public IEUEnergyStorage getEnergyStorageCapability(Direction side){
   var expected=getConnectedReactor();if(expected==null)return null;var delegate=expected.getEnergyStorageCapability(side);

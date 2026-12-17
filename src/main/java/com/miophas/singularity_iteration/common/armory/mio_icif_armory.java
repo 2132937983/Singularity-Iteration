@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -1175,50 +1176,51 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
 
     // ------------------------------------------------------------------ persistence
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        writeShared(tag);
-        ListTag entries = new ListTag();
-        for (ArmoryLogEntry e : log) entries.add(e.save());
-        tag.put("ArmoryLog", entries);
-        tag.putLong("ArmoryBusyUntil", busyUntil);
-        tag.putString("ArmoryAutomation", automation.name());
-        tag.putInt("ArmoryMana", mana);
-        ListTag out = new ListTag();   // 0.1.11.39
-        for (int set = 0; set < SETS; set++) {
-            if (sorties[set] == null) continue;
-            CompoundTag t = new CompoundTag();
-            t.putInt("Set", set);
-            t.putUUID("Sortie", sorties[set]);
-            out.add(t);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.off(StateIO.PLACE, "ArmoryBusyUntil");
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            writeShared(tag);
+            ListTag entries = new ListTag();
+            for (ArmoryLogEntry e : log) entries.add(e.save());
+            tag.put("ArmoryLog", entries);
+            tag.putLong("ArmoryBusyUntil", busyUntil);
+            tag.putString("ArmoryAutomation", automation.name());
+            tag.putInt("ArmoryMana", mana);
+            ListTag out = new ListTag();   // 0.1.11.39
+            for (int set = 0; set < SETS; set++) {
+                if (sorties[set] == null) continue;
+                CompoundTag t = new CompoundTag();
+                t.putInt("Set", set);
+                t.putUUID("Sortie", sorties[set]);
+                out.add(t);
+            }
+            if (!out.isEmpty()) tag.put("ArmorySorties", out);
+            tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
+            tag.putBoolean("ArmoryRepairOnItems", true);   // 0.1.11.307 (audit S5)
+            tag.putInt("ArmoryReinforce", reinforceMask);   // 0.1.11.311 (audit P5)
+            tag.putIntArray("ArmoryCareer", careerArray());   // 0.1.11.312 (audit P12)
         }
-        if (!out.isEmpty()) tag.put("ArmorySorties", out);
-        tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
-        tag.putBoolean("ArmoryRepairOnItems", true);   // 0.1.11.307 (audit S5)
-        tag.putInt("ArmoryReinforce", reinforceMask);   // 0.1.11.311 (audit P5)
-        tag.putIntArray("ArmoryCareer", careerArray());   // 0.1.11.312 (audit P12)
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        readShared(tag);
-        log.clear();
-        ListTag entries = tag.getList("ArmoryLog", Tag.TAG_COMPOUND);
-        for (int i = 0; i < entries.size() && i < LOG_SIZE; i++) log.addLast(ArmoryLogEntry.load(entries.getCompound(i)));
-        busyUntil = tag.getLong("ArmoryBusyUntil");
-        try {
-            automation = tag.contains("ArmoryAutomation") ? Automation.valueOf(tag.getString("ArmoryAutomation")) : Automation.LOCKED;
-        } catch (IllegalArgumentException unknown) {
-            automation = Automation.LOCKED;
+        if (s.loading()) {
+            readShared(tag);
+            log.clear();
+            ListTag entries = tag.getList("ArmoryLog", Tag.TAG_COMPOUND);
+            for (int i = 0; i < entries.size() && i < LOG_SIZE; i++) log.addLast(ArmoryLogEntry.load(entries.getCompound(i)));
+            busyUntil = tag.getLong("ArmoryBusyUntil");
+            try {
+                automation = tag.contains("ArmoryAutomation") ? Automation.valueOf(tag.getString("ArmoryAutomation")) : Automation.LOCKED;
+            } catch (IllegalArgumentException unknown) {
+                automation = Automation.LOCKED;
+            }
+            mana = Math.max(0, Math.min(MANA_CAPACITY, tag.getInt("ArmoryMana")));
+            java.util.Arrays.fill(sorties, null);   // 0.1.11.39 (absent in older saves: no suit out)
+            for (Tag raw : tag.getList("ArmorySorties", Tag.TAG_COMPOUND)) {
+                if (raw instanceof CompoundTag t && t.hasUUID("Sortie") && t.getInt("Set") >= 0 && t.getInt("Set") < SETS) sorties[t.getInt("Set")] = t.getUUID("Sortie");
+            }
+            if (tag.contains("ArmoryIcons")) readIcons(tag, s.registries());
+            readRepair(tag);
         }
-        mana = Math.max(0, Math.min(MANA_CAPACITY, tag.getInt("ArmoryMana")));
-        java.util.Arrays.fill(sorties, null);   // 0.1.11.39 (absent in older saves: no suit out)
-        for (Tag raw : tag.getList("ArmorySorties", Tag.TAG_COMPOUND)) {
-            if (raw instanceof CompoundTag t && t.hasUUID("Sortie") && t.getInt("Set") >= 0 && t.getInt("Set") < SETS) sorties[t.getInt("Set")] = t.getUUID("Sortie");
-        }
-        if (tag.contains("ArmoryIcons")) readIcons(tag, registries);
-        readRepair(tag);
     }
 
     private void writeShared(CompoundTag tag) {

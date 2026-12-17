@@ -90,6 +90,7 @@ public class mio_icif_Block_Reactor_Fluid_Port extends BaseEntityBlock {
         if (!state.is(newState.getBlock())) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof mio_icif_reactor_fluid_port fluidPort) {
+                fluidPort.dropOverflow();
                 // Drop the items in the slots.
                 for (int i = 0; i < fluidPort.getItemHandler().getSlots(); i++) {
                     ItemStack stack = fluidPort.getItemHandler().getStackInSlot(i);

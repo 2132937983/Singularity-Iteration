@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -1101,46 +1102,34 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (owner != null) tag.putUUID("BuilderOwner", owner);
-        tag.putString("BuilderOwnerName", ownerName);
-        tag.putString("BuilderFile", fileName);
-        tag.putString("BuilderUpload", upload);
-        tag.putString("BuilderStructure", structure);   // 0.1.11.188
-        tag.putInt("BuilderFileIndex", fileIndex);
-        tag.putInt("BuilderRotation", rotation);
-        tag.putInt("BuilderMirror", mirror);
-        tag.putIntArray("BuilderOffset", new int[]{offX, offY, offZ});
-        tag.putBoolean("BuilderCreate", useCreate);
-        tag.putBoolean("BuilderRunning", running);
-        tag.putBoolean("BuilderPreview", preview);
-        ListTag list = new ListTag();
-        for (Agent a : agents) list.add(a.save(registries));
-        tag.put("BuilderDrones", list);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        owner = tag.hasUUID("BuilderOwner") ? tag.getUUID("BuilderOwner") : null;
-        ownerName = tag.getString("BuilderOwnerName");
-        fileName = tag.getString("BuilderFile");
-        upload = BlueprintUploads.resolve(tag.getString("BuilderUpload")) != null ? tag.getString("BuilderUpload") : "";
-        ResourceLocation saved = ResourceLocation.tryParse(tag.getString("BuilderStructure"));
+    protected void state(StateIO s) {
+        super.state(s);
+        owner = s.opt("BuilderOwner", owner, StateIO.READING);
+        ownerName = s.io("BuilderOwnerName", ownerName, StateIO.READING);
+        fileName = s.io("BuilderFile", fileName);
+        upload = s.io("BuilderUpload", upload);
+        structure = s.io("BuilderStructure", structure);   // 0.1.11.188
+        fileIndex = s.io("BuilderFileIndex", fileIndex);
+        rotation = Math.floorMod(s.io("BuilderRotation", rotation), 4);
+        mirror = Math.floorMod(s.io("BuilderMirror", mirror), 3);
+        int[] off = s.io("BuilderOffset", new int[]{offX, offY, offZ});
+        useCreate = s.io("BuilderCreate", useCreate);
+        running = s.io("BuilderRunning", running);
+        preview = s.io("BuilderPreview", preview);
+        if (s.saving()) {
+            ListTag list = new ListTag();
+            for (Agent a : agents) list.add(a.save(s.registries()));
+            s.tag().put("BuilderDrones", list);
+        }
+        if (!s.loading()) return;
+        if (BlueprintUploads.resolve(upload) == null) upload = "";
+        ResourceLocation saved = ResourceLocation.tryParse(structure);
         structure = saved != null && com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry.get(saved) != null ? saved.toString() : "";
-        fileIndex = tag.getInt("BuilderFileIndex");
-        rotation = Math.floorMod(tag.getInt("BuilderRotation"), 4);
-        mirror = Math.floorMod(tag.getInt("BuilderMirror"), 3);
-        int[] off = tag.getIntArray("BuilderOffset");
         if (off.length == 3) { offX = clampOffset(off[0]); offY = clampOffset(off[1]); offZ = clampOffset(off[2]); }
-        useCreate = tag.getBoolean("BuilderCreate");
-        running = tag.getBoolean("BuilderRunning");
-        preview = !tag.contains("BuilderPreview") || tag.getBoolean("BuilderPreview");
-        ListTag list = tag.getList("BuilderDrones", Tag.TAG_COMPOUND);
+        ListTag list = s.tag().getList("BuilderDrones", Tag.TAG_COMPOUND);
         for (int i = 0; i < DRONES; i++) {
             agents[i] = new Agent();
-            if (i < list.size()) agents[i].load(list.getCompound(i), registries);
+            if (i < list.size()) agents[i].load(list.getCompound(i), s.registries());
             if (agents[i].to.equals(Vec3.ZERO)) agents[i].from = agents[i].to = dock(i);
         }
         reloadPlan = useCreate || !fileName.isEmpty() || !upload.isEmpty() || !structure.isEmpty();

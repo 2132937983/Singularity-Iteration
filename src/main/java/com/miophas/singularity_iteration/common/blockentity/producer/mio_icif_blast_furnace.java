@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
@@ -14,10 +15,8 @@ import com.miophas.singularity_iteration.common.recipe.blast_furnace.*;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -207,24 +206,32 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
         public void set(int index,int value){} // Client menus use their own SimpleContainerData.
     };}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new BlastFurnaceMenu(id,inventory,this);}
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider provider){
-        super.saveAdditional(tag,provider);tag.put("inventory",itemHandler.serializeNBT(provider));tag.put("airTank",air.writeToNBT(provider,new CompoundTag()));
-        tag.putInt("progress",progress);tag.putBoolean("isWorking",working);
-        var s=new CompoundTag();s.putInt("version",1);s.putInt("max_progress",maxProgress);s.putLong("uncertain",uncertain);s.putString("failure",failure);s.put("plan",plan.copy());s.put("hold",hold.copy());tag.put("scex_blast",s);
-    }
-    @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider provider){
-        super.loadAdditional(tag,provider);itemHandler.deserializeNBT(provider,tag.getCompound("inventory"));air.readFromNBT(provider,tag.getCompound("airTank"));
-        progress=tag.getInt("progress");working=tag.getBoolean("isWorking");plan=new CompoundTag();hold=new CompoundTag();uncertain=0;maxProgress=BASE_OPERATION_TICKS;
-        if(tag.contains("scex_blast",Tag.TAG_COMPOUND)){
-            var s=tag.getCompound("scex_blast");if(s.getInt("version")!=1)hold=s.copy();
-            else{plan=s.getCompound("plan").copy();hold=s.getCompound("hold").copy();failure=s.getString("failure");maxProgress=s.getInt("max_progress");
-                if(hold.getString("reason").equals("Saved progress exceeds current recipe"))hold=new CompoundTag();}   // 0.1.11.384
+    @Override
+    protected void state(StateIO io) {
+        super.state(io);
+        io.items("inventory", itemHandler);
+        io.off(StateIO.PLACE, "progress");
+        CompoundTag tag = io.tag();
+        if (io.saving()) {
+            tag.put("airTank",air.writeToNBT(io.registries(),new CompoundTag()));
+            tag.putInt("progress",progress);tag.putBoolean("isWorking",working);
+            var s=new CompoundTag();s.putInt("version",1);s.putInt("max_progress",maxProgress);s.putLong("uncertain",uncertain);s.putString("failure",failure);s.put("plan",plan.copy());s.put("hold",hold.copy());tag.put("scex_blast",s);
         }
-        if(progress<0||progress>200000||maxProgress<=0||maxProgress>200000||getHeatStored()>HEAT_STORAGE_CAPACITY||tag.getLong("heat")>HEAT_STORAGE_CAPACITY||tag.getLong("heat")<0||getAirAmount()>AIR_TANK_CAPACITY||!air.isEmpty()&&!air.isFluidValid(air.getFluid())){
-            hold=tag.copy();hold.remove("scex_blast");hold.putString("reason","Out-of-range saved state retained");
+        if (io.loading() && !io.receiving()) {
+            air.readFromNBT(io.registries(),tag.getCompound("airTank"));
+            progress=tag.getInt("progress");working=tag.getBoolean("isWorking");plan=new CompoundTag();hold=new CompoundTag();uncertain=0;maxProgress=BASE_OPERATION_TICKS;
+            if(tag.contains("scex_blast",Tag.TAG_COMPOUND)){
+                var s=tag.getCompound("scex_blast");if(s.getInt("version")!=1)hold=s.copy();
+                else{plan=s.getCompound("plan").copy();hold=s.getCompound("hold").copy();failure=s.getString("failure");maxProgress=s.getInt("max_progress");
+                    if(hold.getString("reason").equals("Saved progress exceeds current recipe"))hold=new CompoundTag();}   // 0.1.11.384
+            }
+            if(progress<0||progress>200000||maxProgress<=0||maxProgress>200000||getHeatStored()>HEAT_STORAGE_CAPACITY||tag.getLong("heat")>HEAT_STORAGE_CAPACITY||tag.getLong("heat")<0||getAirAmount()>AIR_TANK_CAPACITY||!air.isEmpty()&&!air.isFluidValid(air.getFluid())){
+                hold=tag.copy();hold.remove("scex_blast");hold.putString("reason","Out-of-range saved state retained");
+            }
+            frame=Long.MIN_VALUE;received=0;recipeChecked=Long.MIN_VALUE;
         }
-        frame=Long.MIN_VALUE;received=0;recipeChecked=Long.MIN_VALUE;
     }
+
     private final class HeatPort implements IMioIcifCapabilities.IHeatStorage{
         private final Direction side;HeatPort(Direction side){this.side=side;}
         private boolean valid(){return live()&&front()==side;}

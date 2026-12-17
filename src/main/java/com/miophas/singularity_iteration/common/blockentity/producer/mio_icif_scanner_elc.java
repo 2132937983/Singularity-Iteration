@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
@@ -307,30 +308,36 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Pattern scanner at {} recovered from an inconsistent scan state: {}",worldPosition,reason);
         held=null;session=newSession();progress=0;state=State.IDLE;isWorking=false;ContainerToTank.markUnsaved(this);
     }
-    @Override public void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){
-        super.saveAdditional(tag,registries);var own=new CompoundTag();own.putInt("version",1);own.put("session",session.save(registries));
-        if(result!=null)own.put("result",result.save(registries));if(held!=null)own.put("held",held.copy());tag.put(SAVE_KEY,own);
-    }
-    @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){
-        super.loadAdditional(tag,registries);session=newSession();result=null;held=null;isWorking=false;state=State.IDLE;lastTick=Long.MIN_VALUE;
-        if(!tag.contains(SAVE_KEY,Tag.TAG_COMPOUND)){state=State.IDLE;updateProgress();return;}
-        var own=tag.getCompound(SAVE_KEY);
-        boolean valid=java.util.Set.of("version","session","result","held").containsAll(own.getAllKeys())
-            &&own.contains("version",Tag.TAG_INT)&&own.getInt("version")==1&&own.contains("session",Tag.TAG_COMPOUND)
-            &&(!own.contains("result")||own.contains("result",Tag.TAG_COMPOUND))&&(!own.contains("held")||own.contains("held",Tag.TAG_COMPOUND));
-        if(!valid){state=State.IDLE;updateProgress();return;}
-        session.load(own.getCompound("session"),registries);
-        if(own.contains("result")){result=StoredPattern.load(own.getCompound("result"),registries);if(result==null||session.state()!=IndependentScanSession.State.IDLE){held=tag.copy();result=null;}}
-        if(own.contains("held")&&held==null)held=own.getCompound("held").copy();
-        if(active()&&(itemHandler.getStackInSlot(SCANNER_SLOT).isEmpty()||!ItemStack.isSameItemSameComponents(itemHandler.getStackInSlot(SCANNER_SLOT),session.sourceStack())))held=tag.copy();
-        if(hasHeldScanData()&&!isDeniedScanComplete()&&(level==null||!level.isClientSide())){
-            // previously-locked scanners (held record or unreadable session) come back usable
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Pattern scanner at {}: discarding held scan record on load",worldPosition);
-            held=null;session=newSession();
-            if(result!=null&&session.state()!=IndependentScanSession.State.IDLE)result=null;
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            var own=new CompoundTag();own.putInt("version",1);own.put("session",session.save(s.registries()));
+            if(result!=null)own.put("result",result.save(s.registries()));if(held!=null)own.put("held",held.copy());tag.put(SAVE_KEY,own);
         }
-        state=hasHeldScanData()||isDeniedScanComplete()?State.FAILED:result!=null?State.COMPLETED:active()?State.NO_ENERGY:State.IDLE;updateProgress();
+        if (s.loading() && !s.receiving()) {
+            session=newSession();result=null;held=null;isWorking=false;state=State.IDLE;lastTick=Long.MIN_VALUE;
+            if(!tag.contains(SAVE_KEY,Tag.TAG_COMPOUND)){state=State.IDLE;updateProgress();return;}
+            var own=tag.getCompound(SAVE_KEY);
+            boolean valid=java.util.Set.of("version","session","result","held").containsAll(own.getAllKeys())
+                &&own.contains("version",Tag.TAG_INT)&&own.getInt("version")==1&&own.contains("session",Tag.TAG_COMPOUND)
+                &&(!own.contains("result")||own.contains("result",Tag.TAG_COMPOUND))&&(!own.contains("held")||own.contains("held",Tag.TAG_COMPOUND));
+            if(!valid){state=State.IDLE;updateProgress();return;}
+            session.load(own.getCompound("session"),s.registries());
+            if(own.contains("result")){result=StoredPattern.load(own.getCompound("result"),s.registries());if(result==null||session.state()!=IndependentScanSession.State.IDLE){held=tag.copy();result=null;}}
+            if(own.contains("held")&&held==null)held=own.getCompound("held").copy();
+            if(active()&&(itemHandler.getStackInSlot(SCANNER_SLOT).isEmpty()||!ItemStack.isSameItemSameComponents(itemHandler.getStackInSlot(SCANNER_SLOT),session.sourceStack())))held=tag.copy();
+            if(hasHeldScanData()&&!isDeniedScanComplete()&&(level==null||!level.isClientSide())){
+                // previously-locked scanners (held record or unreadable session) come back usable
+                com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Pattern scanner at {}: discarding held scan record on load",worldPosition);
+                held=null;session=newSession();
+                if(result!=null&&session.state()!=IndependentScanSession.State.IDLE)result=null;
+            }
+            state=hasHeldScanData()||isDeniedScanComplete()?State.FAILED:result!=null?State.COMPLETED:active()?State.NO_ENERGY:State.IDLE;updateProgress();
+        }
     }
+
     public ContainerData getContainerData(){return new ContainerData(){
         public int getCount(){return 16;}
         public void set(int index,int value){clientData[index]=value;}

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
@@ -7,9 +8,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -90,14 +88,9 @@ public class SteamTunnelPowerPortBlockEntity extends AbstractEnergyBlockEntity i
     @Override public double injectEnergy(Direction direction, double amount, double voltage) { return amount; }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (controller != null) tag.put("Controller", NbtUtils.writeBlockPos(controller));
+    protected void state(StateIO s) {
+        super.state(s);
+        controller = s.opt("Controller", controller);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        controller = NbtUtils.readBlockPos(tag, "Controller").orElse(null);
-    }
 }

@@ -1,13 +1,12 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -180,38 +179,15 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
     // ==================== NBT 数据保存 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("Production", production);
-        tag.putInt("Tier", tier);
-        tag.putBoolean("Active", active);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // 0.1.11.12: older saves hold the old 512 EU/t at HV (nothing could change them): raised to the new defaults
-        production = Math.max(DEFAULT_PRODUCTION, tag.getInt("Production"));
-        tier = Math.max(DEFAULT_TIER, Math.min(14, tag.getInt("Tier")));
-        energyStorage.setMaxExtract(getCableTierFromIndex(tier - 1).powerRating);   // 0.1.11.11: the saved tier's output limit
-        active = true;   // 0.1.11.11: saves before it say false (it could never be switched on)
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putInt("Production", production);
-        tag.putInt("Tier", tier);
-        tag.putBoolean("Active", active);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        production = tag.getInt("Production");
-        tier = tag.getInt("Tier");
-        active = tag.getBoolean("Active");
+    protected void state(StateIO s) {
+        super.state(s);
+        production = Math.max(DEFAULT_PRODUCTION, s.io("Production", production, StateIO.SYNC));
+        tier = Math.clamp(s.io("Tier", tier, StateIO.SYNC), DEFAULT_TIER, 14);
+        active = s.io("Active", active, StateIO.SYNC);
+        if (s.loading()) {
+            energyStorage.setMaxExtract(getCableTierFromIndex(tier - 1).powerRating);   // 0.1.11.11: the saved tier's output limit
+            if (!s.receiving()) active = true;   // 0.1.11.11: saves before it say false (it could never be switched on)
+        }
     }
 
     // ==================== MenuProvider 接口实现 ====================

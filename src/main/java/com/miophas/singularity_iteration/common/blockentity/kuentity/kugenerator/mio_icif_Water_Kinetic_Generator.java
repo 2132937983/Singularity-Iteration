@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticGeneratorBlockEntity;
@@ -282,31 +283,19 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("TicksUntilUpdate", ticksUntilUpdate);
-        tag.putInt("TicksUntilRotorDamage", ticksUntilRotorDamage);
-        tag.putInt("CurrentKineticOutput", currentKineticOutput);
-        tag.putBoolean("IsGenerating", isGenerating);
-        tag.putBoolean("IsInValidBiome", isInValidBiome);
-        tag.putBoolean("IsInNaturalWater", isInNaturalWater);
-        tag.putInt("BiomeType", currentBiomeType.ordinal());
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        ticksUntilUpdate = tag.getInt("TicksUntilUpdate");
-        if (ticksUntilUpdate == 0) ticksUntilUpdate = UPDATE_INTERVAL;
-        ticksUntilRotorDamage = tag.getInt("TicksUntilRotorDamage");
-        if (ticksUntilRotorDamage == 0) ticksUntilRotorDamage = ROTOR_DAMAGE_INTERVAL;
-        currentKineticOutput = tag.getInt("CurrentKineticOutput");
-        isGenerating = tag.getBoolean("IsGenerating");
-        isInValidBiome = tag.getBoolean("IsInValidBiome");
-        isInNaturalWater = tag.getBoolean("IsInNaturalWater");
-        int biomeTypeOrdinal = tag.getInt("BiomeType");
-        if (biomeTypeOrdinal >= 0 && biomeTypeOrdinal < BiomeType.values().length) {
-            currentBiomeType = BiomeType.values()[biomeTypeOrdinal];
+    protected void state(StateIO s) {
+        super.state(s);
+        ticksUntilUpdate = s.io("TicksUntilUpdate", ticksUntilUpdate, StateIO.READING);
+        ticksUntilRotorDamage = s.io("TicksUntilRotorDamage", ticksUntilRotorDamage);
+        currentKineticOutput = s.io("CurrentKineticOutput", currentKineticOutput, StateIO.READING);
+        isGenerating = s.io("IsGenerating", isGenerating, StateIO.READING);
+        isInValidBiome = s.io("IsInValidBiome", isInValidBiome, StateIO.READING);
+        isInNaturalWater = s.io("IsInNaturalWater", isInNaturalWater, StateIO.READING);
+        int biome = s.io("BiomeType", currentBiomeType.ordinal(), StateIO.READING);
+        if (biome >= 0 && biome < BiomeType.values().length) currentBiomeType = BiomeType.values()[biome];
+        if (s.loading()) {
+            if (ticksUntilUpdate == 0) ticksUntilUpdate = UPDATE_INTERVAL;
+            if (ticksUntilRotorDamage == 0) ticksUntilRotorDamage = ROTOR_DAMAGE_INTERVAL;
         }
     }
 
@@ -324,20 +313,6 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
         tag.putInt("CurrentKineticOutput", currentKineticOutput);
         tag.putBoolean("IsGenerating", isGenerating);
         return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        // The parent applies saved inventory/timers; a compact update must not.
-        if (tag.contains("Items")) itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        if (tag.contains("CurrentKineticOutput")) currentKineticOutput = tag.getInt("CurrentKineticOutput");
-        if (tag.contains("IsGenerating")) isGenerating = tag.getBoolean("IsGenerating");
-    }
-
-    @Override
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
-        CompoundTag tag = pkt.getTag();
-        if (tag != null) handleUpdateTag(tag, registries);
     }
 
     /** Called once after the server tick; setChanged itself only marks saving dirty. */

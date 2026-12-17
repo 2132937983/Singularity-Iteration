@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractWireBlockEntity;
 
 import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
@@ -9,7 +10,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -20,8 +20,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -332,71 +330,16 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
     // ============ NBT ============
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void state(StateIO s) {
         var previousColor = cableColor;
         var previousDisguise = disguisedBlockId;
-        super.loadAdditional(tag, registries);
-        cableColor = net.minecraft.world.item.DyeColor.byId(tag.contains("CableColor") ? tag.getInt("CableColor") : 15);
-        blockedDirections.clear();
-        if (tag.contains("BlockedDirections", Tag.TAG_INT)) {
-            int bits = tag.getInt("BlockedDirections");
-            for (Direction dir : ALL_DIRECTIONS) {
-                if ((bits & (1 << dir.get3DDataValue())) != 0) {
-                    blockedDirections.add(dir);
-                }
-            }
-        }
-        if (tag.contains(TAG_DISGUISED_BLOCK)) {
-            String idStr = tag.getString(TAG_DISGUISED_BLOCK);
-            ResourceLocation id = ResourceLocation.tryParse(idStr);
-            this.disguisedBlockId = id;
-        } else {
-            this.disguisedBlockId = null;
-        }
-        // Live NBT reload and ordinary saved-world construction share this path.
+        super.state(s);
+        cableColor = net.minecraft.world.item.DyeColor.byId(s.io("CableColor", cableColor.getId(), StateIO.SYNC));
+        s.sides("BlockedDirections", blockedDirections, StateIO.SYNC);
+        disguisedBlockId = s.opt(TAG_DISGUISED_BLOCK, disguisedBlockId, StateIO.SYNC);
+        if (!s.loading()) return;
         com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.conductorColorChanged(this);
-        // Both ordinary BE packets and initial chunk update tags load here.
-        if (previousColor != cableColor || !java.util.Objects.equals(previousDisguise, disguisedBlockId))
-            refreshClientModel();
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("CableColor", cableColor.getId());
-        int bits = 0;
-        for (Direction dir : blockedDirections) {
-            bits |= (1 << dir.get3DDataValue());
-        }
-        tag.putInt("BlockedDirections", bits);
-        if (disguisedBlockId != null) {
-            tag.putString(TAG_DISGUISED_BLOCK, disguisedBlockId.toString());
-        }
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putInt("CableColor", cableColor.getId());
-        int blocked = 0;
-        for (Direction direction : blockedDirections) blocked |= 1 << direction.get3DDataValue();
-        tag.putInt("BlockedDirections", blocked);
-        if (disguisedBlockId != null) {
-            tag.putString(TAG_DISGUISED_BLOCK, disguisedBlockId.toString());
-        }
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        cableColor = net.minecraft.world.item.DyeColor.byId(tag.contains("CableColor") ? tag.getInt("CableColor") : 15);
-        if (tag.contains(TAG_DISGUISED_BLOCK)) {
-            String idStr = tag.getString(TAG_DISGUISED_BLOCK);
-            this.disguisedBlockId = ResourceLocation.tryParse(idStr);
-        } else {
-            this.disguisedBlockId = null;
-        }
+        if (previousColor != cableColor || !java.util.Objects.equals(previousDisguise, disguisedBlockId)) refreshClientModel();
     }
 
     @Override

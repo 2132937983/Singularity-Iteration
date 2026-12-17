@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
@@ -31,7 +32,7 @@ import java.util.List;
  * Items are kept in {@link ArmoryPiece#COLUMNS} order (helmet ... off hand).
  */
 @SuppressWarnings("null")
-public class ArmorShowcaseBlockEntity extends BlockEntity {
+public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
     public static final int SLOTS = ArmoryPiece.COLUMNS.length;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
@@ -425,44 +426,26 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
 
     // ------------------------------------------------------------------ persistence & sync
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Items", writeList(items, registries));
-        if (owner != null) tag.putUUID("Owner", owner);
-        tag.putBoolean("LaunchPod", launchPod);
-        writeShared(tag, registries);
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("Items")) readList(tag.getList("Items", 10), items, registries);
-        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        launchPod = tag.getBoolean("LaunchPod");
-        readShared(tag, registries);
-    }
-
-    private void writeShared(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.put("Display", writeList(link == null ? items : display, registries));
-        tag.putInt("Rotation", rotation);
-        tag.putInt("Suit", linkedSuit);
-        tag.putString("Label", label);
-        tag.putString("ProjectorName", customName);
-        tag.putInt("DockIndex", dockIndex);
-        tag.putBoolean("Physical", physical);
-        if (link != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, link).result().ifPresent(t -> tag.put("Link", t));
-    }
-
-    private void readShared(CompoundTag tag, HolderLookup.Provider registries) {
-        readList(tag.getList("Display", 10), display, registries);
-        rotation = tag.getInt("Rotation") & 7;
-        linkedSuit = Math.floorMod(tag.getInt("Suit"), mio_icif_armory.SETS);
-        label = tag.getString("Label");
-        customName = tag.getString("ProjectorName");
-        dockIndex = Math.max(0, Math.min(MAX_CHAIN, tag.getInt("DockIndex")));
-        physical = tag.getBoolean("Physical");
-        link = tag.contains("Link") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Link")).result().orElse(null) : null;
-        if (link == null) label = "";
+    protected void state(StateIO s) {
+        super.state(s);
+        s.beside(tag -> tag.put("Items", writeList(items, s.registries())),
+            tag -> { if (tag.contains("Items")) readList(tag.getList("Items", 10), items, s.registries()); });
+        owner = s.opt("Owner", owner);
+        launchPod = s.io("LaunchPod", launchPod);
+        s.beside(tag -> {
+            tag.put("Display", writeList(link == null ? items : display, s.registries()));
+            if (link != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, link).result().ifPresent(t -> tag.put("Link", t));
+        }, tag -> {
+            readList(tag.getList("Display", 10), display, s.registries());
+            link = tag.contains("Link") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Link")).result().orElse(null) : null;
+        }, StateIO.SYNC);
+        rotation = s.io("Rotation", rotation, StateIO.SYNC) & 7;
+        linkedSuit = Math.floorMod(s.io("Suit", linkedSuit, StateIO.SYNC), mio_icif_armory.SETS);
+        label = s.io("Label", label, StateIO.SYNC);
+        customName = s.io("ProjectorName", customName, StateIO.SYNC);
+        dockIndex = Math.clamp(s.io("DockIndex", dockIndex, StateIO.SYNC), 0, MAX_CHAIN);
+        physical = s.io("Physical", physical, StateIO.SYNC);
+        if (s.loading() && link == null) label = "";
     }
 
     private static net.minecraft.nbt.ListTag writeList(List<ItemStack> list, HolderLookup.Provider registries) {
@@ -487,24 +470,7 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        writeShared(tag, registries);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        readShared(tag, registries);
-    }
-
-    @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public void onDataPacket(net.minecraft.network.Connection net, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
-        readShared(packet.getTag(), registries);
     }
 }

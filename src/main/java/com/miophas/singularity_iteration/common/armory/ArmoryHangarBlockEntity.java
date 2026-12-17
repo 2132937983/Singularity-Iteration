@@ -1,8 +1,8 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -12,7 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -23,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * hangar only shows them, services them faster and launches them.
  */
 @SuppressWarnings("null")
-public class ArmoryHangarBlockEntity extends BlockEntity {
+public class ArmoryHangarBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
     @Nullable private BlockPos armory;
     private boolean formed;
     /** Bit {@code i}: rack {@code i} carries suit {@code i} (server: recomputed every second; synced). */
@@ -170,30 +169,12 @@ public class ArmoryHangarBlockEntity extends BlockEntity {
 
     // ------------------------------------------------------------------ persistence & sync
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        writeShared(tag);
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        armory = tag.contains("Armory") ? BlockPos.of(tag.getLong("Armory")) : null;
-        formed = tag.getBoolean("Formed");
-        rackMask = tag.getInt("Racks");
-    }
-
-    private void writeShared(CompoundTag tag) {
-        if (armory != null) tag.putLong("Armory", armory.asLong());
-        tag.putBoolean("Formed", formed);
-        tag.putInt("Racks", rackMask);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        writeShared(tag);
-        return tag;
+    protected void state(StateIO s) {
+        super.state(s);
+        s.beside(tag -> { if (armory != null) tag.putLong("Armory", armory.asLong()); },
+            tag -> armory = tag.contains("Armory") ? BlockPos.of(tag.getLong("Armory")) : null, StateIO.SYNC);
+        formed = s.io("Formed", formed, StateIO.SYNC);
+        rackMask = s.io("Racks", rackMask, StateIO.SYNC);
     }
 
     @Override

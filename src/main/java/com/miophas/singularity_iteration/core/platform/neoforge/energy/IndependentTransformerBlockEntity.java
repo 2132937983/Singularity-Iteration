@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.platform.neoforge.energy;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.TransformerAccounting;
@@ -11,7 +12,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>The ordinary buffer/mode tag names come from retained SI runtime saves.
  * Unsupported numeric saves are preserved, not truncated into an energy quote.
  */
-public final class IndependentTransformerBlockEntity extends BlockEntity {
+public final class IndependentTransformerBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
     private final long lowPacket;
     private volatile double savedBuffer;
     private volatile long savedFraction;
@@ -168,42 +168,45 @@ public final class IndependentTransformerBlockEntity extends BlockEntity {
         super.setRemoved();
     }
 
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        revokeCell();
-        super.loadAdditional(tag, registries);
-        // Legacy saves use buffer_long / buffer_fraction / redstone_signal.
-        // This code moves them to the new names one time, so that stored energy is not lost after the change.
-        if (tag.contains("buffer_long")) {
-            savedBuffer = tag.getLong("buffer_long");
-            double fraction = tag.getDouble("buffer_fraction");
-            // Legacy saves store an EU fraction, new saves store 2^-52 EU units.
-            var decoded = Double.isFinite(fraction) && fraction >= 0 && fraction < 1
-                ? EnergyAmount.fromDouble(fraction) : EnergyAmount.ZERO;
-            savedBuffer += decoded.whole();
-            savedFraction = decoded.fraction();
-        } else {
-            savedBuffer = tag.getDouble("buffer");
-            savedFraction = tag.getLong("scex_energy_fraction");
+    @Override
+    protected void state(StateIO s) {
+        if (s.loading()) revokeCell();
+        super.state(s);
+        s.off(StateIO.PLACE, "active", "redstone_signal");
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            NetworkCell current = this.cell;
+            if (current != null) {
+                EnergyAmount energy = current.observe();
+                tag.putDouble("buffer", energy.whole());
+                tag.putLong("scex_energy_fraction", energy.fraction());
+            } else {
+                tag.putDouble("buffer", savedBuffer);
+                tag.putLong("scex_energy_fraction", savedFraction);
+            }
+            tag.putInt("mode", savedMode);
+            tag.putBoolean("active", observedStepUp);
         }
-        if (savedFraction < 0 || savedFraction >= EnergyAmount.UNITS) savedFraction = 0;
-        if (tag.contains("mode")) savedMode = tag.getInt("mode");
-        modeObserved = false;
-        observedStepUp = tag.getBoolean("active") || tag.getBoolean("redstone_signal");
-    }
-
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        NetworkCell current = this.cell;
-        if (current != null) {
-            EnergyAmount energy = current.observe();
-            tag.putDouble("buffer", energy.whole());
-            tag.putLong("scex_energy_fraction", energy.fraction());
-        } else {
-            tag.putDouble("buffer", savedBuffer);
-            tag.putLong("scex_energy_fraction", savedFraction);
+        if (s.loading()) {
+            // Legacy saves use buffer_long / buffer_fraction / redstone_signal.
+            // This code moves them to the new names one time, so that stored energy is not lost after the change.
+            if (tag.contains("buffer_long")) {
+                savedBuffer = tag.getLong("buffer_long");
+                double fraction = tag.getDouble("buffer_fraction");
+                // Legacy saves store an EU fraction, new saves store 2^-52 EU units.
+                var decoded = Double.isFinite(fraction) && fraction >= 0 && fraction < 1
+                    ? EnergyAmount.fromDouble(fraction) : EnergyAmount.ZERO;
+                savedBuffer += decoded.whole();
+                savedFraction = decoded.fraction();
+            } else {
+                savedBuffer = tag.getDouble("buffer");
+                savedFraction = tag.getLong("scex_energy_fraction");
+            }
+            if (savedFraction < 0 || savedFraction >= EnergyAmount.UNITS) savedFraction = 0;
+            if (tag.contains("mode")) savedMode = tag.getInt("mode");
+            modeObserved = false;
+            observedStepUp = tag.getBoolean("active") || tag.getBoolean("redstone_signal");
         }
-        tag.putInt("mode", savedMode);
-        tag.putBoolean("active", observedStepUp);
     }
 
     /**

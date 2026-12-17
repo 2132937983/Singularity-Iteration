@@ -9,8 +9,6 @@ import com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_Extrac
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -231,18 +229,6 @@ tick 更新逻辑
 
         // 更新方块状态（运行/停止
     blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        // 保存当前配方信息（如果需要）
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // 加载当前配方信息（如果需要）
     }
 
     @Override

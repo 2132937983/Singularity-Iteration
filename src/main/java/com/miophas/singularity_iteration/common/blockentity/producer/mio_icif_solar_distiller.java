@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
@@ -15,8 +16,6 @@ import com.miophas.singularity_iteration.core.runtime.processing.OwnedFluidConve
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -53,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
  * Every 80 ticks (4 seconds), the machine uses 1 mB of water and makes 1 mB of distilled water.
  */
 @SuppressWarnings("null")
-public class mio_icif_solar_distiller extends BlockEntity implements MenuProvider, com.miophas.singularity_iteration.core.api.machine.IProducerBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, com.miophas.singularity_iteration.core.api.machine.IProducerBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
     private final com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent fluidAutomation =
         new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent(
             new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent.Host() {
@@ -372,36 +371,16 @@ public class mio_icif_solar_distiller extends BlockEntity implements MenuProvide
     public ContainerData getContainerData() { return containerData; }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        fluidAutomation.save(tag, registries);
-        tag.put("waterTank", waterTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("distilledTank", distilledTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("inventory", itemHandler.serializeNBT(registries));
-        tag.putInt("progress", progress);
-        tag.putBoolean("isWorking", isWorking);
+    protected void state(StateIO s) {
+        super.state(s);
+        // 0.1.10.17 (E-2): nothing goes to the clients; the screen gets its values from the menu data
+        fluidAutomation.state(s);
+        s.tank("waterTank", waterTank);
+        s.tank("distilledTank", distilledTank);
+        s.items("inventory", itemHandler);
+        progress = Math.clamp(s.io("progress", progress, StateIO.PLACE), 0, PRODUCTION_INTERVAL);
+        isWorking = s.io("isWorking", isWorking);
     }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        fluidAutomation.load(tag, registries);
-        if (tag.contains("waterTank")) waterTank.readFromNBT(registries, tag.getCompound("waterTank"));
-        if (tag.contains("distilledTank")) distilledTank.readFromNBT(registries, tag.getCompound("distilledTank"));
-        if (tag.contains("inventory")) itemHandler.deserializeNBT(registries, tag.getCompound("inventory"));
-        progress = Math.max(0, Math.min(PRODUCTION_INTERVAL, tag.getInt("progress")));
-        isWorking = tag.getBoolean("isWorking");
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        // 0.1.10.17 (E-2): no client data. This used to send the whole save (inventory, tanks); the screen
-        // gets those from its menu data, and nothing else reads them on the client.
-        return new CompoundTag();
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) { loadAdditional(tag, registries); }
 
     // ==================== Capability ====================
 

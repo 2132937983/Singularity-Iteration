@@ -64,6 +64,7 @@ public class mio_icif_pipe_item_extract extends mio_icif_pipe_item implements En
         currentTransferRate = s.io("current_transfer_rate", currentTransferRate);
         if (s.loading()) currentTransferRate = Math.clamp(currentTransferRate, BASE_TRANSFER_RATE, MAX_TRANSFER_RATE);
         s.beside(energy::save, t -> energy.load(energyOf(t, ENERGY_CAPACITY)));
+        s.off(StateIO.PLACE, "scex_fe_uncertain_output");
     }
 
 }

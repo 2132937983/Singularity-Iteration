@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -542,30 +543,11 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-
-        if (targetPos != null) {
-            tag.putInt("targetX", targetPos.getX());
-            tag.putInt("targetY", targetPos.getY());
-            tag.putInt("targetZ", targetPos.getZ());
-        }
-        tag.putInt("cooldown", cooldown);
-        tag.putBoolean("isActive", isActive);
+    protected void state(StateIO s) {
+        super.state(s);
+        targetPos = s.pos("target", targetPos);
+        cooldown = s.io("cooldown", cooldown, StateIO.PLACE);
+        isActive = s.io("isActive", isActive, StateIO.PLACE);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-
-        if (tag.contains("targetX")) {
-            targetPos = new BlockPos(
-                tag.getInt("targetX"),
-                tag.getInt("targetY"),
-                tag.getInt("targetZ")
-            );
-        }
-        cooldown = tag.getInt("cooldown");
-        isActive = tag.getBoolean("isActive");
-    }
 }

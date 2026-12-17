@@ -1,5 +1,9 @@
 package sitest.content;
 
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import net.minecraft.world.phys.AABB;
+import java.util.TreeSet;
+import java.util.Set;
 import com.miophas.singularity_iteration.common.block.MachineItemData;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -204,6 +208,55 @@ public final class SaveFormatGameTests {
         });
         h.assertTrue(wrong.isEmpty(), wrong.size() + " of " + seen[0] + ": " + wrong);
         h.assertTrue(seen[0] > 80, "only " + seen[0] + " inventories");
+        h.succeed();
+    }
+
+    /** 0.1.11.390: every inventory, not only the one the block spills; a removed block drops what has no slot. */
+    @GameTest(template = "empty")
+    public static void aRemovedBlockDropsItsOverflow(GameTestHelper h) {
+        var level = h.getLevel();
+        var provider = level.registryAccess();
+        BlockPos at = h.absolutePos(new BlockPos(1, 2, 1));
+        var area = new AABB(at).inflate(3);
+        List<String> wrong = new ArrayList<>();
+        blocks().forEach((id, block) -> {
+            CompoundTag save = fresh(block).saveCustomOnly(provider);
+            int added = 0;
+            for (String key : save.getAllKeys()) {
+                if (!(save.get(key) instanceof CompoundTag inventory) || !inventory.contains("Items", Tag.TAG_LIST) || !inventory.contains("Size")) continue;
+                CompoundTag entry = (CompoundTag) new ItemStack(Items.DIAMOND).save(provider);
+                entry.putInt("Slot", 999);
+                inventory.getList("Items", Tag.TAG_COMPOUND).add(entry);
+                added++;
+            }
+            if (added == 0 || id.startsWith("build/")) return;   // a storage box keeps its items, also these
+            level.setBlock(at, block.defaultBlockState(), 2);
+            if (!(level.getBlockEntity(at) instanceof BlockEntity placed)) { wrong.add(id + " has no block entity"); return; }
+            placed.loadCustomOnly(save, provider);
+            level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            int dropped = 0;
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area)) {
+                if (item.getItem().is(Items.DIAMOND)) dropped += item.getItem().getCount();
+                item.discard();
+            }
+            if (dropped != added) wrong.add(id + " dropped " + dropped + " of " + added);
+        });
+        h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + wrong);
+        h.succeed();
+    }
+
+    /** 0.1.11.390: fields are named in {@code state}; four methods by hand are how they used to get out of step. */
+    @GameTest(template = "empty")
+    public static void noBlockWritesItsSaveByHand(GameTestHelper h) {
+        Set<String> wrong = new TreeSet<>();
+        blocks().forEach((id, block) -> {
+            for (Class<?> type = fresh(block).getClass(); type != BlockEntity.class && type != StatefulBlockEntity.class; type = type.getSuperclass()) {
+                if (!type.getPackageName().startsWith("com.miophas")) continue;   // a sign is the game's
+                for (var method : type.getDeclaredMethods())
+                    if (method.getName().equals("saveAdditional") || method.getName().equals("loadAdditional")) wrong.add(type.getSimpleName() + "." + method.getName());
+            }
+        });
+        h.assertTrue(wrong.isEmpty(), "use state(StateIO): " + wrong);
         h.succeed();
     }
 }

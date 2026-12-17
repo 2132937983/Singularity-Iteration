@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.world.WindSim;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -510,31 +511,19 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("WindStrength", windStrength);
-        tag.putInt("LastObstruction", lastObstruction);
-        tag.putInt("TicksUntilUpdate", ticksUntilUpdate);
-        tag.putInt("TicksUntilRotorDamage", ticksUntilRotorDamage);
-        tag.putInt("CurrentKineticOutput", currentKineticOutput);
-        tag.putInt("CurrentMCU", currentMCU);
-        tag.putBoolean("IsGenerating", isGenerating);
-        tag.putBoolean("StormProtection", stormProtection);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        windStrength = tag.getInt("WindStrength");
-        lastObstruction = tag.getInt("LastObstruction");
-        ticksUntilUpdate = tag.getInt("TicksUntilUpdate");
-        ticksUntilRotorDamage = tag.getInt("TicksUntilRotorDamage");
-        if (ticksUntilRotorDamage == 0) ticksUntilRotorDamage = ROTOR_DAMAGE_INTERVAL;
-        currentKineticOutput = tag.getInt("CurrentKineticOutput");
-        currentMCU = tag.getInt("CurrentMCU");
-        isGenerating = tag.getBoolean("IsGenerating");
+    protected void state(StateIO s) {
+        super.state(s);
+        windStrength = s.io("WindStrength", windStrength, StateIO.READING);
+        lastObstruction = s.io("LastObstruction", lastObstruction, StateIO.READING);
+        ticksUntilUpdate = s.io("TicksUntilUpdate", ticksUntilUpdate, StateIO.READING);
+        ticksUntilRotorDamage = s.io("TicksUntilRotorDamage", ticksUntilRotorDamage);
+        currentKineticOutput = s.io("CurrentKineticOutput", currentKineticOutput, StateIO.READING);
+        currentMCU = s.io("CurrentMCU", currentMCU, StateIO.READING);
+        isGenerating = s.io("IsGenerating", isGenerating, StateIO.READING);
         // machines saved before 0.1.11.9 have no switch and keep their old behaviour (no protection)
-        stormProtection = tag.contains("StormProtection") && tag.getBoolean("StormProtection");
+        if (s.loading() && !s.receiving() && !s.has("StormProtection")) stormProtection = false;
+        stormProtection = s.io("StormProtection", stormProtection);
+        if (s.loading() && ticksUntilRotorDamage == 0) ticksUntilRotorDamage = ROTOR_DAMAGE_INTERVAL;
     }
 
     @Override
@@ -552,21 +541,6 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         tag.putInt("CurrentKineticOutput", currentKineticOutput);
         tag.putBoolean("IsGenerating", isGenerating);
         return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        // The parent applies saved inventory/timers; a compact update must not.
-        if (tag.contains("Items")) itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        if (tag.contains("CurrentMCU")) currentMCU = tag.getInt("CurrentMCU");
-        if (tag.contains("CurrentKineticOutput")) currentKineticOutput = tag.getInt("CurrentKineticOutput");
-        if (tag.contains("IsGenerating")) isGenerating = tag.getBoolean("IsGenerating");
-    }
-
-    @Override
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
-        CompoundTag tag = pkt.getTag();
-        if (tag != null) handleUpdateTag(tag, registries);
     }
 
     /** Called once after the server tick; setChanged itself only marks saving dirty. */

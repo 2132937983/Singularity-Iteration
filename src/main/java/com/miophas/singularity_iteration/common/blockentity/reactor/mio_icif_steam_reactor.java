@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -109,20 +109,20 @@ public class mio_icif_steam_reactor extends mio_icif_nuclear_reactor_generator {
         }
     }
 
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
-        var tanksTag = new CompoundTag();
-        tanksTag.put("water", water.writeToNBT(provider, new CompoundTag()));
-        tanksTag.put("steam", steam.writeToNBT(provider, new CompoundTag()));
-        tanksTag.putInt("last_steam", lastSteam);
-        tag.put("SteamTanks", tanksTag);
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        s.part("SteamTanks", () -> {
+            var tanks = new CompoundTag();
+            tanks.put("water", water.writeToNBT(s.registries(), new CompoundTag()));
+            tanks.put("steam", steam.writeToNBT(s.registries(), new CompoundTag()));
+            tanks.putInt("last_steam", lastSteam);
+            return tanks;
+        }, tanks -> {
+            water.readFromNBT(s.registries(), tanks.getCompound("water"));
+            steam.readFromNBT(s.registries(), tanks.getCompound("steam"));
+            lastSteam = Math.max(0, tanks.getInt("last_steam"));
+        });
     }
 
-    @Override public void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
-        var tanksTag = tag.getCompound("SteamTanks");
-        water.readFromNBT(provider, tanksTag.getCompound("water"));
-        steam.readFromNBT(provider, tanksTag.getCompound("steam"));
-        lastSteam = Math.max(0, tanksTag.getInt("last_steam"));
-    }
 }

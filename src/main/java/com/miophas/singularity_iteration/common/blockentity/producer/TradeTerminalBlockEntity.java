@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.exchange.ExchangeEvents;
 import com.miophas.singularity_iteration.common.exchange.ExchangeService;
@@ -25,7 +26,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -395,85 +395,86 @@ public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implemen
     // ------------------------------------------------------------------ save
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
-        tag.put(OWNER_KEY, owner.save());
-        ListTag acc = new ListTag();
-        access.forEach((id, lv) -> {
-            CompoundTag a = new CompoundTag();
-            a.putUUID("id", id);
-            a.putString("name", accessNames.getOrDefault(id, ""));
-            a.putInt("level", lv);
-            acc.add(a);
-        });
-        tag.put("Access", acc);
-        tag.putInt("TeamLevel", teamLevel);
-        tag.putBoolean("OutputMode", outputMode);
-        ListTag ord = new ListTag();
-        for (Order o : orders) {
-            CompoundTag t = new CompoundTag();
-            t.putString("side", o.side().name());
-            t.putString("item", o.item());
-            t.putLong("amount", o.amount());
-            t.putString("mode", o.mode().name());
-            t.putLong("limit", o.limit());
-            t.putBoolean("enabled", o.enabled());
-            if (o.percent()) t.putBoolean("percent", true);
-            ord.add(t);
+    protected void state(StateIO s) {
+        super.state(s);
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            tag.put(OWNER_KEY, owner.save());
+            ListTag acc = new ListTag();
+            access.forEach((id, lv) -> {
+                CompoundTag a = new CompoundTag();
+                a.putUUID("id", id);
+                a.putString("name", accessNames.getOrDefault(id, ""));
+                a.putInt("level", lv);
+                acc.add(a);
+            });
+            tag.put("Access", acc);
+            tag.putInt("TeamLevel", teamLevel);
+            tag.putBoolean("OutputMode", outputMode);
+            ListTag ord = new ListTag();
+            for (Order o : orders) {
+                CompoundTag t = new CompoundTag();
+                t.putString("side", o.side().name());
+                t.putString("item", o.item());
+                t.putLong("amount", o.amount());
+                t.putString("mode", o.mode().name());
+                t.putLong("limit", o.limit());
+                t.putBoolean("enabled", o.enabled());
+                if (o.percent()) t.putBoolean("percent", true);
+                ord.add(t);
+            }
+            tag.put("Orders", ord);
+            ListTag lg = new ListTag();
+            for (LogLine l : log) {
+                CompoundTag t = new CompoundTag();
+                t.putLong("day", l.day());
+                t.putInt("kind", l.kind());
+                t.putString("item", l.item());
+                t.putLong("qty", l.quantity());
+                t.putLong("coins", l.coins());
+                lg.add(t);
+            }
+            tag.put("Log", lg);
+            tag.put("Sell", ContainerHelper.saveAllItems(new CompoundTag(), sellBuffer.getItems(), s.registries()));
+            tag.put("Output", ContainerHelper.saveAllItems(new CompoundTag(), outputBuffer.getItems(), s.registries()));
         }
-        tag.put("Orders", ord);
-        ListTag lg = new ListTag();
-        for (LogLine l : log) {
-            CompoundTag t = new CompoundTag();
-            t.putLong("day", l.day());
-            t.putInt("kind", l.kind());
-            t.putString("item", l.item());
-            t.putLong("qty", l.quantity());
-            t.putLong("coins", l.coins());
-            lg.add(t);
+        if (s.loading() && !s.receiving()) {
+            owner = tag.contains(OWNER_KEY) ? MachineActionOwner.load(tag, OWNER_KEY, NO_LEGACY) : MachineActionOwner.invalid();
+            if (owner.kind() == MachineActionOwner.Kind.LEGACY) owner = MachineActionOwner.invalid();
+            access.clear();
+            accessNames.clear();
+            for (Tag t : tag.getList("Access", Tag.TAG_COMPOUND)) {
+                CompoundTag a = (CompoundTag) t;
+                if (!a.hasUUID("id") || access.size() >= TerminalRules.MAX_ACCESS) continue;
+                int lv = Math.max(TerminalRules.NONE, Math.min(TerminalRules.CONFIG, a.getInt("level")));
+                if (lv <= TerminalRules.NONE) continue;
+                access.put(a.getUUID("id"), lv);
+                accessNames.put(a.getUUID("id"), a.getString("name"));
+            }
+            teamLevel = Math.max(TerminalRules.NONE, Math.min(TerminalRules.CONFIG, tag.getInt("TeamLevel")));
+            outputMode = tag.getBoolean("OutputMode");
+            orders.clear();
+            statuses.clear();
+            for (Tag t : tag.getList("Orders", Tag.TAG_COMPOUND)) {
+                if (orders.size() >= TerminalRules.MAX_ORDERS) break;
+                CompoundTag o = (CompoundTag) t;
+                try {
+                    orders.add(new Order(TerminalRules.Side.valueOf(o.getString("side")), o.getString("item"), o.getLong("amount"),
+                        TerminalRules.Mode.valueOf(o.getString("mode")), o.getLong("limit"), o.getBoolean("enabled"), o.getBoolean("percent")));
+                } catch (IllegalArgumentException ignored) {
+                    // an order of an unknown form is dropped
+                }
+            }
+            log.clear();
+            for (Tag t : tag.getList("Log", Tag.TAG_COMPOUND)) {
+                CompoundTag l = (CompoundTag) t;
+                addLog(new LogLine(l.getLong("day"), l.getInt("kind"), l.getString("item"), l.getLong("qty"), l.getLong("coins")));
+            }
+            sellBuffer.clearContent();
+            outputBuffer.clearContent();
+            ContainerHelper.loadAllItems(tag.getCompound("Sell"), sellBuffer.getItems(), s.registries());
+            ContainerHelper.loadAllItems(tag.getCompound("Output"), outputBuffer.getItems(), s.registries());
         }
-        tag.put("Log", lg);
-        tag.put("Sell", ContainerHelper.saveAllItems(new CompoundTag(), sellBuffer.getItems(), provider));
-        tag.put("Output", ContainerHelper.saveAllItems(new CompoundTag(), outputBuffer.getItems(), provider));
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
-        owner = tag.contains(OWNER_KEY) ? MachineActionOwner.load(tag, OWNER_KEY, NO_LEGACY) : MachineActionOwner.invalid();
-        if (owner.kind() == MachineActionOwner.Kind.LEGACY) owner = MachineActionOwner.invalid();
-        access.clear();
-        accessNames.clear();
-        for (Tag t : tag.getList("Access", Tag.TAG_COMPOUND)) {
-            CompoundTag a = (CompoundTag) t;
-            if (!a.hasUUID("id") || access.size() >= TerminalRules.MAX_ACCESS) continue;
-            int lv = Math.max(TerminalRules.NONE, Math.min(TerminalRules.CONFIG, a.getInt("level")));
-            if (lv <= TerminalRules.NONE) continue;
-            access.put(a.getUUID("id"), lv);
-            accessNames.put(a.getUUID("id"), a.getString("name"));
-        }
-        teamLevel = Math.max(TerminalRules.NONE, Math.min(TerminalRules.CONFIG, tag.getInt("TeamLevel")));
-        outputMode = tag.getBoolean("OutputMode");
-        orders.clear();
-        statuses.clear();
-        for (Tag t : tag.getList("Orders", Tag.TAG_COMPOUND)) {
-            if (orders.size() >= TerminalRules.MAX_ORDERS) break;
-            CompoundTag o = (CompoundTag) t;
-            try {
-                orders.add(new Order(TerminalRules.Side.valueOf(o.getString("side")), o.getString("item"), o.getLong("amount"),
-                    TerminalRules.Mode.valueOf(o.getString("mode")), o.getLong("limit"), o.getBoolean("enabled"), o.getBoolean("percent")));
-            } catch (IllegalArgumentException ignored) {
-                // an order of an unknown form is dropped
-            }
-        }
-        log.clear();
-        for (Tag t : tag.getList("Log", Tag.TAG_COMPOUND)) {
-            CompoundTag l = (CompoundTag) t;
-            addLog(new LogLine(l.getLong("day"), l.getInt("kind"), l.getString("item"), l.getLong("qty"), l.getLong("coins")));
-        }
-        sellBuffer.clearContent();
-        outputBuffer.clearContent();
-        ContainerHelper.loadAllItems(tag.getCompound("Sell"), sellBuffer.getItems(), provider);
-        ContainerHelper.loadAllItems(tag.getCompound("Output"), outputBuffer.getItems(), provider);
-    }
 }

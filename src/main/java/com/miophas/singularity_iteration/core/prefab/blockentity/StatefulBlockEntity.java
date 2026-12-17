@@ -1,11 +1,16 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,6 +41,23 @@ public abstract class StatefulBlockEntity extends BlockEntity {
     @ApiStatus.Internal
     public final void cleanItem(CompoundTag tag, HolderLookup.Provider registries, boolean pickedUp) {
         state(new StateIO(pickedUp ? StateIO.Pass.PICK_UP : StateIO.Pass.CLEAN_ITEM, tag, registries));
+    }
+
+    /** Takes out what was saved in any inventory of this block entity and has no slot now; it falls out with the block. */
+    @ApiStatus.Internal
+    public final List<ItemStack> takeOverflow(HolderLookup.Provider registries) {
+        StateIO pass = new StateIO(StateIO.Pass.LIST_ITEMS, new CompoundTag(), registries);
+        state(pass);
+        List<ItemStack> items = new ArrayList<>();
+        for (StoredItems inventory : pass.inventories()) items.addAll(inventory.takeOverflow(registries));
+        return items;
+    }
+
+    /** Drops {@link #takeOverflow} at this block; a block that spills its own slots calls it when it is removed. */
+    @ApiStatus.Internal
+    public final void dropOverflow() {
+        if (level == null || level.isClientSide()) return;
+        for (ItemStack stack : takeOverflow(level.registryAccess())) Block.popResource(level, worldPosition, stack);
     }
 
     @Override

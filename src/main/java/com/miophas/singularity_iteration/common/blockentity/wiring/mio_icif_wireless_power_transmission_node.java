@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.wiring;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyConductiveEndpoint;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess;
@@ -8,8 +9,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.GenericEnergyBl
 import com.miophas.singularity_iteration.core.api.energy.storage.EUApi;
 import com.miophas.singularity_iteration.core.api.energy.storage.IEUEnergyStorage;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -220,56 +219,12 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (targetPosition != null) {
-            tag.putInt("TargetX", targetPosition.getX());
-            tag.putInt("TargetY", targetPosition.getY());
-            tag.putInt("TargetZ", targetPosition.getZ());
-        }
-        tag.putBoolean("IsActive", isActive);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("TargetX")) {
-            int x = tag.getInt("TargetX");
-            int y = tag.getInt("TargetY");
-            int z = tag.getInt("TargetZ");
-            targetPosition = new BlockPos(x, y, z);
-            if (targetPosition.equals(worldPosition)) targetPosition = null;   // 0.1.11.3: a saved link to itself is dropped
-        } else {
-            targetPosition = null;
-        }
-        isActive = tag.getBoolean("IsActive");
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        if (targetPosition != null) {
-            tag.putInt("TargetX", targetPosition.getX());
-            tag.putInt("TargetY", targetPosition.getY());
-            tag.putInt("TargetZ", targetPosition.getZ());
-        }
-        tag.putBoolean("IsActive", isActive);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (tag.contains("TargetX")) {
-            int x = tag.getInt("TargetX");
-            int y = tag.getInt("TargetY");
-            int z = tag.getInt("TargetZ");
-            targetPosition = new BlockPos(x, y, z);
-            if (targetPosition.equals(worldPosition)) targetPosition = null;   // 0.1.11.3: a saved link to itself is dropped
-        } else {
-            targetPosition = null;
-        }
-        isActive = tag.getBoolean("IsActive");
+    protected void state(StateIO s) {
+        super.state(s);
+        if (s.loading()) targetPosition = null;   // no target is no key
+        targetPosition = s.pos("Target", targetPosition, StateIO.SYNC);
+        isActive = s.io("IsActive", isActive, StateIO.SYNC);
+        if (s.loading() && worldPosition.equals(targetPosition)) targetPosition = null;   // 0.1.11.3: a saved link to itself is dropped
     }
 
     /**

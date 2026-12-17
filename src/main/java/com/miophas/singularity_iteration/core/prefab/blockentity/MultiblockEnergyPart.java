@@ -114,6 +114,7 @@ public abstract class MultiblockEnergyPart extends GenericEnergyBlockEntity impl
         super.state(s);
         structureCompleted = s.io("structureCompleted", structureCompleted, StateIO.PLACE);
         corePosition = s.pos("core", corePosition, StateIO.PLACE);
+        s.off(StateIO.PLACE, "structureComplete");
     }
 
 }

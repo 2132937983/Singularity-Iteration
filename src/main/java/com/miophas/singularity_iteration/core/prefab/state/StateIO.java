@@ -1,7 +1,9 @@
 package com.miophas.singularity_iteration.core.prefab.state;
 
 import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -56,11 +58,12 @@ public final class StateIO {
     public static final int READING = 8;
 
     @ApiStatus.Internal
-    public enum Pass { SAVE, SEND, LOAD, RECEIVE, PICK_UP, CLEAN_ITEM }
+    public enum Pass { SAVE, SEND, LOAD, RECEIVE, PICK_UP, CLEAN_ITEM, LIST_ITEMS }
 
     private final Pass pass;
     private final CompoundTag tag;
     private final HolderLookup.Provider registries;
+    private final List<StoredItems> inventories = new ArrayList<>();
 
     @ApiStatus.Internal
     public StateIO(Pass pass, CompoundTag tag, HolderLookup.Provider registries) {
@@ -77,6 +80,9 @@ public final class StateIO {
 
     /** The values go to a save. */
     public boolean saving() { return pass == Pass.SAVE; }
+
+    /** The values go to the clients. */
+    public boolean sending() { return pass == Pass.SEND; }
 
     /** The tag of this pass, for old keys. Keys written here directly are the caller's: no flag applies to them. */
     public CompoundTag tag() { return tag; }
@@ -338,6 +344,25 @@ public final class StateIO {
         }
     }
 
+    /** Sides in their order; none is no key. */
+    public void order(String key, List<Direction> sides, int... about) {
+        int flags = flags(about);
+        if (missing(flags)) sides.clear();
+        if (reads(key, Tag.TAG_INT_ARRAY)) for (int side : tag.getIntArray(key)) sides.add(Direction.from3DDataValue(side));
+        else if (writes(key, flags) && !sides.isEmpty()) tag.putIntArray(key, sides.stream().mapToInt(Direction::get3DDataValue).toArray());
+    }
+
+    /** Stacks that keep their place, under "slot0", "slot1" and so on. */
+    public void grid(String key, ItemStack[] stacks, int... about) {
+        part(key, () -> {
+            CompoundTag saved = new CompoundTag();
+            for (int i = 0; i < stacks.length; i++) if (!stacks[i].isEmpty()) saved.put("slot" + i, stacks[i].save(registries));
+            return saved;
+        }, saved -> {
+            for (int i = 0; i < stacks.length; i++) stacks[i] = ItemStack.parseOptional(registries, saved.getCompound("slot" + i));
+        }, about);
+    }
+
     public void positions(String key, Collection<BlockPos> positions, int... about) {
         int flags = flags(about);
         if (missing(flags)) positions.clear();
@@ -366,9 +391,9 @@ public final class StateIO {
 
     // ------------------------------------------------------------------ parts that save themselves
 
-    /** A part that puts its own keys beside the others; {@code load} always runs. Nothing is taken off an item. */
+    /** A part that puts its own keys beside the others; {@code load} also runs without them. Nothing is taken off an item. */
     public void beside(Consumer<CompoundTag> save, Consumer<CompoundTag> load, int... about) {
-        if (loading()) load.accept(tag);
+        if (pass == Pass.LOAD || pass == Pass.RECEIVE && (flags(about) & SYNC) != 0) load.accept(tag);
         else if (pass == Pass.SAVE || pass == Pass.SEND && (flags(about) & SYNC) != 0) save.accept(tag);
     }
 
@@ -380,8 +405,14 @@ public final class StateIO {
     }
 
     public void items(String key, @Nullable StoredItems items, int... about) {
-        if (items != null) part(key, () -> items.serializeNBT(registries), saved -> items.deserializeNBT(registries, saved), about);
+        if (items == null) return;
+        if (pass == Pass.LIST_ITEMS) inventories.add(items);
+        else part(key, () -> items.serializeNBT(registries), saved -> items.deserializeNBT(registries, saved), about);
     }
+
+    /** The inventories named in a {@link Pass#LIST_ITEMS} pass. */
+    @ApiStatus.Internal
+    public List<StoredItems> inventories() { return inventories; }
 
     public void tank(String key, FluidTank tank, int... about) {
         part(key, () -> tank.writeToNBT(registries, new CompoundTag()), saved -> tank.readFromNBT(registries, saved), about);

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.energy_converter;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.energy_converter.mio_icif_block_energy_converter;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
@@ -15,7 +16,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy
 import com.miophas.singularity_iteration.core.runtime.energy.grid.FECompatTile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -333,26 +333,19 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
     // ------------------------------------------------------------------ saving
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putString("GridTieMode", mode.name());
-        tag.putInt("GridTieBand", band);
-        tag.putLong("GridTieLimit", limit);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("GridTieMode")) {
-            readSettings(tag);
-        } else {
-            // 0.1.11.0 and older: the Energy Converter (Mode true = FE to EU, an import). Its FE buffer joins the EU buffer
-            // in whole EU (the new buffer holds both old ones: 100,000 EU + 400,000 FE = 200,000 EU).
-            mode = tag.getBoolean("Mode") ? Mode.IMPORT : Mode.EXPORT;
-            int fe = tag.getInt("FEStored");
+    protected void state(StateIO s) {
+        super.state(s);
+        // before 0.1.11.x the converter had one switch and an FE buffer; the switch still goes to the clients
+        boolean importing = s.io("Mode", getMode(), StateIO.SYNC_ONLY);
+        if (s.loading() && !s.has("GridTieMode")) {
+            mode = importing ? Mode.IMPORT : Mode.EXPORT;
+            int fe = s.tag().getInt("FEStored");
             if (fe >= EU_TO_FE_RATE) apiSetEnergy(Math.min(CAPACITY, apiGetStoredEnergy() + fe / EU_TO_FE_RATE));
         }
-        apply();
+        mode = s.io("GridTieMode", mode);
+        band = validBand(s.io("GridTieBand", band));
+        limit = validLimit(s.io("GridTieLimit", limit));
+        if (s.loading()) apply();
     }
 
     private void readSettings(CompoundTag tag) {
@@ -362,13 +355,6 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
     }
 
     /** The client tag of the parent and the mode flag (the client shows the mode through the block state only). */
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putBoolean("Mode", getMode());
-        return tag;
-    }
-
     @Nullable
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {

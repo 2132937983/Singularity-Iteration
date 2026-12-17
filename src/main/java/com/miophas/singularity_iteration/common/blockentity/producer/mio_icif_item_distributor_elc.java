@@ -1,22 +1,19 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IItemDistributor;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.menu.producer.ItemDistributorElcMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,12 +21,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 @SuppressWarnings("null")
-public class mio_icif_item_distributor_elc extends BlockEntity implements net.minecraft.world.MenuProvider, IItemDistributor, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
+public class mio_icif_item_distributor_elc extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements net.minecraft.world.MenuProvider, IItemDistributor, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
 
     public static final int BUFFER_SLOT_COUNT = 9;
     public static final int PRIORITY_DATA_SIZE = 6;
 
-    private final ItemStackHandler itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(BUFFER_SLOT_COUNT) {
+    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(BUFFER_SLOT_COUNT) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             return true;
@@ -111,41 +108,11 @@ public class mio_icif_item_distributor_elc extends BlockEntity implements net.mi
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", itemHandler.serializeNBT(registries));
-        if (!priority.isEmpty()) {
-            tag.putIntArray("priority", priority.stream().mapToInt(Direction::get3DDataValue).toArray());
-        }
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("inventory")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("inventory"));
-        }
-        priority.clear();
-        if (tag.contains("priority")) {
-            int[] indexes = tag.getIntArray("priority");
-            Direction facing = getFacing();
-            for (int index : indexes) {
-                Direction d = Direction.from3DDataValue(index);
-                if (d != null && d != facing) {
-                    priority.add(d);
-                }
-            }
-        }
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        // 0.1.10.17 (E-2): no inventory. The menu gets the items from the vanilla slot sync.
-        if (!priority.isEmpty()) {
-            tag.putIntArray("priority", priority.stream().mapToInt(Direction::get3DDataValue).toArray());
-        }
-        return tag;
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("inventory", itemHandler);
+        s.order("priority", priority, StateIO.SYNC);
+        if (s.loading()) priority.remove(getFacing());
     }
 
     @Override

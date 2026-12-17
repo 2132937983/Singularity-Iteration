@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -7,7 +8,6 @@ import com.miophas.singularity_iteration.common.menu.producer.WeightedFluidDistr
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -61,52 +61,11 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        fluidTank.writeToNBT(registries, tag);
-        if (!priority.isEmpty()) {
-            tag.putIntArray("priority", priority.stream().mapToInt(Direction::get3DDataValue).toArray());
-        }
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        fluidTank.readFromNBT(registries, tag);
-        priority.clear();
-        if (tag.contains("priority")) {
-            int[] indexes = tag.getIntArray("priority");
-            for (int index : indexes) {
-                Direction d = Direction.from3DDataValue(index);
-                if (d != null && d != getFacing()) {
-                    priority.add(d);
-                }
-            }
-        }
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        fluidTank.writeToNBT(registries, tag);
-        if (!priority.isEmpty()) {
-            tag.putIntArray("priority", priority.stream().mapToInt(Direction::get3DDataValue).toArray());
-        }
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        fluidTank.readFromNBT(registries, tag);
-        priority.clear();
-        if (tag.contains("priority")) {
-            int[] indexes = tag.getIntArray("priority");
-            for (int index : indexes) {
-                Direction d = Direction.from3DDataValue(index);
-                if (d != null) priority.add(d);
-            }
-        }
+    protected void state(StateIO s) {
+        super.state(s);
+        s.beside(tag -> fluidTank.writeToNBT(s.registries(), tag), tag -> fluidTank.readFromNBT(s.registries(), tag), StateIO.SYNC);
+        s.order("priority", priority, StateIO.SYNC);
+        if (s.loading()) priority.remove(getFacing());
     }
 
     public FluidTank getFluidTank() {

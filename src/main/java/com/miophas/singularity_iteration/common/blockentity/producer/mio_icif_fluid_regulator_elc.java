@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -7,7 +8,6 @@ import com.miophas.singularity_iteration.common.menu.producer.FluidRegulatorElcM
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -109,36 +109,11 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("outputmb", outputmb);
-        tag.putInt("mode", mode);
-        fluidTank.writeToNBT(registries, tag);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        outputmb = tag.contains("outputmb") ? tag.getInt("outputmb") : 0;
-        mode = tag.contains("mode") ? tag.getInt("mode") : 0;
-        fluidTank.readFromNBT(registries, tag);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putInt("outputmb", outputmb);
-        tag.putInt("mode", mode);
-        fluidTank.writeToNBT(registries, tag);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (tag.contains("outputmb")) outputmb = tag.getInt("outputmb");
-        if (tag.contains("mode")) mode = tag.getInt("mode");
-        fluidTank.readFromNBT(registries, tag);
+    protected void state(StateIO s) {
+        super.state(s);
+        outputmb = s.io("outputmb", outputmb, StateIO.SYNC);
+        mode = s.io("mode", mode, StateIO.SYNC);
+        s.beside(tag -> fluidTank.writeToNBT(s.registries(), tag), tag -> fluidTank.readFromNBT(s.registries(), tag), StateIO.SYNC);
     }
 
     @Override

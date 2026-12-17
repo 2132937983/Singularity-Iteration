@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_trade_box;
 import com.miophas.singularity_iteration.common.exchange.ExchangeService;
 import com.miophas.singularity_iteration.common.exchange.TerminalOrders;
@@ -38,7 +39,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -52,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
  * basic box into an advanced one with its contents ({@link #upgrading}).
  */
 @SuppressWarnings("null")
-public class TradeBoxBlockEntity extends BlockEntity implements MenuProvider, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
+public class TradeBoxBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
     private static final String OWNER_KEY = "ActionOwner";
     private static final GameProfile NO_LEGACY = new GameProfile(new UUID(0L, 0L), "[SI trade box]");
 
@@ -288,54 +288,54 @@ public class TradeBoxBlockEntity extends BlockEntity implements MenuProvider, co
     // ------------------------------------------------------------------ save
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
-        tag.put(OWNER_KEY, owner.save());
-        CompoundTag s = new CompoundTag();
-        s.putInt("Mode", settings.mode());
-        s.putInt("Percent", settings.percent());
-        s.putLong("Coins", settings.coins());
-        s.putBoolean("InCoins", settings.inCoins());
-        s.putBoolean("AutoDeliver", settings.autoDeliver());
-        s.putBoolean("OfflineAuction", settings.offlineAuction());
-        tag.put("Settings", s);
-        ListTag f = new ListTag();
-        for (String id : filter) f.add(StringTag.valueOf(id));
-        tag.put("Filter", f);
-        if (lastStatus != null) tag.putString("Status", lastStatus.name());
-        if (counterDay != Long.MIN_VALUE) {
-            tag.putLong("CounterDay", counterDay);
-            tag.putLongArray("Counters", counters);
+    protected void state(StateIO io) {
+        super.state(io);
+        CompoundTag tag = io.tag();
+        if (io.saving()) {
+            tag.put(OWNER_KEY, owner.save());
+            CompoundTag s = new CompoundTag();
+            s.putInt("Mode", settings.mode());
+            s.putInt("Percent", settings.percent());
+            s.putLong("Coins", settings.coins());
+            s.putBoolean("InCoins", settings.inCoins());
+            s.putBoolean("AutoDeliver", settings.autoDeliver());
+            s.putBoolean("OfflineAuction", settings.offlineAuction());
+            tag.put("Settings", s);
+            ListTag f = new ListTag();
+            for (String id : filter) f.add(StringTag.valueOf(id));
+            tag.put("Filter", f);
+            if (lastStatus != null) tag.putString("Status", lastStatus.name());
+            if (counterDay != Long.MIN_VALUE) {
+                tag.putLong("CounterDay", counterDay);
+                tag.putLongArray("Counters", counters);
+            }
+            tag.put("Sell", ContainerHelper.saveAllItems(new CompoundTag(), sell.getItems(), io.registries()));
+            tag.put("Returns", ContainerHelper.saveAllItems(new CompoundTag(), returns.getItems(), io.registries()));
         }
-        tag.put("Sell", ContainerHelper.saveAllItems(new CompoundTag(), sell.getItems(), provider));
-        tag.put("Returns", ContainerHelper.saveAllItems(new CompoundTag(), returns.getItems(), provider));
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
-        owner = tag.contains(OWNER_KEY) ? MachineActionOwner.load(tag, OWNER_KEY, NO_LEGACY) : MachineActionOwner.invalid();
-        if (owner.kind() == MachineActionOwner.Kind.LEGACY) owner = MachineActionOwner.invalid();
-        CompoundTag s = tag.getCompound("Settings");
-        settings = s.isEmpty() ? TradeBoxRules.of(tier, TradeBoxRules.Settings.DEFAULT)
-            : TradeBoxRules.of(tier, new TradeBoxRules.Settings(s.getInt("Mode"), s.getInt("Percent"), s.getLong("Coins"), s.getBoolean("InCoins"),
-                s.getBoolean("AutoDeliver"), s.getBoolean("OfflineAuction")));
-        Arrays.fill(filter, "");
-        ListTag f = tag.getList("Filter", Tag.TAG_STRING);
-        for (int i = 0; i < f.size() && i < filter.length; i++) filter[i] = f.getString(i).length() <= 128 ? f.getString(i) : "";
-        lastStatus = null;
-        if (tag.contains("Status")) {
-            try { lastStatus = Status.valueOf(tag.getString("Status")); } catch (IllegalArgumentException ignored) { }
+        if (io.loading() && !io.receiving()) {
+            owner = tag.contains(OWNER_KEY) ? MachineActionOwner.load(tag, OWNER_KEY, NO_LEGACY) : MachineActionOwner.invalid();
+            if (owner.kind() == MachineActionOwner.Kind.LEGACY) owner = MachineActionOwner.invalid();
+            CompoundTag s = tag.getCompound("Settings");
+            settings = s.isEmpty() ? TradeBoxRules.of(tier, TradeBoxRules.Settings.DEFAULT)
+                : TradeBoxRules.of(tier, new TradeBoxRules.Settings(s.getInt("Mode"), s.getInt("Percent"), s.getLong("Coins"), s.getBoolean("InCoins"),
+                    s.getBoolean("AutoDeliver"), s.getBoolean("OfflineAuction")));
+            Arrays.fill(filter, "");
+            ListTag f = tag.getList("Filter", Tag.TAG_STRING);
+            for (int i = 0; i < f.size() && i < filter.length; i++) filter[i] = f.getString(i).length() <= 128 ? f.getString(i) : "";
+            lastStatus = null;
+            if (tag.contains("Status")) {
+                try { lastStatus = Status.valueOf(tag.getString("Status")); } catch (IllegalArgumentException ignored) { }
+            }
+            Arrays.fill(counters, 0);
+            counterDay = tag.contains("CounterDay") ? tag.getLong("CounterDay") : Long.MIN_VALUE;
+            long[] saved = tag.getLongArray("Counters");
+            for (int i = 0; i < saved.length && i < counters.length; i++) counters[i] = Math.max(0, saved[i]);
+            sell.clearContent();
+            returns.clearContent();
+            // a basic box's 27 slots load into the first slots of an upgraded box; slots past the size are dropped by the helper
+            ContainerHelper.loadAllItems(tag.getCompound("Sell"), sell.getItems(), io.registries());
+            ContainerHelper.loadAllItems(tag.getCompound("Returns"), returns.getItems(), io.registries());
         }
-        Arrays.fill(counters, 0);
-        counterDay = tag.contains("CounterDay") ? tag.getLong("CounterDay") : Long.MIN_VALUE;
-        long[] saved = tag.getLongArray("Counters");
-        for (int i = 0; i < saved.length && i < counters.length; i++) counters[i] = Math.max(0, saved[i]);
-        sell.clearContent();
-        returns.clearContent();
-        // a basic box's 27 slots load into the first slots of an upgraded box; slots past the size are dropped by the helper
-        ContainerHelper.loadAllItems(tag.getCompound("Sell"), sell.getItems(), provider);
-        ContainerHelper.loadAllItems(tag.getCompound("Returns"), returns.getItems(), provider);
     }
 
     /** The contents and settings as a tag for the upgraded box (the save of this box). */

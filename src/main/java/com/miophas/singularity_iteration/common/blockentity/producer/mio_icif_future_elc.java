@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
@@ -20,8 +21,6 @@ import com.miophas.singularity_iteration.common.future.MarketQuote;
 import com.miophas.singularity_iteration.common.future.event.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -873,54 +872,15 @@ public static final int DATA_CURRENT_CATEGORY = 7;
     // ========== 数据持久化 ==========
     
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
-        tag.putString("Category", currentCategory.name());
-        tag.putInt("Page", currentPage);
-        tag.putInt("SelectedIndex", selectedCommodityIndex);
-        tag.putInt("TradeQuantity", tradeQuantity);
-        tag.putLong("CurrentDay", currentDay);
-    }
-    
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
-        try {
-            currentCategory = CommodityCategory.valueOf(tag.getString("Category"));
-        } catch (IllegalArgumentException e) {
-            currentCategory = CommodityCategory.MINERAL;
-        }
-        currentPage = Math.max(0, tag.getInt("Page"));
-        selectedCommodityIndex = tag.getInt("SelectedIndex");
-        tradeQuantity = Math.max(1, Math.min(64, tag.getInt("TradeQuantity")));
-        currentDay = tag.getLong("CurrentDay");
+    protected void state(StateIO s) {
+        super.state(s);
+        currentCategory = s.io("Category", currentCategory, StateIO.SYNC);
+        currentPage = Math.max(0, s.io("Page", currentPage, StateIO.SYNC));
+        selectedCommodityIndex = s.io("SelectedIndex", selectedCommodityIndex, StateIO.SYNC);
+        tradeQuantity = Math.clamp(s.io("TradeQuantity", tradeQuantity, StateIO.SYNC), 1, 64);
+        currentDay = s.io("CurrentDay", currentDay, StateIO.SYNC);
     }
 
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putString("Category", currentCategory.name());
-        tag.putInt("Page", currentPage);
-        tag.putInt("SelectedIndex", selectedCommodityIndex);
-        tag.putInt("TradeQuantity", tradeQuantity);
-        tag.putLong("CurrentDay", currentDay);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        try {
-            currentCategory = CommodityCategory.valueOf(tag.getString("Category"));
-        } catch (IllegalArgumentException e) {
-            currentCategory = CommodityCategory.MINERAL;
-        }
-        currentPage = Math.max(0, tag.getInt("Page"));
-        selectedCommodityIndex = tag.getInt("SelectedIndex");
-        tradeQuantity = Math.max(1, Math.min(64, tag.getInt("TradeQuantity")));
-        currentDay = tag.getLong("CurrentDay");
-    }
-    
     // ========== 工具方法 ==========
     
     /**

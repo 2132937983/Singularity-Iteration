@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -8,7 +9,6 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -321,54 +321,21 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
     // ==================== NBT 数据保存 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        engine.save(tag);   // 0.1.11.15
-        tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
-        // 保存燃料数据
-        tag.put("FuelTank", fuelTank.writeToNBT(registries, new CompoundTag()));
-        tag.putInt("CurrentFuelBurning", currentFuelBurning);
-        tag.putInt("CurrentFuelEnergyGenerated", currentFuelEnergyGenerated);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // 加载燃料数据
-        if (tag.contains("FuelTank")) {
-            fuelTank.readFromNBT(registries, tag.getCompound("FuelTank"));
-        }
-        currentFuelBurning = tag.getInt("CurrentFuelBurning");
-        currentFuelEnergyGenerated = tag.getInt("CurrentFuelEnergyGenerated");
-        scexReadFuelCredit(tag);
-        engine.load(tag, scexFuelCredit);   // 0.1.11.15: older saves start cold with their fuel credit
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("FuelTank", fuelTank, StateIO.SYNC);
+        currentFuelBurning = s.io("CurrentFuelBurning", currentFuelBurning, StateIO.SYNC);
+        currentFuelEnergyGenerated = s.io("CurrentFuelEnergyGenerated", currentFuelEnergyGenerated, StateIO.SYNC);
+        scexFuelCredit = s.io("scex_fuel_credit_eu", scexFuelCredit, StateIO.SYNC);
+        if (s.loading()) scexReadFuelCredit(s.tag());
+        // 0.1.11.15: older saves start cold with their fuel credit
+        s.beside(engine::save, tag -> engine.load(tag, scexFuelCredit));
     }
 
     @Nullable
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
-        tag.put("FuelTank", fuelTank.writeToNBT(registries, new CompoundTag()));
-        tag.putInt("CurrentFuelBurning", currentFuelBurning);
-        tag.putInt("CurrentFuelEnergyGenerated", currentFuelEnergyGenerated);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (tag.contains("FuelTank")) {
-            fuelTank.readFromNBT(registries, tag.getCompound("FuelTank"));
-        }
-        currentFuelBurning = tag.getInt("CurrentFuelBurning");
-        currentFuelEnergyGenerated = tag.getInt("CurrentFuelEnergyGenerated");
-        scexReadFuelCredit(tag);
     }
 
     // ==================== MenuProvider 接口实现 ====================

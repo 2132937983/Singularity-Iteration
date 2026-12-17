@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.producer.ResinCollectorBlock;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
 import com.miophas.singularity_iteration.common.menu.producer.ResinCollectorMenu;
@@ -10,7 +11,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -18,11 +18,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Unpowered one-slot collector. Full storage never consumes a resin spot. */
-public class ResinCollectorBlockEntity extends BlockEntity implements MenuProvider {
+public class ResinCollectorBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider {
     private final MachineItemHandler items = createInventory(this::inventoryChanged);
 
     public ResinCollectorBlockEntity(BlockPos pos, BlockState state) { super(mio_icif_block_entities.RESIN_COLLECTOR.get(), pos, state); }
@@ -55,20 +54,6 @@ public class ResinCollectorBlockEntity extends BlockEntity implements MenuProvid
     public int clientCount() { return clientCount; }
     /** Client: game time of the last collection (the stream runs for a short time after it). */
     public long clientLastCollect() { return clientLastCollect; }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
-        CompoundTag tag = new CompoundTag();
-        tag.putInt("Count", items.getStackInSlot(0).getCount());
-        tag.putLong("LastCollect", lastCollect);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
-        clientCount = tag.getInt("Count");
-        clientLastCollect = tag.contains("LastCollect") ? tag.getLong("LastCollect") : Long.MIN_VALUE;
-    }
 
     @Override
     public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
@@ -114,14 +99,18 @@ public class ResinCollectorBlockEntity extends BlockEntity implements MenuProvid
         }
         return true;
     }
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
-        tag.put("Inventory", items.serializeNBT(provider));
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Inventory", items);
+        int count = s.io("Count", items.getStackInSlot(0).getCount(), StateIO.SYNC_ONLY);
+        long collected = s.io("LastCollect", lastCollect, StateIO.SYNC_ONLY);
+        if (s.receiving()) {
+            clientCount = count;
+            clientLastCollect = collected;
+        }
     }
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
-        if (tag.contains("Inventory")) items.deserializeNBT(provider, tag.getCompound("Inventory"));
-    }
+
     @Override public Component getDisplayName() { return Component.translatable("block.mio_icif.producer.block_resin_collector"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new ResinCollectorMenu(id, inventory, this); }
 }

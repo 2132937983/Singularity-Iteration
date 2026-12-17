@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -10,8 +11,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -201,31 +200,20 @@ public class TesuOutputPortBlockEntity extends MultiblockEnergyPart implements c
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putString("TesuTier", TIERS[tierIndex]);
-        tag.putLong("TesuRate", rate);       // 0.1.11.191
-        tag.putBoolean("TesuOn", enabled);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        int index = Math.max(0, java.util.Arrays.asList(TIERS).indexOf(tag.getString("TesuTier")));
+    protected void state(StateIO s) {
+        super.state(s);
+        String tier = s.io("TesuTier", TIERS[tierIndex], StateIO.SYNC);
         // 0.1.11.191: the set output; a port saved before has its voltage's full packet
-        rate = tag.contains("TesuRate") ? Math.max(0L, Math.min(MAX_RATE, tag.getLong("TesuRate"))) : tierOf(index).getPowerRating();
-        enabled = !tag.contains("TesuOn") || tag.getBoolean("TesuOn");
-        tierIndex = tierFor(rate);
-        energyStorage.setCapacity(Math.max(1L, rate) * 2);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putString("TesuTier", TIERS[tierIndex]);
-        tag.putLong("TesuRate", rate);
-        tag.putBoolean("TesuOn", enabled);
-        return tag;
+        if (s.loading() && !s.has("TesuRate")) {
+            rate = tierOf(Math.max(0, java.util.Arrays.asList(TIERS).indexOf(tier))).getPowerRating();
+            enabled = true;
+        }
+        rate = Math.clamp(s.io("TesuRate", rate, StateIO.SYNC), 0L, MAX_RATE);
+        enabled = s.io("TesuOn", enabled, StateIO.SYNC);
+        if (s.loading()) {
+            tierIndex = tierFor(rate);
+            energyStorage.setCapacity(Math.max(1L, rate) * 2);
+        }
     }
 
     // ---- legacy grid API (used only when the independent engine is disabled)

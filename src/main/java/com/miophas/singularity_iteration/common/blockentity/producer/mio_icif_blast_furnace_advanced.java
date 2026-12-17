@@ -446,7 +446,7 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         super.state(s);
         s.items("inventory", itemHandler);
         s.tank("airTank", airTank);
-        progress = s.io("progress", progress);
+        progress = s.io("progress", progress, StateIO.PLACE);
         isWorking = s.io("isWorking", isWorking);
     }
 

@@ -169,11 +169,13 @@ public class mio_icif_block_steam_tunnel_part extends Block {
 
         @Override
         protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-            if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SteamTunnelFluidPortBlockEntity port)
+            if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SteamTunnelFluidPortBlockEntity port) {
+                port.dropOverflow();
                 for (int i = 0; i < port.getItemHandler().getSlots(); i++) {
                     ItemStack stack = port.getItemHandler().getStackInSlot(i);
                     if (!stack.isEmpty()) Block.popResource(level, pos, stack);
                 }
+            }
             super.onRemove(state, level, pos, newState, movedByPiston);
         }
     }

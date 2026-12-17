@@ -222,6 +222,7 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
         s.part("scex_extract_transfer", () -> inputTransfer.save(s.registries()), t -> inputTransfer.load(s.registries(), t), StateIO.PLACE);
         s.part("scex_output_transfer", () -> outputTransfer.save(s.registries()), t -> outputTransfer.load(s.registries(), t), StateIO.PLACE);
         s.beside(energy::save, t -> energy.load(energyOf(t, ENERGY_CAPACITY)));
+        s.off(StateIO.PLACE, "scex_fe_uncertain_output");
         if (s.loading()) {
             retryAfter = 0;
             // a damaged save must not make a negative request or overflow a transfer before the next tick

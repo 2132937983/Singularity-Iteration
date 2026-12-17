@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -645,36 +646,19 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
     // ==================== NBT serialization ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", itemHandler.serializeNBT(registries));
-        tag.put("biomassTank", biomassTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("biogasTank", biogasTank.writeToNBT(registries, new CompoundTag()));
-        // 旧键 "progress" 历史上存的是 BTU 工作进度（workCredit），保持写入 workCredit 以兼容旧存档。
-        tag.putInt("progress", (int) Math.min(Integer.MAX_VALUE, workCredit));
-        tag.putLong("scex_work_credit", workCredit);
-        tag.putLong("biomassProcessed", biomassProcessed);
-        if (byproductRecipeId != null) tag.putString("byproductRecipe", byproductRecipeId.toString());
-        tag.putBoolean("isWorking", isWorking);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("inventory")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("inventory"));
-        }
-        if (tag.contains("biomassTank")) {
-            biomassTank.readFromNBT(registries, tag.getCompound("biomassTank"));
-        }
-        if (tag.contains("biogasTank")) {
-            biogasTank.readFromNBT(registries, tag.getCompound("biogasTank"));
-        }
-        workCredit = Math.max(0, tag.contains("scex_work_credit", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)
-            ? tag.getLong("scex_work_credit") : tag.getLong("progress"));
-        biomassProcessed = Math.max(0, tag.getLong("biomassProcessed"));
-        byproductRecipeId = tag.contains("byproductRecipe") ? ResourceLocation.tryParse(tag.getString("byproductRecipe")) : null;
-        isWorking = level != null && level.isClientSide() && tag.getBoolean("isWorking");
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("inventory", itemHandler);
+        s.tank("biomassTank", biomassTank);
+        s.tank("biogasTank", biogasTank);
+        // "progress" is the work credit of a save from before scex_work_credit; still written for a downgrade
+        int oldCredit = s.io("progress", (int) Math.min(Integer.MAX_VALUE, workCredit), StateIO.PLACE);
+        if (s.loading() && !s.has("scex_work_credit")) workCredit = oldCredit;
+        workCredit = Math.max(0, s.io("scex_work_credit", workCredit));
+        biomassProcessed = Math.max(0, s.io("biomassProcessed", biomassProcessed));
+        byproductRecipeId = s.opt("byproductRecipe", byproductRecipeId);
+        isWorking = s.io("isWorking", isWorking);
+        if (s.loading() && !s.receiving()) isWorking = false;
     }
 
     @Override
@@ -682,11 +666,6 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
         // 0.1.10.17 (E-2): no client data. This used to send the whole save (inventory, tanks); the screen
         // gets those from its menu data, and nothing else reads them on the client.
         return new CompoundTag();
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        loadAdditional(tag, registries);
     }
 
     // ==================== MenuProvider ====================

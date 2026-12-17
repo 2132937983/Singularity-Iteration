@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.build;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.build.mio_icif_block_scaffold;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import net.minecraft.core.BlockPos;
@@ -12,7 +13,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  * 存储遮蔽器复制的方块和强化泡沫内的脚手架种类。
  */
 @SuppressWarnings("null")
-public class mio_icif_block_foam_entity extends BlockEntity {
+public class mio_icif_block_foam_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
 
     private static final String TAG_DISGUISED_BLOCK = "DisguisedBlockId";
     private static final String TAG_SOURCE_SCAFFOLD = "SourceScaffold";
@@ -80,24 +80,14 @@ public class mio_icif_block_foam_entity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (disguisedBlockId != null) {
-            tag.putString(TAG_DISGUISED_BLOCK, disguisedBlockId.toString());
-        }
-        if (sourceScaffold != null) {
-            tag.putString(TAG_SOURCE_SCAFFOLD, BuiltInRegistries.BLOCK.getKey(sourceScaffold).toString());
-        }
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void state(StateIO s) {
+        super.state(s);
         var previous = disguisedBlockId;
-        loadDisguise(tag, registries);
-        ResourceLocation scaffoldId = ResourceLocation.tryParse(tag.getString(TAG_SOURCE_SCAFFOLD));
-        sourceScaffold = scaffoldId != null && BuiltInRegistries.BLOCK.get(scaffoldId) instanceof mio_icif_block_scaffold scaffold
-                && scaffold.getStrength() >= 3 ? scaffold : null;
-        // 0.1.11.24: the chunk mesh draws the disguise (DisguiseModels): a new disguise on the client re-meshes the section
+        disguisedBlockId = s.opt(TAG_DISGUISED_BLOCK, disguisedBlockId, StateIO.SYNC);
+        var scaffold = s.opt(TAG_SOURCE_SCAFFOLD, sourceScaffold == null ? null : BuiltInRegistries.BLOCK.getKey(sourceScaffold));
+        if (!s.loading()) return;
+        sourceScaffold = scaffold != null && BuiltInRegistries.BLOCK.get(scaffold) instanceof mio_icif_block_scaffold block
+                && block.getStrength() >= 3 ? block : null;
         if (level != null && level.isClientSide && !java.util.Objects.equals(previous, disguisedBlockId)) refreshClientModel();
     }
 
@@ -105,48 +95,6 @@ public class mio_icif_block_foam_entity extends BlockEntity {
         requestModelDataUpdate();
         var state = getBlockState();
         level.sendBlockUpdated(worldPosition, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_IMMEDIATE);
-    }
-
-    private void loadDisguise(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains(TAG_DISGUISED_BLOCK)) {
-            String idStr = tag.getString(TAG_DISGUISED_BLOCK);
-            ResourceLocation id = ResourceLocation.tryParse(idStr);
-            if (id != null) {
-                this.disguisedBlockId = id;
-            } else {
-                this.disguisedBlockId = null;
-            }
-        } else {
-            this.disguisedBlockId = null;
-        }
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        if (disguisedBlockId != null) {
-            tag.putString(TAG_DISGUISED_BLOCK, disguisedBlockId.toString());
-        }
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        var previous = disguisedBlockId;
-        super.handleUpdateTag(tag, registries);
-        if (tag.contains(TAG_DISGUISED_BLOCK)) {
-            String idStr = tag.getString(TAG_DISGUISED_BLOCK);
-            ResourceLocation id = ResourceLocation.tryParse(idStr);
-            if (id != null) {
-                this.disguisedBlockId = id;
-            } else {
-                this.disguisedBlockId = null;
-            }
-        } else {
-            this.disguisedBlockId = null;
-        }
-        if (level != null && level.isClientSide && !java.util.Objects.equals(previous, disguisedBlockId)) refreshClientModel();
     }
 
     @Nullable

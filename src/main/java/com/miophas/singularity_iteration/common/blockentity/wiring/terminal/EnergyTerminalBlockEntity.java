@@ -1,25 +1,18 @@
 package com.miophas.singularity_iteration.common.blockentity.wiring.terminal;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_energy_terminal;
 import com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
-import com.miophas.singularity_iteration.core.api.energy.ICableEnergyNode;
-import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
 import com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable;
 import com.miophas.singularity_iteration.core.api.energy.grid.NodeStats;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHost;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
-import com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -32,7 +25,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,7 +42,7 @@ import java.util.List;
  * GUI, which cuts them from the grid (no input, no output, machines stop).
  */
 @SuppressWarnings("null")
-public class EnergyTerminalBlockEntity extends BlockEntity implements MenuProvider {
+public class EnergyTerminalBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider {
     public static final int WINDOW = 20;            // ticks per sample
     public static final int RESCAN_WINDOWS = 5;     // topology walk every 5 s
     public static final int MAX_CONDUCTORS = 8192;
@@ -396,15 +388,10 @@ public class EnergyTerminalBlockEntity extends BlockEntity implements MenuProvid
     public int clientAmbientTimer;
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putBoolean("Global", globalMode);
+    protected void state(StateIO s) {
+        super.state(s);
+        globalMode = s.io("Global", globalMode);
+        if (s.loading()) needsRescan = true;
     }
 
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        globalMode = !tag.contains("Global") || tag.getBoolean("Global");
-        needsRescan = true;
-    }
 }

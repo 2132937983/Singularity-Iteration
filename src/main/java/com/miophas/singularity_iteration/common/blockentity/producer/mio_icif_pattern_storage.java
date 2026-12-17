@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
@@ -211,9 +212,13 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
         tag.put("patterns",patterns);tag.putInt("current_index",currentIndex);
         if(hasUnresolvedPatterns())tag.put("scex_unresolved_patterns",unresolvedPatterns.copy());
     }
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){
-        super.saveAdditional(tag,registries);savePatternData(tag,registries);tag.put("inventory",itemHandler.serializeNBT(registries));
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        s.beside(tag -> savePatternData(tag, s.registries()), tag -> loadPatterns(tag, s.registries()), StateIO.SYNC);
+        s.items("inventory", itemHandler);
     }
+
     private void loadPatterns(CompoundTag tag,HolderLookup.Provider registries){
         storedPatterns.clear();unresolvedPatterns=new CompoundTag();quotedGeneration=Long.MIN_VALUE;
         if(tag.contains("scex_unresolved_patterns",Tag.TAG_COMPOUND))unresolvedPatterns=tag.getCompound("scex_unresolved_patterns").copy();
@@ -229,12 +234,6 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
         if(invalid){storedPatterns.clear();unresolvedPatterns.put("patterns",raw.copy());}
         currentIndex=tag.getInt("current_index");clampIndex();revision++;
     }
-    @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){
-        super.loadAdditional(tag,registries);loadPatterns(tag,registries);
-        if(tag.contains("inventory",Tag.TAG_COMPOUND))itemHandler.deserializeNBT(registries,tag.getCompound("inventory"));
-    }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries){var tag=super.getUpdateTag(registries);savePatternData(tag,registries);return tag;}
-    @Override public void handleUpdateTag(CompoundTag tag,HolderLookup.Provider registries){super.handleUpdateTag(tag,registries);loadPatterns(tag,registries);}
     @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.pattern_storage");}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new com.miophas.singularity_iteration.common.menu.producer.PatternStorageMenu(id,inventory,this);}
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_pattern_storage storage){if(!level.isClientSide()){AbstractEnergyBlockEntity.tick(level,pos,state,storage);storage.refreshStoredQuotes();}}

@@ -1,10 +1,10 @@
 package com.miophas.singularity_iteration.common.machine.mining;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_od_scanner;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_ov_scanner;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -23,7 +23,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -32,17 +31,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.slf4j.Logger;
-import com.mojang.logging.LogUtils;
 
 /**
  * 高级采矿机方块实体类
@@ -57,7 +50,6 @@ public class AdvancedMinerBlockEntity extends com.miophas.singularity_iteration.
     private final int[] scexOutputCursors = new int[6];
     private final boolean[] scexOutputScanned = new boolean[6];
     private ItemStack scexOutputHead = ItemStack.EMPTY;
-
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .battery()  // 电池
@@ -327,7 +319,6 @@ private int currentDepth = 0;           // 当前挖掘深度
     public int minedLayer() { return clientRange > 0 ? worldPosition.getY() - 1 - currentDepth : Integer.MIN_VALUE; }
 
     // ------------------------------------------------------------------ 0.1.11.255: the range (choice and preview in AbstractMinerBlockEntity)
-
 
     // ------------------------------------------------------------------ 0.1.11.256 (miner overhaul K5): the effects
 
@@ -1049,145 +1040,121 @@ private int currentDepth = 0;           // 当前挖掘深度
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put(ACTION_OWNER_KEY, actionOwner.save());
-        tag.put("scex_pending_mining_drops", scexPendingDrops.save(registries));
-        tag.put("scex_mining_payment", scexMiningPayment.save());
-        tag.putInt("currentDepth", currentDepth);
-        tag.putBoolean("scex_ores_only", oresOnly);
-        if (layerLeft != null) {
-            tag.putIntArray("scex_layer_left", layerLeft.clone());   // the tag keeps the array, and may be written later
-            tag.putInt("scex_pass_top", passTop);
-            tag.putInt("scex_scan_y", scanY);
+    protected void state(StateIO s) {
+        super.state(s);
+        CompoundTag tag = s.tag();
+        // not there before 0.1.11.252: everything, as that machine did
+        if (s.loading() && !s.receiving()) oresOnly = fillHoles = false;
+        silkTouchMode = s.io("silkTouchMode", silkTouchMode, StateIO.SYNC);
+        autoEjectMode = s.io("autoEjectMode", autoEjectMode, StateIO.SYNC);
+        whitelistMode = s.io("whitelistMode", whitelistMode, StateIO.SYNC);
+        oresOnly = s.io("scex_ores_only", oresOnly, StateIO.SYNC);
+        fillHoles = s.io("scex_fill_holes", fillHoles);
+        currentDepth = Math.max(0, s.io("currentDepth", currentDepth, StateIO.SYNC, StateIO.PLACE));
+        if (s.loading()) rangeChoice = MinerRange.load(tag);
+        else s.io("scex_range_choice", rangeChoice, StateIO.SYNC);
+        s.beside(to -> saveFilterStacks(to, s.registries()), from -> loadFilterStacks(from, s.registries()), StateIO.SYNC);
+        rangeShownAt = s.io("scex_range_at", rangeShownAt, StateIO.SYNC_ONLY);
+        if (s.sending()) {
+            tag.putInt("scex_core", level == null ? MinerCore.REST : coreMode());
+            tag.putInt("scex_range", getMiningRangeRadius());   // 0.1.11.251: the outline of the range was never drawn
         }
-        tag.putInt("scex_pass_radius", passRadius);
-        tag.putBoolean("scex_fill_holes", fillHoles);
-        tag.putInt("scex_range_choice", rangeChoice);
-        if (!oresOff.isEmpty()) {
-            var off = new net.minecraft.nbt.ListTag();
-            for (String key : oresOff) off.add(net.minecraft.nbt.StringTag.valueOf(key));
-            tag.put("scex_ores_off", off);
+        if (s.receiving()) {
+            clientRange = Math.clamp(tag.getInt("scex_range"), 0, MiningLayer.MAX_RADIUS);
+            core.mode(tag.getInt("scex_core"), currentDepth + 1);
         }
-        if (!ores.isEmpty()) {
-            var list = new net.minecraft.nbt.ListTag();
-            for (Ore ore : ores) {
-                var entry = new CompoundTag();
-                entry.putString("key", ore.key);
-                entry.putString("block", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(ore.icon).toString());
-                entry.putInt("count", ore.count);
-                list.add(entry);
+        s.off(StateIO.PLACE, ACTION_OWNER_KEY, "tipPos", "oresInCurrentLayer", "currentOreIndex", "workTicker",
+            "scex_mining_payment", "scex_pending_mining_drops", "scex_skipped", "scex_skipped_more", "scex_unloaded_chunks", "scex_pass_chunks",
+            "scex_layer_left", "scex_pass_top", "scex_scan_y", "scex_pass_radius", "scex_ores_found", "scex_map");
+        if (s.saving()) {
+            tag.put(ACTION_OWNER_KEY, actionOwner.save());
+            tag.put("scex_pending_mining_drops", scexPendingDrops.save(s.registries()));
+            tag.put("scex_mining_payment", scexMiningPayment.save());
+            if (layerLeft != null) {
+                tag.putIntArray("scex_layer_left", layerLeft.clone());   // the tag keeps the array, and may be written later
+                tag.putInt("scex_pass_top", passTop);
+                tag.putInt("scex_scan_y", scanY);
             }
-            tag.put("scex_ores_found", list);
-            tag.putByteArray("scex_map", map.clone());
+            tag.putInt("scex_pass_radius", passRadius);
+            if (!oresOff.isEmpty()) {
+                var off = new net.minecraft.nbt.ListTag();
+                for (String key : oresOff) off.add(net.minecraft.nbt.StringTag.valueOf(key));
+                tag.put("scex_ores_off", off);
+            }
+            if (!ores.isEmpty()) {
+                var list = new net.minecraft.nbt.ListTag();
+                for (Ore ore : ores) {
+                    var entry = new CompoundTag();
+                    entry.putString("key", ore.key);
+                    entry.putString("block", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(ore.icon).toString());
+                    entry.putInt("count", ore.count);
+                    list.add(entry);
+                }
+                tag.put("scex_ores_found", list);
+                tag.putByteArray("scex_map", map.clone());
+            }
+            if (!skipped.isEmpty()) tag.putLongArray("scex_skipped", skipped.toLongArray());
+            tag.putInt("scex_skipped_more", skippedMore);
+            if (!unloadedChunks.isEmpty()) tag.putLongArray("scex_unloaded_chunks", unloadedChunks.toLongArray());
+            if (!passChunks.isEmpty()) tag.putLongArray("scex_pass_chunks", passChunks.toLongArray());
+            if (tipPos != null) {
+                tag.putLong("tipPos", tipPos.asLong());
+            }
         }
-        tag.putBoolean("silkTouchMode", silkTouchMode);
-        tag.putBoolean("autoEjectMode", autoEjectMode);
-        tag.putBoolean("whitelistMode", whitelistMode);
-        if (!skipped.isEmpty()) tag.putLongArray("scex_skipped", skipped.toLongArray());
-        tag.putInt("scex_skipped_more", skippedMore);
-        if (!unloadedChunks.isEmpty()) tag.putLongArray("scex_unloaded_chunks", unloadedChunks.toLongArray());
-        if (!passChunks.isEmpty()) tag.putLongArray("scex_pass_chunks", passChunks.toLongArray());
-        if (tipPos != null) {
-            tag.putLong("tipPos", tipPos.asLong());
+        if (s.loading() && !s.receiving()) {
+            actionOwner = MachineActionOwner.load(tag, ACTION_OWNER_KEY, LEGACY_ACTOR);
+            scexPendingDrops.load(s.registries(), tag.getList("scex_pending_mining_drops", net.minecraft.nbt.Tag.TAG_COMPOUND));
+            scexMiningPayment.load(tag.getCompound("scex_mining_payment"));
+            scexScanConfigurationDirty = true;
+            forgetSkipped();
+            for (long pos : tag.getLongArray("scex_skipped")) if (skipped.size() < MAX_SKIPPED) skipped.add(pos);
+            skippedMore = Math.max(0, tag.getInt("scex_skipped_more"));
+            for (long chunk : tag.getLongArray("scex_unloaded_chunks")) if (unloadedChunks.size() < MAX_CHUNKS) unloadedChunks.add(chunk);
+            for (long chunk : tag.getLongArray("scex_pass_chunks")) if (passChunks.size() < MAX_CHUNKS) passChunks.add(chunk);
+            oresOff.clear();
+            for (var key : tag.getList("scex_ores_off", net.minecraft.nbt.Tag.TAG_STRING)) if (oresOff.size() < 256) oresOff.add(key.getAsString());
+            ores.clear();
+            for (var found : tag.getList("scex_ores_found", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag entry = (CompoundTag) found;
+                var id = net.minecraft.resources.ResourceLocation.tryParse(entry.getString("block"));
+                if (ores.size() >= MAX_ORES || id == null) break;   // the places below must not move
+                Ore ore = new Ore(entry.getString("key"), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id));
+                ore.count = Math.max(0, entry.getInt("count"));
+                ores.add(ore);
+            }
+            java.util.Arrays.fill(map, (byte) 0);
+            java.util.Arrays.fill(mapVotes, (byte) 1);
+            byte[] cells = tag.getByteArray("scex_map");
+            if (cells.length == map.length) for (int i = 0; i < map.length; i++) map[i] = cells[i] >= 0 && cells[i] <= ores.size() ? cells[i] : 0;
+            oreKeys.clear();
+            tipPos = null;
+            if (tag.contains("tipPos")) {
+                var savedTip = BlockPos.of(tag.getLong("tipPos"));
+                // 高级采矿机只会向下开采：开采层必须严格位于机器下方。
+                // 结构方块 /clone、蓝图搬运模组复制方块实体 NBT，或旧存档可能写入更高的 Y，
+                // 若不校验，机器会回头开挖自己上方（含风电等玩家建筑）的整层方块。
+                if (savedTip.getY() < worldPosition.getY()) tipPos = savedTip;
+            }
+            targets.clear();   // the layer of the tip is listed again
+            nextTarget = 0;
+            layerListed = false;
+            wantedStates.clear();
+            if (tipPos != null && (tipPos.getX() != worldPosition.getX() || tipPos.getZ() != worldPosition.getZ())) tipPos = null;
+            passRadius = tag.contains("scex_pass_radius") ? Math.clamp(tag.getInt("scex_pass_radius"), -1, MiningLayer.MAX_RADIUS) : -1;
+            layerLeft = null;
+            scanCredit = 0;
+            if (tipPos == null) { forgetSkipped(); passRadius = -1; ores.clear(); java.util.Arrays.fill(map, (byte) 0); }   // moved or new: what was left out belongs to another place
+            else if (tag.contains("scex_layer_left")) {
+                int[] left = tag.getIntArray("scex_layer_left").clone();
+                passTop = tag.getInt("scex_pass_top");
+                scanY = Math.min(passTop, tag.getInt("scex_scan_y"));
+                boolean valid = left.length > 0 && left.length <= 4096 && passTop < worldPosition.getY() && tipPos.getY() <= passTop
+                    && tipPos.getY() >= passTop - left.length && scanY >= passTop - left.length;
+                for (int n : left) valid &= n >= 0 && n <= MiningLayer.MAX_POSITIONS;
+                if (valid && tag.contains("scex_fill_holes")) layerLeft = left;   // 0.1.11.252 did not count the ores: scans again from here
+            }
+            resetLootOutputScan();
         }
-        saveFilterStacks(tag, registries);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        actionOwner = MachineActionOwner.load(tag, ACTION_OWNER_KEY, LEGACY_ACTOR);
-        scexPendingDrops.load(registries, tag.getList("scex_pending_mining_drops", net.minecraft.nbt.Tag.TAG_COMPOUND));
-        scexMiningPayment.load(tag.getCompound("scex_mining_payment"));
-        scexScanConfigurationDirty = true;
-        currentDepth = Math.max(0, tag.getInt("currentDepth"));
-        oresOnly = tag.getBoolean("scex_ores_only");   // not there before 0.1.11.252: everything, as that machine did
-        silkTouchMode = tag.getBoolean("silkTouchMode");
-        autoEjectMode = tag.getBoolean("autoEjectMode");
-        whitelistMode = tag.getBoolean("whitelistMode");
-        if (tag.contains("scex_range")) clientRange = Math.clamp(tag.getInt("scex_range"), 0, MiningLayer.MAX_RADIUS);
-        forgetSkipped();
-        for (long pos : tag.getLongArray("scex_skipped")) if (skipped.size() < MAX_SKIPPED) skipped.add(pos);
-        skippedMore = Math.max(0, tag.getInt("scex_skipped_more"));
-        for (long chunk : tag.getLongArray("scex_unloaded_chunks")) if (unloadedChunks.size() < MAX_CHUNKS) unloadedChunks.add(chunk);
-        for (long chunk : tag.getLongArray("scex_pass_chunks")) if (passChunks.size() < MAX_CHUNKS) passChunks.add(chunk);
-        fillHoles = tag.getBoolean("scex_fill_holes");
-        rangeChoice = MinerRange.load(tag);
-        if (tag.contains("scex_core")) core.mode(tag.getInt("scex_core"), currentDepth + 1);
-        if (tag.contains("scex_range_at")) rangeShownAt = tag.getLong("scex_range_at");
-        oresOff.clear();
-        for (var key : tag.getList("scex_ores_off", net.minecraft.nbt.Tag.TAG_STRING)) if (oresOff.size() < 256) oresOff.add(key.getAsString());
-        ores.clear();
-        for (var found : tag.getList("scex_ores_found", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-            CompoundTag entry = (CompoundTag) found;
-            var id = net.minecraft.resources.ResourceLocation.tryParse(entry.getString("block"));
-            if (ores.size() >= MAX_ORES || id == null) break;   // the places below must not move
-            Ore ore = new Ore(entry.getString("key"), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id));
-            ore.count = Math.max(0, entry.getInt("count"));
-            ores.add(ore);
-        }
-        java.util.Arrays.fill(map, (byte) 0);
-        java.util.Arrays.fill(mapVotes, (byte) 1);
-        byte[] cells = tag.getByteArray("scex_map");
-        if (cells.length == map.length) for (int i = 0; i < map.length; i++) map[i] = cells[i] >= 0 && cells[i] <= ores.size() ? cells[i] : 0;
-        oreKeys.clear();
-        tipPos = null;
-        if (tag.contains("tipPos")) {
-            var savedTip = BlockPos.of(tag.getLong("tipPos"));
-            // 高级采矿机只会向下开采：开采层必须严格位于机器下方。
-            // 结构方块 /clone、蓝图搬运模组复制方块实体 NBT，或旧存档可能写入更高的 Y，
-            // 若不校验，机器会回头开挖自己上方（含风电等玩家建筑）的整层方块。
-            if (savedTip.getY() < worldPosition.getY()) tipPos = savedTip;
-        }
-        targets.clear();   // the layer of the tip is listed again
-        nextTarget = 0;
-        layerListed = false;
-        wantedStates.clear();
-        if (tipPos != null && (tipPos.getX() != worldPosition.getX() || tipPos.getZ() != worldPosition.getZ())) tipPos = null;
-        passRadius = tag.contains("scex_pass_radius") ? Math.clamp(tag.getInt("scex_pass_radius"), -1, MiningLayer.MAX_RADIUS) : -1;
-        layerLeft = null;
-        scanCredit = 0;
-        if (tipPos == null) { forgetSkipped(); passRadius = -1; ores.clear(); java.util.Arrays.fill(map, (byte) 0); }   // moved or new: what was left out belongs to another place
-        else if (tag.contains("scex_layer_left")) {
-            int[] left = tag.getIntArray("scex_layer_left").clone();
-            passTop = tag.getInt("scex_pass_top");
-            scanY = Math.min(passTop, tag.getInt("scex_scan_y"));
-            boolean valid = left.length > 0 && left.length <= 4096 && passTop < worldPosition.getY() && tipPos.getY() <= passTop
-                && tipPos.getY() >= passTop - left.length && scanY >= passTop - left.length;
-            for (int n : left) valid &= n >= 0 && n <= MiningLayer.MAX_POSITIONS;
-            if (valid && tag.contains("scex_fill_holes")) layerLeft = left;   // 0.1.11.252 did not count the ores: scans again from here
-        }
-        resetLootOutputScan();
-        loadFilterStacks(tag, registries);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putBoolean("silkTouchMode", silkTouchMode);
-        tag.putBoolean("whitelistMode", whitelistMode);
-        tag.putBoolean("autoEjectMode", autoEjectMode);
-        tag.putBoolean("scex_ores_only", oresOnly);
-        tag.putInt("currentDepth", currentDepth);
-        tag.putLong("scex_range_at", rangeShownAt);
-        tag.putInt("scex_range_choice", rangeChoice);
-        tag.putInt("scex_core", level == null ? MinerCore.REST : coreMode());
-        tag.putInt("scex_range", getMiningRangeRadius());   // 0.1.11.251: the outline of the range was never drawn
-        saveFilterStacks(tag, registries);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (tag.contains("silkTouchMode")) {
-            silkTouchMode = tag.getBoolean("silkTouchMode");
-        }
-        if (tag.contains("whitelistMode")) {
-            whitelistMode = tag.getBoolean("whitelistMode");
-        }
-        loadFilterStacks(tag, registries);
     }
 
     private void saveFilterStacks(CompoundTag tag, HolderLookup.Provider registries) {

@@ -698,6 +698,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
     }
 
     public void drops() {
+        dropOverflow();
         for (int i = 0; i < itemHandler.getSlots(); i++) {
             ItemStack itemStack = itemHandler.getStackInSlot(i);
             if (!itemStack.isEmpty()) {

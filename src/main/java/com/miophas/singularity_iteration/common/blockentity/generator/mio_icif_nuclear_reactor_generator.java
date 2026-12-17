@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
@@ -32,9 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -811,90 +810,96 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         @Override public void set(int i,int value){}
         @Override public int getCount(){return 13;}
     }
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider provider){
-        super.saveAdditional(tag,provider);tag.putLong("HeatStored",heat.getHeatStored());tag.putLong("MaxHeatStored",heat.getMaxHeatStored());
-        tag.putInt("CurrentHeatGeneration",lastHeat);tag.putLong("CurrentEnergyGeneration",rate.whole());tag.putBoolean("IsRunning",isRunning());tag.putInt("ReactorCycleTicks",cycleRemaining);tag.putString("ReactorMode",mode.getName());tag.putInt("FeedRate",feedRate);
-        ListTag legacy=new ListTag();for(int i=0;i<54;i++)if(!getItem(i).isEmpty()){CompoundTag item=(CompoundTag)getItem(i).save(provider);item.putByte("Slot",(byte)i);legacy.add(item);}tag.put("ReactorItems",legacy);
-        CompoundTag fluidTag=new CompoundTag();fluid.saveToNBT(fluidTag,provider);tag.put("FluidHandler",fluidTag);
-        if(auditOwner!=null){tag.putUUID("AuditOwner",auditOwner);tag.putString("AuditOwnerName",auditOwnerName);}   // 0.1.10.12
-        CompoundTag saved=new CompoundTag();saved.putInt("version",2);saved.putLong("rate",rate.whole());saved.putLong("rate_fraction",rate.fraction());saved.put("hold",hold.copy());saved.putString("failure",failure);saved.put("accident",saveAccident());tag.put("scex_reactor",saved);
-        tag.putInt("scex_scram_setpoint",scramSetpoint);tag.putBoolean("scex_scram_tripped",tripped);   // 0.1.11.21
-        if(hasLayoutGuide()){   // 0.1.11.76: the layout guide, only when there is one
-            ListTag guide=new ListTag();
-            for(int i=0;i<SLOT_COUNT;i++)if(layoutGuide[i]!=null){CompoundTag entry=new CompoundTag();entry.putByte("Slot",(byte)i);entry.putString("Item",layoutGuide[i].toString());guide.add(entry);}
-            tag.put(LAYOUT_GUIDE_TAG,guide);
-        }
-    }
-    @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider provider){
-        super.loadAdditional(tag,provider);hold=new CompoundTag();failure="";lastHeat=0;accident=new ReactorAccidentLatch();closeAccess();frameAt=Long.MIN_VALUE;
-        scramSetpoint=tag.contains("scex_scram_setpoint")?Math.max(MIN_SETPOINT,Math.min(MAX_SETPOINT,tag.getInt("scex_scram_setpoint"))):MAX_SETPOINT;   // 0.1.11.21
-        tripped=tag.getBoolean("scex_scram_tripped");
-        // 0.1.11.76: the layout guide; a bad entry is skipped (the guide is advice, never a reason to hold the reactor)
-        java.util.Arrays.fill(layoutGuide,null);
-        for(Tag raw:tag.getList(LAYOUT_GUIDE_TAG,Tag.TAG_COMPOUND)){CompoundTag entry=(CompoundTag)raw;int slot=entry.getByte("Slot")&255;
-            var id=net.minecraft.resources.ResourceLocation.tryParse(entry.getString("Item"));if(slot<SLOT_COUNT&&id!=null)layoutGuide[slot]=id;}
-        auditOwner=tag.hasUUID("AuditOwner")?tag.getUUID("AuditOwner"):null;auditOwnerName=tag.getString("AuditOwnerName");   // 0.1.10.12
-        long stored=tag.getLong("HeatStored");if(stored<0){hold.put("invalid_heat",tag.get("HeatStored").copy());stored=0;}heat.setHeat(stored);
-        long max=tag.getLong("MaxHeatStored");heat.setCapacity(max>0?max:10000);
-        cycleRemaining=tag.contains("ReactorCycleTicks")?tag.getInt("ReactorCycleTicks"):19;
-        if(cycleRemaining<0||cycleRemaining>19){hold.put("invalid_cycle",tag.get("ReactorCycleTicks").copy());cycleRemaining=19;}
-        // 0.1.11.4: a saved "LiquidCooling" tank (removed feature) is ignored; its coolant is gone
-        feedRate=tag.contains("FeedRate")?Math.max(MIN_FEED,Math.min(MAX_FEED,tag.getInt("FeedRate"))):1;
-        String savedMode=tag.getString("ReactorMode");mode=mio_icif_reactor_mode.fromString(savedMode);
-        if(!savedMode.isEmpty()&&!savedMode.equals("generator")&&!savedMode.equals("fluid"))hold.putString("unknown_mode",savedMode);
-        if(tag.contains("FluidHandler",Tag.TAG_COMPOUND))fluid.loadFromNBT(tag.getCompound("FluidHandler"),provider);
-        if(!tag.contains("Items",Tag.TAG_COMPOUND)&&tag.contains("ReactorItems",Tag.TAG_LIST)){
-            boolean[] seen=new boolean[54];ListTag items=tag.getList("ReactorItems",Tag.TAG_COMPOUND);
-            for(int i=0;i<items.size();i++){CompoundTag entry=items.getCompound(i);int slot=entry.getByte("Slot")&255;var stack=ItemStack.parse(provider,entry);
-                if(slot>=54||seen[slot]||stack.isEmpty()){hold.put("legacy_inventory",items.copy());continue;}seen[slot]=true;itemHandler.setStackInSlot(slot,stack.get());}
-        }
-        if(tag.contains("Items",Tag.TAG_COMPOUND)){
-            CompoundTag inventory=tag.getCompound("Items");ListTag entries=inventory.getList("Items",Tag.TAG_COMPOUND);boolean[] seen=new boolean[54];
-            if(inventory.getInt("Size")!=54||!inventory.getAllKeys().stream().allMatch(k->k.equals("Size")||k.equals("Items")))hold.put("unknown_inventory",inventory.copy());
-            for(int i=0;i<entries.size();i++){var entry=entries.getCompound(i);int slot=entry.getInt("Slot");var parsed=ItemStack.parse(provider,entry.getCompound("Item"));
-                if(slot<0||slot>=54||seen[slot]||parsed.isEmpty()){hold.put("invalid_inventory",inventory.copy());continue;}seen[slot]=true;
-            }
-            if(tag.contains("ReactorItems",Tag.TAG_LIST)){
-                ItemStack[] legacy=new ItemStack[54];java.util.Arrays.fill(legacy,ItemStack.EMPTY);ListTag items=tag.getList("ReactorItems",Tag.TAG_COMPOUND);boolean valid=true;boolean[] legacySeen=new boolean[54];
-                for(int i=0;i<items.size();i++){var entry=items.getCompound(i);int slot=entry.getByte("Slot")&255;var parsed=ItemStack.parse(provider,entry);
-                    if(slot>=54||legacySeen[slot]||parsed.isEmpty()){valid=false;continue;}legacySeen[slot]=true;legacy[slot]=parsed.get();}
-                for(int i=0;i<54;i++)valid&=ItemStack.matches(legacy[i],itemHandler.getStackInSlot(i));
-                if(!valid){hold.put("conflicting_legacy_inventory",items.copy());hold.put("primary_inventory",inventory.copy());}
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            tag.putLong("HeatStored",heat.getHeatStored());tag.putLong("MaxHeatStored",heat.getMaxHeatStored());
+            tag.putInt("CurrentHeatGeneration",lastHeat);tag.putLong("CurrentEnergyGeneration",rate.whole());tag.putBoolean("IsRunning",isRunning());tag.putInt("ReactorCycleTicks",cycleRemaining);tag.putString("ReactorMode",mode.getName());tag.putInt("FeedRate",feedRate);
+            ListTag legacy=new ListTag();for(int i=0;i<54;i++)if(!getItem(i).isEmpty()){CompoundTag item=(CompoundTag)getItem(i).save(s.registries());item.putByte("Slot",(byte)i);legacy.add(item);}tag.put("ReactorItems",legacy);
+            CompoundTag fluidTag=new CompoundTag();fluid.saveToNBT(fluidTag,s.registries());tag.put("FluidHandler",fluidTag);
+            if(auditOwner!=null){tag.putUUID("AuditOwner",auditOwner);tag.putString("AuditOwnerName",auditOwnerName);}   // 0.1.10.12
+            CompoundTag saved=new CompoundTag();saved.putInt("version",2);saved.putLong("rate",rate.whole());saved.putLong("rate_fraction",rate.fraction());saved.put("hold",hold.copy());saved.putString("failure",failure);saved.put("accident",saveAccident());tag.put("scex_reactor",saved);
+            tag.putInt("scex_scram_setpoint",scramSetpoint);tag.putBoolean("scex_scram_tripped",tripped);   // 0.1.11.21
+            if(hasLayoutGuide()){   // 0.1.11.76: the layout guide, only when there is one
+                ListTag guide=new ListTag();
+                for(int i=0;i<SLOT_COUNT;i++)if(layoutGuide[i]!=null){CompoundTag entry=new CompoundTag();entry.putByte("Slot",(byte)i);entry.putString("Item",layoutGuide[i].toString());guide.add(entry);}
+                tag.put(LAYOUT_GUIDE_TAG,guide);
             }
         }
-        if(tag.contains("scex_reactor",Tag.TAG_COMPOUND)){
-            CompoundTag own=tag.getCompound("scex_reactor");
-            int version=own.getInt("version");
-            if(version==1||version==2){
-                hold.merge(own.getCompound("hold").copy());failure=own.getString("failure");
-                try{rate=savedRate(own);}
-                catch(IllegalArgumentException error){hold.put("invalid_rate",own.copy());rate=EnergyAmount.ZERO;}
-                // 0.1.10.38: a reactor held only because it ran above 8192 EU/t before a reload is freed (its rate is valid now)
-                if(hold.contains("invalid_rate",Tag.TAG_COMPOUND)&&!own.getCompound("hold").isEmpty()){
-                    try{var freed=savedRate(hold.getCompound("invalid_rate"));hold.remove("invalid_rate");rate=freed;}
-                    catch(IllegalArgumentException stillInvalid){/* keeps the hold */}
+        if (s.loading() && !s.receiving()) {
+            hold=new CompoundTag();failure="";lastHeat=0;accident=new ReactorAccidentLatch();closeAccess();frameAt=Long.MIN_VALUE;
+            scramSetpoint=tag.contains("scex_scram_setpoint")?Math.max(MIN_SETPOINT,Math.min(MAX_SETPOINT,tag.getInt("scex_scram_setpoint"))):MAX_SETPOINT;   // 0.1.11.21
+            tripped=tag.getBoolean("scex_scram_tripped");
+            // 0.1.11.76: the layout guide; a bad entry is skipped (the guide is advice, never a reason to hold the reactor)
+            java.util.Arrays.fill(layoutGuide,null);
+            for(Tag raw:tag.getList(LAYOUT_GUIDE_TAG,Tag.TAG_COMPOUND)){CompoundTag entry=(CompoundTag)raw;int slot=entry.getByte("Slot")&255;
+                var id=net.minecraft.resources.ResourceLocation.tryParse(entry.getString("Item"));if(slot<SLOT_COUNT&&id!=null)layoutGuide[slot]=id;}
+            auditOwner=tag.hasUUID("AuditOwner")?tag.getUUID("AuditOwner"):null;auditOwnerName=tag.getString("AuditOwnerName");   // 0.1.10.12
+            long stored=tag.getLong("HeatStored");if(stored<0){hold.put("invalid_heat",tag.get("HeatStored").copy());stored=0;}heat.setHeat(stored);
+            long max=tag.getLong("MaxHeatStored");heat.setCapacity(max>0?max:10000);
+            cycleRemaining=tag.contains("ReactorCycleTicks")?tag.getInt("ReactorCycleTicks"):19;
+            if(cycleRemaining<0||cycleRemaining>19){hold.put("invalid_cycle",tag.get("ReactorCycleTicks").copy());cycleRemaining=19;}
+            // 0.1.11.4: a saved "LiquidCooling" tank (removed feature) is ignored; its coolant is gone
+            feedRate=tag.contains("FeedRate")?Math.max(MIN_FEED,Math.min(MAX_FEED,tag.getInt("FeedRate"))):1;
+            String savedMode=tag.getString("ReactorMode");mode=mio_icif_reactor_mode.fromString(savedMode);
+            if(!savedMode.isEmpty()&&!savedMode.equals("generator")&&!savedMode.equals("fluid"))hold.putString("unknown_mode",savedMode);
+            if(tag.contains("FluidHandler",Tag.TAG_COMPOUND))fluid.loadFromNBT(tag.getCompound("FluidHandler"),s.registries());
+            if(!tag.contains("Items",Tag.TAG_COMPOUND)&&tag.contains("ReactorItems",Tag.TAG_LIST)){
+                boolean[] seen=new boolean[54];ListTag items=tag.getList("ReactorItems",Tag.TAG_COMPOUND);
+                for(int i=0;i<items.size();i++){CompoundTag entry=items.getCompound(i);int slot=entry.getByte("Slot")&255;var stack=ItemStack.parse(s.registries(),entry);
+                    if(slot>=54||seen[slot]||stack.isEmpty()){hold.put("legacy_inventory",items.copy());continue;}seen[slot]=true;itemHandler.setStackInSlot(slot,stack.get());}
+            }
+            if(tag.contains("Items",Tag.TAG_COMPOUND)){
+                CompoundTag inventory=tag.getCompound("Items");ListTag entries=inventory.getList("Items",Tag.TAG_COMPOUND);boolean[] seen=new boolean[54];
+                if(inventory.getInt("Size")!=54||!inventory.getAllKeys().stream().allMatch(k->k.equals("Size")||k.equals("Items")))hold.put("unknown_inventory",inventory.copy());
+                for(int i=0;i<entries.size();i++){var entry=entries.getCompound(i);int slot=entry.getInt("Slot");var parsed=ItemStack.parse(s.registries(),entry.getCompound("Item"));
+                    if(slot<0||slot>=54||seen[slot]||parsed.isEmpty()){hold.put("invalid_inventory",inventory.copy());continue;}seen[slot]=true;
                 }
-                if(version==2){
-                    if(!own.getAllKeys().equals(java.util.Set.of("version","rate","rate_fraction","hold","failure","accident")))hold.put("unknown_reactor_fields",own.copy());
-                    if(!own.contains("version",Tag.TAG_INT)||!own.contains("rate",Tag.TAG_LONG)||!own.contains("rate_fraction",Tag.TAG_LONG)
-                        ||!own.contains("hold",Tag.TAG_COMPOUND)||!own.contains("failure",Tag.TAG_STRING))hold.put("invalid_reactor_fields",own.copy());
-                    try{
-                        if(!own.contains("accident",Tag.TAG_COMPOUND))throw new IllegalArgumentException("Missing accident state");
-                        accident=loadAccident(own.getCompound("accident"));
-                        var trigger=accident.trigger();
-                        if(trigger!=null&&(Math.min(trigger.finalHeat(),trigger.finalCapacity())!=stored||trigger.finalCapacity()!=heat.getMaxHeatStored()))throw new IllegalArgumentException("Conflicting accident thermal state");
-                    }catch(IllegalArgumentException error){hold.put("invalid_accident",own.copy());accident=new ReactorAccidentLatch();}
-                }else if(LEGACY_ACCIDENT_FAILURE.equals(failure)){
-                    if(hold.isEmpty()&&rate.isZero()&&max>0&&stored>=max){
-                        accident.armAfterCommit(ReactorAccidentLatch.decide(stored,max,0,Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get()));
-                    }else hold.put("inconsistent_legacy_accident",own.copy());
+                if(tag.contains("ReactorItems",Tag.TAG_LIST)){
+                    ItemStack[] legacy=new ItemStack[54];java.util.Arrays.fill(legacy,ItemStack.EMPTY);ListTag items=tag.getList("ReactorItems",Tag.TAG_COMPOUND);boolean valid=true;boolean[] legacySeen=new boolean[54];
+                    for(int i=0;i<items.size();i++){var entry=items.getCompound(i);int slot=entry.getByte("Slot")&255;var parsed=ItemStack.parse(s.registries(),entry);
+                        if(slot>=54||legacySeen[slot]||parsed.isEmpty()){valid=false;continue;}legacySeen[slot]=true;legacy[slot]=parsed.get();}
+                    for(int i=0;i<54;i++)valid&=ItemStack.matches(legacy[i],itemHandler.getStackInSlot(i));
+                    if(!valid){hold.put("conflicting_legacy_inventory",items.copy());hold.put("primary_inventory",inventory.copy());}
                 }
-            }else hold.put("future_reactor",own.copy());
-        }else if(tag.contains("scex_reactor"))hold.put("invalid_reactor_tag",tag.get("scex_reactor").copy());
-        if(hasReactorAccident()){rate=EnergyAmount.ZERO;failure=accidentFailure();}
-        if(!hold.isEmpty()){rate=EnergyAmount.ZERO;failure="Saved reactor state requires recovery";}
-        setAsPowerSource(REACTOR_PACKET);energyStorage.setOutputEnabled(false);
+            }
+            if(tag.contains("scex_reactor",Tag.TAG_COMPOUND)){
+                CompoundTag own=tag.getCompound("scex_reactor");
+                int version=own.getInt("version");
+                if(version==1||version==2){
+                    hold.merge(own.getCompound("hold").copy());failure=own.getString("failure");
+                    try{rate=savedRate(own);}
+                    catch(IllegalArgumentException error){hold.put("invalid_rate",own.copy());rate=EnergyAmount.ZERO;}
+                    // 0.1.10.38: a reactor held only because it ran above 8192 EU/t before a reload is freed (its rate is valid now)
+                    if(hold.contains("invalid_rate",Tag.TAG_COMPOUND)&&!own.getCompound("hold").isEmpty()){
+                        try{var freed=savedRate(hold.getCompound("invalid_rate"));hold.remove("invalid_rate");rate=freed;}
+                        catch(IllegalArgumentException stillInvalid){/* keeps the hold */}
+                    }
+                    if(version==2){
+                        if(!own.getAllKeys().equals(java.util.Set.of("version","rate","rate_fraction","hold","failure","accident")))hold.put("unknown_reactor_fields",own.copy());
+                        if(!own.contains("version",Tag.TAG_INT)||!own.contains("rate",Tag.TAG_LONG)||!own.contains("rate_fraction",Tag.TAG_LONG)
+                            ||!own.contains("hold",Tag.TAG_COMPOUND)||!own.contains("failure",Tag.TAG_STRING))hold.put("invalid_reactor_fields",own.copy());
+                        try{
+                            if(!own.contains("accident",Tag.TAG_COMPOUND))throw new IllegalArgumentException("Missing accident state");
+                            accident=loadAccident(own.getCompound("accident"));
+                            var trigger=accident.trigger();
+                            if(trigger!=null&&(Math.min(trigger.finalHeat(),trigger.finalCapacity())!=stored||trigger.finalCapacity()!=heat.getMaxHeatStored()))throw new IllegalArgumentException("Conflicting accident thermal state");
+                        }catch(IllegalArgumentException error){hold.put("invalid_accident",own.copy());accident=new ReactorAccidentLatch();}
+                    }else if(LEGACY_ACCIDENT_FAILURE.equals(failure)){
+                        if(hold.isEmpty()&&rate.isZero()&&max>0&&stored>=max){
+                            accident.armAfterCommit(ReactorAccidentLatch.decide(stored,max,0,Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get()));
+                        }else hold.put("inconsistent_legacy_accident",own.copy());
+                    }
+                }else hold.put("future_reactor",own.copy());
+            }else if(tag.contains("scex_reactor"))hold.put("invalid_reactor_tag",tag.get("scex_reactor").copy());
+            if(hasReactorAccident()){rate=EnergyAmount.ZERO;failure=accidentFailure();}
+            if(!hold.isEmpty()){rate=EnergyAmount.ZERO;failure="Saved reactor state requires recovery";}
+            setAsPowerSource(REACTOR_PACKET);energyStorage.setOutputEnabled(false);
+        }
     }
+
     private CompoundTag saveAccident(){
         CompoundTag tag=new CompoundTag();tag.putInt("version",3);tag.putString("state",accident.state().name());
         var trigger=accident.trigger();
@@ -929,14 +934,6 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             ReactorAccidentLatch.Effect.valueOf(tag.getString("effect")),powerMillis);
         return ReactorAccidentLatch.restore(new ReactorAccidentLatch.Saved(state,trigger));
     }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider provider){
-        // 0.1.10.17 (E-2): the client tag of the parent only. This used to send the whole save: the 54
-        // reactor slots, the fluid handler, the cooling state and the audit owner (UUID and name) to every
-        // player that tracks the chunk. The screens get their data from the menus.
-        return super.getUpdateTag(provider);
-    }
-    @Override public void handleUpdateTag(CompoundTag tag,HolderLookup.Provider provider){loadAdditional(tag,provider);}
-
     /** 0.1.11.13: comparator by the hull heat (the share of the maximum). */
     @Override
     public int comparatorSignal() {

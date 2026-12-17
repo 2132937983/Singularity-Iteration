@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
@@ -8,8 +9,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.sounds.SoundEvents;
@@ -363,34 +362,17 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("InstallProgress", installProgress);
-        if (heldReturn) tag.putBoolean("HeldReturn", true);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        installProgress = Math.max(0, Math.min(SuitModules.INSTALL_TICKS, tag.getInt("InstallProgress")));
-        heldReturn = tag.getBoolean("HeldReturn");
-        if (tag.contains("StationDisplay")) {
-            // client copy for the renderer
-            ItemStack shown = ItemStack.parseOptional(registries, tag.getCompound("StationDisplay"));
-            ((MachineItemHandler) itemHandler).setStackInSlot(SUIT_SLOT, shown);
-            clientWorking = tag.getBoolean("StationWorking");
-        }
+    protected void state(StateIO s) {
+        super.state(s);
+        installProgress = Math.clamp(s.io("InstallProgress", installProgress), 0, SuitModules.INSTALL_TICKS);
+        heldReturn = s.opt("HeldReturn", heldReturn, false);
+        s.part("StationDisplay", () -> suit().saveOptional(s.registries()),
+            shown -> ((MachineItemHandler) itemHandler).setStackInSlot(SUIT_SLOT, ItemStack.parseOptional(s.registries(), shown)), StateIO.SYNC_ONLY);
+        boolean working = s.io("StationWorking", isWorking, StateIO.SYNC_ONLY);
+        if (s.receiving()) clientWorking = working;
     }
 
     /** The renderer shows the piece on the pad and the scan beam while working. */
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.put("StationDisplay", suit().saveOptional(registries));
-        tag.putBoolean("StationWorking", isWorking);
-        return tag;
-    }
-
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);

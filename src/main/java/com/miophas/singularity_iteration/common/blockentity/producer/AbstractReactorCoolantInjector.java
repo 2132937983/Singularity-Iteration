@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_reactor_coolant_injector;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber;
@@ -12,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.Containers;
 import net.minecraft.world.inventory.ContainerData;
@@ -335,25 +335,13 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
     // ==================== save ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!reserve.isEmpty()) {
-            ListTag list = new ListTag();
-            for (ItemStack stack : reserve) list.add(stack.save(registries));
-            tag.put(RESERVE_KEY, list);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.stacks(RESERVE_KEY, reserve);
+        if (s.loading()) {
+            CompoundTag inventory = s.tag().getCompound("inventory");
+            if (inventory.getInt("Size") > SLOT_COUNT) migrateOldInventory(inventory, s.registries());
         }
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        reserve.clear();
-        for (Tag entry : tag.getList(RESERVE_KEY, Tag.TAG_COMPOUND)) {
-            ItemStack.parse(registries, entry).filter(stack -> !stack.isEmpty()).ifPresent(reserve::add);
-        }
-        // an inventory larger than the 13 slots is one saved before 0.1.10.14 (54 slots)
-        CompoundTag inventory = tag.getCompound("inventory");
-        if (inventory.getInt("Size") > SLOT_COUNT) migrateOldInventory(inventory, registries);
     }
 
     /** Before 0.1.10.14: 53 coolant slots and a battery slot (54). */

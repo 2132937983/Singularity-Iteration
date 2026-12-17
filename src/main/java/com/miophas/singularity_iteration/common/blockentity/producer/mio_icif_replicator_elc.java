@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -21,7 +22,6 @@ import com.miophas.singularity_iteration.common.processing.StoredPattern;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -689,74 +689,80 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         return taken;
     }
     private void hold(String why){held=new CompoundTag();held.putString("reason",why);isWorking=false;ContainerToTank.markUnsaved(this);}
-    @Override public void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){
-        super.saveAdditional(tag,registries);var own=new CompoundTag();own.putInt("version",1);own.put("credit",credit.save());
-        own.put("tank",tank.writeToNBT(registries,new CompoundTag()));if(!selected.isEmpty())own.put("item",selected.save(registries));
-        own.putDouble("price",price);own.putDouble("processed",processed);own.putDouble("pending_uu",pendingUu);own.putLong("pending_eu",pendingEu);
-        own.putLong("paid_eu",paidEu);own.putLong("completed",completed);own.putInt("mode",getWorkMode().ordinal());
-        if(held!=null)own.put("held",held.copy());tag.put(SAVE_KEY,own);
-        // an empty queue is not saved, except beside a copy or a pause: without it the state would be read as an older one
-        if(!queue.isEmpty()||paused||hasPaidCopy()||!selected.isEmpty()||legacyMode!=WorkMode.STOPPED){
-            var saved=new CompoundTag();saved.put("rows",queue.save(registries));saved.putInt("current",selectedRow);
-            if(paused)saved.putBoolean("paused",true);
-            if(legacyMode!=WorkMode.STOPPED)saved.putInt("legacy",legacyMode.ordinal());
-            tag.put(QUEUE_KEY,saved);
-        }
-        var networkTag=network.save(registries);
-        if(networkTag!=null){
-            // a connection that was never allowed has nothing worth saving
-            if(network.enabled()){
-                var connection=linkData;
-                if(link!=null){connection=new CompoundTag();link.save(connection);}
-                networkTag.put("link",connection.copy());
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            var own=new CompoundTag();own.putInt("version",1);own.put("credit",credit.save());
+            own.put("tank",tank.writeToNBT(s.registries(),new CompoundTag()));if(!selected.isEmpty())own.put("item",selected.save(s.registries()));
+            own.putDouble("price",price);own.putDouble("processed",processed);own.putDouble("pending_uu",pendingUu);own.putLong("pending_eu",pendingEu);
+            own.putLong("paid_eu",paidEu);own.putLong("completed",completed);own.putInt("mode",getWorkMode().ordinal());
+            if(held!=null)own.put("held",held.copy());tag.put(SAVE_KEY,own);
+            // an empty queue is not saved, except beside a copy or a pause: without it the state would be read as an older one
+            if(!queue.isEmpty()||paused||hasPaidCopy()||!selected.isEmpty()||legacyMode!=WorkMode.STOPPED){
+                var saved=new CompoundTag();saved.put("rows",queue.save(s.registries()));saved.putInt("current",selectedRow);
+                if(paused)saved.putBoolean("paused",true);
+                if(legacyMode!=WorkMode.STOPPED)saved.putInt("legacy",legacyMode.ordinal());
+                tag.put(QUEUE_KEY,saved);
             }
-            tag.put(NETWORK_KEY,networkTag);
+            var networkTag=network.save(s.registries());
+            if(networkTag!=null){
+                // a connection that was never allowed has nothing worth saving
+                if(network.enabled()){
+                    var connection=linkData;
+                    if(link!=null){connection=new CompoundTag();link.save(connection);}
+                    networkTag.put("link",connection.copy());
+                }
+                tag.put(NETWORK_KEY,networkTag);
+            }
+        }
+        if (s.loading() && !s.receiving()) {
+            held=null;selected=ItemStack.EMPTY;selectedRow=0;paused=false;legacyMode=WorkMode.STOPPED;queue.clear();issuesDirty=true;price=processed=pendingUu=0;paidEu=pendingEu=completed=0;
+            tank.setFluid(FluidStack.EMPTY);selectionDirty=true;quotedGeneration=-1;lastTick=Long.MIN_VALUE;
+            patternChanged=false;   // loading the inventory is not a player changing the crystal
+            var networkTag=tag.getCompound(NETWORK_KEY);network.load(networkTag,s.registries());owedDirty=true;
+            linkData=networkTag.getCompound("link").copy();
+            boolean current=tag.contains(QUEUE_KEY,Tag.TAG_COMPOUND);
+            if(current){
+                var saved=tag.getCompound(QUEUE_KEY);
+                queue.load(saved.getList("rows",Tag.TAG_COMPOUND),s.registries());
+                selectedRow=saved.getInt("current");paused=saved.getBoolean("paused");
+                legacyMode=WorkMode.values()[Math.max(0,Math.min(2,saved.getInt("legacy")))];
+            }
+            ItemStack order=ItemStack.EMPTY;int orderLeft=0;
+            if(!current&&tag.contains(ORDER_KEY,Tag.TAG_COMPOUND)){
+                var o=tag.getCompound(ORDER_KEY);
+                order=ItemStack.parseOptional(s.registries(),o.getCompound("item")).copyWithCount(1);
+                orderLeft=Math.max(0,Math.min(64,o.getInt("left")));
+            }
+            if(!tag.contains(SAVE_KEY,Tag.TAG_COMPOUND)){repairNetwork();isWorking=false;return;}   // item/pick-block data or empty: fresh machine
+            var own=tag.getCompound(SAVE_KEY);
+            var allowed=java.util.Set.of("version","credit","tank","item","price","processed","pending_uu","pending_eu","paid_eu","completed","mode","held");
+            boolean schema=allowed.containsAll(own.getAllKeys())&&own.contains("mode",Tag.TAG_INT)
+                &&(!own.contains("item")||own.contains("item",Tag.TAG_COMPOUND))&&(!own.contains("held")||own.contains("held",Tag.TAG_COMPOUND));
+            for(String key:new String[]{"price","processed","pending_uu"})schema&=own.contains(key,Tag.TAG_DOUBLE);
+            for(String key:new String[]{"pending_eu","paid_eu","completed"})schema&=own.contains(key,Tag.TAG_LONG);
+            if(!schema||!own.contains("version",Tag.TAG_INT)||own.getInt("version")!=1||!own.contains("credit",Tag.TAG_COMPOUND)||!own.contains("tank",Tag.TAG_COMPOUND)){
+                held=tag.copy();isWorking=false;return;
+            }
+            if(!credit.load(own.getCompound("credit"))){held=tag.copy();isWorking=false;return;}
+            tank.readFromNBT(s.registries(),own.getCompound("tank"));
+            if(!own.getCompound("tank").isEmpty()&&tank.isEmpty()||!tank.isEmpty()&&(tank.getFluid().getFluid()!=uuFluid()||tank.getFluidAmount()>UUMATTER_CAPACITY)){held=tag.copy();isWorking=false;return;}
+            selected=own.contains("item",Tag.TAG_COMPOUND)?ItemStack.parseOptional(s.registries(),own.getCompound("item")):ItemStack.EMPTY;
+            price=own.getDouble("price");processed=own.getDouble("processed");pendingUu=own.getDouble("pending_uu");pendingEu=own.getLong("pending_eu");paidEu=own.getLong("paid_eu");completed=own.getLong("completed");int modeId=own.getInt("mode");
+            if(!Double.isFinite(price)||price<0||!Double.isFinite(processed)||processed<0||processed>price||!Double.isFinite(pendingUu)||pendingUu<0||pendingUu>BASE_RATE*(UuCopyCost.MAX_STEPS+1)
+                ||pendingUu>price-processed||pendingEu<0||pendingEu>MAX_STEP_EU*(UuCopyCost.MAX_STEPS+1)||(pendingEu==0)!=(pendingUu==0)||paidEu<0||paidEu>pendingEu||completed<0||modeId<0||modeId>2
+                ||!selected.isEmpty()&&!StoredPattern.valid(selected,price,0)||selected.isEmpty()&&(price!=0||processed!=0||pendingUu!=0||paidEu!=0||pendingEu!=0)){
+                held=tag.copy();isWorking=false;return;
+            }
+            repairNetwork();
+            if(!current)loadOlder(WorkMode.values()[modeId],order,orderLeft);
+            if(own.contains("held",Tag.TAG_COMPOUND))com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Replicator at {}: discarding held record {} on load",worldPosition,own.getCompound("held"));
+            isWorking=false;updateProgress();
         }
     }
-    @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){
-        super.loadAdditional(tag,registries);held=null;selected=ItemStack.EMPTY;selectedRow=0;paused=false;legacyMode=WorkMode.STOPPED;queue.clear();issuesDirty=true;price=processed=pendingUu=0;paidEu=pendingEu=completed=0;
-        tank.setFluid(FluidStack.EMPTY);selectionDirty=true;quotedGeneration=-1;lastTick=Long.MIN_VALUE;
-        patternChanged=false;   // loading the inventory is not a player changing the crystal
-        var networkTag=tag.getCompound(NETWORK_KEY);network.load(networkTag,registries);owedDirty=true;
-        linkData=networkTag.getCompound("link").copy();
-        boolean current=tag.contains(QUEUE_KEY,Tag.TAG_COMPOUND);
-        if(current){
-            var saved=tag.getCompound(QUEUE_KEY);
-            queue.load(saved.getList("rows",Tag.TAG_COMPOUND),registries);
-            selectedRow=saved.getInt("current");paused=saved.getBoolean("paused");
-            legacyMode=WorkMode.values()[Math.max(0,Math.min(2,saved.getInt("legacy")))];
-        }
-        ItemStack order=ItemStack.EMPTY;int orderLeft=0;
-        if(!current&&tag.contains(ORDER_KEY,Tag.TAG_COMPOUND)){
-            var o=tag.getCompound(ORDER_KEY);
-            order=ItemStack.parseOptional(registries,o.getCompound("item")).copyWithCount(1);
-            orderLeft=Math.max(0,Math.min(64,o.getInt("left")));
-        }
-        if(!tag.contains(SAVE_KEY,Tag.TAG_COMPOUND)){repairNetwork();isWorking=false;return;}   // item/pick-block data or empty: fresh machine
-        var own=tag.getCompound(SAVE_KEY);
-        var allowed=java.util.Set.of("version","credit","tank","item","price","processed","pending_uu","pending_eu","paid_eu","completed","mode","held");
-        boolean schema=allowed.containsAll(own.getAllKeys())&&own.contains("mode",Tag.TAG_INT)
-            &&(!own.contains("item")||own.contains("item",Tag.TAG_COMPOUND))&&(!own.contains("held")||own.contains("held",Tag.TAG_COMPOUND));
-        for(String key:new String[]{"price","processed","pending_uu"})schema&=own.contains(key,Tag.TAG_DOUBLE);
-        for(String key:new String[]{"pending_eu","paid_eu","completed"})schema&=own.contains(key,Tag.TAG_LONG);
-        if(!schema||!own.contains("version",Tag.TAG_INT)||own.getInt("version")!=1||!own.contains("credit",Tag.TAG_COMPOUND)||!own.contains("tank",Tag.TAG_COMPOUND)){
-            held=tag.copy();isWorking=false;return;
-        }
-        if(!credit.load(own.getCompound("credit"))){held=tag.copy();isWorking=false;return;}
-        tank.readFromNBT(registries,own.getCompound("tank"));
-        if(!own.getCompound("tank").isEmpty()&&tank.isEmpty()||!tank.isEmpty()&&(tank.getFluid().getFluid()!=uuFluid()||tank.getFluidAmount()>UUMATTER_CAPACITY)){held=tag.copy();isWorking=false;return;}
-        selected=own.contains("item",Tag.TAG_COMPOUND)?ItemStack.parseOptional(registries,own.getCompound("item")):ItemStack.EMPTY;
-        price=own.getDouble("price");processed=own.getDouble("processed");pendingUu=own.getDouble("pending_uu");pendingEu=own.getLong("pending_eu");paidEu=own.getLong("paid_eu");completed=own.getLong("completed");int modeId=own.getInt("mode");
-        if(!Double.isFinite(price)||price<0||!Double.isFinite(processed)||processed<0||processed>price||!Double.isFinite(pendingUu)||pendingUu<0||pendingUu>BASE_RATE*(UuCopyCost.MAX_STEPS+1)
-            ||pendingUu>price-processed||pendingEu<0||pendingEu>MAX_STEP_EU*(UuCopyCost.MAX_STEPS+1)||(pendingEu==0)!=(pendingUu==0)||paidEu<0||paidEu>pendingEu||completed<0||modeId<0||modeId>2
-            ||!selected.isEmpty()&&!StoredPattern.valid(selected,price,0)||selected.isEmpty()&&(price!=0||processed!=0||pendingUu!=0||paidEu!=0||pendingEu!=0)){
-            held=tag.copy();isWorking=false;return;
-        }
-        repairNetwork();
-        if(!current)loadOlder(WorkMode.values()[modeId],order,orderLeft);
-        if(own.contains("held",Tag.TAG_COMPOUND))com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Replicator at {}: discarding held record {} on load",worldPosition,own.getCompound("held"));
-        isWorking=false;updateProgress();
-    }
+
     /** The copies for the network and the current copy are saved apart: when they do not fit, the UU-matter stays the network's. */
     private void repairNetwork(){
         var job=network.current();
@@ -787,11 +793,6 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         paused=mode==WorkMode.STOPPED&&paid;
         selectedRow=row==null?0:row.id();
         if(row==null){selected=ItemStack.EMPTY;price=0;}
-    }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries){
-        // 0.1.10.17 (E-2): the client tag of the parent only. This used to add the whole save (inventory,
-        // tanks, credits); the screen gets those from its menu data, and nothing else reads them on the client.
-        return super.getUpdateTag(registries);
     }
     @Override public void serverTick(){if(level!=null)tick(level,worldPosition,getBlockState(),this);}
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_replicator_elc machine){

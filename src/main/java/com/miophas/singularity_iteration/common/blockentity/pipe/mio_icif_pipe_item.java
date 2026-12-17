@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.runtime.processing.ItemPipeRoute;
 import net.minecraft.core.BlockPos;
@@ -308,39 +309,45 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.mio
         if(!stack.isEmpty())stack.setCount(count);
         return stack;
     }
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries) {
-        super.saveAdditional(tag,registries);
-        if(unparsedBuffer!=null)tag.put("buffer",unparsedBuffer.copy());
-        else if(!bufferItem.isEmpty())tag.put("buffer",saveStack(bufferItem,registries));
-        if(bufferFromDirection!=null)tag.putString("buffer_from_dir",bufferFromDirection.name());
-        if(sourceContainer!=null)tag.putLong("scex_pipe_source",sourceContainer.asLong());
-        tag.putString("mode",mode.name());tag.putInt("transferCooldown",transferCooldown);
-        tag.putInt("roundRobinIndex",roundRobinIndex);tag.putInt("inputSourceIndex",inputSourceIndex);
-        if(!uncertainPhase.isEmpty()) {
-            tag.putString("scex_pipe_phase",uncertainPhase);
-            tag.putString("scex_pipe_transfer_id",uncertainId);
-            if(unparsedUncertain!=null)tag.put("scex_pipe_uncertain",unparsedUncertain.copy());
-            else if(!uncertain.isEmpty())tag.put("scex_pipe_uncertain",saveStack(uncertain,registries));
+    @Override
+    protected void state(StateIO s) {
+        if (s.loading()) { invalidateObservedRoutes(); releaseSearch(); }
+        super.state(s);
+        s.off(StateIO.PLACE, "scex_pipe_source", "scex_pipe_phase", "scex_pipe_transfer_id", "scex_pipe_uncertain");
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            if(unparsedBuffer!=null)tag.put("buffer",unparsedBuffer.copy());
+            else if(!bufferItem.isEmpty())tag.put("buffer",saveStack(bufferItem,s.registries()));
+            if(bufferFromDirection!=null)tag.putString("buffer_from_dir",bufferFromDirection.name());
+            if(sourceContainer!=null)tag.putLong("scex_pipe_source",sourceContainer.asLong());
+            tag.putString("mode",mode.name());tag.putInt("transferCooldown",transferCooldown);
+            tag.putInt("roundRobinIndex",roundRobinIndex);tag.putInt("inputSourceIndex",inputSourceIndex);
+            if(!uncertainPhase.isEmpty()) {
+                tag.putString("scex_pipe_phase",uncertainPhase);
+                tag.putString("scex_pipe_transfer_id",uncertainId);
+                if(unparsedUncertain!=null)tag.put("scex_pipe_uncertain",unparsedUncertain.copy());
+                else if(!uncertain.isEmpty())tag.put("scex_pipe_uncertain",saveStack(uncertain,s.registries()));
+            }
+        }
+        if (s.loading() && !s.receiving()) {
+            route=null;sourceSlot=0;
+            bufferItem=loadStack(tag.get("buffer"),s.registries());
+            unparsedBuffer=bufferItem.isEmpty() && tag.contains("buffer") ? tag.get("buffer").copy() : null;
+            bufferFromDirection=null;
+            try{ if(tag.contains("buffer_from_dir"))bufferFromDirection=Direction.valueOf(tag.getString("buffer_from_dir")); }catch(IllegalArgumentException ignored){}
+            try{ if(tag.contains("mode"))mode=PipeMode.valueOf(tag.getString("mode")); }catch(IllegalArgumentException ignored){}
+            sourceContainer=tag.contains("scex_pipe_source",4)?BlockPos.of(tag.getLong("scex_pipe_source")):null;
+            transferCooldown=Math.clamp(tag.getInt("transferCooldown"),0,40);
+            roundRobinIndex=Math.max(0,tag.getInt("roundRobinIndex"));inputSourceIndex=Math.floorMod(tag.getInt("inputSourceIndex"),6);
+            uncertainPhase=tag.getString("scex_pipe_phase");
+            uncertain=loadStack(tag.get("scex_pipe_uncertain"),s.registries());
+            unparsedUncertain=uncertain.isEmpty() && tag.contains("scex_pipe_uncertain") ? tag.get("scex_pipe_uncertain").copy() : null;
+            if(uncertainPhase.isEmpty() && (unparsedBuffer!=null || tag.contains("scex_pipe_uncertain") || tag.contains("scex_pipe_phase")))uncertainPhase="unmapped";
+            uncertainId=uncertainPhase.isEmpty()?"":tag.getString("scex_pipe_transfer_id");
+            if(!uncertainPhase.isEmpty() && uncertainId.isEmpty())uncertainId=java.util.UUID.randomUUID().toString();
         }
     }
-    @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider registries) {
-        invalidateObservedRoutes();releaseSearch();
-        super.loadAdditional(tag,registries);route=null;sourceSlot=0;
-        bufferItem=loadStack(tag.get("buffer"),registries);
-        unparsedBuffer=bufferItem.isEmpty() && tag.contains("buffer") ? tag.get("buffer").copy() : null;
-        bufferFromDirection=null;
-        try{ if(tag.contains("buffer_from_dir"))bufferFromDirection=Direction.valueOf(tag.getString("buffer_from_dir")); }catch(IllegalArgumentException ignored){}
-        try{ if(tag.contains("mode"))mode=PipeMode.valueOf(tag.getString("mode")); }catch(IllegalArgumentException ignored){}
-        sourceContainer=tag.contains("scex_pipe_source",4)?BlockPos.of(tag.getLong("scex_pipe_source")):null;
-        transferCooldown=Math.clamp(tag.getInt("transferCooldown"),0,40);
-        roundRobinIndex=Math.max(0,tag.getInt("roundRobinIndex"));inputSourceIndex=Math.floorMod(tag.getInt("inputSourceIndex"),6);
-        uncertainPhase=tag.getString("scex_pipe_phase");
-        uncertain=loadStack(tag.get("scex_pipe_uncertain"),registries);
-        unparsedUncertain=uncertain.isEmpty() && tag.contains("scex_pipe_uncertain") ? tag.get("scex_pipe_uncertain").copy() : null;
-        if(uncertainPhase.isEmpty() && (unparsedBuffer!=null || tag.contains("scex_pipe_uncertain") || tag.contains("scex_pipe_phase")))uncertainPhase="unmapped";
-        uncertainId=uncertainPhase.isEmpty()?"":tag.getString("scex_pipe_transfer_id");
-        if(!uncertainPhase.isEmpty() && uncertainId.isEmpty())uncertainId=java.util.UUID.randomUUID().toString();
-    }
+
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_pipe_item pipe) {
         if(!level.isClientSide() && Math.floorMod(level.getGameTime()+pos.asLong(),40)==0)pipe.needsUpdate=true;
         mio_icif_pipe_default.tick(level,pos,state,pipe);

@@ -69,6 +69,7 @@ public class ResinCollectorBlock extends BaseEntityBlock {
             var stored = items.getStackInSlot(0).copy();
             items.setStackInSlot(0, net.minecraft.world.item.ItemStack.EMPTY);
             Block.popResource(level, pos, stored);
+            collector.dropOverflow();
         }
         super.onRemove(state, level, pos, next, moved);
     }

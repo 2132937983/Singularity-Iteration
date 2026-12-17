@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -14,8 +15,6 @@ import com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage;
 import com.miophas.singularity_iteration.common.energy.KineticReceiver;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -252,31 +251,10 @@ public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEnti
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        kineticStorage.saveToNBT(tag);
-        tag.putDouble("EffectivePercent", effectivePercent);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.beside(kineticStorage::saveToNBT, kineticStorage::loadFromNBT, StateIO.SYNC);
+        effectivePercent = s.io("EffectivePercent", effectivePercent, StateIO.SYNC);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        kineticStorage.loadFromNBT(tag);
-        effectivePercent = tag.contains("EffectivePercent") ? tag.getDouble("EffectivePercent") : 1.0D;
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        kineticStorage.saveToNBT(tag);
-        tag.putDouble("EffectivePercent", effectivePercent);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        kineticStorage.loadFromNBT(tag);
-        effectivePercent = tag.contains("EffectivePercent") ? tag.getDouble("EffectivePercent") : 1.0D;
-    }
 }

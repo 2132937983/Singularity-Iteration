@@ -1,14 +1,13 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Inventory;
@@ -617,36 +616,13 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        CompoundTag gridTag = new CompoundTag();
-        for (int i = 0; i < CRAFTING_GRID_SIZE; i++) {
-            if (!craftingGrid[i].isEmpty()) {
-                gridTag.put("slot" + i, craftingGrid[i].save(registries));
-            }
-        }
-        tag.put("craftingGrid", gridTag);
-        tag.putInt("scex_operation_ticks", maxProgress);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // The saved progress belongs to the cycle length it was written with.
-        if (tag.contains("scex_operation_ticks", net.minecraft.nbt.Tag.TAG_INT)) {
-            int savedLength = Math.max(1, tag.getInt("scex_operation_ticks"));
-            if (savedLength != maxProgress) {
-                progress = (int) Math.min(Math.max(0, maxProgress - 1L),
-                    (long) Math.max(0, progress) * maxProgress / savedLength);
-            }
-        }
-        CompoundTag gridTag = tag.getCompound("craftingGrid");
-        for (int i = 0; i < CRAFTING_GRID_SIZE; i++) {
-            if (gridTag.contains("slot" + i)) {
-                craftingGrid[i] = ItemStack.parseOptional(registries, gridTag.getCompound("slot" + i));
-            } else {
-                craftingGrid[i] = ItemStack.EMPTY;
-            }
+    protected void state(StateIO s) {
+        super.state(s);
+        int savedLength = Math.max(1, s.io("scex_operation_ticks", maxProgress));
+        s.grid("craftingGrid", craftingGrid);
+        if (!s.loading()) return;
+        if (savedLength != maxProgress) {
+            progress = (int) Math.min(Math.max(0, maxProgress - 1L), (long) Math.max(0, progress) * maxProgress / savedLength);
         }
         currentRecipe = null;
         recipeOutput = ItemStack.EMPTY;

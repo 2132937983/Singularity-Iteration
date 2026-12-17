@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.machine.mining;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -23,7 +24,6 @@ import com.miophas.singularity_iteration.common.machine.MinerState;
 import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -33,24 +33,20 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
-
 @SuppressWarnings("null")
 public class MinerBlockEntity extends com.miophas.singularity_iteration.common.machine.mining.AbstractMinerBlockEntity {
     private final MiningRoute scexRoute = new MiningRoute(() -> ContainerToTank.markUnsaved(this));
     private final PipeAdvance scexPipeAdvance = new PipeAdvance(() -> ContainerToTank.markUnsaved(this));
     private boolean scexLayerReady;
-
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .battery()
@@ -385,7 +381,6 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
 
     // ------------------------------------------------------------------ 0.1.11.255: the range (choice and preview in AbstractMinerBlockEntity)
 
-
     /** The radius the layers above the tip were mined with (0: not known yet), and those that a larger one still has to visit. */
     private int layerRadius;
     private final java.util.TreeSet<Integer> widerLayers = new java.util.TreeSet<>();
@@ -409,7 +404,6 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         }
         return slots;
     }
-
 
     @Override
     protected int getBatterySlot() {
@@ -692,16 +686,6 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
     }
 
     /** 0.1.11.251: the range for its outline; the client never saw the scanner, so the outline was never drawn. */
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putInt("scex_range", getScanRadius());
-        tag.putLong("scex_range_at", rangeShownAt);
-        tag.putInt("scex_range_choice", rangeChoice);
-        tag.put("scex_rig", rigView().save());   // 0.1.11.254
-        return tag;
-    }
-
     @Override
     protected void doWork() {
         if (!canWork()) { stopWork(); return; }
@@ -1027,15 +1011,6 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         ContainerToTank.markUnsaved(this); return true;
     }
 
-
-
-
-
-
-
-
-
-
     private void scanLayer(ServerLevel server, int y) {
         int radius = getScanRadius();
         resetLayer();
@@ -1049,10 +1024,6 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         scexLayerReady = true;
         ContainerToTank.markUnsaved(this);
     }
-
-
-
-
 
     /**
      * Checks if the miner can mine this block.
@@ -1090,8 +1061,6 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         return true;
     }
 
-
-
     private int[] lootOutputSlots() {
         return java.util.stream.IntStream.range(SLOT_STORAGE_START, SLOT_STORAGE_END).toArray();
     }
@@ -1106,8 +1075,6 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
     private boolean canStoreDrops(List<ItemStack> drops) {
         return drops.isEmpty() || RecipeSlots.outputs(itemHandler, lootOutputSlots(), drops).isPresent();
     }
-
-
 
     /**
      * Returns the tool stack that the loot calculation uses.
@@ -1148,10 +1115,6 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         return tool;
     }
 
-
-
-
-
     @Override
     protected void stopWork() {
         super.stopWork();
@@ -1183,106 +1146,89 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        actionOwner = MachineActionOwner.load(tag, ACTION_OWNER_KEY, LEGACY_ACTOR);
-        scexPendingDrops.load(registries, tag.getList("scex_pending_mining_drops", net.minecraft.nbt.Tag.TAG_COMPOUND));
-        scexRoute.load(tag.getCompound("scex_mining_route"));
-        scexMiningPayment.load(tag.getCompound("scex_mining_payment"));
-        scexPipeAdvance.load(tag.getCompound("scex_pipe_advance"), registries);
-        currentEnergyCost = Math.max(0, tag.getLong("scex_mining_cost"));
-        rangeChoice = MinerRange.load(tag);
-        if (tag.contains("scex_range_at")) rangeShownAt = tag.getLong("scex_range_at");
-        owedSteps = Math.clamp(tag.getInt("scex_owed_steps"), 0, 16);
-        scexLayerReady = tag.getBoolean("scex_layer_ready");
-        currentDepth = Math.max(0, tag.getInt("CurrentDepth"));
-        retractMode = tag.getBoolean("IsPaused");   // 0.1.10.36: the former unused pause flag holds the Retract button
-        retractStatus = Math.clamp(tag.getInt("scex_retract_status"), STATUS_IDLE, STATUS_NO_ENERGY);
-        currentOreIndex = Math.max(0, tag.getInt("CurrentOreIndex"));
-        if (tag.contains("scex_rig")) rig.see(MinerRig.View.load(tag.getCompound("scex_rig")));
-        if (tag.contains("scex_range")) clientRange = Math.clamp(tag.getInt("scex_range"), 0, MiningRoute.RADIUS);
-        forgetSkipped();
-        layerSkipped = Math.max(0, tag.getInt("scex_layer_skipped"));
-        layerUnloaded = tag.getBoolean("scex_layer_unloaded");
-        int[] skipped = tag.getIntArray("scex_skipped_layers");
-        for (int i = 0; i + 1 < skipped.length && i < 2 * MAX_LAYERS; i += 2) if (skipped[i + 1] > 0) skippedLayers.put(skipped[i], skipped[i + 1]);
-        for (int y : tag.getIntArray("scex_unloaded_layers")) if (unloadedLayers.size() < MAX_LAYERS) unloadedLayers.add(y);
-        for (int y : tag.getIntArray("scex_wider_layers")) if (widerLayers.size() < MAX_LAYERS) widerLayers.add(y);
-        layerRadius = Math.clamp(tag.getInt("scex_layer_radius"), 0, MiningRoute.RADIUS);
-        if (tag.contains("scex_revisit_y")) revisitY = tag.getInt("scex_revisit_y");
-        tipPos = null;
-
-        if (tag.contains("TipPosX")) {
-            tipPos = new BlockPos(
-                tag.getInt("TipPosX"),
-                tag.getInt("TipPosY"),
-                tag.getInt("TipPosZ")
-            );
+    protected void state(StateIO s) {
+        super.state(s);
+        CompoundTag tag = s.tag();
+        currentEnergyCost = Math.max(0, s.io("scex_mining_cost", currentEnergyCost, StateIO.PLACE));
+        scexLayerReady = s.io("scex_layer_ready", scexLayerReady, StateIO.PLACE);
+        currentDepth = Math.max(0, s.io("CurrentDepth", currentDepth, StateIO.PLACE));
+        currentOreIndex = Math.max(0, s.io("CurrentOreIndex", currentOreIndex, StateIO.PLACE));
+        retractMode = s.io("IsPaused", retractMode, StateIO.PLACE);   // 0.1.10.36: the former unused pause flag holds the Retract button
+        retractStatus = Math.clamp(s.io("scex_retract_status", retractStatus), STATUS_IDLE, STATUS_NO_ENERGY);
+        layerSkipped = Math.max(0, s.io("scex_layer_skipped", layerSkipped, StateIO.PLACE));
+        layerUnloaded = s.io("scex_layer_unloaded", layerUnloaded, StateIO.PLACE);
+        layerRadius = Math.clamp(s.io("scex_layer_radius", layerRadius, StateIO.PLACE), 0, MiningRoute.RADIUS);
+        owedSteps = Math.clamp(s.io("scex_owed_steps", owedSteps, StateIO.PLACE), 0, 16);
+        tipPos = s.pos("TipPos", s.loading() && !s.receiving() ? null : tipPos, StateIO.PLACE);
+        if (s.loading()) rangeChoice = MinerRange.load(tag);
+        else s.io("scex_range_choice", rangeChoice, StateIO.SYNC);
+        rangeShownAt = s.io("scex_range_at", rangeShownAt, StateIO.SYNC_ONLY);
+        if (s.sending()) {
+            tag.putInt("scex_range", getScanRadius());
+            tag.put("scex_rig", rigView().save());   // 0.1.11.254
         }
-
-        if (revisitY != null && (tipPos == null || revisitY <= tipPos.getY() || revisitY >= worldPosition.getY())) {
-            revisitY = null; scexLayerReady = false;
+        if (s.receiving()) {
+            clientRange = Math.clamp(tag.getInt("scex_range"), 0, MiningRoute.RADIUS);
+            rig.see(MinerRig.View.load(tag.getCompound("scex_rig")));
         }
-        // Load the ore list of the current layer.
-        oresInCurrentLayer.clear();
-        int oreCount = Math.clamp(tag.getInt("OreCount"), 0, (2 * MiningRoute.RADIUS + 1) * (2 * MiningRoute.RADIUS + 1));
-        var unique = new java.util.HashSet<BlockPos>();
-        for (int i = 0; i < oreCount; i++) {
-            int x = tag.getInt("Ore" + i + "X");
-            int y = tag.getInt("Ore" + i + "Y");
-            int z = tag.getInt("Ore" + i + "Z");
-            var candidate = new BlockPos(x, y, z);
-            if (tipPos == null || y != layerY() || Math.abs((long) x - worldPosition.getX()) > MiningRoute.RADIUS
-                    || Math.abs((long) z - worldPosition.getZ()) > MiningRoute.RADIUS || !unique.add(candidate)) {
-                oresInCurrentLayer.clear(); scexLayerReady = false; break;
+        s.off(StateIO.PLACE, ACTION_OWNER_KEY, "OreCount", "scex_mining_route", "scex_pipe_advance", "scex_mining_payment", "scex_pending_mining_drops",
+            "scex_skipped_layers", "scex_unloaded_layers", "scex_revisit_y", "scex_wider_layers");
+        for (int i = 0; i < oresInCurrentLayer.size(); i++) s.off(StateIO.PLACE, "Ore" + i + "X", "Ore" + i + "Y", "Ore" + i + "Z");
+        if (s.saving()) {
+            tag.put(ACTION_OWNER_KEY, actionOwner.save());
+            tag.put("scex_pending_mining_drops", scexPendingDrops.save(s.registries()));
+            tag.put("scex_mining_route", scexRoute.save());
+            tag.put("scex_mining_payment", scexMiningPayment.save());
+            tag.put("scex_pipe_advance", scexPipeAdvance.save(s.registries()));
+            if (!skippedLayers.isEmpty())
+                tag.putIntArray("scex_skipped_layers", skippedLayers.entrySet().stream().flatMapToInt(e -> java.util.stream.IntStream.of(e.getKey(), e.getValue())).toArray());
+            if (!unloadedLayers.isEmpty()) tag.putIntArray("scex_unloaded_layers", unloadedLayers.stream().mapToInt(Integer::intValue).toArray());
+            if (revisitY != null) tag.putInt("scex_revisit_y", revisitY);
+            if (!widerLayers.isEmpty()) tag.putIntArray("scex_wider_layers", widerLayers.stream().mapToInt(Integer::intValue).toArray());
+            // Save the ore list of the current layer.
+            tag.putInt("OreCount", oresInCurrentLayer.size());
+            for (int i = 0; i < oresInCurrentLayer.size(); i++) {
+                BlockPos pos = oresInCurrentLayer.get(i);
+                tag.putInt("Ore" + i + "X", pos.getX());
+                tag.putInt("Ore" + i + "Y", pos.getY());
+                tag.putInt("Ore" + i + "Z", pos.getZ());
             }
-            oresInCurrentLayer.add(candidate);
         }
-        currentOreIndex = Math.min(currentOreIndex, oresInCurrentLayer.size());
-        if (tipPos != null && (tipPos.getX() != worldPosition.getX() || tipPos.getZ() != worldPosition.getZ())) {
-            tipPos = null;
-        }
-        if (tipPos == null) { forgetSkipped(); resetLayer(); }   // 0.1.11.252: what was left out belongs to another place
-    }
-
-    @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put(ACTION_OWNER_KEY, actionOwner.save());
-        tag.put("scex_pending_mining_drops", scexPendingDrops.save(registries));
-        tag.put("scex_mining_route", scexRoute.save());
-        tag.put("scex_mining_payment", scexMiningPayment.save());
-        tag.put("scex_pipe_advance", scexPipeAdvance.save(registries));
-        tag.putLong("scex_mining_cost", currentEnergyCost);
-        tag.putBoolean("scex_layer_ready", scexLayerReady);
-        tag.putInt("CurrentDepth", currentDepth);
-        tag.putBoolean("IsPaused", retractMode);
-        tag.putInt("scex_retract_status", retractStatus);
-        tag.putInt("CurrentOreIndex", currentOreIndex);
-        tag.putInt("scex_layer_skipped", layerSkipped);
-        tag.putBoolean("scex_layer_unloaded", layerUnloaded);
-        if (!skippedLayers.isEmpty())
-            tag.putIntArray("scex_skipped_layers", skippedLayers.entrySet().stream().flatMapToInt(e -> java.util.stream.IntStream.of(e.getKey(), e.getValue())).toArray());
-        if (!unloadedLayers.isEmpty()) tag.putIntArray("scex_unloaded_layers", unloadedLayers.stream().mapToInt(Integer::intValue).toArray());
-        if (revisitY != null) tag.putInt("scex_revisit_y", revisitY);
-        tag.putInt("scex_range_choice", rangeChoice);
-        tag.putInt("scex_layer_radius", layerRadius);
-        tag.putInt("scex_owed_steps", owedSteps);
-        if (!widerLayers.isEmpty()) tag.putIntArray("scex_wider_layers", widerLayers.stream().mapToInt(Integer::intValue).toArray());
-
-        if (tipPos != null) {
-            tag.putInt("TipPosX", tipPos.getX());
-            tag.putInt("TipPosY", tipPos.getY());
-            tag.putInt("TipPosZ", tipPos.getZ());
-        }
-
-        // Save the ore list of the current layer.
-        tag.putInt("OreCount", oresInCurrentLayer.size());
-        for (int i = 0; i < oresInCurrentLayer.size(); i++) {
-            BlockPos pos = oresInCurrentLayer.get(i);
-            tag.putInt("Ore" + i + "X", pos.getX());
-            tag.putInt("Ore" + i + "Y", pos.getY());
-            tag.putInt("Ore" + i + "Z", pos.getZ());
+        if (s.loading() && !s.receiving()) {
+            actionOwner = MachineActionOwner.load(tag, ACTION_OWNER_KEY, LEGACY_ACTOR);
+            scexPendingDrops.load(s.registries(), tag.getList("scex_pending_mining_drops", net.minecraft.nbt.Tag.TAG_COMPOUND));
+            scexRoute.load(tag.getCompound("scex_mining_route"));
+            scexMiningPayment.load(tag.getCompound("scex_mining_payment"));
+            scexPipeAdvance.load(tag.getCompound("scex_pipe_advance"), s.registries());
+            skippedLayers.clear(); unloadedLayers.clear(); widerLayers.clear(); revisitY = null; lastRevisit = Integer.MAX_VALUE;
+            int[] skipped = tag.getIntArray("scex_skipped_layers");
+            for (int i = 0; i + 1 < skipped.length && i < 2 * MAX_LAYERS; i += 2) if (skipped[i + 1] > 0) skippedLayers.put(skipped[i], skipped[i + 1]);
+            for (int y : tag.getIntArray("scex_unloaded_layers")) if (unloadedLayers.size() < MAX_LAYERS) unloadedLayers.add(y);
+            for (int y : tag.getIntArray("scex_wider_layers")) if (widerLayers.size() < MAX_LAYERS) widerLayers.add(y);
+            if (tag.contains("scex_revisit_y")) revisitY = tag.getInt("scex_revisit_y");
+            if (revisitY != null && (tipPos == null || revisitY <= tipPos.getY() || revisitY >= worldPosition.getY())) {
+                revisitY = null; scexLayerReady = false;
+            }
+            // Load the ore list of the current layer.
+            oresInCurrentLayer.clear();
+            int oreCount = Math.clamp(tag.getInt("OreCount"), 0, (2 * MiningRoute.RADIUS + 1) * (2 * MiningRoute.RADIUS + 1));
+            var unique = new java.util.HashSet<BlockPos>();
+            for (int i = 0; i < oreCount; i++) {
+                int x = tag.getInt("Ore" + i + "X");
+                int y = tag.getInt("Ore" + i + "Y");
+                int z = tag.getInt("Ore" + i + "Z");
+                var candidate = new BlockPos(x, y, z);
+                if (tipPos == null || y != layerY() || Math.abs((long) x - worldPosition.getX()) > MiningRoute.RADIUS
+                        || Math.abs((long) z - worldPosition.getZ()) > MiningRoute.RADIUS || !unique.add(candidate)) {
+                    oresInCurrentLayer.clear(); scexLayerReady = false; break;
+                }
+                oresInCurrentLayer.add(candidate);
+            }
+            currentOreIndex = Math.min(currentOreIndex, oresInCurrentLayer.size());
+            if (tipPos != null && (tipPos.getX() != worldPosition.getX() || tipPos.getZ() != worldPosition.getZ())) {
+                tipPos = null;
+            }
+            if (tipPos == null) { forgetSkipped(); resetLayer(); }   // 0.1.11.252: what was left out belongs to another place
         }
     }
 

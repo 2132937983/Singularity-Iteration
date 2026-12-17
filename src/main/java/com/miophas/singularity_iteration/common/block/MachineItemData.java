@@ -4,7 +4,6 @@ import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_S
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_semifluid_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_diesel_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
-import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_rt_heat_generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
@@ -17,13 +16,6 @@ import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEnt
 import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
-import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
-import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
-import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_teleporter_elc;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer;
-import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -41,7 +33,6 @@ import org.jetbrains.annotations.Nullable;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -62,44 +53,8 @@ public final class MachineItemData {
     /** Safe ceiling for an item component (client packets cap item NBT at 2 MiB). */
     public static final int MAX_BYTES = 256 * 1024;
 
-    // History, readings and cursors that are recalculated or started afresh when placed elsewhere.
-    private static final Map<Class<? extends BlockEntity>, Set<String>> ITEM_BOOKKEEPING = Map.ofEntries(
-        Map.entry(mio_icif_Wind_Kinetic_Generator.class, Set.of("IsGenerating", "WindStrength", "LastObstruction", "TicksUntilUpdate", "CurrentKineticOutput", "CurrentMCU")),
-        Map.entry(mio_icif_Water_Kinetic_Generator.class, Set.of("IsGenerating", "TicksUntilUpdate", "CurrentKineticOutput", "IsInValidBiome", "IsInNaturalWater", "BiomeType")),
-        Map.entry(mio_icif_rt_heat_generator.class, Set.of("CachedPelletCount", "CurrentHeatRate")),
-        Map.entry(BlueprintBuilderBlockEntity.class, Set.of("BuilderOwner", "BuilderOwnerName")));
-
-    /** Runtime keys of every SI machine. */
-    private static final Set<String> ALWAYS_STRIP = Set.of(
-        "scex_fe_uncertain_output", "is_power_source", "power_output", "cable_tier", "remote_disabled",
-        "progress", "is_working", "scex_work_cycle", "scex_item_output_pending", "scex_item_input_pending",
-        "scex_fluid_output_pending", "scex_fluid_input_pending", "scex_machine_action_owner",
-        // engine-side transfer ledgers of pipes / generators
-        "scex_pipe_source", "scex_pipe_phase", "scex_pipe_transfer_id", "scex_pipe_uncertain",
-        "scex_extract_transfer", "scex_output_transfer");
-
-    /**
-     * Position- or time-bound state, for the type and its subclasses. 0.1.11.387: by class, so a moved class cannot drop out
-     * (it was the class name as text).
-     */
-    private static final Map<Class<? extends BlockEntity>, Set<String>> TYPE_STRIP = Map.ofEntries(
-        Map.entry(AdvancedMinerBlockEntity.class, Set.of(
-            "tipPos", "oresInCurrentLayer", "currentDepth", "currentOreIndex", "workTicker",
-            "scex_mining_payment", "scex_pending_mining_drops",
-            "scex_skipped", "scex_skipped_more", "scex_unloaded_chunks", "scex_pass_chunks",
-            "scex_layer_left", "scex_pass_top", "scex_scan_y", "scex_pass_radius", "scex_ores_found", "scex_map")),
-        Map.entry(MinerBlockEntity.class, Set.of(
-            "TipPosX", "TipPosY", "TipPosZ", "OreCount", "CurrentDepth", "CurrentOreIndex", "IsPaused",
-            "scex_layer_ready", "scex_mining_route", "scex_pipe_advance", "scex_mining_cost",
-            "scex_mining_payment", "scex_pending_mining_drops",
-            "scex_layer_skipped", "scex_layer_unloaded", "scex_skipped_layers", "scex_unloaded_layers", "scex_revisit_y",
-            "scex_wider_layers", "scex_layer_radius", "scex_owed_steps")),
-        Map.entry(MultiblockEnergyPart.class, Set.of(
-            "coreX", "coreY", "coreZ", "structureCompleted", "structureComplete")),
-        Map.entry(mio_icif_armory.class, Set.of("ArmoryBusyUntil")),
-        Map.entry(mio_icif_teleporter_elc.class, Set.of("cooldown", "isActive")),
-        Map.entry(mio_icif_molecular_transformer.class, Set.of("currentRecipeEU", "consumedEU")),
-        Map.entry(IndependentTransformerBlockEntity.class, Set.of("active", "redstone_signal")));
+    /** Transfers under way of the core components, for an addon's block entity that writes its tag by hand. */
+    private static final String[] COMPONENT_LEDGERS = {"scex_fe_uncertain_output", "scex_fluid_output_pending", "scex_fluid_input_pending"};
 
     /**
      * Item data for {@code be}. With {@code withInventory=false} item slots are removed (they were
@@ -119,7 +74,7 @@ public final class MachineItemData {
         if (be instanceof mio_icif_steam_generator boiler) tag.putFloat("systemHeat", boiler.getSystemHeatForPickup());
         tag.putString("id", type.toString());
         if (be instanceof StatefulBlockEntity stateful) stateful.cleanItem(tag, registries, true);   // 0.1.11.389: the fields say it themselves
-        stripRuntime(tag, be);
+        else for (String key : COMPONENT_LEDGERS) tag.remove(key);
         stripItemBookkeeping(tag, be);
         if (hasStoredEnergy(tag)) return tag;
         BlockEntity fresh = be.getType().create(BlockPos.ZERO, be.getBlockState().getBlock().defaultBlockState());
@@ -148,15 +103,7 @@ public final class MachineItemData {
         }
     }
 
-    private static void stripRuntime(CompoundTag tag, BlockEntity be) {
-        ALWAYS_STRIP.forEach(tag::remove);
-        TYPE_STRIP.forEach((type, keys) -> { if (type.isInstance(be)) keys.forEach(tag::remove); });
-        // miner ore list Ore{i}X/Y/Z
-        tag.getAllKeys().removeIf(k -> k.matches("Ore\\d+[XYZ]"));
-    }
-
     private static void stripItemBookkeeping(CompoundTag tag, BlockEntity be) {
-        ITEM_BOOKKEEPING.forEach((type, keys) -> { if (type.isInstance(be)) keys.forEach(tag::remove); });
         if (be instanceof ElectricFurnaceBlockEntity && (!tag.contains("furnace_temperature")
                 || tag.contains("furnace_temperature", Tag.TAG_ANY_NUMERIC)
                     && tag.getDouble("furnace_temperature") == ElectricFurnaceBlockEntity.AMBIENT)) {

@@ -8553,7 +8553,7 @@
     client: {
       Engine: {
         Coolant: 20.0d,
-        Credit: 43.0d,
+        Credit: 0.0d,
         Demand: 0.0d,
         HistEgt: [B; 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B],
         HistHead: 0,
@@ -9058,7 +9058,7 @@
     client: {
       Engine: {
         Coolant: 20.0d,
-        Credit: 3.0d,
+        Credit: 0.0d,
         Demand: 0.0d,
         HistEgt: [B; 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B],
         HistHead: 0,
@@ -13813,7 +13813,7 @@
     client: {
       Engine: {
         Coolant: 20.0d,
-        Credit: 3.0d,
+        Credit: 0.0d,
         Demand: 0.0d,
         HistEgt: [B; 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B],
         HistHead: 0,
@@ -17454,7 +17454,7 @@
     client: {
       Engine: {
         Coolant: 20.0d,
-        Credit: 3.0d,
+        Credit: 0.0d,
         Demand: 0.0d,
         HistEgt: [B; 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B, 0B],
         HistHead: 0,
@@ -19788,8 +19788,6 @@
     empty: {
       BurnDuration: 0,
       BurnTime: 0,
-      CachedPelletCount: -1,
-      CurrentHeatRate: 0,
       Items: {
         Items: [],
         Size: 6
@@ -19811,8 +19809,6 @@
     in: {
       BurnDuration: 1,
       BurnTime: 1,
-      CachedPelletCount: 0,
-      CurrentHeatRate: 1,
       Items: {
         Items: [
           {
@@ -19918,8 +19914,6 @@
     out: {
       BurnDuration: 1,
       BurnTime: 1,
-      CachedPelletCount: -1,
-      CurrentHeatRate: 0,
       Items: {
         Items: [
           {
@@ -20958,7 +20952,7 @@
       LastObstruction: 0,
       StormProtection: 0b,
       TicksUntilRotorDamage: 32,
-      TicksUntilUpdate: 0,
+      TicksUntilUpdate: 32,
       WindStrength: 0,
       kinetic: 0L
     },
@@ -29931,7 +29925,7 @@
       Category: "MINERAL",
       CurrentDay: 0L,
       Page: 0,
-      SelectedIndex: 0,
+      SelectedIndex: -1,
       TradeQuantity: 1,
       cable_tier: "lv",
       energy: 0L,
@@ -33348,9 +33342,6 @@
       },
       is_power_source: 0b,
       is_working: 0b,
-      magnetized_x: [I;],
-      magnetized_y: [I;],
-      magnetized_z: [I;],
       power_output: 0L,
       progress: 0,
       scex_energy_fraction: 0L,
@@ -33419,9 +33410,6 @@
       },
       is_power_source: 1b,
       is_working: 1b,
-      magnetized_x: [I;],
-      magnetized_y: [I;],
-      magnetized_z: [I;],
       power_output: 3L,
       progress: 1,
       scex_energy_fraction: 3L,
@@ -33500,9 +33488,6 @@
         ],
         Size: 6
       },
-      magnetized_x: [I;],
-      magnetized_y: [I;],
-      magnetized_z: [I;],
       scex_energy_fraction: 3L
     },
     out: {
@@ -33557,9 +33542,6 @@
       },
       is_power_source: 1b,
       is_working: 0b,
-      magnetized_x: [I;],
-      magnetized_y: [I;],
-      magnetized_z: [I;],
       power_output: 3L,
       progress: 1,
       scex_energy_fraction: 3L,

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -354,21 +355,36 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (currentRecipeEU != null) {
-            tag.putLong("currentRecipeEU", currentRecipeEU);
+    protected void state(StateIO s) {
+        super.state(s);
+        long cost = s.opt("currentRecipeEU", currentRecipeEU == null ? 0 : currentRecipeEU, 0L, StateIO.PLACE);
+        consumedEU = s.io("consumedEU", consumedEU, StateIO.PLACE);
+        s.part("mt_view", () -> {
+            CompoundTag view = new CompoundTag();
+            if (!viewInput.isEmpty()) view.put("in", viewInput.save(s.registries()));
+            if (!viewResult.isEmpty()) view.put("out", viewResult.save(s.registries()));
+            view.putString("kind", viewKind);
+            view.putBoolean("work", viewWorking);
+            view.putLong("paid", viewPaid);
+            view.putLong("cost", viewCost);
+            view.putLong("rate", viewRate);
+            view.putLong("time", viewTime);
+            return view;
+        }, view -> {
+            viewInput = ItemStack.parseOptional(s.registries(), view.getCompound("in"));
+            viewResult = ItemStack.parseOptional(s.registries(), view.getCompound("out"));
+            viewKind = view.getString("kind");
+            viewWorking = view.getBoolean("work");
+            viewPaid = view.getLong("paid");
+            viewCost = view.getLong("cost");
+            viewRate = view.getLong("rate");
+            viewTime = view.getLong("time");
+        }, StateIO.SYNC_ONLY);
+        if (s.loading() && !s.receiving()) {
+            currentRecipeEU = cost > 0 ? cost : null;
+            consumedEU = currentRecipeEU == null ? 0 : com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(consumedEU, currentRecipeEU);
+            syncProgressToBase();
         }
-        tag.putLong("consumedEU", consumedEU);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        long cost = tag.getLong("currentRecipeEU");
-        currentRecipeEU = cost > 0 ? cost : null;
-        consumedEU = currentRecipeEU == null ? 0 : com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(tag.getLong("consumedEU"), currentRecipeEU);
-        syncProgressToBase();
     }
 
     @Override
@@ -445,37 +461,6 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
         viewTime = level.getGameTime();
         viewSentFinished = viewFinished;
         com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle.request(this);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        CompoundTag view = new CompoundTag();
-        if (!viewInput.isEmpty()) view.put("in", viewInput.save(registries));
-        if (!viewResult.isEmpty()) view.put("out", viewResult.save(registries));
-        view.putString("kind", viewKind);
-        view.putBoolean("work", viewWorking);
-        view.putLong("paid", viewPaid);
-        view.putLong("cost", viewCost);
-        view.putLong("rate", viewRate);
-        view.putLong("time", viewTime);
-        tag.put("mt_view", view);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (!tag.contains("mt_view")) return;
-        CompoundTag view = tag.getCompound("mt_view");
-        viewInput = view.contains("in") ? ItemStack.parseOptional(registries, view.getCompound("in")) : ItemStack.EMPTY;
-        viewResult = view.contains("out") ? ItemStack.parseOptional(registries, view.getCompound("out")) : ItemStack.EMPTY;
-        viewKind = view.getString("kind");
-        viewWorking = view.getBoolean("work");
-        viewPaid = view.getLong("paid");
-        viewCost = view.getLong("cost");
-        viewRate = view.getLong("rate");
-        viewTime = view.getLong("time");
     }
 
     /** Block entity data packets carry the update tag (the default would load it as a save and clear the machine). */

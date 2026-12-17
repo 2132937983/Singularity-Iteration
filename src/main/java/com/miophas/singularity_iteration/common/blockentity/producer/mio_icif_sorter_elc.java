@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -8,7 +9,6 @@ import com.miophas.singularity_iteration.common.menu.producer.SorterElcMenu;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -154,35 +154,10 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        CompoundTag filterTag = new CompoundTag();
-        for (int i = 0; i < FILTER_SLOT_COUNT; i++) {
-            if (!filterStacks[i].isEmpty()) {
-                filterTag.put("slot" + i, filterStacks[i].save(registries));
-            }
-        }
-        tag.put("filterStacks", filterTag);
-        tag.putByte("defaultOutputDir", (byte) defaultOutputDirection.get3DDataValue());
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        CompoundTag filterTag = tag.getCompound("filterStacks");
-        for (int i = 0; i < FILTER_SLOT_COUNT; i++) {
-            if (filterTag.contains("slot" + i)) {
-                filterStacks[i] = ItemStack.parseOptional(registries, filterTag.getCompound("slot" + i));
-            } else {
-                filterStacks[i] = ItemStack.EMPTY;
-            }
-        }
-        if (tag.contains("defaultOutputDir")) {
-            int dirVal = tag.getByte("defaultOutputDir");
-            if (dirVal >= 0 && dirVal <= 5) {
-                defaultOutputDirection = Direction.from3DDataValue(dirVal);
-            }
-        }
+    protected void state(StateIO s) {
+        super.state(s);
+        s.grid("filterStacks", filterStacks);
+        defaultOutputDirection = Direction.from3DDataValue(s.io("defaultOutputDir", (byte) defaultOutputDirection.get3DDataValue()));
     }
 
     @Override

@@ -351,6 +351,7 @@ public class mio_icif_dimension_oil_rig_core_entity extends MultiblockEnergyCore
         isFirstRun = s.io("isFirstRun", isFirstRun);
         isRigFinish = s.io("isRigFinish", isRigFinish);
         haveEnergy = s.io("haveEnergy", haveEnergy);
+        s.off(StateIO.PLACE, OilRigDrilling.OWNER_KEY);   // the next placer answers for it
         if (s.loading()) {
             CompoundTag tag = s.tag();
             actionOwner = MachineActionOwner.load(tag, OilRigDrilling.OWNER_KEY, OilRigDrilling.LEGACY_ACTOR);

@@ -761,7 +761,10 @@ tasks.register('verifyAll') {
     description = 'Everything to run before a push: check, the addon GameTests, docLint, checkResourceText and checkGeneratedResources.'
     dependsOn 'check', 'checkResourceText', 'docLint', 'checkGeneratedResources', 'runAddonGameTestServer'
 }
-tasks.named('runAddonGameTestServer') { mustRunAfter 'check', 'checkResourceText', 'docLint', 'checkGeneratedResources' }
+tasks.named('runAddonGameTestServer') { mustRunAfter 'check', 'checkResourceText', 'docLint', 'checkGeneratedResources'
+    // 0.1.11.400: each run starts in a new world. The old ones stayed on disk, a few hundred MB more after each run.
+    doFirst { delete layout.projectDirectory.dir('build/addon-gametest/world') }
+}
 
 // 0.1.11.370: tests of the mod's own content.
 //  - contentTest: GameTests that call the mod's classes directly, so a rename breaks the build, not a test run.

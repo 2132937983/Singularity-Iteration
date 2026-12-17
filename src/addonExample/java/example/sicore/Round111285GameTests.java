@@ -31,7 +31,7 @@ public final class Round111285GameTests {
 
     @GameTest(template = "empty", batch = "round111285", timeoutTicks = 20)
     public static void dustThatCannotMoveCountsAsSpent(GameTestHelper h) throws ReflectiveOperationException {
-        Method m = IndependentSiEnergy.class.getDeclaredMethod("spent", PacketAllowance.class);
+        Method m = Class.forName(IndependentSiEnergy.class.getPackageName() + ".FairInputs").getDeclaredMethod("spent", PacketAllowance.class);
         m.setAccessible(true);
         String before = System.getProperty(LINE_LOSS);
         try {

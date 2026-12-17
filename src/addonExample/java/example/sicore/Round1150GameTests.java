@@ -207,8 +207,11 @@ public final class Round1150GameTests {
                 if (graph.contains(point(next))) components.add(graph.componentOf(point(next)));
             }
         }
+        Class<?> facts;   // 0.1.11.400: package-private, next to the engine
+        try { facts = Class.forName(IndependentSiEnergy.class.getPackageName() + ".PortFacts"); }
+        catch (ClassNotFoundException error) { throw new AssertionError(error); }
         for (var entry : ((Map<BlockPos, BlockEntity>) ArmoryServiceGameTests.field(grid, "machines")).entrySet()) {
-            for (var emitter : (List<BlockPos>) ArmoryServiceGameTests.call(IndependentSiEnergy.class, "emissionPositions", entry.getValue()))
+            for (var emitter : (List<BlockPos>) ArmoryServiceGameTests.call(facts, "emissionPositions", entry.getValue()))
                 for (var side : Direction.values()) {
                     var contact = point(emitter.relative(side));
                     if (graph.contains(contact) && components.contains(graph.componentOf(contact))) result.add(entry.getKey());

@@ -1,7 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Geomagnetic_Generator;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess;
 import com.miophas.singularity_iteration.core.prefab.blockentity.GenericGeneratorBlockEntity;
@@ -254,8 +253,8 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
         boolean isWorking = blockEntity.shouldMachineWork;
         if (wasWorking != isWorking) {
             BlockState newState = level.getBlockState(pos);
-            if (newState.hasProperty(mio_icif_Block_Geomagnetic_Generator.ACTIVE)) {
-                newState = newState.setValue(mio_icif_Block_Geomagnetic_Generator.ACTIVE, isWorking);
+            if (newState.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)) {
+                newState = newState.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, isWorking);
                 level.setBlock(pos, newState, 3);
             }
             blockEntity.setChanged();

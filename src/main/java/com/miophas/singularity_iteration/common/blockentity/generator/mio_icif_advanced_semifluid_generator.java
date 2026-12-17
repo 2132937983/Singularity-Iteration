@@ -4,7 +4,6 @@ import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Advanced_Semifluid_Generator;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
@@ -336,7 +335,7 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
         burnDuration = 1;
         if (wasBurning != (burnTime > 0)) {
             var state = level.getBlockState(pos);
-            if (state.hasProperty(mio_icif_Block_Advanced_Semifluid_Generator.ACTIVE)) level.setBlock(pos, state.setValue(mio_icif_Block_Advanced_Semifluid_Generator.ACTIVE, burnTime > 0), 3);
+            if (state.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)) level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, burnTime > 0), 3);
         }
         setChanged();
     }

@@ -1,7 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Diesel_Generator;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.prefab.blockentity.GenericGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.api.item.IItemAPI;
@@ -350,7 +349,7 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
         burnDuration = 1;
         if (wasBurning != (burnTime > 0)) {
             var state = level.getBlockState(pos);
-            if (state.hasProperty(mio_icif_Block_Diesel_Generator.ACTIVE)) level.setBlock(pos, state.setValue(mio_icif_Block_Diesel_Generator.ACTIVE, burnTime > 0), 3);
+            if (state.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)) level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, burnTime > 0), 3);
         }
         setChanged();
     }

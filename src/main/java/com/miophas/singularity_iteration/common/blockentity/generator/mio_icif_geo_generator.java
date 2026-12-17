@@ -3,7 +3,6 @@ package com.miophas.singularity_iteration.common.blockentity.generator;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Geo_Generator;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
@@ -368,9 +367,9 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
         burnTime = generated ? 1 : 0;
         boolean isActive = generated || getWorldHeat() > 0;
         BlockState current = level.getBlockState(pos);
-        if (current.hasProperty(mio_icif_Block_Geo_Generator.ACTIVE)
-            && current.getValue(mio_icif_Block_Geo_Generator.ACTIVE) != isActive) {
-            level.setBlock(pos, current.setValue(mio_icif_Block_Geo_Generator.ACTIVE, isActive), 3);
+        if (current.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)
+            && current.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE) != isActive) {
+            level.setBlock(pos, current.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, isActive), 3);
         }
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
         com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);

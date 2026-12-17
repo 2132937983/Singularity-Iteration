@@ -113,9 +113,9 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
 
         // 更新方块active状态（用于模型切换）
         boolean shouldBeActive = blockEntity.currentGenerationRate > 0;
-        boolean currentActive = state.getValue(com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_RT_Generator.ACTIVE);
+        boolean currentActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
         if (currentActive != shouldBeActive) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_RT_Generator.ACTIVE, shouldBeActive), 3);
+            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, shouldBeActive), 3);
         }
 
         // 标记方块实体已更新

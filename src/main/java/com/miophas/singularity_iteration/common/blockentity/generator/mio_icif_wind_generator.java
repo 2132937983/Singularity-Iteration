@@ -283,8 +283,8 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
         if (wasGenerating != blockEntity.isGenerating) {
             // 更新方块状态
             BlockState newState = level.getBlockState(pos);
-            if (newState.hasProperty(com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Wind_Generator.ACTIVE)) {
-                newState = newState.setValue(com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Wind_Generator.ACTIVE, blockEntity.isGenerating);
+            if (newState.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)) {
+                newState = newState.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, blockEntity.isGenerating);
                 level.setBlock(pos, newState, 3);
             }
         }

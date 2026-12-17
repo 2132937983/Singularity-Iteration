@@ -78,7 +78,7 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
         if (receiver == isPowerSource()) return;
         if (receiver) setAsPowerSource(transferSpeed);
         else setAsConsumer();
-        getEnergyStorageInternal().setMaxExtract(transferSpeed);
+        setOutputRate(transferSpeed);
         setChanged();
         com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);   // republish faces
     }
@@ -157,7 +157,7 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
                 net.minecraft.world.level.block.entity.BlockEntity targetBE = level.getBlockEntity(targetPosition);
                 if (targetBE != null && targetBE != this) {
                     if (targetBE instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity absBE) {
-                        com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage targetStorage = absBE.getEnergyStorageInternal();
+                        var targetStorage = absBE.getEnergyStorage();
                         long targetCurrent = targetStorage.getAmount();
                         long targetMax = targetStorage.getCapacity();
 
@@ -165,7 +165,8 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
                             long toTransfer = Math.min(Math.min(transferSpeed, storage.getAmount()), targetMax - targetCurrent);
                             long used = storage.useEnergy(toTransfer, false);   // credit only what was actually taken
                             if (used > 0) {
-                                targetStorage.setEnergy(targetStorage.getAmount() + used);   // read again after the debit
+                                long credited = targetStorage.generateEnergy(used, false);
+                                if (credited < used) storage.generateEnergy(used - credited, false);   // 0.1.11.366: what did not fit goes back
                                 transferred = true;
                             }
                         }

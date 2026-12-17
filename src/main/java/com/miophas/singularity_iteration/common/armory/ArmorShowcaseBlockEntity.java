@@ -158,12 +158,12 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
      */
     void chargeOutfit(ServerLevel world) {
         if (link != null) return;
-        com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage source = null;
+        com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity source = null;
         BlockEntity below = world.getBlockEntity(worldPosition.below());
         if (below instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity storage
-                && storage.getEnergyStorage().getAmount() > 0) source = storage.getEnergyStorageInternal();
+                && storage.getEnergyStorage().getAmount() > 0) source = storage;
         else if (dockedArmory != null && world.getBlockEntity(dockedArmory) instanceof mio_icif_armory armory && armory.storedEnergy() > 0)
-            source = armory.getEnergyStorageInternal();
+            source = armory;
         if (source == null) return;
         var api = com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getItemAPI();
         boolean any = false;
@@ -172,14 +172,14 @@ public class ArmorShowcaseBlockEntity extends BlockEntity {
             if (stack.isEmpty()) continue;
             long can = charge(api, stack, CHARGE_PER_PIECE, true);
             if (can <= 0) continue;
-            var payment = source.scexReserveInternal(can);
+            var payment = source.reserveEnergy(can);
             if (payment == null) break;
             long got = charge(api, stack, can, false);
             if (got == can) payment.commit();
             else {
                 payment.cancel();
                 if (got > 0) {
-                    var exact = source.scexReserveInternal(got);
+                    var exact = source.reserveEnergy(got);
                     if (exact != null) exact.commit();
                 }
             }

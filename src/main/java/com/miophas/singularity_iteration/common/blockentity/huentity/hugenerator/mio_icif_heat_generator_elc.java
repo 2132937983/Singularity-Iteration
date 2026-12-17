@@ -111,9 +111,9 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         if(m.uncertainHeat==0) {
             // IC2 TileEntityHeatSourceInventory#updateEntityServer + fillHeatBuffer：缓冲上限就是本 tick
             // 的产热能力（线圈数 × 10），差多少补多少；换算为 1 EU → 1 HU（配置 outputMultiplier = 1.0）。
-            long budget=Math.min(m.getEnergyStorageInternal().getAmount(),Math.max(0,(long)generation-m.heat));
+            long budget=Math.min(m.getEnergyStorage().getAmount(),Math.max(0,(long)generation-m.heat));
             if(budget>0) {
-                long paid=m.getEnergyStorageInternal().consumeEnergyInternal(budget,false);
+                long paid=m.getEnergyStorage().useEnergy(budget,false);
                 m.heat+=paid;made=(int)paid;m.dirty();
             }
             m.pushFront();

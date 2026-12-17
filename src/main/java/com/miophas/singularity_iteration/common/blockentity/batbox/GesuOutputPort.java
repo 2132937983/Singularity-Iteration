@@ -57,7 +57,7 @@ public abstract class GesuOutputPort extends MultiblockEnergyPart implements com
             port.sourceRole = formed;
             if (formed) port.setAsPowerSource(port.rate);
             else port.setAsConsumer();
-            port.getEnergyStorageInternal().setMaxExtract(formed ? port.rate : 0);
+            port.setOutputRate(formed ? port.rate : 0);
             port.setChanged();
             IndependentSiEnergy.changed(port);      // republish faces: source <-> consumer
         } else if (formed && !port.isPowerSource()) {

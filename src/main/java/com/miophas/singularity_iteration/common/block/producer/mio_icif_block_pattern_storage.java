@@ -69,8 +69,8 @@ public class mio_icif_block_pattern_storage extends mio_icif_entity_block {
             for (var stack : drops) if (stack.is(this.asItem())) {
                 var data = stack.getOrDefault(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
                 data.putString("id", net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(storage.getType()).toString());
-                data.putLong("energy", storage.getEnergyStorageInternal().getAmount());
-                data.putLong("scex_energy_fraction", storage.getEnergyStorageInternal().scexSavedFraction());
+                data.putLong("energy", storage.getEnergyStorage().getAmount());
+                data.putLong("scex_energy_fraction", storage.savedEnergyFraction());
                 storage.savePatternData(data, params.getLevel().registryAccess());
                 // The memory slot drops separately through the normal Container removal path.
                 stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.of(data));

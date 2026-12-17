@@ -236,7 +236,7 @@ public final class ArmoryRemoteService {
         boolean sameDimension = player.level() == world;
         double straight = sameDimension ? player.position().distanceTo(showcase.launchTop()) : -1;
         long cost = mio_icif_armory.cost(flying.size(), straight, sameDimension);
-        var payment = armory.getEnergyStorageInternal().scexReserveInternal(cost);
+        var payment = armory.reserveEnergy(cost);
         if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
         payment.commit();
 
@@ -288,7 +288,7 @@ public final class ArmoryRemoteService {
         boolean sameDimension = player.level() == world;
         double straight = sameDimension ? player.position().distanceTo(armory.launchTop()) : -1;
         long cost = mio_icif_armory.cost(worn.size(), straight, sameDimension) / 2;
-        var payment = armory.getEnergyStorageInternal().scexReserveInternal(cost);
+        var payment = armory.reserveEnergy(cost);
         if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
         payment.commit();
         int target = set;
@@ -336,7 +336,7 @@ public final class ArmoryRemoteService {
         boolean sameDimension = player.level() == world;
         double straight = sameDimension ? player.position().distanceTo(projector.launchTop()) : -1;
         long cost = mio_icif_armory.cost(worn.size(), straight, sameDimension) / 2;
-        var payment = armory.getEnergyStorageInternal().scexReserveInternal(cost);
+        var payment = armory.reserveEnergy(cost);
         if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
         payment.commit();
         int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(world.dimension(), projector.getBlockPos()), projector::storePiece);

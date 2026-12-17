@@ -64,12 +64,12 @@ public final class WirelessInduction {
 
     /** Fills {@code machine}'s storage from {@code source} (whatever its voltage, as the wireless upgrade does); returns the EU moved. */
     public static long fill(AbstractEnergyBlockEntity machine, ChargepadHelper.Source source) {
-        var storage = machine.getEnergyStorageInternal();
+        var storage = machine.getEnergyStorage();
         long room = Math.min(storage.getCapacity(), machine.getEffectiveCapacity()) - storage.getAmount();
         if (room <= 0) return 0;
         long got = source.take(Math.min(room, source.available()));
         if (got <= 0) return 0;
-        long stored = storage.generateEnergyInternal(got, false);
+        long stored = storage.generateEnergy(got, false);
         if (stored < got) source.refund(got - stored);
         return stored;
     }

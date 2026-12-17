@@ -214,7 +214,7 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
         DamageSource damageSource = new DamageSource(
             level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(mio_icif_DamageTypes.TESLA_COIL), damagePos);
-        var payment = getEnergyStorageInternal().scexReserveInternal(ENERGY_PER_ATTACK);
+        var payment = reserveEnergy(ENERGY_PER_ATTACK);
         if (payment == null) return;
         scexAttackInProgress = true;
         

@@ -281,6 +281,43 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
     public CustomEUEnergyStorage getEnergyStorageInternal() {
         return energyStorage;
     }
+
+    // 0.1.11.366: named engine entry points for the mod's own content, so it no longer needs the whole storage object.
+    // They are internal (runtime types), like getEnergyStorageInternal; the build rejects that call outside the engine.
+
+    /**
+     * Reserves {@code amount} EU for an effect. Commit or cancel the payment in the same server-thread operation.
+     * Null when the storage cannot pay now (not enough EU, not loaded, not ticking).
+     */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final CustomEUEnergyStorage.@Nullable InternalPayment reserveEnergy(long amount) {
+        return energyStorage.scexReserveInternal(amount);
+    }
+
+    /** Sets the most EU per tick the grid may take from this block (0 stops the output). */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final void setOutputRate(long euPerTick) {
+        energyStorage.setMaxExtract(euPerTick);
+    }
+
+    /** The stored energy with the part below one EU. */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount exactEnergy() {
+        return energyStorage.scexExactAmount();
+    }
+
+    /** Takes an exact amount (with the part below one EU); returns what was taken. */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount useExactEnergy(
+            com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount amount, boolean simulate) {
+        return energyStorage.scexConsumeEnergy(amount, simulate);
+    }
+
+    /** The part below one EU as it is saved (for item data that keeps the stored energy). */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final long savedEnergyFraction() {
+        return energyStorage.scexSavedFraction();
+    }
     
     protected long apiGetStoredEnergy() {
         return energyStorage.getAmount();

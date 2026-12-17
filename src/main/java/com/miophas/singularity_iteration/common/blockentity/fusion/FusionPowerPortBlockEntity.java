@@ -67,7 +67,7 @@ public class FusionPowerPortBlockEntity extends AbstractEnergyBlockEntity implem
             port.sourceRole = source;
             if (source) port.setAsPowerSource(packet(tier));
             else port.setAsConsumer();
-            port.getEnergyStorageInternal().setMaxExtract(source ? rate : 0);
+            port.setOutputRate(source ? rate : 0);
             port.rate = rate;
             port.tier = tier;
             port.setChanged();
@@ -78,7 +78,7 @@ public class FusionPowerPortBlockEntity extends AbstractEnergyBlockEntity implem
         if (source && (rate != port.rate || tier != port.tier)) {
             port.rate = rate;
             port.tier = tier;
-            port.getEnergyStorageInternal().setMaxExtract(rate);
+            port.setOutputRate(rate);
         }
         if (!formed) return;
         long space = CAPACITY - port.apiGetStoredEnergy();

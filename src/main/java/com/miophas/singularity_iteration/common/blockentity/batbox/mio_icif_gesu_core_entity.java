@@ -82,18 +82,18 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
 
     /** Charges the charge-slot item from the core and drains the discharge-slot item into it. */
     public void tickItems() {
-        var storage = getEnergyStorageInternal();
+        var storage = getEnergyStorage();
         boolean changed = false;
         var charge = items.get(CHARGE_SLOT);
         if (!charge.isEmpty() && storage.getAmount() > 0) {
             long moved = com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging.charge(charge, Math.min(itemRate(), storage.getAmount()));
-            if (moved > 0) { storage.setEnergy(storage.getAmount() - moved); changed = true; }
+            if (moved > 0) { storage.useEnergy(moved, false); changed = true; }
         }
         var discharge = items.get(DISCHARGE_SLOT);
         long room = storage.getCapacity() - storage.getAmount();
         if (!discharge.isEmpty() && room > 0) {
             long moved = com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging.discharge(discharge, Math.min(itemRate(), room));
-            if (moved > 0) { storage.setEnergy(storage.getAmount() + moved); changed = true; }
+            if (moved > 0) { storage.generateEnergy(moved, false); changed = true; }
         }
         if (changed) setChanged();
     }
@@ -224,7 +224,7 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
         long toAdd = Math.min((long) amount, maxRecv);
         long spaceAvailable = getEnergyCapacity() - getStoredEnergy();
         long accepted = Math.min(toAdd, spaceAvailable);
-        getEnergyStorageInternal().setEnergy(getStoredEnergy() + accepted);
+        getEnergyStorage().generateEnergy(accepted, false);
         return amount - accepted;
     }
 

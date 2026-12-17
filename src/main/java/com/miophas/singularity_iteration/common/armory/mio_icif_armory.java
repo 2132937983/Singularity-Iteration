@@ -352,7 +352,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     public long storedEnergy() { return getEnergyStorage().getAmount(); }
 
     void spendEnergy(long eu) {
-        if (eu > 0) getEnergyStorageInternal().consumeEnergyInternal(eu, false);
+        if (eu > 0) getEnergyStorage().useEnergy(eu, false);
     }
 
     public int mana() { return mana; }
@@ -459,7 +459,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         boolean sameDimension = player.level() == world;
         double straight = sameDimension ? player.position().distanceTo(Vec3.atCenterOf(worldPosition)) : -1;
         long cost = cost(flying.size(), straight, sameDimension);
-        var payment = getEnergyStorageInternal().scexReserveInternal(cost);
+        var payment = reserveEnergy(cost);
         if (payment == null) return SummonResult.fail("message.mio_icif.armory.no_energy", cost, getEnergyStorage().getAmount());
         payment.commit();
 
@@ -531,7 +531,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         boolean sameDimension = wearerLevel == world;
         double straight = sameDimension ? wearer.position().distanceTo(Vec3.atCenterOf(worldPosition)) : -1;
         long cost = cost(flying.size(), straight, sameDimension);
-        var payment = getEnergyStorageInternal().scexReserveInternal(cost);
+        var payment = reserveEnergy(cost);
         if (payment == null) return SummonResult.fail("message.mio_icif.armory.no_energy", cost, getEnergyStorage().getAmount());
         payment.commit();
 

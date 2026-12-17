@@ -80,7 +80,7 @@ public class mio_icif_gesu_input_iv_entity extends MultiblockEnergyPart implemen
         long toAdd = Math.min((long) amount, MAX_IO_RATE);
         long spaceAvailable = getEnergyCapacity() - getStoredEnergy();
         long accepted = Math.min(toAdd, spaceAvailable);
-        getEnergyStorageInternal().setEnergy(getStoredEnergy() + accepted);
+        getEnergyStorage().generateEnergy(accepted, false);
         return amount - accepted;
     }
 

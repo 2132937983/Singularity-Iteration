@@ -284,7 +284,7 @@ public final class WingmanService {
         Vec3 at = launch ? station.add(0, 0.5, 0) : dropInPoint(player, deploySlot);
         if (at == null) return Component.translatable("message.mio_icif.wingman.no_room");   // 0.1.11.39 (G-4): before the payment
         long cost = mio_icif_armory.cost(pieces, straight, sameDimension);
-        var payment = armory.getEnergyStorageInternal().scexReserveInternal(cost);
+        var payment = armory.reserveEnergy(cost);
         if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
 
         WingmanEntity w;
@@ -312,7 +312,7 @@ public final class WingmanService {
         WingmanSuitSynergy.syncSuitAttributes(w);   // 0.1.11.312 (P6): the suit's health and modules from the start
         w.setHealth(w.getMaxHealth());
         w.setAbsorptionAmount(w.modules().shield());
-        long reserve = armory.getEnergyStorageInternal().consumeEnergyInternal(Math.round(WingmanConfig.reserveEu() * w.modules().reserve()), false);
+        long reserve = armory.getEnergyStorage().useEnergy(Math.round(WingmanConfig.reserveEu() * w.modules().reserve()), false);
         w.setReserve(reserve);
         armory.markStorageChanged();
         WingmanCallouts.say(w, WingmanCallouts.Kind.DEPLOYED);   // 0.1.11.58 (P6)
@@ -420,7 +420,7 @@ public final class WingmanService {
         w.receiveSuit(player, items);
         armory.markDeployed(set, w.sortie());
         com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "wingman", "summoned");   // 0.1.11.79
-        long reserve = armory.getEnergyStorageInternal().consumeEnergyInternal(WingmanConfig.reserveEu(), false);
+        long reserve = armory.getEnergyStorage().useEnergy(WingmanConfig.reserveEu(), false);
         w.setReserve(reserve);
         armory.markStorageChanged();
         level.playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.ARMORY_UNLOCK.get(), SoundSource.PLAYERS, 1.0F, 1.0F);

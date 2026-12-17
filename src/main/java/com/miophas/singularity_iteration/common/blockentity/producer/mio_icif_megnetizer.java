@@ -157,7 +157,7 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
         if (!scexLiveOwner()) { stopWork(); return; }
         long cost = getEffectiveEnergyPerTick();
         if (cost <= 0) { stopWork(); return; }
-        var payment = getEnergyStorageInternal().scexReserveInternal(cost);
+        var payment = reserveEnergy(cost);
         if (payment == null) { stopWork(); return; }
         payment.commit(); // Pay once before any work or player callback can observe an effect.
         isWorking = true;

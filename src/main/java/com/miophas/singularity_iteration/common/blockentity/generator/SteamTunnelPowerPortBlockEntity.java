@@ -56,7 +56,7 @@ public class SteamTunnelPowerPortBlockEntity extends AbstractEnergyBlockEntity i
             port.packets = packets;
             if (source) port.setAsPowerSource(PACKET);
             else port.setAsConsumer();
-            port.getEnergyStorageInternal().setMaxExtract(source ? port.rate() : 0);
+            port.setOutputRate(source ? port.rate() : 0);
             port.setChanged();
             IndependentSiEnergy.changed(port);   // republish its faces: source <-> nothing
         } else if (source && !port.isPowerSource()) {
@@ -65,7 +65,7 @@ public class SteamTunnelPowerPortBlockEntity extends AbstractEnergyBlockEntity i
         if (!formed) return;
         if (packets != port.packets) {           // 0.1.10.41: the rotors changed
             port.packets = packets;
-            port.getEnergyStorageInternal().setMaxExtract(port.rate());
+            port.setOutputRate(port.rate());
             port.setChanged();
         }
         long space = CAPACITY - port.apiGetStoredEnergy();

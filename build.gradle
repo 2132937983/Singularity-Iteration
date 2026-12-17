@@ -397,6 +397,26 @@ tasks.register('checkCoreArchitecture') {
 
 tasks.named('check') { dependsOn 'checkCoreArchitecture', 'compileAddonExampleJava' }
 
+// 0.1.11.366: the mod's content uses the named energy entry points of AbstractEnergyBlockEntity (reserveEnergy,
+// setOutputRate, exactEnergy, ...) or getEnergyStorage(), not the engine-only storage object. The dev capture tool
+// (not in the JAR) may still set balances directly.
+tasks.register('checkContentEnergyAccess') {
+    group = 'verification'
+    description = 'Reject getEnergyStorageInternal() in the mod content.'
+    inputs.files(sourceSets.main.allJava)
+    doLast {
+        sourceSets.main.allJava.each { source ->
+            def path = source.path.replace('\\', '/')
+            if (!path.contains('/singularity_iteration/common/') || path.contains('/common/client/dev/')) return
+            source.readLines('UTF-8').eachWithIndex { line, i ->
+                if (line.contains('getEnergyStorageInternal('))
+                    throw new GradleException("Content code uses the engine-only getEnergyStorageInternal() at ${source}:${i + 1}")
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn 'checkContentEnergyAccess' }
+
 tasks.register('checkCoreDistribution') {
     group = 'verification'
     dependsOn tasks.named('jar'), coreJar

@@ -278,8 +278,8 @@ public final class MekanismStrictEnergyBridge {
             this.port = port;
         }
         private FeMachineBridge bridge() { return owner.scexFeBridge(); }
-        private com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage storage() {
-            return owner.getEnergyStorageInternal();
+        private com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess storage() {
+            return owner.getEnergyStorage();
         }
         @Override protected long eu() { return storage().getAmount(); }
         @Override protected long maxEu() { return storage().getCapacity(); }

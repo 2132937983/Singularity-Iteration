@@ -962,11 +962,11 @@ public class WingmanEntity extends Mob {
         armoryPaid = false;
         if (due > 0) {
             mio_icif_armory home = loadedArmory(world);
-            var payment = home == null ? null : home.getEnergyStorageInternal().scexReserveInternal(due);
+            var payment = home == null ? null : home.reserveEnergy(due);
             if (payment != null) { payment.commit(); due = 0; armoryPaid = true; }
             else if (home != null && due > speed) {
                 // 0.1.11.50: the Armory cannot pay the escort speed too: it pays the upkeep alone (the Wingman slows to cruise)
-                var upkeepOnly = home.getEnergyStorageInternal().scexReserveInternal(due - speed);
+                var upkeepOnly = home.reserveEnergy(due - speed);
                 if (upkeepOnly != null) { upkeepOnly.commit(); due = speed; armoryPaid = true; }
             }
         }
@@ -3660,7 +3660,7 @@ public class WingmanEntity extends Mob {
         if (shotDown) tellShotDown(world, home, toPlayer, toGround);
         if (home != null && reserve > 0) {
             // 0.1.11.41: the reserve that was not flown goes back (as far as the Armory has room; without the Armory it is lost)
-            home.getEnergyStorageInternal().generateEnergyInternal(reserve, false);
+            home.getEnergyStorage().generateEnergy(reserve, false);
         }
         reserve = 0;
         if (home != null) home.recordReturn(set, kills, shotDown);   // 0.1.11.312 (P12)

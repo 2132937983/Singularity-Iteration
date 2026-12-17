@@ -308,7 +308,7 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
         firing = true;
         try {
             for (LivingEntity target : targets) {
-                var payment = getEnergyStorageInternal().scexReserveInternal(cost);
+                var payment = reserveEnergy(cost);
                 if (payment == null) break;   // buffer exhausted: end the volley
                 try {
                     float before = target.getHealth() + target.getAbsorptionAmount();

@@ -35,10 +35,10 @@ public final class ElectricMotorKinetics {
     private boolean enabled(){return live()&&!transferring&&uncertain==0&&hold.isEmpty();}
     public static EnergyAmount cost(long ku){return new EnergyAmount(ku/4,(ku%4)*(EnergyAmount.UNITS/4));}
     public boolean tick(){
-        if(!enabled())return false;frame();var energy=owner.getEnergyStorageInternal();var available=energy.scexExactAmount();
+        if(!enabled())return false;frame();var available=owner.exactEnergy();
         long affordable=available.whole()>=250?1000:available.whole()*4+available.fraction()/(EnergyAmount.UNITS/4);
         long made=Math.min(Math.max(0,1000-ku),affordable);
-        if(made>0){var amount=cost(made);if(!energy.scexConsumeEnergy(amount,false).equals(amount))throw new IllegalStateException("Motor payment changed");ku+=made;activeAt=frame;dirty();}
+        if(made>0){var amount=cost(made);if(!owner.useExactEnergy(amount,false).equals(amount))throw new IllegalStateException("Motor payment changed");ku+=made;activeAt=frame;dirty();}
         push();return active();
     }
     public boolean active(){return owner.getLevel()!=null&&activeAt!=Long.MIN_VALUE&&owner.getLevel().getGameTime()-activeAt<=1;}

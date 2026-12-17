@@ -98,16 +98,6 @@ public class MetalFormerMenu extends mio_icif_machine_menu {
     }
 
     @Override
-    protected int getUpgradeSlotStart() {
-        return PLUGIN_SLOT_1;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return PLUGIN_SLOT_COUNT;
-    }
-
-    @Override
     public mio_icif_metal_former getBlockEntity() {
         return this.blockEntity instanceof mio_icif_metal_former be ? be : null;
     }
@@ -168,7 +158,7 @@ public class MetalFormerMenu extends mio_icif_machine_menu {
             this.setSyncData(4, (int) be.getEnergyStorage().getCapacity());
             this.setSyncData(5, be.getMode().ordinal());
             this.setSyncData(6, be.processStatus());
-            this.setSyncData(7, (int) Math.min(Short.MAX_VALUE, be.getEffectiveEnergyPerTick()));
+            this.setSyncData(7, (int) Math.min(Integer.MAX_VALUE, be.getEffectiveEnergyPerTick()));
         }
         // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
         super.broadcastChanges();

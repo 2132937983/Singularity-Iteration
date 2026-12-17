@@ -116,16 +116,6 @@ public class WasherElcMenu extends mio_icif_machine_menu {
         return BATTERY_SLOT;
     }
 
-    @Override
-    protected int getUpgradeSlotStart() {
-        return UPGRADE_SLOT_START;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return 4;
-    }
-
     /** 0.1.11.114: data 7 status (ProcessStatus), 8 water flow per washing mB, 9 net water per washing mB (0-6 as before). */
     public static final int DATA_COUNT = 10;
 
@@ -179,8 +169,8 @@ public class WasherElcMenu extends mio_icif_machine_menu {
             this.setSyncData(5, blockEntity.getFluidAmount());
             this.setSyncData(6, blockEntity.getFluidCapacity());
             this.setSyncData(7, blockEntity.processStatus());
-            this.setSyncData(8, (int) Math.min(Short.MAX_VALUE, blockEntity.grossWaterPerOperation()));
-            this.setSyncData(9, (int) Math.min(Short.MAX_VALUE, blockEntity.netWaterPerOperation()));
+            this.setSyncData(8, (int) Math.min(Integer.MAX_VALUE, blockEntity.grossWaterPerOperation()));
+            this.setSyncData(9, (int) Math.min(Integer.MAX_VALUE, blockEntity.netWaterPerOperation()));
         }
         // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
         super.broadcastChanges();

@@ -55,26 +55,6 @@ public class AdvancedMinerMenu extends mio_icif_machine_menu implements MinerMen
     /** Level of the viewing player: the block entity is looked up again if the cached one was replaced. */
     private net.minecraft.world.level.Level viewerLevel;
 
-    /**
-     * 升级槽在 Menu.slots 列表中的起始索引。
-     *
-     * <p>注意两点：
-     * 1) AbstractContainerMenu#addSlot 会把 Slot.index 设为槽位在 slots 列表中的位置，
-     *    而不是容器的槽位索引；由于高级采矿机在升级槽之前插入了 15 个过滤幽灵槽，
-     *    两者并不相同（前者为 17，后者为 2）。
-     * 2) 该值在 super() 构造期间由 addMachineSlots() 记录，因此这里<b>不能</b>写显式字段初值：
-     *    字段初始化在 super() 之后才执行，会把已记录的值覆盖掉。
-     */
-    private int upgradeSlotListStart;
-
-    /**
-     * 玩家背包槽位在 Menu.slots 列表中的起始索引（由 {@link #addPlayerInventory} 记录，
-     * 同样不能写显式字段初值，原因见上）。
-     * 基类的 getPlayerInventoryStart() 对高级采矿机不可用：它在幽灵槽场景下不标记槽位，
-     * 会回退到构造参数 machineSlotCount(6)。
-     */
-    private int playerInventoryListStart;
-
     public AdvancedMinerMenu(int containerId, Inventory playerInventory) {
         this(containerId, playerInventory, null, new SimpleContainerData(DATA));
     }
@@ -143,8 +123,6 @@ public class AdvancedMinerMenu extends mio_icif_machine_menu implements MinerMen
         }
 
         // 升级槽(2-5) - 4个(垂直排列), 最顶上的(152, 26) - 原版IC2位置
-        // 先记录升级槽在 slots 列表中的起始索引（供兼容提示与快速移动使用）
-        upgradeSlotListStart = this.slots.size();
         for (int i = 0; i < SLOT_UPGRADE_COUNT; i++) {
             addUpgradeSlot(handler, SLOT_UPGRADE_START + i, 152, 26 + i * 18);
         }
@@ -156,12 +134,6 @@ public class AdvancedMinerMenu extends mio_icif_machine_menu implements MinerMen
     }
 
     @Override
-    protected void addPlayerInventory(Inventory playerInventory, int startY, int hotbarY) {
-        playerInventoryListStart = this.slots.size();
-        super.addPlayerInventory(playerInventory, startY, hotbarY);
-    }
-
-    @Override
     protected int getPlayerHotbarY() {
         return 218;
     }
@@ -169,19 +141,6 @@ public class AdvancedMinerMenu extends mio_icif_machine_menu implements MinerMen
     @Override
     protected int getBatterySlotIndex() {
         return SLOT_BATTERY;
-    }
-
-    @Override
-    protected int getUpgradeSlotStart() {
-        // 基类的 hasUpgradeHint/isUpgradeSlot/getCompatibleUpgradeHints/快速移动均以
-        // "槽位在 slots 列表中的索引"为准，因此这里必须返回 upgradeSlotListStart，
-        // 而不是容器槽位索引 SLOT_UPGRADE_START，否则升级插件提示无法匹配到升级槽。
-        return upgradeSlotListStart;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return SLOT_UPGRADE_COUNT;
     }
 
     public int getProgress() {
@@ -289,73 +248,6 @@ public class AdvancedMinerMenu extends mio_icif_machine_menu implements MinerMen
             }
         }
         super.clicked(slotId, dragType, clickType, player);
-    }
-
-    @Override
-    public ItemStack quickMoveStack(Player player, int index) {
-        Slot slot = this.slots.get(index);
-        if (slot instanceof PhantomSlot) {
-            return ItemStack.EMPTY;
-        }
-
-        ItemStack itemstack = ItemStack.EMPTY;
-        if (slot != null && slot.hasItem()) {
-            ItemStack itemstack1 = slot.getItem();
-            itemstack = itemstack1.copy();
-
-            // 判断是否是机器槽位（电池槽、扫描仪槽、升级槽）
-            // 注意：这里的 index 是槽位在 slots 列表中的索引，而不是容器槽位索引。
-            // 电池/扫描仪最先被添加，其列表索引恰好等于容器索引；升级槽位于 15 个
-            // 过滤幽灵槽之后，其列表索引由 upgradeSlotListStart 记录。
-            int upgradeStart = getUpgradeSlotStart();
-            int upgradeEnd = upgradeStart + getUpgradeSlotCount();
-            boolean isUpgradeSlot = upgradeStart >= 0 && index >= upgradeStart && index < upgradeEnd;
-            boolean isMachineSlot = (index == SLOT_BATTERY || index == SLOT_SCANNER || isUpgradeSlot);
-
-            // 从机器槽位移出到玩家背包
-            if (isMachineSlot) {
-                if (!this.moveItemStackTo(itemstack1, playerInventoryListStart, this.slots.size(), true)) {
-                    return ItemStack.EMPTY;
-                }
-            }
-            // 从玩家背包移入到机器槽位
-            else {
-                boolean moved = false;
-
-                // 升级物品优先放入升级槽
-                if (itemstack1.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade) {
-                    if (upgradeStart >= 0 && this.moveItemStackTo(itemstack1, upgradeStart, upgradeEnd, false)) {
-                        moved = true;
-                    }
-                }
-                
-                // 扫描仪放入扫描仪槽
-                if (!moved && minerBlockEntity != null && minerBlockEntity.isItemValidForSlot(SLOT_SCANNER, itemstack1)) {
-                    if (this.moveItemStackTo(itemstack1, SLOT_SCANNER, SLOT_SCANNER + 1, false)) {
-                        moved = true;
-                    }
-                }
-                
-                // 电池放入电池槽
-                if (!moved && minerBlockEntity != null && minerBlockEntity.isItemValidForSlot(SLOT_BATTERY, itemstack1)) {
-                    if (this.moveItemStackTo(itemstack1, SLOT_BATTERY, SLOT_BATTERY + 1, false)) {
-                        moved = true;
-                    }
-                }
-
-                if (!moved) {
-                    return ItemStack.EMPTY;
-                }
-            }
-
-            if (itemstack1.isEmpty()) {
-                slot.set(ItemStack.EMPTY);
-            } else {
-                slot.setChanged();
-            }
-        }
-
-        return itemstack;
     }
 
     @Override

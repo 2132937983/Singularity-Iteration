@@ -4,8 +4,6 @@ import com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_core_entity;
 
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
@@ -17,7 +15,6 @@ public class LargeFabricatorCoreMenu extends mio_icif_base_menu {
 
     private final ContainerLevelAccess access;
     private final ContainerData data;
-    private final Container container;
     private final mio_icif_large_fabricator_core_entity blockEntity;
 
     public static final int ENERGY_BAR_WIDTH = 100;
@@ -36,7 +33,6 @@ public class LargeFabricatorCoreMenu extends mio_icif_base_menu {
         this.access = ContainerLevelAccess.create(playerInventory.player.level(),
             blockEntity != null ? blockEntity.getBlockPos() : playerInventory.player.blockPosition());
         this.blockEntity = blockEntity;
-        this.container = new SimpleContainer(0);
         this.data = new ContainerData() {
             private final int[] data = new int[2 * VALUES];   // two 16-bit slots per value
 
@@ -127,7 +123,7 @@ public class LargeFabricatorCoreMenu extends mio_icif_base_menu {
 
     @Override
     public boolean stillValid(Player player) {
-        return this.container.stillValid(player);
+        return blockEntity == null || net.minecraft.world.Container.stillValidBlockEntity(blockEntity, player);   // 0.1.11.385: it was valid everywhere
     }
 
     @Override

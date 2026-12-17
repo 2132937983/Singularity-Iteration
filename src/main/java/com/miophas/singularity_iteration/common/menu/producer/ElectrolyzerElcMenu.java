@@ -81,16 +81,6 @@ public class ElectrolyzerElcMenu extends mio_icif_machine_menu {
     }
 
     @Override
-    protected int getUpgradeSlotStart() {
-        return -1;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return 0;
-    }
-
-    @Override
     public mio_icif_electrolyzer_elc getBlockEntity() {
         return this.blockEntity instanceof mio_icif_electrolyzer_elc be ? be : null;
     }

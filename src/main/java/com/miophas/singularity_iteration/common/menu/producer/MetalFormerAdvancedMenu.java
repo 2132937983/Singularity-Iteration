@@ -11,7 +11,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
@@ -84,12 +83,6 @@ public class MetalFormerAdvancedMenu extends mio_icif_machine_menu {
     protected int getBatterySlotIndex() { return getSlotLayout().getBatterySlots()[0]; }
 
     @Override
-    protected int getUpgradeSlotStart() { return getSlotLayout().getUpgradeSlots()[0]; }
-
-    @Override
-    protected int getUpgradeSlotCount() { return getSlotLayout().getUpgradeCount(); }
-
-    @Override
     public mio_icif_metal_former_advanced getBlockEntity() {
         return this.blockEntity instanceof mio_icif_metal_former_advanced be ? be : null;
     }
@@ -150,7 +143,7 @@ public class MetalFormerAdvancedMenu extends mio_icif_machine_menu {
             this.setSyncData(4, (int) be.getEnergyStorage().getCapacity());
             this.setSyncData(5, be.getMode().getId());
             this.setSyncData(6, be.processStatus());
-            this.setSyncData(7, (int) Math.min(Short.MAX_VALUE, be.getEffectiveEnergyPerTick()));
+            this.setSyncData(7, (int) Math.min(Integer.MAX_VALUE, be.getEffectiveEnergyPerTick()));
         }
         // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
         super.broadcastChanges();

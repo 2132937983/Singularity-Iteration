@@ -76,12 +76,6 @@ public class ItemDistributorElcMenu extends mio_icif_machine_menu {
     protected int getBatterySlotIndex() { return -1; }
 
     @Override
-    protected int getUpgradeSlotStart() { return -1; }
-
-    @Override
-    protected int getUpgradeSlotCount() { return 0; }
-
-    @Override
     public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int index) {
         ItemStack itemstack = ItemStack.EMPTY;
         net.minecraft.world.inventory.Slot slot = this.slots.get(index);

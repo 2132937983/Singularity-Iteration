@@ -72,7 +72,7 @@ public class mio_icif_fluid_reactor_handler implements IFluidHandler {
     public int getEmitHeat(){return (int)Math.min(Integer.MAX_VALUE,(long)currentHeatGeneration*currentHuPerMB);}
     private boolean live(){return available.getAsBoolean()&&hold.isEmpty();}
     /** 0.1.10.6: also any other container that can give coolant or water (a container of another mod). */
-    private static boolean isColdContainer(ItemStack stack){
+    public static boolean isColdContainer(ItemStack stack){
         return isKnownColdContainer(stack)||com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(stack,f->coldCoolant(f)!=null);
     }
     /** Coolant and water buckets and SI cells: emptied by the original code below. */
@@ -80,7 +80,7 @@ public class mio_icif_fluid_reactor_handler implements IFluidHandler {
         if(stack.is(mio_icif_fluids.COOLANT_BUCKET.get())||stack.is(Items.WATER_BUCKET))return true;
         return coldCoolant(mio_icif_cells.getCellFluid(stack).getFluid())!=null;
     }
-    private static boolean isEmptyContainer(ItemStack stack){return stack.is(Items.BUCKET)||mio_icif_cells.isEmptyCell(stack);}
+    public static boolean isEmptyContainer(ItemStack stack){return stack.is(Items.BUCKET)||mio_icif_cells.isEmptyCell(stack);}
     /** 输入容器里的冷媒流体（桶按 1000 mB，单元按自身容量）。 */
     private static FluidStack coldContainerContent(ItemStack stack){
         if(stack.is(mio_icif_fluids.COOLANT_BUCKET.get()))return new FluidStack(mio_icif_fluids.COOLANT.get(),1000);

@@ -60,12 +60,6 @@ public class WeightedFluidDistributorElcMenu extends mio_icif_machine_menu {
     @Override
     protected int getBatterySlotIndex() { return -1; }
 
-    @Override
-    protected int getUpgradeSlotStart() { return -1; }
-
-    @Override
-    protected int getUpgradeSlotCount() { return 0; }
-
     public int getProgress() { return data.get(0); }
     public int getMaxProgress() { return data.get(1); }
     public boolean isWorking() { return data.get(2) == 1; }

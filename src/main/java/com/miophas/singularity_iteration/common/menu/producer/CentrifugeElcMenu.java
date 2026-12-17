@@ -5,8 +5,6 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_centrifuge_elc;
 import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings({"null"}) public class CentrifugeElcMenu extends mio_icif_machine_menu {
@@ -61,16 +59,6 @@ import org.jetbrains.annotations.Nullable;
     @Override
     protected int getOutputSlotCount() {
         return 3;
-    }
-
-    @Override
-    protected int getUpgradeSlotStart() {
-        return UPGRADE_SLOT_START;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return 4;
     }
 
     @Override

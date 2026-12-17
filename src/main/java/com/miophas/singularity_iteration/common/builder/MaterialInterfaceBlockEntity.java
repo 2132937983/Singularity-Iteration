@@ -37,6 +37,7 @@ public class MaterialInterfaceBlockEntity extends BlockEntity implements MenuPro
 
     private final SimpleContainer items = new SimpleContainer(SLOTS) {
         @Override public void setChanged() { super.setChanged(); MaterialInterfaceBlockEntity.this.setChanged(); }
+        @Override public boolean stillValid(Player player) { return net.minecraft.world.Container.stillValidBlockEntity(MaterialInterfaceBlockEntity.this, player); }   // 0.1.11.385
     };
     private final IItemHandler handler = new InvWrapper(items);
     @SuppressWarnings("unchecked")

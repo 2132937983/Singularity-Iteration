@@ -100,16 +100,6 @@ public class ElectricFurnaceMenu extends mio_icif_machine_menu {
     }
 
     @Override
-    protected int getUpgradeSlotStart() {
-        return UPGRADE_SLOT_START;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return 4;
-    }
-
-    @Override
     protected boolean isValidInput(ItemStack stack) {
         if (blockEntity != null) {
             return blockEntity.isItemValidForSlot(INPUT_SLOT, stack);

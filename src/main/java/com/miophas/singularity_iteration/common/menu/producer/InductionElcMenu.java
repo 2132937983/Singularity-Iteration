@@ -177,7 +177,7 @@ import org.jetbrains.annotations.Nullable;
             this.setSyncData(10, (induction.ticksToFullHeat() + 19) / 20);
             this.setSyncData(11, induction.processStatus());
             this.setSyncData(12, (int) Math.round(induction.temperature()));
-            this.setSyncData(13, (int) Math.min(Short.MAX_VALUE, induction.getCurrentEnergyCost()));
+            this.setSyncData(13, (int) Math.min(Integer.MAX_VALUE, induction.getCurrentEnergyCost()));
             this.setSyncData(14, (int) Math.round(induction.smeltRate() * 1000));
         }
         // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.

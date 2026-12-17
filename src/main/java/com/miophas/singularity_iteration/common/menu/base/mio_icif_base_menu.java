@@ -127,8 +127,8 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
         if (index >= 0 && index < machineSlotFlags.size()) {
             return machineSlotFlags.get(index);
         }
-        // 回退到旧的逻辑
-        return index < this.machineSlotCount;
+        // 0.1.11.385: read from the slot itself; the declared count was wrong in menus that show only some of the slots
+        return index >= 0 && index < slots.size() && !(slots.get(index).container instanceof Inventory);
     }
 
     /**
@@ -141,7 +141,7 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
                 return i;
             }
         }
-        // 回退到旧的逻辑
+        for (Slot slot : slots) if (slot.container instanceof Inventory) return slot.index;   // 0.1.11.385
         return this.playerInventoryStart;
     }
 
@@ -151,26 +151,14 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
     protected List<int[]> getMachineSlotRanges() {
         List<int[]> ranges = new ArrayList<>();
         int start = -1;
-
-        for (int i = 0; i < machineSlotFlags.size(); i++) {
-            if (machineSlotFlags.get(i)) {
-                if (start == -1) start = i;
-            } else {
-                if (start != -1) {
-                    ranges.add(new int[]{start, i});
-                    start = -1;
-                }
+        for (int i = 0; i <= slots.size(); i++) {
+            boolean machine = i < slots.size() && isMachineSlot(i);
+            if (machine && start == -1) start = i;
+            if (!machine && start != -1) {
+                ranges.add(new int[]{start, i});
+                start = -1;
             }
         }
-        if (start != -1) {
-            ranges.add(new int[]{start, machineSlotFlags.size()});
-        }
-
-        // 如果没有显式标记，使用旧的逻辑
-        if (ranges.isEmpty() && this.machineSlotCount > 0) {
-            ranges.add(new int[]{0, this.machineSlotCount});
-        }
-
         return ranges;
     }
 
@@ -489,6 +477,8 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
         ItemStack itemstack = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
 
+        if (slot instanceof com.miophas.singularity_iteration.common.menu.slot.PhantomSlot) return ItemStack.EMPTY;   // 0.1.11.385: a filter, no item
+
         if (slot != null && slot.hasItem()) {
             ItemStack itemStack1 = slot.getItem();
             itemstack = itemStack1.copy();
@@ -674,14 +664,9 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
     }
 
     protected void addUpgradeSlot(net.neoforged.neoforge.items.IItemHandler itemHandler, int index, int x, int y) {
-        // Track the upgrade range automatically; indices may be added in any order.
-        if (trackedUpgradeSlotStart < 0) {
-            trackedUpgradeSlotStart = index;
-            trackedUpgradeSlotEnd = index + 1;
-        } else {
-            trackedUpgradeSlotStart = Math.min(trackedUpgradeSlotStart, index);
-            trackedUpgradeSlotEnd = Math.max(trackedUpgradeSlotEnd, index + 1);
-        }
+        // 0.1.11.385: the range counts slots of this menu, not of the machine (a menu may leave slots out or change the order)
+        if (trackedUpgradeSlotStart < 0) trackedUpgradeSlotStart = slots.size();
+        trackedUpgradeSlotEnd = slots.size() + 1;
         legacyUpgradePositions.add(new int[]{x, y});
         x = DOCK_SLOT_X;
         y = DOCK_SLOT_Y + (legacyUpgradePositions.size() - 1) * 18;

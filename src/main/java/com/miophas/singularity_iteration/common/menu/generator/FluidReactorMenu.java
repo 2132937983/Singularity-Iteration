@@ -6,10 +6,8 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_fluid_reactor_handler;
 import com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactor;
-import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.item.reactor.ReactorConfigCardItem;
 import com.miophas.singularity_iteration.common.reactor.ReactorLayoutGuide;
-import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -321,6 +319,7 @@ public class FluidReactorMenu extends mio_icif_base_menu implements ReactorGuide
     }
 
     private boolean isFluidCell(ItemStack stack) {
-        return mio_icif_cells.isCellContainingFluid(stack, mio_icif_fluids.COOLANT.get());
+        // 0.1.11.385: every container that the two slots take (it was the full coolant cell only)
+        return mio_icif_fluid_reactor_handler.isColdContainer(stack) || mio_icif_fluid_reactor_handler.isEmptyContainer(stack);
     }
 }

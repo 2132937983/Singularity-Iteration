@@ -6,9 +6,6 @@ import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
 import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
-import com.miophas.singularity_iteration.common.item.tools.mio_icif_iron_driller;
-import com.miophas.singularity_iteration.common.item.tools.mio_icif_diamond_driller;
-import com.miophas.singularity_iteration.common.item.tools.mio_icif_iridium_driller;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_od_scanner;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_ov_scanner;
 import com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu;
@@ -155,16 +152,6 @@ public class MinerMenu extends mio_icif_base_menu implements MinerMenuView {
     @Override
     protected int getBatterySlotIndex() {
         return SLOT_BATTERY;
-    }
-
-    @Override
-    protected int getUpgradeSlotStart() {
-        return SLOT_UPGRADE;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return 1;
     }
 
     public int getProgressPixels(int maxWidth) {

@@ -9,7 +9,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -97,16 +96,6 @@ public class CompressorMenu extends mio_icif_machine_menu {
     }
 
     @Override
-    protected int getUpgradeSlotStart() {
-        return UPGRADE_SLOT_START;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return 4;
-    }
-
-    @Override
     public CompressorBlockEntity getBlockEntity() {
         return this.blockEntity instanceof CompressorBlockEntity be ? be : null;
     }
@@ -167,8 +156,8 @@ public class CompressorMenu extends mio_icif_machine_menu {
             if (be instanceof CompressorBlockEntity c) {
                 var cost = c.processCost();
                 this.setSyncData(5, c.processStatus());
-                this.setSyncData(6, (int) Math.min(Short.MAX_VALUE, cost.energy()));
-                this.setSyncData(7, (int) Math.min(Short.MAX_VALUE, cost.power()));
+                this.setSyncData(6, (int) Math.min(Integer.MAX_VALUE, cost.energy()));
+                this.setSyncData(7, (int) Math.min(Integer.MAX_VALUE, cost.power()));
                 this.setSyncData(8, (int) Math.round(1000.0 * be.getEnergyStorage().getAmount() / Math.max(1, be.getEnergyStorage().getCapacity())));
             }
         }

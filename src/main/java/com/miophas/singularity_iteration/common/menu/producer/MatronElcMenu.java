@@ -5,7 +5,6 @@ import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_ma
 import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
@@ -102,6 +101,4 @@ import org.jetbrains.annotations.Nullable;
         }
         for (int i = 0; i < 4; i++) addUpgradeSlot(itemHandler, UPGRADE_START_SLOT + i, 180, 18 + i * 18);
     }
-    @Override protected int getUpgradeSlotStart() { return UPGRADE_START_SLOT; }
-    @Override protected int getUpgradeSlotCount() { return 4; }
 }

@@ -65,12 +65,6 @@ public class FluidDistributorElcMenu extends mio_icif_machine_menu {
     @Override
     protected int getBatterySlotIndex() { return -1; }
 
-    @Override
-    protected int getUpgradeSlotStart() { return -1; }
-
-    @Override
-    protected int getUpgradeSlotCount() { return 0; }
-
     public boolean isActive() { return data.get(0) == 1; }
     public int getFluidAmount() { return data.get(1); }
     public int getFluidCapacity() { return data.get(2); }

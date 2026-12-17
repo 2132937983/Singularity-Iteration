@@ -10,7 +10,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
@@ -83,12 +82,6 @@ public class AdvancedCompressorMenu extends mio_icif_machine_menu {
     protected int getBatterySlotIndex() { return getSlotLayout().getBatterySlots()[0]; }
 
     @Override
-    protected int getUpgradeSlotStart() { return getSlotLayout().getUpgradeSlots()[0]; }
-
-    @Override
-    protected int getUpgradeSlotCount() { return getSlotLayout().getUpgradeCount(); }
-
-    @Override
     protected boolean isValidInput(ItemStack stack) {
         if (blockEntity != null) {
             return blockEntity.isItemValidForSlot(getSlotLayout().getInputSlots()[0], stack);
@@ -145,8 +138,8 @@ public class AdvancedCompressorMenu extends mio_icif_machine_menu {
             this.setSyncData(4, maxEnergy);
             var cost = blockEntity.processCost();
             this.setSyncData(5, blockEntity.processStatus());
-            this.setSyncData(6, (int) Math.min(Short.MAX_VALUE, cost.energy()));
-            this.setSyncData(7, (int) Math.min(Short.MAX_VALUE, cost.power()));
+            this.setSyncData(6, (int) Math.min(Integer.MAX_VALUE, cost.energy()));
+            this.setSyncData(7, (int) Math.min(Integer.MAX_VALUE, cost.power()));
             this.setSyncData(8, (int) Math.round(blockEntity.pressureMpa() * 10));
             this.setSyncData(9, (int) Math.round(blockEntity.requiredPressureMpa() * 10));
         }

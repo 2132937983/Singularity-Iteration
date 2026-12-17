@@ -89,7 +89,7 @@ import org.jetbrains.annotations.Nullable;
             this.setSyncData(4, (int) cutter.getEnergyStorage().getCapacity());
             this.setSyncData(5, cutter.processStatus());
             this.setSyncData(6, cutter.materialHardness());
-            this.setSyncData(7, (int) Math.min(Short.MAX_VALUE, cutter.getEffectiveEnergyPerTick()));
+            this.setSyncData(7, (int) Math.min(Integer.MAX_VALUE, cutter.getEffectiveEnergyPerTick()));
             this.setSyncData(8, (int) Math.round(1000.0 * cutter.getEnergyStorage().getAmount() / Math.max(1, cutter.getEnergyStorage().getCapacity())));
         }
         // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.

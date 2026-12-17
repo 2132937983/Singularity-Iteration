@@ -7,7 +7,6 @@ import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
@@ -98,7 +97,7 @@ import org.jetbrains.annotations.Nullable;
             setSyncData(4, recycler.processStatus());
             setSyncData(5, (int) Math.round(1000 * recycler.yieldShare()));
             setSyncData(6, (int) Math.round(1000 * recycler.yieldCarry()));
-            setSyncData(7, (int) Math.min(Short.MAX_VALUE, recycler.getEffectiveEnergyPerTick()));
+            setSyncData(7, (int) Math.min(Integer.MAX_VALUE, recycler.getEffectiveEnergyPerTick()));
             setSyncData(8, (int) Math.round(1000.0 * recycler.getEnergyStorage().getAmount() / Math.max(1, recycler.getEnergyStorage().getCapacity())));
         }
         // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
@@ -144,9 +143,4 @@ import org.jetbrains.annotations.Nullable;
         addCustomMoveRule(stack -> MioIcifAPI.instance().getItemAPI().isUpgrade(stack), UPGRADE_SLOT_START, UPGRADE_SLOT_START + UPGRADE_SLOT_COUNT);
     }
 
-    @Override
-    protected int getUpgradeSlotStart() { return UPGRADE_SLOT_START; }
-
-    @Override
-    protected int getUpgradeSlotCount() { return UPGRADE_SLOT_COUNT; }
 }

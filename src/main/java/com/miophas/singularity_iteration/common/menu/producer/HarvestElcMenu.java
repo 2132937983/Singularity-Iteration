@@ -83,16 +83,6 @@ public class HarvestElcMenu extends mio_icif_base_menu {
         return SLOT_BATTERY;
     }
 
-    @Override
-    protected int getUpgradeSlotStart() {
-        return SLOT_UPGRADE;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return 1;
-    }
-
     public int getEnergy() {
         return this.data.get(0);
     }

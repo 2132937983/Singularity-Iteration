@@ -3,7 +3,6 @@ package com.miophas.singularity_iteration.common.menu.producer;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_fermenter_elc;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
-import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -30,8 +29,8 @@ import org.jetbrains.annotations.Nullable;
 
     public FermenterElcMenu(int containerId, Inventory playerInventory, @Nullable net.neoforged.neoforge.items.IItemHandler itemHandler, @Nullable net.minecraft.world.inventory.ContainerData data) {
         super(mio_icif_menus.FERMENTER_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT, playerInventory, itemHandler, data, 9);
-        addCustomMoveRule(stack -> mio_icif_cells.isCellContainingFluid(stack, mio_icif_fluids.BIOMASS.get()), BIOMASS_CELL_SLOT, BIOMASS_CELL_SLOT + 1);
-        addCustomMoveRule(stack -> mio_icif_cells.isEmptyCell(stack), EMPTY_CELL_INPUT_SLOT, EMPTY_CELL_INPUT_SLOT + 1);
+        // 0.1.11.385: the biogas cell input is the third slot of this menu (its machine slot is 6)
+        addCustomMoveRule(mio_icif_cells::isEmptyCell, 2, 3);
     }
 
     // The GUI height is 184. The player inventory position follows the original IC2 logic.
@@ -52,8 +51,8 @@ import org.jetbrains.annotations.Nullable;
                              @Nullable net.minecraft.world.inventory.ContainerData data, @Nullable mio_icif_fermenter_elc blockEntity) {
         super(mio_icif_menus.FERMENTER_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT, playerInventory,
               itemHandler, data, 9, blockEntity);
-        addCustomMoveRule(stack -> mio_icif_cells.isCellContainingFluid(stack, mio_icif_fluids.BIOMASS.get()), BIOMASS_CELL_SLOT, BIOMASS_CELL_SLOT + 1);
-        addCustomMoveRule(stack -> mio_icif_cells.isEmptyCell(stack), EMPTY_CELL_INPUT_SLOT, EMPTY_CELL_INPUT_SLOT + 1);
+        // 0.1.11.385: the biogas cell input is the third slot of this menu (its machine slot is 6)
+        addCustomMoveRule(mio_icif_cells::isEmptyCell, 2, 3);
     }
 
     @Override
@@ -61,7 +60,7 @@ import org.jetbrains.annotations.Nullable;
         this.addSlot(new SlotItemHandler(itemHandler, BIOMASS_CELL_SLOT, 14, 46) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return mio_icif_cells.isCellContainingFluid(stack, mio_icif_fluids.BIOMASS.get());
+                return itemHandler.isItemValid(BIOMASS_CELL_SLOT, stack);   // 0.1.11.385: every container that the machine drains
             }
         });
         this.addSlot(new SlotItemHandler(itemHandler, EMPTY_CELL_SLOT, 14, 64) {

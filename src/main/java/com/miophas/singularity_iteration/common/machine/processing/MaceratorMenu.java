@@ -9,7 +9,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -91,16 +90,6 @@ public class MaceratorMenu extends mio_icif_machine_menu {
     }
 
     @Override
-    protected int getUpgradeSlotStart() {
-        return UPGRADE_SLOT_START;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return 4;
-    }
-
-    @Override
     protected boolean isValidInput(ItemStack stack) {
         if (blockEntity != null) {
             return blockEntity.isItemValidForSlot(INPUT_SLOT, stack);
@@ -151,7 +140,7 @@ public class MaceratorMenu extends mio_icif_machine_menu {
             this.setSyncData(3, energy);
             this.setSyncData(4, maxEnergy);
             this.setSyncData(5, blockEntity.processStatus());
-            this.setSyncData(6, (int) Math.min(Short.MAX_VALUE, blockEntity.processCost().energy()));
+            this.setSyncData(6, (int) Math.min(Integer.MAX_VALUE, blockEntity.processCost().energy()));
             this.setSyncData(7, blockEntity.workIndexTenths());
         }
         // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.

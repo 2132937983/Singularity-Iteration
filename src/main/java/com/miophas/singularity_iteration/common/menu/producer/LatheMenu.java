@@ -82,16 +82,6 @@ public class LatheMenu extends mio_icif_machine_menu {
     }
 
     @Override
-    protected int getUpgradeSlotStart() {
-        return -1;
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return 0;
-    }
-
-    @Override
     protected boolean isValidInput(ItemStack stack) {
         return stack.getItem() instanceof ILatheItem.ILatheTool || stack.getItem() instanceof ILatheItem;
     }

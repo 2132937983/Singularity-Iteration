@@ -86,7 +86,9 @@ import org.jetbrains.annotations.Nullable;
         }
         // 槽位 14-16：升级槽（只接受升级组件，校验由 itemHandler.isItemValid 负责）
         for (int i = 0; i < UPGRADE_SLOT_COUNT; i++) {
-            this.addSlot(new SlotItemHandler(itemHandler, UPGRADE_SLOT_START + i, 62 + i * 18, 103));
+            this.addSlot(new SlotItemHandler(itemHandler, UPGRADE_SLOT_START + i, 62 + i * 18, 103) {
+                @Override public boolean mayPlace(ItemStack stack) { return isUpgrade(stack) && super.mayPlace(stack); }   // 0.1.11.385
+            });
         }
     }
 
@@ -176,7 +178,7 @@ import org.jetbrains.annotations.Nullable;
                     }
                 }
                 // 升级组件进入升级槽
-                else if (itemStack1.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade) {
+                else if (isUpgrade(itemStack1)) {
                     if (this.moveItemStackTo(itemStack1, UPGRADE_SLOT_START, UPGRADE_SLOT_START + UPGRADE_SLOT_COUNT, false)) {
                         moved = true;
                     }

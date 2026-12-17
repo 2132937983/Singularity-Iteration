@@ -176,7 +176,7 @@ import org.jetbrains.annotations.Nullable;
             this.setSyncData(10, canner.getInputFluidTypeId());
             this.setSyncData(11, canner.getOutputFluidTypeId());
             this.setSyncData(12, canner.processStatus());
-            this.setSyncData(13, (int) Math.min(Short.MAX_VALUE, canner.getEffectiveEnergyPerTick()));
+            this.setSyncData(13, (int) Math.min(Integer.MAX_VALUE, canner.getEffectiveEnergyPerTick()));
             this.setSyncData(14, (int) Math.round(1000.0 * canner.getEnergyStorage().getAmount() / Math.max(1, canner.getEnergyStorage().getCapacity())));
         }
         super.broadcastChanges();

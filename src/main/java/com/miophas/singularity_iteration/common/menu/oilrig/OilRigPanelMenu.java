@@ -1,6 +1,10 @@
 package com.miophas.singularity_iteration.common.menu.oilrig;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -8,6 +12,8 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
 public class OilRigPanelMenu extends AbstractContainerMenu {
@@ -19,100 +25,47 @@ public class OilRigPanelMenu extends AbstractContainerMenu {
     public static final int DATA_COUNT = 4;
 
     private final ContainerData data;
+    /** The block this screen belongs to; null on the client. */
+    private final @Nullable BlockEntity owner;
 
     public OilRigPanelMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, new SimpleContainerData(DATA_COUNT));
+        this(containerId, playerInventory, new SimpleContainerData(DATA_COUNT), null);
     }
 
-    public OilRigPanelMenu(int containerId, Inventory playerInventory, ContainerData data) {
+    public OilRigPanelMenu(int containerId, Inventory playerInventory, com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_core_entity core) {
+        this(containerId, playerInventory, readings(core::getDrillCoordinate, core::getCoreState), core);
+    }
+
+    public OilRigPanelMenu(int containerId, Inventory playerInventory, com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_dimension_oil_rig_core_entity core) {
+        this(containerId, playerInventory, readings(core::getDrillCoordinate, core::getCoreState), core);
+    }
+
+    public OilRigPanelMenu(int containerId, Inventory playerInventory, com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_panel_entity panel) {
+        this(containerId, playerInventory, readings(panel::getDrillCoord, panel::getCoreState), panel);
+    }
+
+    private OilRigPanelMenu(int containerId, Inventory playerInventory, ContainerData data, @Nullable BlockEntity owner) {
         super(mio_icif_menus.OIL_RIG_PANEL_MENU_TYPE.get(), containerId);
         this.data = data;
-        addDataSlots(this.data);
+        this.owner = owner;
+        addDataSlots(data);
         addPlayerInventorySlots(playerInventory);
     }
 
-    public OilRigPanelMenu(int containerId, Inventory playerInventory,
-                           com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_core_entity core) {
-        super(mio_icif_menus.OIL_RIG_PANEL_MENU_TYPE.get(), containerId);
-        this.data = new ContainerData() {
-            @Override
-            public int get(int index) {
+    private static ContainerData readings(Supplier<BlockPos> drill, IntSupplier state) {
+        return new ContainerData() {
+            @Override public int get(int index) {
                 return switch (index) {
-                    case DATA_DRILL_X -> core.getDrillCoordinate().getX();
-                    case DATA_DRILL_Y -> core.getDrillCoordinate().getY();
-                    case DATA_DRILL_Z -> core.getDrillCoordinate().getZ();
-                    case DATA_CORE_STATE -> core.getCoreState();
+                    case DATA_DRILL_X -> drill.get().getX();
+                    case DATA_DRILL_Y -> drill.get().getY();
+                    case DATA_DRILL_Z -> drill.get().getZ();
+                    case DATA_CORE_STATE -> state.getAsInt();
                     default -> 0;
                 };
             }
-
-            @Override
-            public void set(int index, int value) {
-            }
-
-            @Override
-            public int getCount() {
-                return DATA_COUNT;
-            }
+            @Override public void set(int index, int value) { }
+            @Override public int getCount() { return DATA_COUNT; }
         };
-        addDataSlots(this.data);
-        addPlayerInventorySlots(playerInventory);
-    }
-
-    public OilRigPanelMenu(int containerId, Inventory playerInventory,
-                           com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_panel_entity panel) {
-        super(mio_icif_menus.OIL_RIG_PANEL_MENU_TYPE.get(), containerId);
-        this.data = new ContainerData() {
-            @Override
-            public int get(int index) {
-                return switch (index) {
-                    case DATA_DRILL_X -> panel.getDrillCoord().getX();
-                    case DATA_DRILL_Y -> panel.getDrillCoord().getY();
-                    case DATA_DRILL_Z -> panel.getDrillCoord().getZ();
-                    case DATA_CORE_STATE -> panel.getCoreState();
-                    default -> 0;
-                };
-            }
-
-            @Override
-            public void set(int index, int value) {
-            }
-
-            @Override
-            public int getCount() {
-                return DATA_COUNT;
-            }
-        };
-        addDataSlots(this.data);
-        addPlayerInventorySlots(playerInventory);
-    }
-
-    public OilRigPanelMenu(int containerId, Inventory playerInventory,
-                           com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_dimension_oil_rig_core_entity core) {
-        super(mio_icif_menus.OIL_RIG_PANEL_MENU_TYPE.get(), containerId);
-        this.data = new ContainerData() {
-            @Override
-            public int get(int index) {
-                return switch (index) {
-                    case DATA_DRILL_X -> core.getDrillCoordinate().getX();
-                    case DATA_DRILL_Y -> core.getDrillCoordinate().getY();
-                    case DATA_DRILL_Z -> core.getDrillCoordinate().getZ();
-                    case DATA_CORE_STATE -> core.getCoreState();
-                    default -> 0;
-                };
-            }
-
-            @Override
-            public void set(int index, int value) {
-            }
-
-            @Override
-            public int getCount() {
-                return DATA_COUNT;
-            }
-        };
-        addDataSlots(this.data);
-        addPlayerInventorySlots(playerInventory);
     }
 
     /**
@@ -147,6 +100,6 @@ public class OilRigPanelMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        return owner == null || Container.stillValidBlockEntity(owner, player);   // 0.1.11.385: it was valid everywhere
     }
 }

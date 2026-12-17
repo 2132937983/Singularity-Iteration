@@ -302,12 +302,6 @@ public class BatchCrafterMenu extends mio_icif_machine_menu {
     @Override
     protected int getBatterySlotIndex() { return BATTERY_SLOT; }
 
-    @Override
-    protected int getUpgradeSlotStart() { return UPGRADE_SLOT_START; }
-
-    @Override
-    protected int getUpgradeSlotCount() { return UPGRADE_SLOT_COUNT; }
-
     @Nullable
     public mio_icif_batch_crafter getBlockEntity() {
         return blockEntity;

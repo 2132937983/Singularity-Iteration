@@ -125,12 +125,6 @@ public class ChunkLoaderMenu extends mio_icif_machine_menu {
     @Override
     protected int getBatterySlotIndex() { return BATTERY_SLOT; }
 
-    @Override
-    protected int getUpgradeSlotStart() { return UPGRADE_SLOT_START; }
-
-    @Override
-    protected int getUpgradeSlotCount() { return UPGRADE_SLOT_COUNT; }
-
     public int getEnergy() { return data.get(0); }
     public int getMaxEnergy() { return data.get(1); }
     public boolean isActive() { return data.get(2) == 1; }

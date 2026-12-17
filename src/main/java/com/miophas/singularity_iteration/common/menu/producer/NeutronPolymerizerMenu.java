@@ -9,7 +9,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
@@ -90,16 +89,6 @@ public class NeutronPolymerizerMenu extends mio_icif_machine_menu {
     @Override
     protected int getBatterySlotIndex() {
         return getSlotLayout().getBatterySlots()[0];
-    }
-
-    @Override
-    protected int getUpgradeSlotStart() {
-        return getSlotLayout().getUpgradeSlots()[0];
-    }
-
-    @Override
-    protected int getUpgradeSlotCount() {
-        return getSlotLayout().getUpgradeCount();
     }
 
     @Override

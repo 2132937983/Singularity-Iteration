@@ -26,6 +26,16 @@ import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEnt
 import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
+import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
+import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
+import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_tesla;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_teleporter_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower;
+import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -42,7 +52,6 @@ import org.jetbrains.annotations.Nullable;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -90,38 +99,34 @@ public final class MachineItemData {
         "scex_pipe_source", "scex_pipe_phase", "scex_pipe_transfer_id", "scex_pipe_uncertain",
         "scex_extract_transfer", "scex_output_transfer");
 
-    /** Per block-entity type: position- or time-bound state (checked with instanceof, most specific first). */
-    private static final Map<String, Set<String>> TYPE_STRIP = new LinkedHashMap<>();
-    static {
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity", Set.of(
+    /**
+     * Position- or time-bound state, for the type and its subclasses. 0.1.11.387: by class, so a moved class cannot drop out
+     * (it was the class name as text).
+     */
+    private static final Map<Class<? extends BlockEntity>, Set<String>> TYPE_STRIP = Map.ofEntries(
+        Map.entry(AdvancedMinerBlockEntity.class, Set.of(
             "tipPos", "oresInCurrentLayer", "currentDepth", "currentOreIndex", "workTicker",
             "scex_mining_payment", "scex_pending_mining_drops",
             "scex_skipped", "scex_skipped_more", "scex_unloaded_chunks", "scex_pass_chunks",
-            "scex_layer_left", "scex_pass_top", "scex_scan_y", "scex_pass_radius", "scex_ores_found", "scex_map"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity", Set.of(
+            "scex_layer_left", "scex_pass_top", "scex_scan_y", "scex_pass_radius", "scex_ores_found", "scex_map")),
+        Map.entry(MinerBlockEntity.class, Set.of(
             "TipPosX", "TipPosY", "TipPosZ", "OreCount", "CurrentDepth", "CurrentOreIndex", "IsPaused",
             "scex_layer_ready", "scex_mining_route", "scex_pipe_advance", "scex_mining_cost",
             "scex_mining_payment", "scex_pending_mining_drops",
             "scex_layer_skipped", "scex_layer_unloaded", "scex_skipped_layers", "scex_unloaded_layers", "scex_revisit_y",
-            "scex_wider_layers", "scex_layer_radius", "scex_owed_steps"));
+            "scex_wider_layers", "scex_layer_radius", "scex_owed_steps")),
         // 0.1.10.11: the next placer becomes the owner; an admin lock stays with the loader
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader", Set.of("loadedChunks", "active", "NoEnergySince", "GraceSpent",
-            "Owner", "OwnerName", "OwnerSeen", "Parked"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart", Set.of(
-            "coreX", "coreY", "coreZ", "structureCompleted", "structureComplete"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.armory.mio_icif_armory", Set.of("ArmoryBusyUntil"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_tesla", Set.of("LastAttacked", "WorkTimer"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_teleporter_elc", Set.of("cooldown", "isActive"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_terra_elc", Set.of("tick_counter", "last_x", "last_z"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer", Set.of("currentRecipeEU", "consumedEU"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower", Set.of("TowerCooldown"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity", Set.of("active", "redstone_signal"));
-    }
-
-    private static boolean isA(BlockEntity be, String className) {
-        for (Class<?> c = be.getClass(); c != null; c = c.getSuperclass()) if (c.getName().equals(className)) return true;
-        return false;
-    }
+        Map.entry(mio_icif_chunk_loader.class, Set.of("loadedChunks", "active", "NoEnergySince", "GraceSpent",
+            "Owner", "OwnerName", "OwnerSeen", "Parked")),
+        Map.entry(MultiblockEnergyPart.class, Set.of(
+            "coreX", "coreY", "coreZ", "structureCompleted", "structureComplete")),
+        Map.entry(mio_icif_armory.class, Set.of("ArmoryBusyUntil")),
+        Map.entry(mio_icif_tesla.class, Set.of("LastAttacked", "WorkTimer")),
+        Map.entry(mio_icif_teleporter_elc.class, Set.of("cooldown", "isActive")),
+        Map.entry(mio_icif_terra_elc.class, Set.of("tick_counter", "last_x", "last_z")),
+        Map.entry(mio_icif_molecular_transformer.class, Set.of("currentRecipeEU", "consumedEU")),
+        Map.entry(mio_icif_laser_tower.class, Set.of("TowerCooldown")),
+        Map.entry(IndependentTransformerBlockEntity.class, Set.of("active", "redstone_signal")));
 
     /**
      * Item data for {@code be}. With {@code withInventory=false} item slots are removed (they were
@@ -170,15 +175,13 @@ public final class MachineItemData {
 
     private static void stripRuntime(CompoundTag tag, BlockEntity be) {
         ALWAYS_STRIP.forEach(tag::remove);
-        for (var e : TYPE_STRIP.entrySet()) if (isA(be, e.getKey())) e.getValue().forEach(tag::remove);
+        TYPE_STRIP.forEach((type, keys) -> { if (type.isInstance(be)) keys.forEach(tag::remove); });
         // miner ore list Ore{i}X/Y/Z
         tag.getAllKeys().removeIf(k -> k.matches("Ore\\d+[XYZ]"));
     }
 
     private static void stripItemBookkeeping(CompoundTag tag, BlockEntity be) {
-        for (var entry : ITEM_BOOKKEEPING.entrySet()) {
-            if (entry.getKey().isInstance(be)) entry.getValue().forEach(tag::remove);
-        }
+        ITEM_BOOKKEEPING.forEach((type, keys) -> { if (type.isInstance(be)) keys.forEach(tag::remove); });
         if (be instanceof ElectricFurnaceBlockEntity && (!tag.contains("furnace_temperature")
                 || tag.contains("furnace_temperature", Tag.TAG_ANY_NUMERIC)
                     && tag.getDouble("furnace_temperature") == ElectricFurnaceBlockEntity.AMBIENT)) {

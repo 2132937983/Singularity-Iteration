@@ -42,3 +42,21 @@ public final class ExampleGameTests {
 - 可用模板：`empty`、`cave`、`reactor`、`reactor_loop`（在 `si_content_test` 命名空间下）。
 - 测试默认无线损；需要线损的测试要自己设 `scex.independent.lineLoss`。
 - 只有非 public 的成员才用反射，而且只为那一个成员写反射，不要用通用的 `call(obj, "name")`。
+
+## 存档样本（0.1.11.387 起）
+
+`SaveFormatGameTests` 用 `src/contentTest/resources/golden/saves.snbt` 检查每个带方块实体的方块：
+`in` 是改过数值的存档，`out` 是读入后再保存的结果，`item` 是扳手拆下后写进物品的数据。
+
+测试失败说明存档格式或拆机规则变了：
+
+- 不是有意的：改代码，不要改样本。
+- 是有意的：先确认旧存档仍能读（旧键要继续读取），看清差异，再重新生成样本，把样本和代码一起提交：
+
+```bash
+SI_GOLDEN=write ./gradlew runAddonGameTestServer
+```
+
+生成那一次测试会故意失败，再跑一次就应该通过。
+
+样本只有不依赖具体机器就能填出来的值（数字、开关、物品栏、液体槽）。加工中的账本、采矿路线这类要真正运行才有的数据，仍由各机器自己的测试负责。

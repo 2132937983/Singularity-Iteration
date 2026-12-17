@@ -1,0 +1,161 @@
+package sitest.content;
+
+import com.miophas.singularity_iteration.common.block.MachineItemData;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NumericTag;
+import net.minecraft.nbt.SnbtPrinterTagVisitor;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * 0.1.11.387 (rewrite roadmap R0): worlds saved by this version still load. {@code golden/saves.snbt} has, for every block of
+ * the mod with a block entity, a save with changed values ({@code in}), what the block saves after it loaded that
+ * ({@code out}) and what a wrench puts on the item ({@code item}). When a change of the format is wanted, read the
+ * difference, then write the file again: {@code SI_GOLDEN=write ./gradlew runAddonGameTestServer}.
+ */
+@GameTestHolder(ContentTestMod.ID)
+@PrefixGameTestTemplate(false)
+public final class SaveFormatGameTests {
+    private SaveFormatGameTests() {}
+
+    private static final String FILE = "golden/saves.snbt";
+
+    private static Map<String, Block> blocks() {
+        Map<String, Block> found = new TreeMap<>();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            var id = BuiltInRegistries.BLOCK.getKey(block);
+            if (id.getNamespace().equals("mio_icif") && block instanceof EntityBlock && fresh(block) != null) found.put(id.getPath(), block);
+        }
+        return found;
+    }
+
+    private static BlockEntity fresh(Block block) { return ((EntityBlock) block).newBlockEntity(BlockPos.ZERO, block.defaultBlockState()); }
+
+    private static BlockEntity loaded(Block block, CompoundTag tag, HolderLookup.Provider provider) {
+        BlockEntity be = fresh(block);
+        be.loadCustomOnly(tag.copy(), provider);
+        return be;
+    }
+
+    /** A save with a value other than the default wherever that is possible without knowing the machine. */
+    private static CompoundTag changed(CompoundTag tag, HolderLookup.Provider provider) {
+        CompoundTag out = new CompoundTag();
+        for (String key : tag.getAllKeys()) {
+            Tag value = tag.get(key);
+            if (value instanceof CompoundTag c && c.contains("Items", Tag.TAG_LIST)) {
+                CompoundTag inventory = changed(c, provider);
+                ListTag items = new ListTag();
+                for (int slot = 0; slot < Math.min(c.getInt("Size"), 64); slot++) {
+                    CompoundTag entry = (CompoundTag) new ItemStack(Items.IRON_INGOT, slot % 64 + 1).save(provider);
+                    entry.putInt("Slot", slot);
+                    items.add(entry);
+                }
+                inventory.put("Items", items);
+                if (c.contains("Size")) inventory.put("Size", c.get("Size"));
+                out.put(key, inventory);
+            } else if (value instanceof CompoundTag c && c.isEmpty() && key.toLowerCase(java.util.Locale.ROOT).matches(".*(tank|fluid).*")) {
+                CompoundTag tank = new CompoundTag();
+                tank.put("Fluid", new FluidStack(Fluids.WATER, 123).save(provider));
+                out.put(key, tank);
+            } else if (value instanceof CompoundTag c) {
+                out.put(key, changed(c, provider));
+            } else if (value instanceof ListTag l && l.isEmpty() && key.equals("Items")) {
+                CompoundTag entry = (CompoundTag) new ItemStack(Items.IRON_INGOT, 5).save(provider);
+                entry.putByte("Slot", (byte) 0);
+                ListTag items = new ListTag();
+                items.add(entry);
+                out.put(key, items);
+            } else if (value instanceof NumericTag n && !key.toLowerCase(java.util.Locale.ROOT).contains("version")) {
+                switch (value.getId()) {
+                    case Tag.TAG_BYTE -> out.putByte(key, (byte) (n.getAsByte() == 0 ? 1 : 0));
+                    case Tag.TAG_SHORT -> out.putShort(key, (short) (n.getAsShort() + 1));
+                    case Tag.TAG_INT -> out.putInt(key, n.getAsInt() + 1);
+                    case Tag.TAG_LONG -> out.putLong(key, n.getAsLong() + 3);
+                    case Tag.TAG_FLOAT -> out.putFloat(key, n.getAsFloat() + 0.5F);
+                    default -> out.putDouble(key, n.getAsDouble() + 0.5);
+                }
+            } else {
+                out.put(key, value.copy());
+            }
+        }
+        return out;
+    }
+
+    private static CompoundTag golden() throws Exception {
+        try (var in = SaveFormatGameTests.class.getClassLoader().getResourceAsStream(FILE)) {
+            return in == null ? new CompoundTag() : TagParser.parseTag(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+
+    private static void write(GameTestHelper h, HolderLookup.Provider provider) throws IOException {
+        CompoundTag all = new CompoundTag();
+        blocks().forEach((id, block) -> {
+            CompoundTag entry = new CompoundTag(), in = changed(fresh(block).saveCustomOnly(provider), provider);
+            BlockEntity be = loaded(block, in, provider);
+            entry.put("in", in);
+            entry.put("out", be.saveCustomOnly(provider));
+            CompoundTag item = MachineItemData.capture(be, provider, true);
+            if (item != null) entry.put("item", item);
+            all.put(id, entry);
+        });
+        Path file = Path.of(System.getProperty("user.dir"));
+        while (!Files.exists(file.resolve("build.gradle"))) file = file.getParent();
+        file = file.resolve("src/contentTest/resources").resolve(FILE);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, new SnbtPrinterTagVisitor("  ", 0, new ArrayList<>()).visit(all) + "\n");
+        h.fail("wrote " + file + " with " + all.size() + " blocks; run the tests again without SI_GOLDEN");
+    }
+
+    private static void compare(String path, Tag want, Tag got, List<String> wrong) {
+        if (want instanceof CompoundTag a && got instanceof CompoundTag b) {
+            for (String key : a.getAllKeys()) compare(path + "." + key, a.get(key), b.get(key), wrong);
+            for (String key : b.getAllKeys()) if (!a.contains(key)) wrong.add(path + "." + key + " is new");
+        } else if (!java.util.Objects.equals(want, got)) {
+            wrong.add(path + " was " + want + ", is " + got);
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void savesOfEveryBlockStillLoad(GameTestHelper h) throws Exception {
+        var provider = h.getLevel().registryAccess();
+        if ("write".equals(System.getenv("SI_GOLDEN"))) write(h, provider);
+        CompoundTag golden = golden();
+        Map<String, Block> blocks = blocks();
+        List<String> wrong = new ArrayList<>();
+        for (String id : golden.getAllKeys()) {
+            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", id));
+            if (!blocks.containsKey(id)) { wrong.add(id + " is gone"); continue; }
+            CompoundTag entry = golden.getCompound(id);
+            BlockEntity be = loaded(block, entry.getCompound("in"), provider);
+            compare(id, entry.get("out"), be.saveCustomOnly(provider), wrong);
+            compare(id + " (item)", entry.get("item"), MachineItemData.capture(be, provider, true), wrong);
+        }
+        for (String id : blocks.keySet()) if (!golden.contains(id)) wrong.add(id + " has no entry");
+        h.assertTrue(wrong.isEmpty(), wrong.size() + " differences: " + wrong.subList(0, Math.min(12, wrong.size())));
+        h.assertTrue(golden.size() > 150, "only " + golden.size() + " blocks");
+        h.succeed();
+    }
+}

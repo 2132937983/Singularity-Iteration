@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -61,30 +60,29 @@ public class StandardMachineBlock extends mio_icif_entity_block {
         return RenderShape.MODEL;
     }
 
+    /** Opens the definition's menu (0.1.11.376: a machine with no menu ignores the click, as its old block did). */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (definition.menu() == null) return super.useWithoutItem(state, level, pos, player, hit);
         if (!level.isClientSide()) {
-            if (level.getBlockEntity(pos) instanceof MenuProvider menu) player.openMenu(menu);
-            else player.sendSystemMessage(Component.literal("This block does not have a GUI!"));
+            MenuProvider menu = definition.menuOf(level.getBlockEntity(pos));
+            if (menu == null) player.sendSystemMessage(Component.literal("This block does not have a GUI!"));
+            else if (definition.sendsPos()) player.openMenu(menu, buf -> buf.writeBlockPos(pos));
+            else player.openMenu(menu);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
     @Override
     protected boolean hasAnalogOutputSignal(BlockState state) {
-        return definition.comparatorByFill() || super.hasAnalogOutputSignal(state);
+        return definition.comparator() != null || super.hasAnalogOutputSignal(state);
     }
 
-    /** The share of non-empty slots, 0..15 (as the old basic machine blocks). */
+    /** The definition's comparator formula. */
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
-        if (!definition.comparatorByFill()) return super.getAnalogOutputSignal(state, level, pos);
-        if (!(level.getBlockEntity(pos) instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity machine))
-            return 0;
-        IItemHandler handler = machine.getItemHandler();
-        int slots = handler.getSlots(), filled = 0;
-        for (int i = 0; i < slots; i++) if (!handler.getStackInSlot(i).isEmpty()) filled++;
-        return slots == 0 ? 0 : filled * 15 / slots;
+        if (definition.comparator() == null) return super.getAnalogOutputSignal(state, level, pos);
+        return definition.signalOf(level.getBlockEntity(pos));
     }
 
     @Nullable

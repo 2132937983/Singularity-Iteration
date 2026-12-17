@@ -566,7 +566,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         blockEntity.handleWaterBucketSlot();
 
         // 同步方块状态亮灭
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_washer_elc.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     /**

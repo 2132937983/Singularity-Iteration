@@ -437,7 +437,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
 
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
 
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_induction_elc.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     @Override

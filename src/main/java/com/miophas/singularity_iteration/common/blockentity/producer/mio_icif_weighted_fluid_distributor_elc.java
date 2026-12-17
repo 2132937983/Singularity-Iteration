@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_weighted_fluid_distributor_elc;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -237,10 +236,10 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
             }
         }
 
-        if (getBlockState().getValue(mio_icif_block_weighted_fluid_distributor_elc.LIT) != didWork) {
+        if (getBlockState().getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT) != didWork) {
             if (level != null && !level.isClientSide) {
                 BlockState oldState = getBlockState();
-                BlockState newState = oldState.setValue(mio_icif_block_weighted_fluid_distributor_elc.LIT, didWork);
+                BlockState newState = oldState.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT, didWork);
                 level.setBlockAndUpdate(worldPosition, newState);
                 level.sendBlockUpdated(worldPosition, oldState, newState, 3);
             }

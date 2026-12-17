@@ -99,7 +99,7 @@ public class FluidRegulatorElcMenu extends mio_icif_machine_menu {
             this.setSyncData(4, (int) reg.getEnergyStorage().getCapacity());
             this.setSyncData(5, reg.getOutputmb());
             this.setSyncData(6, reg.getMode());
-            this.setSyncData(7, reg.getBlockState().getValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fluid_regulator_elc.LIT) ? 1 : 0);
+            this.setSyncData(7, reg.getBlockState().getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT) ? 1 : 0);
             this.setSyncData(8, reg.getFluidTank().getFluidAmount());
             this.setSyncData(9, reg.getFluidTank().getCapacity());
             FluidStack fluid = reg.getFluidTank().getFluid();

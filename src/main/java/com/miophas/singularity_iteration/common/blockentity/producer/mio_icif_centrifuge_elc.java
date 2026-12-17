@@ -324,7 +324,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         blockEntity.turnRotor();   // 0.1.11.114
 
         // Update the LIT block state to show if the machine is working.
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_centrifuge_elc.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     /**
@@ -453,7 +453,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         else com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
     }
 
-    /** The heat part (0-8) of the comparator output (mio_icif_block_centrifuge_elc.getAnalogOutputSignal). */
+    /** The heat part (0-8) of the comparator output (the comparator of StandardMachines.CENTRIFUGE). */
     public static int heatSignal(int heat) {
         return heat * 8 / MAX_HEAT;
     }

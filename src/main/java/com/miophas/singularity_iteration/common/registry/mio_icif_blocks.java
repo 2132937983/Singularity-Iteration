@@ -91,8 +91,6 @@ import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_ma
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_tesla;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_matron;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_harvest;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_washer_elc;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_centrifuge_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_future_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_metal_former_advanced;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_industrial_workbench;
@@ -100,14 +98,11 @@ import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fe
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_oil_refinery_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_barrel;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_blast_furnace;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_blast_furnace_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_blast_furnace_advanced;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_steam_generator;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_steam_repressurizer;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_solar_distiller;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_condenser;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_block_cutter;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_lathe;
 import com.miophas.singularity_iteration.common.block.kugenerator.mio_icif_block_steam_kinetic_generator;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_canner_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc;
@@ -115,7 +110,6 @@ import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_ad
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_mining_pipe;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_pump_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_electrolyzer_elc;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_recycler_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_redstone_reactor_coolant_injector;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_lapis_reactor_coolant_injector;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_terra_elc;
@@ -126,7 +120,6 @@ import com.miophas.singularity_iteration.common.block.transformer.mio_icif_block
 import com.miophas.singularity_iteration.common.block.transformer.mio_icif_block_transformer_eTos;
 import com.miophas.singularity_iteration.common.block.transformer.mio_icif_block_transformer_iv;
 import com.miophas.singularity_iteration.common.block.transformer.mio_icif_block_transformer_luv;
-import com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_wireless_power_transmission_node;
 import com.miophas.singularity_iteration.common.blockentity.pipe.mio_icif_pipe_item;
 import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -548,7 +541,7 @@ public static final DeferredBlock<mio_icif_block_transformer_eTos> TRANSFORMER_E
 
     public static final DeferredBlock<mio_icif_block_transformer_luv> TRANSFORMER_LUV_ZPMV = registerBlock("wiring/transformer_luv_zpmv", () -> new mio_icif_block_transformer_luv(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
-    public static final DeferredBlock<mio_icif_block_wireless_power_transmission_node> WIRELESS_POWER_TRANSMISSION_NODE = registerBlock("wiring/block_wireless_power_transmission_node", () -> new mio_icif_block_wireless_power_transmission_node(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops().lightLevel(state -> state.getValue(com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_wireless_power_transmission_node.LIT) ? 13 : 0)));
+    public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> WIRELESS_POWER_TRANSMISSION_NODE = registerBlock("wiring/block_wireless_power_transmission_node", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.WIRELESS_NODE, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops().lightLevel(state -> state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT) ? 13 : 0)));
 
     public static final DeferredBlock<com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_wire_detector> WIRE_DETECTOR = registerBlock("wiring/block_eu_detector_cable", () -> new com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_wire_detector(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.5f).sound(net.minecraft.world.level.block.SoundType.WOOL).noOcclusion().lightLevel(state -> state.getValue(com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_wire_detector.ACTIVE) ? 13 : 0)));
 
@@ -610,7 +603,7 @@ public static final DeferredBlock<StandardMachineBlock> POWDER_ELC = registerBlo
     public static final DeferredBlock<StandardMachineBlock> POWDER_ADVANCED_ELC = registerBlock("producer/block_powder_advanced_elc", () -> new StandardMachineBlock(ProcessingMachines.ADVANCED_MACERATOR, Block.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 5.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));   // 0.1.11.371: from its definition
 
     // 注册洗矿机方法
-public static final DeferredBlock<mio_icif_block_washer_elc> WASHER_ELC = registerBlock("producer/block_washer_elc", () -> new mio_icif_block_washer_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> WASHER_ELC = registerBlock("producer/block_washer_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.ORE_WASHER, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册发酵机方法
 public static final DeferredBlock<mio_icif_block_fermenter_elc> FERMENTER_ELC = registerBlock("producer/block_fermenter_elc", () -> new mio_icif_block_fermenter_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
@@ -623,7 +616,7 @@ public static final DeferredBlock<mio_icif_block_oil_refinery_elc> OIL_REFINERY_
     // 注册高炉方块
     public static final DeferredBlock<mio_icif_block_blast_furnace> BLAST_FURNACE = registerBlock("producer/block_blast_furnace", () -> new mio_icif_block_blast_furnace(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
-    public static final DeferredBlock<mio_icif_block_blast_furnace_elc> BLAST_FURNACE_ELC = registerBlock("producer/block_blast_furnace_elc", () -> new mio_icif_block_blast_furnace_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> BLAST_FURNACE_ELC = registerBlock("producer/block_blast_furnace_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.BLAST_FURNACE, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     public static final DeferredBlock<mio_icif_block_blast_furnace_advanced> BLAST_FURNACE_ADVANCED = registerBlock("producer/block_blast_furnace_advanced", () -> new mio_icif_block_blast_furnace_advanced(Block.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 5.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
@@ -643,18 +636,18 @@ public static final DeferredBlock<mio_icif_block_condenser> CONDENSER =
         registerBlock("producer/block_condenser", () -> new mio_icif_block_condenser(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册方块切割机方法
-public static final DeferredBlock<mio_icif_block_block_cutter> BLOCK_CUTTER =
-        registerBlock("producer/block_block_cutter", () -> new mio_icif_block_block_cutter(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> BLOCK_CUTTER =
+        registerBlock("producer/block_block_cutter", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.BLOCK_CUTTER, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册车床方块
-    public static final DeferredBlock<mio_icif_block_lathe> LATHE =
-        registerBlock("producer/block_lathe", () -> new mio_icif_block_lathe(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> LATHE =
+        registerBlock("producer/block_lathe", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.LATHE, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册蒸汽动能发生机方法
 public static final DeferredBlock<mio_icif_block_steam_kinetic_generator> STEAM_KINETIC_GENERATOR = registerBlock("producer/block_steam_kinetic_generator", () -> new mio_icif_block_steam_kinetic_generator(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册热能离心机方法
-public static final DeferredBlock<mio_icif_block_centrifuge_elc> CENTRIFUGE_ELC = registerBlock("producer/block_centrifuge_elc", () -> new mio_icif_block_centrifuge_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> CENTRIFUGE_ELC = registerBlock("producer/block_centrifuge_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.CENTRIFUGE, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册提取机方法
 public static final DeferredBlock<StandardMachineBlock> EXTRACTOR_ELC = registerBlock("producer/block_extractor_elc", () -> new StandardMachineBlock(ProcessingMachines.EXTRACTOR, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));   // 0.1.11.371: from its definition
@@ -679,7 +672,7 @@ public static final DeferredBlock<mio_icif_block_pump_elc> PUMP_ELC = registerBl
 public static final DeferredBlock<mio_icif_block_electrolyzer_elc> ELECTROLYZER = registerBlock("producer/block_electrolyzer_elc", () -> new mio_icif_block_electrolyzer_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册回收机方法
-public static final DeferredBlock<mio_icif_block_recycler_elc> RECYCLER_ELC = registerBlock("producer/block_recycler_elc", () -> new mio_icif_block_recycler_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> RECYCLER_ELC = registerBlock("producer/block_recycler_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.RECYCLER, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册水管道方法
 public static final DeferredBlock<mio_icif_block_pipe_water> PIPE_WATER = registerBlock("pipe/block_pipe_water", () -> new mio_icif_block_pipe_water(Block.Properties.of()
@@ -756,12 +749,12 @@ public static final DeferredBlock<mio_icif_block_future_elc> FUTURE_ELC =
         registerBlock("producer/block_trade_box_advanced", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_trade_box(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(net.minecraft.world.level.block.SoundType.METAL), true));
 
     // 注册感应加热机方法
-public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_induction_elc> INDUCTION_ELC =
-        registerBlock("producer/block_induction_elc", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_induction_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> INDUCTION_ELC =
+        registerBlock("producer/block_induction_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.INDUCTION_FURNACE, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册UU物质生成机方法
-public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_matter_elc> MATTER_ELC =
-        registerBlock("producer/block_matter_elc", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_matter_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> MATTER_ELC =
+        registerBlock("producer/block_matter_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.MATTER_GENERATOR, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_large_fabricator_core> LARGE_FABRICATOR_CORE =
         registerBlock("producer/block_large_fabricator_core", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_large_fabricator_core(Block.Properties.of().mapColor(MapColor.METAL).strength(10.0f, 20.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
@@ -775,8 +768,8 @@ public static final DeferredBlock<com.miophas.singularity_iteration.common.block
     public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_large_fabricator_scrap> LARGE_FABRICATOR_SCRAP =
         registerBlock("producer/block_large_fabricator_scrap", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_large_fabricator_scrap(Block.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 8.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
-    public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_neutron_polymerizer> NEUTRON_POLYMERIZER =
-        registerBlock("producer/block_neutron_polymerizer", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_neutron_polymerizer(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops().lightLevel(state -> state.getValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_neutron_polymerizer.LIT) ? 13 : 0)));
+    public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> NEUTRON_POLYMERIZER =
+        registerBlock("producer/block_neutron_polymerizer", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.NEUTRON_POLYMERIZER, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops().lightLevel(state -> state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT) ? 13 : 0)));
 
     // 注册无限发电机方法
 public static final DeferredBlock<com.miophas.singularity_iteration.common.block.generator.mio_icif_block_unlimit_generator> UNLIMIT_GENERATOR =
@@ -963,31 +956,31 @@ public static final DeferredBlock<com.miophas.singularity_iteration.common.block
         registerBlock("producer/block_replicator_elc", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_replicator_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册物品流体复合操作
-public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_item_buffer_elc> ITEM_BUFFER_ELC =
-        registerBlock("producer/block_item_buffer_elc", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_item_buffer_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> ITEM_BUFFER_ELC =
+        registerBlock("producer/block_item_buffer_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.ITEM_BUFFER, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册电动分拣机方法
-public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_sorter_elc> SORTER_ELC =
-        registerBlock("producer/block_sorter_elc", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_sorter_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> SORTER_ELC =
+        registerBlock("producer/block_sorter_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.SORTER, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册高级物品分配机方法
 public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_item_distributor_elc> ITEM_DISTRIBUTOR_ELC =
         registerBlock("producer/block_item_distributor_elc", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_item_distributor_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册流体分配机方法
-public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fluid_distributor_elc> FLUID_DISTRIBUTOR_ELC =
-        registerBlock("producer/block_fluid_distributor_elc", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fluid_distributor_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> FLUID_DISTRIBUTOR_ELC =
+        registerBlock("producer/block_fluid_distributor_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.FLUID_DISTRIBUTOR, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册高级流体分配机方法
-public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_weighted_fluid_distributor_elc> WEIGHTED_FLUID_DISTRIBUTOR_ELC =
-        registerBlock("producer/block_weighted_fluid_distributor_elc", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_weighted_fluid_distributor_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> WEIGHTED_FLUID_DISTRIBUTOR_ELC =
+        registerBlock("producer/block_weighted_fluid_distributor_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.WEIGHTED_FLUID_DISTRIBUTOR, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册流体流量调节机方法
-public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fluid_regulator_elc> FLUID_REGULATOR_ELC =
-       registerBlock("producer/block_fluid_regulator_elc", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fluid_regulator_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> FLUID_REGULATOR_ELC =
+       registerBlock("producer/block_fluid_regulator_elc", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.FLUID_REGULATOR, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
-public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_batch_crafter> BATCH_CRAFTER =
-        registerBlock("producer/block_batch_crafter", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_batch_crafter(Block.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 10.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<com.miophas.singularity_iteration.common.machine.StandardMachineBlock> BATCH_CRAFTER =
+        registerBlock("producer/block_batch_crafter", () -> new com.miophas.singularity_iteration.common.machine.StandardMachineBlock(com.miophas.singularity_iteration.common.machine.StandardMachines.BATCH_CRAFTER, Block.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 10.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
 public static final DeferredBlock<com.miophas.singularity_iteration.common.block.producer.mio_icif_block_chunk_loader> CHUNK_LOADER =
         registerBlock("producer/block_chunk_loader", () -> new com.miophas.singularity_iteration.common.block.producer.mio_icif_block_chunk_loader(Block.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 10.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));

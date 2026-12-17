@@ -239,9 +239,9 @@ public class mio_icif_lathe extends BlockEntity implements MenuProvider, Contain
     protected void updateBlockState() {
         if (level == null || level.isClientSide()) return;
         BlockState state = getBlockState();
-        if (state.hasProperty(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_lathe.LIT)) {
+        if (state.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT)) {
             level.setBlock(worldPosition, state.setValue(
-                com.miophas.singularity_iteration.common.block.producer.mio_icif_block_lathe.LIT, active), 3);
+                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT, active), 3);
         }
     }
 

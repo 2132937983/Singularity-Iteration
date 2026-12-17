@@ -400,7 +400,7 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
         else if (blockEntity.isWorking || blockEntity.progress != wasProgress) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
 
         // 更新方块状态（运行/停止）
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_recycler_elc.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     public int getProgress() {

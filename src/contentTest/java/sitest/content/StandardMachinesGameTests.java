@@ -1,0 +1,121 @@
+package sitest.content;
+
+import com.miophas.singularity_iteration.common.machine.MachineDefinition;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.machine.StandardMachines;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.Direction;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+
+/**
+ * 0.1.11.376 (architecture audit P3 rollout, batch 1): the 16 machines moved onto {@link StandardMachineBlock} keep
+ * what their old block classes had: registry ID, states, hardness, block entity, server-only ticker, menu (or none)
+ * and each machine's own comparator formula.
+ */
+@GameTestHolder(ContentTestMod.ID)
+@PrefixGameTestTemplate(false)
+public final class StandardMachinesGameTests {
+    private StandardMachinesGameTests() {}
+
+    private static Block block(MachineDefinition<?> d) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", d.id()));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void rolledOutBlocksKeepTheirStates(GameTestHelper h) {
+        h.assertTrue(StandardMachines.ALL.size() == 16, "16 machines, got " + StandardMachines.ALL.size());
+        List<String> wrong = new ArrayList<>();
+        for (MachineDefinition<?> d : StandardMachines.ALL) {
+            Block b = block(d);
+            if (!(b instanceof StandardMachineBlock s) || s.definition() != d) { wrong.add(d.id() + " is " + b); continue; }
+            Set<String> states = b.getStateDefinition().getProperties().stream().map(Property::getName).collect(Collectors.toSet());
+            if (!states.equals(Set.of("facing", "lit"))) wrong.add(d.id() + " states " + states);
+            if (b.defaultBlockState().getValue(StandardMachineBlock.LIT)) wrong.add(d.id() + " starts lit");
+            if (b.defaultDestroyTime() != d.strength()) wrong.add(d.id() + " hardness " + b.defaultDestroyTime());
+        }
+        h.assertTrue(wrong.isEmpty(), "blocks: " + wrong);
+        h.succeed();
+    }
+
+    /** Placed: the right block entity, a server ticker and none on the client, a menu that stays valid next to it. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void rolledOutMachinesTickAndOpen(GameTestHelper h) {
+        List<String> wrong = new ArrayList<>();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        int x = 0;
+        for (MachineDefinition<?> d : StandardMachines.ALL) {
+            BlockPos at = new BlockPos(x % 8, 2, 1 + x / 8 * 2);
+            x++;
+            h.setBlock(at, block(d));
+            var be = h.getBlockEntity(at);
+            if (be == null || be.getType() != d.type().get()) { wrong.add(d.id() + " entity " + be); continue; }
+            var state = h.getBlockState(at);
+            if (state.getTicker(h.getLevel(), be.getType()) == null) wrong.add(d.id() + " has no server ticker");
+            var menu = d.menuOf(be);
+            if (d == StandardMachines.WIRELESS_NODE) {
+                if (menu != null) wrong.add(d.id() + " has a menu");
+                var hit = new BlockHitResult(h.absoluteVec(at.getCenter()), Direction.UP, h.absolutePos(at), false);
+                if (state.useWithoutItem(h.getLevel(), player, hit).consumesAction()) wrong.add(d.id() + " consumes a click");
+                continue;
+            }
+            if (menu == null) { wrong.add(d.id() + " has no menu"); continue; }
+            var open = menu.createMenu(0, player.getInventory(), player);
+            if (open == null) { wrong.add(d.id() + " menu is null"); continue; }
+            player.setPos(h.absoluteVec(at.getCenter()));
+            if (!open.stillValid(player)) wrong.add(d.id() + " menu is not valid next to the machine");
+        }
+        h.assertTrue(wrong.isEmpty(), "placed: " + wrong);
+        h.succeed();
+    }
+
+    /** Each machine keeps its comparator: none, the old formulas when empty, and the slot share once filled. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void rolledOutComparatorsKeepTheirFormulas(GameTestHelper h) {
+        // Signal of a freshly placed machine; absent = no comparator output.
+        Map<MachineDefinition<?>, Integer> empty = Map.of(StandardMachines.RECYCLER, 1, StandardMachines.INDUCTION_FURNACE, 0,
+            StandardMachines.CENTRIFUGE, 0, StandardMachines.ORE_WASHER, 0, StandardMachines.MATTER_GENERATOR, 0,
+            StandardMachines.BATCH_CRAFTER, 0, StandardMachines.ITEM_BUFFER, 0);
+        List<String> wrong = new ArrayList<>();
+        int x = 0;
+        for (MachineDefinition<?> d : StandardMachines.ALL) {
+            BlockPos at = new BlockPos(x % 8, 2, 1 + x / 8 * 2);
+            x++;
+            h.setBlock(at, block(d));
+            var state = h.getBlockState(at);
+            Integer expected = empty.get(d);
+            if (state.hasAnalogOutputSignal() != (expected != null)) { wrong.add(d.id() + " comparator " + state.hasAnalogOutputSignal()); continue; }
+            if (expected == null) continue;
+            int signal = state.getAnalogOutputSignal(h.getLevel(), h.absolutePos(at));
+            if (signal != expected) wrong.add(d.id() + " empty signal " + signal + ", expected " + expected);
+        }
+        // The induction furnace: one filled slot gives 15 * 1 / slots, as its old block.
+        BlockPos at = new BlockPos(0, 2, 6);
+        h.setBlock(at, block(StandardMachines.INDUCTION_FURNACE));
+        var induction = (AbstractProcessingMachineBlockEntity) h.getBlockEntity(at);
+        ((IItemHandlerModifiable) induction.getItemHandler()).setStackInSlot(0, new ItemStack(Items.IRON_ORE));
+        int slots = induction.getItemHandler().getSlots();
+        int signal = h.getBlockState(at).getAnalogOutputSignal(h.getLevel(), h.absolutePos(at));
+        if (signal != 15 / slots) wrong.add("induction one slot " + signal + ", expected " + 15 / slots);
+        h.assertTrue(wrong.isEmpty(), "comparators: " + wrong);
+        h.succeed();
+    }
+}

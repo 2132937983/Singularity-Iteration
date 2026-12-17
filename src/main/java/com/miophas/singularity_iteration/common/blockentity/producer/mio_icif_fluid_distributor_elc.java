@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fluid_distributor_elc;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -53,7 +52,7 @@ public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlo
         setChanged();
         if (level != null && !level.isClientSide) {
             BlockState oldState = getBlockState();
-            BlockState newState = oldState.setValue(mio_icif_block_fluid_distributor_elc.LIT, active);
+            BlockState newState = oldState.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT, active);
             level.setBlockAndUpdate(worldPosition, newState);
             level.sendBlockUpdated(worldPosition, oldState, newState, 3);
         }
@@ -281,8 +280,8 @@ public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlo
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
 
         boolean shouldBeLit = blockEntity.active;
-        if (state.getValue(mio_icif_block_fluid_distributor_elc.LIT) != shouldBeLit) {
-            level.setBlock(pos, state.setValue(mio_icif_block_fluid_distributor_elc.LIT, shouldBeLit), 3);
+        if (state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT) != shouldBeLit) {
+            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT, shouldBeLit), 3);
         }
     }
 

@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fluid_regulator_elc;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -166,10 +165,10 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
         if (updateTicker++ % TICK_RATE != 0 && mode == 0) return;
 
         newActive = work();
-        if (getBlockState().getValue(mio_icif_block_fluid_regulator_elc.LIT) != newActive) {
+        if (getBlockState().getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT) != newActive) {
             if (level != null && !level.isClientSide) {
                 BlockState oldState = getBlockState();
-                BlockState newState = oldState.setValue(mio_icif_block_fluid_regulator_elc.LIT, newActive);
+                BlockState newState = oldState.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT, newActive);
                 level.setBlockAndUpdate(worldPosition, newState);
                 level.sendBlockUpdated(worldPosition, oldState, newState, 3);
             }

@@ -85,8 +85,8 @@ public final class MachineDefinitionGameTests {
             BlockPos at = new BlockPos(x++, 2, 1);
             h.setBlock(at, block(d));
             var state = h.getBlockState(at);
-            if (state.hasAnalogOutputSignal() != d.comparatorByFill()) { wrong.add(d.id() + " comparator " + state.hasAnalogOutputSignal()); continue; }
-            if (!d.comparatorByFill()) continue;
+            if (state.hasAnalogOutputSignal() != (d.comparator() != null)) { wrong.add(d.id() + " comparator " + state.hasAnalogOutputSignal()); continue; }
+            if (d.comparator() == null) continue;
             var machine = (AbstractProcessingMachineBlockEntity) h.getBlockEntity(at);
             int before = state.getAnalogOutputSignal(h.getLevel(), h.absolutePos(at));
             if (!(machine.getItemHandler() instanceof net.neoforged.neoforge.items.IItemHandlerModifiable items)) { wrong.add(d.id() + " items not settable"); continue; }

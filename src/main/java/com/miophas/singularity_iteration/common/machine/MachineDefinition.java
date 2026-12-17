@@ -3,10 +3,12 @@ package com.miophas.singularity_iteration.common.machine;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -14,16 +16,19 @@ import org.jetbrains.annotations.Nullable;
  * instead of a block class plus lines in several central lists. {@link StandardMachineBlock} reads it; the block,
  * the machine sound and the menu check come from it. Registry IDs, block states and saved keys are as before.
  *
- * <p>Pilot: the basic and advanced processing machines ({@link com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines}).
- * When it has proved itself it may move to the core API (see the architecture audit).
+ * <p>Start with {@link #of} and add what the machine needs: {@link #comparator}, {@link #sound}, {@link #menu},
+ * {@link #noMenu}, {@link #openedWithPos}. 0.1.11.376: the comparator is a formula per machine (was: filled slots or none),
+ * and the menu can be built by the definition, be absent, or be opened with the block position.
  *
- * @param id               the block's registry path, e.g. {@code producer/block_powder_elc}
- * @param strength         hardness and blast resistance
- * @param type             the block entity type (a supplier: the type is registered after the block)
- * @param factory          creates the block entity
- * @param ticker           the server tick of the block entity (machines do not tick on the client)
- * @param comparatorByFill the comparator reads the share of non-empty slots (the advanced machines give none)
- * @param loopSound        the running sound, or null for a silent machine
+ * @param id         the block's registry path, e.g. {@code producer/block_powder_elc}
+ * @param strength   hardness (the registry entry gives the blast resistance)
+ * @param type       the block entity type (a supplier: the type is registered after the block)
+ * @param factory    creates the block entity
+ * @param ticker     the server tick of the block entity (machines do not tick on the client)
+ * @param comparator the comparator signal 0..15, or null for none
+ * @param loopSound  the running sound, or null when the machine sound table gives it (or the machine is silent)
+ * @param menu       the menu a click opens, or null when a click does nothing
+ * @param sendsPos   the menu is opened with the block position (menus whose client side reads it)
  */
 public record MachineDefinition<E extends BlockEntity>(
     String id,
@@ -31,11 +36,76 @@ public record MachineDefinition<E extends BlockEntity>(
     Supplier<? extends BlockEntityType<E>> type,
     Factory<E> factory,
     BlockEntityTicker<E> ticker,
-    boolean comparatorByFill,
-    @Nullable Supplier<SoundEvent> loopSound) {
+    @Nullable Comparator<E> comparator,
+    @Nullable Supplier<SoundEvent> loopSound,
+    @Nullable Menu<E> menu,
+    boolean sendsPos) {
 
     @FunctionalInterface
     public interface Factory<E extends BlockEntity> {
         E create(BlockPos pos, BlockState state);
+    }
+
+    /** The comparator signal of a placed machine, 0..15. */
+    @FunctionalInterface
+    public interface Comparator<E extends BlockEntity> {
+        int signal(E machine);
+    }
+
+    /** The menu of a placed machine, or null when it has none now. */
+    @FunctionalInterface
+    public interface Menu<E extends BlockEntity> {
+        @Nullable MenuProvider provider(E machine);
+    }
+
+    /** A machine whose block entity is its own menu, with no comparator signal and no loop sound of its own. */
+    public static <E extends BlockEntity> MachineDefinition<E> of(String id, float strength,
+            Supplier<? extends BlockEntityType<E>> type, Factory<E> factory, BlockEntityTicker<E> ticker) {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, null, null,
+            machine -> machine instanceof MenuProvider provider ? provider : null, false);
+    }
+
+    public MachineDefinition<E> comparator(Comparator<E> signal) {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, signal, loopSound, menu, sendsPos);
+    }
+
+    public MachineDefinition<E> sound(Supplier<SoundEvent> loop) {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loop, menu, sendsPos);
+    }
+
+    public MachineDefinition<E> menu(Menu<E> opens) {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, opens, sendsPos);
+    }
+
+    public MachineDefinition<E> noMenu() {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, null, sendsPos);
+    }
+
+    public MachineDefinition<E> openedWithPos() {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, true);
+    }
+
+    /** The comparator signal of {@code entity} when it is this machine's block entity, else 0. */
+    public int signalOf(@Nullable BlockEntity entity) {
+        E machine = machine(entity);
+        return machine == null || comparator == null ? 0 : comparator.signal(machine);
+    }
+
+    /** The menu of {@code entity} when it is this machine's block entity, else null. */
+    public @Nullable MenuProvider menuOf(@Nullable BlockEntity entity) {
+        E machine = machine(entity);
+        return machine == null || menu == null ? null : menu.provider(machine);
+    }
+
+    @SuppressWarnings("unchecked")
+    private @Nullable E machine(@Nullable BlockEntity entity) {
+        return entity != null && entity.getType() == type.get() ? (E) entity : null;
+    }
+
+    /** {@code max} times the share of non-empty slots, rounded down (0 for a handler with no slots). */
+    public static int filledSlots(IItemHandler items, int max) {
+        int slots = items.getSlots(), filled = 0;
+        for (int i = 0; i < slots; i++) if (!items.getStackInSlot(i).isEmpty()) filled++;
+        return slots == 0 ? 0 : filled * max / slots;
     }
 }

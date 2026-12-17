@@ -94,7 +94,7 @@ public class WeightedFluidDistributorElcMenu extends mio_icif_machine_menu {
             this.setSyncData(4, (int) botter.getEnergyStorage().getCapacity());
             this.setSyncData(5, botter.getFacing().get3DDataValue());
             this.setSyncData(6, botter.getPriority().size());
-            this.setSyncData(7, botter.getBlockState().getValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_weighted_fluid_distributor_elc.LIT) ? 1 : 0);
+            this.setSyncData(7, botter.getBlockState().getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT) ? 1 : 0);
             this.setSyncData(8, botter.getFluidTank().getFluidAmount());
             this.setSyncData(9, botter.getFluidTank().getCapacity());
             FluidStack fluid = botter.getFluidTank().getFluid();

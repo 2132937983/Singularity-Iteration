@@ -113,7 +113,7 @@ public class NeutronPolymerizerMenu extends mio_icif_machine_menu {
     @Override
     public boolean stillValid(Player player) {
         return this.access.evaluate((level, pos) ->
-            level.getBlockState(pos).getBlock() instanceof com.miophas.singularity_iteration.common.block.producer.mio_icif_block_neutron_polymerizer
+            com.miophas.singularity_iteration.common.machine.StandardMachineBlock.is(level.getBlockState(pos), com.miophas.singularity_iteration.common.machine.StandardMachines.NEUTRON_POLYMERIZER)   // 0.1.11.376
                 && player.distanceToSqr((double) pos.getX() + 0.5, (double) pos.getY() + 0.5, (double) pos.getZ() + 0.5) <= 64.0,
             true);
     }

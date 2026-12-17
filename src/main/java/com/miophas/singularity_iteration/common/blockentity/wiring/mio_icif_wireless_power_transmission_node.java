@@ -57,9 +57,9 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
         blockEntity.refreshPacket();
         blockEntity.wirelessTransfer();
 
-        boolean lit = state.getValue(com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_wireless_power_transmission_node.LIT);
+        boolean lit = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);
         if (blockEntity.isActive != lit) {
-            BlockState newState = state.setValue(com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_wireless_power_transmission_node.LIT, blockEntity.isActive);
+            BlockState newState = state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT, blockEntity.isActive);
             level.setBlockAndUpdate(pos, newState);
             // 额外推送方块实体数据：客户端渲染器需要 IsActive 与 TargetPosition，
             // 只靠 setBlockAndUpdate 不会带上 BE 负载（getUpdatePacket 未实现时客户端永远收不到）。

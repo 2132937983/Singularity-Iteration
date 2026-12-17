@@ -83,20 +83,20 @@ public class mio_icif_gui_heat_source_fluid extends mio_icif_screen<HeatSourceFl
         HeatSourceFluidMenu menu = this.menu;
 
         // 绘制输入流体槽
-        int inputAmount = menu.getInputFluidAmount();
-        int inputCapacity = menu.getInputFluidCapacity();
-        FluidStack inputFluid = menu.getInputFluid();
+        int inputAmount = menu.inputFluid.amount();
+        int inputCapacity = menu.inputFluid.capacity();
+        FluidStack inputFluid = menu.inputFluid.fluid();
         drawFluidTank(guiGraphics, x + INPUT_TANK_X, y + INPUT_TANK_Y, inputFluid, inputAmount, inputCapacity);
 
         // 绘制输出流体槽
-        int outputAmount = menu.getOutputFluidAmount();
-        int outputCapacity = menu.getOutputFluidCapacity();
-        FluidStack outputFluid = menu.getOutputFluid();
+        int outputAmount = menu.outputFluid.amount();
+        int outputCapacity = menu.outputFluid.capacity();
+        FluidStack outputFluid = menu.outputFluid.fluid();
         drawFluidTank(guiGraphics, x + OUTPUT_TANK_X, y + OUTPUT_TANK_Y, outputFluid, outputAmount, outputCapacity);
 
         // 绘制热能条
         renderHeatBar(guiGraphics, x + HEAT_BAR_X, y + HEAT_BAR_Y,
-            HEAT_BAR_WIDTH, HEAT_BAR_HEIGHT, menu.getHeatStored(), menu.getHeatCapacity());
+            HEAT_BAR_WIDTH, HEAT_BAR_HEIGHT, menu.heatStored.get(), menu.heatCapacity.get());
     }
 
     private void renderHeatBar(GuiGraphics guiGraphics, int x, int y, int width, int height, int stored, int capacity) {
@@ -130,7 +130,7 @@ public class mio_icif_gui_heat_source_fluid extends mio_icif_screen<HeatSourceFl
         if (mouseX >= x + INPUT_TANK_X && mouseX <= x + INPUT_TANK_X + FLUID_TANK_BG_WIDTH &&
                 mouseY >= y + INPUT_TANK_Y && mouseY <= y + INPUT_TANK_Y + FLUID_TANK_BG_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal((!menu.getInputFluid().isEmpty() ? menu.getInputFluid().getFluid().getFluidType().getDescription().getString() + ": " : "") + menu.getInputFluidAmount() + "/" + menu.getInputFluidCapacity() + " mB"),
+                Component.literal((!menu.inputFluid.fluid().isEmpty() ? menu.inputFluid.fluid().getFluid().getFluidType().getDescription().getString() + ": " : "") + menu.inputFluid.amount() + "/" + menu.inputFluid.capacity() + " mB"),
                 mouseX - x, mouseY - y);
         }
 
@@ -138,7 +138,7 @@ public class mio_icif_gui_heat_source_fluid extends mio_icif_screen<HeatSourceFl
         if (mouseX >= x + OUTPUT_TANK_X && mouseX <= x + OUTPUT_TANK_X + FLUID_TANK_BG_WIDTH &&
                 mouseY >= y + OUTPUT_TANK_Y && mouseY <= y + OUTPUT_TANK_Y + FLUID_TANK_BG_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal((!menu.getOutputFluid().isEmpty() ? menu.getOutputFluid().getFluid().getFluidType().getDescription().getString() + ": " : "") + menu.getOutputFluidAmount() + "/" + menu.getOutputFluidCapacity() + " mB"),
+                Component.literal((!menu.outputFluid.fluid().isEmpty() ? menu.outputFluid.fluid().getFluid().getFluidType().getDescription().getString() + ": " : "") + menu.outputFluid.amount() + "/" + menu.outputFluid.capacity() + " mB"),
                 mouseX - x, mouseY - y);
         }
 
@@ -146,14 +146,14 @@ public class mio_icif_gui_heat_source_fluid extends mio_icif_screen<HeatSourceFl
         if (mouseX >= x + HEAT_BAR_X && mouseX <= x + HEAT_BAR_X + HEAT_BAR_WIDTH &&
             mouseY >= y + HEAT_BAR_Y && mouseY <= y + HEAT_BAR_Y + HEAT_BAR_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal("Heat: " + menu.getHeatStored() + "/" + menu.getHeatCapacity() + " HU"),
+                Component.literal("Heat: " + menu.heatStored.get() + "/" + menu.heatCapacity.get() + " HU"),
                 mouseX - x, mouseY - y);
         }
 
         // 热量输出：对齐 IC2 TileEntityHeatSourceInventory#getOutput()，显示
         // "最近一次实际传输 / 上限"。热量条本身仍是实时缓冲 —— 缓冲被抽干再补满会在
         // 0↔100 之间跳，那是"一 tick 缓冲"的固有现象（原版同构），不是输出不稳。
-        String heatText = menu.getTransmitHeat() + "/" + menu.getMaxHeatOutput() + " HU/t";
+        String heatText = menu.transmitHeat.get() + "/" + menu.maxHeatOutput.get() + " HU/t";
         int textWidth = this.font.width(heatText);
         int textX = HEAT_BAR_X + (HEAT_BAR_WIDTH - textWidth) / 2;
         int textY = HEAT_BAR_Y + (HEAT_BAR_HEIGHT - 8) / 2; // 8是字体高度

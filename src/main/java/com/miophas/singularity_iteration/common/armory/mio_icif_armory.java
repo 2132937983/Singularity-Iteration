@@ -20,7 +20,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -118,28 +117,6 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     /** 0.1.11.308 (audit C20): the longest repair the config allows (synced counts are clamped to it). */
     public static final int MAX_REPAIR_TICKS = 600 * 20;
 
-    private final ContainerData data = new ContainerData() {
-        @Override public int get(int index) {
-            long energy = getEnergyStorage().getAmount();
-            return switch (index) {
-                case 0 -> (int) (energy & 0xFFFF);
-                case 1 -> (int) ((energy >>> 16) & 0xFFFF);
-                case 2 -> (int) (energy >>> 32);
-                case 3 -> owner != null ? 1 : 0;
-                case 4 -> isBusy() ? 1 : 0;
-                case 5 -> automation.ordinal();
-                case 6 -> mana;
-                case 7 -> maintenance.state();
-                case 8 -> maintenance.etaTicks();
-                case 9 -> maintenance.pendingPieces();
-                case 10 -> (int) Math.min(Integer.MAX_VALUE, maintenance.euNeeded());
-                case 11 -> maintenance.manaNeeded();
-                default -> 0;
-            };
-        }
-        @Override public void set(int index, int value) { }
-        @Override public int getCount() { return ArmoryMenu.DATA_COUNT; }
-    };
 
     public mio_icif_armory(BlockPos pos, BlockState state) {
         this(ArmoryRegistry.ARMORY_ENTITY.get(), pos, state);
@@ -1167,7 +1144,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new ArmoryMenu(containerId, playerInventory, this, data);
+        return new ArmoryMenu(containerId, playerInventory, this);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_armory armory) {

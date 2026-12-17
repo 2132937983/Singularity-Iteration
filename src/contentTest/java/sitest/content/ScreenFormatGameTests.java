@@ -169,6 +169,7 @@ public final class ScreenFormatGameTests {
             switch (f.get(menu)) {
                 case MachineMenu.Value value -> found.put(f.getName(), "" + value.get());
                 case MachineMenu.Wide wide -> found.put(f.getName(), "" + wide.get());
+                case MachineMenu.Values row -> found.put(f.getName(), java.util.stream.IntStream.range(0, row.count()).mapToObj(i -> "" + row.get(i)).toList().toString());
                 case MachineMenu.Tank tank -> {
                     found.put(f.getName() + "Amount", "" + tank.amount());
                     found.put(f.getName() + "Capacity", "" + tank.capacity());

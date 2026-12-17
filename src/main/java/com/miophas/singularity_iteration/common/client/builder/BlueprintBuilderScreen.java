@@ -98,7 +98,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
      * only → the frame only → hidden.
      */
     private void cyclePreview() {
-        if (!menu.preview()) {
+        if (!menu.preview.on()) {
             BuilderGhosts.mode = BuilderGhosts.BLOCKS;
             send(BlueprintBuilderBlockEntity.A_PREVIEW, 0);
         } else if (BuilderGhosts.mode == BuilderGhosts.BLOCKS) {
@@ -134,7 +134,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
         if (minecraft == null) return;
         BlueprintBuilderBlockEntity be = builder();
         picking = false;
-        minecraft.setScreen(new StructureLibraryScreen(this, menu, be != null && menu.source() == 4 ? be.blueprintName() : null));
+        minecraft.setScreen(new StructureLibraryScreen(this, menu, be != null && menu.source.get() == 4 ? be.blueprintName() : null));
     }
 
     /** The picker row under the mouse (an index into the local files), or -1. */
@@ -172,16 +172,16 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
     }
 
     private BlueprintBuilderBlockEntity builder() {
-        if (minecraft == null || minecraft.level == null || menu.pos() == null) return null;
-        return minecraft.level.getBlockEntity(menu.pos()) instanceof BlueprintBuilderBlockEntity b ? b : null;
+        if (minecraft == null || minecraft.level == null || menu.blockPos == null) return null;
+        return minecraft.level.getBlockEntity(menu.blockPos) instanceof BlueprintBuilderBlockEntity b ? b : null;
     }
 
     @Override
     protected void containerTick() {
         super.containerTick();
-        if (startButton != null) startButton.setMessage(Component.translatable(menu.status() == BlueprintBuilderBlockEntity.RUNNING
+        if (startButton != null) startButton.setMessage(Component.translatable(menu.status.get() == BlueprintBuilderBlockEntity.RUNNING
             ? "gui.mio_icif.builder.pause" : "gui.mio_icif.builder.start"));
-        if (previewButton != null) previewButton.setMessage(Component.translatable(!menu.preview() ? "gui.mio_icif.builder.preview.off"
+        if (previewButton != null) previewButton.setMessage(Component.translatable(!menu.preview.on() ? "gui.mio_icif.builder.preview.off"
             : BuilderGhosts.mode == BuilderGhosts.BLOCKS ? "gui.mio_icif.builder.preview.blocks"
             : BuilderGhosts.mode == BuilderGhosts.LAYER ? "gui.mio_icif.builder.preview.layer" : "gui.mio_icif.builder.preview.on"));
         if (uploadButton != null && minecraft != null && !minecraft.isLocalServer()) uploadButton.active = !BlueprintUploadClient.busy();
@@ -197,10 +197,10 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
         SiGuiTheme.well(g, x + 41, y + 95, 55, 12);                         // file name field (0.1.11.182: narrower, room for Upload)
         for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) SiGuiTheme.slot(g, x + 7 + c * 18, y + 151 + r * 18);
         for (int c = 0; c < 9; c++) SiGuiTheme.slot(g, x + 7 + c * 18, y + 209);
-        SiGuiTheme.bar(g, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, (double) menu.energy() / BlueprintBuilderBlockEntity.CAPACITY, SiGuiTheme.BAR_FROM, SiGuiTheme.BAR_TO);
-        int total = Math.max(1, menu.total());
+        SiGuiTheme.bar(g, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, (double) menu.energy.get() / BlueprintBuilderBlockEntity.CAPACITY, SiGuiTheme.BAR_FROM, SiGuiTheme.BAR_TO);
+        int total = Math.max(1, menu.total.get());
         if (!picking)   // 0.1.11.189: part of the status window; it showed through the file list
-            SiGuiTheme.bar(g, x + SX + 4, y + SY + 30, SW - 8, 4, (double) menu.doneCount() / total, 0xFF6FE3A0, 0xFF3C9A52);
+            SiGuiTheme.bar(g, x + SX + 4, y + SY + 30, SW - 8, 4, (double) menu.doneCount.get() / total, 0xFF6FE3A0, 0xFF3C9A52);
     }
 
     @Override
@@ -218,11 +218,11 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
         if (up >= 0) file = Component.translatable(BlueprintUploadClient.finishing() ? "gui.mio_icif.builder.upload.checking"
             : "gui.mio_icif.builder.upload.progress", Math.round(up * 100)).getString();
         else file = be == null || be.files().isEmpty() ? Component.translatable("gui.mio_icif.builder.no_files").getString()
-            : be.files().get(Math.min(menu.fileIndex(), be.files().size() - 1));
+            : be.files().get(Math.min(menu.fileIndex.get(), be.files().size() - 1));
         small(g, font.plainSubstrByWidth(file, (int) (51 / 0.75F)), 43, 98, up >= 0 ? SiGuiTheme.ACCENT : SiGuiTheme.TEXT_SCREEN);
-        String place = Component.translatable("gui.mio_icif.builder.placement", menu.rotation() * 90,
-            Component.translatable("gui.mio_icif.builder.mirror." + menu.mirror()).getString(),
-            menu.offset(0), menu.offset(1), menu.offset(2)).getString();
+        String place = Component.translatable("gui.mio_icif.builder.placement", menu.rotation.get() * 90,
+            Component.translatable("gui.mio_icif.builder.mirror." + menu.mirror.get()).getString(),
+            menu.offset.get(0), menu.offset.get(1), menu.offset.get(2)).getString();
         small(g, place, SX, 136, SiGuiTheme.TEXT_SCREEN_DIM);
     }
 
@@ -254,12 +254,12 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
     private void status(GuiGraphics g, @Nullable BlueprintBuilderBlockEntity be) {
         int tx = SX + 4, ty = SY + 4;
         String name = be == null || be.blueprintName().isEmpty() ? Component.translatable("gui.mio_icif.builder.no_blueprint").getString()
-            : menu.source() == 4 ? Component.translatable(be.blueprintName()).getString()   // 0.1.11.188: a structure's title key
+            : menu.source.get() == 4 ? Component.translatable(be.blueprintName()).getString()   // 0.1.11.188: a structure's title key
             : be.blueprintName();
-        String source = Component.translatable("gui.mio_icif.builder.source." + menu.source()).getString();
+        String source = Component.translatable("gui.mio_icif.builder.source." + menu.source.get()).getString();
         small(g, font.plainSubstrByWidth(name, (int) ((SW - 8) / 0.75F)), tx, ty, SiGuiTheme.TEXT_SCREEN);
         small(g, source, tx, ty + 8, SiGuiTheme.TEXT_SCREEN_DIM);
-        int st = menu.status();
+        int st = menu.status.get();
         int color = st == BlueprintBuilderBlockEntity.RUNNING ? SiGuiTheme.GOOD : st == BlueprintBuilderBlockEntity.TOO_FAR
             || st == BlueprintBuilderBlockEntity.READ_ERROR || st == BlueprintBuilderBlockEntity.TOO_LARGE ? SiGuiTheme.BAD : st == BlueprintBuilderBlockEntity.DONE ? SiGuiTheme.ACCENT : SiGuiTheme.WARN;
         Component status = Component.translatable("gui.mio_icif.builder.status." + st, BlueprintBuilderBlockEntity.RANGE);
@@ -280,9 +280,9 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
                 ix += 22;
             }
         }
-        small(g, Component.translatable("gui.mio_icif.builder.progress", menu.doneCount(), menu.total(), menu.placed()).getString(), tx, ty + 36, SiGuiTheme.TEXT_SCREEN);
-        small(g, Component.translatable("gui.mio_icif.builder.obstructed", menu.obstructed()).getString(), tx, ty + 44, menu.obstructed() > 0 ? SiGuiTheme.WARN : SiGuiTheme.TEXT_SCREEN_DIM);
-        small(g, Component.translatable("gui.mio_icif.builder.drones", menu.drones(), BlueprintBuilderBlockEntity.DRONES).getString(), tx + 76, ty + 44, SiGuiTheme.TEXT_SCREEN_DIM);
+        small(g, Component.translatable("gui.mio_icif.builder.progress", menu.doneCount.get(), menu.total.get(), menu.placed.get()).getString(), tx, ty + 36, SiGuiTheme.TEXT_SCREEN);
+        small(g, Component.translatable("gui.mio_icif.builder.obstructed", menu.obstructed.get()).getString(), tx, ty + 44, menu.obstructed.get() > 0 ? SiGuiTheme.WARN : SiGuiTheme.TEXT_SCREEN_DIM);
+        small(g, Component.translatable("gui.mio_icif.builder.drones", menu.drones.get(), BlueprintBuilderBlockEntity.DRONES).getString(), tx + 76, ty + 44, SiGuiTheme.TEXT_SCREEN_DIM);
         // missing materials: up to four icons with counts
         if (be != null && !be.missingNames().isEmpty()) {
             small(g, Component.translatable("gui.mio_icif.builder.missing").getString(), tx, ty + 54, SiGuiTheme.BAD);
@@ -323,7 +323,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
     @Override
     protected void renderCustomTooltips(GuiGraphics g, int mouseX, int mouseY) {
         if (over(BAR_X, BAR_Y - 1, BAR_W, BAR_H + 2, mouseX, mouseY)) {
-            g.renderTooltip(font, Component.translatable("gui.mio_icif.builder.energy", String.format("%,d", menu.energy()),
+            g.renderTooltip(font, Component.translatable("gui.mio_icif.builder.energy", String.format("%,d", menu.energy.get()),
                 String.format("%,d", BlueprintBuilderBlockEntity.CAPACITY), BlueprintBuilderBlockEntity.EU_PER_BLOCK), mouseX, mouseY);
             return;
         }

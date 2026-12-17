@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.network;
 
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_scanner_elc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -44,8 +43,7 @@ public record ScannerButtonPacket(BlockPos pos, int buttonType) implements Custo
             if (context.player() instanceof ServerPlayer serverPlayer) {
                 if (packet.buttonType < BUTTON_DELETE || packet.buttonType > BUTTON_SAVE
                         || !(serverPlayer.containerMenu instanceof com.miophas.singularity_iteration.common.menu.producer.ScannerElcMenu menu)
-                        || !(menu.getBlockEntity() instanceof mio_icif_scanner_elc scanner)
-                        || !scanner.getBlockPos().equals(packet.pos)
+                        || !packet.pos.equals(menu.blockPos)
                         || !menu.stillValid(serverPlayer)
                         || serverPlayer.distanceToSqr(packet.pos.getX() + 0.5, packet.pos.getY() + 0.5, packet.pos.getZ() + 0.5) > 64.0) return;
                 menu.clickMenuButton(serverPlayer,packet.buttonType);

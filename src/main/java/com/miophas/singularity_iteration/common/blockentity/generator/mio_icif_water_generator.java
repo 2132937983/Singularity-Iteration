@@ -66,6 +66,12 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
     public static final int MAX_FACE_GENERATION = 4;
     public int getFaceOutput() { return faceOutput; }
     public double getFaceSpeed() { return faceSpeed; }
+    /** What moves the water in front ({@code WaterPhysics.Source}); 3 when it moves and the biome has none: it was placed. */
+    public int waterSource() {
+        if (level == null) return 0;
+        var source = com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics.biomeSource(level, worldPosition);
+        return faceSpeed > 0 && source == com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics.Source.NONE ? 3 : source.ordinal();
+    }
 
     /**
      * 构造函数（用于 BlockEntityType.Builder）

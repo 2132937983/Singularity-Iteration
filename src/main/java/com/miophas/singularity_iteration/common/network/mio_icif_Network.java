@@ -1,8 +1,6 @@
 package com.miophas.singularity_iteration.common.network;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -43,7 +41,6 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><td>{@code LaserBlastFxPacket}</td><td>S2C</td><td>plasma blast effect of the mining laser's Ultra-High Energy Blast (0.1.10.11)</td></tr>
  *   <tr><td>{@code ReactorAuditPacket}</td><td>S2C</td><td>one reactor incident for the accident audit report (0.1.10.12)</td></tr>
  *   <tr><td>{@code ODScannerResultPacket}</td><td>S2C</td><td>result of an ore dictionary (OD) scan</td></tr>
- *   <tr><td>{@code FutureTradePacket}</td><td>C2S</td><td>a futures trade request at a market block</td></tr>
  *   <tr><td>{@code ScannerButtonPacket}</td><td>C2S</td><td>delete or save button of the Scanner</td></tr>
  *   <tr><td>{@code JetpackModeSwitchPacket}</td><td>C2S</td><td>toggles the hover mode of the worn jetpack</td></tr>
  *   <tr><td>{@code ToolTogglePacket}</td><td>C2S</td><td>toggles the tool in the main hand (G key)</td></tr>
@@ -86,7 +83,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><td>{@code LaserTowerSyncPacket}</td><td>S2C</td><td>statistics and target list for the open laser tower menu</td></tr>
  *   <tr><td>{@code LaserTowerConfigPacket}</td><td>C2S</td><td>edits the target list of the open laser tower menu</td></tr>
  *   <tr><td>{@code CreativeGeneratorPacket}</td><td>C2S</td><td>output typed into the open Creative Generator screen (0.1.10.11)</td></tr>
- *   <tr><td>{@code MinerFilterPacket}</td><td>C2S</td><td>sets a ghost filter slot of the Advanced Miner (JEI drag)</td></tr>
+ *   <tr><td>{@code MarksPacket}</td><td>C2S</td><td>sets filter or pattern marks of the open menu (JEI / EMI)</td></tr>
  *   <tr><td>{@code CropScannerPacket.SetGene}</td><td>C2S</td><td>gene-editing slider of the open Advanced Crop Scanner menu (0.1.8.2)</td></tr>
  *   <tr><td>{@code CropScannerPacket.HudRequest}</td><td>C2S</td><td>crop HUD: asks for the reading of a crop stick (0.1.8.2)</td></tr>
  *   <tr><td>{@code CropScannerPacket.HudReply}</td><td>S2C</td><td>answer to {@code CropScannerPacket.HudRequest} (0.1.8.2)</td></tr>
@@ -192,13 +189,6 @@ public class mio_icif_Network {
             ODScannerResultPacket.TYPE,
             ODScannerResultPacket.CODEC,
             ODScannerResultPacket::handle
-        );
-
-        // C2S: futures trade request.
-    registrar.playToServer(
-            FutureTradePacket.TYPE,
-            FutureTradePacket.CODEC,
-            FutureTradePacket::handle
         );
 
         // C2S: Scanner button click (delete or save).
@@ -490,12 +480,7 @@ public class mio_icif_Network {
         // 0.1.11.191, C2S: output typed into the TESU output port screen.
         registrar.playToServer(TesuOutputPacket.TYPE, TesuOutputPacket.CODEC, TesuOutputPacket::handle);
 
-        // C2S: Advanced Miner filter slot (JEI ghost drag).
-        registrar.playToServer(
-            MinerFilterPacket.TYPE,
-            MinerFilterPacket.CODEC,
-            MinerFilterPacket::handle
-        );
+        registrar.playToServer(MarksPacket.TYPE, MarksPacket.CODEC, MarksPacket::handle);
 
         // EN: 0.1.8.2 Advanced Crop Scanner: C2S gene slider, C2S HUD request, S2C HUD reply.
         // ZH: 0.1.8.2 次世代作物扫描仪：C2S 基因滑块、C2S HUD 请求、S2C HUD 回复。
@@ -515,16 +500,6 @@ public class mio_icif_Network {
             com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket.HudReply.CODEC,
             com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket::handleHudReply
         );
-    }
-
-    /**
-     * 发送高级采矿机过滤槽设置包到服务端（JEI 幽灵拖拽使用）
-     * @param pos 采矿机方块坐标
-     * @param filterIndex 过滤槽索引（0..FILTER_COUNT-1）
-     * @param stack 要设置的过滤物品
-     */
-    public static void sendMinerFilter(BlockPos pos, int filterIndex, ItemStack stack) {
-        PacketDistributor.sendToServer(new MinerFilterPacket(pos, filterIndex, stack));
     }
 
     /**

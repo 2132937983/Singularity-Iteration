@@ -75,7 +75,7 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
         shownMode = mode;
         modeButton.setMessage(Component.translatable(mode));
         modeButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(mode + ".hint")));
-        if (menu.isWhitelistMode()) menu.showFilters = true; else if (changed) menu.showFilters = false;
+        if (menu.whitelist.on()) menu.showFilters = true; else if (changed) menu.showFilters = false;
     }
 
     @Override
@@ -98,7 +98,7 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
     private int pages() { return Math.max(1, (ores() + COLS * ROWS - 1) / (COLS * ROWS)); }
 
     /** The whitelist decides alone, so the ores cannot be chosen. */
-    private boolean listed() { return menu.isWhitelistMode(); }
+    private boolean listed() { return menu.whitelist.on(); }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
@@ -110,7 +110,7 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
         rangePanel.tick(x + VIEW_X, y + VIEW_Y);
         if (!rangePanel.open()) MinerGroundView.section(g, font, x + VIEW_X, y + VIEW_Y, menu);
         rangePanel.draw(g, font, mouseX, mouseY);
-        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
+        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.energy.get() / (double) Math.max(1, menu.maxEnergy.get()));
         int left = menu.reading(REMAINING);
         Component head = menu.state() == MinerState.SCANNING ? Component.translatable(K + "found", MinerReadout.grouped(Math.max(0, left)))
             : left < 0 ? Component.literal("—") : Component.translatable(K + "left", MinerReadout.grouped(left));
@@ -135,8 +135,8 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
     private boolean on(int i) {
         return switch (i) {
             case LIST -> menu.showFilters;
-            case SILK -> menu.isSilkTouchMode();
-            case FILL -> menu.isFillHoles();
+            case SILK -> menu.silkTouch.on();
+            case FILL -> menu.fillHoles.on();
             default -> false;
         };
     }
@@ -267,7 +267,7 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
         } else if (rangePanel.tooltip(g, font, mouseX, mouseY) || readout.tooltip(g, font, mouseX, mouseY, menu, 160)) {
             return;
         } else if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14) {
-            tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.getEnergy(), menu.getMaxEnergy()).getVisualOrderText());
+            tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.energy.get(), menu.maxEnergy.get()).getVisualOrderText());
         } else if (rx >= VIEW_X && rx < VIEW_X + MinerGroundView.W && ry >= VIEW_Y && ry < VIEW_Y + MinerGroundView.SECTION_H) {
             tip.addAll(font.split(Component.translatable(K + "view"), 200));
         } else {

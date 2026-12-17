@@ -6,7 +6,7 @@ import static com.miophas.singularity_iteration.common.blockentity.producer.Mine
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
 import com.miophas.singularity_iteration.common.client.render.MinerRangeFx;
 import com.miophas.singularity_iteration.common.machine.MinerRange;
-import com.miophas.singularity_iteration.common.machine.mining.MinerMenuView;
+import com.miophas.singularity_iteration.common.machine.mining.AbstractMinerMenu;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -27,7 +27,7 @@ final class MinerRangePanel {
     private static final int CHIP_H = 11, KNOB = 6, SLIDER_H = 12, SEND_DELAY = 350, KEEP = 1500;
     private static final int DARK = 0xFF1B1D21, GRID = 0xFF3A4048, TEXT = 0xFFE4E8EA, DIM = 0xFF9AA4AB, WARN = 0xFFFFC24A;
 
-    private final MinerMenuView menu;
+    private final AbstractMinerMenu<?> menu;
     private final int colour, width, height;
     private final java.util.function.IntConsumer press;
     private int x, y;
@@ -36,7 +36,7 @@ final class MinerRangePanel {
     private int draft = -1;
     private long sendAt = -1, draftUntil;
 
-    MinerRangePanel(MinerMenuView menu, int colour, int width, int height, java.util.function.IntConsumer press) {
+    MinerRangePanel(AbstractMinerMenu<?> menu, int colour, int width, int height, java.util.function.IntConsumer press) {
         this.menu = menu; this.colour = colour; this.width = width; this.height = height; this.press = press;
     }
 

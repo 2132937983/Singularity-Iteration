@@ -1,7 +1,5 @@
 package com.miophas.singularity_iteration.common;
 
-import java.util.ArrayList;
-import java.util.List;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -24,11 +22,6 @@ public class Singularity_Iteration_Config {
             .comment("Items a player can buy from the market each day, all commodities together (0.1.10.25). 0 = no limit (the market's stock limits it).",
                      "Before 0.1.10.25 \"maxDailyItems\" (100) counted buying and selling together.")
             .defineInRange("buyItemsPerDay", 0, 0, 1_000_000);
-
-    // 每页显示货品数量
-    public static final ModConfigSpec.IntValue FUTURE_ITEMS_PER_PAGE = FUTURE_BUILDER
-            .comment("每页显示货品数量")
-            .defineInRange("itemsPerPage", 5, 1, 20);
 
     // Energy that each trade uses.
     public static final ModConfigSpec.IntValue FUTURE_ENERGY_PER_TRADE = FUTURE_BUILDER

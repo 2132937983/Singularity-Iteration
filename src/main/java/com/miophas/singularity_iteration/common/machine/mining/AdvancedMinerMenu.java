@@ -1,277 +1,65 @@
 package com.miophas.singularity_iteration.common.machine.mining;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
-import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
-import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
-import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.SimpleContainerData;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
-@SuppressWarnings("null")
-public class AdvancedMinerMenu extends mio_icif_machine_menu implements MinerMenuView {
-
-    // 槽位定义 - 匹配原版IC2高级采矿机GUI布局
-    public static final int SLOT_BATTERY = 0;        // 电池槽 (8, 80)
-    public static final int SLOT_SCANNER = 1;        // 扫描仪槽 (8, 26)
-    public static final int SLOT_UPGRADE_START = 2;  // 升级槽起始(152, 26) - 4个(垂直排列)
-    public static final int SLOT_UPGRADE_COUNT = 4;
-    public static final int SLOT_UPGRADE_END = SLOT_UPGRADE_START + SLOT_UPGRADE_COUNT; // 6
-    public static final int TOTAL_SLOTS = 6;         // itemHandler实际槽位数（电池、扫描仪、升级）
-
-    // 过滤槽定义（幽灵槽，不占用itemHandler）
-    public static final int FILTER_COUNT = 15;       // 用于黑白名单
-    /**
-     * 0.1.11.253: synced values: 0-4 as in the other machines, 5 Silk Touch, 6 whitelist, 7 ores only, 8 fills the holes,
-     * then the readings ({@link MinerStateProvider#readings}), the kinds of ore and the picture of the ground.
-     */
-    private static final int READINGS = 9, ORES = READINGS + MinerStateProvider.READINGS, MAP = ORES + 2 * AdvancedMinerBlockEntity.MAX_ORES,
-        DATA = MAP + (AdvancedMinerBlockEntity.MAP_W * AdvancedMinerBlockEntity.MAP_H + 3) / 4;
+/** The advanced miner: its filters, the ores it found and a picture of the ground. */
+public class AdvancedMinerMenu extends AbstractMinerMenu<AdvancedMinerBlockEntity> {
 
     /** 0.1.11.253: the vanilla width; the scanner and the battery beside the window, the filters in the place of the ore list. */
     public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, MACHINE_X = 152, SCANNER_Y = 16, BATTERY_Y = 34;
-    public static final int FILTER_ROWS = 2;
-    public static final int FILTER_COLS = 9;
-    public static final int FILTER_START_X = 8;
-    public static final int FILTER_START_Y = 119;
+    public static final int FILTER_COUNT = 15, FILTER_COLS = 9, FILTER_START_X = 8, FILTER_START_Y = 119;
     /** Client: the list of filters is shown, not the list of ores. */
     public boolean showFilters;
 
-    @Nullable
-    private BlockPos blockPos;
+    public final Value silkTouch = flag(AdvancedMinerBlockEntity::isSilkTouchMode), whitelist = flag(AdvancedMinerBlockEntity::isWhitelistMode),
+        oresOnly = flag(AdvancedMinerBlockEntity::isOresOnly), fillHoles = flag(AdvancedMinerBlockEntity::isFillHoles);
+    private final Values ores = values(2 * AdvancedMinerBlockEntity.MAX_ORES, AdvancedMinerBlockEntity::oreData);
+    private final Values map = values((AdvancedMinerBlockEntity.MAP_W * AdvancedMinerBlockEntity.MAP_H + 3) / 4, AdvancedMinerBlockEntity::mapData);
 
-    @Nullable
-    private AdvancedMinerBlockEntity minerBlockEntity;
-    /** Level of the viewing player: the block entity is looked up again if the cached one was replaced. */
-    private net.minecraft.world.level.Level viewerLevel;
-
-    public AdvancedMinerMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, null, new SimpleContainerData(DATA));
+    public AdvancedMinerMenu(int id, Inventory inventory, FriendlyByteBuf opened) {
+        this(id, inventory, (AdvancedMinerBlockEntity) null);
+        blockPos = opened.readBlockPos();
     }
 
-    public AdvancedMinerMenu(int containerId, Inventory playerInventory, @Nullable AdvancedMinerBlockEntity blockEntity) {
-        this(containerId, playerInventory, blockEntity, new SimpleContainerData(DATA));
-    }
-
-    public AdvancedMinerMenu(int containerId, Inventory playerInventory, @Nullable AdvancedMinerBlockEntity blockEntity, ContainerData data) {
-        super(mio_icif_menus.ADVANCED_MINER_ELC_MENU_TYPE.get(), containerId, playerInventory,
-              blockEntity, TOTAL_SLOTS, DATA);
-        this.minerBlockEntity = blockEntity;
-        this.viewerLevel = playerInventory.player.level();
-        if (blockEntity != null) this.blockPos = blockEntity.getBlockPos();
-    }
-
-    public AdvancedMinerMenu(int containerId, Inventory playerInventory, RegistryFriendlyByteBuf data) {
-        this(containerId, playerInventory, null, new SimpleContainerData(DATA));
-        if (data != null) {
-            this.blockPos = data.readBlockPos();
-            if (this.blockPos != null && playerInventory.player.level().getBlockEntity(this.blockPos) instanceof AdvancedMinerBlockEntity miner) {
-                this.minerBlockEntity = miner;
-            }
+    public AdvancedMinerMenu(int id, Inventory inventory, @Nullable AdvancedMinerBlockEntity machine) {
+        super(mio_icif_menus.ADVANCED_MINER_ELC_MENU_TYPE.get(), id, inventory, machine, 6);
+        battery(0, MACHINE_X, BATTERY_Y);
+        input(1, MACHINE_X, SCANNER_Y);
+        for (int i = 0; i < FILTER_COUNT; i++) {
+            int filter = i;
+            mark(FILTER_START_X + i % FILTER_COLS * 18, FILTER_START_Y + i / FILTER_COLS * 18, m -> m.getFilterStack(filter),
+                (m, stack) -> m.setFilterStack(filter, stack), () -> showFilters || blockEntity != null);
         }
+        upgrades(2, 4);
+        player(inventory, 160, 218);
     }
 
-    @Override
-    protected void addMachineSlots() {
-        IItemHandler handler = this.itemHandler;
-
-        // 电池槽 (0)
-        addBatterySlot(SLOT_BATTERY, MACHINE_X, BATTERY_Y);
-
-        // 扫描仪槽 (1)
-        this.addSlot(new SlotItemHandler(handler, SLOT_SCANNER, MACHINE_X, SCANNER_Y));
-
-        // 过滤槽 - 15个，9 个一行
-        // 使用幽灵槽（PhantomSlot），不占用itemHandler，用于设置黑白名单
-        for (int row = 0; row < FILTER_ROWS; row++) {
-            for (int col = 0; col < FILTER_COLS; col++) {
-                final int filterIndex = row * FILTER_COLS + col;
-                if (filterIndex >= FILTER_COUNT) continue;
-                PhantomSlot phantomSlot = new PhantomSlot(FILTER_COUNT + filterIndex, FILTER_START_X + col * 18, FILTER_START_Y + row * 18, 1) {
-                    @Override
-                    public boolean isActive() { return showFilters || viewerLevel == null || !viewerLevel.isClientSide; }
-
-                    @Override
-                    public ItemStack getItem() {
-                        AdvancedMinerBlockEntity miner = getMinerBlockEntity();
-                        if (miner != null) return miner.getFilterStack(filterIndex);
-                        return super.getItem();
-                    }
-
-                    @Override
-                    public void set(ItemStack stack) {
-                        AdvancedMinerBlockEntity miner = getMinerBlockEntity();
-                        if (miner != null) {
-                            miner.setFilterStack(filterIndex, stack);
-                        } else {
-                            super.set(stack);
-                        }
-                    }
-                };
-                this.addSlot(phantomSlot);
-            }
-        }
-
-        // 升级槽(2-5) - 4个(垂直排列), 最顶上的(152, 26) - 原版IC2位置
-        for (int i = 0; i < SLOT_UPGRADE_COUNT; i++) {
-            addUpgradeSlot(handler, SLOT_UPGRADE_START + i, 152, 26 + i * 18);
-        }
-    }
-
-    @Override
-    protected int getPlayerInventoryY() {
-        return 160;
-    }
-
-    @Override
-    protected int getPlayerHotbarY() {
-        return 218;
-    }
-
-    @Override
-    protected int getBatterySlotIndex() {
-        return SLOT_BATTERY;
-    }
-
-    public int getProgress() {
-        return this.data.get(0);
-    }
-
-    public int getMaxProgress() {
-        return this.data.get(1);
-    }
-
-    public boolean isWorking() {
-        return this.data.get(2) == 1;
-    }
-
-    public int getEnergy() {
-        return this.data.get(3);
-    }
-
-    public int getMaxEnergy() {
-        return this.data.get(4);
-    }
-
-    public boolean isSilkTouchMode() {
-        return this.data.get(5) == 1;
-    }
-
-    public boolean isWhitelistMode() {
-        return this.data.get(6) == 1;
-    }
-
-    @Override
-    public int reading(int i) { return data.get(READINGS + i); }
-
-    public boolean isOresOnly() { return data.get(7) == 1; }
-    public boolean isFillHoles() { return data.get(8) == 1; }
     /** The language key of the mode: ores, everything or whitelist. */
-    public String modeKey() {
-        return "gui.mio_icif.advanced_miner.mode." + (isWhitelistMode() ? "whitelist" : isOresOnly() ? "ores" : "all");
-    }
+    public String modeKey() { return "gui.mio_icif.advanced_miner.mode." + (whitelist.on() ? "whitelist" : oresOnly.on() ? "ores" : "all"); }
 
     /** The block that stands for a kind of ore (0 to MAX_ORES - 1), or null. */
     @Nullable
-    public net.minecraft.world.level.block.Block ore(int i) {
-        int id = data.get(ORES + 2 * i) & ~(1 << 30);
-        return id <= 0 ? null : net.minecraft.core.registries.BuiltInRegistries.BLOCK.byId(id - 1);
+    public Block ore(int i) {
+        int id = ores.get(2 * i) & ~(1 << 30);
+        return id <= 0 ? null : BuiltInRegistries.BLOCK.byId(id - 1);
     }
-    public boolean oreLeft(int i) { return (data.get(ORES + 2 * i) & 1 << 30) != 0; }
-    public int oreCount(int i) { return data.get(ORES + 2 * i + 1); }
+    public boolean oreLeft(int i) { return (ores.get(2 * i) & 1 << 30) != 0; }
+    public int oreCount(int i) { return ores.get(2 * i + 1); }
     /** A cell of the picture: 0 or the place of its ore in the list + 1. */
     public int mapCell(int column, int row) {
         int cell = row * AdvancedMinerBlockEntity.MAP_W + column;
-        return data.get(MAP + cell / 4) >>> 8 * (cell % 4) & 0xFF;
-    }
-
-    public int getProgressPixels() {
-        int progress = getProgress();
-        int maxProgress = getMaxProgress();
-        if (maxProgress == 0) return 0;
-        return (progress * 24) / maxProgress;
-    }
-
-    @Nullable
-    public AdvancedMinerBlockEntity getBlockEntity() { return minerBlockEntity; }
-
-    @Nullable
-    /**
-     * The live block entity at the menu's position. A chunk resend or a block-entity swap on the
-     * client leaves the cached reference stale (its ghost filters would stop updating), so a removed
-     * reference is looked up again.
-     */
-    public AdvancedMinerBlockEntity getMinerBlockEntity() {
-        if ((minerBlockEntity == null || minerBlockEntity.isRemoved()) && blockPos != null && viewerLevel != null
-                && viewerLevel.isLoaded(blockPos) && viewerLevel.getBlockEntity(blockPos) instanceof AdvancedMinerBlockEntity live)
-            minerBlockEntity = live;
-        return minerBlockEntity;
+        return map.get(cell / 4) >>> 8 * (cell % 4) & 0xFF;
     }
 
     @Override
-    public boolean stillValid(Player player) {
-        var miner = getMinerBlockEntity();
-        // close when the machine is broken / wrenched away or the player walks off (was: always open)
-        return miner == null ? blockPos == null
-            : !miner.isRemoved() && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(miner.getBlockPos())) <= 64.0;
-    }
-
-    @Override
-    public boolean clickMenuButton(Player player, int id) {
-        // 处理按钮点击事件
-        if (minerBlockEntity != null && stillValid(player)) {
-            minerBlockEntity.handleButtonClick(id);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public void clicked(int slotId, int dragType, ClickType clickType, Player player) {
-        if (slotId >= 0 && slotId < slots.size()) {
-            Slot slot = slots.get(slotId);
-            if (slot instanceof PhantomSlot phantomSlot) {
-                if (clickType == ClickType.PICKUP && (dragType == 0 || dragType == 1)) {
-                    phantomSlot.onSlotClick(dragType, player);
-                }
-                return;
-            }
-        }
-        super.clicked(slotId, dragType, clickType, player);
-    }
-
-    @Override
-    public void broadcastChanges() {
-        // 同步数据到客户端
-        if (minerBlockEntity != null) {
-            this.data.set(0, minerBlockEntity.getProgress());
-            this.data.set(1, minerBlockEntity.getMaxProgress());
-            this.data.set(2, minerBlockEntity.isWorking() ? 1 : 0);
-            this.data.set(3, (int) minerBlockEntity.getEnergyStorage().getAmount());
-            this.data.set(4, (int) minerBlockEntity.getEnergyStorage().getCapacity());
-            this.data.set(5, minerBlockEntity.isSilkTouchMode() ? 1 : 0);
-            this.data.set(6, minerBlockEntity.isWhitelistMode() ? 1 : 0);
-            this.data.set(7, minerBlockEntity.isOresOnly() ? 1 : 0);
-            this.data.set(8, minerBlockEntity.isFillHoles() ? 1 : 0);
-            send(READINGS, minerBlockEntity.readings());
-            send(ORES, minerBlockEntity.oreData());
-            send(MAP, minerBlockEntity.mapData());
-        }
-        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
-        super.broadcastChanges();
-    }
-
-    private void send(int first, int[] values) {
-        for (int i = 0; i < values.length; i++) data.set(first + i, values[i]);
+    protected boolean pressed(AdvancedMinerBlockEntity miner, Player player, int button) {
+        miner.handleButtonClick(button);
+        return true;
     }
 }

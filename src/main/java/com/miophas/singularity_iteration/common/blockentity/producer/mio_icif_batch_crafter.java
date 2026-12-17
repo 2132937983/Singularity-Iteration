@@ -12,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -73,25 +72,6 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
     private boolean rowSnapshotValid = false;
     private boolean canCraftResult = false;
 
-    private final ContainerData containerData = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> getDisplayProgress();
-                case 1 -> maxProgress;
-                case 2 -> isWorking ? 1 : 0;
-                case 3 -> (int) energyStorage.getAmount();
-                case 4 -> (int) energyStorage.getCapacity();
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {}
-
-        @Override
-        public int getCount() { return 5; }
-    };
 
     public mio_icif_batch_crafter(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.BATCH_CRAFTER.get());
@@ -652,10 +632,9 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, net.minecraft.world.entity.player.Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.BatchCrafterMenu(containerId, playerInventory, this, this.containerData);
+        return new com.miophas.singularity_iteration.common.menu.producer.BatchCrafterMenu(containerId, playerInventory, this);
     }
 
-    public ContainerData getContainerData() { return containerData; }
 
     @Override
     public Component getDisplayName() {

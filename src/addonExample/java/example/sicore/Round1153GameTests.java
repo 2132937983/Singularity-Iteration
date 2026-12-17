@@ -18,8 +18,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -495,27 +495,6 @@ public final class Round1153GameTests {
         h.assertTrue(uuAfter - uuBefore == 50 && coinsAfter == coinsBefore,
             "The bid of 5 at 10 comes back as 50 UU, not coins: uu +" + (uuAfter - uuBefore) + ", coins +" + (coinsAfter - coinsBefore));
         h.assertTrue((int) call(orderBook, "size") == 0, "The resting order is gone");
-        h.succeed();
-    }
-
-    /** W-2: the futures menu pages with the server's value. */
-    @GameTest(template = "empty")
-    public static void futuresMenuPagesWithTheServerValue(GameTestHelper h) {
-        ServerPlayer p = player(h);
-        String be = COMMON + "blockentity.producer.mio_icif_future_elc";
-        int count = (int) staticField(be, "DATA_COUNT"), index = (int) staticField(be, "DATA_ITEMS_PER_PAGE");
-        var data = new SimpleContainerData(count);
-        data.set(index, 7);
-        Object menu;
-        try {
-            menu = type(COMMON + "menu.producer.FutureElcMenu").getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class,
-                type(be), net.neoforged.neoforge.items.IItemHandler.class, net.minecraft.world.inventory.ContainerData.class)
-                .newInstance(1, p.getInventory(), null, null, data);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("futures menu", e);
-        }
-        h.assertTrue((int) call(menu, "getItemsPerPage") == 7, "The synced page size wins over the local config");
-        p.discard();
         h.succeed();
     }
 

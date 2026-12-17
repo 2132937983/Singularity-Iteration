@@ -41,7 +41,7 @@ public final class BuilderUploadPackets {
                 var open = player.containerMenu;
                 int code;
                 if (open == null || open.containerId != p.containerId || !open.stillValid(player)
-                    || !(open instanceof BlueprintBuilderMenu menu) || !(menu.getBlockEntity() instanceof BlueprintBuilderBlockEntity builder)) code = BlueprintUploads.ERR_MENU;
+                    || !(open instanceof BlueprintBuilderMenu menu) || !(menu.blockEntity instanceof BlueprintBuilderBlockEntity builder)) code = BlueprintUploads.ERR_MENU;
                 else code = BlueprintUploads.begin(player, builder, p.name, p.size, p.sha);
                 reply(player, code, p.name);
             });

@@ -57,8 +57,8 @@ public class MinerScreen extends mio_icif_screen<MinerMenu> {
     /** Label: "Retract" (off) or "Mine" (on, press to mine again); tooltip: what it does and the current status. */
     private void updateRetractButton() {
         if (retractButton == null) return;
-        boolean mode = menu.retractMode();
-        int status = menu.status();
+        boolean mode = menu.retractMode.on();
+        int status = menu.status.get();
         if (mode == shownMode && status == shownStatus) return;
         shownMode = mode; shownStatus = status;
         retractButton.setMessage(Component.translatable(mode ? "gui.mio_icif.miner.mine" : "gui.mio_icif.miner.retract"));
@@ -94,7 +94,7 @@ public class MinerScreen extends mio_icif_screen<MinerMenu> {
         rangePanel.tick(x + VIEW_X, y + VIEW_Y);
         if (!rangePanel.open()) MinerGroundView.shaft(g, font, x + VIEW_X, y + VIEW_Y, menu);
         rangePanel.draw(g, font, mouseX, mouseY);
-        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
+        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.energy.get() / (double) Math.max(1, menu.maxEnergy.get()));
         readout.draw(g, font, menu, Component.literal(String.valueOf(menu.reading(DEPTH))),
             Component.translatable(MinerReadout.K + "depth", menu.reading(LAYERS)),             MinerReadout.K + "steps", x + 8, y + READ_Y, 160, 160 - BUTTON_W - 4);
     }
@@ -133,7 +133,7 @@ public class MinerScreen extends mio_icif_screen<MinerMenu> {
         if (rangePanel.tooltip(g, font, mouseX, mouseY) || readout.tooltip(g, font, mouseX, mouseY, menu, 160)) return;
         int rx = mouseX - leftPos, ry = mouseY - topPos;
         if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14)
-            g.renderTooltip(font, Component.translatable("gui.mio_icif.pump.tip.energy", menu.getEnergy(), menu.getMaxEnergy()), mouseX, mouseY);
+            g.renderTooltip(font, Component.translatable("gui.mio_icif.pump.tip.energy", menu.energy.get(), menu.maxEnergy.get()), mouseX, mouseY);
         else if (rx >= VIEW_X && rx < VIEW_X + MinerGroundView.W && ry >= VIEW_Y && ry < VIEW_Y + MinerGroundView.LAYER_H) {
             java.util.List<net.minecraft.util.FormattedCharSequence> tip = new java.util.ArrayList<>(font.split(Component.translatable(MinerReadout.K + "view"), 200));
             if (menu.reading(REMAINING) >= 0) tip.addAll(font.split(Component.translatable(MinerReadout.K + "remaining_layer", menu.reading(REMAINING)), 200));

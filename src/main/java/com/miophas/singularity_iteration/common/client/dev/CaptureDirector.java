@@ -6,7 +6,6 @@ import com.miophas.singularity_iteration.common.armory.ArmoryComponents;
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
-import com.miophas.singularity_iteration.common.armory.ArmoryRemoteItem;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
@@ -1084,8 +1083,6 @@ public final class CaptureDirector {
             var sb = new StringBuilder("client:");
             if (clientBe instanceof com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity m)
                 for (int i = 0; i < 6; i++) sb.append(' ').append(m.getFilterStack(i).getItem());
-            if (mc.player.containerMenu instanceof com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu menu)
-                sb.append(" | menuBE same=").append(menu.getMinerBlockEntity() == clientBe);
             try { java.nio.file.Files.writeString(java.nio.file.Path.of(OUT, "scene9_state.txt"), sb + "\n",
                 java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (java.io.IOException ignored) { }
         });

@@ -29922,11 +29922,6 @@
   "producer/block_future_elc": {
     client: {},
     empty: {
-      Category: "MINERAL",
-      CurrentDay: 0L,
-      Page: 0,
-      SelectedIndex: -1,
-      TradeQuantity: 1,
       cable_tier: "lv",
       energy: 0L,
       is_power_source: 0b,
@@ -29934,11 +29929,6 @@
       scex_energy_fraction: 0L
     },
     in: {
-      Category: "MINERAL",
-      CurrentDay: 3L,
-      Page: 1,
-      SelectedIndex: 0,
-      TradeQuantity: 2,
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 1b,
@@ -29946,21 +29936,11 @@
       scex_energy_fraction: 3L
     },
     item: {
-      Category: "MINERAL",
-      CurrentDay: 3L,
-      Page: 1,
-      SelectedIndex: 0,
-      TradeQuantity: 2,
       energy: 3L,
       id: "mio_icif:future_elc",
       scex_energy_fraction: 3L
     },
     out: {
-      Category: "MINERAL",
-      CurrentDay: 3L,
-      Page: 1,
-      SelectedIndex: 0,
-      TradeQuantity: 2,
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 1b,
@@ -29968,11 +29948,6 @@
       scex_energy_fraction: 3L
     },
     sync: {
-      Category: "MINERAL",
-      CurrentDay: 3L,
-      Page: 1,
-      SelectedIndex: 0,
-      TradeQuantity: 2,
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 1b,

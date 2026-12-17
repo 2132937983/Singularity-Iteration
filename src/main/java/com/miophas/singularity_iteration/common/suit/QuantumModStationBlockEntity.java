@@ -16,7 +16,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -35,7 +34,6 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     public static final int BATTERY_SLOT = 0, SUIT_SLOT = 1, MODULE_SLOT = 2, SLOT_COUNT = 3;
     public static final long CAPACITY = 40_000L;
     public static final long MAX_RECEIVE = 512L;
-    public static final int DATA_COUNT = 6;
 
     /** What the station is doing; shown in the GUI. */
     public enum Status { IDLE, WORKING, NO_POWER, NOT_A_SUIT_PIECE, WRONG_SLOT, ALREADY_INSTALLED, FULL, NO_UNIT,
@@ -61,22 +59,6 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     private boolean placing;
     private boolean clientWorking;
 
-    private final ContainerData data = new ContainerData() {
-        @Override public int get(int index) {
-            long energy = getEnergyStorage().getAmount();
-            return switch (index) {
-                case 0 -> (int) (energy & 0xFFFF);
-                case 1 -> (int) ((energy >>> 16) & 0xFFFF);
-                case 2 -> (int) (energy >>> 32);
-                case 3 -> installProgress;
-                case 4 -> status.ordinal();
-                case 5 -> (int) Math.min(Integer.MAX_VALUE, getEnergyStorage().getCapacity());
-                default -> 0;
-            };
-        }
-        @Override public void set(int index, int value) { }
-        @Override public int getCount() { return DATA_COUNT; }
-    };
 
     public QuantumModStationBlockEntity(BlockPos pos, BlockState state) {
         this(SuitRegistry.STATION_ENTITY.get(), pos, state);
@@ -100,7 +82,6 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
         return handler;
     }
 
-    public ContainerData getContainerData() { return data; }
     public int installProgress() { return installProgress; }
     public Status status() { return status; }
     /** Client: true while the station is installing (drives the scan beam). */
@@ -354,7 +335,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new QuantumModStationMenu(containerId, playerInventory, this, data);
+        return new QuantumModStationMenu(containerId, playerInventory, this);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, QuantumModStationBlockEntity station) {

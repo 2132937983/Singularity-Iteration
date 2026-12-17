@@ -8,7 +8,7 @@ import com.miophas.singularity_iteration.common.client.area.AreaPreviewClient;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_area_scanner;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_od_scanner;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_ov_scanner;
-import com.miophas.singularity_iteration.common.machine.mining.MinerMenuView;
+import com.miophas.singularity_iteration.common.machine.mining.AbstractMinerMenu;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -114,7 +114,7 @@ public final class MinerRangeFx {
         if (age >= 0 && age < SHOWN_TICKS || AreaPreviewClient.isShown(at)) return true;
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return false;
-        if (player.containerMenu instanceof MinerMenuView menu && menu.reading(MinerStateProvider.POS_X) == at.getX()
+        if (player.containerMenu instanceof AbstractMinerMenu<?> menu && menu.reading(MinerStateProvider.POS_X) == at.getX()
             && menu.reading(MinerStateProvider.TOP) + 1 == at.getY() && menu.reading(MinerStateProvider.POS_Z) == at.getZ()) return true;
         return Math.abs(player.getX() - at.getX()) <= radius + NEAR && Math.abs(player.getZ() - at.getZ()) <= radius + NEAR && holds(player);
     }

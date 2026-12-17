@@ -200,7 +200,7 @@ public final class Round111258GameTests {
         });
         h.runAfterDelay(60, () -> {
             h.assertTrue(call(scanner, "getScanState").toString().equals("FAILED") && (int) call(scanner, "getPercentageDone") == 0, "scan: " + call(scanner, "getScanState"));
-            h.assertTrue(((net.minecraft.world.inventory.ContainerData) call(scanner, "getContainerData")).get(15) == 3, "the screen does not say that it is excluded");
+            h.assertTrue((int) call(scanner, "priceSource") == 3, "the screen does not say that it is excluded");
             h.assertTrue(tank.getFluidAmount() == 1000 && (Double) call(replicator, "getProcessedUuBuckets") == 0 && copied.getStackInSlot(3).isEmpty(), "the replicator copies the cell");
             h.assertTrue(scanned.getStackInSlot(0).is(cell.getItem()), "the cell is gone");
             scanned.setStackInSlot(0, ItemStack.EMPTY);
@@ -208,7 +208,7 @@ public final class Round111258GameTests {
         });
         h.runAfterDelay(80, () -> {
             h.assertTrue(call(scanner, "getScanState").toString().equals("FAILED")
-                && ((net.minecraft.world.inventory.ContainerData) call(scanner, "getContainerData")).get(15) == 4, "the screen does not say that there is no price source");
+                && (int) call(scanner, "priceSource") == 4, "the screen does not say that there is no price source");
             h.succeed();
         });
     }

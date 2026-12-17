@@ -42,13 +42,13 @@ public record SorterDefaultDirPacket(BlockPos pos, int directionOrdinal) impleme
                 if (packet.directionOrdinal < 0 || packet.directionOrdinal >= Direction.values().length
                         || !level.isLoaded(pos)
                         || !(serverPlayer.containerMenu instanceof SorterElcMenu menu)
-                        || !pos.equals(menu.getBlockPos())
+                        || !pos.equals(menu.blockPos)
                         || !menu.stillValid(serverPlayer)
                         || serverPlayer.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) return;
 
                 BlockEntity blockEntity = level.getBlockEntity(pos);
                 if (blockEntity instanceof mio_icif_sorter_elc sorter
-                        && menu.getBlockEntity() == sorter) {
+                        && menu.blockEntity == sorter) {
                     Direction dir = Direction.from3DDataValue(packet.directionOrdinal);
                     sorter.setDefaultOutputDirection(dir);
                 }

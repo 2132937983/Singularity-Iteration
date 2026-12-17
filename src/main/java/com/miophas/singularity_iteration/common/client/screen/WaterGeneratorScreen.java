@@ -24,18 +24,17 @@ public class WaterGeneratorScreen extends MimicScreen<WaterGeneratorMenu> {
 
     public WaterGeneratorScreen(WaterGeneratorMenu menu, Inventory inv, Component title) { super(menu, inv, title); }
 
-    private int v(int i) { return menu.value(i); }
 
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        boolean front = v(6) != 0;
-        double speed = v(8) / 1000.0;
-        int face = v(7), eu = v(3), source = v(9);
+        boolean front = menu.inFront.on();
+        double speed = menu.faceSpeed.get() / 1000.0;
+        int face = menu.faceOutput.get(), eu = menu.output.get(), source = menu.source.get();
         // 0.1.11.181: the bucket over the tank's filler, the tank, its pipe into the turbine; the water in front through the
         // intake; the output cable to the battery
         MachineArt.filler(g, x + WaterGeneratorMenu.BUCKET_X - 2, y + WaterGeneratorMenu.BUCKET_Y + 19, 20);
-        MachineArt.level(g, x + 12, y + 46, 12, 26, v(5) > 0 ? v(4) / (double) v(5) : 0, MachineArt.WATER);
-        boolean fromTank = v(4) > 0 && eu > face;
+        MachineArt.level(g, x + 12, y + 46, 12, 26, menu.maxWater.get() > 0 ? menu.water.get() / (double) menu.maxWater.get() : 0, MachineArt.WATER);
+        boolean fromTank = menu.water.get() > 0 && eu > face;
         MachineArt.pipe(g, x + 26, x + 46, y + 60, fromTank ? MachineArt.WATER : 0, MachineArt.phase(time, fromTank ? 0.4 : 0));
         MachineArt.iron(g, x + 46, y + 22, 44, 46);
         MachineArt.sunk(g, x + 50, y + 26, 36, 38, MachineArt.WINDOW);
@@ -52,9 +51,9 @@ public class WaterGeneratorScreen extends MimicScreen<WaterGeneratorMenu> {
 
         Component src = Component.translatable(K + WaterRotorScreen.sourceKey(front ? source : 0));
         line(g, x, y, 0, Component.translatable(K + "gen_front", src, f("%.2f", speed), face), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "gen_tank", f("%,d", v(4)), f("%,d", v(5))), WindRoseView.DIM);
+        line(g, x, y, 1, Component.translatable(K + "gen_tank", f("%,d", menu.water.get()), f("%,d", menu.maxWater.get())), WindRoseView.DIM);
         String state; int colour = 0xA0602A;
-        if (v(1) > 0 && v(0) >= v(1)) state = "state.full";
+        if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (eu > 0) { state = "state.running"; colour = 0x2F6E4F; }
         else if (!front) state = "state.not_in_water";
         else state = "state.still";
@@ -63,7 +62,7 @@ public class WaterGeneratorScreen extends MimicScreen<WaterGeneratorMenu> {
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        long e = Integer.toUnsignedLong(v(0)), cap = Math.max(1, Integer.toUnsignedLong(v(1)));
+        long e = menu.energy.get(), cap = Math.max(1, menu.maxEnergy.get());
         bar(g, x, y, Component.translatable(K + "stored"), e / (double) cap, stored(e, cap));
     }
 

@@ -73,13 +73,13 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     }
 
     private void updateButtons() {
-        save.visible = menu.isScanComplete();
-        discard.visible = menu.isScanComplete() || state() == State.FAILED && menu.getProgress() >= menu.getMaxProgress() && menu.getMaxProgress() > 0;
+        save.visible = menu.scanComplete.on();
+        discard.visible = menu.scanComplete.on() || state() == State.FAILED && menu.progress.get() >= menu.maxProgress.get() && menu.maxProgress.get() > 0;
     }
 
     private State state() {
         State[] all = State.values();
-        return all[Math.clamp(menu.getState(), 0, all.length - 1)];
+        return all[Math.clamp(menu.state.get(), 0, all.length - 1)];
     }
 
     private void press(int id) {
@@ -99,7 +99,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
         machine(g, x, y, UuMachineArt.time(partialTick));
         for (Slot slot : menu.slots) if (slot.x >= 0) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
-        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
+        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.energy.get() / (double) Math.max(1, menu.maxEnergy.get()));
         screen(g, x, y, UuMachineArt.time(partialTick));
         VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, WIN_FILL);
         if (menu.serial() != shownSerial) { shownSerial = menu.serial(); scroll = 0; }
@@ -285,7 +285,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
      * goes into the screen in the middle, where the item appears cell by cell; the crystal on the right grows its facets.
      */
     private void machine(GuiGraphics g, int x, int y, double time) {
-        boolean run = state() == State.SCANNING, done = menu.isScanComplete();
+        boolean run = state() == State.SCANNING, done = menu.scanComplete.on();
         int lift = run ? (int) Math.round(Math.sin(time * 4)) : 0;
         for (int[] leg : new int[][]{{14, 15, 4, 6}, {38, 15, 4, 6}, {16, 51, 4, 6}, {36, 51, 4, 6}, {8, 33, 5, 6}, {43, 33, 5, 6}})
             g.fill(x + leg[0], y + leg[1], x + leg[0] + leg[2], y + leg[1] + leg[3], UuMachineArt.COPPER_DARK);
@@ -303,7 +303,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         MachineArt.iron(g, x + SCREEN_X - 2, y + SCREEN_Y - 2, 44, 39);
         VanillaFrame.inset(g, x + SCREEN_X, y + SCREEN_Y, 40, 35, UuMachineArt.GLASS);
         // the facets of the crystal and its holder
-        double share = done ? 1 : menu.getMaxProgress() > 0 ? menu.getProgress() / (double) menu.getMaxProgress() : 0;
+        double share = done ? 1 : menu.maxProgress.get() > 0 ? menu.progress.get() / (double) menu.maxProgress.get() : 0;
         int[][] facets = {{115, 20}, {135, 20}, {115, 48}, {135, 48}};
         for (int i = 0; i < 4; i++) {
             boolean lit = share > i / 4.0;
@@ -320,10 +320,10 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
 
     /** The data screen and the beam, over the slots (the item in the slot is drawn later, the beam goes over it there). */
     private void screen(GuiGraphics g, int x, int y, double time) {
-        boolean run = state() == State.SCANNING, done = menu.isScanComplete();
+        boolean run = state() == State.SCANNING, done = menu.scanComplete.on();
         ScannerDetail d = menu.detail();
         ItemStack item = d == null || d.target().isFluid() ? ItemStack.EMPTY : d.target().item();
-        double share = done ? 1 : run && menu.getMaxProgress() > 0 ? menu.getProgress() / (double) menu.getMaxProgress() : 0;
+        double share = done ? 1 : run && menu.maxProgress.get() > 0 ? menu.progress.get() / (double) menu.maxProgress.get() : 0;
         int sx = x + SCREEN_X + 4, sy = y + SCREEN_Y + 2;
         if (!item.isEmpty()) UuMachineArt.item(g, item, sx, sy, 2, 0);
         g.pose().pushPose();
@@ -442,9 +442,9 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     }
 
     private void status(GuiGraphics g, int x, int y) {
-        int ticks = Math.max(1, menu.getMaxProgress()), left = Math.max(0, ticks - menu.getProgress());
+        int ticks = Math.max(1, menu.maxProgress.get()), left = Math.max(0, ticks - menu.progress.get());
         boolean buttons = save.visible || discard.visible;
-        Component state = Component.translatable(K + "state." + stateKey(), menu.getProgress() * 100 / ticks);
+        Component state = Component.translatable(K + "state." + stateKey(), menu.progress.get() * 100 / ticks);
         Component time = MinerReadout.time((left + 19) / 20);
         boolean timed = !buttons && (state() == State.SCANNING || state() == State.NO_ENERGY);
         int room = buttons ? (save.visible ? SAVE_X : DISCARD_X) - 12 : 160 - (timed ? font.width(time) + 6 : 0);
@@ -493,7 +493,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         } else if (overBack(mouseX, mouseY)) {
             add(tip, "back");
         } else if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14) {
-            tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.getEnergy(), menu.getMaxEnergy()).getVisualOrderText());
+            tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.energy.get(), menu.maxEnergy.get()).getVisualOrderText());
         } else if (rx >= 8 && rx < 168 && ry >= STATE_Y && ry < STATE_Y + 20 && !overButton(mouseX, mouseY)) {
             add(tip, "state." + stateKey() + ".hint");
             tip.addAll(font.split(Component.translatable(K + "scan.hint").withStyle(ChatFormatting.GRAY), 200));

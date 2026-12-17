@@ -9,7 +9,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_memory;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess;
-import com.miophas.singularity_iteration.core.runtime.processing.PatternMenuData;
 import com.miophas.singularity_iteration.common.processing.StoredPattern;
 import com.miophas.singularity_iteration.core.runtime.uu.UuScanResult;
 import java.util.ArrayList;
@@ -26,7 +25,6 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -49,22 +47,6 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     private boolean changing;
     private long quotedGeneration=Long.MIN_VALUE;
     protected MachineItemHandler itemHandler;
-    private final ContainerData dataAccess=new ContainerData(){
-        @Override public int getCount(){return PatternMenuData.COUNT;}
-        @Override public void set(int index,int value){}
-        @Override public int get(int index){
-            if(index<0||index>=getCount())throw new IndexOutOfBoundsException(index);
-            if(index<2)return PatternMenuData.word(energyStorage.getAmount(),index);
-            if(index<4)return PatternMenuData.word(energyStorage.getCapacity(),index-2);
-            if(index==4)return currentIndex;
-            if(index==5)return storedPatterns.size();
-            if(index<10)return PatternMenuData.word(Double.doubleToRawLongBits(getCurrentUuCost()),index-6);
-            if(index<PatternMenuData.PRICE)return PatternMenuData.word(getCurrentEuCost(),index-PatternMenuData.EU);
-            if(index<PatternMenuData.COPY_EU)return PatternMenuData.word(Double.doubleToRawLongBits(getCurrentPrice()),index-PatternMenuData.PRICE);
-            if(index<PatternMenuData.PRICED)return PatternMenuData.word(getCurrentCopyEu(),index-PatternMenuData.COPY_EU);
-            return PatternMenuData.word(pricedMask(),index-PatternMenuData.PRICED);
-        }
-    };
     public mio_icif_pattern_storage(BlockPos pos,BlockState state){this(pos,state,mio_icif_block_entities.PATTERN_STORAGE_ENTITY_TYPE.get());}
     public mio_icif_pattern_storage(BlockPos pos,BlockState state,BlockEntityType<?> type){
         super(pos,state,type,DEFAULT_CAPACITY,DEFAULT_MAX_RECEIVE,DEFAULT_MAX_EXTRACT,CableTier.LV);
@@ -206,7 +188,6 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     }
     public IItemHandler getItemHandler(){return itemHandler;}
     public IItemHandler getItemHandlerCapability(@Nullable Direction side){return itemHandler;}
-    public ContainerData getContainerData(){return dataAccess;}
     public void savePatternData(CompoundTag tag,HolderLookup.Provider registries){
         var patterns=new ListTag();for(var pattern:storedPatterns)patterns.add(pattern.save(registries));
         tag.put("patterns",patterns);tag.putInt("current_index",currentIndex);

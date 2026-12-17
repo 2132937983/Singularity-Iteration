@@ -42,8 +42,8 @@ public record ChunkLoaderTogglePacket(BlockPos pos, int dx, int dz) implements C
         Level level = serverPlayer.level();
         if (!level.isLoaded(pos) || serverPlayer.isSpectator()
             || !(serverPlayer.containerMenu instanceof com.miophas.singularity_iteration.common.menu.producer.ChunkLoaderMenu menu)
-            || !pos.equals(menu.getBlockPos()) || !menu.stillValid(serverPlayer)) return null;
-        if (!(level.getBlockEntity(pos) instanceof mio_icif_chunk_loader loader) || menu.getBlockEntity() != loader
+            || !pos.equals(menu.blockPos) || !menu.stillValid(serverPlayer)) return null;
+        if (!(level.getBlockEntity(pos) instanceof mio_icif_chunk_loader loader) || menu.blockEntity != loader
             || serverPlayer.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) return null;
         if (!loader.mayEdit(serverPlayer)) {
             serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.translatable(
@@ -61,11 +61,11 @@ public record ChunkLoaderTogglePacket(BlockPos pos, int dx, int dz) implements C
 
                 if (!level.isLoaded(pos) || serverPlayer.isSpectator()
                     || !(serverPlayer.containerMenu instanceof com.miophas.singularity_iteration.common.menu.producer.ChunkLoaderMenu menu)
-                    || !pos.equals(menu.getBlockPos()) || !menu.stillValid(serverPlayer)) return;
+                    || !pos.equals(menu.blockPos) || !menu.stillValid(serverPlayer)) return;
 
                 BlockEntity blockEntity = level.getBlockEntity(pos);
                 if (blockEntity instanceof mio_icif_chunk_loader loader) {
-                    if (menu.getBlockEntity() != loader || serverPlayer.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) return;
+                    if (menu.blockEntity != loader || serverPlayer.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) return;
                     if (!loader.isChunkInRange(packet.dx, packet.dz)) return;
                     // 0.1.10.11: config ChunkLoaders.ownerOnlyEdit
                     if (!loader.mayEdit(serverPlayer)) {

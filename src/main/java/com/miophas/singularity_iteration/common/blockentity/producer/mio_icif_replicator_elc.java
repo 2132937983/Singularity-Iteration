@@ -29,7 +29,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -91,7 +90,6 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     /** Game time of the last paid step, for {@link #isReplicating()} (not saved). */
     private long lastWorkedTick=Long.MIN_VALUE/2;
     private CompoundTag held;
-    private final int[] clientData=new int[DATA_COUNT];
     /** 0.1.11.219: the pattern of the paid copy is away (crystal out, storage gone): the copy waits for it (not saved). */
     private boolean patternMissing;
     /** 0.1.11.219: ticks until the pattern of a paid copy is looked up again (not saved; 0 looks at once). */
@@ -102,7 +100,6 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         STATUS_NO_PATTERN=5,STATUS_NO_UU=6,STATUS_NO_ENERGY=7,STATUS_OUTPUT_FULL=8,STATUS_HELD=9,STATUS_REDSTONE=10,STATUS_REMOTE=11;
     /** Menu data: progress, max, replicating, energy, capacity, tank, tank capacity, mode; 0.1.11.219: status, paid UU, price, balance (0.1 mB);
      * 0.1.11.262: rows, speed in hundredths, EU/t. */
-    public static final int DATA_COUNT=15;
     /** Until 0.1.11.261 a build order was saved apart; it becomes a row. */
     private static final String ORDER_KEY="scex_build_order";
     private final net.neoforged.neoforge.items.IItemHandlerModifiable guardedItems=new net.neoforged.neoforge.items.IItemHandlerModifiable(){
@@ -628,15 +625,9 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     @Override public long getTotalProcessed(){return completed;}
     @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.replicator_elc");}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new ReplicatorElcMenu(id,inventory,this);}
-    public ContainerData getContainerData(){return new ContainerData(){
-        public int getCount(){return DATA_COUNT;}
-        public int get(int i){if(i<0||i>=DATA_COUNT)throw new IndexOutOfBoundsException(i);if(level!=null&&level.isClientSide())return clientData[i];return switch(i){
-            case 0->progress;case 1->10000;case 2->isReplicating()?1:0;case 3->(int)Math.min(Integer.MAX_VALUE,energyStorage.getAmount());
-            case 4->(int)Math.min(Integer.MAX_VALUE,energyStorage.getCapacity());case 5->tank.getFluidAmount();case 6->UUMATTER_CAPACITY;case 7->getWorkMode().ordinal();
-            case 8->statusCode();case 9->tenths(processed);case 10->tenths(price);case 11->tenths(credit.creditBuckets());
-            case 12->queue.rows().size();case 13->(int)Math.round(getSpeed()*100);default->(int)Math.min(Integer.MAX_VALUE,getEffectiveEnergyPerTick());};}
-        public void set(int i,int v){if(i<0||i>=DATA_COUNT)throw new IndexOutOfBoundsException(i);clientData[i]=v;}
-    };}
+    public int paidTenths(){return tenths(processed);}
+    public int priceTenths(){return tenths(price);}
+    public int balanceTenths(){return tenths(credit.creditBuckets());}
     /** Buckets as 0.1 mB units for the screen (rounded down, capped). */
     private static int tenths(double buckets){return (int)Math.min(Integer.MAX_VALUE,Math.max(0,Math.floor(buckets*10000+1e-6)));}
     // ---- 0.1.8.4: build orders. A Blueprint Builder that runs out of a material asks an idle

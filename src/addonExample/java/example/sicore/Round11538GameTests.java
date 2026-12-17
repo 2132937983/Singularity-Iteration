@@ -6,7 +6,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -26,8 +25,7 @@ public final class Round11538GameTests {
     private static Object call(Object target, String name, Object... args) { return Round33GameTests.call(target, name, args); }
 
     private static int heldBits(BlockEntity loader) {
-        ContainerData data = (ContainerData) call(loader, "getContainerData");
-        return Integer.bitCount(data.get(12)) + Integer.bitCount(data.get(13)) + Integer.bitCount(data.get(14));
+        return java.util.Arrays.stream((int[]) call(loader, "heldBits")).map(Integer::bitCount).sum();
     }
 
     /**

@@ -3,6 +3,12 @@ package sitest.content;
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu;
+import com.miophas.singularity_iteration.common.menu.producer.BatchCrafterMenu;
+import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
+import com.miophas.singularity_iteration.common.network.MarksPacket;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -12,10 +18,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -119,6 +127,53 @@ public final class MenuRulesGameTests {
         });
         h.getLevel().getServer().getPlayerList().remove(player);
         h.assertTrue(wrong.isEmpty(), "screens: " + wrong);
+        h.succeed();
+    }
+
+    /**
+     * 0.1.11.393: what JEI and EMI send. The pattern of a whole recipe goes into the Batch Crafter (its button in JEI did
+     * nothing) and a filter into the Advanced Miner; only marks are set, only in the open menu, only next to the block.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void recipeViewersSetMarks(GameTestHelper h) {
+        ServerPlayer player = BlockLootGameTests.survivalPlayer(h);
+        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "producer/block_batch_crafter"));
+        h.setBlock(AT, block);
+        var crafter = (mio_icif_batch_crafter) h.getLevel().getBlockEntity(h.absolutePos(AT));
+        player.setPos(h.absoluteVec(AT.getCenter().add(1, 0, 0)));
+        BatchCrafterMenu menu = new BatchCrafterMenu(7, player.getInventory(), crafter);
+        player.containerMenu = menu;
+        List<ItemStack> torches = new ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+        torches.set(1, new ItemStack(Items.COAL, 5));
+        torches.set(4, new ItemStack(Items.STICK));
+        new MarksPacket(6, BatchCrafterMenu.FIRST_MARK, torches).apply(player);
+        h.assertTrue(crafter.getCraftingGridStack(1).isEmpty(), "a packet for another menu sets the pattern");
+        player.setPos(h.absoluteVec(AT.getCenter().add(20, 0, 0)));
+        new MarksPacket(7, BatchCrafterMenu.FIRST_MARK, torches).apply(player);
+        h.assertTrue(crafter.getCraftingGridStack(1).isEmpty(), "a packet from far away sets the pattern");
+        player.setPos(h.absoluteVec(AT.getCenter().add(1, 0, 0)));
+        new MarksPacket(7, menu.slots.size() - 2, torches).apply(player);
+        new MarksPacket(7, -1, torches).apply(player);
+        new MarksPacket(7, 0, torches).apply(player);
+        h.assertTrue(menu.slots.stream().noneMatch(Slot::hasItem), "a packet puts items into slots that are no marks");
+        var bytes = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), h.getLevel().registryAccess());
+        MarksPacket.CODEC.encode(bytes, new MarksPacket(7, BatchCrafterMenu.FIRST_MARK, torches));
+        MarksPacket.CODEC.decode(bytes).apply(player);
+        h.assertTrue(crafter.getCraftingGridStack(1).is(Items.COAL) && crafter.getCraftingGridStack(1).getCount() == 1
+            && crafter.getCraftingGridStack(4).is(Items.STICK) && crafter.getRecipeOutput().is(Items.TORCH), "the pattern makes " + crafter.getRecipeOutput());
+        menu.setCarried(new ItemStack(Items.STONE, 3));
+        menu.clicked(BatchCrafterMenu.FIRST_MARK, 0, ClickType.PICKUP, player);
+        h.assertTrue(crafter.getCraftingGridStack(0).is(Items.STONE) && menu.getCarried().getCount() == 3, "a click with an item does not set the mark");
+
+        h.setBlock(AT, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "producer/block_advanced_miner_elc")));
+        var miner = (AdvancedMinerBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(AT));
+        AdvancedMinerMenu filters = new AdvancedMinerMenu(8, player.getInventory(), miner);
+        player.containerMenu = filters;
+        int third = filters.slots.stream().filter(PhantomSlot.class::isInstance).skip(2).findFirst().orElseThrow().index;
+        new MarksPacket(8, third, List.of(new ItemStack(Items.IRON_ORE, 4))).apply(player);
+        h.assertTrue(miner.getFilterStack(2).is(Items.IRON_ORE) && miner.getFilterStack(2).getCount() == 1, "the filter is " + miner.getFilterStack(2));
+        player.containerMenu = player.inventoryMenu;
+        h.getLevel().getServer().getPlayerList().remove(player);
         h.succeed();
     }
 }

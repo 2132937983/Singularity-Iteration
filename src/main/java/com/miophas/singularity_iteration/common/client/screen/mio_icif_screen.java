@@ -693,7 +693,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         if (powerTargetResolved || powerTargetTries > 400) return powerTarget;
         powerTargetTries++;
         Object be = powerTargetOverride();
-        if (be == null && this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu m) be = m.getBlockEntity();
         if (be == null && this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu base) be = base.boundBlockEntity();
         if (be == null && powerTargetTries == 1) {
             try {
@@ -798,12 +797,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         Object be = null;
         Boolean working = null;
         int energy = -1, maxEnergy = -1;
-        if (this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu m) {
-            be = m.getBlockEntity();
-            if (m.getData() != null && m.getData().getCount() > 4) {
-                working = m.isWorking(); energy = m.getEnergy(); maxEnergy = m.getMaxEnergy();
-            }
-        } else if (this.menu instanceof com.miophas.singularity_iteration.common.menu.base.ElectricMenu<?> m) {
+        if (this.menu instanceof com.miophas.singularity_iteration.common.menu.base.ElectricMenu<?> m) {
             be = m.boundBlockEntity(); working = m.working.on(); energy = m.energy.get(); maxEnergy = m.maxEnergy.get();
         } else if (this.menu instanceof com.miophas.singularity_iteration.common.menu.base.MachineMenu<?> m) {
             be = m.boundBlockEntity();

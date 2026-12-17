@@ -271,6 +271,9 @@ public final class Round111260GameTests {
         }
     }
 
+    /** A fraction as the menus send it. */
+    private static double bits(Object sent) { return Double.longBitsToDouble((Long) sent); }
+
     /** A pattern keeps the price it was saved with; the screen gets the one the Replicator takes, and none when there is none. */
     @GameTest(template = "empty", batch = "round111260_menu", timeoutTicks = 100)
     public static void thePatternStorageShowsThePriceNow(GameTestHelper h) {
@@ -285,12 +288,14 @@ public final class Round111260GameTests {
             call(call(storage, "getEnergyStorageInternal"), "setStored", 10_000L);
             double now = UuQuoteBook.quote(server, gold).buckets();
             h.assertTrue((Boolean) call(storage, "storePattern", new UuScanResult(gold, 0.5, 844_800L)), "gold was not stored");
-            near(h, "the price", (Double) call(menu, "getPrice"), now);
+            menu.broadcastChanges();
+            near(h, "the price", bits(call(menu, "getPrice")), now);
             near(h, "the EU", ((Number) call(menu, "getCopyEu")).doubleValue(), Math.ceil(now / 1e-4) * 512);
             h.assertTrue((Boolean) call(storage, "storePattern", new UuScanResult(rotor, 0.1, 844_800L)), "the rotor was not stored");
             call(storage, "nextPattern");
-            h.assertTrue((Double) call(menu, "getPrice") == 0 && ((Number) call(menu, "getCopyEu")).longValue() == 0
-                && (Double) call(menu, "getCurrentUuCost") == 0.1 && (int) call(menu, "getMaxIndex") == 2, "the rotor: " + call(menu, "getPrice"));
+            menu.broadcastChanges();
+            h.assertTrue(bits(call(menu, "getPrice")) == 0 && ((Number) call(menu, "getCopyEu")).longValue() == 0
+                && bits(call(menu, "getCurrentUuCost")) == 0.1 && (int) call(menu, "getMaxIndex") == 2, "the rotor: " + bits(call(menu, "getPrice")));
             h.succeed();
         });
     }

@@ -235,7 +235,7 @@ public class mio_icif_menus {
         MENU_TYPES.register("miner_elc_menu", () -> new MenuType<>(MinerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<MenuType<?>, MenuType<AdvancedMinerMenu>> ADVANCED_MINER_ELC_MENU_TYPE =
-        MENU_TYPES.register("advanced_miner_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<AdvancedMinerMenu>) (containerId, playerInventory, data) -> new AdvancedMinerMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+        MENU_TYPES.register("advanced_miner_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<AdvancedMinerMenu>) AdvancedMinerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<MenuType<?>, MenuType<PumpElcMenu>> PUMP_ELC_MENU_TYPE =
         MENU_TYPES.register("pump_elc_menu", () -> new MenuType<>(PumpElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
@@ -311,7 +311,7 @@ public class mio_icif_menus {
         MENU_TYPES.register("item_buffer_menu", () -> new MenuType<>(ItemBufferMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<MenuType<?>, MenuType<SorterElcMenu>> SORTER_ELC_MENU_TYPE =
-        MENU_TYPES.register("sorter_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<SorterElcMenu>) (containerId, playerInventory, data) -> new SorterElcMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+        MENU_TYPES.register("sorter_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<SorterElcMenu>) SorterElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<MenuType<?>, MenuType<ItemDistributorElcMenu>> ITEM_DISTRIBUTOR_ELC_MENU_TYPE =
         MENU_TYPES.register("item_distributor_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<ItemDistributorElcMenu>) (containerId, playerInventory, data) -> new ItemDistributorElcMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
@@ -326,7 +326,7 @@ public class mio_icif_menus {
         MENU_TYPES.register("fluid_regulator_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<FluidRegulatorElcMenu>) (containerId, playerInventory, data) -> new FluidRegulatorElcMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<MenuType<?>, MenuType<BatchCrafterMenu>> BATCH_CRAFTER_MENU_TYPE =
-        MENU_TYPES.register("batch_crafter_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<BatchCrafterMenu>) (containerId, playerInventory, data) -> new BatchCrafterMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+        MENU_TYPES.register("batch_crafter_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<BatchCrafterMenu>) BatchCrafterMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     // Energy management terminal
     public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu>> ENERGY_TERMINAL_MENU_TYPE =
@@ -334,7 +334,7 @@ public class mio_icif_menus {
 
     // Laser defence towers (both variants share one menu)
     public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu>> LASER_TOWER_MENU_TYPE =
-        MENU_TYPES.register("laser_tower_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu>) com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+        MENU_TYPES.register("laser_tower_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     // 0.1.10.11: Creative Generator (no slots; the block position follows in the open packet)
     public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.generator.CreativeGeneratorMenu>> CREATIVE_GENERATOR_MENU_TYPE =
@@ -345,7 +345,7 @@ public class mio_icif_menus {
         MENU_TYPES.register("tesu_output_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu>) com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<MenuType<?>, MenuType<ChunkLoaderMenu>> CHUNK_LOADER_MENU_TYPE =
-        MENU_TYPES.register("chunk_loader_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<ChunkLoaderMenu>) (containerId, playerInventory, data) -> new ChunkLoaderMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+        MENU_TYPES.register("chunk_loader_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<ChunkLoaderMenu>) ChunkLoaderMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     // Industrial workbench menu
     public static final DeferredHolder<MenuType<?>, MenuType<IndustrialWorkbenchMenu>> INDUSTRIAL_WORKBENCH_MENU_TYPE =

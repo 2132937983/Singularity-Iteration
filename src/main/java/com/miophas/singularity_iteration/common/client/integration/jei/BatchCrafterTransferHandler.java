@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.client.integration.jei;
 
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter;
 import com.miophas.singularity_iteration.common.menu.producer.BatchCrafterMenu;
+import com.miophas.singularity_iteration.common.network.MarksPacket;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
@@ -27,12 +28,12 @@ import java.util.Optional;
 /**
  * Counterpart of ic2 TransferHandlerBatchCrafter: the JEI "+" shortcut writes the recipe layout
  * into the batch crafter hologram grid. The grid is a template, so nothing is consumed from the
- * player inventory - only {@code setCraftingGridStack} runs, exactly like the IC2 impl.
+ * player inventory. 0.1.11.393: the server is told (the menu has no machine on the client, so the button did nothing).
  */
 @SuppressWarnings("null")
 public class BatchCrafterTransferHandler implements IRecipeTransferHandler<BatchCrafterMenu, RecipeHolder<CraftingRecipe>> {
 
-    private static final int GRID = BatchCrafterMenu.CRAFTING_GRID_SIZE;
+    private static final int GRID = BatchCrafterMenu.GRID;
 
     @Override
     public Class<? extends BatchCrafterMenu> getContainerClass() {
@@ -53,13 +54,7 @@ public class BatchCrafterTransferHandler implements IRecipeTransferHandler<Batch
     public IRecipeTransferError transferRecipe(BatchCrafterMenu menu, RecipeHolder<CraftingRecipe> recipe,
             IRecipeSlotsView slotsView, Player player, boolean maxTransfer, boolean doTransfer) {
         if (!doTransfer) return null;
-        mio_icif_batch_crafter crafter = menu.getBlockEntity();
-        if (crafter == null) return null;
-
-        ItemStack[] grid = buildGrid(recipe, slotsView, player, player.level());
-        for (int i = 0; i < GRID; i++) {
-            crafter.setCraftingGridStack(i, grid[i]);
-        }
+        MarksPacket.send(menu, BatchCrafterMenu.FIRST_MARK, List.of(buildGrid(recipe, slotsView, player, player.level())));
         return null;
     }
 

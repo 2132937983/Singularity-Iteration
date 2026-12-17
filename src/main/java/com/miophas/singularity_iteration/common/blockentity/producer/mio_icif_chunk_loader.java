@@ -25,7 +25,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ChunkPos;
@@ -134,32 +133,6 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     private int policyCountdown;
     private int reportedStatus = -1, reportedGranted = -1, reportedSelected = -1;
 
-    private final ContainerData containerData = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> (int) energyStorage.getAmount();
-                case 1 -> (int) energyStorage.getCapacity();
-                case 2 -> active ? 1 : 0;
-                case 3 -> loadedChunks.size();
-                case 4 -> maxChunks();
-                case 5, 6, 7 -> chunkBits[index - 5];
-                case 8 -> status;
-                case 9 -> active ? forcedChunks.size() : 0;
-                case 10 -> (int) Math.min(Integer.MAX_VALUE, active ? cost(forcedChunks.size()) : 0);   // 0.1.11.36: EU/t paid now
-                case 11 -> graceSecondsLeft();   // 0.1.11.37
-                case 12, 13, 14 -> heldBits(index - 12);   // 0.1.11.38: the chunks that hold a ticket now
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {}
-
-        @Override
-        public int getCount() { return DATA_COUNT; }
-    };
-    public static final int DATA_COUNT = 15;
 
     /** Recomputes the selection bits of the screen map (after a selection change only). */
     private void refreshChunkBits() {
@@ -325,7 +298,12 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
         setChanged();
     }
 
-    /** 0.1.11.38: word {@code word} of the bits of the 9 x 9 cells whose chunk holds a ticket of this loader now. */
+    /** The chosen chunks of the 9 x 9 cells around it, a bit each. */
+    public int[] chosenBits() { return chunkBits; }
+
+    /** 0.1.11.38: the 9 x 9 cells whose chunk holds a ticket of this loader now, a bit each. */
+    public int[] heldBits() { return new int[]{heldBits(0), heldBits(1), heldBits(2)}; }
+
     private int heldBits(int word) {
         if (forcedChunks.isEmpty()) return 0;
         ChunkPos self = getSelfChunkPos();
@@ -569,7 +547,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     }
 
     /** Seconds of the no-energy grace left (0 outside it). */
-    private int graceSecondsLeft() {
+    public int graceSecondsLeft() {
         if (noEnergySince == Long.MIN_VALUE || level == null) return 0;
         long left = ChunkLoaderPolicy.graceMinutes() * 1200L - (level.getGameTime() - noEnergySince);
         return (int) Math.max(0, Math.min(Integer.MAX_VALUE, left / 20));
@@ -797,7 +775,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.ChunkLoaderMenu(containerId, playerInventory, this, this.containerData);
+        return new com.miophas.singularity_iteration.common.menu.producer.ChunkLoaderMenu(containerId, playerInventory, this);
     }
 
     @Override
@@ -805,7 +783,6 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
         return Component.translatable("container.mio_icif.chunk_loader");
     }
 
-    public ContainerData getContainerData() { return containerData; }
 
     @Override
     public long getEnergy() {

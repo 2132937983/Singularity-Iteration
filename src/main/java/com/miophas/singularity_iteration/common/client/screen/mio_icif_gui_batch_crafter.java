@@ -65,7 +65,7 @@ public class mio_icif_gui_batch_crafter extends mio_icif_screen<BatchCrafterMenu
             }, 3, 3);
 
         for (int i = 0; i < 9; i++) {
-            int slotIndex = BatchCrafterMenu.MENU_PHANTOM_START + i;
+            int slotIndex = BatchCrafterMenu.FIRST_MARK + i;
             if (slotIndex < menu.slots.size()) {
                 Slot slot = menu.slots.get(slotIndex);
                 container.setItem(i, slot.getItem());
@@ -80,13 +80,7 @@ public class mio_icif_gui_batch_crafter extends mio_icif_screen<BatchCrafterMenu
     }
 
     private ItemStack getClientRecipeOutput() {
-        mio_icif_batch_crafter be = this.getMenu().getBlockEntity();
-        if (be != null) {
-            ItemStack output = be.getRecipeOutput();
-            if (!output.isEmpty()) return output;
-        }
-
-        BlockPos pos = this.getMenu().getBlockPos();
+        BlockPos pos = this.getMenu().blockPos;
         if (pos != null && minecraft != null && minecraft.level != null) {
             var levelBe = minecraft.level.getBlockEntity(pos);
             if (levelBe instanceof mio_icif_batch_crafter crafter) {
@@ -106,14 +100,14 @@ public class mio_icif_gui_batch_crafter extends mio_icif_screen<BatchCrafterMenu
 
         BatchCrafterMenu menu = this.getMenu();
         if (menu != null) {
-            drawLightningEnergy(guiGraphics, x + ENERGY_GAUGE_X, y + ENERGY_GAUGE_Y, menu.getEnergy(), menu.getMaxEnergy());
+            drawLightningEnergy(guiGraphics, x + ENERGY_GAUGE_X, y + ENERGY_GAUGE_Y, menu.energy.get(), menu.maxEnergy.get());
 
             guiGraphics.blit(ATLAS_TEXTURE, x + PROGRESS_ARROW_X, y + PROGRESS_ARROW_Y, 0,
                 (float) PROGRESS_BAR_BG_U, (float) PROGRESS_BAR_BG_V,
                 PROGRESS_BAR_BG_WIDTH, PROGRESS_BAR_BG_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-            if (menu.isWorking()) {
-                int progress = menu.getProgress();
-                int maxProgress = menu.getMaxProgress();
+            if (menu.working.on()) {
+                int progress = menu.progress.get();
+                int maxProgress = menu.maxProgress.get();
                 if (maxProgress > 0) {
                     int progressPixels = (progress * 24) / maxProgress;
                     guiGraphics.blit(ATLAS_TEXTURE, x + PROGRESS_ARROW_X, y + PROGRESS_ARROW_Y,
@@ -145,7 +139,7 @@ public class mio_icif_gui_batch_crafter extends mio_icif_screen<BatchCrafterMenu
             BatchCrafterMenu menu = this.getMenu();
             if (menu != null) {
                 guiGraphics.renderTooltip(this.font,
-                    Component.literal("Energy: " + menu.getEnergy() + "/" + menu.getMaxEnergy() + " EU"),
+                    Component.literal("Energy: " + menu.energy.get() + "/" + menu.maxEnergy.get() + " EU"),
                     mouseX, mouseY);
             }
         }

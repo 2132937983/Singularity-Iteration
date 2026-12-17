@@ -74,7 +74,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     @Override
     protected void init() {
         super.init();
-        pause = button(31, 36, "pause", b -> act(Action.PAUSE, 0, 0, menu.getStatus() == STATUS_PAUSED || paused() ? 0 : 1));
+        pause = button(31, 36, "pause", b -> act(Action.PAUSE, 0, 0, menu.status.get() == STATUS_PAUSED || paused() ? 0 : 1));
         add = button(69, 40, "add", b -> pick(true));
         up = button(111, 18, null, b -> act(Action.MOVE, 0, selected, -1));
         down = button(131, 18, null, b -> act(Action.MOVE, 0, selected, 1));
@@ -154,7 +154,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         pick(false);
     }
 
-    private boolean paused() { return menu.getStatus() == STATUS_PAUSED; }
+    private boolean paused() { return menu.status.get() == STATUS_PAUSED; }
 
     @Override
     protected void containerTick() {
@@ -207,10 +207,10 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     // ---- what the window says
 
     /** The UU of the current copy that is still to be paid, in mB. */
-    private double unpaid() { return Math.max(0, menu.getPriceTenths() - menu.getPaidTenths()) / 10.0; }
+    private double unpaid() { return Math.max(0, menu.priceTenths.get() - menu.paidTenths.get()) / 10.0; }
 
     /** The UU there is, in mB. */
-    private double available() { return menu.getFluidAmount() + menu.getBalanceTenths() / 10.0; }
+    private double available() { return menu.fluid.amount() + menu.balanceTenths.get() / 10.0; }
 
     /** What the rows that can be made need, in mB, and how long that takes (ticks); {@code endless}: rows left out of it. */
     private record Need(double mb, double ticks, int endless) {}
@@ -226,9 +226,9 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             double each = Math.max(1, UuCopyCost.steps(row.price()) / menu.getSpeed());
             mb += row.price() * 1000 * row.left();
             ticks += each * row.left();
-            if (row.id() == current && menu.getPriceTenths() > 0) {
-                mb -= menu.getPaidTenths() / 10.0;
-                ticks -= each * menu.getPaidTenths() / menu.getPriceTenths();
+            if (row.id() == current && menu.priceTenths.get() > 0) {
+                mb -= menu.paidTenths.get() / 10.0;
+                ticks -= each * menu.paidTenths.get() / menu.priceTenths.get();
             }
         }
         return new Need(Math.max(0, mb), Math.max(0, ticks), endless);
@@ -249,8 +249,8 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
 
     /** Time while it runs and the UU lasts for this copy, else how far it is. */
     private Component progress() {
-        boolean runs = menu.getStatus() == STATUS_REPLICATING || menu.getStatus() == STATUS_READY;
-        if (!runs) return Component.literal(String.format(Locale.ROOT, "%.1f%%", menu.getProgress() / 100.0));
+        boolean runs = menu.status.get() == STATUS_REPLICATING || menu.status.get() == STATUS_READY;
+        if (!runs) return Component.literal(String.format(Locale.ROOT, "%.1f%%", menu.progress.get() / 100.0));
         if (menu.queue() != null && menu.queue().row() != NETWORK_ROW && available() + 0.05 < unpaid()) return Component.translatable(K + "short");
         return time(Math.max(1, unpaid() * 10 / menu.getSpeed()));
     }
@@ -261,7 +261,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         if (settings) return Component.translatable(K + (network().priority() < 0 ? "ae.low" : network().priority() > 0 ? "ae.high" : "ae.same"));
         if (picking) return Component.translatable(K + (noEnd ? "endless.hint" : "count.range"), ReplicationQueue.MAX_COUNT);
         double missing = need.mb() - available();
-        if (need.mb() <= 0) return Component.translatable(K + "speed", String.format(Locale.ROOT, "%.2f", menu.getSpeed()), String.format(Locale.ROOT, "%,d", menu.getPower()));
+        if (need.mb() <= 0) return Component.translatable(K + "speed", String.format(Locale.ROOT, "%.2f", menu.getSpeed()), String.format(Locale.ROOT, "%,d", menu.power.get()));
         if (missing > 0.05) return Component.translatable(K + "missing", UuFormat.mb(need.mb() / 1000), UuFormat.mb(missing / 1000));
         return Component.translatable(K + (need.endless() > 0 ? "total.counted" : "total"), UuFormat.mb(need.mb() / 1000), time(need.ticks()));
     }
@@ -272,7 +272,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
         for (Slot slot : menu.slots)
             if (slot.x >= 0 && slot.x < imageWidth && (slot.y >= ReplicatorElcMenu.BOTTOM_Y || slot.x <= ReplicatorElcMenu.CELL_X)) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
-        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
+        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.energy.get() / (double) Math.max(1, menu.maxEnergy.get()));
         if (listing()) picker(g, x, y, mouseX, mouseY);
         else {
             chamber(g, x, y, UuMachineArt.time(partialTick));
@@ -283,19 +283,19 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     }
 
     /** Whether a copy runs now. */
-    private boolean running() { return menu.getStatus() == STATUS_REPLICATING; }
+    private boolean running() { return menu.status.get() == STATUS_REPLICATING; }
 
     /**
      * 0.1.11.264: the machine. UU-matter flows from the tank into the chamber, where the lattice of the block lights up and the
      * item grows from below; the lamps beside it: power, UU-matter, output, AE2. The current copy is named on the right.
      */
     private void chamber(GuiGraphics g, int x, int y, double time) {
-        int status = menu.getStatus();
+        int status = menu.status.get();
         boolean run = running();
         // the tank with its gauge
         MachineArt.steel(g, x + TANK_X - 2, y + TANK_Y - 2, TANK_W + 4, TANK_H + 4);
         VanillaFrame.inset(g, x + TANK_X, y + TANK_Y, TANK_W, TANK_H, 0xFF6E6E6E);
-        int amount = menu.getFluidAmount(), capacity = Math.max(1, menu.getFluidCapacity());
+        int amount = menu.fluid.amount(), capacity = Math.max(1, menu.fluid.capacity());
         int level = amount <= 0 ? 0 : Math.max(1, (int) Math.min(TANK_H - 2, (long) amount * (TANK_H - 2) / capacity));
         if (level > 0) {
             VanillaFrame.fluid(g, x + TANK_X + 1, y + TANK_Y + TANK_H - 1 - level, TANK_W - 2, level, new FluidStack(mio_icif_fluids.UUMATTER.get(), 1000));
@@ -306,12 +306,12 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             }
         }
         for (int k = 1; k <= 4; k++) g.fill(x + TANK_X + TANK_W - 4, y + TANK_Y + k * TANK_H / 5, x + TANK_X + TANK_W - 1, y + TANK_Y + k * TANK_H / 5 + 1, 0xFF282828);
-        UuMachineArt.pipe(g, x + 45, x + CHAMBER_X - 1, y + 37, amount > 0 || menu.getBalanceTenths() > 0 ? UuMachineArt.UU_DARK : 0xFF788084, UuMachineArt.UU_LIGHT, run, time);
+        UuMachineArt.pipe(g, x + 45, x + CHAMBER_X - 1, y + 37, amount > 0 || menu.balanceTenths.get() > 0 ? UuMachineArt.UU_DARK : 0xFF788084, UuMachineArt.UU_LIGHT, run, time);
         // the chamber: the lattice behind, its four emitters, the item in front
         MachineArt.iron(g, x + CHAMBER_X - 2, y + CHAMBER_Y - 2, CHAMBER_W + 4, CHAMBER_H + 4);
         VanillaFrame.inset(g, x + CHAMBER_X, y + CHAMBER_Y, CHAMBER_W, CHAMBER_H, UuMachineArt.GLASS);
         ItemStack item = menu.queue() == null ? ItemStack.EMPTY : menu.queue().current();
-        boolean copying = !item.isEmpty() && (run || menu.getPriceTenths() > 0 || status == STATUS_READY || status == STATUS_OUTPUT_FULL);
+        boolean copying = !item.isEmpty() && (run || menu.priceTenths.get() > 0 || status == STATUS_READY || status == STATUS_OUTPUT_FULL);
         int cx = x + CHAMBER_X + CHAMBER_W / 2, cy = y + CHAMBER_Y + CHAMBER_H / 2;
         UuMachineArt.lattice(g, cx, cy, CHAMBER_W / 2 - 2, CHAMBER_H / 2 - 1, run, time);
         for (int[] e : new int[][]{{1, 1}, {CHAMBER_W - 5, 1}, {1, CHAMBER_H - 5}, {CHAMBER_W - 5, CHAMBER_H - 5}}) {
@@ -321,7 +321,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         }
         if (copying) {
             g.fill(cx - 17, cy - 17, cx + 17, cy + 17, 0xB81D2329);
-            double progress = status == STATUS_OUTPUT_FULL || status == STATUS_READY && menu.getProgress() >= 10000 ? 1 : menu.getProgress() / 10000.0;
+            double progress = status == STATUS_OUTPUT_FULL || status == STATUS_READY && menu.progress.get() >= 10000 ? 1 : menu.progress.get() / 10000.0;
             UuMachineArt.build(g, item, cx - 16, cy - 16, 2, progress, run, UuMachineArt.GLASS, time);
             if (status == STATUS_NO_ENERGY || status == STATUS_REDSTONE || status == STATUS_REMOTE) {
                 g.pose().pushPose();
@@ -339,8 +339,8 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         }
         // the lamps
         MachineArt.iron(g, x + 105, y + 15, 8, 31);
-        boolean uu = amount > 0 || menu.getBalanceTenths() > 0;
-        UuMachineArt.lamp(g, x + 107, y + 18, 0xFFFFCF40, menu.getEnergy() > 0);
+        boolean uu = amount > 0 || menu.balanceTenths.get() > 0;
+        UuMachineArt.lamp(g, x + 107, y + 18, 0xFFFFCF40, menu.energy.get() > 0);
         UuMachineArt.lamp(g, x + 107, y + 25, status == STATUS_NO_UU ? 0xFFF0552F : 0xFFE36BE3, status == STATUS_NO_UU ? ((int) (time * 3)) % 2 == 0 : uu);
         UuMachineArt.lamp(g, x + 107, y + 32, status == STATUS_OUTPUT_FULL ? 0xFFF0552F : 0xFF50D080, status == STATUS_OUTPUT_FULL || run);
         UuMachineArt.lamp(g, x + 107, y + 39, 0xFFA27BFF, menu.network() != null && menu.network().online());
@@ -353,12 +353,12 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         } else {
             drawFitted(g, font, item.getHoverName(), tx, y + 17, tw, INK, false);
             drawFitted(g, font, state, tx, y + 27, tw, statusInk(status), false);
-            drawFitted(g, font, Component.literal(UuFormat.mb(menu.getPaidTenths() / 10000.0)), tx, y + 36, tw, INK, false);
+            drawFitted(g, font, Component.literal(UuFormat.mb(menu.paidTenths.get() / 10000.0)), tx, y + 36, tw, INK, false);
             drawFitted(g, font, Component.literal("/ " + UuFormat.mb(price()) + " mB"), tx, y + 45, tw, DIM, false);
         }
         // the progress: UU-matter in segments
         Component left = copying ? progress() : Component.empty();
-        int lw = Math.min(64, font.width(left)), bw = copying ? 160 - lw - 4 : 160, fill = copying ? (int) Math.round(bw * Math.min(1, menu.getProgress() / 10000.0)) : 0;
+        int lw = Math.min(64, font.width(left)), bw = copying ? 160 - lw - 4 : 160, fill = copying ? (int) Math.round(bw * Math.min(1, menu.progress.get() / 10000.0)) : 0;
         g.fill(x + 8, y + STRIP_Y, x + 8 + bw, y + STRIP_Y + 3, VanillaFrame.SLOT);
         if (fill > 0) {
             g.fill(x + 8, y + STRIP_Y, x + 8 + fill, y + STRIP_Y + 3, UuMachineArt.UU);
@@ -371,7 +371,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     /** The price of the current copy in buckets: that of its row, as the menu's numbers are cut to 0.1 mB. */
     private double price() {
         if (menu.queue() != null) for (Row row : rows()) if (row.id() == menu.queue().row() && row.price() > 0) return row.price() * (row.network() ? row.total() : 1);
-        return menu.getPriceTenths() / 10000.0;
+        return menu.priceTenths.get() / 10000.0;
     }
 
     private void list(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
@@ -395,8 +395,8 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             else if (i == hovered) g.fill(left, ry, right + 1, ry + ROW, 0xFFCBD0DA);
             if (menu.queue() != null && row.id() == menu.queue().row()) {
                 // how far the row is: its copies made and the current one
-                double share = row.network() ? menu.getProgress() / 10000.0
-                    : row.endless() ? menu.getProgress() / 10000.0 : (row.made() + menu.getProgress() / 10000.0) / Math.max(1, row.total());
+                double share = row.network() ? menu.progress.get() / 10000.0
+                    : row.endless() ? menu.progress.get() / 10000.0 : (row.made() + menu.progress.get() / 10000.0) / Math.max(1, row.total());
                 g.fill(left, ry + ROW - 2, right + 1, ry + ROW, 0xFFA7ADB6);
                 g.fill(left, ry + ROW - 2, left + (int) Math.round((right + 1 - left) * Math.min(1, share)), ry + ROW, row.network() ? 0xFF4F3486 : UuMachineArt.UU);
             }
@@ -627,12 +627,12 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             tip.addAll(font.split(Component.translatable(p.price() <= 0 ? S + "no_price" : K + (p.offered() ? "ae.offered" : "ae.left_out")).withStyle(ChatFormatting.GRAY), 200));
         } else if (overBack(mouseX, mouseY)) add(tip, "back");
         else if (in(mouseX, mouseY, BOLT_X - 1, BOLT_Y - 1, 11, 15)) {
-            tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.getEnergy(), menu.getMaxEnergy()).getVisualOrderText());
+            tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.energy.get(), menu.maxEnergy.get()).getVisualOrderText());
             tip.add(speedLine().getVisualOrderText());
         } else if (in(mouseX, mouseY, TANK_X, TANK_Y, TANK_W, TANK_H)) {
             tip.add(mio_icif_fluids.UUMATTER.get().getFluidType().getDescription().getVisualOrderText());
-            tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d mB", menu.getFluidAmount(), menu.getFluidCapacity())).withStyle(ChatFormatting.GRAY).getVisualOrderText());
-            if (menu.getBalanceTenths() > 0) balance(tip);
+            tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d mB", menu.fluid.amount(), menu.fluid.capacity())).withStyle(ChatFormatting.GRAY).getVisualOrderText());
+            if (menu.balanceTenths.get() > 0) balance(tip);
         } else if (!listing() && in(mouseX, mouseY, 105, 15, 8, 31)) {
             for (String key : new String[]{"lamp.power", "lamp.uu", "lamp.output", "lamp.ae"}) add(tip, key);
         } else if (settings && in(mouseX, mouseY, WIN_X, TOP_Y, WIN_W, 14)) add(tip, !network().enabled() ? "ae.not_allowed.hint" : network().online() ? "ae.online.hint" : "ae.offline.hint");
@@ -647,11 +647,11 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     private void add(List<FormattedCharSequence> tip, String key) { tip.addAll(font.split(Component.translatable(K + key), 200)); }
 
     private Component speedLine() {
-        return Component.translatable(K + "speed", String.format(Locale.ROOT, "%.2f", menu.getSpeed()), String.format(Locale.ROOT, "%,d", menu.getPower())).withStyle(ChatFormatting.GRAY);
+        return Component.translatable(K + "speed", String.format(Locale.ROOT, "%.2f", menu.getSpeed()), String.format(Locale.ROOT, "%,d", menu.power.get())).withStyle(ChatFormatting.GRAY);
     }
 
     private void balance(List<FormattedCharSequence> tip) {
-        tip.addAll(font.split(Component.translatable(K + "tip.balance", UuFormat.mb(menu.getBalanceTenths() / 10000.0)).withStyle(ChatFormatting.GRAY), 200));
+        tip.addAll(font.split(Component.translatable(K + "tip.balance", UuFormat.mb(menu.balanceTenths.get() / 10000.0)).withStyle(ChatFormatting.GRAY), 200));
     }
 
     private void slotTip(List<FormattedCharSequence> tip, Slot slot) {
@@ -660,15 +660,15 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     }
 
     private void currentTip(List<FormattedCharSequence> tip) {
-        int status = menu.getStatus();
+        int status = menu.status.get();
         ItemStack item = menu.queue() == null ? ItemStack.EMPTY : menu.queue().current();
         if (!item.isEmpty()) tip.addAll(font.split(item.getHoverName(), 200));
         tip.add(Component.translatable(K + "status." + statusKey(status)).withStyle(ChatFormatting.GRAY).getVisualOrderText());
         if (status == STATUS_PAUSED || status == STATUS_PATTERN_PAUSED || status == STATUS_HELD || status == STATUS_NO_UU || status == STATUS_NO_PATTERN)
             tip.addAll(font.split(Component.translatable(K + "detail." + statusKey(status)).withStyle(ChatFormatting.GRAY), 200));
-        if (menu.getPriceTenths() > 0 && !item.isEmpty()) tip.add(Component.translatable(K + "tip.paid", UuFormat.mb(menu.getPaidTenths() / 10000.0),
+        if (menu.priceTenths.get() > 0 && !item.isEmpty()) tip.add(Component.translatable(K + "tip.paid", UuFormat.mb(menu.paidTenths.get() / 10000.0),
             UuFormat.mb(price())).withStyle(ChatFormatting.GRAY).getVisualOrderText());
-        if (menu.getBalanceTenths() > 0) balance(tip);
+        if (menu.balanceTenths.get() > 0) balance(tip);
         tip.add(speedLine().getVisualOrderText());
     }
 

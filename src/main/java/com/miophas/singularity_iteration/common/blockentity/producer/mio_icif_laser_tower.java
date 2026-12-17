@@ -14,7 +14,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -23,7 +22,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
@@ -100,33 +98,6 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     private boolean engaged;      // locked on / firing (client turret tracks targets)
     private boolean firing;
 
-    /** Server -> menu sync. Values are sent as shorts, so the energy is split in two halves. */
-    private final ContainerData data = new ContainerData() {
-        @Override public int get(int index) {
-            long energy = getEnergyStorage().getAmount();
-            long capacity = getEnergyStorage().getCapacity();
-            return switch (index) {
-                case LaserTowerMenu.DATA_H -> horizontalRange;
-                case LaserTowerMenu.DATA_V -> verticalRange;
-                case LaserTowerMenu.DATA_MAX_H -> spec.maxHorizontal();
-                case LaserTowerMenu.DATA_MAX_V -> spec.maxVertical();
-                case LaserTowerMenu.DATA_TARGETS -> spec.maxTargets();
-                case LaserTowerMenu.DATA_LAST_VOLLEY -> lastVolley;
-                case LaserTowerMenu.DATA_ENERGY_LO -> (int) (energy & 0xFFFF);
-                case LaserTowerMenu.DATA_ENERGY_HI -> (int) (energy >>> 16);
-                case LaserTowerMenu.DATA_CAPACITY_LO -> (int) (capacity & 0xFFFF);
-                case LaserTowerMenu.DATA_CAPACITY_HI -> (int) (capacity >>> 16);
-                case LaserTowerMenu.DATA_COST -> (int) Math.min(0xFFFF, energyPerTarget());
-                case LaserTowerMenu.DATA_INTERVAL -> volleyInterval();
-                case LaserTowerMenu.DATA_TIER -> getEffectiveCableTier().getTier();
-                case LaserTowerMenu.DATA_STATE -> !canWorkRedstone() ? 3 : !canWork() ? 2 : engaged ? 1 : 0;
-                case LaserTowerMenu.DATA_STYLE -> spec.beamStyle();
-                default -> 0;
-            };
-        }
-        @Override public void set(int index, int value) { }
-        @Override public int getCount() { return LaserTowerMenu.DATA_COUNT; }
-    };
 
     public mio_icif_laser_tower(BlockEntityType<?> type, BlockPos pos, BlockState state, Spec spec) {
         super(pos, state, type, spec.capacity(), spec.maxReceive(), 0L, 100, LAYOUT, spec.energyPerTarget(), spec.tier());
@@ -136,6 +107,9 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     }
 
     public Spec spec() { return spec; }
+    public int lastVolley() { return lastVolley; }
+    /** 0 idle, 1 engaged, 2 no power, 3 redstone off. */
+    public int state() { return !canWorkRedstone() ? 3 : !canWork() ? 2 : engaged ? 1 : 0; }
     public int horizontalRange() { return horizontalRange; }
     public int verticalRange() { return verticalRange; }
     public TargetFilter filter() { return filter; }
@@ -185,7 +159,7 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new LaserTowerMenu(containerId, playerInventory, this, data);
+        return new LaserTowerMenu(containerId, playerInventory, this);
     }
 
     @Override

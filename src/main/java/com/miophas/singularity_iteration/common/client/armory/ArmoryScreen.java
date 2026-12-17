@@ -103,13 +103,13 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
     protected int statusLampColor() { return 0; }
 
     private boolean showMana() {
-        return net.neoforged.fml.ModList.get().isLoaded("botania") || menu.mana() > 0;
+        return net.neoforged.fml.ModList.get().isLoaded("botania") || menu.mana.get() > 0;
     }
 
     private Component maintenanceText() {
-        return switch (menu.maintenanceState()) {
+        return switch (menu.maintenanceState.get()) {
             case com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.WORKING ->
-                Component.translatable("gui.mio_icif.armory.maint.eta", formatTicks(menu.etaTicks()));
+                Component.translatable("gui.mio_icif.armory.maint.eta", formatTicks(menu.etaTicks.get()));
             case com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.NEED_POWER ->
                 Component.translatable("gui.mio_icif.armory.maint.power");
             case com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.NEED_MANA ->
@@ -120,7 +120,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
 
     /** Colours that read on the light panel: blue while working, amber when short, green when ready. */
     private int maintenanceColor() {
-        return switch (menu.maintenanceState()) {
+        return switch (menu.maintenanceState.get()) {
             case com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.WORKING -> 0xFF1F6F8A;
             case com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.NEED_POWER,
                  com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.NEED_MANA -> 0xFF9A5F00;
@@ -145,8 +145,8 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
     }
 
     private mio_icif_armory armory() {
-        if (minecraft == null || minecraft.level == null || menu.pos() == null) return null;
-        return minecraft.level.getBlockEntity(menu.pos()) instanceof mio_icif_armory a ? a : null;
+        if (minecraft == null || minecraft.level == null || menu.blockPos == null) return null;
+        return minecraft.level.getBlockEntity(menu.blockPos) instanceof mio_icif_armory a ? a : null;
     }
 
     private String setName(int row) {
@@ -201,10 +201,10 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         int inner = BAR_W - 2;
         boolean mana = showMana();
         int eh = mana ? 3 : BAR_H - 2;
-        int ew = (int) Math.round(inner * Math.min(1.0, (double) menu.energy() / mio_icif_armory.CAPACITY));
+        int ew = (int) Math.round(inner * Math.min(1.0, (double) menu.energy.get() / mio_icif_armory.CAPACITY));
         if (ew > 0) g.fill(x + BAR_X + 1, y + BAR_Y + 1, x + BAR_X + 1 + ew, y + BAR_Y + 1 + eh, 0xFF3FB8D0);
         if (mana) {
-            int mw = (int) Math.round(inner * Math.min(1.0, (double) menu.mana() / mio_icif_armory.MANA_CAPACITY));
+            int mw = (int) Math.round(inner * Math.min(1.0, (double) menu.mana.get() / mio_icif_armory.MANA_CAPACITY));
             if (mw > 0) g.fill(x + BAR_X + 1, y + BAR_Y + 5, x + BAR_X + 1 + mw, y + BAR_Y + BAR_H - 1, 0xFF4E9FE0);
         }
         chargeFrames(g);
@@ -398,7 +398,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         String owner = armory != null && !armory.ownerName().isEmpty() ? armory.ownerName() : "-";
         small(g, Component.translatable("gui.mio_icif.armory.owner", owner).getString(), x, topPos + UNBIND_Y - 10, 0xFF202020);
         ConsoleUi.button(g, font, x, topPos + UNBIND_Y, UNBIND_W, 13, Component.translatable("gui.mio_icif.armory.unbind").getString(),
-            over(SX, UNBIND_Y, UNBIND_W, 13, mouseX, mouseY), ConsoleUi.DANGER, menu.bound());
+            over(SX, UNBIND_Y, UNBIND_W, 13, mouseX, mouseY), ConsoleUi.DANGER, menu.bound.on());
         small(g, Component.translatable("gui.mio_icif.armory.unbind.shift").getString(), x + UNBIND_W + 4, topPos + UNBIND_Y + 4, 0xFF8A3030);
     }
 
@@ -431,7 +431,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
             smallRel(g, font.plainSubstrByWidth(setName(r), (int) ((NAME_W - 8) / 0.75F)), NAME_X + 3, ROW_Y + r * 18 + 3, 0xFFE8EEF2);
             smallRel(g, n + "/6", NAME_X + 3, ROW_Y + r * 18 + 10, n == 6 ? 0xFF7FE0A0 : 0xFF9AA8B2);
         }
-        String energy = DspUi.compact(menu.energy()) + " / " + DspUi.compact(mio_icif_armory.CAPACITY) + " EU";
+        String energy = DspUi.compact(menu.energy.get()) + " / " + DspUi.compact(mio_icif_armory.CAPACITY) + " EU";
         smallRel(g, energy, BAR_X, TEXT_Y, 0xFF404040);
         String status = maintenanceText().getString();
         int sw = DspUi.smallWidth(font, status);
@@ -469,8 +469,8 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
     protected void renderCustomTooltips(GuiGraphics g, int mouseX, int mouseY) {
         if (over(BAR_X, BAR_Y, BAR_W, BAR_H, mouseX, mouseY)) {
             List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable("gui.mio_icif.armory.energy", String.format("%,d", menu.energy()), String.format("%,d", mio_icif_armory.CAPACITY)));
-            if (showMana()) lines.add(Component.translatable("gui.mio_icif.armory.mana", String.format("%,d", menu.mana()),
+            lines.add(Component.translatable("gui.mio_icif.armory.energy", String.format("%,d", menu.energy.get()), String.format("%,d", mio_icif_armory.CAPACITY)));
+            if (showMana()) lines.add(Component.translatable("gui.mio_icif.armory.mana", String.format("%,d", menu.mana.get()),
                 String.format("%,d", mio_icif_armory.MANA_CAPACITY)).withStyle(ChatFormatting.AQUA));
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
             return;
@@ -478,11 +478,11 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         if (over(BAR_X + 70, TEXT_Y - 1, COLUMN_RIGHT - BAR_X - 70, 8, mouseX, mouseY)) {
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("gui.mio_icif.armory.maint.title").withStyle(ChatFormatting.WHITE));
-            lines.add(Component.translatable("gui.mio_icif.armory.maint.pieces", menu.pendingPieces()).withStyle(ChatFormatting.GRAY));
-            lines.add(Component.translatable("gui.mio_icif.armory.maint.eu", String.format("%,d", menu.euNeeded())).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("gui.mio_icif.armory.maint.pieces", menu.pendingPieces.get()).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("gui.mio_icif.armory.maint.eu", String.format("%,d", menu.euNeeded.get())).withStyle(ChatFormatting.GRAY));
             if (showMana()) lines.add(Component.translatable("gui.mio_icif.armory.maint.mana_need",
-                String.format("%,d", menu.manaNeeded())).withStyle(ChatFormatting.GRAY));
-            lines.add(Component.translatable("gui.mio_icif.armory.maint.time", formatTicks(menu.etaTicks())).withStyle(ChatFormatting.AQUA));
+                String.format("%,d", menu.manaNeeded.get())).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("gui.mio_icif.armory.maint.time", formatTicks(menu.etaTicks.get())).withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("gui.mio_icif.armory.maint.reserve",
                 String.format("%,d", com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.SUMMON_RESERVE)).withStyle(ChatFormatting.DARK_GRAY));
             g.renderComponentTooltip(font, lines, mouseX, mouseY);

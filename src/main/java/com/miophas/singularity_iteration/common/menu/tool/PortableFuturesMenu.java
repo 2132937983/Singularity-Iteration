@@ -34,7 +34,7 @@ public class PortableFuturesMenu extends FutureElcMenu implements ExchangeHost {
     }
 
     public PortableFuturesMenu(int containerId, Inventory inventory, InteractionHand hand) {
-        super(mio_icif_tool_menus.PORTABLE_FUTURES_MENU.get(), containerId, inventory);
+        super(mio_icif_tool_menus.PORTABLE_FUTURES_MENU.get(), containerId, inventory, null);
         this.hand = hand;
         this.player = inventory.player;
     }

@@ -65,9 +65,9 @@ public class mio_icif_gui_sorter_elc extends mio_icif_screen<SorterElcMenu> {
         SorterElcMenu menu = this.getMenu();
         if (menu != null) {
             // 使用基类标准方法绘制闪电能量标志
-            drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.getEnergy(), menu.getMaxEnergy());
+            drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.energy.get(), menu.maxEnergy.get());
 
-            int defaultDir = menu.getDefaultOutputDirection();
+            int defaultDir = menu.defaultOutputDirection.get();
 
             for (int dir = 0; dir < 6; dir++) {
                 int btnY = y + DIR_BUTTON_Y_START + dir * DIR_BUTTON_SPACING;
@@ -76,10 +76,8 @@ guiGraphics.blit(ATLAS_TEXTURE, x + DIR_BUTTON_X, btnY, 0, (float) vs == BUTTON_
 
                 int indY = y + ADJ_INDICATOR_Y_START + dir * ADJ_INDICATOR_SPACING;
                 boolean hasInv = false;
-                if (menu.getBlockEntity() instanceof mio_icif_sorter_elc sorter) {
-                    hasInv = sorter.hasAdjacentInventory(DIRECTIONS[dir]);
-                } else if (menu.getBlockPos() != null && minecraft != null && minecraft.level != null) {
-                    net.minecraft.world.level.block.entity.BlockEntity be = minecraft.level.getBlockEntity(menu.getBlockPos());
+                if (menu.blockPos != null && minecraft != null && minecraft.level != null) {
+                    net.minecraft.world.level.block.entity.BlockEntity be = minecraft.level.getBlockEntity(menu.blockPos);
                     if (be instanceof mio_icif_sorter_elc sorter) {
                         hasInv = sorter.hasAdjacentInventory(DIRECTIONS[dir]);
                     }
@@ -108,9 +106,9 @@ guiGraphics.blit(ATLAS_TEXTURE, x + ADJ_INDICATOR_X, indY, 0, (float) indVs == I
                 mouseY >= btnY && mouseY < btnY + DIR_BUTTON_SIZE) {
                 if (button == 0) {
                     SorterElcMenu menu = this.getMenu();
-                    if (menu != null && menu.getBlockPos() != null) {
+                    if (menu != null && menu.blockPos != null) {
                         PacketDistributor.sendToServer(new SorterDefaultDirPacket(
-                            menu.getBlockPos(), dir));
+                            menu.blockPos, dir));
                     }
                 }
                 return true;
@@ -133,7 +131,7 @@ guiGraphics.blit(ATLAS_TEXTURE, x + ADJ_INDICATOR_X, indY, 0, (float) indVs == I
             SorterElcMenu menu = this.getMenu();
             if (menu != null) {
                 guiGraphics.renderTooltip(this.font,
-                    Component.literal("Energy: " + menu.getEnergy() + "/" + menu.getMaxEnergy() + " EU"),
+                    Component.literal("Energy: " + menu.energy.get() + "/" + menu.maxEnergy.get() + " EU"),
                     mouseX, mouseY);
             }
             return;
@@ -146,7 +144,7 @@ guiGraphics.blit(ATLAS_TEXTURE, x + ADJ_INDICATOR_X, indY, 0, (float) indVs == I
                 mouseY >= btnY && mouseY < btnY + DIR_BUTTON_SIZE) {
                 SorterElcMenu menu = this.getMenu();
                 if (menu != null) {
-                    int defaultDir = menu.getDefaultOutputDirection();
+                    int defaultDir = menu.defaultOutputDirection.get();
                     if (dir == defaultDir) {
                         guiGraphics.renderTooltip(this.font, DEFAULT_TOOLTIP, mouseX, mouseY);
                     } else {

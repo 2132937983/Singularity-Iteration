@@ -28,7 +28,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -102,7 +101,6 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     /** 0.1.11.186: the largest offset of a file's blueprint from the builder, each axis (the range limit went). */
     public static final int OFFSET_LIMIT = 1024;
     public static final double SPEED = 0.8;
-    public static final int DATA_COUNT = 23;
     public static final int NO_BLUEPRINT = 0, READY = 1, RUNNING = 2, PAUSED = 3, DONE = 4, TOO_FAR = 5, READ_ERROR = 6;
     /** 0.1.11.187: the blueprint is too large for the server's free memory (there is no fixed block limit any more). */
     public static final int TOO_LARGE = 7;
@@ -195,32 +193,6 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         return new Vec3(t.getDouble(key + "X"), t.getDouble(key + "Y"), t.getDouble(key + "Z"));
     }
 
-    private final ContainerData data = new ContainerData() {
-        @Override public int get(int i) {
-            long energy = getEnergyStorage().getAmount();
-            return switch (i) {
-                case 0 -> (int) (energy & 0xFFFF);
-                case 1 -> (int) ((energy >>> 16) & 0xFFFF);
-                case 2 -> (int) ((energy >>> 32) & 0xFFFF);
-                case 3 -> status;
-                case 4 -> placed & 0xFFFF; case 5 -> placed >>> 16;
-                case 6 -> total() & 0xFFFF; case 7 -> total() >>> 16;
-                case 8 -> obstructed & 0xFFFF; case 9 -> obstructed >>> 16;
-                case 10 -> missingTotal() & 0xFFFF; case 11 -> missingTotal() >>> 16;
-                case 12 -> rotation;
-                case 13 -> mirror;
-                case 14 -> offX & 0xFFFF; case 15 -> offY & 0xFFFF; case 16 -> offZ & 0xFFFF;
-                case 17 -> fileIndex;
-                case 18 -> useCreate ? 1 : !structure.isEmpty() ? 4 : !upload.isEmpty() ? 3 : fileName.isEmpty() ? 0 : 2;
-                case 19 -> preview ? 1 : 0;
-                case 20 -> activeDrones();
-                case 21 -> doneCount & 0xFFFF; case 22 -> doneCount >>> 16;
-                default -> 0;
-            };
-        }
-        @Override public void set(int index, int value) { }
-        @Override public int getCount() { return DATA_COUNT; }
-    };
 
     public BlueprintBuilderBlockEntity(BlockPos pos, BlockState state) {
         super(pos, state, BuilderRegistry.BUILDER_ENTITY.get(), CAPACITY, MAX_RECEIVE, 0L, 100, LAYOUT, 0L, CableTier.MV);
@@ -237,8 +209,17 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     // ------------------------------------------------------------------ accessors (client renderer, screen)
     public int total() { return plan == null ? 0 : plan.size(); }
     private int missingTotal() { int n = 0; for (int v : missing.values()) n += v; return n; }
-    private int activeDrones() { int n = 0; for (Agent a : agents) if (a.phase != Agent.DOCKED) n++; return n; }
+    public int activeDrones() { int n = 0; for (Agent a : agents) if (a.phase != Agent.DOCKED) n++; return n; }
     public boolean preview() { return preview; }
+    public int placed() { return placed; }
+    public int obstructed() { return obstructed; }
+    public int doneCount() { return doneCount; }
+    public int rotation() { return rotation; }
+    public int mirror() { return mirror; }
+    public int[] offset() { return new int[]{offX, offY, offZ}; }
+    public int fileIndex() { return fileIndex; }
+    /** Where the plan comes from: 0 nothing, 1 Create's schematic, 2 a file, 3 an upload, 4 a structure of the library. */
+    public int source() { return useCreate ? 1 : !structure.isEmpty() ? 4 : !upload.isEmpty() ? 3 : fileName.isEmpty() ? 0 : 2; }
     public boolean running() { return running; }
     @Nullable public AABB bounds() { return bounds; }
     Agent[] agents() { return agents; }
@@ -1079,7 +1060,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
         if (files.isEmpty()) refreshFiles();
         markSync();
-        return new BlueprintBuilderMenu(containerId, inventory, this, data);
+        return new BlueprintBuilderMenu(containerId, inventory, this);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, BlueprintBuilderBlockEntity be) {

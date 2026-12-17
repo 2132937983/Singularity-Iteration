@@ -63,11 +63,11 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
     }
 
     private void updateButtons() {
-        previous.active = next.active = menu.getMaxIndex() > 1;
+        previous.active = next.active = menu.maxIndex.get() > 1;
         ItemStack crystal = menu.getSlot(PatternStorageMenu.MEMORY_SLOT).getItem();
         boolean full = crystal.getItem() instanceof com.miophas.singularity_iteration.common.item.resource.mio_icif_memory memory && memory.hasData(crystal);
         load.active = full;
-        store.active = !crystal.isEmpty() && !full && menu.getMaxIndex() > 0;
+        store.active = !crystal.isEmpty() && !full && menu.maxIndex.get() > 0;
     }
 
     @Override
@@ -87,7 +87,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         double time = UuMachineArt.time(partialTick);
         VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
         for (Slot slot : menu.slots) if (slot.x >= 0) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
-        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getEnergy() / (double) Math.max(1, menu.getMaxEnergy()));
+        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.energy.get() / (double) Math.max(1, menu.maxEnergy.get()));
         library(g, x, y, time);
         showcase(g, x, y, time);
         VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, 0xFFB9B9B9);
@@ -98,7 +98,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
     private void library(GuiGraphics g, int x, int y, double time) {
         MachineArt.iron(g, x + LIB_X - 3, y + LIB_Y - 2, 164, 44);
         MachineArt.sunk(g, x + LIB_X - 2, y + LIB_Y - 1, 162, 42, 0xFF30363B);
-        int size = menu.getMaxIndex(), chosen = menu.getCurrentIndex();
+        int size = menu.maxIndex.get(), chosen = menu.currentIndex.get();
         for (int i = 0; i < PatternStorageMenu.LIBRARY; i++) {
             int cx = x + LIB_X + i % LIB_COLS * CELL, cy = y + LIB_Y + i / LIB_COLS * CELL;
             ItemStack item = i < size ? menu.getLibraryItem(i) : ItemStack.EMPTY;
@@ -133,8 +133,8 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         MachineArt.steel(g, x + CASE_X - 2, y + CASE_Y - 2, CASE_W + 4, CASE_H + 12);
         VanillaFrame.inset(g, x + CASE_X, y + CASE_Y, CASE_W, CASE_H, UuMachineArt.GLASS);
         ItemStack pattern = menu.getCurrentPattern();
-        int size = menu.getMaxIndex(), mid = x + CASE_X + CASE_W / 2;
-        boolean priced = !pattern.isEmpty() && menu.getPrice() > 0;
+        int size = menu.maxIndex.get(), mid = x + CASE_X + CASE_W / 2;
+        boolean priced = !pattern.isEmpty() && menu.price.real() > 0;
         if (!pattern.isEmpty()) {
             int light = priced ? UuMachineArt.CRYSTAL : 0xFFE06050;
             for (int i = 0; i < 22; i++) {
@@ -152,7 +152,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         }
         int[][] base = {{6, UuMachineArt.CRYSTAL_DARK}, {10, UuMachineArt.CRYSTAL}, {14, UuMachineArt.CRYSTAL_LIGHT}};
         for (int i = 0; i < base.length; i++) g.fill(mid - base[i][0] / 2, y + 118 + i, mid + base[i][0] / 2, y + 119 + i, size > 0 ? base[i][1] : 0xFF59616A);
-        String page = (size <= 0 ? 0 : menu.getCurrentIndex() + 1) + "/" + size;
+        String page = (size <= 0 ? 0 : menu.currentIndex.get() + 1) + "/" + size;
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
         g.drawString(font, page, mid - font.width(page) / 2, y + CASE_Y + 2, 0xFFFFFFFF, true);
@@ -174,7 +174,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         }
         drawFitted(g, font, pattern.getHoverName(), left, ty, w, INK, false);
         ty += LINE + 2;
-        double price = menu.getPrice(), scanned = menu.getCurrentUuCost();
+        double price = menu.price.real(), scanned = menu.currentUuCost.real();
         if (price <= 0) {
             drawFitted(g, font, Component.translatable(K + "unavailable"), left, ty, w, BAD, false);
             ty += LINE;
@@ -186,7 +186,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
             return;
         }
         row(g, left, ty, w, "copy_price", Component.translatable(S + "mb", UuFormat.mb(price)), GOOD);
-        row(g, left, ty + LINE, w, "copy_energy", Component.literal(UuFormat.eu(menu.getCopyEu()) + " EU"), INK);
+        row(g, left, ty + LINE, w, "copy_energy", Component.literal(UuFormat.eu(menu.copyEu.get()) + " EU"), INK);
         row(g, left, ty + 2 * LINE, w, "copy_time", MinerReadout.time((int) Math.min(Integer.MAX_VALUE, UuCopyCost.seconds(price))), INK);
         if (changed(price, scanned))
             drawFitted(g, font, Component.translatable(K + "changed", UuFormat.mb(scanned)), left, ty + 3 * LINE + 2, w, WARN, false);
@@ -197,14 +197,14 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         int rx = (int) Math.floor(mouseX) - leftPos - LIB_X, ry = (int) Math.floor(mouseY) - topPos - LIB_Y;
         if (rx < 0 || ry < 0 || rx >= LIB_COLS * CELL || ry >= PatternStorageMenu.LIBRARY / LIB_COLS * CELL) return -1;
         int i = ry / CELL * LIB_COLS + rx / CELL;
-        return i < menu.getMaxIndex() ? i : -1;
+        return i < menu.maxIndex.get() ? i : -1;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int i = button == 0 ? libraryAt(mouseX, mouseY) : -1;
         if (i >= 0 && minecraft != null && minecraft.gameMode != null) {
-            if (i != menu.getCurrentIndex()) {
+            if (i != menu.currentIndex.get()) {
                 minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, PatternStorageMenu.PICK + i);
             }
@@ -232,22 +232,22 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
             if (hoveredSlot.x == PatternStorageMenu.MEMORY_X && hoveredSlot.y == PatternStorageMenu.MEMORY_Y)
                 tip.addAll(font.split(Component.translatable(K + "slot.memory"), 200));
         } else if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14) {
-            tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.getEnergy(), menu.getMaxEnergy()).getVisualOrderText());
+            tip.add(Component.translatable("gui.mio_icif.pump.tip.energy", menu.energy.get(), menu.maxEnergy.get()).getVisualOrderText());
         } else if (libraryAt(mouseX, mouseY) >= 0) {
             int i = libraryAt(mouseX, mouseY);
             ItemStack item = menu.getLibraryItem(i);
             tip.addAll(font.split(item.getHoverName(), 200));
             tip.addAll(font.split(Component.translatable(K + (menu.isPriced(i) ? "library.priced" : "unavailable")).withStyle(menu.isPriced(i) ? ChatFormatting.GREEN : ChatFormatting.RED), 200));
-            if (i != menu.getCurrentIndex()) tip.addAll(font.split(Component.translatable(K + "library.pick").withStyle(ChatFormatting.GRAY), 200));
+            if (i != menu.currentIndex.get()) tip.addAll(font.split(Component.translatable(K + "library.pick").withStyle(ChatFormatting.GRAY), 200));
         } else if (!pattern.isEmpty() && rx >= SHOW_X && rx < SHOW_X + 32 && ry >= SHOW_Y - 1 && ry < SHOW_Y + 33) {
             g.renderTooltip(font, pattern, mouseX, mouseY);
         } else if (!pattern.isEmpty() && rx > WIN_X && rx < WIN_X + WIN_W && ry > WIN_Y && ry < WIN_Y + WIN_H) {
-            double price = menu.getPrice();
+            double price = menu.price.real();
             tip.addAll(font.split(pattern.getHoverName(), 200));
             if (price <= 0) tip.addAll(font.split(Component.translatable(K + "unavailable.hint").withStyle(ChatFormatting.GRAY), 200));
             else {
-                if (changed(price, menu.getCurrentUuCost()))
-                    tip.addAll(font.split(Component.translatable(K + "changed.hint", UuFormat.mb(menu.getCurrentUuCost()), UuFormat.mb(price)).withStyle(ChatFormatting.GOLD), 200));
+                if (changed(price, menu.currentUuCost.real()))
+                    tip.addAll(font.split(Component.translatable(K + "changed.hint", UuFormat.mb(menu.currentUuCost.real()), UuFormat.mb(price)).withStyle(ChatFormatting.GOLD), 200));
                 tip.addAll(font.split(Component.translatable(S + "copy.hint").withStyle(ChatFormatting.GRAY), 200));
             }
         }

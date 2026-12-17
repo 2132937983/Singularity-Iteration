@@ -38,12 +38,12 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
         int x = leftPos, y = topPos;
         g.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight, 256, 256);
         // energy column
-        float e = menu.energy() / (float) menu.capacity();
+        float e = menu.energy.get() / (float) menu.maxEnergy.get();
         int fill = (int) (Math.min(1, e) * (ENERGY_H - 2));
         g.fill(x + ENERGY_X + 1, y + ENERGY_Y + ENERGY_H - 1 - fill, x + ENERGY_X + ENERGY_W - 1, y + ENERGY_Y + ENERGY_H - 1, 0xFF3FB6FF);
         for (int i = 1; i < 7; i++) g.fill(x + ENERGY_X + 1, y + ENERGY_Y + i * 10, x + ENERGY_X + 4, y + ENERGY_Y + i * 10 + 1, 0x70000000);
         // install progress: rises from the unit slot to the piece slot
-        int p = (int) (menu.installProgress() / (float) SuitModules.INSTALL_TICKS * PROGRESS_H);
+        int p = (int) (menu.installProgress.get() / (float) SuitModules.INSTALL_TICKS * PROGRESS_H);
         if (p > 0) {
             long t = System.currentTimeMillis() / 80;
             g.fill(x + PROGRESS_X, y + PROGRESS_Y + PROGRESS_H - p, x + PROGRESS_X + PROGRESS_W, y + PROGRESS_Y + PROGRESS_H, 0xFF4DE1C1);
@@ -298,7 +298,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
         super.render(g, mouseX, mouseY, partial);
         int x = leftPos, y = topPos;
         if (mouseX >= x + ENERGY_X && mouseX < x + ENERGY_X + ENERGY_W && mouseY >= y + ENERGY_Y && mouseY < y + ENERGY_Y + ENERGY_H) {
-            g.renderComponentTooltip(font, List.of(Component.literal(menu.energy() + " / " + menu.capacity() + " EU"),
+            g.renderComponentTooltip(font, List.of(Component.literal(menu.energy.get() + " / " + menu.maxEnergy.get() + " EU"),
                 Component.translatable("gui.mio_icif.station.cost", SuitModules.INSTALL_EU_PER_TICK, SuitModules.INSTALL_TICKS)
                     .withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
         }

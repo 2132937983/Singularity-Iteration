@@ -1,16 +1,24 @@
 package com.miophas.singularity_iteration.common.menu.base;
 
 import com.miophas.singularity_iteration.common.menu.slot.OutputSlot;
+import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 import java.util.function.ToLongFunction;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +47,8 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
 
     /** The machine on the server, null on the client. */
     @Nullable public final E blockEntity;
+    /** Where the machine is; null on the client of a menu whose constructor is not told (its screen does not ask). */
+    @Nullable public BlockPos blockPos;
     protected final IItemHandler items;
     private int batterySlot = -1;
 
@@ -46,6 +56,7 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     protected MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, @Nullable IItemHandler items, int size) {
         super(type, id);
         this.blockEntity = machine;
+        this.blockPos = machine == null ? null : machine.getBlockPos();
         this.items = createMenuItemHandler(inventory, size, items, () -> machine);
         addMachineBindingData();
     }
@@ -70,6 +81,19 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
         private Wide(Value low, Value high) { this.low = low; this.high = high; }
 
         public long get() { return (long) high.now << 32 | low.now & 0xFFFFFFFFL; }
+        /** The number sent with {@link #real}. */
+        public double real() { return Double.longBitsToDouble(get()); }
+    }
+
+    /** A row of numbers that the machine works out together. */
+    public static final class Values {
+        private final int[] now;
+        private Values(int count) { now = new int[count]; }
+
+        public int get(int i) { return now[i]; }
+        public int count() { return now.length; }
+        /** Bit {@code i} of the row, 32 to a number. */
+        public boolean bit(int i) { return i >= 0 && i < 32 * now.length && (now[i / 32] >>> i & 1) != 0; }
     }
 
     /** What a fluid tank of the machine holds. */
@@ -82,21 +106,38 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
         public FluidStack fluid() { return FluidIds.stackOf(id.now, amount.now); }
     }
 
-    private record Source<E>(Value value, ToLongFunction<E> read) {}
-    private final List<Source<E>> sources = new ArrayList<>();
+    private final List<Consumer<E>> sources = new ArrayList<>();
 
     /** A number of the machine; one beyond the int range is sent as the nearest int. */
     protected final Value value(ToLongFunction<E> read) {
         Value value = new Value();
-        if (blockEntity != null) sources.add(new Source<>(value, read));
+        sources.add(machine -> value.now = (int) Math.clamp(read.applyAsLong(machine), Integer.MIN_VALUE, Integer.MAX_VALUE));
+        send(() -> value.now, now -> value.now = now);
+        return value;
+    }
+
+    /** A row of {@code count} numbers; null from {@code read} leaves them as they are. */
+    protected final Values values(int count, Function<E, int[]> read) {
+        Values values = new Values(count);
+        sources.add(machine -> {
+            int[] now = read.apply(machine);
+            if (now != null) System.arraycopy(now, 0, values.now, 0, count);
+        });
+        for (int i = 0; i < count; i++) {
+            int at = i;
+            send(() -> values.now[at], now -> values.now[at] = now);
+        }
+        return values;
+    }
+
+    private void send(IntSupplier get, IntConsumer set) {
         for (int shift = 0; shift < 32; shift += 16) {   // vanilla sends 16 bits a slot
             int at = shift;
             addDataSlot(new DataSlot() {
-                @Override public int get() { return value.now >>> at & 0xFFFF; }
-                @Override public void set(int half) { value.now = value.now & ~(0xFFFF << at) | (half & 0xFFFF) << at; }
+                @Override public int get() { return get.getAsInt() >>> at & 0xFFFF; }
+                @Override public void set(int half) { set.accept(get.getAsInt() & ~(0xFFFF << at) | (half & 0xFFFF) << at); }
             });
         }
-        return value;
     }
 
     protected final Value flag(Predicate<E> read) { return value(machine -> read.test(machine) ? 1 : 0); }
@@ -104,6 +145,9 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     protected final Wide wide(ToLongFunction<E> read) {
         return new Wide(value(machine -> (int) read.applyAsLong(machine)), value(machine -> read.applyAsLong(machine) >> 32));
     }
+
+    /** A number with a fraction, see {@link Wide#real}. */
+    protected final Wide real(ToDoubleFunction<E> read) { return wide(machine -> Double.doubleToRawLongBits(read.applyAsDouble(machine))); }
 
     protected final Tank tank(Function<E, ? extends IFluidTank> tank) { return tank(m -> tank.apply(m).getFluid(), m -> tank.apply(m).getCapacity()); }
 
@@ -116,8 +160,9 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
         return whole.now <= 0 ? 0 : (int) Math.clamp((long) part.now * pixels / whole.now, 0, pixels);
     }
 
-    private void read() {
-        for (Source<E> s : sources) s.value.now = (int) Math.clamp(s.read.applyAsLong(blockEntity), Integer.MIN_VALUE, Integer.MAX_VALUE);
+    /** Server: reads the machine, before what changed is sent. */
+    protected void read() {
+        if (blockEntity != null) for (Consumer<E> source : sources) source.accept(blockEntity);
     }
 
     @Override
@@ -139,9 +184,38 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     protected final void input(int index, int x, int y) { slot(index, x, y, stack -> true); }
 
     /** Takes what the machine takes there and {@code accepts} agrees with. */
-    protected final void slot(int index, int x, int y, Predicate<ItemStack> accepts) {
-        addSlot(new SlotItemHandler(items, index, x, y) {
-            @Override public boolean mayPlace(ItemStack stack) { return accepts.test(stack) && items.isItemValid(index, stack); }
+    protected final void slot(int index, int x, int y, Predicate<ItemStack> accepts) { addSlot(new MachineSlot(index, x, y, Integer.MAX_VALUE, accepts)); }
+
+    /** {@link #slot} for one item. */
+    protected final void single(int index, int x, int y, Predicate<ItemStack> accepts) { addSlot(new MachineSlot(index, x, y, 1, accepts)); }
+
+    /** A slot that takes what the machine takes there and {@code accepts} agrees with, up to {@code limit}. */
+    protected class MachineSlot extends SlotItemHandler {
+        private final Predicate<ItemStack> accepts;
+        private final int limit;
+
+        public MachineSlot(int index, int x, int y, int limit, Predicate<ItemStack> accepts) {
+            super(items, index, x, y);
+            this.accepts = accepts;
+            this.limit = limit;
+        }
+
+        @Override public boolean mayPlace(ItemStack stack) { return accepts.test(stack) && super.mayPlace(stack); }
+        @Override public int getMaxStackSize() { return Math.min(limit, super.getMaxStackSize()); }
+        @Override public int getMaxStackSize(ItemStack stack) { return Math.min(limit, super.getMaxStackSize(stack)); }
+    }
+
+    /** {@link #mark(int, int, Function, BiConsumer, BooleanSupplier)} that is always there. */
+    protected final void mark(int x, int y, Function<E, ItemStack> get, BiConsumer<E, ItemStack> set) { mark(x, y, get, set, () -> true); }
+
+    /** A mark of one item that the machine keeps (a filter, a pattern); a click with an item sets it and takes nothing. */
+    protected final void mark(int x, int y, Function<E, ItemStack> get, BiConsumer<E, ItemStack> set, BooleanSupplier shown) {
+        addSlot(new PhantomSlot(slots.size(), x, y, 1) {
+            @Override public ItemStack getItem() { return blockEntity == null ? super.getItem() : get.apply(blockEntity); }
+            @Override public void set(ItemStack stack) {
+                if (blockEntity == null) super.set(stack); else set.accept(blockEntity, stack.copy());
+            }
+            @Override public boolean isActive() { return shown.getAsBoolean(); }
         });
     }
 
@@ -184,10 +258,18 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
         return batterySlot >= 0 && (MioIcifAPI.instance().getItemAPI().isBattery(stack) || stack.is(Items.REDSTONE) || FeMachineBridge.dischargeable(stack));
     }
 
+    @Override
+    public void clicked(int index, int button, ClickType type, Player player) {
+        if (index >= 0 && index < slots.size() && slots.get(index) instanceof PhantomSlot mark) {
+            if (type == ClickType.PICKUP && (button == 0 || button == 1)) mark.onSlotClick(button, player);
+        } else super.clicked(index, button, type, player);
+    }
+
     /** A machine without slots: a shift-click moves between the inventory and the hotbar, as in the vanilla screens. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        if (index < 0 || index >= slots.size() || !(slots.getFirst().container instanceof Inventory)) return super.quickMoveStack(player, index);
+        if (index < 0 || index >= slots.size() || !slots.get(index).mayPickup(player)) return ItemStack.EMPTY;
+        if (!(slots.getFirst().container instanceof Inventory)) return super.quickMoveStack(player, index);
         ItemStack stack = slots.get(index).getItem(), before = stack.copy();
         boolean moved = index < 27 ? moveItemStackTo(stack, 27, 36, false) : moveItemStackTo(stack, 0, 27, false);
         if (!moved) return ItemStack.EMPTY;
@@ -201,7 +283,7 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     protected boolean pressed(E machine, Player player, int button) { return false; }
 
     @Override
-    public final boolean clickMenuButton(Player player, int button) {
+    public boolean clickMenuButton(Player player, int button) {
         return blockEntity != null && !player.level().isClientSide && !player.isSpectator() && stillValid(player) && pressed(blockEntity, player, button);
     }
 }

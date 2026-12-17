@@ -11,7 +11,6 @@ import com.miophas.singularity_iteration.common.menu.producer.ScannerElcMenu;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.common.processing.IndependentScanSession;
-import com.miophas.singularity_iteration.core.runtime.processing.PatternMenuData;
 import com.miophas.singularity_iteration.common.processing.StoredPattern;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
 import net.minecraft.core.BlockPos;
@@ -26,7 +25,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -61,7 +59,6 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     private boolean changing;
     private long lastTick=Long.MIN_VALUE;
     private State state=State.IDLE;
-    private final int[] clientData=new int[16];
     private final IItemHandlerModifiable guardedItems=new IItemHandlerModifiable(){
         public int getSlots(){return itemHandler.getSlots();}
         public ItemStack getStackInSlot(int slot){return itemHandler.getStackInSlot(slot).copy();}
@@ -117,6 +114,7 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     /** 0.1.11.258: nothing to price the item from (no recipe, written material or price), so it cannot be copied. */
     public static final int SOURCE_NONE = 4;
     private int priceSource = SOURCE_PUBLISHED;
+    public int priceSource() { return priceSource; }
 
     private static int scannedSource(ServerLevel level, ItemStack item) {
         var saved = com.miophas.singularity_iteration.common.processing.scanner.ScannedPrices.get(level.getServer()).get(item);
@@ -338,20 +336,6 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         }
     }
 
-    public ContainerData getContainerData(){return new ContainerData(){
-        public int getCount(){return 16;}
-        public void set(int index,int value){clientData[index]=value;}
-        public int get(int i){
-            if(i<0||i>=16)throw new IndexOutOfBoundsException(i);if(level!=null&&level.isClientSide())return clientData[i];
-            if(i==15)return priceSource;   // 0.1.10.36
-            if(i<3)return i==0?progress:i==1?DEFAULT_SCAN_TIME:isWorking?1:0;
-            if(i<5)return PatternMenuData.word(energyStorage.getAmount(),i-3);
-            if(i<7)return PatternMenuData.word(energyStorage.getCapacity(),i-5);
-            if(i==7)return isScanComplete()?1:0;if(i==8)return state.ordinal();
-            if(i<13)return PatternMenuData.word(Double.doubleToRawLongBits(getUUMatterCost()),i-9);
-            return PatternMenuData.word(getEnergyCost(),i-13);
-        }
-    };}
     @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.scanner_elc");}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new ScannerElcMenu(id,inventory,this);}
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_scanner_elc machine){if(!level.isClientSide())AbstractProcessingMachineBlockEntity.tick(level,pos,state,machine);}

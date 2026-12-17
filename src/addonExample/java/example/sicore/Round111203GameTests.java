@@ -34,8 +34,8 @@ public final class Round111203GameTests {
         try {
             var type = Class.forName("com.miophas.singularity_iteration." + "common.suit.QuantumModStationMenu");
             var beType = Class.forName("com.miophas.singularity_iteration." + "common.suit.QuantumModStationBlockEntity");
-            menu = (AbstractContainerMenu) type.getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class, beType,
-                net.minecraft.world.inventory.ContainerData.class).newInstance(1, p.getInventory(), station, null);
+            menu = (AbstractContainerMenu) type.getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class, beType)
+                .newInstance(1, p.getInventory(), station);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("station menu", e);
         }

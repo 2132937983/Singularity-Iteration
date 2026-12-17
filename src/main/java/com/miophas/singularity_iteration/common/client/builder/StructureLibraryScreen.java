@@ -132,7 +132,7 @@ public final class StructureLibraryScreen extends Screen {
 
     private void updateBuild() {
         if (build == null) return;
-        boolean running = menu.status() == BlueprintBuilderBlockEntity.RUNNING;
+        boolean running = menu.status.get() == BlueprintBuilderBlockEntity.RUNNING;
         build.active = view != null && !running;
         build.setTooltip(running ? Tooltip.create(Component.translatable("gui.mio_icif.builder.structures.running")) : null);
     }

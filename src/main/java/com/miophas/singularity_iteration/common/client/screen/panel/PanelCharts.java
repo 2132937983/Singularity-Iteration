@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen.panel;
 
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -9,24 +8,17 @@ import net.neoforged.api.distmarker.OnlyIn;
 /**
  * 0.1.10.21: chart pieces of the data panels (the exchange panel; the grid monitoring panel reuses them): candles with
  * volume, line overlays, sparklines, horizontal bars and number formatting. Immediate mode, GUI coordinates.
- * Colours: rising teal / falling coral by default; {@link #colourBlind} switches to blue / orange.
+ * Colours: rising teal / falling coral by default; {@link PanelStyle#colourBlind} switches to blue / orange.
  */
 @OnlyIn(Dist.CLIENT)
 public final class PanelCharts {
     private PanelCharts() {}
 
-    public static final int PANEL = 0xF0161B22, PANEL_LINE = 0xFF2C3440, GRID = 0x30FFFFFF, TEXT = 0xFFE6EDF3, DIM = 0xFF8B97A6;
-    public static final int ACCENT = 0xFF4FC3F7, WARN = 0xFFFFC857;
-    public static boolean colourBlind;
+    private static final int GRID = 0x30FFFFFF, PANEL_LINE = PanelStyle.PANEL_LINE;
 
-    public static int up() { return colourBlind || PanelStyle.colourBlind ? 0xFF4F8DFF : 0xFF2EC4A6; }
+    private static int up() { return PanelStyle.up(); }
 
-    public static int down() { return colourBlind || PanelStyle.colourBlind ? 0xFFFF9F43 : 0xFFFF6B6B; }
-
-    public static void panel(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, PANEL);
-        g.renderOutline(x, y, w, h, PANEL_LINE);
-    }
+    private static int down() { return PanelStyle.down(); }
 
     private static void rect(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m,
                              int x1, int y1, int x2, int y2, int color) {
@@ -93,11 +85,6 @@ public final class PanelCharts {
         g.flush();
     }
 
-    /** The scale the candles used, for {@link #line} and labels: {min, max} ({@link PanelStyle#scale}). */
-    public static long[] scale(long[] low, long[] high, long overlayLow, long overlayHigh) {
-        return PanelStyle.scale(low, high, overlayLow, overlayHigh);
-    }
-
     /** Small line of values in a box, coloured by the last change. */
     public static void sparkline(GuiGraphics g, int x, int y, int w, int h, long[] values) {
         int n = values.length;
@@ -132,20 +119,5 @@ public final class PanelCharts {
         var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
         segmentBatched(vc, m, x0, y0, x1, y1, colour);
         g.flush();
-    }
-
-    /** 12,345 / 1.2M style (0.1.10.33: {@link PanelStyle#number}). */
-    public static String number(long value) {
-        return PanelStyle.number(value);
-    }
-
-    /** +1.2 % from permille ({@link PanelStyle#percent}). */
-    public static String percent(int permille) {
-        return PanelStyle.percent(permille);
-    }
-
-    /** Text right-aligned at {@code right}. */
-    public static void right(GuiGraphics g, Font font, String text, int right, int y, int colour) {
-        g.drawString(font, text, right - font.width(text), y, colour, false);
     }
 }

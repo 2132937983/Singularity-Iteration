@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
-import com.miophas.singularity_iteration.common.client.screen.panel.PanelCharts;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.network.GridPackets;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
@@ -134,7 +133,7 @@ public class ProtectionSettingsScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         super.renderBackground(g, mx, my, pt);
-        PanelCharts.panel(g, (width - W) / 2, (height - H) / 2, W, H);
+        VanillaFrame.panel(g, (width - W) / 2, (height - H) / 2, W, H);
     }
 
     @Override
@@ -145,11 +144,11 @@ public class ProtectionSettingsScreen extends Screen {
         if (relay == null) return;
         Component name = Component.translatable(relay.kind() == ProtectionRelay.Kind.FUSE
             ? "block.mio_icif.wiring.block_eu_fuse_cable" : "block.mio_icif.wiring.block_eu_breaker_cable");
-        g.drawString(font, name, x + 8, y + 7, PanelCharts.ACCENT, false);
+        g.drawString(font, name, x + 8, y + 7, VanillaFrame.TITLE, false);
         int colour = switch (relay.state()) {
-            case CLOSED -> PanelCharts.up();
-            case TRIPPED -> PanelCharts.WARN;
-            default -> PanelCharts.down();
+            case CLOSED -> SiGuiTheme.GOOD;
+            case TRIPPED -> SiGuiTheme.WARN;
+            default -> SiGuiTheme.BAD;
         };
         String state = Component.translatable(K + "state." + relay.state().name().toLowerCase(Locale.ROOT)).getString();
         if (relay.state() == ProtectionRelay.State.TRIPPED && relay.autoReclose())
@@ -159,17 +158,17 @@ public class ProtectionSettingsScreen extends Screen {
             String cause = Component.translatable(K + "cause." + relay.lastCause().name().toLowerCase(Locale.ROOT)).getString();
             if (relay.kind() == ProtectionRelay.Kind.BREAKER && relay.recentTrips() > 0)
                 cause += " · " + Component.translatable(K + "trips", relay.recentTrips()).getString();
-            g.drawString(font, font.plainSubstrByWidth(Component.translatable(K + "last", cause).getString(), W - 16), x + 8, y + 32, PanelCharts.DIM, false);
+            g.drawString(font, font.plainSubstrByWidth(Component.translatable(K + "last", cause).getString(), W - 16), x + 8, y + 32, SiGuiTheme.DIM, false);
         }
-        g.drawString(font, Component.translatable(K + "flow"), x + 8, y + 55, PanelCharts.TEXT, false);
-        g.drawString(font, Component.translatable(K + "voltage"), x + 8, y + 73, PanelCharts.TEXT, false);
+        g.drawString(font, Component.translatable(K + "flow"), x + 8, y + 55, SiGuiTheme.INK, false);
+        g.drawString(font, Component.translatable(K + "voltage"), x + 8, y + 73, SiGuiTheme.INK, false);
         g.drawString(font, Component.translatable(K + "delay", String.format(Locale.ROOT, "%.2f", parse(delayBox.getValue(), 20) / 20.0)),
-            x + 8, y + 91, PanelCharts.TEXT, false);
-        if (recloseButton != null) g.drawString(font, Component.translatable(K + "reclose"), x + 8, y + 109, PanelCharts.TEXT, false);
+            x + 8, y + 91, SiGuiTheme.INK, false);
+        if (recloseButton != null) g.drawString(font, Component.translatable(K + "reclose"), x + 8, y + 109, SiGuiTheme.INK, false);
         int ty = y + 126;
         for (var line : font.split(Component.translatable(relay.kind() == ProtectionRelay.Kind.FUSE ? K + "help_fuse" : K + "help"), W - 16)) {
             if (ty > y + H - 30) break;
-            g.drawString(font, line, x + 8, ty, PanelCharts.DIM, false);
+            g.drawString(font, line, x + 8, ty, SiGuiTheme.DIM, false);
             ty += 9;
         }
     }

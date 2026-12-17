@@ -2,7 +2,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.client.screen.panel.PanelCharts;
+import com.miophas.singularity_iteration.common.client.screen.panel.PanelStyle;
 import com.miophas.singularity_iteration.common.exchange.CardClientState;
 import com.miophas.singularity_iteration.common.exchange.CardPackets;
 import com.miophas.singularity_iteration.common.exchange.CardView;
@@ -37,11 +37,7 @@ public class IdCardScreen extends Screen {
     private static final String K = "gui.mio_icif.card.";
     private static final int W = 300, H = 210;
 
-    private record Region(int x, int y, int w, int h, Runnable click) {
-        boolean inside(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
-    }
-
-    private final List<Region> regions = new ArrayList<>();
+    private final ShellUi ui = new ShellUi();
     private int tab, timer, scroll;
 
     public IdCardScreen() {
@@ -81,8 +77,7 @@ public class IdCardScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0) for (int i = regions.size() - 1; i >= 0; i--) if (regions.get(i).inside(mx, my)) { regions.get(i).click().run(); return true; }
-        return super.mouseClicked(mx, my, button);
+        return ui.clicked(mx, my, button) || super.mouseClicked(mx, my, button);
     }
 
     @Override
@@ -101,107 +96,90 @@ public class IdCardScreen extends Screen {
         return UuBoard.is(id) ? Component.translatable("gui.mio_icif.exchange.uu_board").getString() : new ItemStack(item(id)).getHoverName().getString();
     }
 
-    private void button(GuiGraphics g, int x, int y, int w, int h, Component label, boolean on, Runnable click, int mx, int my) {
-        boolean hot = mx >= x && mx < x + w && my >= y && my < y + h;
-        g.fill(x, y, x + w, y + h, on ? 0xFF2F81F7 : hot ? 0xFF2D3748 : 0xFF1F2630);
-        g.renderOutline(x, y, w, h, on ? 0xFF58A6FF : PanelCharts.PANEL_LINE);
-        String text = font.plainSubstrByWidth(label.getString(), w - 4);
-        g.drawString(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2, PanelCharts.TEXT, false);
-        regions.add(new Region(x, y, w, h, click));
-    }
-
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
-        regions.clear();
-        int x = (width - W) / 2, y = (height - H) / 2;
-        g.fill(x, y, x + W, y + H, 0xF00D1117);
-        g.renderOutline(x, y, W, H, PanelCharts.PANEL_LINE);
-        g.fill(x, y, x + W, y + 20, 0xFF161B22);
-        g.drawString(font, title, x + 6, y + 6, PanelCharts.ACCENT, false);
-        int tx = x + 12 + font.width(title);
+        int left = (width - W) / 2, top = (height - H) / 2;
+        ui.begin(g, left, top, mx, my);
+        ui.shell(W, H);
+        g.drawString(font, title, left + 8, top + 7, VanillaFrame.TITLE, false);
+        int tx = 14 + font.width(title);
         for (int i = 0; i < 2; i++) {
             Component label = Component.translatable(K + "tab." + i);
             int w = font.width(label) + 10;
             final int t = i;
-            button(g, tx, y + 3, w, 14, label, tab == i, () -> { tab = t; scroll = 0; }, mx, my);
+            ui.button(tx, 5, w, 13, label, tab == i, true, () -> { tab = t; scroll = 0; });
             tx += w + 2;
         }
+        ui.screen(5, 21, W - 10, H - 21 - 17);
         CardView v = CardClientState.view();
         if (v == null) {
-            g.drawCenteredString(font, Component.translatable(K + "loading"), x + W / 2, y + H / 2, PanelCharts.DIM);
-            return;
+            Component loading = Component.translatable(K + "loading");
+            ui.text(loading, (W - font.width(loading)) / 2, H / 2, PanelStyle.DIM);
+        } else {
+            ui.right(v.holder(), W - 8, 7, PanelStyle.TEXT);
+            if (tab == 0) account(g, v, left, top); else cards(v);
         }
-        PanelCharts.right(g, font, v.holder(), x + W - 6, y + 6, PanelCharts.TEXT);
-        if (tab == 0) account(g, v, x, y, mx, my); else cards(g, v, x, y, mx, my);
+        ui.tooltip();
     }
 
-    private void account(GuiGraphics g, CardView v, int x, int y, int mx, int my) {
-        int ly = y + 26;
-        g.drawString(font, Component.translatable(K + "mail", PanelCharts.number(v.mailCoins()), PanelCharts.number(v.mailUu()),
-            PanelCharts.number(v.mailItems())), x + 6, ly, PanelCharts.TEXT, false);
-        ly += 11;
-        String allowance = v.allowance() < 0 ? Component.translatable("gui.mio_icif.exchange.box.unlimited").getString() : PanelCharts.number(v.allowance());
-        g.drawString(font, Component.translatable(K + "allowance", allowance), x + 6, ly, PanelCharts.DIM, false);
-        if (v.factor() < 1) PanelCharts.right(g, font, Component.translatable(K + "factor", String.format("%.0f%%", v.factor() * 100)).getString(),
-            x + W - 6, ly, PanelCharts.WARN);
-        ly += 13;
-        g.drawString(font, Component.translatable(K + "orders"), x + 6, ly, PanelCharts.ACCENT, false);
-        ly += 11;
-        int max = (y + H - 8 - ly) / 13;
+    private void account(GuiGraphics g, CardView v, int left, int top) {
+        int y = 26;
+        ui.line(Component.translatable(K + "mail", PanelStyle.number(v.mailCoins()), PanelStyle.number(v.mailUu()), PanelStyle.number(v.mailItems())).getString(),
+            9, y, W - 18, PanelStyle.TEXT);
+        y += 11;
+        String allowance = v.allowance() < 0 ? Component.translatable("gui.mio_icif.exchange.box.unlimited").getString() : PanelStyle.number(v.allowance());
+        ui.text(Component.translatable(K + "allowance", allowance), 9, y, PanelStyle.DIM);
+        if (v.factor() < 1) ui.right(Component.translatable(K + "factor", String.format("%.0f%%", v.factor() * 100)).getString(), W - 9, y, PanelStyle.WARN);
+        y += 13;
+        ui.text(Component.translatable(K + "orders"), 9, y, PanelStyle.ACCENT);
+        y += 12;
+        int max = (H - 19 - y) / 13;
         List<Object> lines = new ArrayList<>(v.orders());
         lines.addAll(v.auctions());
-        if (lines.isEmpty()) g.drawString(font, Component.translatable(K + "none"), x + 8, ly, PanelCharts.DIM, false);
+        if (lines.isEmpty()) ui.text(Component.translatable(K + "none"), 11, y, PanelStyle.DIM);
         scroll = Math.min(scroll, Math.max(0, lines.size() - max));
         for (int i = scroll; i < lines.size() && i - scroll < max; i++) {
             Object o = lines.get(i);
-            int ry = ly + (i - scroll) * 13;
-            String text;
-            String id;
+            int ry = y + (i - scroll) * 13;
+            String text, id;
             int kind;
             long key;
             if (o instanceof CardView.OrderLine l) {
                 id = l.commodity();
-                text = Component.translatable(K + (l.buy() ? "order_buy" : "order_sell"), name(id), PanelCharts.number(l.remaining()),
-                    PanelCharts.number(l.price())).getString();
+                text = Component.translatable(K + (l.buy() ? "order_buy" : "order_sell"), name(id), PanelStyle.number(l.remaining()),
+                    PanelStyle.number(l.price())).getString();
                 kind = CardPackets.CANCEL_ORDER;
                 key = l.id();
             } else {
                 CardView.AuctionLine a = (CardView.AuctionLine) o;
                 id = a.item();
-                text = Component.translatable(K + "auction", name(id), PanelCharts.number(a.quantity()), a.minPercent()).getString();
+                text = Component.translatable(K + "auction", name(id), PanelStyle.number(a.quantity()), a.minPercent()).getString();
                 kind = CardPackets.CANCEL_AUCTION;
                 key = a.id();
             }
-            g.renderItem(new ItemStack(item(id)), x + 6, ry - 4);
-            g.drawString(font, font.plainSubstrByWidth(text, W - 90), x + 26, ry, PanelCharts.TEXT, false);
-            final int k = kind;
-            final long a = key;
-            button(g, x + W - 58, ry - 2, 52, 12, Component.translatable(K + "cancel"), false, () -> act(k, a), mx, my);
+            g.renderItem(new ItemStack(item(id)), left + 8, top + ry - 4);
+            ui.line(text, 28, ry, W - 94, PanelStyle.TEXT);
+            ui.button(W - 61, ry - 2, 52, 12, Component.translatable(K + "cancel"), false, true, () -> act(kind, key));
         }
-        g.drawString(font, font.plainSubstrByWidth(Component.translatable(K + "remote_help").getString(), W - 12), x + 6, y + H - 11, PanelCharts.DIM, false);
+        ui.line(Component.translatable(K + "remote_help").getString(), 8, H - 13, W - 16, PanelStyle.DIM);
     }
 
-    private void cards(GuiGraphics g, CardView v, int x, int y, int mx, int my) {
-        int ly = y + 26;
-        g.drawString(font, Component.translatable(K + "issued", v.cards().size()), x + 6, ly, PanelCharts.ACCENT, false);
-        if (!v.cards().isEmpty()) button(g, x + W - 86, ly - 3, 80, 13, Component.translatable(K + "revoke_all"), false, () -> act(CardPackets.REVOKE_ALL, 0), mx, my);
-        ly += 14;
-        if (v.cards().isEmpty()) g.drawString(font, Component.translatable(K + "no_cards"), x + 8, ly, PanelCharts.DIM, false);
-        int max = (y + H - 20 - ly) / 13;
+    private void cards(CardView v) {
+        int y = 27;
+        ui.text(Component.translatable(K + "issued", v.cards().size()), 9, y, PanelStyle.ACCENT);
+        if (!v.cards().isEmpty()) ui.button(W - 89, y - 3, 80, 13, Component.translatable(K + "revoke_all"), false, true, () -> act(CardPackets.REVOKE_ALL, 0));
+        y += 15;
+        if (v.cards().isEmpty()) ui.text(Component.translatable(K + "no_cards"), 11, y, PanelStyle.DIM);
+        int max = (H - 19 - y) / 13;
         scroll = Math.min(scroll, Math.max(0, v.cards().size() - max));
         for (int i = scroll; i < v.cards().size() && i - scroll < max; i++) {
             CardView.CardLine c = v.cards().get(i);
-            int ry = ly + (i - scroll) * 13;
-            String text = Component.translatable(K + "card_line", c.holder(), Component.translatable("gui.mio_icif.terminal.level." + Math.max(0, Math.min(4, c.level()))),
-                c.expiry() + 1, Math.max(0, c.expiry() - v.day() + 1), c.serial()).getString();
-            g.drawString(font, font.plainSubstrByWidth(text, W - 72), x + 8, ry, PanelCharts.TEXT, false);
-            final long serial = c.serial();
-            button(g, x + W - 58, ry - 2, 52, 12, Component.translatable(K + "revoke"), false, () -> act(CardPackets.REVOKE, serial), mx, my);
+            int ry = y + (i - scroll) * 13;
+            ui.line(Component.translatable(K + "card_line", c.holder(), Component.translatable("gui.mio_icif.terminal.level." + Math.max(0, Math.min(4, c.level()))),
+                c.expiry() + 1, Math.max(0, c.expiry() - v.day() + 1), c.serial()).getString(), 9, ry, W - 74, PanelStyle.TEXT);
+            ui.button(W - 61, ry - 2, 52, 12, Component.translatable(K + "revoke"), false, true, () -> act(CardPackets.REVOKE, c.serial()));
         }
-        for (var line : font.split(Component.translatable(K + "cards_help"), W - 12)) {
-            g.drawString(font, line, x + 6, y + H - 22, PanelCharts.DIM, false);
-            break;
-        }
+        ui.line(Component.translatable(K + "cards_help").getString(), 8, H - 13, W - 16, PanelStyle.DIM);
     }
 }

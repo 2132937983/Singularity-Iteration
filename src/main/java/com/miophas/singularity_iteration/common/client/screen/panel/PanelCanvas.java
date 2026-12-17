@@ -9,7 +9,7 @@ import java.util.List;
  * font and {@code GuiGraphics}; the offline layout harness implements it with the vanilla font's advances and the language
  * files, records every element and checks that none overlaps another or leaves the screen or its panel.
  *
- * <p>Elements: <b>containers</b> ({@link #panel}, {@link #strip}) hold the elements drawn after them; <b>backgrounds</b>
+ * <p>Elements: <b>containers</b> ({@link #shell}, {@link #panel}) hold the elements drawn after them; <b>backgrounds</b>
  * ({@link #fill}, {@link #outline}, {@link #candles}, {@link #line}, {@link #bar}) may lie under anything; everything else
  * (text 8 px high, items and slots 16 x 16, sparklines, buttons, number boxes 12 px high) is <b>foreground</b> and must not
  * overlap other foreground elements.
@@ -48,6 +48,9 @@ public interface PanelCanvas {
 
     // ------------------------------------------------------------------ drawing
 
+    /** The light shell over the whole window; it lies under everything. */
+    void shell();
+
     void fill(int x0, int y0, int x1, int y1, int colour);
 
     /** A fill above items (a lock shade over an icon). */
@@ -55,11 +58,8 @@ public interface PanelCanvas {
 
     void outline(int x, int y, int w, int h, int colour);
 
-    /** A panel: background and frame; it contains the elements drawn after it. */
+    /** A dark screen in the shell; it contains the elements drawn after it. Elements outside every panel lie on the shell. */
     void panel(int x, int y, int w, int h);
-
-    /** A coloured strip without frame (header, status bar); it contains the elements drawn after it. */
-    void strip(int x, int y, int w, int h, int colour);
 
     void text(String text, int x, int y, int colour);
 

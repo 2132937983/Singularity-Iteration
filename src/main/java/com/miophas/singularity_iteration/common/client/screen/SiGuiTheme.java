@@ -89,4 +89,18 @@ public final class SiGuiTheme {
         g.fill(x, y, x + w, y + 1, VanillaFrame.SLOT);
         g.fill(x, y + 1, x + w, y + 2, VanillaFrame.LIGHT);
     }
+
+    /** 0.1.11.398: the ink on a light shell for a text colour of the dark screens ({@link DspUi}); any other colour stays. */
+    public static int ink(int colour) {
+        return switch (colour) {
+            case DspUi.TEXT -> INK;
+            case DspUi.TEXT_DIM -> DIM;
+            case DspUi.CYAN -> ACCENT;
+            case DspUi.ORANGE -> WARN;
+            case DspUi.GREEN -> GOOD;
+            case DspUi.RED -> BAD;
+            case DspUi.FRAME -> VanillaFrame.SLOT;
+            default -> colour;
+        };
+    }
 }

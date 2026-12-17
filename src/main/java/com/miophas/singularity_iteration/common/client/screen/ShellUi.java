@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.client.screen;
+
+import com.miophas.singularity_iteration.common.client.screen.panel.PanelStyle;
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+
+/**
+ * 0.1.11.398: a light shell with dark screens in it, drawn anew each frame: the trade screens, the ID card and the grid
+ * monitor. Numbers and lists go on a {@link #screen}; slots and settings lie on the shell. The caller gives every element one
+ * colour, the one for a dark screen; where the element lies decides how it is drawn: on the shell the text takes the
+ * matching dark ink and a button is a grey key, on a screen the button is an outline. Also keeps the click areas, the wheel
+ * areas and the tooltip of the frame. All coordinates are relative to the origin given to {@link #begin}.
+ */
+@OnlyIn(Dist.CLIENT)
+public final class ShellUi {
+    private record Area(int x, int y, int w, int h, Runnable left, Runnable right, boolean key) { }
+
+    private record Wheel(int x, int y, int w, int h, IntConsumer scroll) { }
+
+    private final Font font = Minecraft.getInstance().font;
+    private final List<int[]> screens = new ArrayList<>();
+    private final List<Area> areas = new ArrayList<>();
+    private final List<Wheel> wheels = new ArrayList<>();
+    private GuiGraphics g;
+    private int ox, oy, mx, my;
+    private Component tip;
+
+    /** Starts a frame: forgets the areas and the tooltip of the last one. */
+    public void begin(GuiGraphics graphics, int originX, int originY, int mouseX, int mouseY) {
+        g = graphics;
+        ox = originX;
+        oy = originY;
+        mx = mouseX - originX;
+        my = mouseY - originY;
+        screens.clear();
+        areas.clear();
+        wheels.clear();
+        tip = null;
+    }
+
+    // ---- surfaces
+
+    public void shell(int w, int h) { VanillaFrame.panel(g, ox, oy, w, h); }
+
+    /** A dark screen; what is drawn on it later takes its colours. */
+    public void screen(int x, int y, int w, int h) {
+        if (w < 3 || h < 3) return;
+        screens.add(new int[] {x, y, w, h});
+        DspUi.screen(g, ox + x, oy + y, w, h);
+    }
+
+    private boolean dark(int x, int y) {
+        for (int[] s : screens) if (in(x, y, s[0], s[1], s[2], s[3])) return true;
+        return false;
+    }
+
+    /** {@code colour} (a dark screen's) as it is drawn at the place: itself on a screen, its ink on the shell. */
+    private int at(int x, int y, int colour) {
+        if (dark(x, y)) return colour;
+        return colour == PanelStyle.up() ? SiGuiTheme.GOOD : colour == PanelStyle.down() ? SiGuiTheme.BAD : SiGuiTheme.ink(colour);
+    }
+
+    // ---- text
+
+    public void text(String s, int x, int y, int colour) { g.drawString(font, s, ox + x, oy + y, at(x, y, colour), false); }
+
+    public void text(Component c, int x, int y, int colour) { g.drawString(font, c, ox + x, oy + y, at(x, y, colour), false); }
+
+    public void right(String s, int right, int y, int colour) {
+        int x = right - font.width(s);
+        text(s, x, y, colour);
+    }
+
+    /** Text three quarters as large. */
+    public void small(String s, int x, int y, int w, int colour) {
+        DspUi.small(g, font, font.plainSubstrByWidth(s, (int) (w / 0.75F)), ox + x, oy + y, at(x, y, colour));
+    }
+
+    /** A line of at most {@code w}; a longer one ends in an ellipsis and is whole in the tooltip. */
+    public void line(String s, int x, int y, int w, int colour) {
+        String fit = fit(s, w);
+        text(fit, x, y, colour);
+        if (!fit.equals(s)) hover(x, y - 1, w, 10, s);
+    }
+
+    private String fit(String s, int w) {
+        return font.width(s) <= w ? s : font.plainSubstrByWidth(s, Math.max(0, w - font.width("…"))) + "…";
+    }
+
+    /** {@code c} broken to {@code w}, down to {@code bottom} (a text cut there is whole in the tooltip); returns the y under the last line. */
+    public int lines(Component c, int x, int y, int w, int step, int bottom, int colour) {
+        int top = y;
+        for (var l : font.split(c, w)) {
+            if (y + 8 > bottom) { hover(x, top, w, y - top, c); break; }
+            g.drawString(font, l, ox + x, oy + y, at(x, y, colour), false);
+            y += step;
+        }
+        return y;
+    }
+
+    // ---- shapes
+
+    public void fill(int x0, int y0, int x1, int y1, int colour) { g.fill(ox + x0, oy + y0, ox + x1, oy + y1, at(x0, y0, colour)); }
+
+    public void outline(int x, int y, int w, int h, int colour) { g.renderOutline(ox + x, oy + y, w, h, at(x, y, colour)); }
+
+    /** Every second row of a list. */
+    public void stripe(int row, int x, int y, int w, int h) { if (row % 2 == 0) fill(x, y, x + w, y + h, 0x10FFFFFF); }
+
+    /** The frame of a slot whose item is at (x, y). */
+    public void slot(int x, int y) { VanillaFrame.slot(g, ox + x - 1, oy + y - 1); }
+
+    /** The 27 slots of the inventory and the 9 of the hotbar. */
+    public void inventory(int x, int y, int hotbarY) {
+        for (int i = 0; i < 36; i++) slot(x + i % 9 * 18, i < 27 ? y + i / 9 * 18 : hotbarY);
+    }
+
+    // ---- controls
+
+    /** A button: a grey key on the shell, an outline on a screen. A label too long for it is whole in the tooltip. */
+    public void button(int x, int y, int w, int h, String label, boolean on, boolean enabled, Runnable click) {
+        boolean hot = enabled && in(mx, my, x, y, w, h);
+        if (font.width(label) > w - 4) hover(x, y, w, h, label);
+        if (dark(x + w / 2, y + h / 2)) ConsoleUi.key(g, font, ox + x, oy + y, w, h, label, hot, on ? ConsoleUi.MAIN : ConsoleUi.NORMAL, on, enabled);
+        else SiButton.draw(g, ox + x, oy + y, w, h, Component.literal(label), on, hot, enabled);
+        if (enabled) areas.add(new Area(x, y, w, h, click, null, true));
+    }
+
+    public void button(int x, int y, int w, int h, Component label, boolean on, boolean enabled, Runnable click) {
+        button(x, y, w, h, label.getString(), on, enabled, click);
+    }
+
+    /** A click area; null does nothing. */
+    public void area(int x, int y, int w, int h, Runnable left, Runnable right) { areas.add(new Area(x, y, w, h, left, right, false)); }
+
+    /** A wheel area: {@code scroll} receives +1 (down) or -1 (up). */
+    public void wheel(int x, int y, int w, int h, IntConsumer scroll) { wheels.add(new Wheel(x, y, w, h, scroll)); }
+
+    public void hover(int x, int y, int w, int h, String text) { if (in(mx, my, x, y, w, h)) tip = Component.literal(text); }
+
+    public void hover(int x, int y, int w, int h, Component text) { if (in(mx, my, x, y, w, h)) tip = text; }
+
+    private static boolean in(double px, double py, int x, int y, int w, int h) { return px >= x && px < x + w && py >= y && py < y + h; }
+
+    // ---- input and tooltip, in screen coordinates
+
+    public boolean clicked(double mouseX, double mouseY, int button) {
+        for (int i = areas.size() - 1; i >= 0; i--) {
+            Area a = areas.get(i);
+            Runnable action = button == 0 ? a.left : button == 1 ? a.right : null;
+            if (action == null || !in(mouseX - ox, mouseY - oy, a.x, a.y, a.w, a.h)) continue;
+            if (a.key) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.55F));
+            action.run();
+            return true;
+        }
+        return false;
+    }
+
+    public boolean scrolled(double mouseX, double mouseY, double delta) {
+        if (delta == 0) return false;
+        for (int i = wheels.size() - 1; i >= 0; i--) {
+            Wheel w = wheels.get(i);
+            if (in(mouseX - ox, mouseY - oy, w.x, w.y, w.w, w.h)) { w.scroll.accept(delta > 0 ? -1 : 1); return true; }
+        }
+        return false;
+    }
+
+    public void tooltip() { if (tip != null) g.renderTooltip(font, font.split(tip, 220), ox + mx, oy + my); }
+}

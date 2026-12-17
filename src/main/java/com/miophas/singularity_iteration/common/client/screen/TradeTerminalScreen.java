@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
-import com.miophas.singularity_iteration.common.client.screen.panel.PanelCharts;
+import com.miophas.singularity_iteration.common.client.screen.panel.PanelStyle;
 import com.miophas.singularity_iteration.common.exchange.CardView;
 import com.miophas.singularity_iteration.common.exchange.ExchangeView;
 import com.miophas.singularity_iteration.common.exchange.MinPrice;
@@ -15,7 +15,6 @@ import com.miophas.singularity_iteration.common.exchange.WealthRules;
 import com.miophas.singularity_iteration.common.future.FutureCommodity;
 import com.miophas.singularity_iteration.common.future.FutureCommodityManager;
 import com.miophas.singularity_iteration.common.menu.producer.TradeTerminalMenu;
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -42,18 +41,13 @@ import org.lwjgl.glfw.GLFW;
 @SuppressWarnings("null")
 public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
     private static final String K = "gui.mio_icif.terminal.";
-    private static final int W = 320, H = 222, TABS = 7, COL_X = 176, SETTLE_PAGE_X = 8, SETTLE_PAGE_Y = 34;
+    private static final int W = 326, H = 222, TABS = 7, COL_X = 176, SETTLE_PAGE_X = 8, SETTLE_PAGE_Y = 34;
     /** 0.1.10.42: the ranking tab uses the texts of the exchange panel's ranking. */
     private static final String EX = "gui.mio_icif.exchange.";
 
-    private record Region(int x, int y, int w, int h, Runnable click) {
-        boolean inside(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
-    }
-
-    private final List<Region> regions = new ArrayList<>();
+    private final ShellUi ui = new ShellUi();
     private int tab;
     private int requestTimer;
-    private String hoverText;
     private String settleSeen = "";
     // order editor
     private int editing = -1, commodity;
@@ -150,12 +144,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
             if (b.isVisible() && b.mouseClicked(mx, my, button)) { setFocused(b); return true; }
         }
         if (getFocused() instanceof EditBox b) { b.setFocused(false); setFocused(null); }
-        if (button == 0) {
-            for (int i = regions.size() - 1; i >= 0; i--) {
-                Region r = regions.get(i);
-                if (r.inside(mx, my)) { r.click().run(); return true; }
-            }
-        }
+        if (ui.clicked(mx, my, button)) return true;
         return (tab == 0 || tab == 4) && super.mouseClicked(mx, my, button);
     }
 
@@ -185,26 +174,6 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         return super.mouseScrolled(mx, my, sx, sy);
     }
 
-    private void button(GuiGraphics g, int x, int y, int w, int h, Component label, boolean on, boolean enabled, Runnable click, int mx, int my) {
-        int ax = leftPos + x, ay = topPos + y;
-        boolean hot = enabled && mx >= ax && mx < ax + w && my >= ay && my < ay + h;
-        g.fill(ax, ay, ax + w, ay + h, !enabled ? 0xFF161B22 : on ? 0xFF2F81F7 : hot ? 0xFF2D3748 : 0xFF1F2630);
-        g.renderOutline(ax, ay, w, h, on ? 0xFF58A6FF : PanelCharts.PANEL_LINE);
-        String text = label.getString();
-        if (font.width(text) > w - 4) text = font.plainSubstrByWidth(text, w - 6);
-        g.drawString(font, text, ax + (w - font.width(text)) / 2, ay + (h - 8) / 2, enabled ? PanelCharts.TEXT : PanelCharts.DIM, false);
-        if (enabled) regions.add(new Region(ax, ay, w, h, click));
-    }
-
-    private void text(GuiGraphics g, Component c, int x, int y, int colour) { g.drawString(font, c, leftPos + x, topPos + y, colour, false); }
-
-    private void text(GuiGraphics g, String s, int x, int y, int colour) { g.drawString(font, s, leftPos + x, topPos + y, colour, false); }
-
-    private void hover(int x, int y, int w, int h, String text, int mx, int my) {
-        int ax = leftPos + x, ay = topPos + y;
-        if (mx >= ax && mx < ax + w && my >= ay && my < ay + h) hoverText = text;
-    }
-
     private void place(EditBox b, int x, int y, int w) {
         b.setX(leftPos + x); b.setY(topPos + y); b.setWidth(w); b.setVisible(true);
     }
@@ -222,22 +191,23 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mx, int my) {
-        g.fill(leftPos, topPos, leftPos + W, topPos + H, 0xF00D1117);
-        g.renderOutline(leftPos, topPos, W, H, PanelCharts.PANEL_LINE);
+        ui.begin(g, leftPos, topPos, mx, my);
+        ui.shell(W, H);
         TerminalView v = TerminalClientState.view();
-        header(g, v, mx, my);
+        header(g, v);
         if (v == null) {
-            g.drawCenteredString(font, Component.translatable(K + "loading"), leftPos + W / 2, topPos + H / 2, PanelCharts.DIM);
+            Component loading = Component.translatable(K + "loading");
+            ui.text(loading, (W - font.width(loading)) / 2, H / 2, PanelStyle.DIM);
             return;
         }
         switch (tab) {
-            case 0 -> buffer(g, v, mx, my);
-            case 1 -> orders(g, v, mx, my);
-            case 2 -> access(g, v, mx, my);
+            case 0 -> buffer(g, v);
+            case 1 -> orders(g, v);
+            case 2 -> access(v);
             case 3 -> log(g, v);
-            case 4 -> settlement(g, v, mx, my);
-            case 6 -> ranking(g, v, mx, my);
-            default -> cards(g, v, mx, my);
+            case 4 -> settlement(g, v);
+            case 6 -> ranking(v);
+            default -> cards(v);
         }
     }
 
@@ -249,8 +219,6 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        regions.clear();
-        hoverText = null;
         for (EditBox b : boxes()) b.setVisible(false);
         menu.bufferView = tab == 0;
         menu.settleView = tab == 4;
@@ -259,193 +227,187 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         settle.x = tab == 4 ? SETTLE_PAGE_X : TradeTerminalMenu.SETTLE_X;
         settle.y = tab == 4 ? SETTLE_PAGE_Y : TradeTerminalMenu.SETTLE_Y;
         super.render(g, mx, my, pt);
-        if (hoverText != null) g.renderTooltip(font, font.split(Component.literal(hoverText), 220), mx, my);
+        if (menu.getCarried().isEmpty() && (hoveredSlot == null || !hoveredSlot.hasItem())) ui.tooltip();
     }
 
-    private void header(GuiGraphics g, TerminalView v, int mx, int my) {
-        g.fill(leftPos, topPos, leftPos + W, topPos + 20, 0xFF161B22);
+    private void header(GuiGraphics g, TerminalView v) {
         // 0.1.10.42: seven tabs; narrower padding when they do not leave 60 px for the owner line
         int pad = 10, gap = 2, sum = 0;
         for (int i = 0; i < TABS; i++) sum += font.width(Component.translatable(K + "tab." + i));
         if (4 + sum + TABS * (pad + gap) > W - 60) { pad = 6; gap = 1; }
-        int x = 4;
+        int x = 5;
         for (int i = 0; i < TABS; i++) {
             Component label = Component.translatable(K + "tab." + i);
             int w = font.width(label) + pad;
             final int t = i;
-            button(g, x, 3, w, 14, label, tab == i, true, () -> { tab = t; request(); }, mx, my);
+            ui.button(x, 5, w, 13, label, tab == i, true, () -> { tab = t; request(); });
             x += w + gap;
         }
         if (v != null) {
             String right = v.owner().isEmpty() ? Component.translatable(K + "no_owner").getString()
                 : Component.translatable(K + "owner", v.owner()).getString();
-            int colour = v.owner().isEmpty() ? PanelCharts.down() : v.ownerOnline() ? PanelCharts.up() : PanelCharts.WARN;
-            String help = Component.translatable(K + "owner_help", levelName(v.level()), PanelCharts.number(v.energy()),
-                PanelCharts.number(v.maxEnergy())).getString();
-            int room = W - x - 8;
+            int colour = v.owner().isEmpty() ? PanelStyle.BAD : v.ownerOnline() ? PanelStyle.GOOD : PanelStyle.WARN;
+            String help = Component.translatable(K + "owner_help", levelName(v.level()), PanelStyle.number(v.energy()),
+                PanelStyle.number(v.maxEnergy())).getString();
+            int room = W - x - 10;
             if (room >= 40 && font.width(right) <= room) {
-                PanelCharts.right(g, font, right, leftPos + W - 5, topPos + 6, colour);
+                ui.right(right, W - 8, 8, colour);
             } else {
                 // 0.1.10.42: a lamp in the owner's state when the name does not fit (before: the line was cut to a few letters)
-                g.fill(leftPos + W - 11, topPos + 7, leftPos + W - 5, topPos + 13, colour);
+                SiGuiTheme.led(g, leftPos + W - 14, topPos + 8, SiGuiTheme.ink(colour));
                 help = right + " \u00b7 " + help;
             }
-            hover(x, 3, W - x - 4, 14, help, mx, my);
+            ui.hover(x, 4, W - x - 4, 14, help);
         }
-    }
-
-    private void slotFrame(GuiGraphics g, int x, int y) {
-        int ax = leftPos + x, ay = topPos + y;
-        g.fill(ax - 1, ay - 1, ax + 17, ay + 17, PanelCharts.PANEL_LINE);
-        g.fill(ax, ay, ax + 16, ay + 16, 0xFF0D1117);
     }
 
     // ------------------------------------------------------------------ buffer page
 
-    private void buffer(GuiGraphics g, TerminalView v, int mx, int my) {
+    private void buffer(GuiGraphics g, TerminalView v) {
         boolean trade = TerminalRules.may(v.level(), TerminalRules.Action.SETTLE);
         boolean config = TerminalRules.may(v.level(), TerminalRules.Action.EDIT_ORDERS);
-        text(g, Component.translatable(K + "sell_buffer"), TradeTerminalMenu.SELL_X, 24, PanelCharts.ACCENT);
-        hover(TradeTerminalMenu.SELL_X, 22, 160, 10, Component.translatable(K + "sell_buffer_help").getString(), mx, my);
-        for (int i = 0; i < TerminalRules.SELL_SLOTS; i++) slotFrame(g, TradeTerminalMenu.SELL_X + (i % 9) * 18, TradeTerminalMenu.SELL_Y + (i / 9) * 18);
-        text(g, Component.translatable(K + "output_buffer"), TradeTerminalMenu.SELL_X, TradeTerminalMenu.OUTPUT_Y - 10, PanelCharts.ACCENT);
-        for (int i = 0; i < TerminalRules.OUTPUT_SLOTS; i++) slotFrame(g, TradeTerminalMenu.SELL_X + i * 18, TradeTerminalMenu.OUTPUT_Y);
-        text(g, Component.translatable("container.inventory"), TradeTerminalMenu.SELL_X, TradeTerminalMenu.INV_Y - 10, PanelCharts.DIM);
-        for (int i = 0; i < 36; i++)
-            slotFrame(g, TradeTerminalMenu.SELL_X + (i % 9) * 18, i < 27 ? TradeTerminalMenu.INV_Y + (i / 9) * 18 : TradeTerminalMenu.HOTBAR_Y);
+        ui.text(Component.translatable(K + "sell_buffer"), TradeTerminalMenu.SELL_X, 24, PanelStyle.ACCENT);
+        ui.hover(TradeTerminalMenu.SELL_X, 22, 160, 10, Component.translatable(K + "sell_buffer_help").getString());
+        for (int i = 0; i < TerminalRules.SELL_SLOTS; i++) ui.slot(TradeTerminalMenu.SELL_X + (i % 9) * 18, TradeTerminalMenu.SELL_Y + (i / 9) * 18);
+        ui.text(Component.translatable(K + "output_buffer"), TradeTerminalMenu.SELL_X, TradeTerminalMenu.OUTPUT_Y - 10, PanelStyle.ACCENT);
+        for (int i = 0; i < TerminalRules.OUTPUT_SLOTS; i++) ui.slot(TradeTerminalMenu.SELL_X + i * 18, TradeTerminalMenu.OUTPUT_Y);
+        ui.text(Component.translatable("container.inventory"), TradeTerminalMenu.SELL_X, TradeTerminalMenu.INV_Y - 10, PanelStyle.DIM);
+        ui.inventory(TradeTerminalMenu.SELL_X, TradeTerminalMenu.INV_Y, TradeTerminalMenu.HOTBAR_Y);
 
         // settlement column
-        int x = COL_X, w = W - COL_X - 6;
-        text(g, Component.translatable(K + "settle"), x, 24, PanelCharts.ACCENT);
-        slotFrame(g, TradeTerminalMenu.SETTLE_X, TradeTerminalMenu.SETTLE_Y);
+        int x = COL_X, w = W - COL_X - 8;
+        ui.text(Component.translatable(K + "settle"), x, 24, PanelStyle.ACCENT);
+        ui.slot(TradeTerminalMenu.SETTLE_X, TradeTerminalMenu.SETTLE_Y);
         ExchangeView.SettleView st = v.settle();
         long now = 0, auc = 0, items = 0;
         for (ExchangeView.BoxLine l : st.lines()) { now += l.nowCoins(); auc += l.auctionCoins(); items += l.quantity(); }
         Component kind = Component.translatable("gui.mio_icif.exchange.settle.kind." + Math.max(0, Math.min(3, st.kind())));
-        g.drawString(font, font.plainSubstrByWidth(kind.getString(), W - TradeTerminalMenu.SETTLE_X - 26), leftPos + TradeTerminalMenu.SETTLE_X + 20,
-            topPos + TradeTerminalMenu.SETTLE_Y + 4, PanelCharts.DIM, false);
-        hover(x, 22, w, 32, Component.translatable(K + "settle_help").getString(), mx, my);
+        ui.text(font.plainSubstrByWidth(kind.getString(), W - TradeTerminalMenu.SETTLE_X - 28), TradeTerminalMenu.SETTLE_X + 20, TradeTerminalMenu.SETTLE_Y + 4,
+            PanelStyle.DIM);
+        ui.hover(x, 22, w, 32, Component.translatable(K + "settle_help").getString());
         // 0.1.10.29: the instant column at the minimum (from the curves); the rows two to a line, so the column ends above the
         // terminal block (before, Unload at y 139 lay under Output mode at y 141)
         now = nowCoins(v, st);
+        ui.screen(x - 3, 53, w + 5, 24);
         int y = 56;
-        text(g, font.plainSubstrByWidth(Component.translatable(K + "settle_quote", PanelCharts.number(items), PanelCharts.number(now),
-            PanelCharts.number(auc)).getString(), w), x, y, PanelCharts.TEXT);
-        hover(x, y - 1, w, 10, Component.translatable(K + "settle_quote_help").getString(), mx, my);
+        ui.text(font.plainSubstrByWidth(Component.translatable(K + "settle_quote", PanelStyle.number(items), PanelStyle.number(now),
+            PanelStyle.number(auc)).getString(), w), x, y, PanelStyle.TEXT);
+        ui.hover(x, y - 1, w, 10, Component.translatable(K + "settle_quote_help").getString());
         y += 11;
-        text(g, font.plainSubstrByWidth(Component.translatable(K + "settle_uu_coins", PanelCharts.number(st.uu()), PanelCharts.number(st.coins())).getString(), w),
-            x, y, PanelCharts.DIM);
+        ui.text(font.plainSubstrByWidth(Component.translatable(K + "settle_uu_coins", PanelStyle.number(st.uu()), PanelStyle.number(st.coins())).getString(), w),
+            x, y, PanelStyle.DIM);
         y += 11;
         int half = (w - 2) / 2;
-        sellButtons(g, x, y, half, trade, mx, my);
+        sellButtons(x, y, half, trade);
         y += 14;
-        minRow(g, x, y, w, mx, my);
+        minRow(x, y, w);
         y += 14;
-        button(g, x, y, half, 13, Component.translatable(K + "uu_in_short"), false, trade, () -> act(TerminalPackets.SETTLE_UU, 0, "", 0, 0, 0), mx, my);
-        hover(x, y, half, 13, Component.translatable(K + "uu_in").getString(), mx, my);
-        button(g, x + half + 2, y, half, 13, Component.translatable(K + "coins_in_short"), false, trade && st.coins() > 0,
-            () -> act(TerminalPackets.SETTLE_COINS, 0, "", 0, 0, 0), mx, my);
-        hover(x + half + 2, y, half, 13, Component.translatable(K + "coins_in_help").getString(), mx, my);
+        ui.button(x, y, half, 13, Component.translatable(K + "uu_in_short"), false, trade, () -> act(TerminalPackets.SETTLE_UU, 0, "", 0, 0, 0));
+        ui.hover(x, y, half, 13, Component.translatable(K + "uu_in").getString());
+        ui.button(x + half + 2, y, half, 13, Component.translatable(K + "coins_in_short"), false, trade && st.coins() > 0,
+            () -> act(TerminalPackets.SETTLE_COINS, 0, "", 0, 0, 0));
+        ui.hover(x + half + 2, y, half, 13, Component.translatable(K + "coins_in_help").getString());
         y += 14;
-        button(g, x, y, half, 13, Component.translatable(K + "load"), false, trade, () -> act(TerminalPackets.SETTLE_LOAD, 0, "", 0, 0, 0), mx, my);
-        hover(x, y, half, 13, Component.translatable(K + "load_help").getString(), mx, my);
-        button(g, x + half + 2, y, half, 13, Component.translatable(K + "unload"), false, config, () -> act(TerminalPackets.SETTLE_UNLOAD, 0, "", 0, 0, 0), mx, my);
-        hover(x + half + 2, y, half, 13, Component.translatable(K + "unload_help").getString(), mx, my);
+        ui.button(x, y, half, 13, Component.translatable(K + "load"), false, trade, () -> act(TerminalPackets.SETTLE_LOAD, 0, "", 0, 0, 0));
+        ui.hover(x, y, half, 13, Component.translatable(K + "load_help").getString());
+        ui.button(x + half + 2, y, half, 13, Component.translatable(K + "unload"), false, config, () -> act(TerminalPackets.SETTLE_UNLOAD, 0, "", 0, 0, 0));
+        ui.hover(x + half + 2, y, half, 13, Component.translatable(K + "unload_help").getString());
         // the terminal itself
         y = TradeTerminalMenu.INV_Y - 4;
-        text(g, Component.translatable(K + "terminal"), x, y, PanelCharts.ACCENT);
+        ui.text(Component.translatable(K + "terminal"), x, y, PanelStyle.ACCENT);
         y += 11;
-        button(g, x, y, w, 13, Component.translatable(K + (v.outputMode() ? "output_on" : "output_off")), v.outputMode(), config,
-            () -> act(TerminalPackets.OUTPUT_MODE, 0, "", 0, 0, v.outputMode() ? 0 : 1), mx, my);
-        hover(x, y, w, 13, Component.translatable(K + "output_help").getString(), mx, my);
+        ui.button(x, y, w, 13, Component.translatable(K + (v.outputMode() ? "output_on" : "output_off")), v.outputMode(), config,
+            () -> act(TerminalPackets.OUTPUT_MODE, 0, "", 0, 0, v.outputMode() ? 0 : 1));
+        ui.hover(x, y, w, 13, Component.translatable(K + "output_help").getString());
         y += 15;
-        button(g, x, y, w, 13, Component.translatable(K + "run_now"), false, config, () -> act(TerminalPackets.RUN_NOW, 0, "", 0, 0, 0), mx, my);
-        y += 16;
-        if (v.ownerCoins() >= 0) text(g, font.plainSubstrByWidth(Component.translatable(K + "owner_coins", PanelCharts.number(v.ownerCoins())).getString(), w), x, y, PanelCharts.TEXT);
+        ui.button(x, y, w, 13, Component.translatable(K + "run_now"), false, config, () -> act(TerminalPackets.RUN_NOW, 0, "", 0, 0, 0));
+        y += 18;
+        ui.screen(x - 3, y - 3, w + 5, 35);
+        if (v.ownerCoins() >= 0) ui.text(font.plainSubstrByWidth(Component.translatable(K + "owner_coins", PanelStyle.number(v.ownerCoins())).getString(), w), x, y, PanelStyle.TEXT);
+        if (v.ownerCoins() >= 0) y += 11;
+        ui.text(font.plainSubstrByWidth(Component.translatable(K + "energy", PanelStyle.number(v.energy()), PanelStyle.number(v.maxEnergy())).getString(), w),
+            x, y, v.energyOk() ? PanelStyle.DIM : PanelStyle.BAD);
         y += 11;
-        text(g, font.plainSubstrByWidth(Component.translatable(K + "energy", PanelCharts.number(v.energy()), PanelCharts.number(v.maxEnergy())).getString(), w),
-            x, y, v.energyOk() ? PanelCharts.DIM : PanelCharts.down());
-        y += 11;
-        text(g, font.plainSubstrByWidth(Component.translatable(K + "your_level", levelName(v.level())).getString(), w), x, y, PanelCharts.DIM);
+        ui.text(font.plainSubstrByWidth(Component.translatable(K + "your_level", levelName(v.level())).getString(), w), x, y, PanelStyle.DIM);
     }
 
     // ------------------------------------------------------------------ orders page
 
-    private void orders(GuiGraphics g, TerminalView v, int mx, int my) {
+    private void orders(GuiGraphics g, TerminalView v) {
         boolean config = TerminalRules.may(v.level(), TerminalRules.Action.EDIT_ORDERS);
-        text(g, Component.translatable(K + "orders", v.orders().size(), TerminalRules.MAX_ORDERS), 6, 24, PanelCharts.ACCENT);
-        hover(6, 22, 200, 10, Component.translatable(K + "orders_help").getString(), mx, my);
+        ui.text(Component.translatable(K + "orders", v.orders().size(), TerminalRules.MAX_ORDERS), 6, 24, PanelStyle.ACCENT);
+        ui.hover(6, 22, 200, 10, Component.translatable(K + "orders_help").getString());
+        ui.screen(5, 33, W - 10, 122);
         int y = 36;
-        if (v.orders().isEmpty()) text(g, Component.translatable(K + "no_orders"), 8, y, PanelCharts.DIM);
+        if (v.orders().isEmpty()) ui.text(Component.translatable(K + "no_orders"), 8, y, PanelStyle.DIM);
         for (int i = 0; i < v.orders().size(); i++) {
             TerminalView.OrderLine o = v.orders().get(i);
-            if (i % 2 == 0) g.fill(leftPos + 4, topPos + y - 2, leftPos + W - 4, topPos + y + 13, 0x10FFFFFF);
+            ui.stripe(i, 6, y - 2, W - 12, 15);
             g.renderItem(new ItemStack(item(o.item())), leftPos + 6, topPos + y - 2);
             boolean buy = o.side() == 1;
             String what = buy
-                ? Component.translatable(K + "order_buy", PanelCharts.number(o.amount()), PanelCharts.number(o.limit())).getString()
+                ? Component.translatable(K + "order_buy", PanelStyle.number(o.amount()), PanelStyle.number(o.limit())).getString()
                 : Component.translatable(o.mode() == 0 ? K + "order_sell_auction" : o.mode() == 2 ? K + "order_sell_scrap" : K + "order_sell_now",
-                    PanelCharts.number(o.amount()), o.percent() ? o.limit() + "%" : PanelCharts.number(o.limit())).getString();
-            text(g, font.plainSubstrByWidth(what, 128), 26, y + 2, o.enabled() ? PanelCharts.TEXT : PanelCharts.DIM);
+                    PanelStyle.number(o.amount()), o.percent() ? o.limit() + "%" : PanelStyle.number(o.limit())).getString();
+            ui.text(font.plainSubstrByWidth(what, 128), 26, y + 2, o.enabled() ? PanelStyle.TEXT : PanelStyle.DIM);
             // 0.1.10.29: an instant sale order: its limit now and what the surplus of the sell buffer would sell for now
-            String est = !buy && o.mode() > 0 ? " | " + Component.translatable(K + "order_estimate", PanelCharts.number(o.estLimit()),
-                PanelCharts.number(o.estQuantity()), PanelCharts.number(o.estCoins())).getString() : "";
-            hover(4, y - 2, 150, 15, name(o.item()) + " - " + what + est, mx, my);
+            String est = !buy && o.mode() > 0 ? " | " + Component.translatable(K + "order_estimate", PanelStyle.number(o.estLimit()),
+                PanelStyle.number(o.estQuantity()), PanelStyle.number(o.estCoins())).getString() : "";
+            ui.hover(4, y - 2, 150, 15, name(o.item()) + " - " + what + est);
             String status = o.status() < 0 ? "" : Component.translatable(K + "status." + o.status()).getString();
-            int sc = o.status() == 0 ? PanelCharts.up() : o.status() == 1 || o.status() == 2 ? PanelCharts.DIM : PanelCharts.WARN;
-            text(g, font.plainSubstrByWidth(status, 62), 158, y + 2, sc);
-            if (o.status() >= 0) hover(156, y - 2, 64, 15, Component.translatable(K + "status_help." + o.status()).getString(), mx, my);
+            int sc = o.status() == 0 ? PanelStyle.GOOD : o.status() == 1 || o.status() == 2 ? PanelStyle.DIM : PanelStyle.WARN;
+            ui.text(font.plainSubstrByWidth(status, 62), 158, y + 2, sc);
+            if (o.status() >= 0) ui.hover(156, y - 2, 64, 15, Component.translatable(K + "status_help." + o.status()).getString());
             final int index = i;
-            button(g, 222, y, 16, 12, Component.literal(o.enabled() ? "\u25CF" : "\u25CB"), o.enabled(), config,
-                () -> act(TerminalPackets.ORDER_TOGGLE, index, "", 0, 0, 0), mx, my);
-            button(g, 240, y, 18, 12, Component.translatable(K + "edit"), editing == index, config, () -> edit(v, index), mx, my);
-            button(g, 260, y, 14, 12, Component.literal("x"), false, config, () -> {
+            ui.button(222, y, 16, 12, Component.literal(o.enabled() ? "\u25CF" : "\u25CB"), o.enabled(), config,
+                () -> act(TerminalPackets.ORDER_TOGGLE, index, "", 0, 0, 0));
+            ui.button(240, y, 18, 12, Component.translatable(K + "edit"), editing == index, config, () -> edit(v, index));
+            ui.button(260, y, 14, 12, Component.literal("x"), false, config, () -> {
                 act(TerminalPackets.ORDER_REMOVE, index, "", 0, 0, 0);
                 if (editing == index) editing = -1;
-            }, mx, my);
+            });
             y += 15;
         }
         // editor
-        int ey = 160;
-        g.fill(leftPos + 4, topPos + ey - 4, leftPos + W - 4, topPos + ey - 3, PanelCharts.PANEL_LINE);
-        text(g, Component.translatable(editing < 0 ? K + "new_order" : K + "edit_order", editing + 1), 6, ey, PanelCharts.ACCENT);
-        ey += 12;
-        button(g, 6, ey, 40, 14, Component.translatable(K + (editBuy ? "buy" : "sell")), editBuy, config, () -> editBuy = !editBuy, mx, my);
-        button(g, 48, ey, 56, 14, Component.translatable(K + (editMode == 2 ? "scrap" : editMode == 1 ? "instant" : "auction")), editMode > 0,
-            config && !editBuy, () -> editMode = (editMode + 1) % 3, mx, my);
-        hover(48, ey, 56, 14, Component.translatable(K + "mode_help").getString(), mx, my);
+        int ey = 158;
+        ui.text(Component.translatable(editing < 0 ? K + "new_order" : K + "edit_order", editing + 1), 6, ey, PanelStyle.ACCENT);
+        ey += 11;
+        ui.button(6, ey, 40, 14, Component.translatable(K + (editBuy ? "buy" : "sell")), editBuy, config, () -> editBuy = !editBuy);
+        ui.button(48, ey, 56, 14, Component.translatable(K + (editMode == 2 ? "scrap" : editMode == 1 ? "instant" : "auction")), editMode > 0,
+            config && !editBuy, () -> editMode = (editMode + 1) % 3);
+        ui.hover(48, ey, 56, 14, Component.translatable(K + "mode_help").getString());
         List<FutureCommodity> all = FutureCommodityManager.getCommodities();
         String id = all.isEmpty() ? "" : all.get(Math.floorMod(commodity, all.size())).getItemId();
-        button(g, 108, ey, 12, 14, Component.literal("<"), false, config && !all.isEmpty(), () -> commodity--, mx, my);
+        ui.button(108, ey, 12, 14, Component.literal("<"), false, config && !all.isEmpty(), () -> commodity--);
         if (!id.isEmpty()) g.renderItem(new ItemStack(item(id)), leftPos + 123, topPos + ey - 1);
-        text(g, font.plainSubstrByWidth(id.isEmpty() ? "-" : name(id), 112), 142, ey + 3, PanelCharts.TEXT);
-        hover(122, ey, 136, 14, Component.translatable(K + "item_help").getString(), mx, my);
-        button(g, 260, ey, 14, 14, Component.literal(">"), false, config && !all.isEmpty(), () -> commodity++, mx, my);
-        ey += 18;
-        text(g, Component.translatable(K + (editBuy ? "target" : "keep")), 6, ey + 2, PanelCharts.DIM);
+        ui.text(font.plainSubstrByWidth(id.isEmpty() ? "-" : name(id), 112), 142, ey + 3, PanelStyle.TEXT);
+        ui.hover(122, ey, 136, 14, Component.translatable(K + "item_help").getString());
+        ui.button(260, ey, 14, 14, Component.literal(">"), false, config && !all.isEmpty(), () -> commodity++);
+        ey += 16;
+        ui.text(Component.translatable(K + (editBuy ? "target" : "keep")), 6, ey + 2, PanelStyle.DIM);
         place(amountBox, 50, ey, 46);
         // 0.1.10.29: an instant sale's limit in coins or in percent of the bid without pressure (toggle)
         boolean pct = !editBuy && (editMode == 0 || editPercent);
         limitBox.setRange(editBuy ? 1 : 0, pct ? MinPrice.MAX_PERCENT : MAX_COINS);
-        text(g, font.plainSubstrByWidth(Component.translatable(K + (editBuy ? "max_price" : editMode > 0 ? (editPercent ? "min_price_percent" : "min_price")
-            : "min_percent")).getString(), 50), 102, ey + 2, PanelCharts.DIM);
+        ui.text(font.plainSubstrByWidth(Component.translatable(K + (editBuy ? "max_price" : editMode > 0 ? (editPercent ? "min_price_percent" : "min_price")
+            : "min_percent")).getString(), 50), 102, ey + 2, PanelStyle.DIM);
         if (!editBuy && editMode > 0) {
-            button(g, 154, ey, 12, 13, Component.literal(editPercent ? "%" : "c"), editPercent, config, () -> editPercent = !editPercent, mx, my);
-            hover(154, ey, 12, 13, Component.translatable("gui.mio_icif.exchange.percent_toggle_help").getString(), mx, my);
+            ui.button(154, ey, 12, 13, Component.literal(editPercent ? "%" : "c"), editPercent, config, () -> editPercent = !editPercent);
+            ui.hover(154, ey, 12, 13, Component.translatable("gui.mio_icif.exchange.percent_toggle_help").getString());
         }
         place(limitBox, 168, ey, 46);
-        button(g, 218, ey, 56, 13, Component.translatable(K + (editEnabled ? "enabled" : "disabled")), editEnabled, config,
-            () -> editEnabled = !editEnabled, mx, my);
-        ey += 17;
-        button(g, 6, ey, 80, 14, Component.translatable(K + "save"), false, config && !id.isEmpty(), () -> {
+        ui.button(218, ey, 56, 13, Component.translatable(K + (editEnabled ? "enabled" : "disabled")), editEnabled, config,
+            () -> editEnabled = !editEnabled);
+        ey += 16;
+        ui.button(6, ey, 80, 14, Component.translatable(K + "save"), false, config && !id.isEmpty(), () -> {
             int flags = (editBuy ? 1 : 0) | (editMode == 1 && !editBuy ? 2 : 0) | (editMode == 2 && !editBuy ? 8 : 0) | (editEnabled ? 4 : 0)
                 | (editPercent && !editBuy && editMode > 0 ? 16 : 0);
             act(TerminalPackets.ORDER_SET, editing, id, num(amountBox, 0), num(limitBox, 0), flags);
             editing = -1;
-        }, mx, my);
-        button(g, 90, ey, 60, 14, Component.translatable(K + "new"), false, config, () -> editing = -1, mx, my);
+        });
+        ui.button(90, ey, 60, 14, Component.translatable(K + "new"), false, config, () -> editing = -1);
         if (v.ownerCoins() >= 0)
-            PanelCharts.right(g, font, Component.translatable(K + "owner_coins", PanelCharts.number(v.ownerCoins())).getString(), leftPos + W - 6, topPos + ey + 3, PanelCharts.DIM);
+            ui.right(Component.translatable(K + "owner_coins", PanelStyle.number(v.ownerCoins())).getString(), W - 8, ey + 3, PanelStyle.DIM);
     }
 
     private void edit(TerminalView v, int index) {
@@ -465,144 +427,142 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
 
     // ------------------------------------------------------------------ access page
 
-    private void access(GuiGraphics g, TerminalView v, int mx, int my) {
+    private void access(TerminalView v) {
         boolean owner = TerminalRules.may(v.level(), TerminalRules.Action.EDIT_ACCESS);
-        text(g, Component.translatable(K + "access", v.access().size(), TerminalRules.MAX_ACCESS), 6, 24, PanelCharts.ACCENT);
-        hover(6, 22, 200, 10, Component.translatable(K + "access_help").getString(), mx, my);
+        ui.text(Component.translatable(K + "access", v.access().size(), TerminalRules.MAX_ACCESS), 6, 24, PanelStyle.ACCENT);
+        ui.hover(6, 22, 200, 10, Component.translatable(K + "access_help").getString());
+        ui.screen(5, 33, W - 10, 116);
         int y = 36;
-        if (v.access().isEmpty()) text(g, Component.translatable(K + "no_access"), 8, y, PanelCharts.DIM);
+        if (v.access().isEmpty()) ui.text(Component.translatable(K + "no_access"), 8, y, PanelStyle.DIM);
         for (int i = 0; i < v.access().size(); i++) {
             TerminalView.AccessLine a = v.access().get(i);
-            int x = i < 8 ? 6 : 142, ry = y + (i % 8) * 14;
-            text(g, font.plainSubstrByWidth(a.name(), 64), x, ry + 2, PanelCharts.TEXT);
+            int x = i < 8 ? 9 : 163, ry = y + (i % 8) * 14;
+            ui.text(font.plainSubstrByWidth(a.name(), 64), x, ry + 2, PanelStyle.TEXT);
             final String who = a.name();
             final int next = a.level() >= TerminalRules.CONFIG ? TerminalRules.VIEW : a.level() + 1;
-            button(g, x + 68, ry, 46, 12, levelName(a.level()), false, owner, () -> act(TerminalPackets.ACCESS_SET, 0, who, next, 0, 0), mx, my);
-            button(g, x + 116, ry, 14, 12, Component.literal("x"), false, owner, () -> act(TerminalPackets.ACCESS_SET, 0, who, 0, 0, 0), mx, my);
+            ui.button(x + 68, ry, 46, 12, levelName(a.level()), false, owner, () -> act(TerminalPackets.ACCESS_SET, 0, who, next, 0, 0));
+            ui.button(x + 116, ry, 14, 12, Component.literal("x"), false, owner, () -> act(TerminalPackets.ACCESS_SET, 0, who, 0, 0, 0));
         }
         int ey = 156;
-        g.fill(leftPos + 4, topPos + ey - 4, leftPos + W - 4, topPos + ey - 3, PanelCharts.PANEL_LINE);
-        text(g, Component.translatable(K + "add_player"), 6, ey + 2, PanelCharts.DIM);
+        ui.text(Component.translatable(K + "add_player"), 6, ey + 2, PanelStyle.DIM);
         place(nameBox, 70, ey, 90);
         final int lv = newLevel;
-        button(g, 164, ey, 50, 13, levelName(lv), false, owner, () -> newLevel = lv >= TerminalRules.CONFIG ? TerminalRules.VIEW : lv + 1, mx, my);
-        button(g, 218, ey, 56, 13, Component.translatable(K + "add"), false, owner && !nameBox.getValue().isBlank(), () -> {
+        ui.button(164, ey, 50, 13, levelName(lv), false, owner, () -> newLevel = lv >= TerminalRules.CONFIG ? TerminalRules.VIEW : lv + 1);
+        ui.button(218, ey, 56, 13, Component.translatable(K + "add"), false, owner && !nameBox.getValue().isBlank(), () -> {
             act(TerminalPackets.ACCESS_SET, 0, nameBox.getValue().trim(), lv, 0, 0);
             nameBox.setValue("");
-        }, mx, my);
+        });
         ey += 18;
-        text(g, Component.translatable(K + "team_level"), 6, ey + 2, PanelCharts.DIM);
+        ui.text(Component.translatable(K + "team_level"), 6, ey + 2, PanelStyle.DIM);
         final int team = v.teamLevel();
-        button(g, 164, ey, 50, 13, levelName(team), team > 0, owner,
-            () -> act(TerminalPackets.TEAM_LEVEL, 0, "", team >= TerminalRules.CONFIG ? TerminalRules.NONE : team + 1, 0, 0), mx, my);
-        hover(6, ey, 156, 13, Component.translatable(K + "team_help").getString(), mx, my);
+        ui.button(164, ey, 50, 13, levelName(team), team > 0, owner,
+            () -> act(TerminalPackets.TEAM_LEVEL, 0, "", team >= TerminalRules.CONFIG ? TerminalRules.NONE : team + 1, 0, 0));
+        ui.hover(6, ey, 156, 13, Component.translatable(K + "team_help").getString());
         ey += 18;
-        for (var line : font.split(Component.translatable(K + "levels_help"), W - 12)) {
-            if (ey > H - 10) break;
-            g.drawString(font, line, leftPos + 6, topPos + ey, PanelCharts.DIM, false);
-            ey += 10;
-        }
+        ui.lines(Component.translatable(K + "levels_help"), 6, ey, W - 14, 10, H - 4, PanelStyle.DIM);
     }
 
     // ------------------------------------------------------------------ settlement page
 
-    private void settlement(GuiGraphics g, TerminalView v, int mx, int my) {
+    private void settlement(GuiGraphics g, TerminalView v) {
         boolean trade = TerminalRules.may(v.level(), TerminalRules.Action.SETTLE);
         ExchangeView.SettleView st = v.settle();
-        text(g, Component.translatable(K + "settle"), SETTLE_PAGE_X, 24, PanelCharts.ACCENT);
-        hover(SETTLE_PAGE_X, 22, 130, 10, Component.translatable("gui.mio_icif.exchange.settle.help").getString(), mx, my);
-        slotFrame(g, SETTLE_PAGE_X, SETTLE_PAGE_Y);
+        ui.text(Component.translatable(K + "settle"), SETTLE_PAGE_X, 24, PanelStyle.ACCENT);
+        ui.hover(SETTLE_PAGE_X, 22, 130, 10, Component.translatable("gui.mio_icif.exchange.settle.help").getString());
+        ui.slot(SETTLE_PAGE_X, SETTLE_PAGE_Y);
         Component kind = Component.translatable("gui.mio_icif.exchange.settle.kind." + Math.max(0, Math.min(3, st.kind())));
-        text(g, font.plainSubstrByWidth(kind.getString(), 112), SETTLE_PAGE_X + 20, SETTLE_PAGE_Y + 4, st.kind() == 0 ? PanelCharts.DIM : PanelCharts.TEXT);
+        ui.text(font.plainSubstrByWidth(kind.getString(), 112), SETTLE_PAGE_X + 20, SETTLE_PAGE_Y + 4, st.kind() == 0 ? PanelStyle.DIM : PanelStyle.TEXT);
         // the quote
         long now = nowCoins(v, st), auc = 0, items = 0;
         for (ExchangeView.BoxLine l : st.lines()) { auc += l.auctionCoins(); items += l.quantity(); }
+        ui.screen(5, 53, 141, 24);
         int y = 56;
-        text(g, font.plainSubstrByWidth(Component.translatable(K + "settle_quote", PanelCharts.number(items), PanelCharts.number(now),
-            PanelCharts.number(auc)).getString(), 136), 8, y, PanelCharts.TEXT);
-        hover(8, y - 1, 136, 10, Component.translatable(K + "settle_quote_help").getString(), mx, my);
+        ui.text(font.plainSubstrByWidth(Component.translatable(K + "settle_quote", PanelStyle.number(items), PanelStyle.number(now),
+            PanelStyle.number(auc)).getString(), 136), 8, y, PanelStyle.TEXT);
+        ui.hover(8, y - 1, 136, 10, Component.translatable(K + "settle_quote_help").getString());
         y += 11;
-        text(g, font.plainSubstrByWidth(Component.translatable(K + "settle_uu_coins", PanelCharts.number(st.uu()), PanelCharts.number(st.coins())).getString(), 136),
-            8, y, PanelCharts.DIM);
+        ui.text(font.plainSubstrByWidth(Component.translatable(K + "settle_uu_coins", PanelStyle.number(st.uu()), PanelStyle.number(st.coins())).getString(), 136),
+            8, y, PanelStyle.DIM);
         y += 11;
-        sellButtons(g, 8, y, 67, trade, mx, my);
+        sellButtons(8, y, 67, trade);
         y += 14;
-        minRow(g, 8, y, 136, mx, my);
+        minRow(8, y, 136);
         y += 14;
-        button(g, 8, y, 67, 13, Component.translatable(K + "uu_in_short"), false, trade, () -> act(TerminalPackets.SETTLE_UU, 0, "", 0, 0, 0), mx, my);
-        hover(8, y, 67, 13, Component.translatable(K + "uu_in").getString(), mx, my);
-        button(g, 77, y, 67, 13, Component.translatable(K + "coins_in_short"), false, trade && st.coins() > 0,
-            () -> act(TerminalPackets.SETTLE_COINS, 0, "", 0, 0, 0), mx, my);
-        hover(77, y, 67, 13, Component.translatable(K + "coins_in_help").getString(), mx, my);
+        ui.button(8, y, 67, 13, Component.translatable(K + "uu_in_short"), false, trade, () -> act(TerminalPackets.SETTLE_UU, 0, "", 0, 0, 0));
+        ui.hover(8, y, 67, 13, Component.translatable(K + "uu_in").getString());
+        ui.button(77, y, 67, 13, Component.translatable(K + "coins_in_short"), false, trade && st.coins() > 0,
+            () -> act(TerminalPackets.SETTLE_COINS, 0, "", 0, 0, 0));
+        ui.hover(77, y, 67, 13, Component.translatable(K + "coins_in_help").getString());
         // deliveries
-        int x = 150, w = W - x - 6, ty = 24;
-        text(g, Component.translatable("gui.mio_icif.exchange.settle.targets"), x, ty, PanelCharts.ACCENT);
+        int x = 153, w = W - x - 8, ty = 24;
+        ui.text(Component.translatable("gui.mio_icif.exchange.settle.targets"), x, ty, PanelStyle.ACCENT);
         ty += 12;
-        if (st.targets().isEmpty())
-            for (var line : font.split(Component.translatable("gui.mio_icif.exchange.settle.no_targets"), w)) {
-                g.drawString(font, line, leftPos + x, topPos + ty, PanelCharts.DIM, false);
-                ty += 10;
-            }
+        ui.screen(x - 3, 33, w + 6, 87);
+        if (st.targets().isEmpty()) ui.lines(Component.translatable("gui.mio_icif.exchange.settle.no_targets"), x, ty + 1, w, 10, 118, PanelStyle.DIM);
+        else ty += 2;
         for (ExchangeView.SettleTarget t : st.targets()) {
-            if (ty > 100) break;
+            if (ty > 106) break;
             g.renderItem(new ItemStack(item(t.item())), leftPos + x, topPos + ty - 3);
             String label = Component.translatable("gui.mio_icif.exchange.settle." + (t.type() == 0 ? "target_bounty" : "target_commission"),
-                name(t.item()), PanelCharts.number(t.count())).getString();
-            text(g, font.plainSubstrByWidth(label, w - 66), x + 18, ty + 1, PanelCharts.TEXT);
-            hover(x, ty - 3, w - 46, 14, label, mx, my);
+                name(t.item()), PanelStyle.number(t.count())).getString();
+            ui.text(font.plainSubstrByWidth(label, w - 66), x + 18, ty + 1, PanelStyle.TEXT);
+            ui.hover(x, ty - 3, w - 46, 14, label);
             final long id = t.id();
             final int count = (int) Math.min(Integer.MAX_VALUE, t.count());
             final boolean bounty = t.type() == 0;
-            button(g, x + w - 44, ty - 2, 44, 12, Component.translatable("gui.mio_icif.exchange.deliver"), false, trade,
-                () -> act(bounty ? TerminalPackets.SETTLE_BOUNTY : TerminalPackets.SETTLE_COMMISSION, count, "", id, 0, 0), mx, my);
+            ui.button(x + w - 44, ty - 2, 44, 12, Component.translatable("gui.mio_icif.exchange.deliver"), false, trade,
+                () -> act(bounty ? TerminalPackets.SETTLE_BOUNTY : TerminalPackets.SETTLE_COMMISSION, count, "", id, 0, 0));
             ty += 14;
         }
-        // buying into the container
-        int by = 112;
-        g.fill(leftPos + 4, topPos + by - 4, leftPos + W - 4, topPos + by - 3, PanelCharts.PANEL_LINE);
+        // buying into the container: beside the inventory (0.1.11.398: before, on top of the UU-matter buttons)
+        x = COL_X;
+        w = W - COL_X - 8;
+        int by = TradeTerminalMenu.INV_Y - 10;
         List<FutureCommodity> all = FutureCommodityManager.getCommodities();
         String id = all.isEmpty() ? "" : all.get(Math.floorMod(buyCommodity, all.size())).getItemId();
-        text(g, Component.translatable(K + "buy_into"), 8, by + 2, PanelCharts.DIM);
-        int bx = 8 + font.width(Component.translatable(K + "buy_into")) + 4;
-        button(g, bx, by, 10, 13, Component.literal("<"), false, !all.isEmpty(), () -> buyCommodity--, mx, my);
-        if (!id.isEmpty()) g.renderItem(new ItemStack(item(id)), leftPos + bx + 12, topPos + by - 2);
-        hover(bx + 12, by - 2, 16, 16, id.isEmpty() ? "-" : name(id) + " - " + Component.translatable(K + "item_help").getString(), mx, my);
-        button(g, bx + 30, by, 10, 13, Component.literal(">"), false, !all.isEmpty(), () -> buyCommodity++, mx, my);
-        place(buyQty, bx + 44, by, 38);
-        hover(bx + 44, by, 38, 13, Component.translatable(K + "buy_qty").getString(), mx, my);
-        place(buyLimit, bx + 86, by, 50);
-        hover(bx + 86, by, 50, 13, Component.translatable("gui.mio_icif.exchange.settle.limit_help").getString(), mx, my);
-        button(g, bx + 140, by, W - 6 - bx - 140, 13, Component.translatable("gui.mio_icif.exchange.settle.buy_go"), false, trade && !id.isEmpty(),
-            () -> act(TerminalPackets.SETTLE_BUY, (int) Math.max(1, Math.min(100_000, num(buyQty, 1))), id, num(buyLimit, 0), 0, 0), mx, my);
-        hover(bx + 140, by, W - 6 - bx - 140, 13, Component.translatable(K + "buy_into_help").getString(), mx, my);
-        text(g, Component.translatable("container.inventory"), TradeTerminalMenu.SELL_X, TradeTerminalMenu.INV_Y - 10, PanelCharts.DIM);
-        for (int i = 0; i < 36; i++)
-            slotFrame(g, TradeTerminalMenu.SELL_X + (i % 9) * 18, i < 27 ? TradeTerminalMenu.INV_Y + (i / 9) * 18 : TradeTerminalMenu.HOTBAR_Y);
+        ui.text(Component.translatable(K + "buy_into"), x, by, PanelStyle.ACCENT);
+        by += 14;
+        ui.button(x, by, 12, 13, Component.literal("<"), false, !all.isEmpty(), () -> buyCommodity--);
+        if (!id.isEmpty()) g.renderItem(new ItemStack(item(id)), leftPos + x + 15, topPos + by - 2);
+        ui.line(id.isEmpty() ? "-" : name(id), x + 34, by + 3, w - 34 - 15, PanelStyle.TEXT);
+        ui.hover(x + 14, by - 2, w - 28, 16, (id.isEmpty() ? "-" : name(id)) + " - " + Component.translatable(K + "item_help").getString());
+        ui.button(x + w - 12, by, 12, 13, Component.literal(">"), false, !all.isEmpty(), () -> buyCommodity++);
+        by += 19;
+        place(buyQty, x, by, 56);
+        ui.hover(x, by, 56, 13, Component.translatable(K + "buy_qty").getString());
+        place(buyLimit, x + 60, by, w - 60);
+        ui.hover(x + 60, by, w - 60, 13, Component.translatable("gui.mio_icif.exchange.settle.limit_help").getString());
+        by += 17;
+        ui.button(x, by, w, 14, Component.translatable("gui.mio_icif.exchange.settle.buy_go"), false, trade && !id.isEmpty(),
+            () -> act(TerminalPackets.SETTLE_BUY, (int) Math.max(1, Math.min(100_000, num(buyQty, 1))), id, num(buyLimit, 0), 0, 0));
+        ui.hover(x, by, w, 14, Component.translatable(K + "buy_into_help").getString());
+        ui.text(Component.translatable("container.inventory"), TradeTerminalMenu.SELL_X, TradeTerminalMenu.INV_Y - 10, PanelStyle.DIM);
+        ui.inventory(TradeTerminalMenu.SELL_X, TradeTerminalMenu.INV_Y, TradeTerminalMenu.HOTBAR_Y);
     }
 
     /** 0.1.10.29: sell now and into the auction at the minimum of {@link #minRow} (two buttons of width {@code half}). */
-    private void sellButtons(GuiGraphics g, int x, int y, int half, boolean trade, int mx, int my) {
+    private void sellButtons(int x, int y, int half, boolean trade) {
         long value = num(minBox, 0);
         long coins = minCoins ? value : 0, percent = minCoins ? 0 : Math.min(MinPrice.MAX_PERCENT, value);
-        button(g, x, y, half, 13, Component.translatable(K + "sell_now"), false, trade,
-            () -> act(TerminalPackets.SETTLE_SELL, 0, "", percent, coins, scrapRest ? 2 : 0), mx, my);
-        button(g, x + half + 2, y, half, 13, Component.translatable(K + "sell_auction"), false, trade,
-            () -> act(TerminalPackets.SETTLE_SELL, 0, "", percent, coins, 1), mx, my);
+        ui.button(x, y, half, 13, Component.translatable(K + "sell_now"), false, trade,
+            () -> act(TerminalPackets.SETTLE_SELL, 0, "", percent, coins, scrapRest ? 2 : 0));
+        ui.button(x + half + 2, y, half, 13, Component.translatable(K + "sell_auction"), false, trade,
+            () -> act(TerminalPackets.SETTLE_SELL, 0, "", percent, coins, 1));
     }
 
     /** 0.1.10.29: the minimum of the settlement sale: the scrap toggle, the unit toggle (coins / percent) and the box. */
-    private void minRow(GuiGraphics g, int x, int y, int w, int mx, int my) {
+    private void minRow(int x, int y, int w) {
         int boxW = 40, boxX = x + w - boxW, toggleX = boxX - 2 - 12;
-        scrapToggle(g, x, y, mx, my);
-        button(g, toggleX, y, 12, 13, Component.literal(minCoins ? "c" : "%"), minCoins, true, () -> {
+        scrapToggle(x, y, toggleX - 2 - x);
+        ui.button(toggleX, y, 12, 13, Component.literal(minCoins ? "c" : "%"), minCoins, true, () -> {
             minCoins = !minCoins;
             minBox.setRange(0, minCoins ? MAX_COINS : MinPrice.MAX_PERCENT);
             minBox.set(0);
-        }, mx, my);
-        hover(toggleX, y, 12, 13, Component.translatable("gui.mio_icif.exchange.box.min_toggle_help").getString(), mx, my);
+        });
+        ui.hover(toggleX, y, 12, 13, Component.translatable("gui.mio_icif.exchange.box.min_toggle_help").getString());
         place(minBox, boxX, y, boxW);
-        hover(boxX, y, boxW, 13, Component.translatable(minCoins ? "gui.mio_icif.exchange.box.min_coins" : "gui.mio_icif.exchange.box.min").getString()
-            + " - " + Component.translatable("gui.mio_icif.exchange.box.min_help").getString(), mx, my);
+        ui.hover(boxX, y, boxW, 13, Component.translatable(minCoins ? "gui.mio_icif.exchange.box.min_coins" : "gui.mio_icif.exchange.box.min").getString()
+            + " - " + Component.translatable("gui.mio_icif.exchange.box.min_help").getString());
     }
 
     /** 0.1.10.29: the coins of an instant sale of the container at the minimum (the curves of the view; the server's quote without one). */
@@ -618,172 +578,156 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
     }
 
     /** 0.1.10.28 (X4): the scrap sink toggle of the settlement sale. */
-    private void scrapToggle(GuiGraphics g, int x, int y, int mx, int my) {
-        button(g, x, y, 60, 13, Component.translatable("gui.mio_icif.exchange." + (scrapRest ? "scrap_on" : "scrap_off")), scrapRest, true,
-            () -> scrapRest = !scrapRest, mx, my);
-        hover(x, y, 60, 13, Component.translatable("gui.mio_icif.exchange.scrap_help").getString(), mx, my);
+    private void scrapToggle(int x, int y, int w) {
+        ui.button(x, y, w, 13, Component.translatable("gui.mio_icif.exchange." + (scrapRest ? "scrap_on" : "scrap_off")), scrapRest, true,
+            () -> scrapRest = !scrapRest);
+        ui.hover(x, y, w, 13, Component.translatable("gui.mio_icif.exchange.scrap_help").getString());
     }
-
-    // ------------------------------------------------------------------ ID cards page (0.1.10.28, X4)
 
     // ------------------------------------------------------------------ ranking page (0.1.10.42)
 
     /** The wealth ranking of the server (the exchange panel's ranking): categories, top ten, own place, own assets, the name switch. */
-    private void ranking(GuiGraphics g, TerminalView v, int mx, int my) {
+    private void ranking(TerminalView v) {
         RankingView r = v.ranking();
         int cat = Math.max(0, Math.min(WealthRules.CATEGORIES - 1, rankingCategory));
         boolean ready = r.category() == cat;
-        int lw = COL_X - 14;
-        text(g, Component.translatable(EX + "ranking.title"), 8, 24, PanelCharts.ACCENT);
+        int lw = COL_X - 18;
+        ui.text(Component.translatable(EX + "ranking.title"), 8, 24, PanelStyle.ACCENT);
         // the categories in two rows of two (one row of four cuts the labels at this width)
         int bw = (lw - 3) / 2;
         for (int i = 0; i < WealthRules.CATEGORIES; i++) {
             final int k = i;
             int bx = 8 + (i % 2) * (bw + 3), by = 34 + (i / 2) * 14;
-            button(g, bx, by, bw, 12, Component.translatable(EX + "ranking.category." + i), cat == i, true,
-                () -> { rankingCategory = k; request(); }, mx, my);
-            hover(bx, by, bw, 12, Component.translatable(EX + "ranking.help." + i).getString(), mx, my);
+            ui.button(bx, by, bw, 12, Component.translatable(EX + "ranking.category." + i), cat == i, true,
+                () -> { rankingCategory = k; request(); });
+            ui.hover(bx, by, bw, 12, Component.translatable(EX + "ranking.help." + i).getString());
         }
-        int y = 64, footer = H - 28;
+        int y = 65, footer = H - 31;
+        ui.screen(5, 62, lw + 6, footer - 61);
         if (!ready) {
-            text(g, Component.translatable(EX + "loading"), 8, y, PanelCharts.DIM);
+            ui.text(Component.translatable(EX + "loading"), 8, y, PanelStyle.DIM);
         } else if (!r.enabled()) {
-            for (var line : font.split(Component.translatable(EX + "ranking.off"), lw)) {
-                if (y + 8 > footer) break;
-                g.drawString(font, line, leftPos + 8, topPos + y, PanelCharts.DIM, false);
-                y += 10;
-            }
+            ui.lines(Component.translatable(EX + "ranking.off"), 8, y, lw, 10, footer, PanelStyle.DIM);
         } else if (r.top().isEmpty()) {
-            text(g, Component.translatable(EX + "ranking.empty"), 8, y, PanelCharts.DIM);
+            ui.text(Component.translatable(EX + "ranking.empty"), 8, y, PanelStyle.DIM);
         } else {
             for (RankingView.Entry e : r.top()) {
-                if (y + 9 > footer) break;
-                int colour = e.me() ? PanelCharts.ACCENT : PanelCharts.TEXT;
-                text(g, "#" + e.rank(), 8, y, colour);
-                String value = PanelCharts.number(e.value());
-                if (font.width(value) > lw / 2) value = com.miophas.singularity_iteration.common.client.screen.panel.PanelStyle.compact(e.value());
+                if (y + 8 > footer) break;
+                int colour = e.me() ? PanelStyle.ACCENT : PanelStyle.TEXT;
+                ui.text("#" + e.rank(), 8, y, colour);
+                String value = PanelStyle.number(e.value());
+                if (font.width(value) > lw / 2) value = PanelStyle.compact(e.value());
                 int vw = font.width(value);
-                PanelCharts.right(g, font, value, leftPos + 8 + lw, topPos + y, colour);
+                ui.right(value, 8 + lw, y, colour);
                 String name = e.name().isEmpty() ? Component.translatable(EX + "ranking.anonymous").getString() : e.name();
-                text(g, font.plainSubstrByWidth(name, Math.max(0, lw - 26 - vw - 6)), 34, y, colour);
+                ui.text(font.plainSubstrByWidth(name, Math.max(0, lw - 26 - vw - 6)), 34, y, colour);
                 y += 10;
             }
         }
         if (ready && r.enabled()) {
             String mine = r.myRank() > 0
-                ? Component.translatable(EX + "ranking.mine", r.myRank(), r.players(), PanelCharts.number(r.myValue())).getString()
+                ? Component.translatable(EX + "ranking.mine", r.myRank(), r.players(), PanelStyle.number(r.myValue())).getString()
                 : Component.translatable(EX + "ranking.unranked", r.players()).getString();
             String shown = mine;
             if (font.width(mine) > lw && r.myRank() > 0)   // the own value in the short form, the full line in the tooltip
                 shown = Component.translatable(EX + "ranking.mine", r.myRank(), r.players(),
-                    com.miophas.singularity_iteration.common.client.screen.panel.PanelStyle.compact(r.myValue())).getString();
+                    PanelStyle.compact(r.myValue())).getString();
             if (font.width(shown) > lw && r.myRank() > 0)   // only the place (the value is in the assets column)
                 shown = Component.translatable(EX + "ranking.mine_place", r.myRank(), r.players()).getString();
-            text(g, font.plainSubstrByWidth(shown, lw), 8, H - 26, PanelCharts.ACCENT);
-            if (!shown.equals(mine) || font.width(mine) > lw) hover(8, H - 27, lw, 10, mine, mx, my);
+            ui.text(font.plainSubstrByWidth(shown, lw), 8, H - 26, PanelStyle.ACCENT);
+            if (!shown.equals(mine) || font.width(mine) > lw) ui.hover(8, H - 27, lw, 10, mine);
         }
         String note = Component.translatable(EX + "ranking.note").getString();
-        text(g, font.plainSubstrByWidth(note, lw), 8, H - 14, PanelCharts.DIM);
-        if (font.width(note) > lw) hover(8, H - 15, lw, 10, note, mx, my);
+        ui.text(font.plainSubstrByWidth(note, lw), 8, H - 14, PanelStyle.DIM);
+        if (font.width(note) > lw) ui.hover(8, H - 15, lw, 10, note);
 
-        int x = COL_X, w = W - COL_X - 6;
-        text(g, Component.translatable(EX + "ranking.assets"), x, 24, PanelCharts.ACCENT);
+        int x = COL_X, w = W - COL_X - 8;
+        ui.text(Component.translatable(EX + "ranking.assets"), x, 24, PanelStyle.ACCENT);
+        ui.screen(x - 3, 33, w + 6, H - 24 - 3 - 33);
         if (!ready || !r.enabled()) return;
         y = 36;
         if (cat == WealthRules.TOTAL && r.parts().size() == WealthRules.PARTS) {
             for (int i = 0; i < WealthRules.PARTS; i++) {
-                partRow(g, x, y, w, Component.translatable(EX + "ranking.part." + i).getString(), r.parts().get(i), PanelCharts.TEXT);
-                hover(x, y - 1, w, 10, Component.translatable(EX + "ranking.part_help." + i).getString(), mx, my);
+                partRow(x, y, w, Component.translatable(EX + "ranking.part." + i).getString(), r.parts().get(i), PanelStyle.TEXT);
+                ui.hover(x, y - 1, w, 10, Component.translatable(EX + "ranking.part_help." + i).getString());
                 y += 10;
             }
-            partRow(g, x, y + 2, w, Component.translatable(EX + "ranking.part_total").getString(), r.myValue(), PanelCharts.ACCENT);
+            partRow(x, y + 2, w, Component.translatable(EX + "ranking.part_total").getString(), r.myValue(), PanelStyle.ACCENT);
             y += 16;
         } else {
-            partRow(g, x, y, w, Component.translatable(EX + "ranking.category." + cat).getString(), r.myValue(), PanelCharts.ACCENT);
+            partRow(x, y, w, Component.translatable(EX + "ranking.category." + cat).getString(), r.myValue(), PanelStyle.ACCENT);
             y += 14;
         }
-        int hideY = H - 22;
-        for (var line : font.split(Component.translatable(EX + "ranking.help." + cat), w)) {
-            if (y + 8 > hideY - 3) break;
-            g.drawString(font, line, leftPos + x, topPos + y, PanelCharts.DIM, false);
-            y += 9;
-        }
+        int hideY = H - 24;
+        ui.lines(Component.translatable(EX + "ranking.help." + cat), x, y, w, 9, hideY - 4, PanelStyle.DIM);
         boolean hidden = r.hidden();
-        button(g, x, hideY, w, 14, Component.translatable(EX + (hidden ? "ranking.hidden_on" : "ranking.hidden_off")), hidden, true,
-            () -> act(TerminalPackets.RANKING_HIDE, 0, "", 0, 0, hidden ? 0 : 1), mx, my);
-        hover(x, hideY, w, 14, Component.translatable(EX + "ranking.hide_help").getString(), mx, my);
+        ui.button(x, hideY, w, 14, Component.translatable(EX + (hidden ? "ranking.hidden_on" : "ranking.hidden_off")), hidden, true,
+            () -> act(TerminalPackets.RANKING_HIDE, 0, "", 0, 0, hidden ? 0 : 1));
+        ui.hover(x, hideY, w, 14, Component.translatable(EX + "ranking.hide_help").getString());
     }
 
     /** A label (dim, cut) and its number (right-aligned; compact when the full number takes more than half the row). */
-    private void partRow(GuiGraphics g, int x, int y, int w, String label, long value, int colour) {
-        String val = PanelCharts.number(value);
-        if (font.width(val) > w / 2) val = com.miophas.singularity_iteration.common.client.screen.panel.PanelStyle.compact(value);
+    private void partRow(int x, int y, int w, String label, long value, int colour) {
+        String val = PanelStyle.number(value);
+        if (font.width(val) > w / 2) val = PanelStyle.compact(value);
         int vw = font.width(val);
-        PanelCharts.right(g, font, val, leftPos + x + w, topPos + y, colour);
-        text(g, font.plainSubstrByWidth(label, Math.max(0, w - vw - 4)), x, y, PanelCharts.DIM);
+        ui.right(val, x + w, y, colour);
+        ui.text(font.plainSubstrByWidth(label, Math.max(0, w - vw - 4)), x, y, PanelStyle.DIM);
     }
 
-    private void cards(GuiGraphics g, TerminalView v, int mx, int my) {
+    private void cards(TerminalView v) {
         boolean owner = v.level() == TerminalRules.OWNER;
-        text(g, Component.translatable(K + "cards", v.cards().size(), com.miophas.singularity_iteration.common.exchange.IdCardRules.MAX_DELEGATES), 6, 24, PanelCharts.ACCENT);
-        hover(6, 22, 200, 10, Component.translatable(K + "cards_help").getString(), mx, my);
+        ui.text(Component.translatable(K + "cards", v.cards().size(), com.miophas.singularity_iteration.common.exchange.IdCardRules.MAX_DELEGATES), 6, 24, PanelStyle.ACCENT);
+        ui.hover(6, 22, 200, 10, Component.translatable(K + "cards_help").getString());
         if (!owner) {
-            int y = 40;
-            for (var line : font.split(Component.translatable(K + "cards_owner_only"), W - 12)) {
-                g.drawString(font, line, leftPos + 6, topPos + y, PanelCharts.DIM, false);
-                y += 10;
-            }
+            ui.lines(Component.translatable(K + "cards_owner_only"), 6, 40, W - 14, 10, H - 6, PanelStyle.DIM);
             return;
         }
-        if (!v.cards().isEmpty()) button(g, W - 6 - 80, 21, 80, 13, Component.translatable(K + "revoke_all"), false, true,
-            () -> act(TerminalPackets.REVOKE_ALL_CARDS, 0, "", 0, 0, 0), mx, my);
+        if (!v.cards().isEmpty()) ui.button(W - 8 - 80, 21, 80, 13, Component.translatable(K + "revoke_all"), false, true,
+            () -> act(TerminalPackets.REVOKE_ALL_CARDS, 0, "", 0, 0, 0));
         // the form: player, level, days, write
         int fy = 38;
-        text(g, Component.translatable(K + "add_player"), 6, fy + 2, PanelCharts.DIM);
+        ui.text(Component.translatable(K + "add_player"), 6, fy + 2, PanelStyle.DIM);
         place(nameBox, 60, fy, 90);
         final int lv = cardLevel;
-        button(g, 154, fy, 50, 13, levelName(lv), false, true, () -> cardLevel = lv >= TerminalRules.CONFIG ? TerminalRules.VIEW : lv + 1, mx, my);
-        text(g, Component.translatable(K + "card_days"), 208, fy + 2, PanelCharts.DIM);
+        ui.button(154, fy, 50, 13, levelName(lv), false, true, () -> cardLevel = lv >= TerminalRules.CONFIG ? TerminalRules.VIEW : lv + 1);
+        ui.text(Component.translatable(K + "card_days"), 208, fy + 2, PanelStyle.DIM);
         place(cardDays, 240, fy, 22);
-        button(g, 266, fy, W - 6 - 266, 13, Component.translatable(K + "card_write"), false, !nameBox.getValue().isBlank(), () -> {
+        ui.button(266, fy, W - 8 - 266, 13, Component.translatable(K + "card_write"), false, !nameBox.getValue().isBlank(), () -> {
             act(TerminalPackets.ISSUE_CARD, 0, nameBox.getValue().trim(), lv, Math.max(1, Math.min(30, num(cardDays, 7))), 0);
             nameBox.setValue("");
-        }, mx, my);
-        hover(266, fy, W - 6 - 266, 13, Component.translatable(K + "card_write_help").getString(), mx, my);
+        });
+        ui.hover(266, fy, W - 8 - 266, 13, Component.translatable(K + "card_write_help").getString());
         int y = fy + 20;
-        g.fill(leftPos + 4, topPos + y - 4, leftPos + W - 4, topPos + y - 3, PanelCharts.PANEL_LINE);
-        if (v.cards().isEmpty()) text(g, Component.translatable(K + "no_cards"), 8, y, PanelCharts.DIM);
+        ui.screen(5, y - 4, W - 10, H - 28 - y + 4);
+        if (v.cards().isEmpty()) ui.text(Component.translatable(K + "no_cards"), 8, y, PanelStyle.DIM);
         for (CardView.CardLine c : v.cards()) {
-            if (y > H - 30) break;
+            if (y + 13 > H - 28) break;
             String line = Component.translatable(K + "card_line", c.holder(), levelName(c.level()), c.expiry() + 1, Math.max(0, c.expiry() - v.day() + 1),
                 c.serial()).getString();
-            text(g, font.plainSubstrByWidth(line, W - 72), 8, y + 2, PanelCharts.TEXT);
+            ui.text(font.plainSubstrByWidth(line, W - 72), 8, y + 2, PanelStyle.TEXT);
             final long serial = c.serial();
-            button(g, W - 6 - 56, y, 56, 12, Component.translatable(K + "revoke"), false, true,
-                () -> act(TerminalPackets.REVOKE_CARD, 0, "", serial, 0, 0), mx, my);
+            ui.button(W - 9 - 56, y, 56, 12, Component.translatable(K + "revoke"), false, true,
+                () -> act(TerminalPackets.REVOKE_CARD, 0, "", serial, 0, 0));
             y += 14;
         }
-        int hy = H - 24;
-        for (var line : font.split(Component.translatable(K + "cards_foot"), W - 12)) {
-            if (hy > H - 6) break;
-            g.drawString(font, line, leftPos + 6, topPos + hy, PanelCharts.DIM, false);
-            hy += 10;
-        }
+        ui.lines(Component.translatable(K + "cards_foot"), 6, H - 24, W - 14, 10, H - 4, PanelStyle.DIM);
     }
 
     // ------------------------------------------------------------------ log page
 
     private void log(GuiGraphics g, TerminalView v) {
-        text(g, Component.translatable(K + "log"), 6, 24, PanelCharts.ACCENT);
-        int y = 36;
-        if (v.log().isEmpty()) text(g, Component.translatable(K + "no_log"), 8, y, PanelCharts.DIM);
+        ui.text(Component.translatable(K + "log"), 6, 24, PanelStyle.ACCENT);
+        ui.screen(5, 33, W - 10, H - 40);
+        int y = 38;
+        if (v.log().isEmpty()) ui.text(Component.translatable(K + "no_log"), 8, y, PanelStyle.DIM);
         for (TerminalView.LogLine l : v.log()) {
-            if (y > H - 12) break;
+            if (y > H - 19) break;
             String key = l.kind() == TerminalOrders.LOG_SOLD ? "log_sold" : l.kind() == TerminalOrders.LOG_AUCTION ? "log_auction"
                 : l.kind() == TerminalOrders.LOG_SCRAP ? "log_scrap" : "log_bought";
-            String line = Component.translatable(K + key, l.day() + 1, PanelCharts.number(l.quantity()), name(l.item()), PanelCharts.number(l.coins())).getString();
+            String line = Component.translatable(K + key, l.day() + 1, PanelStyle.number(l.quantity()), name(l.item()), PanelStyle.number(l.coins())).getString();
             g.renderItem(new ItemStack(item(l.item())), leftPos + 6, topPos + y - 4);
-            text(g, font.plainSubstrByWidth(line, W - 32), 26, y, l.kind() == TerminalOrders.LOG_BOUGHT ? PanelCharts.WARN : PanelCharts.TEXT);
+            ui.text(font.plainSubstrByWidth(line, W - 32), 26, y, l.kind() == TerminalOrders.LOG_BOUGHT ? PanelStyle.WARN : PanelStyle.TEXT);
             y += 13;
         }
     }

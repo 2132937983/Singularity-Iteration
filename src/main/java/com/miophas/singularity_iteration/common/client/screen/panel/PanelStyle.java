@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen.panel;
 
+import com.miophas.singularity_iteration.common.client.screen.DspUi;
 import java.util.Locale;
 
 /**
@@ -10,10 +11,12 @@ import java.util.Locale;
 public final class PanelStyle {
     private PanelStyle() {}
 
-    public static final int PANEL = 0xF0161B22, PANEL_LINE = 0xFF2C3440, GRID = 0x30FFFFFF, TEXT = 0xFFE6EDF3, DIM = 0xFF8B97A6;
-    public static final int ACCENT = 0xFF4FC3F7, WARN = 0xFFFFC857;
+    /** 0.1.11.398: the colours of a dark screen ({@link DspUi}); {@code ShellUi} draws them as ink where they lie on the light shell. */
+    public static final int TEXT = DspUi.TEXT, DIM = DspUi.TEXT_DIM, ACCENT = DspUi.CYAN, WARN = DspUi.ORANGE, GOOD = DspUi.GREEN, BAD = DspUi.RED,
+        PANEL_LINE = DspUi.FRAME;
     public static boolean colourBlind;
 
+    /** The colours of a rising and a falling price (charts and market prices; a state is {@link #GOOD} or {@link #BAD}). */
     public static int up() { return colourBlind ? 0xFF4F8DFF : 0xFF2EC4A6; }
 
     public static int down() { return colourBlind ? 0xFFFF9F43 : 0xFFFF6B6B; }

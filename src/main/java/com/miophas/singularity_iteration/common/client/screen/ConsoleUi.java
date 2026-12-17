@@ -30,6 +30,13 @@ public final class ConsoleUi {
         DspUi.small(g, font, label, x + (w - tw) / 2, y + (h - 6) / 2, enabled ? DspUi.TEXT : DspUi.TEXT_DIM);
     }
 
+    /** 0.1.11.398: the button of {@link ShellUi}'s dark screens: the label in the game's size when it fits; a chosen one ({@code on}) is filled. */
+    static void key(GuiGraphics g, Font font, int x, int y, int w, int h, String label, boolean hot, int color, boolean on, boolean enabled) {
+        boolean large = font.width(label) <= w - 4;
+        button(g, font, x, y, w, h, large ? "" : label, hot || on, color, enabled);
+        if (large) g.drawString(font, label, x + (w - font.width(label)) / 2, y + (h - 8) / 2, enabled ? DspUi.TEXT : DspUi.TEXT_DIM, false);
+    }
+
     /** A pictogram drawn into a tab at (x, y) in {@code color}, about 8 x 7 pixels. */
     @FunctionalInterface
     public interface Icon {

@@ -1,5 +1,7 @@
 package sitest.unit;
 
+import com.miophas.singularity_iteration.common.client.screen.DspUi;
+import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -42,5 +44,13 @@ class GuiThemeTest {
         }
         assertTrue(files > 100, "the screens are where this test looks: " + files);
         assertEquals(List.of(), found, "use SiGuiTheme.GOOD / WARN / BAD / ACCENT / INK / DIM");
+    }
+
+    /** 0.1.11.398: on a light shell every text colour of the dark screens has its own ink, so nothing is bright on grey. */
+    @Test
+    void shellInks() {
+        int[] screen = {DspUi.TEXT, DspUi.TEXT_DIM, DspUi.CYAN, DspUi.ORANGE, DspUi.GREEN, DspUi.RED};
+        int[] shell = {SiGuiTheme.INK, SiGuiTheme.DIM, SiGuiTheme.ACCENT, SiGuiTheme.WARN, SiGuiTheme.GOOD, SiGuiTheme.BAD};
+        for (int i = 0; i < screen.length; i++) assertEquals(shell[i], SiGuiTheme.ink(screen[i]), "colour " + i);
     }
 }

@@ -258,7 +258,7 @@ public final class FuturePanel {
         this.c = canvas;
         this.W = canvas.screenWidth();
         this.H = canvas.screenHeight();
-        c.fill(0, 0, W, H, 0xE00D1117);
+        c.shell();
         header(v);
         status(v);
         if (v == null) {
@@ -293,7 +293,6 @@ public final class FuturePanel {
      * with arrows to scroll them (the current tab is always shown).
      */
     void header(ExchangeView v) {
-        c.strip(0, 0, W, 22, 0xFF161B22);
         String title = tr("title");
         String[] full = new String[TABS], brief = new String[TABS];
         for (int i = 0; i < TABS; i++) { full[i] = tr("tab." + i); brief[i] = tr("tab_short." + i); }
@@ -304,7 +303,7 @@ public final class FuturePanel {
             int end = x0;
             for (int i = 0; i < TABS; i++) end += c.width(labels[i]) + m[2] + (i > 0 ? 3 : 0);
             if (end > W - 6) continue;
-            if (m[0] == 1) c.text(title, 8, 7, PanelStyle.ACCENT);
+            if (m[0] == 1) c.text(title, 8, 8, PanelStyle.TEXT);
             int x = x0;
             for (int i = 0; i < TABS; i++) {
                 int w = c.width(labels[i]) + m[2];
@@ -347,11 +346,10 @@ public final class FuturePanel {
     /** 0.1.10.33: the account line in a status bar at the bottom; its tooltip says that the day is the market's day. */
     void status(ExchangeView v) {
         int y = H - STATUS;
-        c.strip(0, y, W, STATUS, 0xFF161B22);
         if (v == null) return;
         String line = tr("header_account", v.day() + 1, n(v.coins()), n(v.mailCoins()) + (v.bankMode() ? " B" : ""), n(v.uu()));
         String fit = fitText(line, W - 16);
-        c.text(fit, 8, y + 2, v.energy() ? PanelStyle.TEXT : PanelStyle.down());
+        c.text(fit, 8, y - 1, v.energy() ? PanelStyle.TEXT : PanelStyle.BAD);
         c.hover(0, y, W, STATUS, (fit.length() < line.length() ? line + " | " : "") + tr("day_help"));
     }
 
@@ -367,7 +365,7 @@ public final class FuturePanel {
         for (int i = 0; i < rows && i + listScroll < v.markets().size(); i++) {
             ExchangeView.Row r = v.markets().get(i + listScroll);
             int y = top + 2 + i * ROW;
-            if (r.id().equals(selected)) c.fill(7, y, 6 + lw - 1, y + ROW - 1, 0x402F81F7);
+            if (r.id().equals(selected)) c.fill(7, y, 6 + lw - 1, y + ROW - 1, 0x305FD3F5);
             c.item(r.id(), 9, y + 2);
             String change = PanelStyle.percent(r.changePermille());
             int changeX = 6 + lw - 4 - c.width(change);
@@ -1272,7 +1270,6 @@ public final class FuturePanel {
         // 0.1.10.42: the tab shows the treasury or the wealth ranking; 0.1.10.43: or the bonds or the fund
         if (treasuryPage < 0 || treasuryPage >= TREASURY_ORDER.length) treasuryPage = 0;
         int sw = (Math.min(440, W - 12) - 3 * (TREASURY_ORDER.length - 1)) / TREASURY_ORDER.length;
-        c.panel(6, TOP, TREASURY_ORDER.length * (sw + 3) - 3, 12);
         for (int i = 0; i < TREASURY_ORDER.length; i++) {
             final int page = TREASURY_ORDER[i];
             button(6 + i * (sw + 3), TOP, sw, 12, tr("treasury_switch." + page), treasuryPage == page, () -> { treasuryPage = page; c.request(); });
@@ -1582,7 +1579,6 @@ public final class FuturePanel {
     void sell(ExchangeView v) {
         int top = SELL_TOP, bottom = bottom(), lw = 9 * 18 + 12;
         // left: the box and the inventory (the slots themselves are drawn by the screen on top)
-        c.panel(6, top, lw, bottom - top);
         text(tr("box.title"), BOX_LEFT, top + 4, lw - 12, PanelStyle.ACCENT);
         for (int i = 0; i < 18; i++) c.slot(boxSlotX(i), boxSlotY(i));
         int by = boxTop() + 2 * 18 + 4, half = (lw - 16) / 2;
@@ -1710,7 +1706,8 @@ public final class FuturePanel {
      * returns the minimum as the action fields {coins (a), percent (c)}.
      */
     long[] minRow(int x, int y, int w) {
-        int boxX = x + w - 4 - 56, toggleX = boxX - 2 - 14, scrapW = Math.min(96, Math.max(40, (toggleX - x) / 2)), scrapX = toggleX - 6 - scrapW;
+        int boxX = x + w - 4 - 56, toggleX = boxX - 2 - 14, room = toggleX - 6 - x,
+            scrapW = Math.max(Math.min(96, Math.max(40, (toggleX - x) / 2)), Math.min(c.width(tr("scrap_off")) + 8, room * 2 / 3)), scrapX = toggleX - 6 - scrapW;
         text(tr(minCoins ? "box.min_coins" : "box.min"), x + 4, y + 2, scrapX - 4 - (x + 4), PanelStyle.DIM);
         place(Box.MIN, boxX, y, 56);
         button(toggleX, y, 14, 13, minCoins ? "c" : "%", minCoins, () -> {
@@ -1743,7 +1740,6 @@ public final class FuturePanel {
     void settlement(ExchangeView v) {
         int top = SELL_TOP, bottom = bottom(), lw = 9 * 18 + 12;
         ExchangeView.SettleView st = v.settle();
-        c.panel(6, top, lw, bottom - top);
         text(tr("settle.title"), BOX_LEFT, top + 4, lw - 12, PanelStyle.ACCENT);
         c.slot(BOX_LEFT, boxTop());
         text(tr("settle.kind." + Math.max(0, Math.min(3, st.kind()))), BOX_LEFT + 22, boxTop() + 4, lw - 34, st.kind() == 0 ? PanelStyle.DIM : PanelStyle.TEXT);

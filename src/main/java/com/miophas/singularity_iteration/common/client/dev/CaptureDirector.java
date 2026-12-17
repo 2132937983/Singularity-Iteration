@@ -280,11 +280,14 @@ public final class CaptureDirector {
 
     private static void galleryShots(String[] ids) {
         for (int i = 0; i < ids.length; i++) {
-            String id = ids[i].strip();
+            // 0.1.11.398: "id#page" opens a page of a screen with pages ("#card": the account of an ID card instead)
+            String[] idAndPage = ids[i].strip().split("#");
+            String id = idAndPage[0], page = idAndPage.length > 1 ? idAndPage[1] : "";
             BlockPos at = new BlockPos(i * 3, -60, 0);
             server(2, sp -> {
                 var level = sp.serverLevel();
                 level.setBlock(at, block(id).defaultBlockState(), 3);
+                if (!page.isEmpty()) galleryScene(sp, level, at, page);
                 if (level.getBlockEntity(at) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(e.getEnergyStorageInternal().getCapacity() / 2);
                 // 0.1.11.110: -Dsi.capture.galleryInput=item_id puts 32 of it in slot 0 (machines shot while working)
                 String input = System.getProperty("si.capture.galleryInput");
@@ -310,11 +313,87 @@ public final class CaptureDirector {
                 var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
                 level.getBlockState(at).useWithoutItem(level, sp, hit);
             });
+            if (!page.isEmpty()) client(10, () -> galleryPage(page));
             client(Integer.getInteger("si.capture.galleryWait", 20), () -> { });   // 0.1.11.110: longer wait on request
-            shot(5, "gallery/" + id.replace('/', '_'));
+            client(1, CaptureDirector::pointerAway);
+            shot(1, "gallery/" + id.replace('/', '_') + (page.isEmpty() ? "" : "_" + page));
             server(1, ServerPlayer::closeContainer);
         }
         client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    /** What the page needs to have something to show: an owner, ID cards, or a small grid behind the Energy Terminal. */
+    private static void galleryScene(ServerPlayer sp, net.minecraft.server.level.ServerLevel level, BlockPos at, String page) {
+        level.getBlockState(at).getBlock().setPlacedBy(level, at, level.getBlockState(at), sp, ItemStack.EMPTY);
+        if (page.startsWith("card") || page.equals("5")) {
+            sp.getInventory().setItem(8, new ItemStack(com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.ID_CARD.get(), 16));
+            for (String name : List.of("Steve", "Alexandria_Long"))
+                com.miophas.singularity_iteration.common.exchange.IdCards.issue(sp, new com.mojang.authlib.GameProfile(
+                    net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(name), name), 2, 30);
+            sp.getInventory().setItem(0, com.miophas.singularity_iteration.common.exchange.IdCards.writePersonal(sp));
+            sp.getInventory().selected = 0;
+            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));
+        }
+        if (!page.startsWith("scada") && !page.equals("protection")) return;
+        for (int z = 1; z <= 7; z++) place(level, at.south(z), z == 4 ? "wiring/block_eu_breaker_cable" : "wiring/cable/block_cable", Direction.NORTH);
+        place(level, at.offset(1, 0, 2), "wiring/block_cesu", Direction.WEST);
+        place(level, at.offset(1, 0, 6), "producer/block_powder_elc", Direction.NORTH);
+        place(level, at.offset(-1, 0, 6), "producer/block_compressor_elc", Direction.NORTH);
+        place(level, at.offset(1, 0, 3), "generator/block_creative_generator", Direction.NORTH);
+        if (level.getBlockEntity(at.offset(1, 0, 2)) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(e.getEnergyStorageInternal().getCapacity() / 2);
+    }
+
+    /** Puts the pointer in the corner, away from the elements with a tooltip. */
+    private static void pointerAway() {
+        try {
+            for (String axis : List.of("xpos", "ypos")) {
+                var f = net.minecraft.client.MouseHandler.class.getDeclaredField(axis);
+                f.setAccessible(true);
+                f.setDouble(Minecraft.getInstance().mouseHandler, 1);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Turns the open screen to {@code page}; the Trade Terminal gets two orders and a name on its list, so its pages are not empty. */
+    private static void galleryPage(String page) {
+        var mc = Minecraft.getInstance();
+        if (page.startsWith("card")) {
+            mc.setScreen(new com.miophas.singularity_iteration.common.client.screen.IdCardScreen());
+            page = page.substring(4);
+        }
+        if (page.equals("protection")) {
+            com.miophas.singularity_iteration.common.client.screen.ProtectionSettingsScreen.open(mc.player.blockPosition().south(7));
+            return;
+        }
+        if (page.startsWith("scada") && mc.screen instanceof com.miophas.singularity_iteration.common.client.screen.EnergyTerminalScreen s) {
+            mc.setScreen(new com.miophas.singularity_iteration.common.client.screen.GridScadaScreen(s.getMenu(), mc.player.getInventory(), s.getTitle()));
+            page = page.substring(5);
+        }
+        if (mc.screen instanceof com.miophas.singularity_iteration.common.client.screen.TradeTerminalScreen) {
+            for (int i = 0; i < 2; i++)
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.exchange.TerminalPackets.TAction(
+                    com.miophas.singularity_iteration.common.exchange.TerminalPackets.ORDER_SET, -1, "minecraft:wheat", 64, 20, 4 + i));
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.exchange.TerminalPackets.TAction(
+                com.miophas.singularity_iteration.common.exchange.TerminalPackets.ACCESS_SET, 0, "Steve", 2, 0, 0));
+        }
+        try {
+            Object owner = mc.screen;
+            java.lang.reflect.Field tab;
+            try {
+                tab = owner.getClass().getDeclaredField("tab");
+            } catch (NoSuchFieldException e) {
+                var panel = owner.getClass().getDeclaredField("panel");
+                panel.setAccessible(true);
+                owner = panel.get(owner);
+                tab = owner.getClass().getDeclaredField("tab");
+            }
+            tab.setAccessible(true);
+            tab.setInt(owner, Integer.parseInt(page));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Every SI block whose block entity opens a menu (GUI review gallery). */

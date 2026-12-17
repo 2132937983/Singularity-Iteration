@@ -50,21 +50,11 @@ import org.lwjgl.glfw.GLFW;
 public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> implements PanelCanvas {
     private static final long MAX_COINS = 999_999_999L;
 
-    private record Region(int x, int y, int w, int h, Runnable left, Runnable right) {
-        boolean inside(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
-    }
-
-    private record Wheel(int x, int y, int w, int h, IntConsumer scroll) {
-        boolean inside(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
-    }
-
     /** The pages and their state (kept when the window is resized). */
     private final FuturePanel panel = new FuturePanel();
-    private final List<Region> regions = new ArrayList<>();
-    private final List<Wheel> wheels = new ArrayList<>();
+    private final ShellUi ui = new ShellUi();
     private final EnumMap<Box, NumberBox> boxes = new EnumMap<>(Box.class);
     private int requestTimer;
-    private String hoverText;
     /** 0.1.10.29: a quote request waits for the next free tick (box and container changes come in bursts). */
     private boolean requestPending;
     // 0.1.10.25 (X1): the sell box as last requested (a change asks the server for a new quote)
@@ -73,7 +63,6 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
     private String settleSeen = "";
     // while drawing
     private GuiGraphics g;
-    private int mx, my;
 
     public mio_icif_gui_future_elc(FutureElcMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -181,12 +170,7 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
             if (b.isVisible() && b.mouseClicked(mx, my, button)) { setFocused(b); return true; }
         }
         if (getFocused() instanceof EditBox b) { b.setFocused(false); setFocused(null); }
-        for (int i = regions.size() - 1; i >= 0; i--) {
-            Region r = regions.get(i);
-            if (!r.inside(mx, my)) continue;
-            Runnable action = button == 1 ? r.right() : r.left();
-            if (action != null) { action.run(); return true; }
-        }
+        if (ui.clicked(mx, my, button)) return true;
         // 0.1.10.25: the slots of the sell page (vanilla clicks, drags, shift-clicks); 0.1.10.27: and of the settlement page
         return (panel.tab == 5 || panel.tab == 7) && super.mouseClicked(mx, my, button);
     }
@@ -209,12 +193,7 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
         // 0.1.10.29: the wheel over a number box steps it
         for (NumberBox b : boxes.values()) if (b.isVisible() && b.mouseScrolled(mx, my, sx, sy)) return true;
         // 0.1.10.33: the wheel areas of the pages (lists, the inventory picker, the tabs on a narrow screen)
-        if (sy != 0) {
-            for (int i = wheels.size() - 1; i >= 0; i--) {
-                Wheel w = wheels.get(i);
-                if (w.inside(mx, my)) { w.scroll().accept(sy > 0 ? -1 : 1); return true; }
-            }
-        }
+        if (ui.scrolled(mx, my, sy)) return true;
         return super.mouseScrolled(mx, my, sx, sy);
     }
 
@@ -227,8 +206,7 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mx, int my) {
         this.g = g;
-        this.mx = mx;
-        this.my = my;
+        ui.begin(g, 0, 0, mx, my);
         panel.render(this, ExchangeClientState.view());
         this.g = null;
     }
@@ -241,15 +219,12 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        regions.clear();
-        wheels.clear();
-        hoverText = null;
         for (EditBox b : boxes.values()) b.setVisible(false);
         menu.sellView = panel.tab == 5;
         menu.settleView = panel.tab == 7;
         layoutSellSlots();
         super.render(g, mx, my, pt);
-        if (hoverText != null) g.renderTooltip(font, Component.literal(hoverText), mx, my);
+        if (menu.getCarried().isEmpty() && (hoveredSlot == null || !hoveredSlot.hasItem())) ui.tooltip();
     }
 
     /**
@@ -319,7 +294,10 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
     // ------------------------------------------------------------------ PanelCanvas: drawing
 
     @Override
-    public void fill(int x0, int y0, int x1, int y1, int colour) { g.fill(x0, y0, x1, y1, colour); }
+    public void shell() { ui.shell(width, height); }
+
+    @Override
+    public void fill(int x0, int y0, int x1, int y1, int colour) { ui.fill(x0, y0, x1, y1, colour); }
 
     @Override
     public void shade(int x0, int y0, int x1, int y1, int colour) {
@@ -330,25 +308,19 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
     }
 
     @Override
-    public void outline(int x, int y, int w, int h, int colour) { g.renderOutline(x, y, w, h, colour); }
+    public void outline(int x, int y, int w, int h, int colour) { ui.outline(x, y, w, h, colour); }
 
     @Override
-    public void panel(int x, int y, int w, int h) { PanelCharts.panel(g, x, y, w, h); }
+    public void panel(int x, int y, int w, int h) { ui.screen(x, y, w, h); }
 
     @Override
-    public void strip(int x, int y, int w, int h, int colour) { g.fill(x, y, x + w, y + h, colour); }
-
-    @Override
-    public void text(String text, int x, int y, int colour) { g.drawString(font, text, x, y, colour, false); }
+    public void text(String text, int x, int y, int colour) { ui.text(text, x, y, colour); }
 
     @Override
     public void item(String id, int x, int y) { g.renderItem(new ItemStack(item(id)), x, y); }
 
     @Override
-    public void slot(int x, int y) {
-        g.fill(x - 1, y - 1, x + 17, y + 17, PanelCharts.PANEL_LINE);
-        g.fill(x, y, x + 16, y + 16, 0xFF0D1117);
-    }
+    public void slot(int x, int y) { ui.slot(x, y); }
 
     @Override
     public void candles(int x, int y, int w, int h, long[] open, long[] high, long[] low, long[] close, long[] volume) {
@@ -370,26 +342,17 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
 
     @Override
     public void button(int x, int y, int w, int h, String label, boolean on, boolean enabled, Runnable click) {
-        boolean hot = enabled && mx >= x && mx < x + w && my >= y && my < y + h;
-        g.fill(x, y, x + w, y + h, on ? 0xFF2F81F7 : hot ? 0xFF2D3748 : enabled ? 0xFF1F2630 : 0xFF161B22);
-        g.renderOutline(x, y, w, h, on ? 0xFF58A6FF : PanelCharts.PANEL_LINE);
-        String text = label;
-        if (font.width(text) > w - 4) text = font.plainSubstrByWidth(text, w - 6);
-        g.drawString(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2, enabled ? PanelCharts.TEXT : PanelCharts.DIM, false);
-        if (!text.equals(label)) hover(x, y, w, h, label);
-        if (enabled) regions.add(new Region(x, y, w, h, click, null));
+        ui.button(x, y, w, h, label, on, enabled, click);
     }
 
     @Override
-    public void region(int x, int y, int w, int h, Runnable left, Runnable right) { regions.add(new Region(x, y, w, h, left, right)); }
+    public void region(int x, int y, int w, int h, Runnable left, Runnable right) { ui.area(x, y, w, h, left, right); }
 
     @Override
-    public void hover(int x, int y, int w, int h, String text) {
-        if (mx >= x && mx < x + w && my >= y && my < y + h) hoverText = text;
-    }
+    public void hover(int x, int y, int w, int h, String text) { ui.hover(x, y, w, h, text); }
 
     @Override
-    public void wheel(int x, int y, int w, int h, IntConsumer scroll) { wheels.add(new Wheel(x, y, w, h, scroll)); }
+    public void wheel(int x, int y, int w, int h, IntConsumer scroll) { ui.wheel(x, y, w, h, scroll); }
 
     @Override
     public void box(Box which, int x, int y, int w) {

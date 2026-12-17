@@ -25,7 +25,7 @@ public class TransformerScreen extends CalmScreen<TransformerMenu> {
         for (int i = 0; i < MODES.length; i++) {
             int id = i;
             keys[i] = addRenderableWidget(new SiButton(leftPos + 8, topPos + 66 + i * 20, 160, 18, Component.translatable("gui.mio_icif.transformer.button." + MODES[i]), b -> {
-                if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+                press(id);
             }));
         }
         containerTick();

@@ -156,9 +156,16 @@ public class IndustrialWorkbenchMenu extends MachineMenu<mio_icif_industrial_wor
     }
 
     /** Puts what is in the grid into the 18 slots, or into the player's inventory. */
-    public void clearCraftingGrid(Player player) {
-        if (blockEntity == null) return;
-        blockEntity.clearCraftingGrid(player);
+    /** 0.1.11.408: button 0 empties the grid into the player (it was a packet of its own). */
+    @Override
+    protected boolean pressed(mio_icif_industrial_workbench machine, Player player, int button) {
+        if (button != 0) return false;
+        clearCraftingGrid(machine, player);
+        return true;
+    }
+
+    private void clearCraftingGrid(mio_icif_industrial_workbench machine, Player player) {
+        machine.clearCraftingGrid(player);
         slotsChanged(grid);
         broadcastChanges();
     }

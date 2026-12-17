@@ -31,7 +31,7 @@ public class LatheScreen extends CalmScreen<LatheMenu> {
         for (int i = 0; i < POSITIONS; i++) {
             int position = i;
             addRenderableWidget(new SiButton(leftPos + LEFT + i * STEP, topPos + 16, STEP, 20, Component.empty(), key -> {
-                if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, position);
+                press(position);
             }));
         }
     }

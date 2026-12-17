@@ -60,7 +60,7 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
     }
 
     private void send(int event) {
-        if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, event);
+        press(event);
     }
 
     @Override

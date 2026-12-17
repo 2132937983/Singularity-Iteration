@@ -7,6 +7,8 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.core.Direction;
 
 /** The sorter: its buffer and seven filters for each side. */
 public class SorterElcMenu extends ElectricMenu<mio_icif_sorter_elc> {
@@ -30,6 +32,14 @@ public class SorterElcMenu extends ElectricMenu<mio_icif_sorter_elc> {
             mark(80 + i % 7 * 18, 19 + i / 7 * 20, m -> m.getFilterStack(filter), (m, stack) -> m.setFilterStack(filter, stack));
         }
         player(inventory, 161, 219);
+    }
+
+    /** 0.1.11.408: buttons 0 to 5 pick the side for items no filter takes (it was a packet of its own). */
+    @Override
+    protected boolean pressed(mio_icif_sorter_elc machine, Player player, int button) {
+        if (button < 0 || button >= 6) return false;
+        machine.setDefaultOutputDirection(Direction.from3DDataValue(button));
+        return true;
     }
 
     private boolean hasTransformer() {

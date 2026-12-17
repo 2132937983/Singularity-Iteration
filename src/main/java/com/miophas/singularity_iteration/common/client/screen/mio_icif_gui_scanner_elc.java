@@ -84,10 +84,6 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         return all[Math.clamp(menu.state.get(), 0, all.length - 1)];
     }
 
-    private void press(int id) {
-        if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
-    }
-
     @Override
     protected ItemStack slotGhost(Slot slot) {
         if (slot.x == ScannerElcMenu.BATTERY_X && slot.y == ScannerElcMenu.BATTERY_Y) return SlotSilhouettes.forType(SlotType.BATTERY);

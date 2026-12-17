@@ -2,14 +2,12 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.IndustrialWorkbenchMenu;
-import com.miophas.singularity_iteration.common.network.WorkbenchClearPacket;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The industrial workbench: the hammer, the cutter, the grid with its key to clear it, and the 18 slots that refill it. */
 @OnlyIn(Dist.CLIENT)
@@ -24,7 +22,7 @@ public class IndustrialWorkbenchScreen extends CalmScreen<IndustrialWorkbenchMen
     @Override
     protected void init() {
         super.init();
-        SiButton clear = new SiButton(leftPos + 13, topPos + 63, 11, 11, Component.empty(), key -> PacketDistributor.sendToServer(new WorkbenchClearPacket())) {
+        SiButton clear = new SiButton(leftPos + 13, topPos + 63, 11, 11, Component.empty(), key -> press(0)) {
             @Override
             protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
                 icon(g, getX(), getY(), 11, CROSS, false, isHoveredOrFocused(), active);

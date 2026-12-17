@@ -3,7 +3,6 @@ package com.miophas.singularity_iteration.common.client.screen;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_sorter_elc;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.SorterElcMenu;
-import com.miophas.singularity_iteration.common.network.SorterDefaultDirPacket;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Direction;
@@ -12,7 +11,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The sorter: a row for each side with the block there, its seven filters, and the key that makes it the side for all the rest. */
 @OnlyIn(Dist.CLIENT)
@@ -70,10 +68,10 @@ public class SorterScreen extends CalmScreen<SorterElcMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && menu.blockPos != null) for (int i = 0; i < 6; i++) {
+        if (button == 0) for (int i = 0; i < 6; i++) {
             if (!over(mouseX, mouseY, KEY_X, ROW_Y - 1 + i * ROW_H, 18, 18)) continue;
             playClick();
-            PacketDistributor.sendToServer(new SorterDefaultDirPacket(menu.blockPos, i));
+            press(i);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);

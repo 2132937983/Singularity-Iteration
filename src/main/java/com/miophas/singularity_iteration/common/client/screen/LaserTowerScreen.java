@@ -135,7 +135,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
     }
 
     private void pressRange(int id) {
-        if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        press(id);
         click();
     }
 

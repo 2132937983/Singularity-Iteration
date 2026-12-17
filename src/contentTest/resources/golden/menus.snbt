@@ -2988,6 +2988,9 @@
     }
   },
   "producer/block_fluid_distributor_elc": {
+    buttons: {
+      b0: "true {active:0b}"
+    },
     moves: {
       bucket: "0",
       lava_bucket: "0",
@@ -3017,6 +3020,18 @@
     }
   },
   "producer/block_fluid_regulator_elc": {
+    buttons: {
+      b0: "true {mode:0}",
+      b1: "true {}",
+      b2: "true {outputmb:1000}",
+      b3: "true {outputmb:0}",
+      b4: "true {outputmb:101}",
+      b5: "true {outputmb:0}",
+      b6: "true {outputmb:11}",
+      b7: "true {outputmb:0}",
+      b8: "true {outputmb:2}",
+      b9: "true {outputmb:0}"
+    },
     moves: {
       bucket: "1",
       lava_bucket: "1",
@@ -3258,6 +3273,9 @@
     }
   },
   "producer/block_industrial_workbench": {
+    buttons: {
+      b0: 'true {Inventory:{Items:[{Slot:9,count:55,id:"minecraft:iron_ingot"},{Slot:10,count:11,id:"minecraft:iron_ingot"},{Slot:11,count:12,id:"minecraft:iron_ingot"},{Slot:12,count:13,id:"minecraft:iron_ingot"},{Slot:13,count:14,id:"minecraft:iron_ingot"},{Slot:14,count:15,id:"minecraft:iron_ingot"},{Slot:15,count:16,id:"minecraft:iron_ingot"},{Slot:16,count:17,id:"minecraft:iron_ingot"},{Slot:17,count:18,id:"minecraft:iron_ingot"},{Slot:18,count:19,id:"minecraft:iron_ingot"},{Slot:19,count:20,id:"minecraft:iron_ingot"},{Slot:20,count:21,id:"minecraft:iron_ingot"},{Slot:21,count:22,id:"minecraft:iron_ingot"},{Slot:22,count:23,id:"minecraft:iron_ingot"},{Slot:23,count:24,id:"minecraft:iron_ingot"},{Slot:24,count:25,id:"minecraft:iron_ingot"},{Slot:25,count:26,id:"minecraft:iron_ingot"},{Slot:26,count:27,id:"minecraft:iron_ingot"},{Slot:27,count:28,id:"minecraft:iron_ingot"},{Slot:28,count:29,id:"minecraft:iron_ingot"},{Slot:29,count:30,id:"minecraft:iron_ingot"},{Slot:30,count:31,id:"minecraft:iron_ingot"},{Slot:31,count:32,id:"minecraft:iron_ingot"},{Slot:32,count:33,id:"minecraft:iron_ingot"}],Size:33}}'
+    },
     moves: {
       blaze_rod: "0,1",
       bucket: "1",
@@ -4612,6 +4630,14 @@
     }
   },
   "producer/block_sorter_elc": {
+    buttons: {
+      b0: "true {defaultOutputDir:0b}",
+      b1: "true {}",
+      b2: "true {defaultOutputDir:2b}",
+      b3: "true {defaultOutputDir:3b}",
+      b4: "true {defaultOutputDir:4b}",
+      b5: "true {defaultOutputDir:5b}"
+    },
     moves: {
       blaze_rod: "4",
       bucket: "4",

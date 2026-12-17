@@ -123,18 +123,12 @@ public class mio_icif_Network {
         registrar.playToClient(LaserBlastFxPacket.TYPE, LaserBlastFxPacket.CODEC, LaserBlastFxPacket::handle);   // plasma blast effect of the mining laser's Ultra-High Energy Blast (0.1.10.11)
         registrar.playToClient(ReactorAuditPacket.TYPE, ReactorAuditPacket.CODEC, ReactorAuditPacket::handle);   // one reactor incident for the accident audit report (0.1.10.12)
         registrar.playToClient(ODScannerResultPacket.TYPE, ODScannerResultPacket.CODEC, ODScannerResultPacket::handle);   // result of an ore dictionary (OD) scan
-        registrar.playToServer(ScannerButtonPacket.TYPE, ScannerButtonPacket.STREAM_CODEC, ScannerButtonPacket::handleOnServer);   // delete or save button of the Scanner
         registrar.playToServer(JetpackModeSwitchPacket.TYPE, JetpackModeSwitchPacket.CODEC, JetpackModeSwitchPacket::handle);   // toggles the hover mode of the worn jetpack
         registrar.playToServer(ToolTogglePacket.TYPE, ToolTogglePacket.CODEC, ToolTogglePacket::handle);   // toggles the tool in the main hand (G key)
         registrar.playToServer(QuantumJumpPacket.TYPE, QuantumJumpPacket.CODEC, QuantumJumpPacket::handle);   // legacy quantum boots jump. Kept for compatibility. It has no effect.
         registrar.playToServer(KeyboardStatePacket.TYPE, KeyboardStatePacket.CODEC, KeyboardStatePacket::handle);   // key state of the player, sent on change (IC2 key update)
         registrar.playToClient(QuantumBoostPacket.TYPE, QuantumBoostPacket.CODEC, QuantumBoostPacket::handle);   // dash velocity of the quantum boots
-        registrar.playToServer(FluidRegulatorFlowRatePacket.TYPE, FluidRegulatorFlowRatePacket.CODEC, FluidRegulatorFlowRatePacket::handle);   // sets the flow rate of a Fluid Regulator
-        registrar.playToServer(FluidDistributorModePacket.TYPE, FluidDistributorModePacket.CODEC, FluidDistributorModePacket::handle);   // changes the mode of a Fluid Distributor
-        registrar.playToServer(FluidRegulatorModePacket.TYPE, FluidRegulatorModePacket.CODEC, FluidRegulatorModePacket::handle);   // changes the mode of a Fluid Regulator
         registrar.playToServer(WeightedDistributorPriorityPacket.TYPE, WeightedDistributorPriorityPacket.CODEC, WeightedDistributorPriorityPacket::handle);   // sets the priority order of a Weighted Distributor
-        registrar.playToServer(WorkbenchClearPacket.TYPE, WorkbenchClearPacket.CODEC, WorkbenchClearPacket::handle);   // clear button of the Industrial Workbench
-        registrar.playToServer(SorterDefaultDirPacket.TYPE, SorterDefaultDirPacket.CODEC, SorterDefaultDirPacket::handle);   // sets the default output side of the Electric Sorter
         registrar.playToServer(ChunkLoaderTogglePacket.TYPE, ChunkLoaderTogglePacket.CODEC, ChunkLoaderTogglePacket::handle);   // toggles one chunk of a Chunk Loader
         registrar.playToServer(ChunkLoaderAreaPacket.TYPE, ChunkLoaderAreaPacket.CODEC, ChunkLoaderAreaPacket::handle);   // selects or clears a rectangle of a Chunk Loader (0.1.11.38)
         registrar.playToServer(ArmorFeatureTogglePacket.TYPE, ArmorFeatureTogglePacket.CODEC, ArmorFeatureTogglePacket::handle);   // switches an on/off feature of a worn item on or off

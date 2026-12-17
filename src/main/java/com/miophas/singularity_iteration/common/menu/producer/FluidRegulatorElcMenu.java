@@ -7,6 +7,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.entity.player.Player;
 
 /** The fluid regulator. */
 public class FluidRegulatorElcMenu extends ElectricMenu<mio_icif_fluid_regulator_elc> {
@@ -26,5 +27,21 @@ public class FluidRegulatorElcMenu extends ElectricMenu<mio_icif_fluid_regulator
         slot(1, 58, 53, stack -> stack.getCapability(Capabilities.FluidHandler.ITEM) != null);
         output(2, 58, 71);
         player(inventory, 102, 160);
+    }
+
+    /** The steps of the digit buttons. */
+    public static final int[] STEPS = {1000, 100, 10, 1};
+    /** Buttons: a second, a tick, then for each step up and down. */
+    public static final int PER_SECOND = 0, PER_TICK = 1, FIRST_STEP = 2;
+
+    /** 0.1.11.408: the mode and the rate (they were packets of their own). */
+    @Override
+    protected boolean pressed(mio_icif_fluid_regulator_elc machine, Player player, int button) {
+        if (button == PER_SECOND || button == PER_TICK) machine.onNetworkEvent(button == PER_TICK ? 1001 : 1002);
+        else if (button >= FIRST_STEP && button < FIRST_STEP + 2 * STEPS.length) {
+            int step = STEPS[(button - FIRST_STEP) / 2];
+            machine.onNetworkEvent((button - FIRST_STEP) % 2 == 0 ? step : -step);
+        } else return false;
+        return true;
     }
 }

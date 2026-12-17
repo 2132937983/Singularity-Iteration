@@ -209,7 +209,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (isHoveringRedstoneButton((int) mouseX, (int) mouseY, REDSTONE_BUTTON_X, REDSTONE_BUTTON_Y)) {
             isRedstoneButtonPressed = true;
-            if (this.minecraft != null && this.minecraft.gameMode != null) this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 0);
+            press(0);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);

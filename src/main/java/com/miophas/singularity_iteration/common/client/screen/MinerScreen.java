@@ -36,7 +36,7 @@ public class MinerScreen extends mio_icif_screen<MinerMenu> {
     private final MinerReadout readout = new MinerReadout();
     /** 0.1.11.255: the size of the range and its slider, in the window. */
     private final MinerRangePanel rangePanel = new MinerRangePanel(menu, 0xFFFFC22E, MinerGroundView.W, MinerGroundView.LAYER_H, id -> {
-        if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        press(id);
     });
 
     public MinerScreen(MinerMenu menu, Inventory playerInventory, Component title) {
@@ -53,7 +53,7 @@ public class MinerScreen extends mio_icif_screen<MinerMenu> {
         super.init();
         MinerGroundView.reset();
         retractButton = addRenderableWidget(new SiButton(leftPos + 169 - BUTTON_W, topPos + READ_Y, BUTTON_W, 14, Component.empty(), b -> {
-            if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
+            press(0);
         }));
         shownStatus = -1;
         updateRetractButton();

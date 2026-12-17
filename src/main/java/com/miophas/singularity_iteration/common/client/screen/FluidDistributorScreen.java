@@ -2,14 +2,12 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.FluidDistributorElcMenu;
-import com.miophas.singularity_iteration.common.network.FluidDistributorModePacket;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The fluid distributor: its tank, and whether it shares out to all sides or gathers from them. */
 @OnlyIn(Dist.CLIENT)
@@ -28,7 +26,7 @@ public class FluidDistributorScreen extends CalmScreen<FluidDistributorElcMenu> 
     protected void init() {
         super.init();
         mode = addRenderableWidget(new SiButton(leftPos + 88, topPos + 34, 80, 16, Component.empty(), b -> {
-            if (menu.blockPos != null) PacketDistributor.sendToServer(new FluidDistributorModePacket(menu.blockPos));
+            press(0);
         }));
         mode.setTooltip(Tooltip.create(Component.translatable(K + "toggle_mode")));
         containerTick();

@@ -83,7 +83,7 @@ public class FusionControllerScreen extends mio_icif_screen<FusionControllerMenu
     }
 
     private void click(int id) {
-        if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        press(id);
     }
 
     /** 39,200,000 -> 39.2M. */

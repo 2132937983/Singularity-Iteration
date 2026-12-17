@@ -41,6 +41,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @SuppressWarnings("null")
 public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
 
+    /** Presses button {@code id} of the menu: the game sends it with its own packet, the menu's clickMenuButton does it. */
+    protected void press(int id) {
+        if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+    }
+
     // 引用全局常量
     protected static final ResourceLocation ATLAS_TEXTURE = mio_icif_gui_global_variables.ATLAS_TEXTURE;
     protected static final int ATLAS_WIDTH = mio_icif_gui_global_variables.ATLAS_WIDTH;

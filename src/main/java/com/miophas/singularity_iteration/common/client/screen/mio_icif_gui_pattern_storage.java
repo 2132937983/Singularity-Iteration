@@ -58,7 +58,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
 
     private SiButton button(int x, int y, int w, int h, Component text, String tip, int id) {
         SiButton button = addRenderableWidget(new SiButton(leftPos + x, topPos + y, w, h, text, b -> {
-            if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+            press(id);
         }));
         button.setTooltip(Tooltip.create(Component.translatable(K + tip)));
         return button;

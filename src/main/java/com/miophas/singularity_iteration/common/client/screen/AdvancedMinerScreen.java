@@ -88,10 +88,6 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
         page = Math.clamp(page, 0, pages() - 1);
     }
 
-    private void press(int id) {
-        if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
-    }
-
     private int ores() {
         int n = 0;
         while (n < AdvancedMinerBlockEntity.MAX_ORES && menu.ore(n) != null) n++;

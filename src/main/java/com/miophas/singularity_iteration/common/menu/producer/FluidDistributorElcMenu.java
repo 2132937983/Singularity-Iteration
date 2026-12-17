@@ -7,6 +7,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.entity.player.Player;
 
 /** The fluid distributor. */
 public class FluidDistributorElcMenu extends ElectricMenu<mio_icif_fluid_distributor_elc> {
@@ -24,5 +25,13 @@ public class FluidDistributorElcMenu extends ElectricMenu<mio_icif_fluid_distrib
         slot(0, 9, 54, stack -> stack.getCapability(Capabilities.FluidHandler.ITEM) != null);
         output(1, 9, 72);
         player(inventory, 102, 160);
+    }
+
+    /** 0.1.11.408: button 0 switches the mode (it was a packet of its own). */
+    @Override
+    protected boolean pressed(mio_icif_fluid_distributor_elc machine, Player player, int button) {
+        if (button != 0) return false;
+        machine.toggleMode();
+        return true;
     }
 }

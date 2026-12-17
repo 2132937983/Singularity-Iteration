@@ -30,7 +30,7 @@ public record BuilderStructurePacket(int containerId, ResourceLocation structure
             var open = player.containerMenu;
             if (open == null || open.containerId != packet.containerId || !open.stillValid(player)) return;
             if (open instanceof BlueprintBuilderMenu menu && menu.getBlockEntity() instanceof BlueprintBuilderBlockEntity builder)
-                builder.selectStructure(player, packet.structure);
+                if (builder.mayControl(player)) builder.selectStructure(player, packet.structure);   // 0.1.11.383
         });
     }
 }

@@ -250,16 +250,32 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     private List<String> clientMissing = List.of();
 
     /**
-     * 0.1.11.359: may {@code player} move, turn, mirror or preview this builder's plan from outside its screen? Its owner
+     * 0.1.11.359: may {@code player} control this builder? Its owner, the owner's team
      * (anyone for a builder placed before owners were kept) or an operator, and only where the player may edit the block.
      */
     public boolean mayAdjust(Player player) {
         if (level == null) return false;
-        boolean own = owner == null || owner.equals(player.getUUID()) || player.hasPermissions(2);
+        boolean own = owner == null || owner.equals(player.getUUID()) || player.hasPermissions(2) || sameTeam(player);
         return own && com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, worldPosition, null, net.minecraft.world.item.ItemStack.EMPTY);
     }
 
-    void setOwner(Player player) {
+    /** 0.1.11.383: players of the owner's scoreboard team build together. */
+    private boolean sameTeam(Player player) {
+        var team = player.getTeam();
+        return team != null && !ownerName.isEmpty() && team == player.getScoreboard().getPlayersTeam(ownerName);
+    }
+
+    /**
+     * 0.1.11.383: {@link #mayAdjust} for a button of the open screen, with a message when refused. The builder places and
+     * clears blocks with its owner's rights, so anyone who could open it could build in the owner's claims.
+     */
+    public boolean mayControl(Player player) {
+        if (mayAdjust(player)) return true;
+        player.displayClientMessage(Component.translatable("message.mio_icif.builder.upload.error." + BlueprintUploads.ERR_OWNER), true);
+        return false;
+    }
+
+    public void setOwner(Player player) {
         owner = player.getUUID();
         ownerName = player.getGameProfile().getName();
         setChanged();
@@ -998,12 +1014,16 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         return to.setValue(p, from.getValue(p));
     }
 
-    /** The material item; {@link Items#AIR} for a free second half; null for a state that is not built (fluids, no item). */
+    /**
+     * The material item; {@link Items#AIR} for a free second half; null for a state that is not built (fluids, no item).
+     * 0.1.11.383: the half that drops the item is the one that costs it. A bed drops from its head, and the head was the
+     * free half: a builder without any bed placed heads for nothing, each worth a bed.
+     */
     @Nullable
-    static Item material(BlockState s) {
+    public static Item material(BlockState s) {
         if (s.getBlock() instanceof LiquidBlock || s.isAir()) return null;
         if (s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return Items.AIR;
-        if (s.hasProperty(BlockStateProperties.BED_PART) && s.getValue(BlockStateProperties.BED_PART) == BedPart.HEAD) return Items.AIR;
+        if (s.hasProperty(BlockStateProperties.BED_PART) && s.getValue(BlockStateProperties.BED_PART) == BedPart.FOOT) return Items.AIR;
         Item item = s.getBlock().asItem();
         return item == Items.AIR ? null : item;
     }

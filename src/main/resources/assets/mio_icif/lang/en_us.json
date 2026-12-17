@@ -2715,6 +2715,7 @@
   "message.mio_icif.builder.upload.error.16": "The server could not save the file.",
   "message.mio_icif.builder.upload.error.17": "Stop the builder before loading another blueprint.",
   "message.mio_icif.builder.upload.error.18": "Open the builder's screen to upload.",
+  "message.mio_icif.builder.upload.error.19": "Only the builder's owner, the owner's team or an operator can control it.",
   "item.mio_icif.module.item_module_smart_guidance": "Smart Trajectory Guidance Unit",
   "module.mio_icif.smart_guidance": "Smart Trajectory Guidance",
   "module.mio_icif.smart_guidance.desc": "Opens a lock frame on the HUD. Hostile creatures in the frame lock in 0.6 s (at most 6); a lock that goes behind cover is kept for 1 s. Your projectiles fly to the locked targets with vernier thrusters, each to the target where it helps most; fast shots fly a smooth arc. Energy bolts aim at the lead point before they leave the barrel. 300 EU for each guided projectile.",

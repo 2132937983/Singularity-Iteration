@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.SlotItemHandler;
@@ -17,6 +18,7 @@ public class BlueprintBuilderMenu extends mio_icif_machine_menu {
     public static final int SCHEMATIC_X = 8, SCHEMATIC_Y = 20, BATTERY_X = 8, BATTERY_Y = 78;
 
     @Nullable private final BlockPos pos;
+    private final Player user;
 
     public BlueprintBuilderMenu(int containerId, Inventory inventory, @Nullable RegistryFriendlyByteBuf buf) {
         this(containerId, inventory, null, null, buf != null ? buf.readBlockPos() : null);
@@ -31,15 +33,22 @@ public class BlueprintBuilderMenu extends mio_icif_machine_menu {
         super(BuilderRegistry.BUILDER_MENU.get(), containerId, BlueprintBuilderBlockEntity.SLOT_COUNT, inventory,
             builder != null ? builder.getItemHandler() : null, data, BlueprintBuilderBlockEntity.DATA_COUNT, builder);
         this.pos = pos;
+        this.user = inventory.player;
     }
 
     @Override
     protected void addMachineSlots() {
         addSlot(new SlotItemHandler(itemHandler, BlueprintBuilderBlockEntity.SCHEMATIC_SLOT, SCHEMATIC_X, SCHEMATIC_Y) {
-            @Override public boolean mayPlace(ItemStack stack) { return BlueprintReader.isCreateSchematic(stack); }
+            @Override public boolean mayPlace(ItemStack stack) { return BlueprintReader.isCreateSchematic(stack) && mayChange(user); }
+            @Override public boolean mayPickup(Player player) { return super.mayPickup(player) && mayChange(player); }
             @Override public int getMaxStackSize() { return 1; }
         });
         addBatterySlot(BlueprintBuilderBlockEntity.BATTERY_SLOT, BATTERY_X, BATTERY_Y);
+    }
+
+    /** 0.1.11.383: a running builder reads the schematic in its slot again after a reload, so only who controls it may change it. */
+    private boolean mayChange(Player player) {
+        return !(blockEntity instanceof BlueprintBuilderBlockEntity builder) || builder.getLevel() == null || builder.getLevel().isClientSide || builder.mayAdjust(player);
     }
 
     @Override protected int getPlayerInventoryY() { return 152; }

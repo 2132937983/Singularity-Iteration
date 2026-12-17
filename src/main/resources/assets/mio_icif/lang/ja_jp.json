@@ -613,6 +613,7 @@
   "message.mio_icif.builder.upload.error.16": "サーバーがファイルを保存できませんでした。",
   "message.mio_icif.builder.upload.error.17": "別の設計図を読み込む前に建築機を止めてください。",
   "message.mio_icif.builder.upload.error.18": "送信するには建築機の画面を開いてください。",
+  "message.mio_icif.builder.upload.error.19": "この建築機を操作できるのは、所有者、同じチームのプレイヤー、管理者だけです。",
   "item.mio_icif.module.item_module_smart_guidance": "スマート弾道誘導ユニット",
   "module.mio_icif.smart_guidance": "スマート弾道誘導",
   "module.mio_icif.smart_guidance.desc": "HUDにロックフレームを展開します。フレーム内の敵対モブは0.6秒でロックされます（最大6体）。遮蔽物の陰に入ったロックは 1 秒保持されます。放った投射物はバーニア推進器でロック目標へ誘導され、1 発ごとに最も効果的な目標へ向かいます。高速弾はなめらかな弧を描きます。エネルギー弾は発射前から予測位置へ照準済みです。誘導1発につき 300 EU。",

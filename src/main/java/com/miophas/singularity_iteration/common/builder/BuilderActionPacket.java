@@ -38,7 +38,7 @@ public record BuilderActionPacket(int containerId, int action, int index) implem
             var open = player.containerMenu;
             if (open == null || open.containerId != packet.containerId || !open.stillValid(player)) return;
             if (open instanceof BlueprintBuilderMenu menu && menu.getBlockEntity() instanceof BlueprintBuilderBlockEntity builder) {
-                builder.action(player, packet.action, packet.index);
+                if (builder.mayControl(player)) builder.action(player, packet.action, packet.index);   // 0.1.11.383
             }
         });
     }

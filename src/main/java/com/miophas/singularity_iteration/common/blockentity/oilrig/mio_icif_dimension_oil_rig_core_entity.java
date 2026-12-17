@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IMultiblockStructure;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyCore;
+import com.miophas.singularity_iteration.core.runtime.processing.MachineActionOwner;
 import com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager;
 import com.miophas.singularity_iteration.common.multiblock.mio_icif_dimension_oil_rig_validator;
 import com.miophas.singularity_iteration.common.menu.oilrig.OilRigPanelMenu;
@@ -17,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -63,6 +65,8 @@ public class mio_icif_dimension_oil_rig_core_entity extends MultiblockEnergyCore
     private boolean haveEnergy = false;
 
     private BlockPos drillCoord = BlockPos.ZERO;
+    /** 0.1.11.383: who placed the rig; its drilling asks claims as this player. */
+    private MachineActionOwner actionOwner = MachineActionOwner.legacy(OilRigDrilling.LEGACY_ACTOR);
 
     public mio_icif_dimension_oil_rig_core_entity(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.DIMENSION_OIL_RIG_CORE.get(), DEFAULT_CAPACITY, 0, 0, TIER);
@@ -235,7 +239,7 @@ public class mio_icif_dimension_oil_rig_core_entity extends MultiblockEnergyCore
                 return false;
             }
 
-            level.setBlock(targetPos, Blocks.AIR.defaultBlockState(), 2);
+            if (!OilRigDrilling.drill(level, targetPos, targetState, actionOwner)) return false;   // 0.1.11.383: claims, unbreakable blocks
 
             return Math.random() < mio_icif_oil_rig_core_entity.strikeChance(targetState);
         }
@@ -284,6 +288,11 @@ public class mio_icif_dimension_oil_rig_core_entity extends MultiblockEnergyCore
                 }
             }
         }
+    }
+
+    public void setActionOwnerFromPlacer(@Nullable LivingEntity placer) {
+        actionOwner = MachineActionOwner.fromPlacer(placer);
+        setChanged();
     }
 
     public BlockPos getDrillCoordinate() {
@@ -342,6 +351,7 @@ public class mio_icif_dimension_oil_rig_core_entity extends MultiblockEnergyCore
         tag.putBoolean("isFirstRun", isFirstRun);
         tag.putBoolean("isRigFinish", isRigFinish);
         tag.putBoolean("haveEnergy", haveEnergy);
+        tag.put(OilRigDrilling.OWNER_KEY, actionOwner.save());
     }
 
     @Override
@@ -358,6 +368,7 @@ public class mio_icif_dimension_oil_rig_core_entity extends MultiblockEnergyCore
         if (tag.contains("isFirstRun")) isFirstRun = tag.getBoolean("isFirstRun");
         if (tag.contains("isRigFinish")) isRigFinish = tag.getBoolean("isRigFinish");
         if (tag.contains("haveEnergy")) haveEnergy = tag.getBoolean("haveEnergy");
+        actionOwner = MachineActionOwner.load(tag, OilRigDrilling.OWNER_KEY, OilRigDrilling.LEGACY_ACTOR);
         if (isStructureComplete()) {
             needsRevalidation = true;
         }

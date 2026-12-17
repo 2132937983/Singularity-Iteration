@@ -59,7 +59,7 @@ public final class BlueprintUploads {
     public static final long IDLE_TICKS = 600;
     /** Results (also sent to the client as the status code). */
     public static final int ACCEPT = 1, DONE = 2, MORE = 3, ERR_DISABLED = 10, ERR_NAME = 11, ERR_SIZE = 12, ERR_ORDER = 13, ERR_HASH = 14,
-        ERR_READ = 15, ERR_IO = 16, ERR_RUNNING = 17, ERR_MENU = 18;
+        ERR_READ = 15, ERR_IO = 16, ERR_RUNNING = 17, ERR_MENU = 18, ERR_OWNER = 19;
     private static final Set<String> DEVICES = Set.of("con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7",
         "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9");
 
@@ -142,6 +142,7 @@ public final class BlueprintUploads {
         String clean = cleanName(name);
         if (clean == null || sha == null || sha.length != 32) return ERR_NAME;
         if (size <= 0 || size > maxBytes()) return ERR_SIZE;
+        if (!builder.mayAdjust(player)) return ERR_OWNER;   // 0.1.11.383
         if (builder.running()) return ERR_RUNNING;
         Path existing = folder(player.getUUID()).resolve(clean);
         try {
@@ -191,7 +192,8 @@ public final class BlueprintUploads {
             }
             Files.move(part, file, StandardCopyOption.REPLACE_EXISTING);
             prune(dir, file);
-            if (level != null && level.isLoaded(s.builder) && level.getBlockEntity(s.builder) instanceof BlueprintBuilderBlockEntity builder && !builder.running())
+            if (level != null && level.isLoaded(s.builder) && level.getBlockEntity(s.builder) instanceof BlueprintBuilderBlockEntity builder
+                && !builder.running() && builder.mayAdjust(player))
                 builder.selectUpload(player, player.getUUID() + "/" + s.name, parsed);
         } catch (IOException e) {
             Singularity_Iteration.LOGGER.warn("Blueprint upload of {} by {}: {}", s.name, player.getGameProfile().getName(), e.toString());

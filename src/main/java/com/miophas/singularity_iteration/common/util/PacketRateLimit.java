@@ -65,6 +65,8 @@ public final class PacketRateLimit {
     public static final Bucket HOLO_VIEW = new Bucket("holo_view", 6, 8);
     /** 0.1.11.359: moving, turning, mirroring or previewing a Blueprint Builder's plan from outside its screen. */
     public static final Bucket BUILDER_ADJUST = new Bucket("builder_adjust", 10, 2);
+    /** 0.1.11.383: the start of a blueprint upload: the same file again is read and parsed at once (up to 16 MB). */
+    public static final Bucket BUILDER_UPLOAD = new Bucket("builder_upload", 4, 20);
     /** 0.1.11.359: armor feature toggles and mode cycles, and the jetpack mode key (each one writes and syncs the slot). */
     public static final Bucket ARMOR_FEATURE = new Bucket("armor_feature", 12, 2);
 

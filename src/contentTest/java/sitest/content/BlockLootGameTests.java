@@ -53,7 +53,7 @@ public final class BlockLootGameTests {
     }
 
     /** The helper's mock player always says it is creative, and a door then keeps the drop of its lower half. */
-    private static ServerPlayer survivalPlayer(GameTestHelper h) {
+    static ServerPlayer survivalPlayer(GameTestHelper h) {
         var server = h.getLevel().getServer();
         var profile = new GameProfile(UUID.randomUUID(), "si-loot");
         var player = new ServerPlayer(server, h.getLevel(), profile, ClientInformation.createDefault());

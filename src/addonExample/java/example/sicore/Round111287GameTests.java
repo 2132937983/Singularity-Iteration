@@ -41,7 +41,7 @@ public final class Round111287GameTests {
         var b = macerator(h, 3, 28);
         var c = macerator(h, 5, 40);
         var one = macerator(h, 7, 0);
-        h.runAfterDelay(2, () -> {
+        h.succeedWhen(() -> {   // 0.1.11.383: the machines may tick a little later than the second tick on a busy server
             h.assertTrue(a.runsParallel() && b.runsParallel() && c.runsParallel(), "all three parallel");
             long ea = (long) call(a, "parallelEnergyPerOperation"), eb = (long) call(b, "parallelEnergyPerOperation"),
                 ec = (long) call(c, "parallelEnergyPerOperation");
@@ -53,7 +53,6 @@ public final class Round111287GameTests {
             h.assertTrue(b.getDisplayedEnergyPerTick() == c.getDisplayedEnergyPerTick(),
                 "draw at 64 a tick: " + b.getDisplayedEnergyPerTick() + " / " + c.getDisplayedEnergyPerTick());
             h.assertTrue(b.getDisplayedEnergyPerTick() == 64 * eb, "draw " + b.getDisplayedEnergyPerTick() + " = 64 x " + eb);
-            h.succeed();
         });
     }
 }

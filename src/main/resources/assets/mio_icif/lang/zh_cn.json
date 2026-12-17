@@ -2742,6 +2742,7 @@
   "message.mio_icif.builder.upload.error.16": "服务器无法保存这个文件。",
   "message.mio_icif.builder.upload.error.17": "请先停止建造机，再读取别的蓝图。",
   "message.mio_icif.builder.upload.error.18": "请先打开建造机的界面再上传。",
+  "message.mio_icif.builder.upload.error.19": "只有建造机的所有者、同队玩家或管理员能操作它。",
   "item.mio_icif.module.item_module_smart_guidance": "智能弹道诱导单元",
   "module.mio_icif.smart_guidance": "智能弹道诱导",
   "module.mio_icif.smart_guidance.desc": "在HUD中展开锁定框。框内的敌对生物在 0.6 秒内被锁定（最多 6 个）；躲到遮挡物后的锁定保持 1 秒。你的弹射物会借助微型推进器飞向被锁定的目标，每发飞向最有效的目标；高速弹沿平滑弧线飞行。能量弹在出膛前即瞄准提前量位置。每个被诱导的弹射物消耗 300 EU。",

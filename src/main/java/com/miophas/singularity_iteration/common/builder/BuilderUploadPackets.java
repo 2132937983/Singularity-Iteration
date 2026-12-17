@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.builder;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -36,6 +37,7 @@ public final class BuilderUploadPackets {
         static void handle(Begin p, IPayloadContext context) {
             context.enqueueWork(() -> {
                 if (!(context.player() instanceof ServerPlayer player)) return;
+                if (!PacketRateLimit.allow(player, PacketRateLimit.BUILDER_UPLOAD)) { reply(player, BlueprintUploads.ERR_ORDER, p.name); return; }
                 var open = player.containerMenu;
                 int code;
                 if (open == null || open.containerId != p.containerId || !open.stillValid(player)

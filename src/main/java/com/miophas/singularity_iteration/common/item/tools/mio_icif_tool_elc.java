@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
  * @deprecated 使用 {@link AbstractElectricTool} 代替。
  * 此类仅为内部向后兼容保留，addon 开发者应直接继承 {@link AbstractElectricTool}。
  */
-@Deprecated
+@Deprecated(since = "0.1.7.14")
 public class mio_icif_tool_elc extends AbstractElectricTool {
 
     public static final long DEFAULT_TOOL_MAX_ENERGY = 10000;

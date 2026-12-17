@@ -1,6 +1,18 @@
 # 奇点迭代变更日志
 
-累计记录 `0.1.7.16` 至 `0.1.11.364` 的源码、资源、功能与修复。按交付版本归档，操作入口和机制以后续版本说明为准。
+累计记录 `0.1.7.16` 至 `0.1.11.365` 的源码、资源、功能与修复。按交付版本归档，操作入口和机制以后续版本说明为准。
+
+## 0.1.11.365
+
+代码结构审查第 2 组（API），第 1 批：把“声明了但奇点迭代从不提供”的 API 正式标为废弃，并让所有废弃标记都写明版本和替代做法。按 API 兼容策略（`core_addon_guide` 2.1 节），废弃项一律保留到下一个 API 主版本，不删除、不改签名。
+
+- **从不注册的能力**：`IMioIcifCapabilities` 的 16 个能力键里，奇点迭代只注册 `HEAT_STORAGE_BLOCK`、`KINETIC_STORAGE_BLOCK`，只读取 `ELECTRIC_ITEM`（电池充放电）。其余 13 个（`EU_STORAGE_BLOCK`、`MACHINE_BLOCK`、`GENERATOR_BLOCK` 等）标为 `@Deprecated(since = "0.1.11.365", forRemoval = true)`，Javadoc 写明替代做法（方块 EU 用 `EUApi.SIDED`，机器和发电机用机器 API，升级按 `instanceof IUpgradeItem` 识别）。类注释里的示例原来用的正是两个从不注册的键，换成了热能端口查询。
+- **重复的 HU/KU 能力**：`HUCapabilities`、`KUCapabilities` 及其注册帮助类 `HURegisterCapabilitiesEvent`、`KURegisterCapabilitiesEvent` 是另一套 ID 和接口类型都不同的能力，奇点迭代从不注册也从不读取，只暴露它们的附属方块对奇点迭代的热能、动能机器不可见。它们无法直接指向已注册的能力（接口类型不同），所以标为废弃，指向 `IMioIcifCapabilities.HEAT_STORAGE_BLOCK` / `KINETIC_STORAGE_BLOCK`。
+- **从不投递的事件**：`EnergyGenerationEvent`、`EnergyTransferEvent`、`GeneratorStartEvent`、`GeneratorStopEvent`、`MachineUpgradeInsertEvent`、`MachineUpgradeRemoveEvent` 自 0.1.11.3 起文档就写着“不投递”，现在标为废弃并写明替代做法（发电量用 `EnergyProductionListeners`，启停改为轮询 `IMachineInfo.isWorking()`，升级物品通过 `IWorkCycleUpgrade` 自己响应）。逐次输电的可取消事件开销太大，不做替代。
+- **废弃标记补齐版本**：73 个没写 `since` 的 `@Deprecated` 按 git 记录补上首次出现的版本（最早可查到 0.1.7.14），核心里 9 处缺替代说明的补上 `@deprecated` 说明（`ILongEnergyStorage` 的 6 个 FE 桥接方法、`IWorkCycleUpgrade.onProcessEnd`、加工机基类两个空方法 `initUpgradeSlots`/`setUpgradeSlots`）。
+- **构建检查**：`checkCoreArchitecture` 新增规则：核心里的 `@Deprecated` 必须写 `since`；`core.api`、`core.prefab` 里的还必须带 `@deprecated` 替代说明（只覆盖废弃方法的除外）。已用两处故意改坏验证会报错。
+- **文档**：附属开发指南第 14 节事件表改正：`MachineWorkStartEvent` / `MachineWorkCompleteEvent` 自 0.1.11.2 起就会投递，原表写成“未找到发布路径”；HU/KU 能力一段注明已废弃。API 指南（中英）28.3 节补上废弃说明。改动的 11 个 API 文件补三语类注释并加入 `trilingual_manifest.txt`。
+- 新增测试：`Round111365GameTests` 4 项（所有带方块实体的方块逐个放下、七个方向查询 12 种废弃方块能力都为空；所有物品查询 11 种废弃物品能力都为空；只有未使用的能力键被废弃；只有不投递的事件被废弃，`MachineWorkStart/CompleteEvent` 没有）。全部 1,650 项测试通过。
 
 ## 0.1.11.364
 

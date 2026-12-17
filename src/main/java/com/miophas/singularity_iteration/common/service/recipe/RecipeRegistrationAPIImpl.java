@@ -119,7 +119,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.10.13")
     public boolean registerFermenterRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
         LOGGER.error("Fermenter recipe {} not registered: the fermenter takes fluids and heat; use "
             + "registerFermenterRecipe(id, FluidStack input, int heat, FluidStack output)", id);
@@ -182,7 +182,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.10.14")
     public boolean registerLatheRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
         LOGGER.error("Lathe recipe {} not registered: the lathe cuts turning blanks to profiles; name one with "
             + "registerLatheShape(id, blank, profile, part) and ask for it with a mio_icif:lathe_state ingredient", id);
@@ -260,7 +260,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.10.14")
     public boolean registerMassFabricatorRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
         LOGGER.error("Mass fabricator recipe {} not registered: the Mass Fabricator makes UU-matter from EU and takes "
             + "items only as amplifiers; use registerMassFabricatorAmplifier(id, amplifier, euCredit)", id);
@@ -277,7 +277,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.10.14")
     public boolean registerReplicatorRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
         LOGGER.error("Replicator recipe {} not registered: the replicator copies scanned patterns for their UU-matter "
             + "price; set prices with a replication list, data/<namespace>/uu_replication/*.json", id);
@@ -285,7 +285,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.10.14")
     public boolean registerScannerRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
         LOGGER.error("Scanner recipe {} not registered: the scanner records any item with a UU-matter price; prices "
             + "come from replication lists, data/<namespace>/uu_replication/*.json", id);

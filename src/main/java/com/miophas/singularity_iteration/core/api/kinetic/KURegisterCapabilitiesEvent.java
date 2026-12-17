@@ -13,6 +13,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 /**
+ * <p><b>EN:</b> Deprecated in 0.1.11.365. SI never posts this event, and SI never reads the capabilities it registers.
+ * <p><b>ZH:</b> 0.1.11.365 起废弃。奇点迭代从不投递此事件，也从不读取它注册的动能能力。
+ * <p><b>JA:</b> 0.1.11.365 で非推奨。奇点迭代はこのイベントを投げず、登録される運動エネルギー能力も参照しない。
+ *
  * Registration event for KU kinetic energy capabilities.
  * Wraps the NeoForge RegisterCapabilitiesEvent for the KU kinetic energy system.
  *
@@ -28,7 +32,10 @@ import java.util.Objects;
  *     );
  * }
  * }</pre>
+ *
+ * @deprecated SI never posts it, and the capabilities it registers are never read by SI. Register {@link com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities#KINETIC_STORAGE_BLOCK} in your own {@code RegisterCapabilitiesEvent}.
  */
+@Deprecated(since = "0.1.11.365", forRemoval = true)
 @SuppressWarnings("null")
 public class KURegisterCapabilitiesEvent extends Event implements IModBusEvent {
     

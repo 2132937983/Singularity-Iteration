@@ -31,7 +31,7 @@ public interface IUpgradeStatsAPI {
      * @return the process time multiplier (a lower value is faster; 1.0 is the base speed)
      * @deprecated The meaning does not agree with the method name. Use {@link #getEffectiveProcessTimeMultiplier(Level, BlockPos)} instead.
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     double getEffectiveSpeedMultiplier(Level world, BlockPos pos);
 
     /**

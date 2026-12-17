@@ -145,7 +145,7 @@ public interface IRecipeRegistrationAPI {
      * @deprecated use {@link #registerFermenterRecipe(ResourceLocation, net.neoforged.neoforge.fluids.FluidStack, int, net.neoforged.neoforge.fluids.FluidStack)}
      *             or a {@code mio_icif:fermenter} JSON recipe
      */
-    @Deprecated
+    @Deprecated(since = "0.1.10.13")
     boolean registerFermenterRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime);
 
     /**
@@ -218,7 +218,7 @@ public interface IRecipeRegistrationAPI {
      * @deprecated name the profile with {@link #registerLatheShape} and ask for it in a crafting recipe
      *             with a {@code mio_icif:lathe_state} ingredient
      */
-    @Deprecated
+    @Deprecated(since = "0.1.10.14")
     boolean registerLatheRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime);
 
     /**
@@ -380,7 +380,7 @@ public interface IRecipeRegistrationAPI {
      *
      * @deprecated use {@link #registerMassFabricatorAmplifier}
      */
-    @Deprecated
+    @Deprecated(since = "0.1.10.14")
     boolean registerMassFabricatorRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime);
 
     /**
@@ -404,7 +404,7 @@ public interface IRecipeRegistrationAPI {
      * @deprecated set prices with a replication list, {@code data/<namespace>/uu_replication/*.json} (API
      *             guide 12.1); an item made by recipes from priced items gets a derived price of its own
      */
-    @Deprecated
+    @Deprecated(since = "0.1.10.14")
     boolean registerReplicatorRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime);
 
     /**
@@ -413,7 +413,7 @@ public interface IRecipeRegistrationAPI {
      * @deprecated set prices with a replication list, {@code data/<namespace>/uu_replication/*.json} (API
      *             guide 12.1); an item made by recipes from priced items gets a derived price of its own
      */
-    @Deprecated
+    @Deprecated(since = "0.1.10.14")
     boolean registerScannerRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime);
 
     /**

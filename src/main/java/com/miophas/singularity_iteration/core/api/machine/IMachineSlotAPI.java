@@ -61,7 +61,7 @@ public interface IMachineSlotAPI {
      * @return the current progress in ticks, or 0 if the machine does not work
      * @deprecated use {@link IMachineControlAPI#getProgress(Level, BlockPos)}
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     int getMachineProgress(Level world, BlockPos pos);
 
     /**
@@ -72,7 +72,7 @@ public interface IMachineSlotAPI {
      * @return the total progress in ticks
      * @deprecated use {@link IMachineControlAPI#getMaxProgress(Level, BlockPos)}
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     int getMachineMaxProgress(Level world, BlockPos pos);
 
     /**
@@ -83,6 +83,6 @@ public interface IMachineSlotAPI {
      * @return the energy used per tick (EU/t)
      * @deprecated this method belongs to the control/query interfaces; use {@link IProducerBlock#getEnergyPerTick()}
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     long getMachineEnergyPerTick(Level world, BlockPos pos);
 }

@@ -1184,3 +1184,8 @@ listener is never called. An addon may register or post them for its own content
   `instanceof IUpgradeItem`, not by `UPGRADE_ITEM`.
 * Events never posted: `GeneratorStartEvent`, `GeneratorStopEvent`, `EnergyGenerationEvent`, `EnergyTransferEvent`, and (as
   §27.2 says) `MachineUpgradeInsertEvent`, `MachineUpgradeRemoveEvent`.
+* `HUCapabilities`, `KUCapabilities`, `HURegisterCapabilitiesEvent` and `KURegisterCapabilitiesEvent`: SI never registers or
+  reads these capabilities. Use `IMioIcifCapabilities.HEAT_STORAGE_BLOCK` and `KINETIC_STORAGE_BLOCK`.
+
+0.1.11.365: all of the above (except `ELECTRIC_ITEM`, which SI reads for battery transfers) are marked
+`@Deprecated(forRemoval = true)`, with the replacement in the Javadoc. They stay until the next API major version.

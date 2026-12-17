@@ -136,7 +136,7 @@ public class RecipeAPIImpl implements IRecipeAPI {
     public RecipeType<?> getWasherRecipeType() { return RecipeTypeBridge.washer(); }
     @Override
     public RecipeType<?> getCentrifugeRecipeType() { return RecipeTypeBridge.centrifuge(); }
-    @Override @Deprecated
+    @Override @Deprecated(since = "0.1.7.14")
     public RecipeType<?> getMetalFormerRecipeType() { return RecipeTypeBridge.rolling(); }
     @Override
     public RecipeType<?> getBlastFurnaceRecipeType() { return RecipeTypeBridge.blastFurnace(); }
@@ -183,7 +183,7 @@ public class RecipeAPIImpl implements IRecipeAPI {
     public RecipeType<?> getFluidRefiningRecipeType() { return RecipeTypeBridge.fluidRefining(); }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     @SuppressWarnings("unchecked")
     public <T extends Recipe<?>> Optional<RecipeHolder<T>> findRecipe(RecipeType<T> type, ItemStack input, Level level) {
         if (level == null || input.isEmpty()) return Optional.empty();

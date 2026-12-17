@@ -21,7 +21,7 @@ import java.util.*;
  *             This class stays for backward compatibility.
  */
 @SuppressWarnings("null")
-@Deprecated
+@Deprecated(since = "0.1.7.14")
 public class GeneratorAPIImpl implements IGeneratorAPI {
 
     /**
@@ -29,7 +29,7 @@ public class GeneratorAPIImpl implements IGeneratorAPI {
      * The main mod must call this when a generator block is placed.
      * @deprecated Use {@link MachineAPIImpl#registerMachine(Level, BlockPos)}
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public static void registerGenerator(Level world, BlockPos pos) {
         MachineAPIImpl.registerMachine(world, pos);
     }
@@ -39,7 +39,7 @@ public class GeneratorAPIImpl implements IGeneratorAPI {
      * The main mod must call this when a generator block is broken.
      * @deprecated Use {@link MachineAPIImpl#unregisterMachine(Level, BlockPos)}
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public static void unregisterGenerator(Level world, BlockPos pos) {
         MachineAPIImpl.unregisterMachine(world, pos);
     }
@@ -48,20 +48,20 @@ public class GeneratorAPIImpl implements IGeneratorAPI {
      * Removes registry entries of unloaded dimensions.
      * @deprecated Use {@link MachineAPIImpl#onDimensionUnload(Level)}
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public static void onDimensionUnload(Level world) {
         MachineAPIImpl.onDimensionUnload(world);
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public <T extends BlockEntity> void registerGeneratorType(String id, BlockEntityType<T> type) {
         // Generator type registration is deprecated. A generator is now a machine type.
         // Use MachineBuilderAPI to create custom generators.
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public boolean isGenerator(Level world, BlockPos pos) {
         if (world.isClientSide) return false;
         BlockEntity be = world.getBlockEntity(pos);
@@ -69,7 +69,7 @@ public class GeneratorAPIImpl implements IGeneratorAPI {
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public IGeneratorInfo getGeneratorInfo(Level world, BlockPos pos) {
         if (world.isClientSide) return null;
 
@@ -82,7 +82,7 @@ public class GeneratorAPIImpl implements IGeneratorAPI {
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public Collection<BlockPos> getAllGenerators(Level world) {
         if (world.isClientSide) return Collections.emptyList();
         Set<BlockPos> allMachines = MachineAPIImpl.getAllMachinePositions(world);
@@ -98,26 +98,26 @@ public class GeneratorAPIImpl implements IGeneratorAPI {
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public Collection<BlockPos> getGeneratorsByType(Level world, String typeId) {
         if (world.isClientSide) return Collections.emptyList();
         return getAllGenerators(world);
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public boolean forceStart(Level world, BlockPos pos) {
         return com.miophas.singularity_iteration.core.runtime.machine.GeneratorHelper.forceStartGenerator(world, pos);
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public boolean forceStop(Level world, BlockPos pos) {
         return com.miophas.singularity_iteration.core.runtime.machine.GeneratorHelper.forceStopGenerator(world, pos);
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public ICableTier getCableTier(Level world, BlockPos pos) {
         if (world.isClientSide) return null;
 

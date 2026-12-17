@@ -829,3 +829,6 @@ public final class SlowCleanUpgrade extends Item implements IWorkCycleUpgrade {
 
 * 奇点迭代没有注册提供者的 `IMioIcifCapabilities` 能力：`EU_STORAGE_BLOCK`、`MACHINE_BLOCK`、`GENERATOR_BLOCK`、`EU_STORAGE_ITEM`、`ELECTRIC_ITEM`、`UPGRADE_ITEM`、`REACTOR_COMPONENT`、`TRANSFORMER_BLOCK`、`PIPE_BLOCK`、`ENERGY_CONVERTER_BLOCK`、`WEAPON_ITEM`、`SOLAR_HELMET_ITEM`、`JETPACK_ITEM`、`FLUID_CELL_ITEM`。奇点迭代注册的是 `HEAT_STORAGE_BLOCK` 与 `KINETIC_STORAGE_BLOCK`。替代做法：方块的 EU 用 `EUApi.SIDED`，EU 物品用 `core.api.item` 的物品接口，机器与发电机用 `MioIcifAPI.getMachineAPI()`；机器按 `instanceof IUpgradeItem` 识别升级，不用 `UPGRADE_ITEM`。
 * 从不投递的事件：`GeneratorStartEvent`、`GeneratorStopEvent`、`EnergyGenerationEvent`、`EnergyTransferEvent`，以及（如 27.2 所述）`MachineUpgradeInsertEvent`、`MachineUpgradeRemoveEvent`。
+* `HUCapabilities`、`KUCapabilities`、`HURegisterCapabilitiesEvent`、`KURegisterCapabilitiesEvent`：奇点迭代从不注册也从不读取这些能力。请用 `IMioIcifCapabilities.HEAT_STORAGE_BLOCK` 与 `KINETIC_STORAGE_BLOCK`。
+
+0.1.11.365：以上各项（`ELECTRIC_ITEM` 除外，奇点迭代的电池充放电会读取它）都标为 `@Deprecated(forRemoval = true)`，替代做法写在 Javadoc 里。它们保留到下一个 API 主版本。

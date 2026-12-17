@@ -72,9 +72,13 @@ public interface IWorkCycleUpgrade extends IUpgradeItem {
         return false;
     }
 
-    /** EN: Not called by the machines; default: the outputs without a change. ZH: 机器不调用；默认原样返回。JA: 機械は呼ばない。既定は変更なし。 */
+    /**
+     * EN: Not called by the machines; default: the outputs without a change. ZH: 机器不调用；默认原样返回。JA: 機械は呼ばない。既定は変更なし。
+     *
+     * @deprecated No machine calls it. Use {@link #onCycleComplete}. 没有机器调用；请用 {@link #onCycleComplete}。
+     */
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.11.1")
     default Collection<ItemStack> onProcessEnd(ItemStack stack, IUpgradableBlock block, Collection<ItemStack> outputs) {
         return outputs;
     }

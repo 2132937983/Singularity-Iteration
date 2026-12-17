@@ -1263,10 +1263,10 @@ int getUpgradeLimit(UpgradeType type);
 | --- | --- | --- |
 | `MultiblockFormedEvent` | 是 | 结构成形时发布，不可取消；`getLevel/getControllerPos/getStructure/getStructureName/getStructureBlocks` |
 | `MultiblockBrokenEvent` | 是 | 结构失效时发布，不可取消；`getLevel/getControllerPos/getStructureName/getFormerStructureBlocks` |
-| `EnergyGenerationEvent` / `EnergyTransferEvent` | 未找到发布路径 | 类型可取消、可改 amount，但不能据此拦截当前宿主电网 |
-| `GeneratorStartEvent` / `GeneratorStopEvent` | 未找到发布路径 | 不保证宿主发电机启停时触发 |
-| `MachineWorkStartEvent` / `MachineWorkCompleteEvent` | 未找到发布路径 | 不保证宿主加工或完成时触发 |
-| `MachineUpgradeInsertEvent` / `MachineUpgradeRemoveEvent` | 未找到发布路径 | 不保证宿主升级槽操作时触发 |
+| `EnergyGenerationEvent` / `EnergyTransferEvent` | 否 | 类型可取消、可改 amount，但不能据此拦截当前宿主电网；`0.1.11.365` 起标为废弃。要知道发电机存了多少 EU，用 `EnergyProductionListeners` |
+| `GeneratorStartEvent` / `GeneratorStopEvent` | 否 | 宿主发电机启停时不触发；`0.1.11.365` 起标为废弃，改为轮询 `IMachineInfo.isWorking()` |
+| `MachineWorkStartEvent` / `MachineWorkCompleteEvent` | 是（`0.1.11.2` 起） | 预制加工机器每个工作周期开始时发布 Start（可取消：取消后这一刻不开工，下一刻再问），每做出一份产物发布一次 Complete |
+| `MachineUpgradeInsertEvent` / `MachineUpgradeRemoveEvent` | 否 | 宿主升级槽操作时不触发；`0.1.11.365` 起标为废弃，升级物品可通过 `IWorkCycleUpgrade` 自己响应 |
 
 多方块事件发布到 **`NeoForge.EVENT_BUS`（游戏事件总线）**，不要注册到模组的 `IEventBus`。`RegisterCapabilitiesEvent`、`FMLCommonSetupEvent` 等生命周期事件则属于模组事件总线，见第 18 节。
 
@@ -1366,7 +1366,7 @@ if (port != null && port.canExtractHeat()) {
 }
 ```
 
-另外，`HUCapabilities.HeatStorage.BLOCK` 的 ID 是 `mio_icif:heat_storage`，类型为 `core.api.heat.IHeatStorage`；`KUCapabilities.KineticStorage.BLOCK` 的 ID 是 `mio_icif:kinetic_storage`，类型为 `core.api.kinetic.IKineticStorage`。这些契约另有 source/conductor 能力，可以在附属自己的 `RegisterCapabilitiesEvent` 中通过 `HURegisterCapabilitiesEvent.registerHeatStorage/registerHeatSource/registerHeatConductor` 或 KU 对应静态帮助方法注册。
+另外，`HUCapabilities.HeatStorage.BLOCK` 的 ID 是 `mio_icif:heat_storage`，类型为 `core.api.heat.IHeatStorage`；`KUCapabilities.KineticStorage.BLOCK` 的 ID 是 `mio_icif:kinetic_storage`，类型为 `core.api.kinetic.IKineticStorage`。这些契约另有 source/conductor 能力，可以在附属自己的 `RegisterCapabilitiesEvent` 中通过 `HURegisterCapabilitiesEvent.registerHeatStorage/registerHeatSource/registerHeatConductor` 或 KU 对应静态帮助方法注册。**`0.1.11.365` 起这两个能力类和两个注册帮助类标为废弃**：奇点迭代从不注册也从不读取它们，只暴露它们的方块对奇点迭代的热能、动能机器不可见。新代码请注册上表的 `IMioIcifCapabilities.HEAT_STORAGE_BLOCK` / `KINETIC_STORAGE_BLOCK`。它们保留到下一个 API 主版本。
 
 两套没有自动等价/强转关系；要同时服务两种消费者，需要为自己的权威存储提供两种正确的适配视图，不能建立互不相干的两份余额。名称含 Event 的 HU/KU 帮助类也不意味着必须等待另一个宿主自动发布的事件，当前可直接传入 NeoForge 的 `RegisterCapabilitiesEvent` 注册。
 

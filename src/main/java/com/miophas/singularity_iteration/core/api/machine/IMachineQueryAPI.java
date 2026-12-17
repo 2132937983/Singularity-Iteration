@@ -44,7 +44,7 @@ public interface IMachineQueryAPI {
      * @deprecated The upgrade plugin system controls the speed multiplier. Use
      * {@link IUpgradeStatsAPI#getEffectiveSpeedMultiplier} to get the correct value.
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     double getSpeedMultiplier(Level world, BlockPos pos);
 
     /**
@@ -53,7 +53,7 @@ public interface IMachineQueryAPI {
      * @deprecated The upgrade plugin system controls the energy multiplier. Use
      * {@link IUpgradeStatsAPI#getEffectiveEnergyMultiplier} to get the correct value.
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     double getEnergyMultiplier(Level world, BlockPos pos);
 
     /**
@@ -62,6 +62,6 @@ public interface IMachineQueryAPI {
      * @deprecated The upgrade plugin system controls the cable tier. Use
      * {@link IUpgradeStatsAPI#getEffectiveCableTier} to get the correct value.
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     com.miophas.singularity_iteration.core.api.energy.ICableTier getCableTier(Level world, BlockPos pos);
 }

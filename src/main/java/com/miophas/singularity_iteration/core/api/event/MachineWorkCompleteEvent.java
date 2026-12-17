@@ -73,7 +73,7 @@ public class MachineWorkCompleteEvent extends Event {
     /**
      * @deprecated Use {@link #getMachineInfo()} to get a read-only view. A later version will remove this method.
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public IProducerBlock getMachine() {
         return machine;
     }

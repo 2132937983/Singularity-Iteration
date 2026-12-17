@@ -106,48 +106,54 @@ public interface ILongEnergyStorage extends IEnergyStorage {
 
     // Default implementations below, do not override!
 
+    /** @deprecated FE bridge for {@link net.neoforged.neoforge.energy.IEnergyStorage} callers. Use the EU methods ({@link #receive}, {@link #extract}, {@link #getAmount}, {@link #getCapacity}). */
     @Override
     @ApiStatus.NonExtendable
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     default int receiveEnergy(int maxReceive, boolean simulate) {
         long euToReceive = maxReceive / FE_PER_EU;
         long euReceived = receive(euToReceive, simulate);
         return Ints.saturatedCast(euReceived * FE_PER_EU);
     }
 
+    /** @deprecated FE bridge for {@link net.neoforged.neoforge.energy.IEnergyStorage} callers. Use the EU methods ({@link #receive}, {@link #extract}, {@link #getAmount}, {@link #getCapacity}). */
     @Override
     @ApiStatus.NonExtendable
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     default int extractEnergy(int maxExtract, boolean simulate) {
         long euToExtract = maxExtract / FE_PER_EU;
         long euExtracted = extract(euToExtract, simulate);
         return Ints.saturatedCast(euExtracted * FE_PER_EU);
     }
 
+    /** @deprecated FE bridge for {@link net.neoforged.neoforge.energy.IEnergyStorage} callers. Use the EU methods ({@link #receive}, {@link #extract}, {@link #getAmount}, {@link #getCapacity}). */
     @Override
     @ApiStatus.NonExtendable
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     default int getEnergyStored() {
         return Ints.saturatedCast(getAmount() * FE_PER_EU);
     }
 
+    /** @deprecated FE bridge for {@link net.neoforged.neoforge.energy.IEnergyStorage} callers. Use the EU methods ({@link #receive}, {@link #extract}, {@link #getAmount}, {@link #getCapacity}). */
     @Override
     @ApiStatus.NonExtendable
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     default int getMaxEnergyStored() {
         return Ints.saturatedCast(getCapacity() * FE_PER_EU);
     }
 
+    /** @deprecated FE bridge for {@link net.neoforged.neoforge.energy.IEnergyStorage} callers. Use the EU methods ({@link #receive}, {@link #extract}, {@link #getAmount}, {@link #getCapacity}). */
     @Override
     @ApiStatus.NonExtendable
-    @Deprecated // don't call this method on an ILongEnergyStorage
+    @Deprecated(since = "0.1.7.14") // don't call this method on an ILongEnergyStorage
     default boolean canExtract() {
         return true;
     }
 
+    /** @deprecated FE bridge for {@link net.neoforged.neoforge.energy.IEnergyStorage} callers. Use the EU methods ({@link #receive}, {@link #extract}, {@link #getAmount}, {@link #getCapacity}). */
     @Override
     @ApiStatus.NonExtendable
-    @Deprecated // don't call this method on an ILongEnergyStorage
+    @Deprecated(since = "0.1.7.14") // don't call this method on an ILongEnergyStorage
     default boolean canReceive() {
         return true;
     }

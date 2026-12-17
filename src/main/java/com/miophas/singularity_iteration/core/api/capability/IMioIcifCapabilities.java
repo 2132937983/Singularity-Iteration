@@ -7,6 +7,10 @@ import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.ItemCapability;
 
 /**
+ * <p><b>EN:</b> Capability keys. SI registers {@link #HEAT_STORAGE_BLOCK} and {@link #KINETIC_STORAGE_BLOCK}, and reads {@link #ELECTRIC_ITEM} for battery transfers. Since 0.1.11.365 the other keys are deprecated: SI never registers or reads them.
+ * <p><b>ZH:</b> 能力键。奇点迭代注册 {@link #HEAT_STORAGE_BLOCK} 与 {@link #KINETIC_STORAGE_BLOCK}，电池充放电时读取 {@link #ELECTRIC_ITEM}。0.1.11.365 起其余键废弃：奇点迭代从不注册也从不读取它们。
+ * <p><b>JA:</b> 能力キー。奇点迭代は {@link #HEAT_STORAGE_BLOCK} と {@link #KINETIC_STORAGE_BLOCK} を登録し、電池の充放電で {@link #ELECTRIC_ITEM} を読む。0.1.11.365 から他のキーは非推奨：奇点迭代は登録も参照もしない。
+ *
  * mio_icif capability system API.
  *
  * <p>This interface declares capability keys for the NeoForge Capability system.
@@ -17,19 +21,12 @@ import net.neoforged.neoforge.capabilities.ItemCapability;
  * {@code EUApi.SIDED} (blocks) and the item interfaces in {@code core.api.item}; for machines and generators use
  * {@code MioIcifAPI.getMachineAPI()}; upgrades are found by {@code instanceof IUpgradeItem}. (API guide §28.3.)
  *
- * <p>Example of the key style (for a key that a provider registered):
+ * <p>Example:
  * <pre>{@code
- * // Get the EU energy storage of a block.
- * IEUStorage storage = level.getCapability(IMioIcifCapabilities.EU_STORAGE_BLOCK, pos, direction);
- * if (storage != null) {
- *     long stored = storage.getStored();
- *     long capacity = storage.getCapacity();
- * }
- *
- * // Get the EU energy storage of an item.
- * IEUStorage itemStorage = stack.getCapability(IMioIcifCapabilities.EU_STORAGE_ITEM);
- * if (itemStorage != null) {
- *     long received = itemStorage.receiveEnergy(100, false);
+ * // Read the heat port of a block on one side (simulate only).
+ * IMioIcifCapabilities.IHeatStorage port = level.getCapability(IMioIcifCapabilities.HEAT_STORAGE_BLOCK, pos, Direction.WEST);
+ * if (port != null && port.canExtractHeat()) {
+ *     long offeredHu = port.extractHeat(100, true);
  * }
  * }</pre>
  */
@@ -39,7 +36,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * EU energy storage capability (block).
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). Use {@code EUApi.SIDED} for the EU of a block. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<IEUStorage, Direction> EU_STORAGE_BLOCK = BlockCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "eu_storage"),
         IEUStorage.class,
@@ -48,7 +48,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Machine information capability (block).
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). Use {@code MioIcifAPI.instance().getMachineAPI()}. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<IMachineCapability, Direction> MACHINE_BLOCK = BlockCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "machine"),
         IMachineCapability.class,
@@ -57,7 +60,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Generator information capability (block).
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). Use {@code MioIcifAPI.instance().getMachineAPI()}. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<IGeneratorCapability, Direction> GENERATOR_BLOCK = BlockCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "generator"),
         IGeneratorCapability.class,
@@ -84,7 +90,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * EU energy storage capability (item).
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). Use the item interfaces of {@code core.api.item}, or {@link #ELECTRIC_ITEM}, which SI reads. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IEUStorage, Void> EU_STORAGE_ITEM = ItemCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "eu_storage_item"),
         IEUStorage.class,
@@ -102,7 +111,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Upgrade item capability.
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). SI finds upgrades by {@code instanceof IUpgradeItem}. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IUpgradeItem, Void> UPGRADE_ITEM = ItemCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "upgrade_item"),
         IUpgradeItem.class,
@@ -111,7 +123,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Reactor component capability.
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). There is no replacement. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IReactorComponent, Void> REACTOR_COMPONENT = ItemCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "reactor_component"),
         IReactorComponent.class,
@@ -122,7 +137,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Transformer capability (block).
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). There is no replacement. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<ITransformerCapability, Direction> TRANSFORMER_BLOCK = BlockCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "transformer"),
         ITransformerCapability.class,
@@ -131,7 +149,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Pipe capability (block).
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). There is no replacement. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<IPipeCapability, Direction> PIPE_BLOCK = BlockCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "pipe"),
         IPipeCapability.class,
@@ -140,7 +161,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Energy converter capability (block).
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). There is no replacement. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<IEnergyConverterCapability, Direction> ENERGY_CONVERTER_BLOCK = BlockCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "energy_converter"),
         IEnergyConverterCapability.class,
@@ -151,7 +175,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Weapon item capability.
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). There is no replacement. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IWeaponCapability, Void> WEAPON_ITEM = ItemCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "weapon"),
         IWeaponCapability.class,
@@ -160,7 +187,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Solar helmet capability.
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). There is no replacement. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<ISolarHelmetCapability, Void> SOLAR_HELMET_ITEM = ItemCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "solar_helmet"),
         ISolarHelmetCapability.class,
@@ -169,7 +199,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Jetpack capability.
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). There is no replacement. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IJetpackCapability, Void> JETPACK_ITEM = ItemCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "jetpack"),
         IJetpackCapability.class,
@@ -178,7 +211,10 @@ public interface IMioIcifCapabilities {
 
     /**
      * Fluid cell capability.
+     *
+     * @deprecated SI never registers or reads it (0.1.11.3: declared only). There is no replacement. It stays until the next API major version.
      */
+    @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IFluidCellCapability, Void> FLUID_CELL_ITEM = ItemCapability.create(
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "fluid_cell"),
         IFluidCellCapability.class,

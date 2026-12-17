@@ -375,11 +375,13 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         automationMoves++;
     }
 
-    @Deprecated
+    /** @deprecated Does nothing. The slot layout ({@code SlotType.UPGRADE}) sets the upgrade slots. */
+    @Deprecated(since = "0.1.7.14")
     protected void initUpgradeSlots() {
     }
 
-    @Deprecated
+    /** @deprecated Does nothing. Put the upgrade slots in the slot layout ({@code SlotType.UPGRADE}). */
+    @Deprecated(since = "0.1.7.14")
     protected void setUpgradeSlots(int start, int count) {
     }
 

@@ -145,7 +145,7 @@ public interface MioIcifAPI {
      * @deprecated A generator is now one type of machine. Use {@link #getMachineAPI()} and {@link #getMachineBuilderAPI()}.
      *             A future version will remove this method.
      */
-    @Deprecated(forRemoval = true)
+    @Deprecated(since = "0.1.7.14", forRemoval = true)
     IGeneratorAPI getGeneratorAPI();
 
     /**

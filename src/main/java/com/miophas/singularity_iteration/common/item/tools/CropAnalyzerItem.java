@@ -167,7 +167,7 @@ public class CropAnalyzerItem extends mio_icif_tool_elc {
      * <p><b>ZH:</b> 0.1.8.1 分析仪每个扫描等级的 EU。为附属保留；0.1.8.2 扫描仪使用 {@code ScannerMath}。
      * <p><b>JA:</b> 0.1.8.1 の分析機のスキャン段階ごとの EU。アドオン向けに残す。0.1.8.2 のスキャナーは {@code ScannerMath} を使う。
      */
-    @Deprecated
+    @Deprecated(since = "0.1.8.2")
     public static int energyForLevel(int level) {
         return switch (level) {
             case 1 -> 90;

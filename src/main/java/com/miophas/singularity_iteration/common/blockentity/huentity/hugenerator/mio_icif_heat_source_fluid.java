@@ -71,10 +71,10 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
     public static final int UPGRADE_SLOT_START = 14;
     public static final int UPGRADE_SLOT_COUNT = 3;
     /** @deprecated 旧命名，等价于 {@link #UPGRADE_SLOT_START} */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public static final int EXTRA_SLOT_START = UPGRADE_SLOT_START;
     /** @deprecated 旧命名，等价于 {@link #UPGRADE_SLOT_COUNT} */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public static final int EXTRA_SLOT_COUNT = UPGRADE_SLOT_COUNT;
     public static final int TOTAL_SLOTS = 17;               // 槽位总数
 

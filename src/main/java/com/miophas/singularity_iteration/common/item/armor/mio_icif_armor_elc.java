@@ -31,7 +31,7 @@ import java.util.List;
  * @deprecated Addon 开发者应直接继承 {@link AbstractElectricArmor}，
  *             而不是此类。此类仅为 mio_icif 内部向后兼容保留。
  */
-@Deprecated
+@Deprecated(since = "0.1.7.14")
 @SuppressWarnings("null")
 public class mio_icif_armor_elc extends AbstractElectricArmor {
 

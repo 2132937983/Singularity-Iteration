@@ -65,7 +65,7 @@ public final class RadiationProtectionUtil {
      * 0.1.9.0: the ultimate solar helmet is a quantum helmet with a Solar Array III core now, so the
      * full quantum set rule covers it. The former special rule is gone; kept for callers, always false.
      */
-    @Deprecated
+    @Deprecated(since = "0.1.9.0")
     public static boolean isWearingUltimateSolarQuantumBody(LivingEntity entity) {
         return false;
     }

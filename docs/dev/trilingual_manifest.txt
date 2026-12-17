@@ -105,3 +105,16 @@ com/miophas/singularity_iteration/core/api/exchange/BountyCompletedEvent.java  a
 com/miophas/singularity_iteration/core/api/item/BatteryTransfer.java
 com/miophas/singularity_iteration/core/api/recipe/IRecipeAPI.java
 com/miophas/singularity_iteration/core/prefab/blockentity/LitLamp.java  all
+
+# 0.1.11.365: deprecated capability holders and events (type comment)
+com/miophas/singularity_iteration/core/api/capability/IMioIcifCapabilities.java
+com/miophas/singularity_iteration/core/api/heat/HUCapabilities.java
+com/miophas/singularity_iteration/core/api/kinetic/KUCapabilities.java
+com/miophas/singularity_iteration/core/api/heat/HURegisterCapabilitiesEvent.java
+com/miophas/singularity_iteration/core/api/kinetic/KURegisterCapabilitiesEvent.java
+com/miophas/singularity_iteration/core/api/event/EnergyGenerationEvent.java
+com/miophas/singularity_iteration/core/api/event/EnergyTransferEvent.java
+com/miophas/singularity_iteration/core/api/event/GeneratorStartEvent.java
+com/miophas/singularity_iteration/core/api/event/GeneratorStopEvent.java
+com/miophas/singularity_iteration/core/api/event/MachineUpgradeInsertEvent.java
+com/miophas/singularity_iteration/core/api/event/MachineUpgradeRemoveEvent.java

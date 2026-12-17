@@ -43,7 +43,7 @@ public interface INetworkUpdateListener {
      * @param fieldName the name of the field that updated
      * @deprecated Use {@link #onNetworkUpdate(String, double)} to get the field value that the server synchronizes.
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     default void onNetworkUpdate(String fieldName) {
     }
 }

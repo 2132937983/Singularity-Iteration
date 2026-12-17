@@ -53,7 +53,7 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
      * the fabricator takes any EU per tick up to the room in its buffer; its tier (EV, raised by Transformer
      * Upgrades) only limits the packet voltage. Output stays at most 1 mB per tick.
      */
-    @Deprecated public static final long DEFAULT_MAX_RECEIVE=8192;
+    @Deprecated(since = "0.1.10.15") public static final long DEFAULT_MAX_RECEIVE=8192;
     public static final int DEFAULT_WORK_TIME=1,UUMATTER_CAPACITY=8000,SCRAP_BONUS=5000,SCRAPBOX_BONUS=45000,THORIUM_SCRAP_BONUS=360000,UUMATTER_OUTPUT_AMOUNT=1;
     /** Received EU covered by amplifier credit counts this many times. */
     public static final int AMPLIFIER_MULTIPLIER=6;

@@ -358,6 +358,27 @@ tasks.register('checkCoreArchitecture') {
             forbidden.each { name ->
                 if (code.contains(name)) throw new GradleException("Forbidden core reference ${name}: ${source}")
             }
+            // 0.1.11.365: API policy (core_addon_guide 2.1). A deprecation names its version; in api and prefab it also
+            // carries an @deprecated note with the replacement, unless it only overrides a deprecated method.
+            def lines = code.readLines()
+            boolean documented = source.path.replace('\\', '/') =~ /\/core\/(api|prefab)\//
+            lines.eachWithIndex { line, i ->
+                if (!(line =~ /^\s*@Deprecated\b/)) return
+                if (!line.contains('since')) throw new GradleException("@Deprecated without since at ${source}:${i + 1}")
+                if (!documented) return
+                boolean override = line.contains('@Override')
+                int j = i - 1
+                while (j >= 0 && lines[j].trim().startsWith('@')) { override |= lines[j].trim().startsWith('@Override'); j-- }
+                int k = i + 1
+                while (k < lines.size() && lines[k].trim().startsWith('@')) { override |= lines[k].trim().startsWith('@Override'); k++ }
+                if (override) return
+                def doc = new StringBuilder()
+                if (j >= 0 && lines[j].trim().endsWith('*/')) {
+                    while (j >= 0) { doc.append(lines[j]).append('\n'); if (lines[j].contains('/**')) break; j-- }
+                }
+                if (!doc.toString().contains('@deprecated'))
+                    throw new GradleException("@Deprecated without an @deprecated note (replacement) at ${source}:${i + 1}")
+            }
         }
         sourceSets.addonExample.allJava.each { source ->
             def code = source.getText('UTF-8')

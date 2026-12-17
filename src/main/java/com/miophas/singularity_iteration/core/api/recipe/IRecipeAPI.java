@@ -107,7 +107,7 @@ public interface IRecipeAPI {
      * @param level the world
      * @return the matching recipe, or Optional.empty() if there is no match
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     <T extends Recipe<?>> Optional<RecipeHolder<T>> findRecipe(RecipeType<T> type, ItemStack input, Level level);
 
     Optional<? extends RecipeHolder<?>> findPowderRecipe(ItemStack input, Level level);
@@ -215,7 +215,7 @@ public interface IRecipeAPI {
      *
      * @deprecated use {@link #findFermenterRecipe(net.neoforged.neoforge.fluids.FluidStack, Level)}
      */
-    @Deprecated
+    @Deprecated(since = "0.1.10.13")
     default Optional<? extends RecipeHolder<?>> findFermenterRecipe(ItemStack input, Level level) {
         return Optional.empty();
     }

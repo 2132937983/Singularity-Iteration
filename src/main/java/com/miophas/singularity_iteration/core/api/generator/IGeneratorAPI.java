@@ -36,7 +36,7 @@ import java.util.Collection;
  * }
  * }</pre>
  */
-@Deprecated
+@Deprecated(since = "0.1.7.14")
 public interface IGeneratorAPI {
 
     /**
@@ -46,7 +46,7 @@ public interface IGeneratorAPI {
      * @param factory the generator block entity factory
      * @deprecated Use IGeneratorBuilder to register generators
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     <T extends BlockEntity> void registerGeneratorType(String id, BlockEntityType<T> type);
 
     /**
@@ -57,7 +57,7 @@ public interface IGeneratorAPI {
      * @return true if there is a generator at the position
      * @deprecated Use IMachineAPI.hasMachine() instead
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     boolean isGenerator(Level world, BlockPos pos);
 
     /**
@@ -68,7 +68,7 @@ public interface IGeneratorAPI {
      * @return the generator information, or null if there is no generator
      * @deprecated Use IMachineAPI.getMachineInfo() instead
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     IGeneratorInfo getGeneratorInfo(Level world, BlockPos pos);
 
     /**
@@ -78,7 +78,7 @@ public interface IGeneratorAPI {
      * @return the set of generator positions
      * @deprecated Use IMachineAPI.getAllMachines() instead
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     Collection<BlockPos> getAllGenerators(Level world);
 
     /**
@@ -89,7 +89,7 @@ public interface IGeneratorAPI {
      * @return the set of generator positions
      * @deprecated Use IMachineAPI.getMachinesByType() instead
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     Collection<BlockPos> getGeneratorsByType(Level world, String typeId);
 
     /**
@@ -100,7 +100,7 @@ public interface IGeneratorAPI {
      * @return true if the generator started
      * @deprecated Use IMachineAPI.forceStartMachine() instead
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     boolean forceStart(Level world, BlockPos pos);
 
     /**
@@ -111,7 +111,7 @@ public interface IGeneratorAPI {
      * @return true if the generator stopped
      * @deprecated Use IMachineAPI.forceStopMachine() instead
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     boolean forceStop(Level world, BlockPos pos);
 
     /**
@@ -122,6 +122,6 @@ public interface IGeneratorAPI {
      * @return the cable tier, or null if there is none
      * @deprecated Use IMachineAPI.getEffectiveCableTier() instead
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     ICableTier getCableTier(Level world, BlockPos pos);
 }

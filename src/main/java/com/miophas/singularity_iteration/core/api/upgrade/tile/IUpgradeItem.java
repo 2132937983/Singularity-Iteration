@@ -52,7 +52,7 @@ public interface IUpgradeItem {
      * @deprecated No machine calls this method. Since 0.1.11.2 use {@link IWorkCycleUpgrade#onCycleComplete} to add
      *     outputs at the end of a work cycle. 没有机器调用此方法；0.1.11.2 起请用 {@link IWorkCycleUpgrade#onCycleComplete}。
      */
-    @Deprecated
+    @Deprecated(since = "0.1.11.1")
     Collection<ItemStack> onProcessEnd(ItemStack stack, IUpgradableBlock block, Collection<ItemStack> outputs);
 
     /**

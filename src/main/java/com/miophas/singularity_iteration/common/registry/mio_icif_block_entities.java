@@ -247,7 +247,7 @@ public class mio_icif_block_entities {
         });
 
     // 废弃线缆类型
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_wire>> WIRE_ENTITY_TYPE = WIRE_LV_ENTITY_TYPE;
     
     // 注册 thermal generator 方块实体类型

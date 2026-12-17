@@ -622,7 +622,7 @@ public class MachineAPIImpl implements IMachineAPI {
     }
 
     @Override
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public double getEffectiveSpeedMultiplier(Level world, BlockPos pos) {
         return getEffectiveProcessTimeMultiplier(world, pos);
     }

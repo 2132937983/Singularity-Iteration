@@ -431,13 +431,13 @@ public final class CableTier implements Comparable<CableTier>, ICableTier {
     }
 
     /** @deprecated Use {@link #getPowerRating()} instead. */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public long getMaxTransfer() {
         return powerRating;
     }
 
     /** @deprecated Use {@link #getPowerRating()} instead. */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public long getEu() {
         return powerRating;
     }

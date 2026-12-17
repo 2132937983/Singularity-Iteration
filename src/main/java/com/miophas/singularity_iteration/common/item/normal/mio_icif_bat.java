@@ -10,7 +10,7 @@ import com.miophas.singularity_iteration.core.prefab.item.AbstractBattery;
  * @deprecated 使用 {@link AbstractBattery} 代替。
  * 此类仅为内部向后兼容保留，addon 开发者应直接继承 {@link AbstractBattery}。
  */
-@Deprecated
+@Deprecated(since = "0.1.7.14")
 public class mio_icif_bat extends AbstractBattery implements IEnergyDistributable {
 
     public static final long MAX_ENERGY = 10000;

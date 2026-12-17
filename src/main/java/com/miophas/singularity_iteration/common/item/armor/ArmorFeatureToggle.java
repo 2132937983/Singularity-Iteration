@@ -22,14 +22,14 @@ import java.util.List;
  *
  * @deprecated 使用 {@link ArmorFeatures} / {@link ArmorFeatureState} / {@link ArmorFeatureTooltip}。
  */
-@Deprecated
+@Deprecated(since = "0.1.7.15")
 @SuppressWarnings("null")
 public class ArmorFeatureToggle {
 
     /**
      * @deprecated 使用 {@link ArmorFeatureInfo} 代替。
      */
-    @Deprecated
+    @Deprecated(since = "0.1.7.14")
     public static record FeatureInfo(EquipmentSlot slot, String featureKey, String featureNameKey, boolean isMode, Component currentModeName) {
         public FeatureInfo(EquipmentSlot slot, String featureKey, String featureNameKey) {
             this(slot, featureKey, featureNameKey, false, null);

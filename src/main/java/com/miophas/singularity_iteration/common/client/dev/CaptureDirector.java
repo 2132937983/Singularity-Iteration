@@ -328,6 +328,20 @@ public final class CaptureDirector {
                 sp.teleportTo(level, at.getX() + 0.5, -60, at.getZ() - 2.5, 0, 20);
                 var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
                 level.getBlockState(at).useWithoutItem(level, sp, hit);
+                level.sendBlockUpdated(at, level.getBlockState(at), level.getBlockState(at), 3);
+                // 0.1.11.403: "#fluid" shows a reactor's fluid screen without its pressure vessel, "#scanner" what an OD scanner finds there
+                if (page.equals("fluid") && level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor)
+                    sp.openMenu(new net.minecraft.world.SimpleMenuProvider((menuId, inventory, player) ->
+                        new com.miophas.singularity_iteration.common.menu.generator.FluidReactorMenu(menuId, inventory, reactor), reactor.getDisplayName()));
+                if (page.equals("scanner")) {
+                    String[] ores = {"iron_ore", "coal_ore", "copper_ore", "gold_ore", "diamond_ore", "redstone_ore", "lapis_ore", "emerald_ore",
+                        "deepslate_iron_ore", "nether_quartz_ore", "deepslate_gold_ore", "deepslate_coal_ore"};
+                    for (int k = 0; k < 60; k++)
+                        level.setBlock(at.offset(k % 7 - 3, -2, k / 7 - 6), BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(ores[k % (1 + k % 12)])).defaultBlockState(), 3);
+                    ItemStack scanner = item("item_tool_od_scanner");
+                    sp.setItemInHand(InteractionHand.MAIN_HAND, scanner);
+                    scanner.use(level, sp, InteractionHand.MAIN_HAND);
+                }
                 // 0.1.11.401: a block that opens its menu only from useItemOn (the industrial workbench)
                 if (sp.containerMenu == sp.inventoryMenu && level.getBlockEntity(at) instanceof net.minecraft.world.MenuProvider menu) sp.openMenu(menu);
             });

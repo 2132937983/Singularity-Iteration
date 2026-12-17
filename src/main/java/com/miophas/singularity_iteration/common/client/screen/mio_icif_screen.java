@@ -109,24 +109,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     protected static final int HEAT_ENERGY_CENTRIFUGE_U = mio_icif_gui_global_variables.HEAT_ENERGY_CENTRIFUGE_U;
     protected static final int HEAT_ENERGY_CENTRIFUGE_V = mio_icif_gui_global_variables.HEAT_ENERGY_CENTRIFUGE_V;
 
-    protected static final int FLUID_TANK_BG_WIDTH = mio_icif_gui_global_variables.FLUID_TANK_BG_U;
-    protected static final int FLUID_TANK_BG_HEIGHT = mio_icif_gui_global_variables.FLUID_TANK_BG_V;
-    protected static final int FLUID_TANK_BG_U = mio_icif_gui_global_variables.FLUID_TANK_BG_TEXTURE_X;
-    protected static final int FLUID_TANK_BG_V = mio_icif_gui_global_variables.FLUID_TANK_BG_TEXTURE_Y;
-
-    protected static final int FLUID_TANK_WIDTH = mio_icif_gui_global_variables.FLUID_TANK_U;
-    protected static final int FLUID_TANK_HEIGHT = mio_icif_gui_global_variables.FLUID_TANK_V;
-    protected static final int FLUID_TANK_U = mio_icif_gui_global_variables.FLUID_TANK_X;
-    protected static final int FLUID_TANK_V = mio_icif_gui_global_variables.FLUID_TANK_Y;
-
-    protected static final int FLUID_WIDTH = mio_icif_gui_global_variables.FLUID_U;
-    protected static final int FLUID_HEIGHT = mio_icif_gui_global_variables.FLUID_V;
-
-    protected static final int FLUID_TANK_SCALE_WIDTH = mio_icif_gui_global_variables.FLUID_TANK_SCALE_U;
-    protected static final int FLUID_TANK_SCALE_HEIGHT = mio_icif_gui_global_variables.FLUID_TANK_SCALE_V;
-    protected static final int FLUID_TANK_SCALE_U = mio_icif_gui_global_variables.FLUID_TANK_SCALE_X;
-    protected static final int FLUID_TANK_SCALE_V = mio_icif_gui_global_variables.FLUID_TANK_SCALE_Y;
-
     // 滑块纹理
     protected static final int SCROLLBAR_TEXTURE_X = mio_icif_gui_global_variables.SCROLLBAR_TEXTURE_X;
     protected static final int SCROLLBAR_TEXTURE_Y = mio_icif_gui_global_variables.SCROLLBAR_TEXTURE_Y;
@@ -852,32 +834,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
             (float) ARROW_U, (float) ARROW_V,
             progressToDraw, ARROW_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
-    // === 标准流体槽（固定渲染背景，流体相对背景偏移(4,4)，刻度相对背景偏移(7,9)且在最顶层）===
-    protected void drawFluidTank(GuiGraphics guiGraphics, int x, int y, net.neoforged.neoforge.fluids.FluidStack fluid, int fluidAmount, int fluidCapacity) {
-        // 固定渲染背景
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) FLUID_TANK_BG_U, (float) FLUID_TANK_BG_V,
-            FLUID_TANK_BG_WIDTH, FLUID_TANK_BG_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-        
-        // 当机器存在流体时渲染流体槽与流体
-        if (fluidAmount > 0 && fluidCapacity > 0 && fluid != null) {
-            // 渲染标准流体槽
-            guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-                (float) FLUID_TANK_U, (float) FLUID_TANK_V,
-                FLUID_TANK_WIDTH, FLUID_TANK_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-            
-            // 渲染流体
-            mio_icif_GuiUtils.renderFluidBar(guiGraphics, x + 4, y + 4,
-                FLUID_WIDTH, FLUID_HEIGHT,
-                fluid, fluidCapacity);
-        }
-        
-        // 刻度在最顶层，避免被流体渲染纹理覆盖
-        guiGraphics.blit(ATLAS_TEXTURE, x + 7, y + 9, 0,
-            (float) FLUID_TANK_SCALE_U, (float) FLUID_TANK_SCALE_V,
-            FLUID_TANK_SCALE_WIDTH, FLUID_TANK_SCALE_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
     }
 
     // === 闪电能量图标（先渲染背景，再从下往上填充）===

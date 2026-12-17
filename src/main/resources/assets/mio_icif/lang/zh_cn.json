@@ -1311,7 +1311,6 @@
   "gui.mio_icif.checker.no_input": "无输入",
   "gui.mio_icif.checker.input_energy_display": "输入: %s EU/t",
   "gui.mio_icif.sorter.default_output": "默认输出端",
-  "gui.mio_icif.sorter.whitelist": "过滤器",
   "message.mio_icif.pattern_storage.info_header": "[%s] 模式存储机信息:",
   "message.mio_icif.pattern_storage.stored_count": "存储数量: %s/%s",
   "message.mio_icif.pattern_storage.current_index": "当前索引: %s",
@@ -6984,5 +6983,19 @@
   "gui.mio_icif.barrel.stage.4": "龙血",
   "gui.mio_icif.barrel.stage.5": "黑啤",
   "gui.mio_icif.gauge.fuel": "燃料剩余：%s",
-  "gui.mio_icif.gauge.empty": "空"
+  "gui.mio_icif.gauge.empty": "空",
+  "gui.mio_icif.sorter.make_default": "点击：没有被过滤器选中的物品都送到这里",
+  "gui.mio_icif.sorter.takes_items": "可以接收物品",
+  "gui.mio_icif.sorter.no_items": "不能接收物品",
+  "gui.mio_icif.distributor.first": "最先",
+  "gui.mio_icif.distributor.last": "最后",
+  "gui.mio_icif.distributor.front": "正面：只进不出",
+  "gui.mio_icif.fluid_distributor.distribute.desc": "从正面进，从其他面平均流出",
+  "gui.mio_icif.fluid_distributor.concentrate.desc": "从其他面进，从正面流出",
+  "gui.mio_icif.side.down": "下",
+  "gui.mio_icif.side.up": "上",
+  "gui.mio_icif.side.north": "北",
+  "gui.mio_icif.side.south": "南",
+  "gui.mio_icif.side.west": "西",
+  "gui.mio_icif.side.east": "东"
 }

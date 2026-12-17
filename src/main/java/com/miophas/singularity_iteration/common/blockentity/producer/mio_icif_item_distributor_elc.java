@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @SuppressWarnings("null")
-public class mio_icif_item_distributor_elc extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements net.minecraft.world.MenuProvider, IItemDistributor, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
+public class mio_icif_item_distributor_elc extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements net.minecraft.world.MenuProvider, IItemDistributor, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, PriorityDistributor {
 
     public static final int BUFFER_SLOT_COUNT = 9;
 
@@ -71,9 +71,8 @@ public class mio_icif_item_distributor_elc extends com.miophas.singularity_itera
 
     public void setPriority(List<Direction> priorities) {
         this.priority.clear();
-        this.priority.addAll(priorities);
         Direction facing = getFacing();
-        this.priority.removeIf(d -> d == facing);
+        for (Direction side : priorities) if (side != facing && !priority.contains(side)) priority.add(side);
         setChanged();
     }
 

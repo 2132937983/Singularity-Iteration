@@ -1285,7 +1285,6 @@
   "gui.mio_icif.tank.mixed": "Mixed Fluids",
   "gui.mio_icif.tank.amount": "Volume: %s / %s",
   "gui.mio_icif.sorter.default_output": "Default Output",
-  "gui.mio_icif.sorter.whitelist": "Filter",
   "message.mio_icif.pattern_storage.info_header": "[%s] Pattern Storage Info:",
   "message.mio_icif.pattern_storage.stored_count": "Stored: %s/%s",
   "message.mio_icif.pattern_storage.current_index": "Current Index: %s",
@@ -6984,5 +6983,19 @@
   "gui.mio_icif.barrel.stage.4": "Dragonblood",
   "gui.mio_icif.barrel.stage.5": "Black Stuff",
   "gui.mio_icif.gauge.fuel": "Fuel left: %s",
-  "gui.mio_icif.gauge.empty": "Empty"
+  "gui.mio_icif.gauge.empty": "Empty",
+  "gui.mio_icif.sorter.make_default": "Click: what no filter takes goes here",
+  "gui.mio_icif.sorter.takes_items": "Takes items",
+  "gui.mio_icif.sorter.no_items": "Takes no items",
+  "gui.mio_icif.distributor.first": "First",
+  "gui.mio_icif.distributor.last": "Last",
+  "gui.mio_icif.distributor.front": "The front: it only takes in",
+  "gui.mio_icif.fluid_distributor.distribute.desc": "In at the front, out at the other sides",
+  "gui.mio_icif.fluid_distributor.concentrate.desc": "In at the other sides, out at the front",
+  "gui.mio_icif.side.down": "D",
+  "gui.mio_icif.side.up": "U",
+  "gui.mio_icif.side.north": "N",
+  "gui.mio_icif.side.south": "S",
+  "gui.mio_icif.side.west": "W",
+  "gui.mio_icif.side.east": "E"
 }

@@ -1,9 +1,9 @@
 package com.miophas.singularity_iteration.common.menu.producer;
 
+import com.miophas.singularity_iteration.common.blockentity.producer.PriorityDistributor;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_weighted_fluid_distributor_elc;
 import com.miophas.singularity_iteration.common.menu.base.ElectricMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -14,7 +14,8 @@ public class WeightedFluidDistributorElcMenu extends ElectricMenu<mio_icif_weigh
 
     public static final int FLUID_INPUT_SLOT = 0, FLUID_OUTPUT_SLOT = 1;
 
-    private final Value facing = value(m -> m.getFacing().get3DDataValue());
+    /** {@link PriorityDistributor#code}: the block entity's own data reaches a client only with its chunk. */
+    public final Value order = value(m -> PriorityDistributor.code(m.getPriority()));
     public final Tank fluid = tank(mio_icif_weighted_fluid_distributor_elc::getFluidTank);
 
     public WeightedFluidDistributorElcMenu(int id, Inventory inventory, FriendlyByteBuf opened) {
@@ -28,6 +29,4 @@ public class WeightedFluidDistributorElcMenu extends ElectricMenu<mio_icif_weigh
         output(FLUID_OUTPUT_SLOT, 152, 108);
         player(inventory, 129, 187);
     }
-
-    public Direction getFacing() { return Direction.from3DDataValue(facing.get()); }
 }

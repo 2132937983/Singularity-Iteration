@@ -81,6 +81,22 @@ public final class ContainerToTank {
         return true;
     }
 
+    /**
+     * 0.1.11.403: fills one container of the input slot from the tank, as far as the two allow, and moves it to the output
+     * slot. Nothing changes when the output slot has no room for it.
+     */
+    public static boolean fillOne(MachineItemHandler slots, int inputSlot, int outputSlot, FluidTank tank) {
+        var input = slots.getStackInSlot(inputSlot);
+        if (input.isEmpty() || tank.isEmpty()) return false;
+        var container = input.copyWithCount(1).getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
+        if (container == null) return false;
+        int amount = container.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.SIMULATE);
+        if (amount <= 0) return false;
+        var content = tank.getFluid().copyWithAmount(amount);
+        return container.fill(content.copy(), IFluidHandler.FluidAction.EXECUTE) == amount
+            && drainToContainer(slots, inputSlot, outputSlot, tank, content, container.getContainer());
+    }
+
     /** Inverse operation for a caller-prepared filled container and its exact fluid content. */
     public static boolean drainToContainer(MachineItemHandler slots, int inputSlot, int outputSlot,
                                            FluidTank tank, FluidStack content, ItemStack filledContainer) {

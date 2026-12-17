@@ -15,15 +15,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @SuppressWarnings("null")
-public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, PriorityDistributor {
 
     /**
  * 加权流体分配机方块实体
@@ -100,11 +98,7 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
     public void setPriority(List<Direction> priorities) {
         this.priority.clear();
         Direction facing = getFacing();
-        for (Direction d : priorities) {
-            if (d != facing) {
-                this.priority.add(d);
-            }
-        }
+        for (Direction side : priorities) if (side != facing && !priority.contains(side)) priority.add(side);
         setChanged();
         if (level != null && !level.isClientSide) {
             BlockState oldState = getBlockState();
@@ -137,37 +131,12 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
         return inputStack.getCapability(Capabilities.FluidHandler.ITEM) != null;
     }
 
-    /**
-     * 对应IC2: 仅罐→物品方法（processFromTank, OpType.Fill）
-     * 罐为空或容器已满时不处理
-     */
+    /** One empty container from the input slot, filled from the tank, goes to the output slot (IC2's processFromTank). */
     private void processFluidContainer() {
-        net.neoforged.neoforge.items.IItemHandler handler = getItemHandler();
-        ItemStack inputStack = handler.getStackInSlot(WeightedFluidDistributorElcMenu.FLUID_INPUT_SLOT);
-        ItemStack outputStack = handler.getStackInSlot(WeightedFluidDistributorElcMenu.FLUID_OUTPUT_SLOT);
-
-        if (inputStack.isEmpty()) return;
-
-        IFluidHandlerItem fluidHandler = inputStack.getCapability(Capabilities.FluidHandler.ITEM);
-        if (fluidHandler == null) return;
-
-        // 仅当罐有流体 且 容器为空气时，从罐装进容器
-        if (fluidTank.getFluid().isEmpty()) return;
-        if (!fluidHandler.getFluidInTank(0).isEmpty()) return;
-
-        FluidStack toFill = fluidTank.getFluid().copy();
-        int maxFill = fluidHandler.fill(toFill, IFluidHandler.FluidAction.SIMULATE);
-        if (maxFill <= 0) return;
-        if (!outputStack.isEmpty()) return;
-
-        FluidStack drained = fluidTank.drain(maxFill, IFluidHandler.FluidAction.EXECUTE);
-        if (drained.isEmpty()) return;
-
-        fluidHandler.fill(drained, IFluidHandler.FluidAction.EXECUTE);
-        if (handler instanceof ItemStackHandler h) {
-            h.setStackInSlot(WeightedFluidDistributorElcMenu.FLUID_INPUT_SLOT, ItemStack.EMPTY);
-            h.setStackInSlot(WeightedFluidDistributorElcMenu.FLUID_OUTPUT_SLOT, fluidHandler.getContainer());
-        }
+        var container = itemHandler.getStackInSlot(WeightedFluidDistributorElcMenu.FLUID_INPUT_SLOT).getCapability(Capabilities.FluidHandler.ITEM);
+        if (container == null || !container.getFluidInTank(0).isEmpty()) return;
+        com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.fillOne(itemHandler,
+            WeightedFluidDistributorElcMenu.FLUID_INPUT_SLOT, WeightedFluidDistributorElcMenu.FLUID_OUTPUT_SLOT, fluidTank);
     }
 
     @Override

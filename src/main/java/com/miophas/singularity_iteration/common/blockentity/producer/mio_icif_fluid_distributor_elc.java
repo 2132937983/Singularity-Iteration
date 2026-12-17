@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 import java.util.EnumMap;
@@ -144,42 +143,9 @@ public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlo
         }
     }
 
-    /**
-     * 对应IC2: inputSlot OpType.Fill + processFromTank — 仅从罐装流体进容器（罐→物品）
-     * 罐由管道注入, 容器是装流体的工具
-     */
+    /** One container from the input slot, filled from the tank, goes to the output slot (IC2's processFromTank). */
     private void processInputSlot() {
-        ItemStack inputStack = itemHandler.getStackInSlot(FLUID_INPUT_SLOT);
-        if (inputStack.isEmpty()) return;
-
-        IFluidHandlerItem itemFluidHandler = inputStack.getCapability(Capabilities.FluidHandler.ITEM);
-        if (itemFluidHandler == null) return;
-
-        if (fluidTank.getFluidAmount() <= 0) return;
-
-        ItemStack outputStack = itemHandler.getStackInSlot(FLUID_OUTPUT_SLOT);
-
-        FluidStack tankFluid = fluidTank.getFluid();
-        FluidStack simulatedDrain = fluidTank.drain(tankFluid.getAmount(), IFluidHandler.FluidAction.SIMULATE);
-        if (simulatedDrain.isEmpty()) return;
-
-        int fillAmount = itemFluidHandler.fill(simulatedDrain, IFluidHandler.FluidAction.SIMULATE);
-        if (fillAmount <= 0) return;
-
-        FluidStack drained = fluidTank.drain(fillAmount, IFluidHandler.FluidAction.EXECUTE);
-        if (drained.isEmpty()) return;
-
-        itemFluidHandler.fill(drained, IFluidHandler.FluidAction.EXECUTE);
-
-        ItemStack containerResult = itemFluidHandler.getContainer();
-        if (outputStack.isEmpty()) {
-            itemHandler.setStackInSlot(FLUID_INPUT_SLOT, ItemStack.EMPTY);
-            itemHandler.setStackInSlot(FLUID_OUTPUT_SLOT, containerResult);
-        } else if (ItemStack.isSameItemSameComponents(outputStack, containerResult) && outputStack.getCount() < outputStack.getMaxStackSize()) {
-            itemHandler.setStackInSlot(FLUID_INPUT_SLOT, ItemStack.EMPTY);
-            outputStack.grow(1);
-            itemHandler.setStackInSlot(FLUID_OUTPUT_SLOT, outputStack);
-        }
+        com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.fillOne(itemHandler, FLUID_INPUT_SLOT, FLUID_OUTPUT_SLOT, fluidTank);
     }
 
     private void moveFluid() {

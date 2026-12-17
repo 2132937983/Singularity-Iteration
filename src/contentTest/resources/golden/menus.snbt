@@ -3476,6 +3476,7 @@
     values: {
       dockedUpgradeSlots: "0",
       hasUpgradeHint: "0",
+      order: "0",
       overclockInfo: "null"
     }
   },
@@ -5075,12 +5076,12 @@
     values: {
       dockedUpgradeSlots: "0",
       energy: "3",
-      facing: "north",
       fluid: "0 minecraft:empty",
       fluidAmount: "0",
       fluidCapacity: "1000",
       hasUpgradeHint: "0",
       maxEnergy: "0",
+      order: "0",
       overclockInfo: "null",
       working: "1"
     }

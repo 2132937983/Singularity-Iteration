@@ -1333,7 +1333,6 @@
   "gui.mio_icif.checker.no_input": "Нет входа",
   "gui.mio_icif.checker.input_energy_display": "Вход: %s EU/t",
   "gui.mio_icif.sorter.default_output": "Выход по умолчанию",
-  "gui.mio_icif.sorter.whitelist": "Фильтр",
   "message.mio_icif.pattern_storage.info_header": "[%s] Информация о хранилище шаблонов:",
   "message.mio_icif.pattern_storage.stored_count": "Сохранено: %s/%s",
   "message.mio_icif.pattern_storage.current_index": "Текущий индекс: %s",
@@ -6984,5 +6983,19 @@
   "gui.mio_icif.barrel.stage.4": "Драконья кровь",
   "gui.mio_icif.barrel.stage.5": "Тёмное пиво",
   "gui.mio_icif.gauge.fuel": "Осталось топлива: %s",
-  "gui.mio_icif.gauge.empty": "Пусто"
+  "gui.mio_icif.gauge.empty": "Пусто",
+  "gui.mio_icif.sorter.make_default": "Нажмите: всё, что не взял ни один фильтр, пойдёт сюда",
+  "gui.mio_icif.sorter.takes_items": "Принимает предметы",
+  "gui.mio_icif.sorter.no_items": "Не принимает предметы",
+  "gui.mio_icif.distributor.first": "Первая",
+  "gui.mio_icif.distributor.last": "Последняя",
+  "gui.mio_icif.distributor.front": "Лицевая сторона: только приём",
+  "gui.mio_icif.fluid_distributor.distribute.desc": "Вход спереди, выход с других сторон",
+  "gui.mio_icif.fluid_distributor.concentrate.desc": "Вход с других сторон, выход спереди",
+  "gui.mio_icif.side.down": "↓",
+  "gui.mio_icif.side.up": "↑",
+  "gui.mio_icif.side.north": "С",
+  "gui.mio_icif.side.south": "Ю",
+  "gui.mio_icif.side.west": "З",
+  "gui.mio_icif.side.east": "В"
 }

@@ -129,26 +129,12 @@ public final class mio_icif_gui_global_variables {
     // 发酵机热量条 xy=(156,259) uv=(40,3) - 从左往右填充
 
     // 标准流体槽背景 xy=(38,2) uv=(20,55)
-    public static final int FLUID_TANK_BG_TEXTURE_X = 38;
-    public static final int FLUID_TANK_BG_TEXTURE_Y = 2;
-    public static final int FLUID_TANK_BG_U = 20;
-    public static final int FLUID_TANK_BG_V = 55;
 
     // 标准流体空槽 xy=(60,2) uv=(20,55)
-    public static final int FLUID_TANK_X = 60;
-    public static final int FLUID_TANK_Y = 2;
-    public static final int FLUID_TANK_U = 20;
-    public static final int FLUID_TANK_V = 55;
 
     // 标准流体尺寸 uv=(12,47)
-    public static final int FLUID_U = 12;
-    public static final int FLUID_V = 47;
 
     // 标准流体槽刻度 xy=(197,7) uv=(9,37)
-    public static final int FLUID_TANK_SCALE_X = 197;
-    public static final int FLUID_TANK_SCALE_Y = 7;
-    public static final int FLUID_TANK_SCALE_U = 9;
-    public static final int FLUID_TANK_SCALE_V = 37;
 
     // 标准火焰标志背景 xy=(198,259) uv=(14,14) - 固定显示
 

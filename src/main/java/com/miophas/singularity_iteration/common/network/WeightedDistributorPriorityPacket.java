@@ -1,7 +1,7 @@
 package com.miophas.singularity_iteration.common.network;
 
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_item_distributor_elc;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_weighted_fluid_distributor_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.PriorityDistributor;
+import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.menu.producer.ItemDistributorElcMenu;
 import com.miophas.singularity_iteration.common.menu.producer.WeightedFluidDistributorElcMenu;
 import net.minecraft.core.BlockPos;
@@ -78,15 +78,8 @@ public record WeightedDistributorPriorityPacket(BlockPos pos, List<Integer> prio
                     priorities.add(Direction.from3DDataValue(ord));
                 }
 
-                if (blockEntity instanceof mio_icif_item_distributor_elc dist
-                        && serverPlayer.containerMenu instanceof ItemDistributorElcMenu menu
-                        && menu.blockEntity == dist) {
-                    dist.setPriority(priorities);
-                } else if (blockEntity instanceof mio_icif_weighted_fluid_distributor_elc dist
-                        && serverPlayer.containerMenu instanceof WeightedFluidDistributorElcMenu menu
-                        && menu.blockEntity == dist) {
-                    dist.setPriority(priorities);
-                }
+                if (blockEntity instanceof PriorityDistributor distributor
+                        && serverPlayer.containerMenu instanceof MachineMenu<?> menu && menu.blockEntity == blockEntity) distributor.setPriority(priorities);
             }
         });
     }

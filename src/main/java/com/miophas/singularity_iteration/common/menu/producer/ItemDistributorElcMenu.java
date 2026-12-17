@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.menu.producer;
 
+import com.miophas.singularity_iteration.common.blockentity.producer.PriorityDistributor;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_item_distributor_elc;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
@@ -9,6 +10,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** The item distributor: its buffer; the screen reads the directions from the block. */
 public class ItemDistributorElcMenu extends MachineMenu<mio_icif_item_distributor_elc> {
+
+    /** {@link PriorityDistributor#code}: the block entity's own data reaches a client only with its chunk. */
+    public final Value order = value(m -> PriorityDistributor.code(m.getPriority()));
 
     public ItemDistributorElcMenu(int id, Inventory inventory, FriendlyByteBuf opened) {
         this(id, inventory, (mio_icif_item_distributor_elc) null);

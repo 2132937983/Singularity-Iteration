@@ -102,6 +102,24 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
 
     // ---- what a screen draws itself ----
 
+    /** Where the mouse is and the part of the tick, for what a screen draws. */
+    protected int pointerX, pointerY;
+    protected float partial;
+
+    /** Whether the mouse is over a part of the panel. */
+    protected final boolean over(double mouseX, double mouseY, int x, int y, int w, int h) {
+        double rx = mouseX - leftPos - x, ry = mouseY - topPos - y;
+        return rx >= 0 && ry >= 0 && rx < w && ry < h;
+    }
+
+    /** A hover text that is not a gauge's; true when it drew one. */
+    protected boolean ownTooltip(GuiGraphics g, int mouseX, int mouseY) { return false; }
+
+    /** The name of a side of the block. */
+    protected static Component side(net.minecraft.core.Direction side) {
+        return Component.translatable("item.mio_icif.upgrade.direction." + side.getName());
+    }
+
     /** Drawn on the panel, under the slot frames (a machine's picture). */
     protected void drawMachine(GuiGraphics g, int x, int y) { }
 
@@ -159,6 +177,9 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
 
     @Override
     protected final void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        pointerX = mouseX;
+        pointerY = mouseY;
+        partial = partialTick;
         VanillaFrame.panel(g, leftPos, topPos, imageWidth, imageHeight);
         drawMachine(g, leftPos, topPos);
         if (frames.length < 2 * menu.slots.size()) frames = new int[2 * menu.slots.size()];
@@ -175,7 +196,7 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
 
     @Override
     protected final void renderCustomTooltips(GuiGraphics g, int mouseX, int mouseY) {
-        if (!menu.getCarried().isEmpty()) return;
+        if (!menu.getCarried().isEmpty() || ownTooltip(g, mouseX, mouseY)) return;
         if (hoveredSlot != null) {
             Component hint = hoveredSlot.hasItem() ? null : slotHint(hoveredSlot);
             if (hint != null) g.renderTooltip(font, hint, mouseX, mouseY);

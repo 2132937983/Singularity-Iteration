@@ -39,8 +39,7 @@ import java.util.List;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.parse("mio_icif:textures/gui/gui_laser_tower.png");
+public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
     private static final int TAB_CONTROL = 0, TAB_STATS = 1, TAB_TARGETS = 2;
     private static int lastTab = TAB_CONTROL;
 
@@ -67,9 +66,7 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
     private int pieCount;
 
     public LaserTowerScreen(LaserTowerMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = LaserTowerMenu.GUI_HEIGHT;
+        super(menu, playerInventory, title, 176, LaserTowerMenu.GUI_HEIGHT);
     }
 
     @Override
@@ -78,7 +75,6 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
         addUpgradeInfoDockButton();
         this.titleLabelX = 8;
         this.titleLabelY = 5;
-        this.inventoryLabelY = 107;
         controlWidgets.clear(); statsWidgets.clear(); targetWidgets.clear();
 
         String[] tabKeys = {"gui.mio_icif.laser_tower.tab.control", "gui.mio_icif.laser_tower.tab.stats", "gui.mio_icif.laser_tower.tab.targets"};
@@ -185,15 +181,14 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
 
     // ------------------------------------------------------------------ background
     @Override
-    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        int x = leftPos, y = topPos;
-        g.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight);
+    protected void drawParts(GuiGraphics g, int x, int y) {
+        int mouseX = pointerX, mouseY = pointerY;
 
         long energy = menu.energy.get(), capacity = Math.max(1, menu.maxEnergy.get());
         SiGuiTheme.bar(g, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, (double) energy / capacity, SiGuiTheme.ACCENT_LIGHT, SiGuiTheme.ACCENT);
 
         switch (tab) {
-            case TAB_CONTROL -> renderControlBg(g, x, y, partialTick);
+            case TAB_CONTROL -> renderControlBg(g, x, y, partial);
             case TAB_STATS -> renderStatsBg(g, x, y, mouseX, mouseY);
             default -> {
                 SiGuiTheme.well(g, x + 30, y + 35, 119, 11);   // borderless entry box sits in a light well
@@ -215,10 +210,6 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
             Component.translatable("gui.mio_icif.laser_tower.upgrades.cost", menu.costPerTarget.get()).withStyle(ChatFormatting.GRAY),
             Component.translatable("gui.mio_icif.laser_tower.upgrades.tier", menu.effectiveTier.get()).withStyle(ChatFormatting.GRAY)),
             () -> { }));
-    }
-
-    private boolean renderBayTooltip(GuiGraphics g, int mouseX, int mouseY) {
-        return false;
     }
 
     private void renderControlBg(GuiGraphics g, int x, int y, float partialTick) {
@@ -310,7 +301,6 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         // the tabs start at x 92: long names shrink and end with an ellipsis instead of being cut
         drawFitted(g, font, title, titleLabelX, titleLabelY, 84, SiGuiTheme.INK, false);
-        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, SiGuiTheme.INK, false);
         switch (tab) {
             case TAB_CONTROL -> renderControlLabels(g);
             case TAB_STATS -> renderStatsLabels(g);
@@ -449,13 +439,13 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
     }
 
     @Override
-    protected void renderCustomTooltips(GuiGraphics g, int mouseX, int mouseY) {
-        if (renderBayTooltip(g, mouseX, mouseY)) return;
+    protected boolean ownTooltip(GuiGraphics g, int mouseX, int mouseY) {
+        if (hoveredSlot != null) return false;
         int x = leftPos, y = topPos;
         if (isHovering(mouseX, mouseY, x + BAR_X, y + BAR_Y - 1, BAR_W, BAR_H + 2)) {
             g.renderTooltip(font, Component.translatable("gui.mio_icif.laser_tower.energy",
                 String.format("%,d", menu.energy.get()), String.format("%,d", menu.maxEnergy.get())), mouseX, mouseY);
-            return;
+            return true;
         }
         if (tab == TAB_CONTROL) {
             if (isHovering(mouseX, mouseY, x + 8, y + 31, 80, 9)) {
@@ -490,5 +480,6 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
                 Component.translatable("gui.mio_icif.laser_tower.mode.help2").withStyle(ChatFormatting.GRAY),
                 Component.translatable("gui.mio_icif.laser_tower.mode.help3").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
         }
+        return true;
     }
 }

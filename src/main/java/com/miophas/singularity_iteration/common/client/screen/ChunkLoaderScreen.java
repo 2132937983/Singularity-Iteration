@@ -20,13 +20,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class mio_icif_gui_chunk_loader extends mio_icif_screen<ChunkLoaderMenu> {
-
-    private static final ResourceLocation GUI_TEXTURE =
-        ResourceLocation.parse("mio_icif:textures/gui/gui_chunk_loader.png");
-
-    private static final int ENERGY_GAUGE_X = 9;
-    private static final int ENERGY_GAUGE_Y = 125;
+public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
 
     private static final int MAP_CENTER_X = 89;
     private static final int MAP_CENTER_Y = 80;
@@ -52,16 +46,17 @@ public class mio_icif_gui_chunk_loader extends mio_icif_screen<ChunkLoaderMenu> 
     private boolean terrainDirty = true;
     private int terrainTickCounter = 0;
 
-    public mio_icif_gui_chunk_loader(ChunkLoaderMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = ChunkLoaderMenu.GUI_HEIGHT;
+    public ChunkLoaderScreen(ChunkLoaderMenu menu, Inventory playerInventory, Component title) {
+        super(menu, playerInventory, title, 176, ChunkLoaderMenu.GUI_HEIGHT);
+        energy(12, 126, menu.energy, menu.maxEnergy);
+        hover(6, CHUNK_COUNT_Y, 18, 28, () -> java.util.List.of(statusText(menu.status.get()),
+            Component.translatable("gui.mio_icif.chunk_loader.granted", menu.forcedChunkCount.get(), menu.loadedChunkCount.get(), menu.maxChunks.get()),
+            Component.translatable("gui.mio_icif.chunk_loader.cost", menu.energyPerTick.get())));
     }
 
     @Override
     protected void init() {
         super.init();
-        this.inventoryLabelY = this.imageHeight - 94;
 
         if (terrainImage == null) {
             terrainImage = new NativeImage(MAP_SIZE, MAP_SIZE, true);
@@ -188,16 +183,9 @@ public class mio_icif_gui_chunk_loader extends mio_icif_screen<ChunkLoaderMenu> 
     private int[] dragStart, dragEnd;
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        int x = (this.width - this.imageWidth) / 2;
-        int y = (this.height - this.imageHeight) / 2;
-        guiGraphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
-
-        ChunkLoaderMenu menu = this.getMenu();
-        if (menu == null || menu.blockPos == null) return;
-
-        drawLightningEnergy(guiGraphics, x + ENERGY_GAUGE_X, y + ENERGY_GAUGE_Y, menu.energy.get(), menu.maxEnergy.get());
-
+    protected void drawParts(GuiGraphics guiGraphics, int x, int y) {
+        if (menu.blockPos == null) return;
+        VanillaFrame.inset(guiGraphics, x + MAP_CENTER_X - MAP_RADIUS * MAP_CELL_SIZE - 1, y + MAP_CENTER_Y - MAP_RADIUS * MAP_CELL_SIZE - 1, MAP_SIZE + 2, MAP_SIZE + 2, 0xFF16191D);
         if (minecraft == null || minecraft.level == null) return;
 
         ChunkPos selfChunk = menu.getSelfChunkPos();
@@ -233,9 +221,10 @@ public class mio_icif_gui_chunk_loader extends mio_icif_screen<ChunkLoaderMenu> 
             frame(guiGraphics, x0, y0, x1, y1, dragButton == 0 ? 0xFFFFFFFF : 0xFFFF6060);
         }
 
-        guiGraphics.drawString(this.font, String.valueOf(amountLoaded), x + CHUNK_COUNT_X, y + CHUNK_COUNT_Y, 4210752, false);
-        guiGraphics.drawString(this.font, "/", x + CHUNK_COUNT_X, y + CHUNK_COUNT_Y + 9, 4210752, false);
-        guiGraphics.drawString(this.font, String.valueOf(menu.maxChunks.get()), x + CHUNK_COUNT_X, y + CHUNK_COUNT_Y + 18, 4210752, false);
+        centred(guiGraphics, Component.literal(String.valueOf(amountLoaded)), x + 16, y + CHUNK_COUNT_Y, 18, TITLE);
+        guiGraphics.fill(x + 9, y + CHUNK_COUNT_Y + 11, x + 23, y + CHUNK_COUNT_Y + 12, VanillaFrame.SLOT);
+        centred(guiGraphics, Component.literal(String.valueOf(menu.maxChunks.get())), x + 16, y + CHUNK_COUNT_Y + 15, 18, MUTED);
+        drawStatus(guiGraphics, x, y);
     }
 
     /**
@@ -279,15 +268,13 @@ public class mio_icif_gui_chunk_loader extends mio_icif_screen<ChunkLoaderMenu> 
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        drawTitle(guiGraphics);
-        // 0.1.10.11: why the loader does not load (all) its chunks, as a band over the top of the map
+    /** 0.1.10.11: why the loader does not load (all) its chunks, as a band over the top of the map. */
+    private void drawStatus(GuiGraphics guiGraphics, int x, int y) {
         int status = menu.status.get();
         if (status != com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader.STATUS_ACTIVE
                 && status != com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader.STATUS_STARTING) {
-            int left = MAP_CENTER_X - MAP_RADIUS * MAP_CELL_SIZE, width = MAP_SIZE;
-            int top = MAP_CENTER_Y - MAP_RADIUS * MAP_CELL_SIZE;
+            int left = x + MAP_CENTER_X - MAP_RADIUS * MAP_CELL_SIZE, width = MAP_SIZE;
+            int top = y + MAP_CENTER_Y - MAP_RADIUS * MAP_CELL_SIZE;
             guiGraphics.fill(left, top, left + width, top + 12, 0xB0000000);
             Component text = statusText(status);
             int drawn = Math.min(font.width(text), width - 6);
@@ -307,32 +294,7 @@ public class mio_icif_gui_chunk_loader extends mio_icif_screen<ChunkLoaderMenu> 
     }
 
     @Override
-    protected void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        super.renderTooltip(guiGraphics, mouseX, mouseY);
-
-        int x = (this.width - this.imageWidth) / 2;
-        int y = (this.height - this.imageHeight) / 2;
-
-        if (mouseX >= x + ENERGY_GAUGE_X && mouseX <= x + ENERGY_GAUGE_X + LIGHTNING_WIDTH &&
-            mouseY >= y + ENERGY_GAUGE_Y && mouseY <= y + ENERGY_GAUGE_Y + LIGHTNING_HEIGHT) {
-            ChunkLoaderMenu menu = this.getMenu();
-            if (menu != null) {
-                guiGraphics.renderComponentTooltip(this.font, java.util.List.of(
-                    Component.translatable("gui.mio_icif.chunk_loader.energy", menu.energy.get(), menu.maxEnergy.get()),
-                    Component.translatable("gui.mio_icif.chunk_loader.cost", menu.energyPerTick.get())), mouseX, mouseY);
-            }
-            return;
-        }
-
-        // 0.1.10.11: the chunk count tells the state and how many selected chunks hold a ticket
-        if (mouseX >= x + CHUNK_COUNT_X && mouseX <= x + CHUNK_COUNT_X + 16 && mouseY >= y + CHUNK_COUNT_Y && mouseY <= y + CHUNK_COUNT_Y + 26) {
-            guiGraphics.renderComponentTooltip(this.font, java.util.List.of(statusText(menu.status.get()),
-                Component.translatable("gui.mio_icif.chunk_loader.granted", menu.forcedChunkCount.get(), menu.loadedChunkCount.get(), menu.maxChunks.get()),
-                Component.translatable("gui.mio_icif.chunk_loader.cost", menu.energyPerTick.get())),
-                mouseX, mouseY);
-            return;
-        }
-
+    protected boolean ownTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         int[] cell = cellAt(mouseX, mouseY);
         if (cell != null && dragButton < 0) {
             ChunkPos selfChunk = menu.getSelfChunkPos();
@@ -344,6 +306,8 @@ public class mio_icif_gui_chunk_loader extends mio_icif_screen<ChunkLoaderMenu> 
             if (state.equals("waiting")) lines.add(statusText(menu.status.get()).copy().withStyle(net.minecraft.ChatFormatting.GOLD));
             lines.add(Component.translatable("gui.mio_icif.chunk_loader.cell.help").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
             guiGraphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+            return true;
         }
+        return false;
     }
 }

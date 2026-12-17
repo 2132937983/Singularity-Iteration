@@ -512,29 +512,6 @@ public class mio_icif_barrel_entity extends com.miophas.singularity_iteration.co
         }
     }
 
-    // ============ 状态消息处理 ============
-
-    public String getStatusMessage() {
-        if (isEmpty()) return "message.mio_icif.barrel.empty";
-
-        if (type == TYPE_BEER) {
-            if (timeRatio == 0 && age == 0) return "message.mio_icif.barrel.beer_brew";
-            if (timeRatio < 5) {
-                return "message.mio_icif.barrel.beer_fermenting";
-            }
-            return "message.mio_icif.barrel.beer_ready";
-        }
-
-        if (type == TYPE_RUM) {
-            int needed = timeNeededForRum(boozeAmount);
-            int progress = age * 100 / needed;
-            if (progress < 100) return "message.mio_icif.barrel.rum_fermenting";
-            return "message.mio_icif.barrel.rum_ready";
-        }
-
-        return "message.mio_icif.barrel.empty";
-    }
-
     public int getBrewProgressPercent() {
         if (isEmpty()) return 0;
 

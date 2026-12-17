@@ -8,7 +8,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -100,31 +99,8 @@ public class mio_icif_block_barrel extends mio_icif_entity_block {
      * 发送酿造进度信息给玩家
      */
     private void sendProgressMessage(Player player, mio_icif_barrel_entity barrel) {
-        int progress = barrel.getBrewProgressPercent();
-        String status = barrel.getStatusMessage();
-
-        Component message;
-        if (barrel.isEmpty()) {
-            message = Component.literal("§7[Barrel] §fEmpty barrel - add ingredients to start brewing");
-        } else if (barrel.type == mio_icif_barrel_entity.TYPE_BEER) {
-            int timeRatio = barrel.timeRatio;
-            String stageName = switch (timeRatio) {
-                case 0 -> "酿造液";
-                case 1 -> "新手包";
-                case 2 -> "啤酒";
-                case 3 -> "麦酒";
-                case 4 -> "龙血";
-                case 5 -> "黑啤";
-                default -> "未知";
-            };
-            message = Component.literal("§7[酒桶] §e啤酒酿造中 §7| §f阶段: §a" + stageName + " §7| §f进度: §a" + progress + "%");
-        } else if (barrel.type == mio_icif_barrel_entity.TYPE_RUM) {
-            message = Component.literal("§7[酒桶] §e朗姆酒酿造中 §7| §f进度: §a" + progress + "%");
-        } else {
-            message = Component.literal("§7[酒桶] §f" + status);
-        }
-
-        player.sendSystemMessage(message);
+        player.sendSystemMessage(com.miophas.singularity_iteration.common.menu.producer.BarrelMenu.describe(
+            barrel.isEmpty() ? 0 : barrel.type, barrel.timeRatio, barrel.getBrewProgressPercent()));
     }
 
     /**

@@ -34,6 +34,8 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -391,6 +393,15 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
 
         @Override public boolean mayPlace(ItemStack stack) { return stack.canEquip(worn, player); }
         @Override public int getMaxStackSize() { return 1; }
+        /** 0.1.11.401: the outline of the piece while it is empty, as in the player's inventory screen. */
+        @Override public com.mojang.datafixers.util.Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+            return com.mojang.datafixers.util.Pair.of(InventoryMenu.BLOCK_ATLAS, switch (worn) {
+                case HEAD -> InventoryMenu.EMPTY_ARMOR_SLOT_HELMET;
+                case CHEST -> InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE;
+                case LEGS -> InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS;
+                default -> InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS;
+            });
+        }
         /** As in the player's inventory screen: what is bound stays on, what is put on sounds. */
         @Override public boolean mayPickup(Player taker) {
             return (getItem().isEmpty() || taker.isCreative() || !EnchantmentHelper.has(getItem(), EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE))

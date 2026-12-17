@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -72,6 +73,24 @@ public class BatchCrafterMenu extends ElectricMenu<mio_icif_batch_crafter> {
         sortRecipes();
         RecipeHolder<CraftingRecipe> selected = machine.selectedRecipeForMenu();
         return selected == null ? 0 : numbers.getOrDefault(selected.id(), 0);
+    }
+
+    private ItemStack made = ItemStack.EMPTY;
+    private int madeOf;
+
+    /** What the recipe at work makes of the pattern (the screen shows it), or empty; worked out again when either changes. */
+    public ItemStack patternResult() {
+        int now = 31 + recipe.get();
+        List<ItemStack> pattern = new ArrayList<>();
+        for (int i = 0; i < GRID; i++) {
+            pattern.add(slots.get(FIRST_MARK + i).getItem());
+            now = 31 * now + ItemStack.hashItemAndComponents(pattern.get(i));
+        }
+        if (now == madeOf) return made;
+        madeOf = now;
+        sortRecipes();
+        return made = recipe.get() <= 0 || recipe.get() > recipes.size() ? ItemStack.EMPTY
+            : recipes.get(recipe.get() - 1).value().assemble(CraftingInput.of(3, 3, pattern), level.registryAccess());
     }
 
     /** Whether {@code stack} goes where the pattern has {@code cell}. */

@@ -97,10 +97,6 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
         return craftingGrid[index];
     }
 
-    public ItemStack getRecipeOutput() {
-        return recipeOutput;
-    }
-
     public void setCraftingGridStack(int index, ItemStack stack) {
         if (index < 0 || index >= CRAFTING_GRID_SIZE) return;
         craftingGrid[index] = stack;

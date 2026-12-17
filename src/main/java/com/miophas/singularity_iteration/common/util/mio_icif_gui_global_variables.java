@@ -107,52 +107,22 @@ public final class mio_icif_gui_global_variables {
     public static final int BLAST_PROGRESS_V = 125;
 
     // 热能离心机进度条 xy=(66,125) uv=(5,30) - 从下往上填充
-    public static final int HEAT_ENERGY_CENTRIFUGE_X = 5;
-    public static final int HEAT_ENERGY_CENTRIFUGE_Y = 30;
     public static final int HEAT_ENERGY_CENTRIFUGE_U = 66;
     public static final int HEAT_ENERGY_CENTRIFUGE_V = 125;
 
     // 压缩机专属工作进度条背景 xy=(103,289) uv=(22,15) - 从左往右填充
-    public static final int COMPRESSOR_WORK_PROGRESS_BG_X = 103;
-    public static final int COMPRESSOR_WORK_PROGRESS_BG_Y = 289;
-    public static final int COMPRESSOR_WORK_PROGRESS_BG_U = 22;
-    public static final int COMPRESSOR_WORK_PROGRESS_BG_V = 15;
 
     // 压缩机专属工作进度条 xy=(126,289) uv=(22,15) - 从左往右填充
-    public static final int COMPRESSOR_WORK_PROGRESS_X = 126;
-    public static final int COMPRESSOR_WORK_PROGRESS_Y = 289;
-    public static final int COMPRESSOR_WORK_PROGRESS_U = 22;
-    public static final int COMPRESSOR_WORK_PROGRESS_V = 15;
 
     // 冷凝机专属工作进度条 xy=(144,243) uv=(84,9) - 从左往右填充
-    public static final int CONDENSER_WORK_PROGRESS_X = 144;
-    public static final int CONDENSER_WORK_PROGRESS_Y = 243;
-    public static final int CONDENSER_WORK_PROGRESS_U = 84;
-    public static final int CONDENSER_WORK_PROGRESS_V = 9;
 
     // 电动切割机专属工作进度条背景 xy=(208,288) uv=(48,16)
-    public static final int CUTTER_WORK_PROGRESS_BG_X = 208;
-    public static final int CUTTER_WORK_PROGRESS_BG_Y = 288;
-    public static final int CUTTER_WORK_PROGRESS_BG_U = 48;
-    public static final int CUTTER_WORK_PROGRESS_BG_V = 16;
 
     // 电动切割机专属工作进度条 xy=(160,288) uv=(48,16) - 从左往右填充
-    public static final int CUTTER_WORK_PROGRESS_X = 160;
-    public static final int CUTTER_WORK_PROGRESS_Y = 288;
-    public static final int CUTTER_WORK_PROGRESS_U = 48;
-    public static final int CUTTER_WORK_PROGRESS_V = 16;
 
     // 提取机专属工作进度条背景 xy=(103,307) uv=(22,15)
-    public static final int EXTRACTOR_WORK_PROGRESS_BG_X = 103;
-    public static final int EXTRACTOR_WORK_PROGRESS_BG_Y = 307;
-    public static final int EXTRACTOR_WORK_PROGRESS_BG_U = 22;
-    public static final int EXTRACTOR_WORK_PROGRESS_BG_V = 15;
 
     // 提取机专属工作进度条 xy=(126,307) uv=(22,15) - 从左往右填充
-    public static final int EXTRACTOR_WORK_PROGRESS_X = 126;
-    public static final int EXTRACTOR_WORK_PROGRESS_Y = 307;
-    public static final int EXTRACTOR_WORK_PROGRESS_U = 22;
-    public static final int EXTRACTOR_WORK_PROGRESS_V = 15;
 
     // 发酵机工作进度条 xy=(96,259) uv=(40,7) - 从左往右填充
     public static final int FERMENTER_PROGRESS_X = 96;
@@ -201,16 +171,8 @@ public final class mio_icif_gui_global_variables {
     public static final int FLAME_ICON_V = 14;
 
     // 金属成型机专属工作进度条背景 xy=(208,304) uv=(48,17)
-    public static final int METAL_FORMER_WORK_PROGRESS_BG_X = 208;
-    public static final int METAL_FORMER_WORK_PROGRESS_BG_Y = 304;
-    public static final int METAL_FORMER_WORK_PROGRESS_BG_U = 48;
-    public static final int METAL_FORMER_WORK_PROGRESS_BG_V = 17;
 
     // 金属成型机专属工作进度条 xy=(160,304) uv=(48,17) - 从左往右填充
-    public static final int METAL_FORMER_WORK_PROGRESS_X = 160;
-    public static final int METAL_FORMER_WORK_PROGRESS_Y = 304;
-    public static final int METAL_FORMER_WORK_PROGRESS_U = 48;
-    public static final int METAL_FORMER_WORK_PROGRESS_V = 17;
 
     // 滑块纹理 位置xy=(96,192) 长宽uv=(12,15)
     public static final int SCROLLBAR_TEXTURE_X = 96;

@@ -64,6 +64,21 @@ public final class VanillaFrame {
         inset(g, x, y, 18, 18, SLOT);
     }
 
+    /** 0.1.11.401: the frames of many slots in one batch; {@code at} holds the x, y of each item, relative to (x, y). */
+    public static void slots(GuiGraphics g, int x, int y, int[] at, int count) {
+        var m = g.pose().last().pose();
+        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        for (int i = 0; i < count; i++) {
+            int sx = x + at[2 * i] - 1, sy = y + at[2 * i + 1] - 1;
+            rect(vc, m, sx, sy, sx + 17, sy + 1, SLOT_DARK);
+            rect(vc, m, sx, sy + 1, sx + 1, sy + 17, SLOT_DARK);
+            rect(vc, m, sx + 1, sy + 17, sx + 18, sy + 18, LIGHT);
+            rect(vc, m, sx + 17, sy + 1, sx + 18, sy + 17, LIGHT);
+            rect(vc, m, sx + 1, sy + 1, sx + 17, sy + 17, SLOT);
+        }
+        g.flush();
+    }
+
     /** The furnace arrow (22 x 15) at (x, y), filled white from the left by {@code fraction}. */
     public static void arrow(GuiGraphics g, int x, int y, double fraction) {
         int fill = (int) Math.round(22 * Math.max(0, Math.min(1, fraction)));

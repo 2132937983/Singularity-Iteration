@@ -159,8 +159,9 @@ public final class MenuRulesGameTests {
         var bytes = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), h.getLevel().registryAccess());
         MarksPacket.CODEC.encode(bytes, new MarksPacket(7, BatchCrafterMenu.FIRST_MARK, torches));
         MarksPacket.CODEC.decode(bytes).apply(player);
+        menu.broadcastChanges();
         h.assertTrue(crafter.getCraftingGridStack(1).is(Items.COAL) && crafter.getCraftingGridStack(1).getCount() == 1
-            && crafter.getCraftingGridStack(4).is(Items.STICK) && crafter.getRecipeOutput().is(Items.TORCH), "the pattern makes " + crafter.getRecipeOutput());
+            && crafter.getCraftingGridStack(4).is(Items.STICK) && menu.patternResult().is(Items.TORCH), "the pattern makes " + menu.patternResult());
         menu.setCarried(new ItemStack(Items.STONE, 3));
         menu.clicked(BatchCrafterMenu.FIRST_MARK, 0, ClickType.PICKUP, player);
         h.assertTrue(crafter.getCraftingGridStack(0).is(Items.STONE) && menu.getCarried().getCount() == 3, "a click with an item does not set the mark");
@@ -174,6 +175,27 @@ public final class MenuRulesGameTests {
         h.assertTrue(miner.getFilterStack(2).is(Items.IRON_ORE) && miner.getFilterStack(2).getCount() == 1, "the filter is " + miner.getFilterStack(2));
         player.containerMenu = player.inventoryMenu;
         h.getLevel().getServer().getPlayerList().remove(player);
+        h.succeed();
+    }
+
+    /** 0.1.11.401: the barrel's menu says what brews and how far it is. */
+    @GameTest(template = "empty")
+    public static void theBarrelSaysWhatBrews(GameTestHelper h) {
+        ServerPlayer player = BlockLootGameTests.survivalPlayer(h);
+        h.setBlock(AT, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "producer/block_barrel")));
+        var barrel = (com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_barrel_entity) h.getLevel().getBlockEntity(h.absolutePos(AT));
+        var menu = new com.miophas.singularity_iteration.common.menu.producer.BarrelMenu(9, player.getInventory(), barrel);
+        menu.broadcastChanges();
+        h.assertTrue(menu.kind.get() == 0, "an empty barrel brews " + menu.kind.get());
+        barrel.type = 1;
+        barrel.boozeAmount = 1;
+        barrel.timeRatio = 1;
+        barrel.age = 36000;   // the second stage takes 72,000
+        menu.broadcastChanges();
+        h.assertTrue(menu.kind.get() == 1 && menu.stage.get() == 1 && menu.percent.get() == 50,
+            "beer: " + menu.kind.get() + " " + menu.stage.get() + " " + menu.percent.get());
+        for (int kind = 0; kind <= 2; kind++) for (int stage = 0; stage <= 5; stage++)
+            h.assertTrue(!menu.describe(kind, stage, 50).getString().contains("gui.mio_icif"), "no text for brew " + kind + ", stage " + stage);
         h.succeed();
     }
 }

@@ -61,14 +61,8 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     protected static final int ARROW_V = mio_icif_gui_global_variables.ARROW_V;
 
     // 金属成型机专属进度条
-    protected static final int METAL_FORMER_PROGRESS_WIDTH = 48;
-    protected static final int METAL_FORMER_PROGRESS_HEIGHT = 17;
     // 背景纹理位置 xy=(208,304)
-    protected static final int METAL_FORMER_PROGRESS_BG_U = mio_icif_gui_global_variables.METAL_FORMER_WORK_PROGRESS_BG_X;
-    protected static final int METAL_FORMER_PROGRESS_BG_V = mio_icif_gui_global_variables.METAL_FORMER_WORK_PROGRESS_BG_Y;
     // 进度纹理位置 xy=(160,304)
-    protected static final int METAL_FORMER_PROGRESS_U = mio_icif_gui_global_variables.METAL_FORMER_WORK_PROGRESS_X;
-    protected static final int METAL_FORMER_PROGRESS_V = mio_icif_gui_global_variables.METAL_FORMER_WORK_PROGRESS_Y;
 
     protected static final int ENERGY_BAR2_WIDTH = mio_icif_gui_global_variables.ENERGY_BAR2_WIDTH;
     protected static final int ENERGY_BAR2_HEIGHT = mio_icif_gui_global_variables.ENERGY_BAR2_HEIGHT;
@@ -112,45 +106,8 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     protected static final int PROGRESS_BAR_BG_U = mio_icif_gui_global_variables.PROGRESS_BAR_BG_TEXTURE_X;
     protected static final int PROGRESS_BAR_BG_V = mio_icif_gui_global_variables.PROGRESS_BAR_BG_TEXTURE_Y;
 
-    protected static final int COMPRESSOR_PROGRESS_BG_WIDTH = mio_icif_gui_global_variables.COMPRESSOR_WORK_PROGRESS_BG_U;
-    protected static final int COMPRESSOR_PROGRESS_BG_HEIGHT = mio_icif_gui_global_variables.COMPRESSOR_WORK_PROGRESS_BG_V;
-    protected static final int COMPRESSOR_PROGRESS_BG_U = mio_icif_gui_global_variables.COMPRESSOR_WORK_PROGRESS_BG_X;
-    protected static final int COMPRESSOR_PROGRESS_BG_V = mio_icif_gui_global_variables.COMPRESSOR_WORK_PROGRESS_BG_Y;
-
-    protected static final int COMPRESSOR_PROGRESS_WIDTH = mio_icif_gui_global_variables.COMPRESSOR_WORK_PROGRESS_U;
-    protected static final int COMPRESSOR_PROGRESS_HEIGHT = mio_icif_gui_global_variables.COMPRESSOR_WORK_PROGRESS_V;
-    protected static final int COMPRESSOR_PROGRESS_U = mio_icif_gui_global_variables.COMPRESSOR_WORK_PROGRESS_X;
-    protected static final int COMPRESSOR_PROGRESS_V = mio_icif_gui_global_variables.COMPRESSOR_WORK_PROGRESS_Y;
-
-    protected static final int CONDENSER_PROGRESS_WIDTH = mio_icif_gui_global_variables.CONDENSER_WORK_PROGRESS_U;
-    protected static final int CONDENSER_PROGRESS_HEIGHT = mio_icif_gui_global_variables.CONDENSER_WORK_PROGRESS_V;
-    protected static final int CONDENSER_PROGRESS_U = mio_icif_gui_global_variables.CONDENSER_WORK_PROGRESS_X;
-    protected static final int CONDENSER_PROGRESS_V = mio_icif_gui_global_variables.CONDENSER_WORK_PROGRESS_Y;
-
-    protected static final int EXTRACTOR_PROGRESS_BG_WIDTH = mio_icif_gui_global_variables.EXTRACTOR_WORK_PROGRESS_BG_U;
-    protected static final int EXTRACTOR_PROGRESS_BG_HEIGHT = mio_icif_gui_global_variables.EXTRACTOR_WORK_PROGRESS_BG_V;
-    protected static final int EXTRACTOR_PROGRESS_BG_U = mio_icif_gui_global_variables.EXTRACTOR_WORK_PROGRESS_BG_X;
-    protected static final int EXTRACTOR_PROGRESS_BG_V = mio_icif_gui_global_variables.EXTRACTOR_WORK_PROGRESS_BG_Y;
-
-    protected static final int EXTRACTOR_PROGRESS_WIDTH = mio_icif_gui_global_variables.EXTRACTOR_WORK_PROGRESS_U;
-    protected static final int EXTRACTOR_PROGRESS_HEIGHT = mio_icif_gui_global_variables.EXTRACTOR_WORK_PROGRESS_V;
-    protected static final int EXTRACTOR_PROGRESS_U = mio_icif_gui_global_variables.EXTRACTOR_WORK_PROGRESS_X;
-    protected static final int EXTRACTOR_PROGRESS_V = mio_icif_gui_global_variables.EXTRACTOR_WORK_PROGRESS_Y;
-
-    protected static final int CUTTER_PROGRESS_BG_WIDTH = mio_icif_gui_global_variables.CUTTER_WORK_PROGRESS_BG_U;
-    protected static final int CUTTER_PROGRESS_BG_HEIGHT = mio_icif_gui_global_variables.CUTTER_WORK_PROGRESS_BG_V;
-    protected static final int CUTTER_PROGRESS_BG_U = mio_icif_gui_global_variables.CUTTER_WORK_PROGRESS_BG_X;
-    protected static final int CUTTER_PROGRESS_BG_V = mio_icif_gui_global_variables.CUTTER_WORK_PROGRESS_BG_Y;
-
-    protected static final int CUTTER_PROGRESS_WIDTH = mio_icif_gui_global_variables.CUTTER_WORK_PROGRESS_U;
-    protected static final int CUTTER_PROGRESS_HEIGHT = mio_icif_gui_global_variables.CUTTER_WORK_PROGRESS_V;
-    protected static final int CUTTER_PROGRESS_U = mio_icif_gui_global_variables.CUTTER_WORK_PROGRESS_X;
-    protected static final int CUTTER_PROGRESS_V = mio_icif_gui_global_variables.CUTTER_WORK_PROGRESS_Y;
-
     protected static final int HEAT_ENERGY_CENTRIFUGE_U = mio_icif_gui_global_variables.HEAT_ENERGY_CENTRIFUGE_U;
     protected static final int HEAT_ENERGY_CENTRIFUGE_V = mio_icif_gui_global_variables.HEAT_ENERGY_CENTRIFUGE_V;
-    protected static final int HEAT_ENERGY_CENTRIFUGE_WIDTH = mio_icif_gui_global_variables.HEAT_ENERGY_CENTRIFUGE_X;
-    protected static final int HEAT_ENERGY_CENTRIFUGE_HEIGHT = mio_icif_gui_global_variables.HEAT_ENERGY_CENTRIFUGE_Y;
 
     protected static final int FERMENTER_PROGRESS_WIDTH = mio_icif_gui_global_variables.FERMENTER_PROGRESS_U;
     protected static final int FERMENTER_PROGRESS_HEIGHT = mio_icif_gui_global_variables.FERMENTER_PROGRESS_V;
@@ -253,10 +210,16 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
      */
     protected boolean calmChrome() { return false; }
 
+    /** 0.1.11.401: where the calm title begins (a screen with a slot in the upper left corner moves it). */
+    protected int calmTitleX() { return 8; }
+
     /** Draws the GUI title in the theme text colour, scaled down if it would overflow. */
     protected void drawTitle(GuiGraphics guiGraphics) {
         if (calmChrome()) {
-            drawFitted(guiGraphics, this.font, this.title, 8, this.titleLabelY, this.imageWidth - 16, VanillaFrame.TITLE, false);
+            int left = calmTitleX(), right = this.imageWidth - 8;
+            for (Slot slot : this.menu.slots)   // 0.1.11.401: the title ends before a slot of its row
+                if (slot.x > left && slot.x < right && slot.y <= this.titleLabelY + 8 && slot.y + 17 >= this.titleLabelY) right = slot.x - 4;
+            drawFitted(guiGraphics, this.font, this.title, left, this.titleLabelY, right - left, VanillaFrame.TITLE, false);
             return;
         }
         float[] l = titleLayout();
@@ -648,23 +611,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
             com.miophas.singularity_iteration.common.registry.mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.6F));
     }
 
-    /** XP collector as a dock button: orb icon (green when at least 1 XP is banked) + tooltip. */
-    protected void addXpDockButton(java.util.function.IntSupplier xpTenths) {
-        addDockButton(new DockButton((g, x, y, hov) -> {
-            boolean ready = xpTenths.getAsInt() >= 10;
-            int cx = x + 8, cy = y + 7;
-            int rim = ready ? 0xFF4E8C1E : 0xFF8C9298, core = ready ? 0xFFB6F25A : 0xFFC0C4C8;
-            g.fill(cx - 3, cy - 4, cx + 4, cy + 5, rim);
-            g.fill(cx - 4, cy - 3, cx + 5, cy + 4, rim);
-            g.fill(cx - 3, cy - 3, cx + 4, cy + 4, core);
-            g.fill(cx - 1, cy - 2, cx + 1, cy, 0xFFFFFFFF);
-            String n = xpTenths.getAsInt() >= 100 ? String.valueOf(xpTenths.getAsInt() / 10) : String.format("%.1f", xpTenths.getAsInt() / 10F);
-            DspUi.small(g, this.font, n, x + 15 - DspUi.smallWidth(this.font, n), y + 11, ready ? 0xFF2D5A12 : 0xFF6B737D);
-        }, () -> java.util.List.of(
-            Component.translatable("gui.mio_icif.xp.title", String.format("%.1f", xpTenths.getAsInt() / 10F)),
-            Component.translatable("gui.mio_icif.xp.tip").withStyle(net.minecraft.ChatFormatting.GRAY)), this::clickXpButton));
-    }
-
     /**
      * Theme chrome shared by every machine GUI: a small round status lamp left of the
      * title (green = running, amber = no energy, grey = idle). Drawn after the
@@ -921,61 +867,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
             progressToDraw, ENERGY_BAR_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
     }
 
-    // 绘制动能发电机EU能量条 - 带背景
-    protected void drawKineticEnergyBar(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
-        // 先渲染背景
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) KINETIC_ENERGY_BAR_TEXTURE_X, (float) KINETIC_ENERGY_BAR_TEXTURE_Y,
-            KINETIC_ENERGY_BAR_WIDTH, KINETIC_ENERGY_BAR_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-        
-        // 再渲染能量条，相对背景向右移动2像素
-        if (progressPixels <= 0) return;
-        int progressToDraw = Math.min(progressPixels, KINETIC_ENERGY_BAR2_WIDTH);
-        guiGraphics.blit(ATLAS_TEXTURE, x + 2, y, 0,
-            (float) KINETIC_ENERGY_BAR2_TEXTURE_X, (float) KINETIC_ENERGY_BAR2_TEXTURE_Y,
-            progressToDraw, KINETIC_ENERGY_BAR2_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
     // === banked smelting XP: readout + "collect" button (points go straight into the XP bar) ===
-    protected static final int XP_BUTTON_W = 48, XP_BUTTON_H = 12;
-
-    protected void drawXpButton(GuiGraphics g, int x, int y, int xpTenths, boolean hovered) {
-        boolean ready = xpTenths >= 10;
-        g.fill(x, y, x + XP_BUTTON_W, y + XP_BUTTON_H, 0xFF585D63);
-        g.fillGradient(x + 1, y + 1, x + XP_BUTTON_W - 1, y + XP_BUTTON_H - 1,
-            ready ? (hovered ? 0xFFE9F7DF : 0xFFDDEFD2) : 0xFFD9DDE1, ready ? (hovered ? 0xFFB9DFA0 : 0xFFA8D18D) : 0xFFC4C8CD);
-        // XP orb
-        int cx = x + 6, cy = y + 6;
-        g.fill(cx - 2, cy - 3, cx + 3, cy + 4, ready ? 0xFF4E8C1E : 0xFF8C9298);
-        g.fill(cx - 3, cy - 2, cx + 4, cy + 3, ready ? 0xFF4E8C1E : 0xFF8C9298);
-        g.fill(cx - 2, cy - 2, cx + 3, cy + 3, ready ? 0xFFB6F25A : 0xFFC0C4C8);
-        g.fill(cx - 1, cy - 1, cx + 1, cy + 1, 0xFFFFFFFF);
-        String text = String.format("%.1f XP", xpTenths / 10F);
-        g.pose().pushPose();
-        g.pose().translate(x + 12, y + 3, 0);
-        g.pose().scale(0.75F, 0.75F, 1);
-        g.drawString(this.font, text, 0, 0, ready ? 0xFF2D5A12 : 0xFF6B737D, false);
-        g.pose().popPose();
-    }
-
-    protected void renderXpTooltip(GuiGraphics g, int mouseX, int mouseY, int xpTenths) {
-        g.renderComponentTooltip(this.font, java.util.List.of(
-            Component.translatable("gui.mio_icif.xp.title", String.format("%.1f", xpTenths / 10F)),
-            Component.translatable("gui.mio_icif.xp.tip").withStyle(net.minecraft.ChatFormatting.GRAY)), mouseX, mouseY);
-    }
-
-    protected void clickXpButton() {
-        if (this.minecraft == null || this.minecraft.gameMode == null) return;
-        this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 0);
-        this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.6F));
-    }
-
-    /** Molecular-Transformer-style segmented energy gauge (98x17), used by the advanced machines. */
-    protected void drawModernEnergyBar(GuiGraphics guiGraphics, int x, int y, long energy, long maxEnergy) {
-        int pixels = (int) (Math.max(0, energy) * KINETIC_ENERGY_BAR2_WIDTH / Math.max(1, maxEnergy));
-        drawKineticEnergyBar(guiGraphics, x, y, pixels);
-    }
 
     // === 进度箭头（先渲染背景，再从左往右填充）===
     protected void drawProgressArrow(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
@@ -995,65 +887,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
             (float) ARROW_U, (float) ARROW_V,
             progressToDraw, ARROW_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
-    // === 金属成型机专属进度条（先渲染背景，再从左往右填充）===
-    protected void drawMetalFormerProgress(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
-        // 先渲染背景
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) METAL_FORMER_PROGRESS_BG_U, (float) METAL_FORMER_PROGRESS_BG_V,
-            METAL_FORMER_PROGRESS_WIDTH, METAL_FORMER_PROGRESS_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-        
-        if (progressPixels <= 0) return;
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) METAL_FORMER_PROGRESS_U, (float) METAL_FORMER_PROGRESS_V,
-            progressPixels, METAL_FORMER_PROGRESS_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
-    // === 压缩机工作进度条（先渲染背景，再从左往右填充）===
-    protected void drawCompressorProgress(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
-        // 先渲染背景
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) COMPRESSOR_PROGRESS_BG_U, (float) COMPRESSOR_PROGRESS_BG_V,
-            COMPRESSOR_PROGRESS_BG_WIDTH, COMPRESSOR_PROGRESS_BG_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-        
-        if (progressPixels <= 0) return;
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) COMPRESSOR_PROGRESS_U, (float) COMPRESSOR_PROGRESS_V,
-            progressPixels, COMPRESSOR_PROGRESS_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
-    // === 冷凝机工作进度条（从左往右填充，无背景）===
-    protected void drawCondenserProgress(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
-        if (progressPixels <= 0) return;
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) CONDENSER_PROGRESS_U, (float) CONDENSER_PROGRESS_V,
-            progressPixels, CONDENSER_PROGRESS_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
-    // === 提取机工作进度条（先渲染背景，再从左往右填充）===
-    protected void drawExtractorProgress(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
-        // 先渲染背景
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) EXTRACTOR_PROGRESS_BG_U, (float) EXTRACTOR_PROGRESS_BG_V,
-            EXTRACTOR_PROGRESS_BG_WIDTH, EXTRACTOR_PROGRESS_BG_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-        
-        if (progressPixels <= 0) return;
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) EXTRACTOR_PROGRESS_U, (float) EXTRACTOR_PROGRESS_V,
-            progressPixels, EXTRACTOR_PROGRESS_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-    // === 电动切割机工作进度条（先渲染背景，再从左往右填充）===
-    protected void drawCutterProgress(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
-        // 先渲染背景
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) CUTTER_PROGRESS_BG_U, (float) CUTTER_PROGRESS_BG_V,
-            CUTTER_PROGRESS_BG_WIDTH, CUTTER_PROGRESS_BG_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-        
-        if (progressPixels <= 0) return;
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) CUTTER_PROGRESS_U, (float) CUTTER_PROGRESS_V,
-            progressPixels, CUTTER_PROGRESS_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
     }
 
     // === 发酵机工作进度条（从左往右填充，无背景）===
@@ -1142,16 +975,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
             FLAME_ICON_WIDTH, energyHeight, ATLAS_WIDTH, ATLAS_HEIGHT);
     }
 
-    // === 横向能量条（从左往右填充）===
-    protected void drawHorizontalEnergyBar(GuiGraphics guiGraphics, int x, int y, int energy, int maxEnergy) {
-        if (energy <= 0 || maxEnergy <= 0) return;
-        int energyWidth = (int) Math.max(0, Math.min((long) energy * ENERGY_BAR2_WIDTH / maxEnergy, ENERGY_BAR2_WIDTH));
-        if (energyWidth <= 0) return;
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) ENERGY_BAR2_U, (float) ENERGY_BAR2_V,
-            energyWidth, ENERGY_BAR2_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
     // === 动能条（从左往右填充）===
     protected void drawKineticBar(GuiGraphics guiGraphics, int x, int y, int kinetic, int maxKinetic) {
         if (kinetic <= 0 || maxKinetic <= 0) return;
@@ -1169,69 +992,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
             (float) KINETIC_BAR_U, (float) KINETIC_BAR_V,
             progressToDraw, KINETIC_BAR_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
-    // === 工作状态图标 ===
-    protected void drawWorkStatusIcon(GuiGraphics guiGraphics, int x, int y, boolean isActive) {
-        if (isActive) {
-            guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-                (float) WORK_ACTIVE_U, (float) WORK_ACTIVE_V,
-                WORK_ICON_WIDTH, WORK_ICON_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-        } else {
-            guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-                (float) WORK_INACTIVE_U, (float) WORK_INACTIVE_V,
-                WORK_ICON_WIDTH, WORK_ICON_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-        }
-    }
-
- // === 高热量进度条（从左往右填充）===
-    protected void drawHeatBar(GuiGraphics guiGraphics, int x, int y, int heat, int maxHeat) {
-        if (heat <= 0 || maxHeat <= 0) return;
-        int heatPixels = (int) Math.max(0, Math.min((long) heat * HEAT_BAR_WIDTH / maxHeat, HEAT_BAR_WIDTH));
-        if (heatPixels <= 0) return;
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) HEAT_BAR_U, (float) HEAT_BAR_V,
-            heatPixels, HEAT_BAR_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
- // === 高热量允许标志 ===
-    protected void drawHeatOkIcon(GuiGraphics guiGraphics, int x, int y) {
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) HEAT_OK_U, (float) HEAT_OK_V,
-            HEAT_OK_WIDTH, HEAT_OK_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
- // === 高压缩空气允许标志 ===
-    protected void drawAirOkIcon(GuiGraphics guiGraphics, int x, int y) {
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) AIR_OK_U, (float) AIR_OK_V,
-            AIR_OK_WIDTH, AIR_OK_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
- // === 高冶炼进度条（从下往上填充，无背景，背景在GUI纹理中）===
-    protected void drawBlastProgress(GuiGraphics guiGraphics, int x, int y, int progress, int maxProgress) {
-        if (progress <= 0 || maxProgress <= 0) return;
-        int progressPixels = (int) Math.max(0, Math.min((long) progress * BLAST_PROGRESS_HEIGHT / maxProgress, BLAST_PROGRESS_HEIGHT));
-        if (progressPixels <= 0) return;
-        // 从下往上填充
-        int drawY = y + BLAST_PROGRESS_HEIGHT - progressPixels;
-        int srcY = BLAST_PROGRESS_V + BLAST_PROGRESS_HEIGHT - progressPixels;
-        guiGraphics.blit(ATLAS_TEXTURE, x, drawY, 0,
-            (float) BLAST_PROGRESS_U, (float) srcY,
-            BLAST_PROGRESS_WIDTH, progressPixels, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
-    // === 热能离心机进度条（从下往上填充，无背景，背景在GUI纹理中）===
-    protected void drawCentrifugeProgress(GuiGraphics guiGraphics, int x, int y, int progress, int maxProgress) {
-        if (progress <= 0 || maxProgress <= 0) return;
-        int progressPixels = (int) Math.max(0, Math.min((long) progress * HEAT_ENERGY_CENTRIFUGE_HEIGHT / maxProgress, HEAT_ENERGY_CENTRIFUGE_HEIGHT));
-        if (progressPixels <= 0) return;
-        // 从下往上填充
-        int drawY = y + HEAT_ENERGY_CENTRIFUGE_HEIGHT - progressPixels;
-        int srcY = HEAT_ENERGY_CENTRIFUGE_V + HEAT_ENERGY_CENTRIFUGE_HEIGHT - progressPixels;
-        guiGraphics.blit(ATLAS_TEXTURE, x, drawY, 0,
-            (float) HEAT_ENERGY_CENTRIFUGE_U, (float) srcY,
-            HEAT_ENERGY_CENTRIFUGE_WIDTH, progressPixels, ATLAS_WIDTH, ATLAS_HEIGHT);
     }
 
     // === 悬浮提示工具方法 ===

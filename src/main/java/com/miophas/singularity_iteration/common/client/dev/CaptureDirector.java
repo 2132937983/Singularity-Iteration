@@ -170,6 +170,14 @@ public final class CaptureDirector {
             look(sp, 0.5, -60, -3.5, 0, 0);
         });
         client(5, () -> Minecraft.getInstance().options.hideGui = false);
+        String lang = System.getProperty("si.capture.galleryLang");   // 0.1.11.401
+        if (lang != null) client(100, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.getLanguageManager().setSelected(lang);
+            mc.options.languageCode = lang;
+            mc.reloadResourcePacks();
+        });
+        if (lang != null) client(300, () -> { });
         // ALL: the registry is only populated once the game runs, so the shots are queued from a step
         if ("ALL".equals(list)) client(1, () -> galleryShots(allMenuBlocks()));
         else galleryShots(list.split(","));
@@ -302,6 +310,14 @@ public final class CaptureDirector {
                         m2.setStackInSlot(1, new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(second))));
                     if (level.getBlockEntity(at) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(e.getEnergyStorageInternal().getCapacity());
                 }
+                // 0.1.11.401: -Dsi.capture.galleryNbt=file loads the SNBT of the file over the block entity's own saved values
+                String nbt = System.getProperty("si.capture.galleryNbt");
+                if (nbt != null && level.getBlockEntity(at) != null) try {
+                    var saved = level.getBlockEntity(at).saveWithFullMetadata(level.registryAccess());
+                    level.getBlockEntity(at).loadWithComponents(saved.merge(net.minecraft.nbt.TagParser.parseTag(java.nio.file.Files.readString(java.nio.file.Path.of(nbt)))), level.registryAccess());
+                } catch (com.mojang.brigadier.exceptions.CommandSyntaxException | java.io.IOException e) {
+                    throw new IllegalArgumentException(nbt, e);
+                }
                 // 0.1.11.114: -Dsi.capture.galleryWater=mB fills the machine's tank with water
                 Integer water = Integer.getInteger("si.capture.galleryWater");
                 if (water != null) {
@@ -312,6 +328,8 @@ public final class CaptureDirector {
                 sp.teleportTo(level, at.getX() + 0.5, -60, at.getZ() - 2.5, 0, 20);
                 var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
                 level.getBlockState(at).useWithoutItem(level, sp, hit);
+                // 0.1.11.401: a block that opens its menu only from useItemOn (the industrial workbench)
+                if (sp.containerMenu == sp.inventoryMenu && level.getBlockEntity(at) instanceof net.minecraft.world.MenuProvider menu) sp.openMenu(menu);
             });
             if (!page.isEmpty()) client(10, () -> galleryPage(page));
             client(Integer.getInteger("si.capture.galleryWait", 20), () -> { });   // 0.1.11.110: longer wait on request

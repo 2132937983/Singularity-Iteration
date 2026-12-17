@@ -2474,7 +2474,10 @@
     values: {
       dockedUpgradeSlots: "0",
       hasUpgradeHint: "0",
-      overclockInfo: "null"
+      kind: "1",
+      overclockInfo: "null",
+      percent: "0",
+      stage: "0"
     }
   },
   "producer/block_batch_crafter": {

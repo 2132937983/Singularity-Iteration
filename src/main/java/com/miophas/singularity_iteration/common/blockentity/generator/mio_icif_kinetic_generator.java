@@ -10,7 +10,6 @@ import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilitie
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_kinetic_generator;
 import com.miophas.singularity_iteration.common.menu.generator.KineticGeneratorMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -79,9 +78,9 @@ public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity {
         blockEntity.chargeItems();
 
         boolean shouldBeActive = blockEntity.isBurning();
-        boolean isActive = state.getValue(mio_icif_Block_kinetic_generator.ACTIVE);
+        boolean isActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
         if (shouldBeActive != isActive) {
-            level.setBlock(pos, state.setValue(mio_icif_Block_kinetic_generator.ACTIVE, shouldBeActive), 3);
+            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, shouldBeActive), 3);
         }
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)

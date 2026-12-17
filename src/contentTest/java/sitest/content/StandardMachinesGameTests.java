@@ -30,6 +30,7 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
  * 0.1.11.376 (architecture audit P3 rollout, batch 1): the 16 machines moved onto {@link StandardMachineBlock} keep
  * what their old block classes had: registry ID, states, hardness, block entity, server-only ticker, menu (or none)
  * and each machine's own comparator formula. 0.1.11.377: five more with their own on/off states (or none).
+ * 0.1.11.379: the two heat blast furnaces, the fermenter and the oil refinery.
  */
 @GameTestHolder(ContentTestMod.ID)
 @PrefixGameTestTemplate(false)
@@ -49,7 +50,7 @@ public final class StandardMachinesGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void rolledOutBlocksKeepTheirStates(GameTestHelper h) {
-        h.assertTrue(StandardMachines.ALL.size() == 21, "21 machines, got " + StandardMachines.ALL.size());
+        h.assertTrue(StandardMachines.ALL.size() == 25, "25 machines, got " + StandardMachines.ALL.size());
         List<String> wrong = new ArrayList<>();
         for (MachineDefinition<?> d : StandardMachines.ALL) {
             Block b = block(d);
@@ -104,7 +105,8 @@ public final class StandardMachinesGameTests {
         // Signal of a freshly placed machine; absent = no comparator output.
         Map<MachineDefinition<?>, Integer> empty = Map.of(StandardMachines.RECYCLER, 1, StandardMachines.INDUCTION_FURNACE, 0,
             StandardMachines.CENTRIFUGE, 0, StandardMachines.ORE_WASHER, 0, StandardMachines.MATTER_GENERATOR, 0,
-            StandardMachines.BATCH_CRAFTER, 0, StandardMachines.ITEM_BUFFER, 0, StandardMachines.ELECTROLYZER, 0);
+            StandardMachines.BATCH_CRAFTER, 0, StandardMachines.ITEM_BUFFER, 0, StandardMachines.ELECTROLYZER, 0,
+            StandardMachines.FERMENTER, 0, StandardMachines.OIL_REFINERY, 0);
         List<String> wrong = new ArrayList<>();
         int x = 0;
         for (MachineDefinition<?> d : StandardMachines.ALL) {
@@ -126,6 +128,16 @@ public final class StandardMachinesGameTests {
         int slots = induction.getItemHandler().getSlots();
         int signal = h.getBlockState(at).getAnalogOutputSignal(h.getLevel(), h.absolutePos(at));
         if (signal != 15 / slots) wrong.add("induction one slot " + signal + ", expected " + 15 / slots);
+        // The oil refinery: a full input tank gives 4, both tanks full 8, as its old block.
+        at = new BlockPos(2, 2, 7);
+        h.setBlock(at, block(StandardMachines.OIL_REFINERY));
+        var refinery = (com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_oil_refinery_elc) h.getBlockEntity(at);
+        for (var tank : List.of(refinery.getInputTank(), refinery.getOutputTank())) {
+            tank.setFluid(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, tank.getCapacity()));
+            int expected = tank == refinery.getInputTank() ? 4 : 8;
+            signal = h.getBlockState(at).getAnalogOutputSignal(h.getLevel(), h.absolutePos(at));
+            if (signal != expected) wrong.add("refinery tanks " + signal + ", expected " + expected);
+        }
         h.assertTrue(wrong.isEmpty(), "comparators: " + wrong);
         h.succeed();
     }

@@ -195,10 +195,10 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
 
         BlockState currentState = level.getBlockState(worldPosition);
         Boolean currentActive = currentState.getValue(
-                com.miophas.singularity_iteration.common.block.generator.mio_icif_block_advanced_stirling_generator.ACTIVE);
+                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
         if (currentActive != working) {
             level.setBlock(worldPosition, currentState.setValue(
-                com.miophas.singularity_iteration.common.block.generator.mio_icif_block_advanced_stirling_generator.ACTIVE,
+                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,
                 working), 3);
         }
     }

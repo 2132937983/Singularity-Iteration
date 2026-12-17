@@ -1,7 +1,5 @@
 package com.miophas.singularity_iteration.common.integration.jade;
 
-import com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_heat_source_fluid;
-import com.miophas.singularity_iteration.common.block.kugenerator.mio_icif_Block_Stirling_Kinetic_Generator;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import snownee.jade.api.IWailaClientRegistration;
@@ -86,16 +84,10 @@ public class ICIFJadePlugin implements IWailaPlugin {
                 Block.class
         );
 
-        // 注册双流体槽客户端组件提供器（仅针对热交换机等特定方块）
+        // 注册双流体槽客户端组件提供器（热交换机、斯特林动能机）
         registration.registerBlockComponent(
                 DualFluidStorageProvider.INSTANCE,
-                mio_icif_block_heat_source_fluid.class
-        );
-
-        // 注册双流体槽客户端组件提供器（针对斯特林动能机）
-        registration.registerBlockComponent(
-                DualFluidStorageProvider.INSTANCE,
-                mio_icif_Block_Stirling_Kinetic_Generator.class
+                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.class   // 0.1.11.379: shows only with the data of a two-tank machine
         );
 
         // 注册双流体槽客户端组件提供器（针对核反应堆）

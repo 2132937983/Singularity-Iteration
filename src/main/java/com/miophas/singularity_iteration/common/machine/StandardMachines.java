@@ -7,6 +7,10 @@ import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_ma
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_megnetizer;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_tesla;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_blast_furnace;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_blast_furnace_advanced;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_fermenter_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_oil_refinery_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_blast_furnace_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_block_cutter;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_centrifuge_elc;
@@ -21,6 +25,10 @@ import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_so
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_washer_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_weighted_fluid_distributor_elc;
 import com.miophas.singularity_iteration.common.blockentity.wiring.mio_icif_wireless_power_transmission_node;
+import com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceMenu;
+import com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceAdvancedMenu;
+import com.miophas.singularity_iteration.common.menu.producer.FermenterElcMenu;
+import com.miophas.singularity_iteration.common.menu.producer.OilRefineryElcMenu;
 import com.miophas.singularity_iteration.common.menu.producer.BlockCutterMenu;
 import com.miophas.singularity_iteration.common.menu.producer.CentrifugeElcMenu;
 import com.miophas.singularity_iteration.common.menu.producer.LatheMenu;
@@ -147,7 +155,36 @@ public final class StandardMachines {
         mio_icif_block_entities.CHECKER_ENTITY_TYPE, mio_icif_checker::new, mio_icif_checker::tick)
         .noStates().noMenu();
 
+    // 0.1.11.379 (batch 4): the two furnaces and the fermenter face the player in six directions.
+    public static final MachineDefinition<mio_icif_blast_furnace> STEAM_BLAST_FURNACE = MachineDefinition.of("producer/block_blast_furnace", 3.0f,
+        mio_icif_block_entities.BLAST_FURNACE_ENTITY_TYPE, mio_icif_blast_furnace::new,
+        mio_icif_blast_furnace::tick).sixWay()
+        .menu(machine -> new SimpleMenuProvider((id, inventory, player) -> new BlastFurnaceMenu(id, inventory, machine),
+            Component.translatable("container.mio_icif.blast_furnace")));
+    public static final MachineDefinition<mio_icif_blast_furnace_advanced> ADVANCED_BLAST_FURNACE = MachineDefinition.of("producer/block_blast_furnace_advanced", 5.0f,
+        mio_icif_block_entities.BLAST_FURNACE_ADVANCED_ENTITY_TYPE, mio_icif_blast_furnace_advanced::new,
+        mio_icif_blast_furnace_advanced::tick).sixWay()
+        .menu(machine -> new SimpleMenuProvider((id, inventory, player) -> new BlastFurnaceAdvancedMenu(id, inventory, machine),
+            Component.translatable("container.mio_icif.blast_furnace_advanced")));
+    public static final MachineDefinition<mio_icif_fermenter_elc> FERMENTER = MachineDefinition.of("producer/block_fermenter_elc", 3.0f,
+        mio_icif_block_entities.FERMENTER_ELC_ENTITY_TYPE, mio_icif_fermenter_elc::new,
+        mio_icif_fermenter_elc::tick).sixWay()
+        .comparator(machine -> Math.min(15, MachineDefinition.filledSlots(machine.getItemHandler(), 7)
+            + machine.getBiomassAmount() * 4 / machine.getBiomassCapacity()
+            + machine.getBiogasAmount() * 4 / machine.getBiogasCapacity()))
+        .menu(machine -> new SimpleMenuProvider((id, inventory, player) -> new FermenterElcMenu(id, inventory, machine),
+            Component.translatable("container.mio_icif.fermenter_elc")));
+    public static final MachineDefinition<mio_icif_oil_refinery_elc> OIL_REFINERY = MachineDefinition.of("producer/block_oil_refinery_elc", 3.0f,
+        mio_icif_block_entities.OIL_REFINERY_ELC_ENTITY_TYPE, mio_icif_oil_refinery_elc::new,
+        mio_icif_oil_refinery_elc::tick)
+        .comparator(machine -> Math.min(15, MachineDefinition.filledSlots(machine.getItemHandler(), 7)
+            + machine.getInputTank().getFluidAmount() * 4 / machine.getInputTank().getCapacity()
+            + machine.getOutputTank().getFluidAmount() * 4 / machine.getOutputTank().getCapacity()))
+        .menu(machine -> new SimpleMenuProvider((id, inventory, player) -> new OilRefineryElcMenu(id, inventory, machine),
+            Component.translatable("container.mio_icif.oil_refinery_elc")));
+
     public static final List<MachineDefinition<?>> ALL = List.of(SORTER, FLUID_DISTRIBUTOR, WEIGHTED_FLUID_DISTRIBUTOR,
         FLUID_REGULATOR, BATCH_CRAFTER, ITEM_BUFFER, RECYCLER, INDUCTION_FURNACE, BLAST_FURNACE, NEUTRON_POLYMERIZER, CENTRIFUGE,
-        ORE_WASHER, BLOCK_CUTTER, LATHE, MATTER_GENERATOR, WIRELESS_NODE, MAGNETIZER, TESLA_COIL, CROP_MATRON, ELECTROLYZER, CHECKER);
+        ORE_WASHER, BLOCK_CUTTER, LATHE, MATTER_GENERATOR, WIRELESS_NODE, MAGNETIZER, TESLA_COIL, CROP_MATRON, ELECTROLYZER, CHECKER,
+        STEAM_BLAST_FURNACE, ADVANCED_BLAST_FURNACE, FERMENTER, OIL_REFINERY);
 }

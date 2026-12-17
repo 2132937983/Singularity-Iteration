@@ -94,11 +94,11 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
         blockEntity.handleFuelBucketSlot();
         blockEntity.burnFluid();
 
-        boolean wasActive = state.getValue(com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_fluid_heat_generator.ACTIVE);
+        boolean wasActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
         boolean shouldBeActive = blockEntity.isWorking;
 
         if (wasActive != shouldBeActive) {
-            BlockState newState = state.setValue(com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_fluid_heat_generator.ACTIVE, shouldBeActive);
+            BlockState newState = state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, shouldBeActive);
             level.setBlock(pos, newState, 3);
         }
     }

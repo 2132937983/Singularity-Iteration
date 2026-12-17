@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
-import com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_heat_generator_elc;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
@@ -98,7 +97,7 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         var chunk=server.getChunkSource().getChunkNow(worldPosition.getX()>>4,worldPosition.getZ()>>4);
         return chunk!=null && chunk.getBlockEntity(worldPosition,LevelChunk.EntityCreationType.CHECK)==this;
     }
-    private Direction front() { return getBlockState().getValue(mio_icif_block_heat_generator_elc.FACING); }
+    private Direction front() { return getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING); }
     private void frame() {
         long now=level==null ? 0 : level.getGameTime();
         if(now!=outputFrame){outputFrame=now;frameExtracted=0;}
@@ -123,8 +122,8 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         boolean bufferFull=generation>0 && m.heat>=generation;
         m.isWorking=generation>0 && (made>0||bufferFull);m.progress=m.isWorking?1:0;
         var actual=m.getBlockState();
-        if(actual.getValue(mio_icif_block_heat_generator_elc.ACTIVE)!=m.isWorking)
-            level.setBlock(pos,actual.setValue(mio_icif_block_heat_generator_elc.ACTIVE,m.isWorking),3);
+        if(actual.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)!=m.isWorking)
+            level.setBlock(pos,actual.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,m.isWorking),3);
     }
     /** One reserved transfer. An invalid receipt retains the unknown amount and blocks further conversion. */
     private void pushFront() {

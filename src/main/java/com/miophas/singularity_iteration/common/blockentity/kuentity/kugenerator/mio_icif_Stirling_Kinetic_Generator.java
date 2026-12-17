@@ -644,10 +644,10 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
             return;
         }
         Boolean currentActive = state.getValue(
-            com.miophas.singularity_iteration.common.block.kugenerator.mio_icif_Block_Stirling_Kinetic_Generator.ACTIVE);
+            com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
         if (currentActive != working) {
             level.setBlock(pos, state.setValue(
-                com.miophas.singularity_iteration.common.block.kugenerator.mio_icif_Block_Stirling_Kinetic_Generator.ACTIVE,
+                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,
                 working), 3);
         }
     }

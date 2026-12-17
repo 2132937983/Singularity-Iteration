@@ -5,7 +5,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlo
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_blast_furnace;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceMenu;
@@ -87,7 +86,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
         var c=s.getChunkSource().getChunkNow(worldPosition.getX()>>4,worldPosition.getZ()>>4);
         return c!=null&&c.getBlockEntity(worldPosition,LevelChunk.EntityCreationType.CHECK)==this;
     }
-    private Direction front(){return getBlockState().getValue(mio_icif_block_blast_furnace.FACING);}
+    private Direction front(){return getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);}
     private boolean held(){return !hold.isEmpty()||uncertain!=0;}
     public boolean hasUnmappedState(){return held();}
     public long getUncertainHeat(){return uncertain;}

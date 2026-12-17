@@ -97,9 +97,9 @@ public class mio_icif_twin_turbo_kinetic_generator extends AbstractGeneratorBloc
         blockEntity.chargeItems();
 
         boolean shouldBeActive = blockEntity.isBurning();
-        boolean isActive = state.getValue(com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_twin_turbo_kinetic_generator.ACTIVE);
+        boolean isActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
         if (shouldBeActive != isActive) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_twin_turbo_kinetic_generator.ACTIVE, shouldBeActive), 3);
+            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, shouldBeActive), 3);
         }
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)

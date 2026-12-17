@@ -100,7 +100,7 @@ private int currentHeatRate = 0;
         com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.offer(com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(blockEntity), blockEntity.currentHeatRate);
         // 对齐原版 IC2：激活状态只看“是否有靶丸在产热”，不看本 tick 是否真的输出出去了
         boolean active = blockEntity.currentHeatRate > 0;
-        var property = com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_rt_heat_generator.ACTIVE;
+        var property = com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE;
         if (state.getValue(property) != active) { level.setBlock(pos, state.setValue(property, active), 3); changed = true; }
         if (changed) blockEntity.setChanged();
     }

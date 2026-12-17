@@ -3,7 +3,6 @@ package com.miophas.singularity_iteration.common.blockentity.generator;
 
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_stirling_generator;
 import com.miophas.singularity_iteration.common.menu.generator.StirlingGeneratorMenu;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
@@ -60,9 +59,9 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     public double ratio(){return 0.5*com.miophas.singularity_iteration.common.energy.GeneratorOutput.multiplier(this)*head.factor();}
     private boolean exact(){return ratio()==0.5;}
     /** The back face: a heat input face, and the only face without EU output (as before 0.1.10.9). */
-    private Direction input(){return getBlockState().getValue(mio_icif_block_stirling_generator.FACING).getOpposite();}
+    private Direction input(){return getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING).getOpposite();}
     /** 0.1.10.9: the front face (the copper plate, toward the player at placement) takes heat too; it still outputs EU. */
-    private Direction front(){return getBlockState().getValue(mio_icif_block_stirling_generator.FACING);}
+    private Direction front(){return getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);}
     /** The heat input faces in the order they are asked: the back first (the old face), then the front. */
     private Direction[] heatFaces(){return new Direction[]{input(),front()};}
     private boolean heatFace(Direction side){return side==input() || side==front();}
@@ -176,8 +175,8 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
         m.head.tick(level,pos,m.prevFrameHu,false);   // 0.1.11.17: the heat of the last tick sets the heater
         m.selfConvert();
         var actual=m.getBlockState();boolean active=m.isWorking();
-        if(actual.getValue(mio_icif_block_stirling_generator.ACTIVE)!=active)
-            level.setBlock(pos,actual.setValue(mio_icif_block_stirling_generator.ACTIVE,active),3);
+        if(actual.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)!=active)
+            level.setBlock(pos,actual.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,active),3);
     }
     @Override public void setLevel(Level level){super.setLevel(level);energy.setBlockContext(level,worldPosition);}
     @Override public void onLoad(){super.onLoad();IndependentSiEnergy.changed(this);}

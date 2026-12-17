@@ -1,6 +1,11 @@
 package com.miophas.singularity_iteration.common.machine;
 
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_QuantumGenerator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_stirling_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_stirling_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_kinetic_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_turbo_kinetic_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_twin_turbo_kinetic_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_drop_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_experience_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_semifluid_generator;
@@ -20,8 +25,7 @@ import java.util.List;
  * 0.1.11.378 (architecture audit P3 rollout, batch 3): generators whose old block class only did what
  * {@link StandardMachineBlock} does, with the {@code active} state. Each block entity is its own menu and gives its own
  * comparator signal (IComparatorSource); the loop sounds stay in the machine sound table. Registry IDs, states and
- * hardness are unchanged. Not here: the semifluid generator (the steam turbine block extends its class), generators
- * that face the player in six directions, solar panels (placement footprint) and the reactor.
+ * hardness are unchanged. Not here: the semifluid generator (the steam turbine block extends its class), solar panels (placement footprint) and the reactor.
  */
 public final class GeneratorMachines {
     private GeneratorMachines() {}
@@ -66,5 +70,23 @@ public final class GeneratorMachines {
         mio_icif_block_entities.RT_GENERATOR_ENTITY_TYPE, (pos, state) -> mio_icif_block_entities.RT_GENERATOR_ENTITY_TYPE.get().create(pos, state),
         mio_icif_rt_generator::tick).states(StandardMachineBlock.ACTIVE);
 
-    public static final List<MachineDefinition<?>> ALL = List.of(THERMAL, GEOTHERMAL, QUANTUM, WIND, WATER, GEOMAGNETIC, DIESEL, ADVANCED_SEMIFLUID, DROP, ADVANCED_DROP, EXPERIENCE, ADVANCED_EXPERIENCE, RTG);
+    // 0.1.11.379 (batch 4): these face the player in six directions.
+    public static final MachineDefinition<mio_icif_stirling_generator> STIRLING = MachineDefinition.of("generator/block_stirling_generator", 3.0f,
+        mio_icif_block_entities.STIRLING_GENERATOR_ENTITY_TYPE, mio_icif_stirling_generator::new,
+        mio_icif_stirling_generator::tick).states(StandardMachineBlock.ACTIVE).sixWay();
+    public static final MachineDefinition<mio_icif_advanced_stirling_generator> ADVANCED_STIRLING = MachineDefinition.of("generator/block_advanced_stirling_generator", 3.0f,
+        mio_icif_block_entities.ADVANCED_STIRLING_GENERATOR_ENTITY_TYPE, mio_icif_advanced_stirling_generator::new,
+        mio_icif_advanced_stirling_generator::tick).states(StandardMachineBlock.ACTIVE).sixWay();
+    public static final MachineDefinition<mio_icif_kinetic_generator> KINETIC = MachineDefinition.of("generator/block_kinetic_generator", 3.0f,
+        mio_icif_block_entities.KINETIC_GENERATOR_ENTITY_TYPE, mio_icif_kinetic_generator::new,
+        mio_icif_kinetic_generator::tick).states(StandardMachineBlock.ACTIVE).sixWay();
+    public static final MachineDefinition<mio_icif_turbo_kinetic_generator> TURBO_KINETIC = MachineDefinition.of("generator/block_turbo_kinetic_generator", 3.0f,
+        mio_icif_block_entities.TURBO_KINETIC_GENERATOR_ENTITY_TYPE, mio_icif_turbo_kinetic_generator::new,
+        mio_icif_turbo_kinetic_generator::tick).states(StandardMachineBlock.ACTIVE).sixWay();
+    public static final MachineDefinition<mio_icif_twin_turbo_kinetic_generator> TWIN_TURBO_KINETIC = MachineDefinition.of("generator/block_twin_turbo_kinetic_generator", 3.0f,
+        mio_icif_block_entities.TWIN_TURBO_KINETIC_GENERATOR_ENTITY_TYPE, mio_icif_twin_turbo_kinetic_generator::new,
+        mio_icif_twin_turbo_kinetic_generator::tick).states(StandardMachineBlock.ACTIVE).sixWay();
+
+    public static final List<MachineDefinition<?>> ALL = List.of(THERMAL, GEOTHERMAL, QUANTUM, WIND, WATER, GEOMAGNETIC, DIESEL, ADVANCED_SEMIFLUID, DROP, ADVANCED_DROP, EXPERIENCE, ADVANCED_EXPERIENCE, RTG,
+        STIRLING, ADVANCED_STIRLING, KINETIC, TURBO_KINETIC, TWIN_TURBO_KINETIC);
 }

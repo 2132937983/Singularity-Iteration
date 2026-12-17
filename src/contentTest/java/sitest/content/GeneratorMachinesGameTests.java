@@ -22,7 +22,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 0.1.11.378 (architecture audit P3 rollout, batch 3): the 13 generators moved onto {@link StandardMachineBlock} keep
  * their registry ID, facing and {@code active} states, hardness, block entity, server ticker and menu, and their block
- * entities still drive {@code active}.
+ * entities still drive {@code active}. 0.1.11.379: five more (Stirling and kinetic) that face six directions.
  */
 @GameTestHolder(ContentTestMod.ID)
 @PrefixGameTestTemplate(false)
@@ -35,7 +35,7 @@ public final class GeneratorMachinesGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void generatorBlocksKeepTheirStates(GameTestHelper h) {
-        h.assertTrue(GeneratorMachines.ALL.size() == 13, "13 generators, got " + GeneratorMachines.ALL.size());
+        h.assertTrue(GeneratorMachines.ALL.size() == 18, "18 generators, got " + GeneratorMachines.ALL.size());
         List<String> wrong = new ArrayList<>();
         for (MachineDefinition<?> d : GeneratorMachines.ALL) {
             Block b = block(d);
@@ -59,11 +59,11 @@ public final class GeneratorMachinesGameTests {
         for (MachineDefinition<?> d : GeneratorMachines.ALL) {
             BlockPos at = new BlockPos(x % 7, 2, 1 + x / 7 * 2);
             x++;
-            h.setBlock(at, block(d).defaultBlockState().setValue(StandardMachineBlock.FACING, Direction.EAST));
+            h.setBlock(at, block(d).defaultBlockState().setValue(d.facing(), Direction.EAST));
             var be = h.getBlockEntity(at);
             if (be == null || be.getType() != d.type().get()) { wrong.add(d.id() + " entity " + be); continue; }
             var state = h.getBlockState(at);
-            if (state.getValue(StandardMachineBlock.FACING) != Direction.EAST) wrong.add(d.id() + " facing " + state);
+            if (state.getValue(d.facing()) != Direction.EAST) wrong.add(d.id() + " facing " + state);
             if (state.getTicker(h.getLevel(), be.getType()) == null) wrong.add(d.id() + " has no server ticker");
             var menu = d.menuOf(be);
             var open = menu == null ? null : menu.createMenu(0, player.getInventory(), player);

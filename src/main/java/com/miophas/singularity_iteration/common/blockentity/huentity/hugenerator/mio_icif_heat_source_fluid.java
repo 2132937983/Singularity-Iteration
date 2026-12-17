@@ -213,7 +213,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         // 工作状态变化时才更新方块状态
         if (wasWorking != blockEntity.isWorking) {
             BlockState newState = state.setValue(
-                com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_heat_source_fluid.ACTIVE,
+                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,
                 blockEntity.isWorking);
             level.setBlock(pos, newState, 3);
         }

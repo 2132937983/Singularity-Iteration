@@ -3,10 +3,12 @@ package com.miophas.singularity_iteration.common.machine;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -18,10 +20,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 0.1.11.371: one block class for machines described by a {@link MachineDefinition}: horizontal facing and a lit
+ * 0.1.11.371: one block class for machines described by a {@link MachineDefinition}: facing (horizontal, or since
+ * 0.1.11.379 six ways: read it with the definition's {@code facing()}, {@link #FACING} is only the horizontal one) and a lit
  * state, opens the machine's menu, an optional comparator signal by filled slots, and the block entity and server
  * ticker from the definition. Replaces the per-machine block classes that were copies of each other.
  */
@@ -49,7 +53,7 @@ public class StandardMachineBlock extends mio_icif_entity_block {
         BUILDING.remove();
         this.definition = definition;
         this.codec = simpleCodec(p -> new StandardMachineBlock(definition, p));
-        BlockState state = stateDefinition.any();
+        BlockState state = stateDefinition.any().setValue(definition.facing(), Direction.NORTH);
         for (BooleanProperty on : definition.states()) state = state.setValue(on, false);
         registerDefaultState(state);
     }
@@ -65,10 +69,24 @@ public class StandardMachineBlock extends mio_icif_entity_block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        super.createBlockStateDefinition(builder);
+        // not super: it adds the horizontal facing, and a six-way machine has another property of the same name
         MachineDefinition<?> building = BUILDING.get();
         if (building == null) throw new IllegalStateException("a StandardMachineBlock is built only from its definition");
+        builder.add(building.facing());
         builder.add(building.states().toArray(new BooleanProperty[0]));
+    }
+
+    /** 0.1.11.379: a six-way machine's front is toward the player, also up and down; others as the base block. */
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        if (definition.facing() == FACING) return super.getStateForPlacement(context);
+        return defaultBlockState().setValue(definition.facing(), context.getNearestLookingDirection().getOpposite());
+    }
+
+    @Nullable
+    @Override
+    protected IItemHandler spilledInventory(BlockEntity blockEntity) {
+        return definition.spills() == null ? super.spilledInventory(blockEntity) : definition.spillsOf(blockEntity);
     }
 
     @Override

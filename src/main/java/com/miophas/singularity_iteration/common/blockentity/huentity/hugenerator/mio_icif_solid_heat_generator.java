@@ -116,9 +116,9 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
         blockEntity.handleBurning();
 
         // 更新方块状态（运行/停止）
-        boolean isActive = state.getValue(com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_solid_heat_generator.ACTIVE);
+        boolean isActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
         if (blockEntity.isWorking != isActive) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.block.hugenerator.mio_icif_block_solid_heat_generator.ACTIVE, blockEntity.isWorking), 3);
+            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, blockEntity.isWorking), 3);
         }
     }
 

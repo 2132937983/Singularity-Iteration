@@ -8,6 +8,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
  * the machine sound and the menu check come from it. Registry IDs, block states and saved keys are as before.
  *
  * <p>Start with {@link #of} and add what the machine needs: {@link #comparator}, {@link #sound}, {@link #menu},
- * {@link #noMenu}, {@link #openedWithPos}, {@link #states}, {@link #noStates}. 0.1.11.376: the comparator is a formula per machine (was: filled slots or none),
+ * {@link #noMenu}, {@link #openedWithPos}, {@link #states}, {@link #noStates}, {@link #sixWay}, {@link #spilling}. 0.1.11.376: the comparator is a formula per machine (was: filled slots or none),
  * and the menu can be built by the definition, be absent, or be opened with the block position.
  *
  * @param id         the block's registry path, e.g. {@code producer/block_powder_elc}
@@ -30,6 +32,8 @@ import org.jetbrains.annotations.Nullable;
  * @param menu       the menu a click opens, or null when a click does nothing
  * @param sendsPos   the menu is opened with the block position (menus whose client side reads it)
  * @param states     the on/off block states besides facing, all off at first (0.1.11.377; default {@code lit})
+ * @param facing     the facing state: horizontal, or all six directions (0.1.11.379, {@link #sixWay})
+ * @param spills     the items dropped when the block is removed, or null for what the base block finds (0.1.11.379)
  */
 public record MachineDefinition<E extends BlockEntity>(
     String id,
@@ -41,7 +45,9 @@ public record MachineDefinition<E extends BlockEntity>(
     @Nullable Supplier<SoundEvent> loopSound,
     @Nullable Menu<E> menu,
     boolean sendsPos,
-    java.util.List<net.minecraft.world.level.block.state.properties.BooleanProperty> states) {
+    java.util.List<net.minecraft.world.level.block.state.properties.BooleanProperty> states,
+    DirectionProperty facing,
+    @Nullable Spill<E> spills) {
 
     @FunctionalInterface
     public interface Factory<E extends BlockEntity> {
@@ -60,41 +66,64 @@ public record MachineDefinition<E extends BlockEntity>(
         @Nullable MenuProvider provider(E machine);
     }
 
+    /** The items of a machine that drop when its block is removed. */
+    @FunctionalInterface
+    public interface Spill<E extends BlockEntity> {
+        IItemHandler items(E machine);
+    }
+
     /** A machine whose block entity is its own menu, with no comparator signal and no loop sound of its own. */
     public static <E extends BlockEntity> MachineDefinition<E> of(String id, float strength,
             Supplier<? extends BlockEntityType<E>> type, Factory<E> factory, BlockEntityTicker<E> ticker) {
         return new MachineDefinition<>(id, strength, type, factory, ticker, null, null,
-            machine -> machine instanceof MenuProvider provider ? provider : null, false, java.util.List.of(StandardMachineBlock.LIT));
+            machine -> machine instanceof MenuProvider provider ? provider : null, false, java.util.List.of(StandardMachineBlock.LIT),
+            StandardMachineBlock.FACING, null);
     }
 
     public MachineDefinition<E> comparator(Comparator<E> signal) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, signal, loopSound, menu, sendsPos, states);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, signal, loopSound, menu, sendsPos, states, facing, spills);
     }
 
     public MachineDefinition<E> sound(Supplier<SoundEvent> loop) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loop, menu, sendsPos, states);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loop, menu, sendsPos, states, facing, spills);
     }
 
     public MachineDefinition<E> menu(Menu<E> opens) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, opens, sendsPos, states);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, opens, sendsPos, states, facing, spills);
     }
 
     public MachineDefinition<E> noMenu() {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, null, sendsPos, states);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, null, sendsPos, states, facing, spills);
     }
 
     public MachineDefinition<E> openedWithPos() {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, true, states);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, true, states, facing, spills);
     }
 
     /** No on/off state: the block has only its facing. */
     public MachineDefinition<E> noStates() {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, java.util.List.of());
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, java.util.List.of(), facing, spills);
     }
 
     /** Uses these on/off states instead of {@code lit}. */
     public MachineDefinition<E> states(net.minecraft.world.level.block.state.properties.BooleanProperty... on) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, java.util.List.of(on));
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, java.util.List.of(on), facing, spills);
+    }
+
+    /** The machine can face up and down too; placed, its front is toward the player's look. */
+    public MachineDefinition<E> sixWay() {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, states, BlockStateProperties.FACING, spills);
+    }
+
+    /** Drops these items on removal: for a block entity whose inventory the base block does not find by its kind. */
+    public MachineDefinition<E> spilling(Spill<E> items) {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, states, facing, items);
+    }
+
+    /** The items {@code entity} drops on removal when this definition names them, else null. */
+    public @Nullable IItemHandler spillsOf(@Nullable BlockEntity entity) {
+        E machine = machine(entity);
+        return machine == null || spills == null ? null : spills.items(machine);
     }
 
     /** The comparator signal of {@code entity} when it is this machine's block entity, else 0. */

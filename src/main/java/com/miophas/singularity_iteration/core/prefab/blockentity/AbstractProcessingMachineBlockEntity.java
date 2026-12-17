@@ -1493,7 +1493,9 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         if (ranItems) paceItemAutomation(now, movesBefore);
         runFluidUpgrades(now);
         } catch (RuntimeException externalFailure) {
-            // Buffers retain durable uncertainty; an untrusted handler must not crash the tile tick.
+            // An untrusted handler must not crash the tile tick; the buffers have written off the open call.
+            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("machine-automation",
+                "Item or fluid upgrade of " + getBlockState().getBlock() + " at " + worldPosition, externalFailure);   // 0.1.11.384
             automationRetryAfter = level.getGameTime() + 20;
         } finally { automationRunning = false; }
     }

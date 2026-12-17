@@ -38,6 +38,7 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
     private static final int BATTERY_MAX_TIER=4;
     private long heat,uncertainHeat;
     private String transferFailure="";
+    private final com.miophas.singularity_iteration.core.runtime.processing.LostReceipt lost=new com.miophas.singularity_iteration.core.runtime.processing.LostReceipt("heat-generator-push","Electric heat generator output");   // 0.1.11.384
     private boolean transferring;
     /** IC2 TileEntityHeatSourceInventory#transmitHeat：最近一次真正被抽走的 HU。 */
     private int transmitHeat;
@@ -125,10 +126,10 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         if(actual.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)!=m.isWorking)
             level.setBlock(pos,actual.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,m.isWorking),3);
     }
-    /** One reserved transfer. An invalid receipt retains the unknown amount and blocks further conversion. */
+    /** One reserved transfer. After an invalid receipt the amount is written off and the front rests (LostReceipt). */
     private void pushFront() {
         long limit=bandwidth();
-        if(heat==0 || limit<=0 || frameExtracted>=limit || !(level instanceof ServerLevel server))return;
+        if(lost.paused(level) || heat==0 || limit<=0 || frameExtracted>=limit || !(level instanceof ServerLevel server))return;
         var side=front();var targetPos=worldPosition.relative(side);
         if(server.getChunkSource().getChunkNow(targetPos.getX()>>4,targetPos.getZ()>>4)==null)return;
         var target=server.getCapability(IMioIcifCapabilities.HEAT_STORAGE_BLOCK,targetPos,side.getOpposite());
@@ -142,13 +143,13 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
             heat-=proposed;uncertainHeat=proposed;dirty();
             long accepted=target.receiveHeat(proposed,false);
             if(accepted<0 || accepted>proposed) {
-                transferFailure="Receiver returned an invalid HU receipt";dirty();return;
+                transferFailure="Receiver returned an invalid HU receipt";lost.invalid(level,accepted,proposed);return;
             }
             heat+=proposed-accepted;uncertainHeat=0;frameExtracted+=accepted;recordTransmit((int)accepted);
             transferFailure="";dirty();
         } catch(RuntimeException failure) {
-            if(uncertainHeat>0){transferFailure=failure.getClass().getName();dirty();}
-        } finally {transferring=false;}
+            transferFailure=failure.getClass().getName();lost.report(level,failure);
+        } finally {transferring=false;if(uncertainHeat>0){uncertainHeat=0;dirty();}}
     }
     /** IC2 只统计非空线圈槽（槽位本身已限定只能放线圈）。 */
     public int getCoilCount() {
@@ -226,9 +227,8 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         super.loadAdditional(tag,provider);heat=0;uncertainHeat=0;transferFailure="";
         if(tag.contains("scex_electric_heater",Tag.TAG_COMPOUND)) {
             var saved=tag.getCompound("scex_electric_heater");
-            if(saved.getInt("version")!=1)throw new IllegalArgumentException("Unsupported electric heater save version");
             heat=Math.max(0,saved.getLong("heat"));
-            uncertainHeat=Math.max(0,saved.getLong("uncertain"));transferFailure=saved.getString("failure");
+            transferFailure=saved.getString("failure");   // 0.1.11.384: an open amount of an older save is written off
         }
         frameExtracted=0;outputFrame=Long.MIN_VALUE;transferring=false;transmitHeat=0;
     }

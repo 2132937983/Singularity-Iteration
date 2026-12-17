@@ -7,7 +7,7 @@ import net.minecraft.nbt.Tag;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
-/** Debit before delivery; retain uncertain external calls without automatically replaying them. */
+/** Debit before delivery; an external call that fails is written off, never replayed. */
 public final class FluidTransferBuffer {
     private FluidStack pending = FluidStack.EMPTY;
     private FluidStack uncertain = FluidStack.EMPTY;
@@ -101,6 +101,11 @@ public final class FluidTransferBuffer {
             clearIntent();
             changed.run();
             return accepted;
+        } catch (RuntimeException failure) {
+            // 0.1.11.384: the handler threw with a call open: that amount is written off (never sent or refunded twice).
+            // It stayed open and was saved, so the pipe face or the upgrade never moved anything again.
+            if (current.getAsBoolean() && !phase.isEmpty()) { clearIntent(); changed.run(); }
+            throw failure;
         } finally {
             transferring = false;
         }
@@ -141,5 +146,6 @@ public final class FluidTransferBuffer {
                 || phase.equals("drain") && !pending.isEmpty()
                 || phase.equals("fill") && !pending.isEmpty() && !FluidStack.isSameFluidSameComponents(pending, uncertain))
             unrecognizedSave = tag.copy();
+        else clearIntent();   // 0.1.11.384: a call left open by an older version or a crash is written off
     }
 }

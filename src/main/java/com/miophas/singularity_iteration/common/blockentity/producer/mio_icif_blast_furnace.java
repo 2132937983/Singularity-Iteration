@@ -56,6 +56,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
     private boolean working,changing,pulling;
     private long frame=Long.MIN_VALUE,received,uncertain;
     private String failure="";
+    private final com.miophas.singularity_iteration.core.runtime.processing.LostReceipt lost=new com.miophas.singularity_iteration.core.runtime.processing.LostReceipt("blast-furnace-heat","Blast furnace heat from a neighbour");   // 0.1.11.384
     private CompoundTag plan=new CompoundTag(),hold=new CompoundTag(),computedPlan=new CompoundTag();
     private RecipeHolder<mio_icif_BlastFurnaceRecipe> currentRecipe;
     private ItemStack cachedInput=ItemStack.EMPTY;
@@ -118,7 +119,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
     @Override public boolean canExtractHeat(){return false;}
     @Override protected void applyHeatCapacityUpgrades(){} // Fixed SI capacity; storage upgrades cannot destroy or manufacture heat.
     private void pullHeat(){
-        if(received!=0||getHeatStored()>HEAT_CAPACITY||recipe()==null||held())return;
+        if(received!=0||lost.paused(level)||getHeatStored()>HEAT_CAPACITY||recipe()==null||held())return;
         var s=(ServerLevel)level;var at=worldPosition.relative(front());
         if(s.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4)==null)return;
         pulling=true;
@@ -129,10 +130,10 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
             if(proposed<=0||proposed>100)return;
             uncertain=proposed;dirty();
             long taken=source.extractHeat(proposed,false);
-            if(taken<0||taken>proposed){failure="Invalid external HU receipt";dirty();return;}
+            if(taken<0||taken>proposed){failure="Invalid external HU receipt";lost.invalid(level,taken,proposed);return;}
             uncertain=0;heatStorage.generateHeatInternal(taken,false);received+=taken;failure="";dirty();
-        }catch(RuntimeException e){if(uncertain>0){failure=e.getClass().getName();dirty();}}
-        finally{pulling=false;}
+        }catch(RuntimeException e){failure=e.getClass().getName();lost.report(level,e);}
+        finally{pulling=false;if(uncertain!=0){uncertain=0;dirty();}}
     }
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_blast_furnace m){
         if(!m.live()||m.changing||m.held())return;
@@ -160,7 +161,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
         if(duration<=0||duration>200000||airCost<0||airCost>AIR_TANK_CAPACITY||r.getIngredientCount()<1)return;
         if(computedPlan.isEmpty())computedPlan=describe(holder);var next=computedPlan;maxProgress=duration;
         if(!plan.isEmpty()&&!plan.equals(next)){progress=0;dirty();}plan=next;
-        if(progress>=duration){hold.putString("reason","Saved progress exceeds current recipe");dirty();return;}
+        if(progress>=duration){progress=0;dirty();}   // 0.1.11.384: start again; it held the furnace for good
         // 对齐 IC2：热量只作为“是否够热”的开关，加工过程中不再逐 tick 扣热。
         if(!isHot()||air.getFluidAmount()<airCost||!canWorkRedstone())return;
         var prepared=RecipeSlots.prepare(itemHandler,INPUT_SLOT,r.getIngredientCount(),new int[]{OUTPUT_SLOT_1,OUTPUT_SLOT_2},List.of(r.getResult(),r.getSecondaryResult()));
@@ -216,9 +217,10 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
         progress=tag.getInt("progress");working=tag.getBoolean("isWorking");plan=new CompoundTag();hold=new CompoundTag();uncertain=0;maxProgress=BASE_OPERATION_TICKS;
         if(tag.contains("scex_blast",Tag.TAG_COMPOUND)){
             var s=tag.getCompound("scex_blast");if(s.getInt("version")!=1)hold=s.copy();
-            else{plan=s.getCompound("plan").copy();hold=s.getCompound("hold").copy();uncertain=s.getLong("uncertain");failure=s.getString("failure");maxProgress=s.getInt("max_progress");}
+            else{plan=s.getCompound("plan").copy();hold=s.getCompound("hold").copy();failure=s.getString("failure");maxProgress=s.getInt("max_progress");
+                if(hold.getString("reason").equals("Saved progress exceeds current recipe"))hold=new CompoundTag();}   // 0.1.11.384
         }
-        if(progress<0||progress>200000||maxProgress<=0||maxProgress>200000||getHeatStored()>HEAT_STORAGE_CAPACITY||tag.getLong("heat")>HEAT_STORAGE_CAPACITY||tag.getLong("heat")<0||uncertain<0||getAirAmount()>AIR_TANK_CAPACITY||!air.isEmpty()&&!air.isFluidValid(air.getFluid())){
+        if(progress<0||progress>200000||maxProgress<=0||maxProgress>200000||getHeatStored()>HEAT_STORAGE_CAPACITY||tag.getLong("heat")>HEAT_STORAGE_CAPACITY||tag.getLong("heat")<0||getAirAmount()>AIR_TANK_CAPACITY||!air.isEmpty()&&!air.isFluidValid(air.getFluid())){
             hold=tag.copy();hold.remove("scex_blast");hold.putString("reason","Out-of-range saved state retained");
         }
         frame=Long.MIN_VALUE;received=0;recipeChecked=Long.MIN_VALUE;

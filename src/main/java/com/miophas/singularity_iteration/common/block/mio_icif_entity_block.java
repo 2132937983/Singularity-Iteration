@@ -211,7 +211,16 @@ public abstract class mio_icif_entity_block extends BaseEntityBlock implements c
                 }
             }
         }
+        for (ItemStack extra : takeOverflow(blockEntity, level.registryAccess()))   // 0.1.11.384
+            net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), extra);
         if (any) level.updateNeighbourForOutputSignal(pos, this);
+    }
+
+    /** 0.1.11.384: the items of {@code blockEntity}'s inventory that have no slot any more ({@code MachineItemHandler}), taken out. */
+    static List<ItemStack> takeOverflow(BlockEntity blockEntity, net.minecraft.core.HolderLookup.Provider registries) {
+        return blockEntity.getBlockState().getBlock() instanceof mio_icif_entity_block block
+            && block.spilledInventory(blockEntity) instanceof com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler inventory
+            ? inventory.takeOverflow(registries) : List.of();
     }
 
     /**

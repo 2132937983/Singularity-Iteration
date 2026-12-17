@@ -39,6 +39,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     private boolean acquiring;
     private CompoundTag legacyHold=new CompoundTag();
     private String failure="";
+    private final com.miophas.singularity_iteration.core.runtime.processing.LostReceipt lost=new com.miophas.singularity_iteration.core.runtime.processing.LostReceipt("stirling-heat-receipt","Stirling generator heat from a neighbour");   // 0.1.11.384
     public mio_icif_stirling_generator(BlockPos pos,BlockState state){
         super(mio_icif_block_entities.STIRLING_GENERATOR_ENTITY_TYPE.get(),pos,state,20000,1000,0,20,1000,0);
         energy.scexSetNetworkControlled(IndependentSiEnergy.controls(state));energy.setAsPowerSource(128);
@@ -89,7 +90,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
         // 0.1.10.9: the back, then the front; a source seen at both faces is asked once
         long total=owned;IMioIcifCapabilities.IHeatStorage first=null;
         for(var side:heatFaces()){
-            if(total>=limit)break;
+            if(total>=limit||lost.paused(level))break;
             try{
                 var source=supplier(side);if(source==null || source==this || source==first || !source.canExtractHeat())continue;
                 if(first==null)first=source;
@@ -116,7 +117,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
         count=Math.min(count,huFor(balance.roomBelow(energy.getCapacity())));
         if(count==0)return;
         count-=convertOwnedHeat(count);
-        if(count==0)return;
+        if(count==0||lost.paused(level))return;
         acquiring=true;
         try{
             // 0.1.10.9: the back first, then the front for what is still needed (one receipt at a time)
@@ -128,12 +129,12 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
                 long proposed=source.extractHeat(count,true);if(proposed<=0 || proposed>count)continue;
                 uncertainHu=proposed;dirty();
                 long actual=source.extractHeat(proposed,false);
-                if(actual<0 || actual>proposed){failure="Invalid external HU extraction receipt";dirty();return;}
+                if(actual<0 || actual>proposed){failure="Invalid external HU extraction receipt";lost.invalid(level,actual,proposed);return;}
                 uncertainHu=0;credit(actual);failure="";dirty();
                 count-=actual;
             }
-        }catch(RuntimeException problem){if(uncertainHu>0){failure=problem.getClass().getName();dirty();}}
-        finally{acquiring=false;}
+        }catch(RuntimeException problem){failure=problem.getClass().getName();lost.report(level,problem);}
+        finally{acquiring=false;if(uncertainHu!=0){uncertainHu=0;dirty();}}
     }
     private void credit(long hu){
         var value=eu(hu);
@@ -225,7 +226,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
         legacyHold=new CompoundTag();uncertainHu=0;failure="";
         if(tag.contains("scex_stirling",Tag.TAG_COMPOUND)){
             var saved=tag.getCompound("scex_stirling");
-            if(saved.getInt("version")==1){legacyHold=saved.getCompound("legacy_hold").copy();uncertainHu=Math.max(0,saved.getLong("uncertain"));failure=saved.getString("failure");}
+            if(saved.getInt("version")==1){legacyHold=saved.getCompound("legacy_hold").copy();failure=saved.getString("failure");}
             else legacyHold.put("unknown_stirling_version",saved.copy());
         }else if(tag.contains("HeatBuffer") && tag.getLong("HeatBuffer")!=0)legacyHold.put("HeatBuffer",tag.get("HeatBuffer").copy());
         head.load(tag);

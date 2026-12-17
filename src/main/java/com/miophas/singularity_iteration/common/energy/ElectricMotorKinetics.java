@@ -18,6 +18,7 @@ public final class ElectricMotorKinetics {
     private long ku,uncertain,frame=Long.MIN_VALUE,extracted,lastExtracted,activeAt=Long.MIN_VALUE;
     private boolean transferring;
     private String failure="";
+    private final com.miophas.singularity_iteration.core.runtime.processing.LostReceipt lost=new com.miophas.singularity_iteration.core.runtime.processing.LostReceipt("electric-motor-push","Electric kinetic generator output");   // 0.1.11.384
     private CompoundTag hold=new CompoundTag();
     private final Port[] sides=new Port[6];
     private final Port aggregate=new Port(null);
@@ -48,7 +49,7 @@ public final class ElectricMotorKinetics {
     public IMioIcifCapabilities.IKineticStorage port(Direction side){return side==null?aggregate:side==front()?sides[side.ordinal()]:null;}
     private long available(long wanted){frame();return Math.min(Math.max(0,wanted),Math.min(ku,Math.max(0,owner.getMotorCount()*100L-extracted)));}
     private void push(){
-        if(!enabled()||available(1000)==0)return;
+        if(!enabled()||lost.paused(owner.getLevel())||available(1000)==0)return;
         var world=(ServerLevel)owner.getLevel();var at=owner.getBlockPos().relative(front());
         var chunk=world.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);if(chunk==null)return;
         // The independent converter pulls only what the electric grid can deliver; legacy KU consumers retain push interop.
@@ -59,9 +60,9 @@ public final class ElectricMotorKinetics {
             if(!target.canReceiveKinetic()||owner.getMotorCount()*1000<=target.getRPM())return;
             long offer=available(1000);long proposed=target.receiveKinetic(offer,true);if(proposed<=0||proposed>offer)return;
             ku-=proposed;uncertain=proposed;dirty();long accepted=target.receiveKinetic(proposed,false);
-            if(accepted<0||accepted>proposed){failure="Invalid KU push receipt";dirty();return;}
+            if(accepted<0||accepted>proposed){failure="Invalid KU push receipt";lost.invalid(world,accepted,proposed);return;}
             ku+=proposed-accepted;uncertain=0;extracted+=accepted;if(accepted>0)activeAt=frame;failure="";dirty();
-        }catch(RuntimeException error){if(uncertain>0){failure=error.getClass().getName();dirty();}}finally{transferring=false;}
+        }catch(RuntimeException error){failure=error.getClass().getName();lost.report(world,error);}finally{transferring=false;if(uncertain>0){uncertain=0;dirty();}}
     }
     public void save(CompoundTag tag){
         tag.putLong("scex_kinetic_credit_ku",ku);var state=new CompoundTag();state.putInt("version",1);state.putLong("uncertain",uncertain);state.putString("failure",failure);state.put("hold",hold.copy());tag.put("scex_motor",state);
@@ -70,7 +71,7 @@ public final class ElectricMotorKinetics {
         hold=new CompoundTag();ku=tag.getLong("scex_kinetic_credit_ku");uncertain=0;failure="";
         if(ku<0||ku>1000){hold.put("invalid_old_credit",tag.get("scex_kinetic_credit_ku").copy());ku=0;}
         if(tag.contains("scex_motor",Tag.TAG_COMPOUND)){var state=tag.getCompound("scex_motor");
-            if(state.getInt("version")==1){hold.merge(state.getCompound("hold").copy());uncertain=Math.max(0,state.getLong("uncertain"));failure=state.getString("failure");}
+            if(state.getInt("version")==1){hold.merge(state.getCompound("hold").copy());failure=state.getString("failure");}
             else hold.put("unknown_motor_version",state.copy());}
         frame=Long.MIN_VALUE;extracted=0;lastExtracted=0;activeAt=Long.MIN_VALUE;transferring=false;
     }

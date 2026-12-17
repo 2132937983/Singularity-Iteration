@@ -13,6 +13,8 @@ public class MachineItemHandler extends ItemStackHandler {
 
     private final SlotLayout layout;
     private ISlotValidator validator;
+    /** 0.1.11.384: saved entries this inventory has no slot for, or whose item is missing now; kept in the save as they are. */
+    private ListTag overflow = new ListTag();
 
     public MachineItemHandler(SlotLayout layout) {
         super(layout.getTotalSlots());
@@ -33,6 +35,7 @@ public class MachineItemHandler extends ItemStackHandler {
                 list.add(itemTag);
             }
         }
+        list.addAll(overflow.copy());
         tag.put("Items", list);
         return tag;
     }
@@ -42,17 +45,34 @@ public class MachineItemHandler extends ItemStackHandler {
         for (int i = 0; i < getSlots(); i++) {
             setStackInSlot(i, ItemStack.EMPTY);
         }
-        int savedSize = tag.getInt("Size");
+        overflow = new ListTag();
         ListTag list = tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND);
-        int loadCount = Math.min(savedSize, getSlots());
         for (int i = 0; i < list.size(); i++) {
             CompoundTag itemTag = list.getCompound(i);
             int slot = itemTag.getInt("Slot");
-            if (slot >= 0 && slot < loadCount) {
-                ItemStack stack = ItemStack.parse(provider, itemTag.getCompound("Item")).orElse(ItemStack.EMPTY);
-                setStackInSlot(slot, stack);
-            }
+            ItemStack stack = parse(provider, itemTag);
+            if (!stack.isEmpty() && isValidSlotIndex(slot) && getStackInSlot(slot).isEmpty()) setStackInSlot(slot, stack);
+            else overflow.add(itemTag.copy());
         }
+    }
+
+    /** An entry of this class holds the item under "Item"; one of a plain NeoForge handler holds it in the entry itself. */
+    private static ItemStack parse(HolderLookup.Provider provider, CompoundTag entry) {
+        return ItemStack.parse(provider, entry.contains("Item") ? entry.getCompound("Item") : entry).orElse(ItemStack.EMPTY);
+    }
+
+    /**
+     * 0.1.11.384: takes out the items that were saved but have no slot here (a machine that lost slots in an update, a
+     * damaged save). They were dropped from the save without a word; now they stay in it and fall out with the machine.
+     */
+    public java.util.List<ItemStack> takeOverflow(HolderLookup.Provider provider) {
+        java.util.List<ItemStack> items = new java.util.ArrayList<>();
+        for (int i = 0; i < overflow.size(); i++) {
+            ItemStack stack = parse(provider, overflow.getCompound(i));
+            if (!stack.isEmpty()) items.add(stack);
+        }
+        overflow = new ListTag();
+        return items;
     }
 
     public void setValidator(ISlotValidator validator) {

@@ -304,6 +304,7 @@ public final class MachineItemData {
         CompoundTag data = capture(be, registries, true);
         if (data == null || size(data) > MAX_BYTES) return false;
         container.clearContent();
+        mio_icif_entity_block.takeOverflow(be, registries);   // 0.1.11.384: in the data already
         CARRIED.set(new Carried(be.getBlockPos().immutable(), data));
         return true;
     }

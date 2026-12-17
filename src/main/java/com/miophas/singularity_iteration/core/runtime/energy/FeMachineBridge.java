@@ -82,11 +82,13 @@ public final class FeMachineBridge {
                 () -> !owner.isRemoved() && owner.getLevel() == level, () -> idle = 0);
         }
         try {
+            ledger.writeOffUncertainOutput();   // 0.1.11.384: after the pause, as the energy converter; it blocked the box's output for good
             Direction outputSide = side;
             int amount = ledger.push(outputCache.getCapability(), () -> output(outputSide));
             if (amount == 0) idle = 7 + Math.floorMod(owner.getBlockPos().hashCode(), 5);
         } catch (RuntimeException failure) {
-            // Unknown external commit is held in the persisted ledger, never sent a second time.
+            // Unknown external commit: never sent a second time, written off after the pause.
+            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("fe-box-push", "FE output of an energy storage", failure);
             idle = 20;
         }
     }

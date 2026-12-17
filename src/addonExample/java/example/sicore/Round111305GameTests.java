@@ -104,6 +104,7 @@ public final class Round111305GameTests {
             float facingW = (float) Math.toDegrees(Math.atan2(-toW.x, toW.z));
             z.setYHeadRot(facingW);
             h.assertTrue(!(Boolean) Round33GameTests.call(Round33GameTests.common("armory.WingmanImpact"), "behind", w, z), "the front is behind");
+            z.invulnerableTime = 0;   // 0.1.11.384: the sun may have burned it just now
             float a = z.getHealth();
             z.hurt(h.getLevel().damageSources().mobAttack(w), 6);
             float front = a - z.getHealth();

@@ -11,6 +11,7 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.grid.*;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
 import com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage;
+import com.miophas.singularity_iteration.common.energy.KineticReceiver;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -46,7 +47,7 @@ public class mio_icif_twin_turbo_kinetic_generator extends AbstractGeneratorBloc
     private static final double ARTIFICIAL_EU_PER_KU = 0.45D;
     private static final double EFFECTIVE_PERCENT_ARTIFICIAL = ARTIFICIAL_EU_PER_KU / EU_PER_KU;
 
-    private final KineticReceiverStorage kineticStorage;
+    private final KineticReceiver kineticStorage;
 
     private long lastEnergyOutput = 0L;
     private double lastProduction = 0.0D;
@@ -69,7 +70,7 @@ public class mio_icif_twin_turbo_kinetic_generator extends AbstractGeneratorBloc
     public mio_icif_twin_turbo_kinetic_generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type != null ? type : mio_icif_block_entities.TWIN_TURBO_KINETIC_GENERATOR_ENTITY_TYPE.get(),
               SlotLayout.builder().extra(2).build(), ENERGY_GENERATION_RATE, ENERGY_CAPACITY, MAX_RECEIVE, MAX_EXTRACT, CableTier.EV);
-        this.kineticStorage = new KineticReceiverStorage(40000, 4000);
+        this.kineticStorage = new KineticReceiver(40000, 4000, () -> com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this));
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_twin_turbo_kinetic_generator blockEntity) {
@@ -277,88 +278,5 @@ public class mio_icif_twin_turbo_kinetic_generator extends AbstractGeneratorBloc
         super.handleUpdateTag(tag, registries);
         kineticStorage.loadFromNBT(tag);
         effectivePercent = tag.contains("EffectivePercent") ? tag.getDouble("EffectivePercent") : 1.0D;
-    }
-
-    private class KineticReceiverStorage implements IKineticStorage {
-        private long kineticStored = 0;
-        private final long maxKinetic;
-        private final long maxReceive;
-        private long receivedThisTick = 0;
-
-        public KineticReceiverStorage(long maxKinetic, long maxReceive) {
-            this.maxKinetic = maxKinetic;
-            this.maxReceive = maxReceive;
-        }
-
-        @Override
-        public long receiveKinetic(long amount, boolean simulate) {
-            long space = maxKinetic - kineticStored;
-            long toReceive = Math.min(amount, Math.min(space, maxReceive));
-            if (!simulate) {
-                kineticStored += toReceive;
-                receivedThisTick += toReceive;
-                mio_icif_twin_turbo_kinetic_generator.this.setChanged();
-            }
-            return toReceive;
-        }
-
-        public long getAndResetReceivedThisTick() {
-            long received = receivedThisTick;
-            receivedThisTick = 0;
-            return received;
-        }
-
-        @Override
-        public long extractKinetic(long amount, boolean simulate) {
-            long toExtract = Math.min(amount, kineticStored);
-            if (!simulate) {
-                kineticStored -= toExtract;
-                mio_icif_twin_turbo_kinetic_generator.this.setChanged();
-            }
-            return toExtract;
-        }
-
-        @Override
-        public long getKineticStored() {
-            return kineticStored;
-        }
-
-        @Override
-        public long getMaxKineticStored() {
-            return maxKinetic;
-        }
-
-        @Override
-        public boolean canReceiveKinetic() {
-            return kineticStored < maxKinetic;
-        }
-
-        @Override
-        public boolean canExtractKinetic() {
-            return false;
-        }
-
-        @Override
-        public long getMaxReceive() {
-            return maxReceive;
-        }
-
-        @Override
-        public long getMaxExtract() {
-            return 0;
-        }
-
-        @Override
-        public int getRPM() {
-            return 0;
-        }
-
-        public void saveToNBT(CompoundTag tag) {
-            tag.putLong("KineticStored", kineticStored);
-        }
-
-        public void loadFromNBT(CompoundTag tag) {
-            kineticStored = tag.getLong("KineticStored");
-        }
     }
 }

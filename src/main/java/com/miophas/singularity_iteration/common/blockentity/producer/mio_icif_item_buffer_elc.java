@@ -133,12 +133,13 @@ public class mio_icif_item_buffer_elc extends BlockEntity implements WorldlyCont
         int maxPerTick = Math.max(1, stats.ejectorCount);
         List<Direction> dirs = stats.getEjectorDirections();
         Iterable<Direction> targetDirs = !dirs.isEmpty() ? dirs : ALL_DIRECTIONS;
+        IItemHandler[] neighbours = neighbours(targetDirs);
         for (int i = 0; i < slotCount; i++) {
             int slot = slotStart + i;
             ItemStack stack = itemHandler.getStackInSlot(slot);
             if (stack.isEmpty()) continue;
             for (Direction dir : targetDirs) {
-                IItemHandler target = getAdjacentItemHandlerForBuffer(worldPosition.relative(dir), dir.getOpposite());
+                IItemHandler target = neighbours[dir.ordinal()];
                 if (target == null) continue;
                 int moveCount = Math.min(stack.getCount(), maxPerTick);
                 ItemStack toMove = stack.copyWithCount(moveCount);
@@ -157,12 +158,13 @@ public class mio_icif_item_buffer_elc extends BlockEntity implements WorldlyCont
         int maxPerTick = Math.max(1, stats.pullingCount);
         List<Direction> dirs = stats.getPullingDirections();
         Iterable<Direction> targetDirs = !dirs.isEmpty() ? dirs : ALL_DIRECTIONS;
+        IItemHandler[] neighbours = neighbours(targetDirs);
         for (int i = 0; i < slotCount; i++) {
             int slot = slotStart + i;
             ItemStack current = itemHandler.getStackInSlot(slot);
             if (!current.isEmpty() && current.getCount() >= current.getMaxStackSize()) continue;
             for (Direction dir : targetDirs) {
-                IItemHandler source = getAdjacentItemHandlerForBuffer(worldPosition.relative(dir), dir.getOpposite());
+                IItemHandler source = neighbours[dir.ordinal()];
                 if (source == null) continue;
                 boolean pulled = false;
                 for (int j = 0; j < source.getSlots(); j++) {
@@ -183,14 +185,19 @@ public class mio_icif_item_buffer_elc extends BlockEntity implements WorldlyCont
                     }
                 }
                 if (pulled) break;
+                // 0.1.11.384: an empty slot takes anything, so this neighbour has nothing to give this tick
+                if (current.isEmpty()) neighbours[dir.ordinal()] = null;
             }
         }
     }
 
-    @Nullable
-    private IItemHandler getAdjacentItemHandlerForBuffer(BlockPos pos, @Nullable Direction side) {
-        if (level == null) return null;
-        return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+    /** 0.1.11.384: the item handlers at {@code sides}, looked up once a run (it was once a slot and side, up to 288 a tick). */
+    private IItemHandler[] neighbours(Iterable<Direction> sides) {
+        IItemHandler[] found = new IItemHandler[6];
+        for (Direction side : sides)
+            if (level.isLoaded(worldPosition.relative(side)))
+                found[side.ordinal()] = level.getCapability(Capabilities.ItemHandler.BLOCK, worldPosition.relative(side), side.getOpposite());
+        return found;
     }
 
     public ItemStackHandler getItemHandler() {

@@ -83,6 +83,11 @@ public final class ItemTransferBuffer {
             clearIntent(); changed.run();
             releaseRemovedPending();
             return moved;
+        } catch (RuntimeException failure) {
+            // 0.1.11.384: the handler threw with a call open: that offer is written off (never sent or refunded twice).
+            // It stayed open and was saved, so the buffer, and the upgrade using it, never moved anything again.
+            if (removalSink == null && !phase.isEmpty()) { clearIntent(); changed.run(); }
+            throw failure;
         } finally { transferring = false; }
     }
     private static ItemStack insert(IItemHandler handler, int slot, ItemStack stack, boolean simulate) {
@@ -121,5 +126,6 @@ public final class ItemTransferBuffer {
                 || phase.equals("extract") && !pending.isEmpty()
                 || !pending.isEmpty() && !uncertain.isEmpty() && !ItemStack.isSameItemSameComponents(pending, uncertain))
             unrecognized = tag.copy();
+        else clearIntent();   // 0.1.11.384: a call left open by an older version or a crash is written off
     }
 }

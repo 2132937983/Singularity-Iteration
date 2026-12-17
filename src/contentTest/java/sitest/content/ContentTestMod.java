@@ -1,5 +1,6 @@
 package sitest.content;
 
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 
 /**
@@ -9,4 +10,6 @@ import net.neoforged.fml.common.Mod;
 @Mod(ContentTestMod.ID)
 public final class ContentTestMod {
     public static final String ID = "si_content_test";
+
+    public ContentTestMod(IEventBus bus) { bus.addListener(ForeignBlock::register); }
 }

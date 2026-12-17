@@ -49,7 +49,7 @@ public class mio_icif_item_buffer_elc extends BlockEntity implements WorldlyCont
     private MachineUpgradeStats rightUpgradeStats = MachineUpgradeStats.empty();
     private boolean upgradeStatsDirty = true;
 
-    private final ItemStackHandler itemHandler = new ItemStackHandler(SLOT_COUNT) {
+    private final ItemStackHandler itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(SLOT_COUNT) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             // 升级槽(48,49): 仅接受 ItemProducing 适用升级 (对齐IC2 getUpgradableProperties={ItemProducing})

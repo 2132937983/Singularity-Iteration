@@ -46,7 +46,7 @@ public final class ExampleGameTests {
 ## 存档样本（0.1.11.387 起）
 
 `SaveFormatGameTests` 用 `src/contentTest/resources/golden/saves.snbt` 检查每个带方块实体的方块：
-`in` 是改过数值的存档，`out` 是读入后再保存的结果，`item` 是扳手拆下后写进物品的数据。
+`in` 是改过数值的存档，`out` 是读入后再保存的结果，`item` 是扳手拆下后写进物品的数据；0.1.11.388 起还有 `sync`（发给客户端的数据）、`client`（客户端收到后与 `out` 的差别）和 `empty`（读入一份没有任何键的存档后的结果，相当于旧存档缺键）。
 
 测试失败说明存档格式或拆机规则变了：
 

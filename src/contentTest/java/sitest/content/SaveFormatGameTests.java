@@ -33,7 +33,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 0.1.11.387 (rewrite roadmap R0): worlds saved by this version still load. {@code golden/saves.snbt} has, for every block of
  * the mod with a block entity, a save with changed values ({@code in}), what the block saves after it loaded that
- * ({@code out}) and what a wrench puts on the item ({@code item}). When a change of the format is wanted, read the
+ * ({@code out}), what it sends to the clients ({@code sync}), what a client then has ({@code client}: the difference from
+ * {@code out}), what it saves after a save without any key, as an old one may be ({@code empty}), and what a wrench puts on
+ * the item ({@code item}). When a change of the format is wanted, read the
  * difference, then write the file again: {@code SI_GOLDEN=write ./gradlew runAddonGameTestServer}.
  */
 @GameTestHolder(ContentTestMod.ID)
@@ -110,15 +112,35 @@ public final class SaveFormatGameTests {
         }
     }
 
+    /** What the block of {@code in} makes of it. */
+    private static CompoundTag results(Block block, CompoundTag in, HolderLookup.Provider provider) {
+        CompoundTag entry = new CompoundTag();
+        BlockEntity be = loaded(block, in, provider);
+        CompoundTag out = be.saveCustomOnly(provider), sync = be.getUpdateTag(provider), item = MachineItemData.capture(be, provider, true);
+        sync.remove("PlanVersion");   // a new number for each object
+        BlockEntity client = fresh(block);
+        client.handleUpdateTag(sync.copy(), provider);
+        entry.put("out", out);
+        entry.put("sync", sync);
+        entry.put("client", difference(out, client.saveCustomOnly(provider)));
+        entry.put("empty", loaded(block, new CompoundTag(), provider).saveCustomOnly(provider));
+        if (item != null) entry.put("item", item);
+        return entry;
+    }
+
+    /** The keys of {@code b} that {@code a} has not or has with another value; a key that only {@code a} has is "-". */
+    private static CompoundTag difference(CompoundTag a, CompoundTag b) {
+        CompoundTag out = new CompoundTag();
+        for (String key : b.getAllKeys()) if (!b.get(key).equals(a.get(key))) out.put(key, b.get(key).copy());
+        for (String key : a.getAllKeys()) if (!b.contains(key)) out.putString(key, "-");
+        return out;
+    }
+
     private static void write(GameTestHelper h, HolderLookup.Provider provider) throws IOException {
         CompoundTag all = new CompoundTag();
         blocks().forEach((id, block) -> {
-            CompoundTag entry = new CompoundTag(), in = changed(fresh(block).saveCustomOnly(provider), provider);
-            BlockEntity be = loaded(block, in, provider);
+            CompoundTag in = changed(fresh(block).saveCustomOnly(provider), provider), entry = results(block, in, provider);
             entry.put("in", in);
-            entry.put("out", be.saveCustomOnly(provider));
-            CompoundTag item = MachineItemData.capture(be, provider, true);
-            if (item != null) entry.put("item", item);
             all.put(id, entry);
         });
         Path file = Path.of(System.getProperty("user.dir"));
@@ -149,13 +171,38 @@ public final class SaveFormatGameTests {
             Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", id));
             if (!blocks.containsKey(id)) { wrong.add(id + " is gone"); continue; }
             CompoundTag entry = golden.getCompound(id);
-            BlockEntity be = loaded(block, entry.getCompound("in"), provider);
-            compare(id, entry.get("out"), be.saveCustomOnly(provider), wrong);
-            compare(id + " (item)", entry.get("item"), MachineItemData.capture(be, provider, true), wrong);
+            CompoundTag got = results(block, entry.getCompound("in"), provider);
+            got.put("in", entry.get("in"));
+            compare(id, entry, got, wrong);
         }
         for (String id : blocks.keySet()) if (!golden.contains(id)) wrong.add(id + " has no entry");
         h.assertTrue(wrong.isEmpty(), wrong.size() + " differences: " + wrong.subList(0, Math.min(12, wrong.size())));
         h.assertTrue(golden.size() > 150, "only " + golden.size() + " blocks");
+        h.succeed();
+    }
+
+    /** 0.1.11.388: a save with a smaller size and an item outside the slots keeps both the size of the machine and the item. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void noInventoryLosesAnItem(GameTestHelper h) {
+        var provider = h.getLevel().registryAccess();
+        List<String> wrong = new ArrayList<>();
+        int[] seen = {0};
+        blocks().forEach((id, block) -> {
+            CompoundTag fresh = fresh(block).saveCustomOnly(provider);
+            for (String key : fresh.getAllKeys()) {
+                if (!(fresh.get(key) instanceof CompoundTag inventory) || !inventory.contains("Items", Tag.TAG_LIST) || !inventory.contains("Size")) continue;
+                seen[0]++;
+                CompoundTag save = fresh.copy(), small = save.getCompound(key), entry = (CompoundTag) new ItemStack(Items.DIAMOND, 7).save(provider);
+                entry.putInt("Slot", 999);
+                small.getList("Items", Tag.TAG_COMPOUND).add(entry);
+                small.putInt("Size", 0);
+                CompoundTag after = loaded(block, save, provider).saveCustomOnly(provider).getCompound(key);
+                if (!after.getList("Items", Tag.TAG_COMPOUND).contains(entry)) wrong.add(id + "." + key + " lost the item");
+                if (after.getInt("Size") != inventory.getInt("Size")) wrong.add(id + "." + key + " has " + after.getInt("Size") + " slots");
+            }
+        });
+        h.assertTrue(wrong.isEmpty(), wrong.size() + " of " + seen[0] + ": " + wrong);
+        h.assertTrue(seen[0] > 80, "only " + seen[0] + " inventories");
         h.succeed();
     }
 }

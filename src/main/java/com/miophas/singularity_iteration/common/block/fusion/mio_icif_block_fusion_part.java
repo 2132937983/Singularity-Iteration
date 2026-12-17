@@ -96,7 +96,7 @@ public class mio_icif_block_fusion_part extends Block {
         @Override
         protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
             if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof FusionItemPortBlockEntity port)
-                for (ItemStack stack : port.contents()) Block.popResource(level, pos, stack);
+                for (ItemStack stack : port.takeContents()) Block.popResource(level, pos, stack);
             super.onRemove(state, level, pos, newState, movedByPiston);
         }
     }

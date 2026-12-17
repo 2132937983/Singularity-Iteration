@@ -2562,15 +2562,6 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         fluidAutomation.load(tag, registries);
         if (tag.contains("inventory")) {
             itemHandler.deserializeNBT(registries, tag.getCompound("inventory"));
-            // Move the slot count of old saves automatically (for example the condenser grew from 3/7 slots to 8 slots)
-            if (itemHandler.getSlots() != slotCount) {
-                MachineItemHandler resized = createItemHandler(slotLayout);
-                int copyCount = Math.min(itemHandler.getSlots(), slotCount);
-                for (int i = 0; i < copyCount; i++) {
-                    resized.setStackInSlot(i, itemHandler.getStackInSlot(i));
-                }
-                itemHandler = resized;
-            }
         }
         if (tag.contains("progress")) {
             progress = tag.getInt("progress");

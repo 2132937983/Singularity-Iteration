@@ -87,10 +87,7 @@ public class mio_icif_block_fusion_controller extends mio_icif_entity_block {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof FusionControllerBlockEntity c) {
-            for (int i = 0; i < c.getItems().getSlots(); i++) {
-                ItemStack stack = c.getItems().getStackInSlot(i);
-                if (!stack.isEmpty()) Block.popResource(level, pos, stack.copy());
-            }
+            for (ItemStack stack : c.takeContents()) Block.popResource(level, pos, stack);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

@@ -49,7 +49,7 @@ public class FusionItemPortBlockEntity extends BlockEntity implements MenuProvid
     public static final int DEUTERIUM_0 = 0, TRITIUM_0 = 2, EMPTY_0 = 4;
 
     private final Kind kind;
-    private final ItemStackHandler items;
+    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems items;
     /** What pipes and hoppers see: the inputs take only their own items, only the empty-rod outputs give. */
     private final IItemHandler automation = new IItemHandler() {
         @Override public int getSlots() { return items.getSlots(); }
@@ -65,7 +65,7 @@ public class FusionItemPortBlockEntity extends BlockEntity implements MenuProvid
     public FusionItemPortBlockEntity(BlockPos pos, BlockState state) {
         super(mio_icif_block_entities.FUSION_ITEM_PORT_ENTITY_TYPE.get(), pos, state);
         kind = kindOf(state);
-        items = new ItemStackHandler(kind.slots) {
+        items = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(kind.slots) {
             @Override public boolean isItemValid(int slot, ItemStack stack) { return accepts(kind, slot, stack); }
             @Override protected void onContentsChanged(int slot) { setChanged(); }
         };
@@ -158,11 +158,8 @@ public class FusionItemPortBlockEntity extends BlockEntity implements MenuProvid
     }
 
     /** Everything in the port (dropped when it is broken). */
-    public List<ItemStack> contents() {
-        List<ItemStack> out = new ArrayList<>();
-        for (int i = 0; i < items.getSlots(); i++)
-            if (!items.getStackInSlot(i).isEmpty()) out.add(items.getStackInSlot(i).copy());
-        return out;
+    public List<ItemStack> takeContents() {
+        return items.takeAll(level.registryAccess());
     }
 
     // ------------------------------------------------------------------ menu and saves
@@ -188,7 +185,6 @@ public class FusionItemPortBlockEntity extends BlockEntity implements MenuProvid
         super.loadAdditional(tag, registries);
         if (tag.contains("Items")) {
             items.deserializeNBT(registries, tag.getCompound("Items"));
-            if (items.getSlots() != kind.slots) items.setSize(kind.slots);
         }
     }
 }

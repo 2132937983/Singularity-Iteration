@@ -364,7 +364,6 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.put("Items", itemHandler.serializeNBT(registries));
         tag.putInt("Progress", progress);
         tag.putDouble("recycle_yield_carry", yieldCarry);   // 0.1.11.116
         tag.putString("recycle_yield_product", yieldProduct);

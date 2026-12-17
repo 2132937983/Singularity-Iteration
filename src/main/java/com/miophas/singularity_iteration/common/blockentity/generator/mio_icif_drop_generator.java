@@ -46,7 +46,7 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
     private final com.miophas.singularity_iteration.common.energy.Recorder chart = new com.miophas.singularity_iteration.common.energy.Recorder();
     private long lastEu;
     public static final int MARK_BURNT = 1, MARK_INERT = 2;
-    private final net.neoforged.neoforge.items.ItemStackHandler ash = new net.neoforged.neoforge.items.ItemStackHandler(1) {
+    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems ash = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(1) {
         @Override public boolean isItemValid(int slot, ItemStack stack) { return false; }   // taken out only
         @Override public int getSlotLimit(int slot) { return com.miophas.singularity_iteration.common.energy.IncineratorPhysics.ASH_CAPACITY; }
         @Override protected void onContentsChanged(int slot) { setChanged(); }

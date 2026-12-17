@@ -70,7 +70,7 @@ public class mio_icif_barrel_entity extends BlockEntity implements MenuProvider,
     public int treetapSide = 0;
 
     // GUI数据同步
-    private final ItemStackHandler itemHandler = new ItemStackHandler(3) {
+    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(3) {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
@@ -636,11 +636,6 @@ public class mio_icif_barrel_entity extends BlockEntity implements MenuProvider,
      * 方块被移除时实体销毁
      */
     public void dropContents(Level level, BlockPos pos) {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            ItemStack stack = itemHandler.getStackInSlot(i);
-            if (!stack.isEmpty()) {
-                Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
-            }
-        }
+        for (ItemStack stack : itemHandler.takeAll(level.registryAccess())) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
     }
 }

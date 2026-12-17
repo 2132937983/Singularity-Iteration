@@ -77,7 +77,7 @@ public class mio_icif_industrial_workbench extends BlockEntity implements MenuPr
     }
     
     // 物品处理器
-    private final ItemStackHandler itemHandler = new ItemStackHandler(TOTAL_SLOTS) {
+    private final ItemStackHandler itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(TOTAL_SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
             if (batchUpdating) {

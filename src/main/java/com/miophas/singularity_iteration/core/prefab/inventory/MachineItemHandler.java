@@ -4,17 +4,13 @@ import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.prefab.item.EmergencyChargePolicy;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 @SuppressWarnings("null")
-public class MachineItemHandler extends ItemStackHandler {
+public class MachineItemHandler extends StoredItems {
 
     private final SlotLayout layout;
     private ISlotValidator validator;
-    /** 0.1.11.384: saved entries this inventory has no slot for, or whose item is missing now; kept in the save as they are. */
-    private ListTag overflow = new ListTag();
 
     public MachineItemHandler(SlotLayout layout) {
         super(layout.getTotalSlots());
@@ -22,57 +18,15 @@ public class MachineItemHandler extends ItemStackHandler {
     }
 
     @Override
-    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
-        CompoundTag tag = new CompoundTag();
-        tag.putInt("Size", getSlots());
-        ListTag list = new ListTag();
-        for (int i = 0; i < getSlots(); i++) {
-            ItemStack stack = getStackInSlot(i);
-            if (!stack.isEmpty()) {
-                CompoundTag itemTag = new CompoundTag();
-                itemTag.putInt("Slot", i);
-                itemTag.put("Item", stack.save(provider));
-                list.add(itemTag);
-            }
-        }
-        list.addAll(overflow.copy());
-        tag.put("Items", list);
-        return tag;
+    protected CompoundTag entry(ItemStack stack, HolderLookup.Provider provider) {
+        CompoundTag entry = new CompoundTag();
+        entry.put("Item", stack.save(provider));
+        return entry;
     }
 
     @Override
-    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
-        for (int i = 0; i < getSlots(); i++) {
-            setStackInSlot(i, ItemStack.EMPTY);
-        }
-        overflow = new ListTag();
-        ListTag list = tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag itemTag = list.getCompound(i);
-            int slot = itemTag.getInt("Slot");
-            ItemStack stack = parse(provider, itemTag);
-            if (!stack.isEmpty() && isValidSlotIndex(slot) && getStackInSlot(slot).isEmpty()) setStackInSlot(slot, stack);
-            else overflow.add(itemTag.copy());
-        }
-    }
-
-    /** An entry of this class holds the item under "Item"; one of a plain NeoForge handler holds it in the entry itself. */
-    private static ItemStack parse(HolderLookup.Provider provider, CompoundTag entry) {
-        return ItemStack.parse(provider, entry.contains("Item") ? entry.getCompound("Item") : entry).orElse(ItemStack.EMPTY);
-    }
-
-    /**
-     * 0.1.11.384: takes out the items that were saved but have no slot here (a machine that lost slots in an update, a
-     * damaged save). They were dropped from the save without a word; now they stay in it and fall out with the machine.
-     */
-    public java.util.List<ItemStack> takeOverflow(HolderLookup.Provider provider) {
-        java.util.List<ItemStack> items = new java.util.ArrayList<>();
-        for (int i = 0; i < overflow.size(); i++) {
-            ItemStack stack = parse(provider, overflow.getCompound(i));
-            if (!stack.isEmpty()) items.add(stack);
-        }
-        overflow = new ListTag();
-        return items;
+    protected void restore(int slot, ItemStack stack) {
+        setStackInSlot(slot, stack);
     }
 
     public void setValidator(ISlotValidator validator) {

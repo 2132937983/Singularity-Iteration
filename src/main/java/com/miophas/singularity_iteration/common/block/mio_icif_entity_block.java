@@ -216,10 +216,10 @@ public abstract class mio_icif_entity_block extends BaseEntityBlock implements c
         if (any) level.updateNeighbourForOutputSignal(pos, this);
     }
 
-    /** 0.1.11.384: the items of {@code blockEntity}'s inventory that have no slot any more ({@code MachineItemHandler}), taken out. */
+    /** 0.1.11.384: the items of {@code blockEntity}'s inventory that have no slot any more ({@code StoredItems}), taken out. */
     static List<ItemStack> takeOverflow(BlockEntity blockEntity, net.minecraft.core.HolderLookup.Provider registries) {
         return blockEntity.getBlockState().getBlock() instanceof mio_icif_entity_block block
-            && block.spilledInventory(blockEntity) instanceof com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler inventory
+            && block.spilledInventory(blockEntity) instanceof com.miophas.singularity_iteration.core.prefab.inventory.StoredItems inventory
             ? inventory.takeOverflow(registries) : List.of();
     }
 

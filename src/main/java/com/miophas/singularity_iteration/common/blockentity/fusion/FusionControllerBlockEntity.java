@@ -99,7 +99,7 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
     private static final Map<Level, Set<BlockPos>> LOADED = Collections.synchronizedMap(new WeakHashMap<>());
 
     private final FusionPlasma plasma = new FusionPlasma();
-    private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
+    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems items = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(SLOTS) {
         @Override public int getSlotLimit(int slot) { return slot < FusionBlanket.SLOTS ? 1 : 64; }
         @Override public boolean isItemValid(int slot, ItemStack stack) { return valid(slot, stack); }
         @Override protected void onContentsChanged(int slot) { setChanged(); }
@@ -592,6 +592,9 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
             setChanged();
         }
     }
+
+    /** Everything in it, for the block that is removed. */
+    public List<ItemStack> takeContents() { return items.takeAll(level.registryAccess()); }
 
     public IItemHandler getItems() { return items; }
     public FusionPlasma plasma() { return plasma; }

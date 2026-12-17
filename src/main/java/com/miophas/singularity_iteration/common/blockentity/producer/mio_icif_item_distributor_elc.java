@@ -29,7 +29,7 @@ public class mio_icif_item_distributor_elc extends BlockEntity implements net.mi
     public static final int BUFFER_SLOT_COUNT = 9;
     public static final int PRIORITY_DATA_SIZE = 6;
 
-    private final ItemStackHandler itemHandler = new ItemStackHandler(BUFFER_SLOT_COUNT) {
+    private final ItemStackHandler itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(BUFFER_SLOT_COUNT) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             return true;

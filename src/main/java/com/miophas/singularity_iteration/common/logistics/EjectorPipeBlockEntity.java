@@ -50,7 +50,7 @@ public class EjectorPipeBlockEntity extends BlockEntity {
     public static final int ITEMS_PER_SHOT = 16, ITEM_PERIOD = 8, FLUID_PERIOD = 20, TANK = FluidType.BUCKET_VOLUME;
     public static final double ITEM_SPEED = 0.55;
 
-    private final ItemStackHandler buffer = new ItemStackHandler(1) {
+    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems buffer = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(1) {
         @Override protected void onContentsChanged(int slot) { setChanged(); }
     };
     private final FluidTank tank = new FluidTank(TANK) {
@@ -156,9 +156,8 @@ public class EjectorPipeBlockEntity extends BlockEntity {
 
     /** Buffer and tank contents when the block is broken: the items drop, the fluid stays in the world if it can. */
     void dropContents(Level level) {
-        ItemStack stack = buffer.getStackInSlot(0);
-        if (!stack.isEmpty()) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, stack);
-        buffer.setStackInSlot(0, ItemStack.EMPTY);
+        for (ItemStack stack : buffer.takeAll(level.registryAccess()))
+            net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
     }
 
     @Override

@@ -95,13 +95,14 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_solar_distiller distiller) {
             setSyncData(0, distiller.isWorking() ? 1 : 0);
             setSyncData(1, distiller.getProgress());
             setSyncData(2, distiller.getWaterTank().getFluidAmount());
             setSyncData(3, distiller.getDistilledTank().getFluidAmount());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     protected void addCustomMoveRules() {

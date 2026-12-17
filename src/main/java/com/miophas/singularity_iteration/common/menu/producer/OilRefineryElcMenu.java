@@ -117,7 +117,6 @@ public class OilRefineryElcMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_oil_refinery_elc refinery) {
             setSyncData(0, refinery.getProgress());
             setSyncData(1, refinery.getMaxProgress());
@@ -131,5 +130,7 @@ public class OilRefineryElcMenu extends mio_icif_machine_menu {
             setSyncData(9, refinery.getInputFluidTypeId());
             setSyncData(10, refinery.getOutputFluidTypeId());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 }

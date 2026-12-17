@@ -78,7 +78,6 @@ public class FluidDistributorElcMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_fluid_distributor_elc dist) {
             this.setSyncData(0, dist.isActive() ? 1 : 0);
             this.setSyncData(1, dist.getFluidTank().getFluidAmount());
@@ -86,6 +85,8 @@ public class FluidDistributorElcMenu extends mio_icif_machine_menu {
             FluidStack fluid = dist.getFluidTank().getFluid();
             this.setSyncData(3, fluid.isEmpty() ? -1 : BuiltInRegistries.FLUID.getId(fluid.getFluid()));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     /** 0.1.10.6: index 0 of the synced data is not a progress. */

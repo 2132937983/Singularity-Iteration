@@ -119,7 +119,6 @@ public class BlastFurnaceElcMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity != null) {
             this.setSyncData(0, blockEntity.getProgress());
             this.setSyncData(1, blockEntity.getMaxProgress());
@@ -129,6 +128,8 @@ public class BlastFurnaceElcMenu extends mio_icif_machine_menu {
             this.setSyncData(3, energy);
             this.setSyncData(4, maxEnergy);
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
 }

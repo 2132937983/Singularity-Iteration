@@ -70,7 +70,6 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_condenser condenser) {
             setSyncData(0, condenser.isWorking() ? 1 : 0);
             setSyncData(1, (int) condenser.getEnergyStorage().getAmount());
@@ -79,6 +78,8 @@ import org.jetbrains.annotations.Nullable;
             setSyncData(4, condenser.getSteamTank().getFluidAmount());
             setSyncData(5, condenser.getDistilledTank().getFluidAmount());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     /** 0.1.10.6: the progress is at index 3 of the synced data. */

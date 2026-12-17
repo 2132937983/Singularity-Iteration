@@ -360,7 +360,6 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements Miner
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         // 同步数据到客户端
         if (minerBlockEntity != null) {
             this.data.set(0, minerBlockEntity.getProgress());
@@ -376,6 +375,8 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements Miner
             send(ORES, minerBlockEntity.oreData());
             send(MAP, minerBlockEntity.mapData());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     private void send(int first, int[] values) {

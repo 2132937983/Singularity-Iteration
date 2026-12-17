@@ -118,7 +118,6 @@ public class ElectrolyzerElcMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         var be = getBlockEntity();
         if (be != null) {
             this.setSyncData(0, be.getProgress());
@@ -131,6 +130,8 @@ public class ElectrolyzerElcMenu extends mio_icif_machine_menu {
             else if (be.isDischarging()) status = 2;
             this.setSyncData(5, status);
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 }
 

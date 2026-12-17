@@ -176,7 +176,6 @@ public class FurnaceElcMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity != null) {
             this.data.set(0, blockEntity.getProgress());
             this.data.set(1, blockEntity.getMaxProgress());
@@ -190,6 +189,8 @@ public class FurnaceElcMenu extends mio_icif_machine_menu {
             this.data.set(7, (int) Math.round(blockEntity.temperature()));
             this.data.set(8, (int) Math.round(blockEntity.requiredTemperature()));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     /**

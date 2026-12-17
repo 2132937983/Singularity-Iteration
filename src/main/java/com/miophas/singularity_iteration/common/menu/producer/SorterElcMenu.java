@@ -213,7 +213,6 @@ public class SorterElcMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_sorter_elc sorter) {
             this.setSyncData(0, sorter.getProgress());
             this.setSyncData(1, sorter.getMaxProgress());
@@ -222,5 +221,7 @@ public class SorterElcMenu extends mio_icif_machine_menu {
             this.setSyncData(4, (int) sorter.getEnergyStorage().getCapacity());
             this.setSyncData(5, sorter.getDefaultOutputDirection().get3DDataValue());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 }

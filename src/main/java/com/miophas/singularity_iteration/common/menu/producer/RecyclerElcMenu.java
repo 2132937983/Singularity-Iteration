@@ -90,7 +90,6 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_recycler_elc recycler) {
             setSyncData(DATA_PROGRESS, recycler.getProgress());
             setSyncData(DATA_MAX_PROGRESS, recycler.getMaxProgress());
@@ -102,6 +101,8 @@ import org.jetbrains.annotations.Nullable;
             setSyncData(7, (int) Math.min(Short.MAX_VALUE, recycler.getEffectiveEnergyPerTick()));
             setSyncData(8, (int) Math.round(1000.0 * recycler.getEnergyStorage().getAmount() / Math.max(1, recycler.getEnergyStorage().getCapacity())));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     public int getStatus() { return data.get(4); }

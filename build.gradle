@@ -417,6 +417,45 @@ tasks.register('checkContentEnergyAccess') {
 }
 tasks.named('check') { dependsOn 'checkContentEnergyAccess' }
 
+// 0.1.11.369: client classes (common.client, net.minecraft.client) must not leak into code a dedicated server loads.
+// Each file below reaches client code only inside a packet's enqueueWork lambda, a client-side ticker or an
+// isClientSide branch, which the JVM resolves only when it runs. The list may only shrink: a new file fails,
+// and so does a listed file that no longer needs its entry.
+tasks.register('checkClientReferences') {
+    group = 'verification'
+    description = 'Reject client class references outside client packages, except a shrinking allowlist.'
+    inputs.files(sourceSets.main.allJava)
+    def allowed = [
+        'armory/ArmoryToastPacket', 'block/wiring/mio_icif_block_energy_terminal', 'block/wiring/mio_icif_block_wire_breaker',
+        'compat/slashblade/SiSlashBladeClient', 'flight/JetpackThrustPacket', 'integration/jade/EUEnergyStorageProvider',
+        'item/tools/GunHits', 'item/tools/GunImpact', 'item/tools/NanoArrowMark', 'item/tools/NanoBowPackets',
+        'item/tools/WeaponChargeFx', 'network/AreaPreviewPacket', 'network/EnergyTerminalSyncPacket',
+        'network/LaserBlastFxPacket', 'network/LaserTowerBeamPacket', 'network/LaserTowerSyncPacket',
+        'network/NuclearExplosionAnimationPacket', 'network/ODScannerResultPacket', 'network/ReactorAuditPacket',
+        'suit/ResonancePulse'
+    ] as Set
+    doLast {
+        def pattern = ~/singularity_iteration\.common\.client\.|net\.minecraft\.client\./
+        def found = [] as Set
+        sourceSets.main.allJava.each { source ->
+            def path = source.path.replace('\\', '/')
+            def at = path.indexOf('/singularity_iteration/common/')
+            if (at < 0) return
+            def rel = path.substring(at + '/singularity_iteration/common/'.length()) - '.java'
+            if (rel.startsWith('client/') || rel.startsWith('mixin/client/')) return
+            source.readLines('UTF-8').eachWithIndex { line, i ->
+                if (!(line =~ pattern)) return
+                found << rel
+                if (!allowed.contains(rel))
+                    throw new GradleException("Client class reference in server-loaded code at ${source}:${i + 1}. Move it under common/client, or call it from a packet's enqueueWork lambda and add the file to checkClientReferences.")
+            }
+        }
+        def stale = allowed - found
+        if (stale) throw new GradleException("checkClientReferences allowlist has entries with no client reference; remove them: ${stale}")
+    }
+}
+tasks.named('check') { dependsOn 'checkClientReferences' }
+
 tasks.register('checkCoreDistribution') {
     group = 'verification'
     dependsOn tasks.named('jar'), coreJar

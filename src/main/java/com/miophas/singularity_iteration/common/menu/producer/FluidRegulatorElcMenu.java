@@ -91,7 +91,6 @@ public class FluidRegulatorElcMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_fluid_regulator_elc reg) {
             this.setSyncData(0, reg.getProgress());
             this.setSyncData(1, reg.getMaxProgress());
@@ -106,5 +105,7 @@ public class FluidRegulatorElcMenu extends mio_icif_machine_menu {
             FluidStack fluid = reg.getFluidTank().getFluid();
             this.setSyncData(10, fluid.isEmpty() ? -1 : BuiltInRegistries.FLUID.getId(fluid.getFluid()));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 }

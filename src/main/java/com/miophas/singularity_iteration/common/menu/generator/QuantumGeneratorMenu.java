@@ -78,7 +78,6 @@ public class QuantumGeneratorMenu extends mio_icif_generator_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity != null) {
             int energy = (int) blockEntity.getEnergyStorage().getAmount();
             int maxEnergy = (int) blockEntity.getEnergyStorage().getCapacity();
@@ -89,5 +88,7 @@ public class QuantumGeneratorMenu extends mio_icif_generator_menu {
             this.setSyncData(4, blockEntity.getTier());
             this.setSyncData(5, (int) Math.min(Integer.MAX_VALUE, blockEntity.getLastGenerated()));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 }

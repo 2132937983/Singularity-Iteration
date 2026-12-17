@@ -65,7 +65,6 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_steam_generator generator) {
             setSyncData(0, generator.getWaterTank().getFluidAmount());
             setSyncData(1, generator.getWaterTank().getCapacity());
@@ -82,6 +81,8 @@ import org.jetbrains.annotations.Nullable;
             setSyncData(12, generator.getWaterTank().isEmpty() ? 0
                 : net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(generator.getWaterTank().getFluid().getFluid()));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     public String getOutputFluidTranslationKey() {

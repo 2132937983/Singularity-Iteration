@@ -244,7 +244,6 @@ public class BatBoxMenu extends mio_icif_base_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity != null && blockEntity.getEnergyStorage() != null) {
             long energy = blockEntity.bankAmount();
             long maxEnergy = blockEntity.bankCapacity();
@@ -267,6 +266,8 @@ public class BatBoxMenu extends mio_icif_base_menu {
         if (blockEntity != null) {
             this.data.set(4, blockEntity.getRedstoneMode());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
     
     /**

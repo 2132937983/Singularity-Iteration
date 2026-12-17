@@ -119,7 +119,6 @@ public class ExtractorElcMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity != null) {
             this.setSyncData(0, blockEntity.getProgress());
             this.setSyncData(1, blockEntity.getMaxProgress());
@@ -132,6 +131,8 @@ public class ExtractorElcMenu extends mio_icif_machine_menu {
             this.setSyncData(6, (int) Math.min(Short.MAX_VALUE, blockEntity.getEffectiveEnergyPerTick()));
             this.setSyncData(7, (int) Math.round(1000.0 * energy / Math.max(1, maxEnergy)));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     /** 0.1.11.116: data 5 status (ProcessStatus), 6 EU/t, 7 stored energy ‰ (0-4 as before). */

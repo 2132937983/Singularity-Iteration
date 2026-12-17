@@ -134,7 +134,6 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_heat_generator_elc gen) {
             this.setSyncData(0, gen.isWorking() ? 1 : 0);
             this.setSyncData(1, (int) gen.getEnergyStorage().getAmount());
@@ -146,6 +145,8 @@ import org.jetbrains.annotations.Nullable;
             this.setSyncData(7, gen.getTransmitHeat());
             this.setSyncData(8, gen.getMaxHeatEmittedPerTick());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     /** 0.1.10.6: index 0 of the synced data is not a progress. */

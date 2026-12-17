@@ -1446,7 +1446,7 @@ if (port != null && port.canExtractHeat()) {
 
 ### 18.2 网络监听契约与附属自己的同步
 
-`core.api.network` 提供 `INetworkDataProvider`、`INetworkUpdateListener`、`INetworkItemEventListener`、`INetworkTileEntityEventListener` 与 `INetworkClientTileEntityEventListener`。当前宿主的特定接收包会识别其中的监听接口，但 `MioIcifAPI` 没有公开网络发送服务；发送工具 `NetworkHelper` 与具体包位于 `common.network`。
+`core.api.network` 里的 `INetworkDataProvider`、`INetworkUpdateListener`、`INetworkItemEventListener`、`INetworkTileEntityEventListener` 与 `INetworkClientTileEntityEventListener` 自 0.1.11.369 起废弃（下一个 API 主版本删除）：奇点迭代从不发送调用它们的数据包，API 也没有发送入口，实现了也不会被调用。附属请用菜单数据槽同步界面数值，用自己的 `CustomPacketPayload`（在 `RegisterPayloadHandlersEvent` 里注册）发送其他数据，渲染状态用方块实体的 `getUpdateTag`。
 
 因此仅实现 `getNetworkedFields()` 不会使任意附属实体自动同步，监听接口也不负责为附属注册消息通道。不要根据残留 Javadoc 调用不存在于公共包的 `NetworkHelper`，或 import `common.network` 来取得发送入口。
 

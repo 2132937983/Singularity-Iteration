@@ -1,6 +1,17 @@
 # 奇点迭代变更日志
 
-累计记录 `0.1.7.16` 至 `0.1.11.368` 的源码、资源、功能与修复。按交付版本归档，操作入口和机制以后续版本说明为准。
+累计记录 `0.1.7.16` 至 `0.1.11.369` 的源码、资源、功能与修复。按交付版本归档，操作入口和机制以后续版本说明为准。
+
+## 0.1.11.369
+
+架构审计 P1（几处小修和一条新的构建检查）。
+
+- **机器界面读数晚一刻**：33 个机器界面（打粉机、感应炉、压缩机、发电机、BatBox、GESU 核心等）先把数据发给客户端、再写入本刻数值，所以每个读数都晚一刻，界面刚打开的第一帧显示 0。改成先写后发。
+- **删掉 3 个从没发送过的数据包**：`TileEntityEventPacket`、`ItemEventPacket`、`TileEntityFieldUpdatePacket`（IC2 时代按字段名字符串同步的设计），连同注册和客户端处理。
+- **核心网络接口废弃**：`core.api.network` 的 5 个监听接口（`INetworkUpdateListener` 等）没有任何调用方，附属也没有发送入口，标为 `@Deprecated(since = "0.1.11.369", forRemoval = true)`，写明替代做法（菜单数据槽、自定义 `CustomPacketPayload`、`getUpdateTag`），按 2.1 节保留到下一个 API 主版本。附属指南对应段落改正（原文提到的 `NetworkHelper` 并不存在）。
+- **新增 `checkClientReferences` 检查**（并入 `check` 与 `verifyAll`）：`common/client` 和客户端 mixin 以外的代码不能引用 `common.client.` 或 `net.minecraft.client.`。现有 20 个文件只在数据包的 `enqueueWork`、客户端 ticker 或 `isClientSide` 分支里调用客户端代码，列入白名单；白名单只减不增，新文件引用会报错，不再需要的条目也会报错。已故意改坏验证。
+- 独立服务端启动：GameTest 服务器本身就是独立服务端环境，`verifyAll` 每次都会跑，不再另加。
+- 新增 `Round111369GameTests`（2 项）：三台机器的第一次同步就带读数（把打粉机改回旧顺序时此项失败）；死数据包已删、5 个接口已标废弃。全部 1,658 项通过。
 
 ## 0.1.11.368
 

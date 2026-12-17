@@ -247,7 +247,6 @@ public class MinerElcMenu extends mio_icif_base_menu implements MinerMenu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         // 同步数据到客户端
         if (blockEntity != null) {
             this.data.set(0, blockEntity.getProgress());
@@ -264,5 +263,7 @@ public class MinerElcMenu extends mio_icif_base_menu implements MinerMenu {
                 for (int i = 0; i < layer.length; i++) this.data.set(LAYER + i, layer[i]);
             }
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 }

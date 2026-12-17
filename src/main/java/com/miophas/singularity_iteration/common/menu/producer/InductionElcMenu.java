@@ -163,7 +163,6 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_induction_elc induction) {
             this.setSyncData(0, induction.getProgress1());
             this.setSyncData(1, induction.getMaxProgress1());
@@ -181,6 +180,8 @@ import org.jetbrains.annotations.Nullable;
             this.setSyncData(13, (int) Math.min(Short.MAX_VALUE, induction.getCurrentEnergyCost()));
             this.setSyncData(14, (int) Math.round(induction.smeltRate() * 1000));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     /** 0.1.10.6: index 0 of the synced data is not a progress. */

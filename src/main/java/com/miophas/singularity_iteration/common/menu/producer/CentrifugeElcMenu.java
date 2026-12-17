@@ -110,7 +110,6 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_centrifuge_elc centrifuge) {
             this.setSyncData(0, centrifuge.getProgress());
             this.setSyncData(1, centrifuge.getMaxProgress());
@@ -124,5 +123,7 @@ import org.jetbrains.annotations.Nullable;
             this.setSyncData(9, (int) Math.round(centrifuge.getRotorSpeed() * 1000));
             this.setSyncData(10, (int) Math.round(1000.0 * centrifuge.getEnergyStorage().getAmount() / Math.max(1, centrifuge.getEnergyStorage().getCapacity())));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 }

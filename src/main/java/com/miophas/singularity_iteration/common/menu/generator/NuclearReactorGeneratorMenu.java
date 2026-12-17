@@ -156,7 +156,6 @@ public class NuclearReactorGeneratorMenu extends mio_icif_generator_menu impleme
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_nuclear_reactor_generator gen) {
             setSyncData(0, (int) gen.getEnergyStorage().getAmount());
             setSyncData(1, (int) gen.getEnergyStorage().getCapacity());
@@ -166,5 +165,7 @@ public class NuclearReactorGeneratorMenu extends mio_icif_generator_menu impleme
             setSyncData(5, gen.getAvailableColumns());
             setSyncData(6, gen.getFeedRate());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 }

@@ -100,7 +100,6 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_fermenter_elc fermenter) {
             setSyncData(0, fermenter.getProgress());
             setSyncData(1, fermenter.getMaxProgress());
@@ -113,6 +112,8 @@ import org.jetbrains.annotations.Nullable;
             setSyncData(7, fermenter.getBiogasAmount());
             setSyncData(8, fermenter.getBiogasCapacity());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
 }

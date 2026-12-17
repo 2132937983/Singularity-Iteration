@@ -118,3 +118,8 @@ com/miophas/singularity_iteration/core/api/event/GeneratorStartEvent.java
 com/miophas/singularity_iteration/core/api/event/GeneratorStopEvent.java
 com/miophas/singularity_iteration/core/api/event/MachineUpgradeInsertEvent.java
 com/miophas/singularity_iteration/core/api/event/MachineUpgradeRemoveEvent.java
+com/miophas/singularity_iteration/core/api/network/INetworkClientTileEntityEventListener.java
+com/miophas/singularity_iteration/core/api/network/INetworkDataProvider.java
+com/miophas/singularity_iteration/core/api/network/INetworkItemEventListener.java
+com/miophas/singularity_iteration/core/api/network/INetworkTileEntityEventListener.java
+com/miophas/singularity_iteration/core/api/network/INetworkUpdateListener.java

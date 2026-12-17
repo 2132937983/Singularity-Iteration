@@ -61,9 +61,6 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <tr><td>{@code ChunkLoaderAreaPacket}</td><td>C2S</td><td>selects or clears a rectangle of a Chunk Loader (0.1.11.38)</td></tr>
  *   <tr><td>{@code ArmorFeatureTogglePacket}</td><td>C2S</td><td>switches an on/off feature of a worn item on or off</td></tr>
  *   <tr><td>{@code ArmorFeatureCyclePacket}</td><td>C2S</td><td>selects the next mode of a mode feature of a worn item</td></tr>
- *   <tr><td>{@code TileEntityEventPacket}</td><td>S2C</td><td>a block entity network event</td></tr>
- *   <tr><td>{@code ItemEventPacket}</td><td>S2C</td><td>an item network event for the player that holds the item</td></tr>
- *   <tr><td>{@code TileEntityFieldUpdatePacket}</td><td>S2C</td><td>new value of one block entity field</td></tr>
  *   <tr><td>{@code ArmoryActionPacket}</td><td>C2S</td><td>action in the open Armory menu (summon, rename, unbind, automation)</td></tr>
  *   <tr><td>{@code ArmoryToastPacket}</td><td>S2C</td><td>toast for the owner: the Armory repaired and charged the stored suits</td></tr>
  *   <tr><td>{@code ArmoryConsoleSyncPacket}</td><td>S2C</td><td>contents of the Armory section of the Equipment Console</td></tr>
@@ -324,26 +321,8 @@ public class mio_icif_Network {
             ArmorFeatureCyclePacket::handle
         );
 
-        // S2C: block entity network event.
-        registrar.playToClient(
-            TileEntityEventPacket.TYPE,
-            TileEntityEventPacket.CODEC,
-            TileEntityEventPacket::handle
-        );
 
-        // S2C: item network event.
-        registrar.playToClient(
-            ItemEventPacket.TYPE,
-            ItemEventPacket.CODEC,
-            ItemEventPacket::handle
-        );
 
-        // S2C: block entity field update.
-        registrar.playToClient(
-            TileEntityFieldUpdatePacket.TYPE,
-            TileEntityFieldUpdatePacket.CODEC,
-            TileEntityFieldUpdatePacket::handle
-        );
 
         // Armory: C2S menu action, S2C maintenance toast, S2C console contents, C2S console action.
         registrar.playToServer(

@@ -81,7 +81,6 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_block_cutter cutter) {
             this.setSyncData(0, cutter.getProgress());
             this.setSyncData(1, cutter.getMaxProgress());
@@ -93,5 +92,7 @@ import org.jetbrains.annotations.Nullable;
             this.setSyncData(7, (int) Math.min(Short.MAX_VALUE, cutter.getEffectiveEnergyPerTick()));
             this.setSyncData(8, (int) Math.round(1000.0 * cutter.getEnergyStorage().getAmount() / Math.max(1, cutter.getEnergyStorage().getCapacity())));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 }

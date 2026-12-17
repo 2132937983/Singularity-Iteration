@@ -134,7 +134,6 @@ public class GESUCoreMenu extends mio_icif_base_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity != null) {
             long energy = blockEntity.getStoredEnergy();
             long maxEnergy = blockEntity.getEnergyCapacity();
@@ -145,5 +144,7 @@ public class GESUCoreMenu extends mio_icif_base_menu {
             this.data.set(4, blockEntity.getInputModuleCount());
             this.data.set(5, blockEntity.getOutputIvModuleCount() + blockEntity.getOutputLuvModuleCount());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 }

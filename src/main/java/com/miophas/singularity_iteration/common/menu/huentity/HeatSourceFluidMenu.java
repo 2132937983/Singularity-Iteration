@@ -124,7 +124,6 @@ import org.jetbrains.annotations.Nullable;
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity instanceof mio_icif_heat_source_fluid heatSource) {
             this.setSyncData(0, heatSource.getInputFluidAmount());
             this.setSyncData(1, heatSource.getInputFluidCapacity());
@@ -139,6 +138,8 @@ import org.jetbrains.annotations.Nullable;
             this.setSyncData(8, net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(heatSource.getInputTank().getFluid().getFluid()));
             this.setSyncData(9, net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(heatSource.getOutputTank().getFluid().getFluid()));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     @Override

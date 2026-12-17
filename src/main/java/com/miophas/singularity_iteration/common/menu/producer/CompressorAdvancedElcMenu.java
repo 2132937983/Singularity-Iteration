@@ -135,7 +135,6 @@ public class CompressorAdvancedElcMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity != null) {
             this.setSyncData(0, blockEntity.getProgress());
             this.setSyncData(1, blockEntity.getMaxProgress());
@@ -151,6 +150,8 @@ public class CompressorAdvancedElcMenu extends mio_icif_machine_menu {
             this.setSyncData(8, (int) Math.round(blockEntity.pressureMpa() * 10));
             this.setSyncData(9, (int) Math.round(blockEntity.requiredPressureMpa() * 10));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
 }

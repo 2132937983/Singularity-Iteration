@@ -159,7 +159,6 @@ public class MetalFormerMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         var be = getBlockEntity();
         if (be != null) {
             this.setSyncData(0, be.getProgress());
@@ -171,6 +170,8 @@ public class MetalFormerMenu extends mio_icif_machine_menu {
             this.setSyncData(6, be.processStatus());
             this.setSyncData(7, (int) Math.min(Short.MAX_VALUE, be.getEffectiveEnergyPerTick()));
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     @Override

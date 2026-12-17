@@ -142,7 +142,6 @@ public class PowderElcMenu extends mio_icif_machine_menu {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
         if (blockEntity != null) {
             this.setSyncData(0, blockEntity.getProgress());
             this.setSyncData(1, blockEntity.getMaxProgress());
@@ -155,6 +154,8 @@ public class PowderElcMenu extends mio_icif_machine_menu {
             this.setSyncData(6, (int) Math.min(Short.MAX_VALUE, blockEntity.processCost().energy()));
             this.setSyncData(7, blockEntity.workIndexTenths());
         }
+        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
+        super.broadcastChanges();
     }
 
     /**

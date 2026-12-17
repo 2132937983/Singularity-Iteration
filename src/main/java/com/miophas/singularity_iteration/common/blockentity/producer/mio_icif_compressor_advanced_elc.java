@@ -12,10 +12,8 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractStandardMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
-import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -48,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
  * carries over as accumulator charge.
  */
 @SuppressWarnings("null")
-public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlockEntity implements ProcessCost.Source {
+public class mio_icif_compressor_advanced_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_CompressorRecipe> implements ProcessCost.Source {
     public static final int INPUT_SLOT = 0, OUTPUT_SLOT = 1, BATTERY_SLOT = 2, UPGRADE_SLOT_START = 3, SLOT_COUNT = 7;
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).output(1).battery().upgrade(4).build();
 
@@ -62,6 +60,14 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
 
     private final RecipeLookupCache<mio_icif_CompressorRecipeInput, mio_icif_CompressorRecipe> recipeCache =
         new RecipeLookupCache<>(mio_icif_ModRecipes.COMPRESSOR_TYPE);
+    /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
+    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_CompressorRecipe> recipeLogic = new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+        (lvl, input) -> recipeCache.find(lvl, new mio_icif_CompressorRecipeInput(input)), mio_icif_CompressorRecipe::getIngredientCount, (recipe, registries) -> recipe.getResult());
+
+    @Override
+    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_CompressorRecipe> recipeLogic() {
+        return recipeLogic;
+    }
 
     /** The press is waiting for the accumulator this tick (for the screen). */
     private boolean charging;
@@ -86,10 +92,7 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
     // ---- recipe ------------------------------------------------------------------------------------------------------
 
     private Optional<RecipeHolder<mio_icif_CompressorRecipe>> findRecipe() {
-        if (level == null) return Optional.empty();
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return Optional.empty();
-        return recipeCache.find(level, new mio_icif_CompressorRecipeInput(input));
+        return currentOperation().map(com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe.Operation::recipe);
     }
 
     private boolean isCompressible(ItemStack stack) {
@@ -97,39 +100,9 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
         return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_ModRecipes.COMPRESSOR_TYPE.get(), stack, mio_icif_CompressorRecipeInput::new);   // 0.1.11.300: shared
     }
 
-    private Optional<RecipeSlots.Prepared> prepare(RecipeHolder<mio_icif_CompressorRecipe> recipe) {
-        return RecipeSlots.prepare(itemHandler, INPUT_SLOT, recipe.value().getIngredientCount(),
-            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.value().getResult()));
-    }
-
-    @Override
-    protected @Nullable net.minecraft.resources.ResourceLocation currentRecipeId() {
-        return findRecipe().map(RecipeHolder::id).orElse(null);
-    }
-
     @Override
     protected boolean hasValidRecipe() {
         return isCompressible(itemHandler.getStackInSlot(INPUT_SLOT));
-    }
-
-    @Override
-    protected boolean canWork() {
-        if (!hasEnoughEnergy()) return false;
-        return findRecipe().flatMap(this::prepare).isPresent();
-    }
-
-    @Override
-    protected void doWork() {
-        if (!consumeEnergy()) { stopWork(); return; }
-        isWorking = true;
-        var recipe = findRecipe();
-        if (recipe.isEmpty()) { stopWork(); return; }
-        if (progress >= maxProgress) {
-            var operation = prepare(recipe.get());
-            if (operation.isEmpty() || !operation.get().commit()) { stopWork(); return; }
-            finishWork();
-            if (canWork()) isWorking = true;
-        }
     }
 
     // ---- cost and accumulator ----------------------------------------------------------------------------------------
@@ -157,17 +130,19 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
         return getEffectiveEnergyPerTick() * Math.max(1, getMaxProgress());
     }
 
-    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
+    /** 0.1.11.286: in parallel mode each stroke pays for itself; the accumulator does not wait for a whole one. */
     @Override
     protected int runParallelOperations(int operations, long energyPerOperation) {
         charging = false;
-        var recipe = findRecipe();
-        if (recipe.isEmpty()) return 0;
-        return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.get().value().getIngredientCount(),
-            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.get().value().getResult()));
+        return super.runParallelOperations(operations, energyPerOperation);
     }
 
-    /** 0.1.11.286: in parallel mode each stroke pays for itself; the accumulator does not wait for a whole one. */
+    /** Waiting for the accumulator to hold one stroke. */
+    @Override
+    protected int readyStatus() {
+        return charging ? ProcessStatus.CHARGING : super.readyStatus();
+    }
+
     @Override
     protected boolean beforeParallelOperation() {
         charging = false;
@@ -192,21 +167,6 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
     public double requiredPressureMpa() {
         long cap = Math.max(1, getEffectiveCapacity());
         return Pressing.FULL_PRESSURE_MPA * Math.min(1.0, (double) strokeEnergy() / cap);
-    }
-
-    /** Why the press runs, charges or stands (a {@link ProcessStatus} code). */
-    public int processStatus() {
-        if (level == null) return ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return ProcessStatus.NO_INPUT;
-        var recipe = findRecipe();
-        if (recipe.isEmpty()) return ProcessStatus.NO_RECIPE;
-        if (prepare(recipe.get()).isEmpty()) return ProcessStatus.OUTPUT_FULL;
-        if (charging) return ProcessStatus.CHARGING;
-        if (isWorking()) return ProcessStatus.RUNNING;
-        // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
     }
 
     // ---- slots -------------------------------------------------------------------------------------------------------
@@ -236,14 +196,6 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
 
     @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) { return slot == OUTPUT_SLOT; }
-
-    public ItemStack getResultItem() {
-        return findRecipe().map(r -> r.value().getResult()).orElse(ItemStack.EMPTY);
-    }
-
-    public ItemStack getInputItem() { return itemHandler.getStackInSlot(INPUT_SLOT); }
-
-    public ItemStack getOutputItem() { return itemHandler.getStackInSlot(OUTPUT_SLOT); }
 
     // ---- tick --------------------------------------------------------------------------------------------------------
 

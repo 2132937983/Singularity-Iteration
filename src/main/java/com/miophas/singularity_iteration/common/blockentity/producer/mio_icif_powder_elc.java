@@ -2,7 +2,6 @@ package com.miophas.singularity_iteration.common.blockentity.producer;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractStandardMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
@@ -15,22 +14,30 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
 
 /**
  * 打粉机方块实体类
  * 使用电力将物品粉碎成粉末
  */
 @SuppressWarnings("null")
-public class mio_icif_powder_elc extends AbstractStandardMachineBlockEntity implements com.miophas.singularity_iteration.core.api.machine.ProcessCost.Source {
+public class mio_icif_powder_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements com.miophas.singularity_iteration.core.api.machine.ProcessCost.Source {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput, com.miophas.singularity_iteration.common.recipe.mio_icif_PowderRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ModRecipes.POWDER_TYPE);
+    /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
+    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic =
+        new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+            (lvl, input) -> recipeCache2.find(lvl, new mio_icif_SingleItemRecipeInput(input)),
+            mio_icif_PowderRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
+
+    @Override
+    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic() {
+        return recipeLogic;
+    }
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -57,10 +64,6 @@ public class mio_icif_powder_elc extends AbstractStandardMachineBlockEntity impl
     public static final long DEFAULT_MAX_EXTRACT = 0L; // 打粉机不输出能量
     public static final int DEFAULT_WORK_TIME = 300; // 15秒（300 ticks）
     public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick耗电（2 EU），对应 IC2 原版
-
-    // 当前配方
-    @SuppressWarnings("unused")
-    private Optional<RecipeHolder<mio_icif_PowderRecipe>> currentRecipe = Optional.empty();
 
     /**
      * 用于 BlockEntityType.Builder 的构造函数
@@ -171,22 +174,6 @@ public class mio_icif_powder_elc extends AbstractStandardMachineBlockEntity impl
     }
 
     /**
-     * 查找当前输入对应的打粉配方
-     * @return 配方持有者（可能为空）
-     */
-    private Optional<RecipeHolder<mio_icif_PowderRecipe>> findRecipe() {
-        if (level == null) {
-            return Optional.empty();
-        }
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) {
-            return Optional.empty();
-        }
-        mio_icif_SingleItemRecipeInput recipeInput = new mio_icif_SingleItemRecipeInput(input);
-        return recipeCache2.find(level, recipeInput);
-    }
-
-    /**
      * 0.1.11.108 (processing overhaul M1): the cost of one operation follows the material's Bond work index at a fixed
      * 2 EU/t: 47.2 EU per unit of work index (iron ore 600 EU, 300 ticks as before; glass 146 EU; gravel 1,191 EU). A
      * recipe that sets its own time keeps it. Without input it is the old 600 EU.
@@ -197,27 +184,7 @@ public class mio_icif_powder_elc extends AbstractStandardMachineBlockEntity impl
         if (input.isEmpty() || level == null)
             return com.miophas.singularity_iteration.core.api.machine.ProcessCost.fixed(DEFAULT_WORK_TIME, DEFAULT_ENERGY_PER_TICK);
         return com.miophas.singularity_iteration.common.processing.Comminution.maceratorCost(input,
-            findRecipe().map(RecipeHolder::value).orElse(null), DEFAULT_ENERGY_PER_TICK, 1.0);
-    }
-
-    /**
-     * 0.1.11.110 (processing overhaul M3): why the macerator runs or stands, a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus}
-     * code for the screen.
-     */
-    public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        var recipe = findRecipe();
-        if (recipe.isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        ItemStack result = recipe.get().value().getResultItem(level.registryAccess());
-        ItemStack out = itemHandler.getStackInSlot(OUTPUT_SLOT);
-        if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, result) || out.getCount() + result.getCount() > out.getMaxStackSize()))
-            return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
-        if (isWorking()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
-        // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
+            currentOperation().map(operation -> operation.recipe().value()).orElse(null), DEFAULT_ENERGY_PER_TICK, 1.0);
     }
 
     /** 0.1.11.110: the work index of the input ×10 (0 without input), for the screen. */
@@ -239,138 +206,6 @@ public class mio_icif_powder_elc extends AbstractStandardMachineBlockEntity impl
             MAX_OPERATION_ENERGY * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier());
         return baseCapacity + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS
             + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());   // 0.1.11.286: or one tick of parallel operations
-    }
-
-    /** 0.1.11.2: the id of the macerator recipe of the current input (for work cycle upgrades). */
-    @Override
-    protected @Nullable net.minecraft.resources.ResourceLocation currentRecipeId() {
-        return findRecipe().map(RecipeHolder::id).orElse(null);
-    }
-
-    @Override
-    protected boolean canWork() {
-        // 检查输入槽是否有物品
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) {
-            return false;
-        }
-
-        // 检查是否有足够的能量
-        if (!hasEnoughEnergy()) {
-            return false;
-        }
-
-        // 查找配方
-        Optional<RecipeHolder<mio_icif_PowderRecipe>> recipe = findRecipe();
-        if (recipe.isEmpty()) {
-            return false;
-        }
-
-        // 检查输出槽是否可以容纳结果
-        ItemStack result = recipe.get().value().getResultItem(level.registryAccess());
-        ItemStack currentOutput = itemHandler.getStackInSlot(OUTPUT_SLOT);
-
-        if (currentOutput.isEmpty()) {
-            return true;
-        }
-
-        if (!ItemStack.isSameItem(currentOutput, result)) {
-            return false;
-        }
-
-        int newCount = currentOutput.getCount() + result.getCount();
-        return newCount <= currentOutput.getMaxStackSize();
-    }
-
-    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
-    @Override
-    protected int runParallelOperations(int operations, long energyPerOperation) {
-        var recipe = findRecipe();
-        if (recipe.isEmpty() || level == null) return 0;
-        currentRecipe = recipe;
-        return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.get().value().getIngredientCount(),
-            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.get().value().getResultItem(level.registryAccess())));
-    }
-
-    @Override
-    protected void doWork() {
-        // Use energy. Stop if the machine does not have sufficient energy.
-        if (!consumeEnergy()) {
-            stopWork();
-            return;
-        }
-
-        isWorking = true;
-
-        // Find the matching recipe.
-        Optional<RecipeHolder<mio_icif_PowderRecipe>> recipe = findRecipe();
-        if (recipe.isEmpty()) {
-            stopWork();
-            return;
-        }
-
-        currentRecipe = recipe;
-
-        // 检查是否完成
-        if (progress >= maxProgress) {
-            finishCrushing(recipe.get());
-        }
-    }
-
-    /**
-     * 完成粉碎
-     * @param recipe 打粉配方
-     */
-    private void finishCrushing(RecipeHolder<mio_icif_PowderRecipe> recipe) {
-        ItemStack result = recipe.value().getResultItem(level.registryAccess());
-        ItemStack currentOutput = itemHandler.getStackInSlot(OUTPUT_SLOT);
-
-        // Add the result to the output slot.
-        if (currentOutput.isEmpty()) {
-            itemHandler.setStackInSlot(OUTPUT_SLOT, result.copy());
-        } else {
-            currentOutput.grow(result.getCount());
-        }
-
-        // 消耗输入物品（按配方要求的材料数量）
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        input.shrink(recipe.value().getIngredientCount());
-
-        // 重置进度
-        finishWork();
-
-        // 检查是否还可以继续工作
-        if (canWork()) {
-            isWorking = true;
-        }
-    }
-
-    /**
-     * 获取当前配方的结果物品（用于客户端显示）
-     * @return 结果物品栈
-     */
-    public ItemStack getResultItem() {
-        if (level == null) {
-            return ItemStack.EMPTY;
-        }
-        Optional<RecipeHolder<mio_icif_PowderRecipe>> recipe = findRecipe();
-        return recipe.map(r -> r.value().getResultItem(level.registryAccess())).orElse(ItemStack.EMPTY);
-    }
-
-    /**
-     * 获取输入槽物品
-     * @return 输入槽物品栈
-     */
-    public ItemStack getInputItem() {
-        return itemHandler.getStackInSlot(INPUT_SLOT);
-    }
-
-    /**
-     * 获取输出槽位物品
-     * @return 输出槽位物品栈
-     */
-    public ItemStack getOutputItem() {
-        return itemHandler.getStackInSlot(OUTPUT_SLOT);
     }
 
     /**

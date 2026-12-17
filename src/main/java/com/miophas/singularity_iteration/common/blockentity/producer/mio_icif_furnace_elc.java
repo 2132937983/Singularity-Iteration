@@ -2,7 +2,6 @@ package com.miophas.singularity_iteration.common.blockentity.producer;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractStandardMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -37,10 +36,19 @@ import java.util.Optional;
  * 使用电力进行冶炼，不需要燃
  */
 @SuppressWarnings("null")
-public class mio_icif_furnace_elc extends AbstractStandardMachineBlockEntity {
+public class mio_icif_furnace_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<SmeltingRecipe> {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     // electric_furnace recipes (recipe API, datapacks) first, then vanilla smelting
     private final com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting recipeCache2 = new com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting();
+    /** 0.1.11.372: the shared recipe step (find, fit, status, settle); one item per operation. */
+    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<SmeltingRecipe> recipeLogic = new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+        (lvl, input) -> findRecipe(), recipe -> 1,
+        (recipe, registries) -> com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe, registries));
+
+    @Override
+    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<SmeltingRecipe> recipeLogic() {
+        return recipeLogic;
+    }
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -180,17 +188,6 @@ public static final long DEFAULT_ENERGY_PER_TICK = 3L; // 每tick消
         return com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting.smeltable(level, stack);   // 0.1.11.300: shared
     }
 
-    /**
-     * 查找当前输入物品的冶炼配
- *
-     * @return 配方（如果存在）
-     */
-    /** 0.1.11.2: the id of the smelting recipe of the current input (for work cycle upgrades). */
-    @Override
-    protected @Nullable ResourceLocation currentRecipeId() {
-        return findRecipe().map(RecipeHolder::id).orElse(null);
-    }
-
     private Optional<RecipeHolder<SmeltingRecipe>> findRecipe() {
         if (level == null) {
             currentRecipe = Optional.empty();
@@ -223,155 +220,23 @@ public static final long DEFAULT_ENERGY_PER_TICK = 3L; // 每tick消
      * 检查当前输入物品是否有有效的冶炼配
      * 用于判断当输入物品变更时是否应该重置进度
      */
+    /** 0.1.11.286: a hot, paid tick: the chamber keeps its heat. */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        if (currentOperation().isPresent()) advancedThisTick = true;
+        return super.runParallelOperations(operations, energyPerOperation);
+    }
+
+    /** Records the recipe and banks its experience, for one operation or a parallel batch. */
+    @Override
+    protected void onOperationsFinished(com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe.Operation<SmeltingRecipe> operation, int count) {
+        recipesUsed.addTo(operation.recipe().id(), count);
+        storedXp.add(operation.recipe().value().getExperience() * count);
+    }
+
     @Override
     protected boolean hasValidRecipe() {
         return findRecipe().isPresent();
-    }
-
-    @Override
-    protected boolean canWork() {
-        // 检查是否有输入物品
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) {
-            return false;
-        }
-
-        // 检查是否有足够能量
-        if (!hasEnoughEnergy()) {
-            return false;
-        }
-
-        // 查找配方
-        Optional<RecipeHolder<SmeltingRecipe>> recipe = findRecipe();
-        if (recipe.isEmpty()) {
-            return false;
-        }
-
-        // 检查输出槽是否可以容纳结果
-        // 0.1.10.13: a smelting recipe of another mod may give a null result (GitHub issue #18)
-        ItemStack result = com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe.get().value(), level.registryAccess());
-        if (result.isEmpty()) {
-            return false;
-        }
-        ItemStack currentOutput = itemHandler.getStackInSlot(OUTPUT_SLOT);
-
-        if (currentOutput.isEmpty()) {
-            return true;
-        }
-
-        if (!ItemStack.isSameItem(currentOutput, result)) {
-            return false;
-        }
-
-        int newCount = currentOutput.getCount() + result.getCount();
-        return newCount <= currentOutput.getMaxStackSize();
-    }
-
-    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
-    @Override
-    protected int runParallelOperations(int operations, long energyPerOperation) {
-        var recipe = findRecipe();
-        if (recipe.isEmpty() || level == null) return 0;
-        ItemStack result = com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe.get().value(), level.registryAccess());
-        if (result.isEmpty()) return 0;
-        currentRecipe = recipe;
-        advancedThisTick = true;   // a hot, paid tick: the chamber keeps its heat
-        int n = settleBatch(operations, energyPerOperation, INPUT_SLOT, 1, new int[]{OUTPUT_SLOT}, java.util.List.of(result));
-        if (n > 0) {
-            recipesUsed.addTo(recipe.get().id(), n);
-            storedXp.add(recipe.get().value().getExperience() * n);
-        }
-        return n;
-    }
-
-    @Override
-    protected void doWork() {
-        // 消耗能
-    if (!consumeEnergy()) {
-            stopWork();
-            return;
-        }
-
-        isWorking = true;
-
-        // 获取当前配方
-        Optional<RecipeHolder<SmeltingRecipe>> recipe = findRecipe();
-        if (recipe.isEmpty()) {
-            stopWork();
-            return;
-        }
-
-        currentRecipe = recipe;
-
-        // 检查是否完
-    if (progress >= maxProgress) {
-            finishSmelting(recipe.get());
-        }
-    }
-
-    /**
-     * 完成冶炼
-     * @param recipe 冶炼配方
-     */
-    private void finishSmelting(RecipeHolder<SmeltingRecipe> recipe) {
-        ItemStack result = com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe.value(), level.registryAccess());
-        if (result.isEmpty()) {   // 0.1.10.13: no usable result, nothing is consumed
-            stopWork();
-            return;
-        }
-        ItemStack currentOutput = itemHandler.getStackInSlot(OUTPUT_SLOT);
-
-        // 添加结果到输出槽
-        if (currentOutput.isEmpty()) {
-            itemHandler.setStackInSlot(OUTPUT_SLOT, result.copy());
-        } else {
-            currentOutput.grow(result.getCount());
-        }
-
-        // 消耗输入物
-    ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        input.shrink(1);
-
-        // 记录配方使用（用于经验计算）
-        ResourceLocation recipeId = recipe.id();
-        recipesUsed.addTo(recipeId, 1);
-        storedXp.add(recipe.value().getExperience());
-
-        // 重置进度
-        finishWork();
-
-        // 检查是否还可以继续工作
-        if (canWork()) {
-            isWorking = true;
-        }
-    }
-
-    /**
-     * 获取当前配方的结果物品（用于客户端显示）
-     * @return 结果物品
-     */
-    public ItemStack getResultItem() {
-        if (level == null) {
-            return ItemStack.EMPTY;
-        }
-        Optional<RecipeHolder<SmeltingRecipe>> recipe = findRecipe();
-        return recipe.map(r -> com.miophas.singularity_iteration.common.util.RecipeResults.of(r.value(), level.registryAccess())).orElse(ItemStack.EMPTY);
-    }
-
-    /**
-      * 获取输入槽物品
- * @return 输入槽物品
- */
-    public ItemStack getInputItem() {
-        return itemHandler.getStackInSlot(INPUT_SLOT);
-    }
-
-    /**
-      * 获取输出槽物品
- * @return 输出槽物品
- */
-    public ItemStack getOutputItem() {
-        return itemHandler.getStackInSlot(OUTPUT_SLOT);
     }
 
     /**
@@ -453,25 +318,14 @@ tick 更新逻辑
         if (Math.abs(temperature - before) > 0.5) setChanged();
     }
 
-    /** Why the furnace runs, heats or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
-    public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        var recipe = findRecipe();
-        if (recipe.isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        ItemStack result = com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe.get().value(), level.registryAccess());
-        ItemStack out = itemHandler.getStackInSlot(OUTPUT_SLOT);
-        if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, result) || out.getCount() + result.getCount() > out.getMaxStackSize()))
-            return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
-        if (isWorking()) return temperature() < requiredTemperature()
-            ? com.miophas.singularity_iteration.common.processing.ProcessStatus.HEATING : com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
-        // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
+    /** 0.1.10.8: canWork depends only on the inventory, the saved state and the stored energy. */
+    /** 0.1.11.113: a working furnace below the recipe's temperature is heating. */
+    @Override
+    protected int readyStatus() {
+        if (isWorking() && temperature() < requiredTemperature()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.HEATING;
+        return super.readyStatus();
     }
 
-    /** 0.1.10.8: canWork depends only on the inventory, the saved state and the stored energy. */
     @Override
     protected boolean idleSleepAllowed() {
         return true;

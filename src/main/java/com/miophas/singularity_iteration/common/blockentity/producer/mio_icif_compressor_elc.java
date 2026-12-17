@@ -2,7 +2,6 @@ package com.miophas.singularity_iteration.common.blockentity.producer;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractStandardMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
@@ -25,10 +24,19 @@ import org.jetbrains.annotations.Nullable;
  * 拥有4个物品槽：输入槽、电池槽、输出槽、额外槽
  */
 @SuppressWarnings("null")
-public class mio_icif_compressor_elc extends AbstractStandardMachineBlockEntity implements com.miophas.singularity_iteration.core.api.machine.ProcessCost.Source {
+public class mio_icif_compressor_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> implements com.miophas.singularity_iteration.core.api.machine.ProcessCost.Source {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput, com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes.COMPRESSOR_TYPE);
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput, com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeCache3 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes.COMPRESSOR_TYPE);
+    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput, com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeCache = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes.COMPRESSOR_TYPE);
+    /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
+    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeLogic =
+        new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+            (lvl, input) -> recipeCache.find(lvl, new com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput(input)),
+            com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe::getIngredientCount, (recipe, registries) -> recipe.getResult());
+
+    @Override
+    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeLogic() {
+        return recipeLogic;
+    }
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -164,151 +172,6 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
         return isCompressible(input);
     }
 
-    @Override
-    protected boolean canWork() {
-        // 检查是否有输入物品
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) {
-            return false;
-        }
-
-        // 检查是否有足够能量
-        if (!hasEnoughEnergy()) {
-            return false;
-        }
-
-        // 获取当前配方
-        var recipe = getCurrentRecipe();
-        if (recipe == null) {
-            return false;
-        }
-
-        // 检查输入物品数量是否足
-    if (input.getCount() < recipe.getIngredientCount()) {
-            return false;
-        }
-
-        // 检查输出槽是否可以容纳结果
-        ItemStack currentOutput = itemHandler.getStackInSlot(OUTPUT_SLOT);
-        ItemStack result = recipe.getResult();
-
-        if (result.isEmpty()) {
-            return false;
-        }
-
-        if (currentOutput.isEmpty()) {
-            return true;
-        }
-
-        if (!ItemStack.isSameItemSameComponents(currentOutput, result)) {
-            return false;
-        }
-
-        int newCount = currentOutput.getCount() + result.getCount();
-        return newCount <= currentOutput.getMaxStackSize();
-    }
-
-    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
-    @Override
-    protected int runParallelOperations(int operations, long energyPerOperation) {
-        var recipe = getCurrentRecipe();
-        if (recipe == null || recipe.getResult().isEmpty()) return 0;
-        return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.getIngredientCount(),
-            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.getResult()));
-    }
-
-    @Override
-    protected void doWork() {
-        // 消耗能
-    if (!consumeEnergy()) {
-            stopWork();
-            return;
-        }
-
-        isWorking = true;
-
-        // 检查是否完
-    if (progress >= maxProgress) {
-            finishCompressing();
-        }
-    }
-
-    /**
-     * 完成压缩
-     */
-    private void finishCompressing() {
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) {
-            stopWork();
-            return;
-        }
-
-        // 获取当前配方
-        var recipe = getCurrentRecipe();
-        if (recipe == null) {
-            stopWork();
-            return;
-        }
-
-        // 获取压缩结果
-        ItemStack result = recipe.getResult();
-        if (result.isEmpty()) {
-            stopWork();
-            return;
-        }
-
-        // 添加结果到输出槽
-        ItemStack currentOutput = itemHandler.getStackInSlot(OUTPUT_SLOT);
-        if (currentOutput.isEmpty()) {
-            itemHandler.setStackInSlot(OUTPUT_SLOT, result.copy());
-        } else {
-            currentOutput.grow(result.getCount());
-        }
-
-        // 消耗输入物品（根据配方
-
-        input.shrink(recipe.getIngredientCount());
-
-        // 重置进度
-        finishWork();
-
-        // 检查是否还可以继续工作
-        if (canWork()) {
-            isWorking = true;
-        }
-    }
-
-    /**
-     * 获取压缩后的结果物品
-     * 使用配方系统查找对应的压缩结
- * @param input 输入物品
-     * @return 压缩后的物品
-     */
-    @SuppressWarnings("unused")
-    private ItemStack getCompressedResult(ItemStack input) {
-        if (level == null || input.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-
-        // 创建配方输入
-        com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput recipeInput =
-            new com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput(input);
-
-        // 查找匹配的配
-    var recipe = recipeCache2.find(level, recipeInput);
-
-        return recipe.map(r -> r.value().getResult()).orElse(ItemStack.EMPTY);
-    }
-
-    /** 0.1.11.2: the id of the compressor recipe of the current input (for work cycle upgrades). */
-    @Override
-    protected @Nullable net.minecraft.resources.ResourceLocation currentRecipeId() {
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (level == null || input.isEmpty()) return null;
-        return recipeCache3.find(level, new com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput(input))
-            .map(net.minecraft.world.item.crafting.RecipeHolder::id).orElse(null);
-    }
-
     /**
      * 获取当前匹配的配
  * @return 当前配方（如果有
@@ -323,7 +186,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
         com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput recipeInput =
             new com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput(input);
 
-        var recipe = recipeCache3.find(level, recipeInput);
+        var recipe = recipeCache.find(level, recipeInput);
 
         return recipe.map(r -> r.value()).orElse(null);
     }
@@ -354,22 +217,6 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
             + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());   // 0.1.11.286: or one tick of parallel operations
     }
 
-    /** 0.1.11.112: why the compressor runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
-    public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        var recipe = getCurrentRecipe();
-        if (recipe == null || input.getCount() < recipe.getIngredientCount()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        ItemStack result = recipe.getResult(), out = itemHandler.getStackInSlot(OUTPUT_SLOT);
-        if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, result) || out.getCount() + result.getCount() > out.getMaxStackSize()))
-            return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
-        if (isWorking()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
-        // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
-    }
-
     public int getRecipeProcessingTime() {
         var recipe = getCurrentRecipe();
         return recipe != null ? recipe.getProcessingTime() : DEFAULT_WORK_TIME;
@@ -382,22 +229,6 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
     public long getRecipeEnergyPerTick() {
         var recipe = getCurrentRecipe();
         return recipe != null ? recipe.getEnergyPerTick() : DEFAULT_ENERGY_PER_TICK;
-    }
-
-    /**
-     * 获取输入槽物
- * @return 输入槽物
- */
-    public ItemStack getInputItem() {
-        return itemHandler.getStackInSlot(INPUT_SLOT);
-    }
-
-    /**
-     * 获取输出槽物
- * @return 输出槽物
- */
-    public ItemStack getOutputItem() {
-        return itemHandler.getStackInSlot(OUTPUT_SLOT);
     }
 
     /**

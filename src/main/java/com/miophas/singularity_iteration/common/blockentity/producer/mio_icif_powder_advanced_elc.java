@@ -11,10 +11,8 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractStandardMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
-import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,7 +50,7 @@ import org.jetbrains.annotations.Nullable;
  * load unchanged; the rotor starts at rest.
  */
 @SuppressWarnings("null")
-public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEntity implements ProcessCost.Source {
+public class mio_icif_powder_advanced_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements ProcessCost.Source {
     public static final int INPUT_SLOT = 0, OUTPUT_SLOT = 1, BATTERY_SLOT = 2, UPGRADE_SLOT_START = 3, SLOT_COUNT = 7;
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).output(1).battery().upgrade(4).build();
 
@@ -77,6 +75,14 @@ public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEn
 
     private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, mio_icif_PowderRecipe> recipeCache =
         new RecipeLookupCache<>(mio_icif_ModRecipes.POWDER_TYPE);
+    /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
+    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic = new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+        (lvl, input) -> recipeCache.find(lvl, new mio_icif_SingleItemRecipeInput(input)), mio_icif_PowderRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
+
+    @Override
+    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic() {
+        return recipeLogic;
+    }
 
     /** Rotor speed, 0..1 (saved). */
     private double speed;
@@ -107,10 +113,7 @@ public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEn
     // ---- recipe ------------------------------------------------------------------------------------------------------
 
     private Optional<RecipeHolder<mio_icif_PowderRecipe>> findRecipe() {
-        if (level == null) return Optional.empty();
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return Optional.empty();
-        return recipeCache.find(level, new mio_icif_SingleItemRecipeInput(input));
+        return currentOperation().map(com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe.Operation::recipe);
     }
 
     private boolean isCrushable(ItemStack stack) {
@@ -119,48 +122,9 @@ public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEn
         return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_ModRecipes.POWDER_TYPE.get(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
     }
 
-    private Optional<RecipeSlots.Prepared> prepare(RecipeHolder<mio_icif_PowderRecipe> recipe) {
-        return RecipeSlots.prepare(itemHandler, INPUT_SLOT, recipe.value().getIngredientCount(),
-            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.value().getResultItem(level.registryAccess())));
-    }
-
-    @Override
-    protected @Nullable net.minecraft.resources.ResourceLocation currentRecipeId() {
-        return findRecipe().map(RecipeHolder::id).orElse(null);
-    }
-
     @Override
     protected boolean hasValidRecipe() {
         return isCrushable(itemHandler.getStackInSlot(INPUT_SLOT));
-    }
-
-    @Override
-    protected boolean canWork() {
-        if (!hasEnoughEnergy()) return false;
-        return findRecipe().flatMap(this::prepare).isPresent();
-    }
-
-    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
-    @Override
-    protected int runParallelOperations(int operations, long energyPerOperation) {
-        var recipe = findRecipe();
-        if (recipe.isEmpty() || level == null) return 0;
-        return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.get().value().getIngredientCount(),
-            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.get().value().getResultItem(level.registryAccess())));
-    }
-
-    @Override
-    protected void doWork() {
-        if (!consumeEnergy()) { stopWork(); return; }
-        isWorking = true;
-        var recipe = findRecipe();
-        if (recipe.isEmpty()) { stopWork(); return; }
-        if (progress >= maxProgress) {
-            var operation = prepare(recipe.get());
-            if (operation.isEmpty() || !operation.get().commit()) { stopWork(); return; }
-            finishWork();
-            if (canWork()) isWorking = true;
-        }
     }
 
     // ---- cost --------------------------------------------------------------------------------------------------------
@@ -212,26 +176,6 @@ public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEn
             if (speed == 0) carry = 0;
         }
         if (speed != before) setChanged();
-    }
-
-    /**
-     * 0.1.11.110 (processing overhaul M3): why the cyclone macerator runs or stands, a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus}
-     * code for the screen.
-     */
-    public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        var recipe = findRecipe();
-        if (recipe.isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        ItemStack result = recipe.get().value().getResultItem(level.registryAccess());
-        ItemStack out = itemHandler.getStackInSlot(OUTPUT_SLOT);
-        if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, result) || out.getCount() + result.getCount() > out.getMaxStackSize()))
-            return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
-        if (isWorking()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
-        // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
     }
 
     /** 0.1.11.110: the work index of the input ×10 (0 without input), for the screen. */
@@ -286,15 +230,6 @@ public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEn
 
     @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) { return slot == OUTPUT_SLOT; }
-
-    public ItemStack getResultItem() {
-        if (level == null) return ItemStack.EMPTY;
-        return findRecipe().map(r -> r.value().getResultItem(level.registryAccess())).orElse(ItemStack.EMPTY);
-    }
-
-    public ItemStack getInputItem() { return itemHandler.getStackInSlot(INPUT_SLOT); }
-
-    public ItemStack getOutputItem() { return itemHandler.getStackInSlot(OUTPUT_SLOT); }
 
     // ---- save --------------------------------------------------------------------------------------------------------
 

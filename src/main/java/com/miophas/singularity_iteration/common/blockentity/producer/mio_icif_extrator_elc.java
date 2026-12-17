@@ -2,7 +2,6 @@ package com.miophas.singularity_iteration.common.blockentity.producer;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractStandardMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipe;
@@ -17,13 +16,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
 
 /**
  * 提取机方块实体类
@@ -33,9 +30,19 @@ import java.util.Optional;
 = 7
  */
 @SuppressWarnings("null")
-public class mio_icif_extrator_elc extends AbstractStandardMachineBlockEntity {
+public class mio_icif_extrator_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_ExtractorRecipe> {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipeInput, com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ModRecipes.EXTRACTOR_TYPE);
+    /** 0.1.11.372: the shared recipe step (find, fit, status, settle); one item per operation. */
+    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_ExtractorRecipe> recipeLogic =
+        new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+            (lvl, input) -> recipeCache2.find(lvl, new mio_icif_ExtractorRecipeInput(input)),
+            recipe -> 1, (recipe, registries) -> recipe.getResultItem(registries));
+
+    @Override
+    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_ExtractorRecipe> recipeLogic() {
+        return recipeLogic;
+    }
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -61,9 +68,6 @@ public static final long DEFAULT_CAPACITY = 600L;   // 2 EU/t × 300 ticks = 600
 public static final long DEFAULT_MAX_EXTRACT = 0L;
     public static final int DEFAULT_WORK_TIME = 300; // 15秒（300 ticks
 public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
-
-    // 当前正在处理的配
-private mio_icif_ExtractorRecipe currentRecipe = null;
 
     /**
      * 用于 BlockEntityType.Builder 的构造函
@@ -157,142 +161,16 @@ private mio_icif_ExtractorRecipe currentRecipe = null;
     }
 
     /**
-     * 获取当前输入物品的提取配
- * @return 提取配方（如果存在）
-     */
-    private mio_icif_ExtractorRecipe findRecipe() {
-        if (level == null) {
-            return null;
-        }
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) {
-            return null;
-        }
-        
-        mio_icif_ExtractorRecipeInput recipeInput = new mio_icif_ExtractorRecipeInput(input);
-        Optional<RecipeHolder<mio_icif_ExtractorRecipe>> recipe = recipeCache2.find(level, recipeInput);
-        
-        return recipe.map(RecipeHolder::value).orElse(null);
-    }
-
-    /** 0.1.11.2: the id of the extractor recipe of the current input (for work cycle upgrades). */
-    @Override
-    protected @Nullable net.minecraft.resources.ResourceLocation currentRecipeId() {
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (level == null || input.isEmpty()) return null;
-        return recipeCache2.find(level, new mio_icif_ExtractorRecipeInput(input)).map(RecipeHolder::id).orElse(null);
-    }
-
-    @Override
-    protected boolean canWork() {
-        // 检查是否有输入物品
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) {
-            currentRecipe = null;
-            return false;
-        }
-
-        // 查找配方
-        mio_icif_ExtractorRecipe recipe = findRecipe();
-        if (recipe == null) {
-            currentRecipe = null;
-            return false;
-        }
-
-        // 检查是否有足够能量
-        if (!hasEnoughEnergy()) {
-            return false;
-        }
-
-        // 检查输出槽是否可以容纳结果
-        ItemStack result = recipe.getResultItem(level.registryAccess());
-        ItemStack currentOutput = itemHandler.getStackInSlot(OUTPUT_SLOT);
-
-        if (currentOutput.isEmpty()) {
-            currentRecipe = recipe;
-            return true;
-        }
-
-        if (!ItemStack.isSameItem(currentOutput, result) ||
-            !ItemStack.isSameItemSameComponents(currentOutput, result)) {
-            currentRecipe = null;
-            return false;
-        }
-
-        int newCount = currentOutput.getCount() + result.getCount();
-        if (newCount > currentOutput.getMaxStackSize()) {
-            return false;
-        }
-
-        currentRecipe = recipe;
-        return true;
-    }
-
-    /**
      * 检查当前输入物品是否有有效的提取配
      * 用于判断当输入物品变更时是否应该重置进度
      */
+    private @Nullable mio_icif_ExtractorRecipe findRecipe() {
+        return currentOperation().map(operation -> operation.recipe().value()).orElse(null);
+    }
+
     @Override
     protected boolean hasValidRecipe() {
         return findRecipe() != null;
-    }
-
-    /** 0.1.11.286: a parallel tick in one step: one recipe lookup, the inputs taken and the outputs put once. */
-    @Override
-    protected int runParallelOperations(int operations, long energyPerOperation) {
-        var recipe = findRecipe();
-        if (recipe == null || level == null) return 0;
-        currentRecipe = recipe;
-        return settleBatch(operations, energyPerOperation, INPUT_SLOT, 1,
-            new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.getResultItem(level.registryAccess())));
-    }
-
-    @Override
-    protected void doWork() {
-        // 消耗能
-    if (!consumeEnergy()) {
-            stopWork();
-            return;
-        }
-
-        isWorking = true;
-
-        // 检查是否完
-    if (progress >= maxProgress) {
-            finishExtraction();
-        }
-    }
-
-    /**
-     * 完成提取
-     */
-    private void finishExtraction() {
-        if (currentRecipe == null || level == null) {
-            stopWork();
-            return;
-        }
-
-        ItemStack result = currentRecipe.getResultItem(level.registryAccess()).copy();
-        ItemStack currentOutput = itemHandler.getStackInSlot(OUTPUT_SLOT);
-
-        // 添加结果到输出槽
-        if (currentOutput.isEmpty()) {
-            itemHandler.setStackInSlot(OUTPUT_SLOT, result);
-        } else {
-            currentOutput.grow(result.getCount());
-        }
-
-        // 消耗输入物
-    ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        input.shrink(1);
-
-        // 重置进度
-        finishWork();
-
-        // 检查是否还可以继续工作
-        if (canWork()) {
-            isWorking = true;
-        }
     }
 
     // ---- 0.1.11.116 (processing overhaul M9): the recipe's own time and power ----
@@ -311,50 +189,6 @@ private mio_icif_ExtractorRecipe currentRecipe = null;
     @Override
     public com.miophas.singularity_iteration.core.api.machine.ProcessCost processCost() {
         return costOf(findRecipe());
-    }
-
-    /** Why the extractor runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
-    public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        var recipe = findRecipe();
-        if (recipe == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        ItemStack result = recipe.getResultItem(level.registryAccess()), out = itemHandler.getStackInSlot(OUTPUT_SLOT);
-        if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, result) || out.getCount() + result.getCount() > out.getMaxStackSize()))
-            return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
-        if (isWorking()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
-        // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
-    }
-
-    /**
-     * 获取当前配方的结果物品（用于客户端显示）
-     * @return 结果物品
-     */
-    public ItemStack getResultItem() {
-        if (currentRecipe != null && level != null) {
-            return currentRecipe.getResultItem(level.registryAccess()).copy();
-        }
-        mio_icif_ExtractorRecipe recipe = findRecipe();
-        return recipe != null && level != null ? recipe.getResultItem(level.registryAccess()).copy() : ItemStack.EMPTY;
-    }
-
-    /**
-     * 获取输入槽物
- * @return 输入槽物
- */
-    public ItemStack getInputItem() {
-        return itemHandler.getStackInSlot(INPUT_SLOT);
-    }
-
-    /**
-     * 获取输出槽物
- * @return 输出槽物
- */
-    public ItemStack getOutputItem() {
-        return itemHandler.getStackInSlot(OUTPUT_SLOT);
     }
 
     /**

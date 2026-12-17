@@ -1129,7 +1129,7 @@
   "container.mio_icif.thermal_generator": "火力发电机",
   "container.mio_icif.stirling_kinetic_generator": "斯特林动能发生机",
   "container.mio_icif.transformer": "变压器",
-  "container.mio_icif.nuke": "核反应堆",
+  "container.mio_icif.nuke": "核弹",
   "container.mio_icif.reactor_fluid_port": "反应堆流体接口",
   "container.mio_icif.reactor_chamber": "反应仓",
   "container.mio_icif.reactor_access_hatch": "反应堆访问接口",
@@ -6982,5 +6982,7 @@
   "gui.mio_icif.barrel.stage.2": "熟啤",
   "gui.mio_icif.barrel.stage.3": "麦酒",
   "gui.mio_icif.barrel.stage.4": "龙血",
-  "gui.mio_icif.barrel.stage.5": "黑啤"
+  "gui.mio_icif.barrel.stage.5": "黑啤",
+  "gui.mio_icif.gauge.fuel": "燃料剩余：%s",
+  "gui.mio_icif.gauge.empty": "空"
 }

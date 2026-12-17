@@ -1099,7 +1099,7 @@
   "container.mio_icif.thermal_generator": "Thermal Generator",
   "container.mio_icif.stirling_kinetic_generator": "Stirling Kinetic Generator",
   "container.mio_icif.transformer": "Transformer",
-  "container.mio_icif.nuke": "Nuclear Reactor",
+  "container.mio_icif.nuke": "Nuclear Bomb",
   "container.mio_icif.reactor_fluid_port": "Reactor Fluid Port",
   "container.mio_icif.reactor_chamber": "Reactor Chamber",
   "container.mio_icif.reactor_access_hatch": "Reactor Access Hatch",
@@ -6982,5 +6982,7 @@
   "gui.mio_icif.barrel.stage.2": "Beer",
   "gui.mio_icif.barrel.stage.3": "Ale",
   "gui.mio_icif.barrel.stage.4": "Dragonblood",
-  "gui.mio_icif.barrel.stage.5": "Black Stuff"
+  "gui.mio_icif.barrel.stage.5": "Black Stuff",
+  "gui.mio_icif.gauge.fuel": "Fuel left: %s",
+  "gui.mio_icif.gauge.empty": "Empty"
 }

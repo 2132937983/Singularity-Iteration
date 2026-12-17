@@ -2545,7 +2545,7 @@
   "container.mio_icif.molecular_transformer": "分子変換機",
   "container.mio_icif.neutron_polymerizer": "粒子集積機",
   "container.mio_icif.nuclear_reactor_generator": "原子炉",
-  "container.mio_icif.nuke": "原子炉",
+  "container.mio_icif.nuke": "核爆弾",
   "container.mio_icif.oil_refinery_elc": "石油精製機",
   "container.mio_icif.oil_rig_core": "油井コア",
   "container.mio_icif.oil_rig_panel": "油井パネル",
@@ -6982,5 +6982,7 @@
   "gui.mio_icif.barrel.stage.2": "ビール",
   "gui.mio_icif.barrel.stage.3": "エール",
   "gui.mio_icif.barrel.stage.4": "ドラゴンブラッド",
-  "gui.mio_icif.barrel.stage.5": "黒ビール"
+  "gui.mio_icif.barrel.stage.5": "黒ビール",
+  "gui.mio_icif.gauge.fuel": "燃料の残り：%s",
+  "gui.mio_icif.gauge.empty": "空"
 }

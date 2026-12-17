@@ -1152,7 +1152,7 @@
   "container.mio_icif.thermal_generator": "Термальный генератор",
   "container.mio_icif.stirling_kinetic_generator": "Кинетический генератор Стирлинга",
   "container.mio_icif.transformer": "Трансформатор",
-  "container.mio_icif.nuke": "Ядерный реактор",
+  "container.mio_icif.nuke": "Ядерная бомба",
   "container.mio_icif.reactor_fluid_port": "Жидкостный порт реактора",
   "container.mio_icif.reactor_chamber": "Камера реактора",
   "container.mio_icif.reactor_access_hatch": "Люк доступа к реактору",
@@ -6982,5 +6982,7 @@
   "gui.mio_icif.barrel.stage.2": "Пиво",
   "gui.mio_icif.barrel.stage.3": "Эль",
   "gui.mio_icif.barrel.stage.4": "Драконья кровь",
-  "gui.mio_icif.barrel.stage.5": "Тёмное пиво"
+  "gui.mio_icif.barrel.stage.5": "Тёмное пиво",
+  "gui.mio_icif.gauge.fuel": "Осталось топлива: %s",
+  "gui.mio_icif.gauge.empty": "Пусто"
 }

@@ -23,7 +23,7 @@ public class HeatSourceFluidMenu extends MachineMenu<mio_icif_heat_source_fluid>
         output(1, 26, 103);
         input(2, 134, 103);
         output(3, 152, 103);
-        for (int i = 0; i < 10; i++) single(4 + i, 46 + i % 5 * 17, 50 + i / 5 * 22, stack -> stack.is(mio_icif_resources.HEATCONDUCTOR.get()));
+        for (int i = 0; i < 10; i++) single(4 + i, 44 + i % 5 * 18, 50 + i / 5 * 18, stack -> stack.is(mio_icif_resources.HEATCONDUCTOR.get()));
         for (int i = 0; i < 3; i++) slot(14 + i, 62 + i * 18, 103, this::isUpgrade);
         player(inventory, 122, 180);
     }

@@ -96,6 +96,26 @@ public final class VanillaFrame {
         g.flush();
     }
 
+    private static final String[] FLAME_ROWS = {
+        "......#.......", "......##......", ".....###......", "....####..#...", "...#####..#...", "...######.##..", "..#########...",
+        "..##########..", ".############.", ".############.", ".############.", "..##########..", "..##########..", "....######...."};
+
+    /** 0.1.11.402: a flame (14 x 14) at (x, y), alight from the bottom up to {@code fraction} (the furnace's fuel mark). */
+    public static void flame(GuiGraphics g, int x, int y, double fraction) {
+        int dark = 14 - (int) Math.ceil(14 * Math.max(0, Math.min(1, fraction)));
+        var m = g.pose().last().pose();
+        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        for (int j = 0; j < 14; j++) {
+            String row = FLAME_ROWS[j];
+            for (int i = 0; i < row.length(); i++) {
+                if (row.charAt(i) != '#') continue;
+                boolean core = j > 7 && i > 3 && i < 10;
+                rect(vc, m, x + i, y + j, x + i + 1, y + j + 1, j < dark ? SLOT : core ? 0xFFFFD86B : 0xFFF07A1C);
+            }
+        }
+        g.flush();
+    }
+
     // 0.1.11.141: an even slope (one pixel a row) above and below the cross bar; the old middle rows were out of step
     private static final String[] BOLT_ROWS = {
         ".....####", "....####.", "...####..", "..####...", ".####....", "#########", "....####.",

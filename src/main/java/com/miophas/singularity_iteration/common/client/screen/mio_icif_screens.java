@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.menu.storage.TesuControllerMenu;
+import com.miophas.singularity_iteration.common.menu.storage.GESUCoreMenu;
+import com.miophas.singularity_iteration.common.menu.producer.LapisReactorCoolantInjectorMenu;
+import com.miophas.singularity_iteration.common.menu.producer.RedstoneReactorCoolantInjectorMenu;
+import com.miophas.singularity_iteration.common.menu.kuentity.KineticGeneratorElcMenu;
+import com.miophas.singularity_iteration.common.menu.huentity.HeatGeneratorElcMenu;
 import com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceAdvancedMenu;
 import com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceMenu;
 import static com.miophas.singularity_iteration.common.menu.tool.mio_icif_tool_menus.*;
@@ -29,8 +35,8 @@ public class mio_icif_screens {
         event.register(COMPRESSOR_ADVANCED_ELC_MENU_TYPE.get(), AdvancedCompressorScreen::new);
         event.register(METAL_FORMER_ADVANCED_MENU_TYPE.get(), mio_icif_gui_metal_former_advanced::new);
         event.register(WASHER_ELC_MENU_TYPE.get(), mio_icif_gui_washer_elc::new);
-        event.register(FERMENTER_ELC_MENU_TYPE.get(), mio_icif_gui_fermenter_elc::new);
-        event.register(OIL_REFINERY_ELC_MENU_TYPE.get(), mio_icif_gui_oil_refinery_elc::new);
+        event.register(FERMENTER_ELC_MENU_TYPE.get(), FermenterScreen::new);
+        event.register(OIL_REFINERY_ELC_MENU_TYPE.get(), OilRefineryScreen::new);
         event.<BlastFurnaceMenu, BlastFurnaceScreen<BlastFurnaceMenu>>register(BLAST_FURNACE_MENU_TYPE.get(), BlastFurnaceScreen::plain);
         event.register(BLAST_FURNACE_ELC_MENU_TYPE.get(), ElectricBlastFurnaceScreen::new);
         event.<BlastFurnaceAdvancedMenu, BlastFurnaceScreen<BlastFurnaceAdvancedMenu>>register(BLAST_FURNACE_ADVANCED_MENU_TYPE.get(), BlastFurnaceScreen::advanced);
@@ -55,9 +61,9 @@ public class mio_icif_screens {
         event.register(FUSION_CONTROLLER_MENU_TYPE.get(), FusionControllerScreen::new);
         event.register(FUSION_FUEL_PORT_MENU_TYPE.get(), FusionItemPortScreen::new);
         event.register(FUSION_COOLANT_PORT_MENU_TYPE.get(), FusionItemPortScreen::new);
-        event.register(HEAT_GENERATOR_ELC_MENU_TYPE.get(), mio_icif_gui_heat_generator_elc::new);
-        event.register(SOLID_HEAT_GENERATOR_MENU_TYPE.get(), mio_icif_gui_solid_heat_generator::new);
-        event.register(FLUID_HEAT_GENERATOR_MENU_TYPE.get(), mio_icif_gui_fluid_heat_generator::new);
+        event.<HeatGeneratorElcMenu, ElectricConverterScreen<HeatGeneratorElcMenu>>register(HEAT_GENERATOR_ELC_MENU_TYPE.get(), ElectricConverterScreen::heat);
+        event.register(SOLID_HEAT_GENERATOR_MENU_TYPE.get(), SolidHeatGeneratorScreen::new);
+        event.register(FLUID_HEAT_GENERATOR_MENU_TYPE.get(), FluidHeatGeneratorScreen::new);
         event.register(RT_HEAT_GENERATOR_MENU_TYPE.get(), RtHeatScreen::new);
         event.register(STIRLING_GENERATOR_MENU_TYPE.get(), StirlingScreen::new);
         event.register(DROP_GENERATOR_MENU_TYPE.get(), IncineratorScreen::new);
@@ -69,7 +75,7 @@ public class mio_icif_screens {
         event.register(KINETIC_GENERATOR_MENU_TYPE.get(), ShaftScreen::new);
         event.register(TURBO_KINETIC_GENERATOR_MENU_TYPE.get(), ShaftScreen::new);
         event.register(TWIN_TURBO_KINETIC_GENERATOR_MENU_TYPE.get(), ShaftScreen::new);
-        event.register(KINETIC_GENERATOR_ELC_MENU_TYPE.get(), mio_icif_gui_kinetic_generator_elc::new);
+        event.<KineticGeneratorElcMenu, ElectricConverterScreen<KineticGeneratorElcMenu>>register(KINETIC_GENERATOR_ELC_MENU_TYPE.get(), ElectricConverterScreen::kinetic);
         event.register(WIND_KINETIC_GENERATOR_MENU_TYPE.get(), mio_icif_gui_wind_kinetic_generator::new);
         event.register(WATER_KINETIC_GENERATOR_MENU_TYPE.get(), WaterRotorScreen::new);
         event.register(STIRLING_KINETIC_GENERATOR_MENU_TYPE.get(), StirlingKineticScreen::new);
@@ -78,7 +84,7 @@ public class mio_icif_screens {
         event.register(TRADE_TERMINAL_MENU_TYPE.get(), TradeTerminalScreen::new);
         event.register(TRADE_BOX_MENU_TYPE.get(), TradeBoxScreen::new);
         event.register(TRADE_BOX_ADVANCED_MENU_TYPE.get(), TradeBoxScreen::new);
-        event.register(HEAT_SOURCE_FLUID_MENU_TYPE.get(), mio_icif_gui_heat_source_fluid::new);
+        event.register(HEAT_SOURCE_FLUID_MENU_TYPE.get(), HeatExchangerScreen::new);
         event.register(COMPRESSOR_ELC_MENU_TYPE.get(), CompressorScreen::new);
         event.register(CANNER_ELC_MENU_TYPE.get(), mio_icif_gui_canner_elc::new);
         event.register(MINER_ELC_MENU_TYPE.get(), MinerScreen::new);
@@ -91,11 +97,11 @@ public class mio_icif_screens {
         event.register(NEUTRON_POLYMERIZER_MENU_TYPE.get(), mio_icif_gui_neutron_polymerizer::new);
         event.register(METAL_FORMER_MENU_TYPE.get(), mio_icif_gui_metal_former::new);
         event.register(MATRON_ELC_MENU_TYPE.get(), CropMatronScreen::new);
-        event.register(REACTOR_FLUID_PORT_MENU_TYPE.get(), mio_icif_gui_reactor_fluid_port::new);
+        event.register(REACTOR_FLUID_PORT_MENU_TYPE.get(), FluidPortScreen::new);
         event.register(FLUID_REACTOR_MENU_TYPE.get(), mio_icif_gui_nuclear_reactor_fluid::new);
-        event.register(REDSTONE_REACTOR_COOLANT_INJECTOR_MENU_TYPE.get(), mio_icif_gui_redstone_reactor_coolant_injector::new);
-        event.register(LAPIS_REACTOR_COOLANT_INJECTOR_MENU_TYPE.get(), mio_icif_gui_lapis_reactor_coolant_injector::new);
-        event.register(NUKE_MENU_TYPE.get(), mio_icif_gui_nuke::new);
+        event.<RedstoneReactorCoolantInjectorMenu, CoolantInjectorScreen<RedstoneReactorCoolantInjectorMenu>>register(REDSTONE_REACTOR_COOLANT_INJECTOR_MENU_TYPE.get(), CoolantInjectorScreen::new);
+        event.<LapisReactorCoolantInjectorMenu, CoolantInjectorScreen<LapisReactorCoolantInjectorMenu>>register(LAPIS_REACTOR_COOLANT_INJECTOR_MENU_TYPE.get(), CoolantInjectorScreen::new);
+        event.register(NUKE_MENU_TYPE.get(), NukeScreen::new);
         event.register(RT_GENERATOR_MENU_TYPE.get(), RtgScreen::new);
         event.register(ADVANCED_SOLAR_PANEL_MENU_TYPE.get(), SolarPanelScreen::new);
         event.register(HYBRID_SOLAR_PANEL_MENU_TYPE.get(), SolarPanelScreen::new);
@@ -131,8 +137,8 @@ public class mio_icif_screens {
         event.register(CREATIVE_GENERATOR_MENU_TYPE.get(), CreativeGeneratorScreen::new);
         event.register(TESU_OUTPUT_MENU_TYPE.get(), TesuOutputScreen::new);
         event.register(CHUNK_LOADER_MENU_TYPE.get(), mio_icif_gui_chunk_loader::new);
-        event.register(GESU_CORE_MENU_TYPE.get(), mio_icif_gui_gesu_core::new);
-        event.register(TESU_CONTROLLER_MENU_TYPE.get(), TesuControllerScreen::new);
+        event.<GESUCoreMenu, StorageCoreScreen<GESUCoreMenu>>register(GESU_CORE_MENU_TYPE.get(), StorageCoreScreen::gesu);
+        event.<TesuControllerMenu, StorageCoreScreen<TesuControllerMenu>>register(TESU_CONTROLLER_MENU_TYPE.get(), StorageCoreScreen::tesu);
         event.register(LARGE_FABRICATOR_CORE_MENU_TYPE.get(), mio_icif_gui_large_fabricator_core::new);
         event.register(OIL_RIG_PANEL_MENU_TYPE.get(), mio_icif_gui_oil_rig_panel::new);
     }

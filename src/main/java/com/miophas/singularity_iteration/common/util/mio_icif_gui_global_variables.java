@@ -125,16 +125,8 @@ public final class mio_icif_gui_global_variables {
     // 提取机专属工作进度条 xy=(126,307) uv=(22,15) - 从左往右填充
 
     // 发酵机工作进度条 xy=(96,259) uv=(40,7) - 从左往右填充
-    public static final int FERMENTER_PROGRESS_X = 96;
-    public static final int FERMENTER_PROGRESS_Y = 259;
-    public static final int FERMENTER_PROGRESS_U = 40;
-    public static final int FERMENTER_PROGRESS_V = 7;
 
     // 发酵机热量条 xy=(156,259) uv=(40,3) - 从左往右填充
-    public static final int FERMENTER_HEAT_X = 156;
-    public static final int FERMENTER_HEAT_Y = 259;
-    public static final int FERMENTER_HEAT_U = 40;
-    public static final int FERMENTER_HEAT_V = 3;
 
     // 标准流体槽背景 xy=(38,2) uv=(20,55)
     public static final int FLUID_TANK_BG_TEXTURE_X = 38;
@@ -159,16 +151,8 @@ public final class mio_icif_gui_global_variables {
     public static final int FLUID_TANK_SCALE_V = 37;
 
     // 标准火焰标志背景 xy=(198,259) uv=(14,14) - 固定显示
-    public static final int FLAME_ICON_BG_X = 198;
-    public static final int FLAME_ICON_BG_Y = 259;
-    public static final int FLAME_ICON_BG_U = 14;
-    public static final int FLAME_ICON_BG_V = 14;
 
     // 标准火焰标志 xy=(214,259) uv=(14,14) - 从下往上填充
-    public static final int FLAME_ICON_X = 214;
-    public static final int FLAME_ICON_Y = 259;
-    public static final int FLAME_ICON_U = 14;
-    public static final int FLAME_ICON_V = 14;
 
     // 金属成型机专属工作进度条背景 xy=(208,304) uv=(48,17)
 

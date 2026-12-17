@@ -60,6 +60,12 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
         return () -> withPowerLines(List.of(amount(stored.get(), capacity.get(), "EU")));
     }
 
+    /** A flame (14 x 14) that burns down with {@code left}. */
+    protected final void flame(int x, int y, DoubleSupplier left) {
+        gauges.add(new Gauge(x, y, 14, 14, (g, px, py) -> VanillaFrame.flame(g, px, py, left.getAsDouble()),
+            () -> List.of(Component.translatable("gui.mio_icif.gauge.fuel", percent(left.getAsDouble())))));
+    }
+
     /** The furnace arrow (22 x 15). */
     protected final void progress(int x, int y, MachineMenu.Value done, MachineMenu.Value needed) {
         gauges.add(new Gauge(x, y, 22, 15, (g, px, py) -> VanillaFrame.arrow(g, px, py, share(done, needed)),
@@ -75,14 +81,18 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
         }, tip));
     }
 
-    /** A tank that lies on its side (its fluid fills it from the left), or stands when it is higher than wide. */
+    /** A tank that lies on its side (its fluid fills it from the left), or stands when it is less than twice as wide as high. */
+    protected final void tank(int x, int y, int w, int h, MachineMenu.Tank tank) {
+        tank(x, y, w, h, tank::fluid, tank::capacity, Component.translatable("gui.mio_icif.gauge.empty"));
+    }
+
     protected final void tank(int x, int y, int w, int h, Supplier<net.neoforged.neoforge.fluids.FluidStack> fluid, java.util.function.IntSupplier capacity,
                               Component emptyName) {
         gauges.add(new Gauge(x, y, w, h, (g, px, py) -> {
             VanillaFrame.inset(g, px, py, w, h, VanillaFrame.SLOT);
             var held = fluid.get();
             double share = capacity.getAsInt() <= 0 ? 0 : Math.min(1, (double) held.getAmount() / capacity.getAsInt());
-            int iw = w - 2, ih = h - 2, fw = w > h ? (int) Math.ceil(iw * share) : iw, fh = w > h ? ih : (int) Math.ceil(ih * share);
+            int iw = w - 2, ih = h - 2, fw = w > 2 * h ? (int) Math.ceil(iw * share) : iw, fh = w > 2 * h ? ih : (int) Math.ceil(ih * share);
             VanillaFrame.fluid(g, px + 1, py + 1 + ih - fh, fw, fh, held);
         }, () -> {
             var held = fluid.get();
@@ -117,6 +127,11 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
         for (Want want : wants) if (slot.index >= want.first && slot.index < want.first + want.count) return want.hint.get();
         return menu instanceof MachineMenu<?> machine && machine.machineSlotType(slot) == SlotType.BATTERY
             ? Component.translatable("gui.mio_icif.process.slot.battery") : null;
+    }
+
+    /** A large number with its middle at {@code cx}. */
+    protected final void bigCentred(GuiGraphics g, Component text, int cx, int y, int rgb) {
+        VanillaFrame.bigText(g, text, cx - font.width(text), y, rgb);
     }
 
     /** {@code text} with its middle at {@code cx}, at most {@code room} wide. */

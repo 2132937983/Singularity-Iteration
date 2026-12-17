@@ -109,16 +109,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     protected static final int HEAT_ENERGY_CENTRIFUGE_U = mio_icif_gui_global_variables.HEAT_ENERGY_CENTRIFUGE_U;
     protected static final int HEAT_ENERGY_CENTRIFUGE_V = mio_icif_gui_global_variables.HEAT_ENERGY_CENTRIFUGE_V;
 
-    protected static final int FERMENTER_PROGRESS_WIDTH = mio_icif_gui_global_variables.FERMENTER_PROGRESS_U;
-    protected static final int FERMENTER_PROGRESS_HEIGHT = mio_icif_gui_global_variables.FERMENTER_PROGRESS_V;
-    protected static final int FERMENTER_PROGRESS_U = mio_icif_gui_global_variables.FERMENTER_PROGRESS_X;
-    protected static final int FERMENTER_PROGRESS_V = mio_icif_gui_global_variables.FERMENTER_PROGRESS_Y;
-
-    protected static final int FERMENTER_HEAT_WIDTH = mio_icif_gui_global_variables.FERMENTER_HEAT_U;
-    protected static final int FERMENTER_HEAT_HEIGHT = mio_icif_gui_global_variables.FERMENTER_HEAT_V;
-    protected static final int FERMENTER_HEAT_U = mio_icif_gui_global_variables.FERMENTER_HEAT_X;
-    protected static final int FERMENTER_HEAT_V = mio_icif_gui_global_variables.FERMENTER_HEAT_Y;
-
     protected static final int FLUID_TANK_BG_WIDTH = mio_icif_gui_global_variables.FLUID_TANK_BG_U;
     protected static final int FLUID_TANK_BG_HEIGHT = mio_icif_gui_global_variables.FLUID_TANK_BG_V;
     protected static final int FLUID_TANK_BG_U = mio_icif_gui_global_variables.FLUID_TANK_BG_TEXTURE_X;
@@ -136,16 +126,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     protected static final int FLUID_TANK_SCALE_HEIGHT = mio_icif_gui_global_variables.FLUID_TANK_SCALE_V;
     protected static final int FLUID_TANK_SCALE_U = mio_icif_gui_global_variables.FLUID_TANK_SCALE_X;
     protected static final int FLUID_TANK_SCALE_V = mio_icif_gui_global_variables.FLUID_TANK_SCALE_Y;
-
-    protected static final int FLAME_ICON_BG_WIDTH = mio_icif_gui_global_variables.FLAME_ICON_BG_U;
-    protected static final int FLAME_ICON_BG_HEIGHT = mio_icif_gui_global_variables.FLAME_ICON_BG_V;
-    protected static final int FLAME_ICON_BG_U = mio_icif_gui_global_variables.FLAME_ICON_BG_X;
-    protected static final int FLAME_ICON_BG_V = mio_icif_gui_global_variables.FLAME_ICON_BG_Y;
-
-    protected static final int FLAME_ICON_WIDTH = mio_icif_gui_global_variables.FLAME_ICON_U;
-    protected static final int FLAME_ICON_HEIGHT = mio_icif_gui_global_variables.FLAME_ICON_V;
-    protected static final int FLAME_ICON_U = mio_icif_gui_global_variables.FLAME_ICON_X;
-    protected static final int FLAME_ICON_V = mio_icif_gui_global_variables.FLAME_ICON_Y;
 
     // 滑块纹理
     protected static final int SCROLLBAR_TEXTURE_X = mio_icif_gui_global_variables.SCROLLBAR_TEXTURE_X;
@@ -852,21 +832,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         // 默认空实现，子类重写
     }
 
-    // 绘制标准能量条 - 储电盒 - 发电机
-    protected void drawEnergyBar(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
-        // 先渲染背景
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) ENERGY_BAR_BG_TEXTURE_X, (float) ENERGY_BAR_BG_TEXTURE_Y,
-            ENERGY_BAR_BG_WIDTH, ENERGY_BAR_BG_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-        
-        // 再渲染能量条，相对背景向右移动2像素
-        if (progressPixels <= 0) return;
-        int progressToDraw = Math.min(progressPixels, ENERGY_BAR_WIDTH);
-        guiGraphics.blit(ATLAS_TEXTURE, x + 2, y, 0,
-            (float) ENERGY_BAR_TEXTURE_X, (float) ENERGY_BAR_TEXTURE_Y,
-            progressToDraw, ENERGY_BAR_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
     // === banked smelting XP: readout + "collect" button (points go straight into the XP bar) ===
 
     // === 进度箭头（先渲染背景，再从左往右填充）===
@@ -887,22 +852,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
             (float) ARROW_U, (float) ARROW_V,
             progressToDraw, ARROW_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
-    // === 发酵机工作进度条（从左往右填充，无背景）===
-    protected void drawFermenterProgress(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
-        if (progressPixels <= 0) return;
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) FERMENTER_PROGRESS_U, (float) FERMENTER_PROGRESS_V,
-            progressPixels, FERMENTER_PROGRESS_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
-    // === 发酵机热量条（从左往右填充，无背景）===
-    protected void drawFermenterHeat(GuiGraphics guiGraphics, int x, int y, int heatPixels) {
-        if (heatPixels <= 0) return;
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) FERMENTER_HEAT_U, (float) FERMENTER_HEAT_V,
-            heatPixels, FERMENTER_HEAT_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
     }
 
     // === 标准流体槽（固定渲染背景，流体相对背景偏移(4,4)，刻度相对背景偏移(7,9)且在最顶层）===
@@ -957,24 +906,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
             LIGHTNING_WIDTH, energyHeight, ATLAS_WIDTH, ATLAS_HEIGHT);
     }
 
-    // === 火焰能量图标（先渲染背景，再从下往上填充）===
-    protected void drawFlameEnergy(GuiGraphics guiGraphics, int x, int y, int energy, int maxEnergy) {
-        // 先渲染背景
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) FLAME_ICON_BG_U, (float) FLAME_ICON_BG_V,
-            FLAME_ICON_BG_WIDTH, FLAME_ICON_BG_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-        
-        // 再渲染能量图标
-        if (energy <= 0 || maxEnergy <= 0) return;
-        int energyHeight = (int) Math.max(0, Math.min((long) energy * FLAME_ICON_HEIGHT / maxEnergy, FLAME_ICON_HEIGHT));
-        if (energyHeight <= 0) return;
-        int drawY = y + FLAME_ICON_HEIGHT - energyHeight;
-        int textureV = FLAME_ICON_V + FLAME_ICON_HEIGHT - energyHeight;
-        guiGraphics.blit(ATLAS_TEXTURE, x, drawY, 0,
-            (float) FLAME_ICON_U, (float) textureV,
-            FLAME_ICON_WIDTH, energyHeight, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
     // === 动能条（从左往右填充）===
     protected void drawKineticBar(GuiGraphics guiGraphics, int x, int y, int kinetic, int maxKinetic) {
         if (kinetic <= 0 || maxKinetic <= 0) return;
@@ -999,18 +930,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         return mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
     }
 
-    protected void renderEnergyTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int energy, int maxEnergy) {
-        guiGraphics.renderComponentTooltip(this.font,
-            withPowerLines(java.util.List.of(Component.literal(energy + "/" + maxEnergy + " EU"))),
-            mouseX, mouseY);
-    }
-
-    protected void renderProgressTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int progress, int maxProgress) {
-        guiGraphics.renderTooltip(this.font,
-            Component.literal(progress + "/" + maxProgress),
-            mouseX, mouseY);
-    }
-    
     // === 红石模式按钮渲染 ===
     /**
      * 绘制红石模式按钮

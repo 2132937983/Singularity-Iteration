@@ -22,5 +22,6 @@ public final class ModDataGenerators {
         Path data = ModList.get().getModFileById(Singularity_Iteration.MOD_ID).getFile().findResource("data");
         var generator = event.getGenerator();
         generator.addProvider(event.includeServer(), new RecipeUnlockProvider(generator.getPackOutput(), data));
+        generator.addProvider(event.includeServer(), new BlockLootProvider(generator.getPackOutput(), event.getLookupProvider(), event.getExistingFileHelper()));
     }
 }

@@ -35,7 +35,7 @@ for metal, layer in [('gold', 2), ('iron', 2), ('iron', 3)]:
         for model in models if isinstance(models, list) else [models]:
             verify_model(model['model'])
     verify_model(f'mio_icif:item/wiring/cable/{name}')
-    read(data / f'loot_table/blocks/wiring/cable/{name}.json')
+    read(data.parents[3] / f'generated/resources/data/mio_icif/loot_table/blocks/wiring/cable/{name}.json')
     for bulk in [False, True]:
         recipe = read(data / f'recipe/insulate_{metal}_cable_{layer}{"_bulk" if bulk else ""}.json')
         assert len(recipe['ingredients']) == 1 + (layer if bulk else 1)

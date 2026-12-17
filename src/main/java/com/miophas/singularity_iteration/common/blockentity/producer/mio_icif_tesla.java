@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_tesla;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -166,12 +165,12 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
 
         // 检测红石信号和激活状态
         boolean hasRedstoneSignal = level.hasNeighborSignal(pos);
-        boolean isActive = state.getValue(mio_icif_block_tesla.ACTIVE);
+        boolean isActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
 
         // 同步激活状态
         boolean shouldBeActive = hasRedstoneSignal && blockEntity.getEnergyStorage().getAmount() >= MIN_WORKING_ENERGY;
         if (shouldBeActive != isActive) {
-            level.setBlock(pos, state.setValue(mio_icif_block_tesla.ACTIVE, shouldBeActive), 3);
+            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, shouldBeActive), 3);
         }
 
         // 如果没有红石信号或能量不足，停止工作

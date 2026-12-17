@@ -1,6 +1,11 @@
 package com.miophas.singularity_iteration.common.machine;
 
+import com.miophas.singularity_iteration.common.blockentity.checker.mio_icif_checker;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.mio_icif_lathe;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_electrolyzer_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matron_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_megnetizer;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_tesla;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_blast_furnace_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_block_cutter;
@@ -31,6 +36,8 @@ import net.minecraft.world.SimpleMenuProvider;
  * {@link StandardMachineBlock} does (facing, lit state, menu, server ticker, comparator). Each entry keeps its old
  * block's comparator formula and way of opening the menu; registry IDs, block states and hardness are unchanged.
  * The loop sounds stay in the machine sound table.
+ *
+ * <p>0.1.11.377 (batch 2): five more whose old blocks used other on/off states (or none); each keeps its state names.
  */
 public final class StandardMachines {
     private StandardMachines() {}
@@ -113,7 +120,34 @@ public final class StandardMachines {
         "wiring/block_wireless_power_transmission_node", 3.0f, mio_icif_block_entities.WIRELESS_POWER_TRANSMISSION_NODE,
         mio_icif_wireless_power_transmission_node::new, mio_icif_wireless_power_transmission_node::tick).noMenu();
 
+    // 0.1.11.377 (batch 2): other on/off states.
+    public static final MachineDefinition<mio_icif_megnetizer> MAGNETIZER = MachineDefinition.of("producer/block_magnetizer", 3.0f,
+        mio_icif_block_entities.MAGNETIZER_ENTITY_TYPE, mio_icif_megnetizer::new, mio_icif_megnetizer::tick)
+        .states(StandardMachineBlock.ACTIVE);
+    public static final MachineDefinition<mio_icif_tesla> TESLA_COIL = MachineDefinition.of("producer/block_tesla", 3.0f,
+        mio_icif_block_entities.TESLA_ENTITY_TYPE, mio_icif_tesla::new, mio_icif_tesla::tick)
+        .states(StandardMachineBlock.ACTIVE);
+    public static final MachineDefinition<mio_icif_matron_elc> CROP_MATRON = MachineDefinition.of("producer/block_matron_elc", 3.0f,
+        mio_icif_block_entities.MATRON_ELC_ENTITY_TYPE, mio_icif_matron_elc::new, mio_icif_matron_elc::tick)
+        .states(StandardMachineBlock.WORKING);
+    /** Shows charging and discharging; the comparator gives the stored chemical energy. */
+    public static final MachineDefinition<mio_icif_electrolyzer_elc> ELECTROLYZER = MachineDefinition.of("producer/block_electrolyzer_elc", 3.0f,
+        mio_icif_block_entities.ELECTROLYZER,
+        (pos, state) -> new mio_icif_electrolyzer_elc(pos, state, mio_icif_block_entities.ELECTROLYZER.get()),
+        (level, pos, state, electrolyzer) -> {
+            mio_icif_electrolyzer_elc.tick(level, pos, state, electrolyzer);
+            boolean charging = electrolyzer.isCharging(), discharging = electrolyzer.isDischarging();
+            if (state.getValue(StandardMachineBlock.CHARGING) != charging || state.getValue(StandardMachineBlock.DISCHARGING) != discharging)
+                level.setBlockAndUpdate(pos, state.setValue(StandardMachineBlock.CHARGING, charging).setValue(StandardMachineBlock.DISCHARGING, discharging));
+        })
+        .states(StandardMachineBlock.CHARGING, StandardMachineBlock.DISCHARGING)
+        .comparator(electrolyzer -> (int) (electrolyzer.getChemicalEnergy() * 15 / electrolyzer.getMaxChemicalEnergy()));
+    /** The voltage checker: no on/off state, no menu. */
+    public static final MachineDefinition<mio_icif_checker> CHECKER = MachineDefinition.of("checker/block_checker", 0.5f,
+        mio_icif_block_entities.CHECKER_ENTITY_TYPE, mio_icif_checker::new, mio_icif_checker::tick)
+        .noStates().noMenu();
+
     public static final List<MachineDefinition<?>> ALL = List.of(SORTER, FLUID_DISTRIBUTOR, WEIGHTED_FLUID_DISTRIBUTOR,
         FLUID_REGULATOR, BATCH_CRAFTER, ITEM_BUFFER, RECYCLER, INDUCTION_FURNACE, BLAST_FURNACE, NEUTRON_POLYMERIZER, CENTRIFUGE,
-        ORE_WASHER, BLOCK_CUTTER, LATHE, MATTER_GENERATOR, WIRELESS_NODE);
+        ORE_WASHER, BLOCK_CUTTER, LATHE, MATTER_GENERATOR, WIRELESS_NODE, MAGNETIZER, TESLA_COIL, CROP_MATRON, ELECTROLYZER, CHECKER);
 }

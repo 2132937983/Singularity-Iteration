@@ -352,10 +352,10 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
         else if (workingHold > 0) workingHold--;
         boolean shown = workingHold > 0;
         BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof com.miophas.singularity_iteration.common.block.producer.mio_icif_block_matron) {
-            boolean currentWorking = state.getValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_matron.WORKING);
+        if (com.miophas.singularity_iteration.common.machine.StandardMachineBlock.is(state, com.miophas.singularity_iteration.common.machine.StandardMachines.CROP_MATRON)) {
+            boolean currentWorking = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.WORKING);
             if (currentWorking != shown) {
-                level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_matron.WORKING, shown), 3);
+                level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.WORKING, shown), 3);
             }
         }
     }

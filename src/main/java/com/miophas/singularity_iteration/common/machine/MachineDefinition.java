@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * the machine sound and the menu check come from it. Registry IDs, block states and saved keys are as before.
  *
  * <p>Start with {@link #of} and add what the machine needs: {@link #comparator}, {@link #sound}, {@link #menu},
- * {@link #noMenu}, {@link #openedWithPos}. 0.1.11.376: the comparator is a formula per machine (was: filled slots or none),
+ * {@link #noMenu}, {@link #openedWithPos}, {@link #states}, {@link #noStates}. 0.1.11.376: the comparator is a formula per machine (was: filled slots or none),
  * and the menu can be built by the definition, be absent, or be opened with the block position.
  *
  * @param id         the block's registry path, e.g. {@code producer/block_powder_elc}
@@ -29,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * @param loopSound  the running sound, or null when the machine sound table gives it (or the machine is silent)
  * @param menu       the menu a click opens, or null when a click does nothing
  * @param sendsPos   the menu is opened with the block position (menus whose client side reads it)
+ * @param states     the on/off block states besides facing, all off at first (0.1.11.377; default {@code lit})
  */
 public record MachineDefinition<E extends BlockEntity>(
     String id,
@@ -39,7 +40,8 @@ public record MachineDefinition<E extends BlockEntity>(
     @Nullable Comparator<E> comparator,
     @Nullable Supplier<SoundEvent> loopSound,
     @Nullable Menu<E> menu,
-    boolean sendsPos) {
+    boolean sendsPos,
+    java.util.List<net.minecraft.world.level.block.state.properties.BooleanProperty> states) {
 
     @FunctionalInterface
     public interface Factory<E extends BlockEntity> {
@@ -62,27 +64,37 @@ public record MachineDefinition<E extends BlockEntity>(
     public static <E extends BlockEntity> MachineDefinition<E> of(String id, float strength,
             Supplier<? extends BlockEntityType<E>> type, Factory<E> factory, BlockEntityTicker<E> ticker) {
         return new MachineDefinition<>(id, strength, type, factory, ticker, null, null,
-            machine -> machine instanceof MenuProvider provider ? provider : null, false);
+            machine -> machine instanceof MenuProvider provider ? provider : null, false, java.util.List.of(StandardMachineBlock.LIT));
     }
 
     public MachineDefinition<E> comparator(Comparator<E> signal) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, signal, loopSound, menu, sendsPos);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, signal, loopSound, menu, sendsPos, states);
     }
 
     public MachineDefinition<E> sound(Supplier<SoundEvent> loop) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loop, menu, sendsPos);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loop, menu, sendsPos, states);
     }
 
     public MachineDefinition<E> menu(Menu<E> opens) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, opens, sendsPos);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, opens, sendsPos, states);
     }
 
     public MachineDefinition<E> noMenu() {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, null, sendsPos);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, null, sendsPos, states);
     }
 
     public MachineDefinition<E> openedWithPos() {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, true);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, true, states);
+    }
+
+    /** No on/off state: the block has only its facing. */
+    public MachineDefinition<E> noStates() {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, java.util.List.of());
+    }
+
+    /** Uses these on/off states instead of {@code lit}. */
+    public MachineDefinition<E> states(net.minecraft.world.level.block.state.properties.BooleanProperty... on) {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, java.util.List.of(on));
     }
 
     /** The comparator signal of {@code entity} when it is this machine's block entity, else 0. */

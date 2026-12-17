@@ -29,15 +29,34 @@ import org.jetbrains.annotations.Nullable;
 public class StandardMachineBlock extends mio_icif_entity_block {
     /** Shown while the machine works (block state {@code lit}, unchanged from the old block classes). */
     public static final BooleanProperty LIT = BooleanProperty.create("lit");
+    /**
+     * 0.1.11.377: the other on/off states machines use, one instance per name. A machine's states come from its
+     * definition ({@link MachineDefinition#states}); the block entity sets them through these constants.
+     */
+    public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+    public static final BooleanProperty WORKING = BooleanProperty.create("working");
+    public static final BooleanProperty CHARGING = BooleanProperty.create("charging");
+    public static final BooleanProperty DISCHARGING = BooleanProperty.create("discharging");
+
+    /** The definition of the block being built: the block states are made in the super constructor, before fields are set. */
+    private static final ThreadLocal<MachineDefinition<?>> BUILDING = new ThreadLocal<>();
 
     private final MachineDefinition<?> definition;
     private final MapCodec<StandardMachineBlock> codec;
 
     public StandardMachineBlock(MachineDefinition<?> definition, Properties properties) {
-        super(properties);
+        super(building(definition, properties));
+        BUILDING.remove();
         this.definition = definition;
         this.codec = simpleCodec(p -> new StandardMachineBlock(definition, p));
-        registerDefaultState(stateDefinition.any().setValue(LIT, false));
+        BlockState state = stateDefinition.any();
+        for (BooleanProperty on : definition.states()) state = state.setValue(on, false);
+        registerDefaultState(state);
+    }
+
+    private static Properties building(MachineDefinition<?> definition, Properties properties) {
+        BUILDING.set(definition);
+        return properties;
     }
 
     public MachineDefinition<?> definition() {
@@ -47,7 +66,9 @@ public class StandardMachineBlock extends mio_icif_entity_block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(LIT);
+        MachineDefinition<?> building = BUILDING.get();
+        if (building == null) throw new IllegalStateException("a StandardMachineBlock is built only from its definition");
+        builder.add(building.states().toArray(new BooleanProperty[0]));
     }
 
     @Override

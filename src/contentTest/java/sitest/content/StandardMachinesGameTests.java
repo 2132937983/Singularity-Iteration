@@ -29,12 +29,19 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 /**
  * 0.1.11.376 (architecture audit P3 rollout, batch 1): the 16 machines moved onto {@link StandardMachineBlock} keep
  * what their old block classes had: registry ID, states, hardness, block entity, server-only ticker, menu (or none)
- * and each machine's own comparator formula.
+ * and each machine's own comparator formula. 0.1.11.377: five more with their own on/off states (or none).
  */
 @GameTestHolder(ContentTestMod.ID)
 @PrefixGameTestTemplate(false)
 public final class StandardMachinesGameTests {
     private StandardMachinesGameTests() {}
+
+    /** The block states each machine had; all others had facing and lit. */
+    private static final Map<MachineDefinition<?>, Set<String>> STATES = Map.of(
+        StandardMachines.MAGNETIZER, Set.of("facing", "active"), StandardMachines.TESLA_COIL, Set.of("facing", "active"),
+        StandardMachines.CROP_MATRON, Set.of("facing", "working"),
+        StandardMachines.ELECTROLYZER, Set.of("facing", "charging", "discharging"), StandardMachines.CHECKER, Set.of("facing"));
+    private static final Set<MachineDefinition<?>> NO_MENU = Set.of(StandardMachines.WIRELESS_NODE, StandardMachines.CHECKER);
 
     private static Block block(MachineDefinition<?> d) {
         return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", d.id()));
@@ -42,14 +49,14 @@ public final class StandardMachinesGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void rolledOutBlocksKeepTheirStates(GameTestHelper h) {
-        h.assertTrue(StandardMachines.ALL.size() == 16, "16 machines, got " + StandardMachines.ALL.size());
+        h.assertTrue(StandardMachines.ALL.size() == 21, "21 machines, got " + StandardMachines.ALL.size());
         List<String> wrong = new ArrayList<>();
         for (MachineDefinition<?> d : StandardMachines.ALL) {
             Block b = block(d);
             if (!(b instanceof StandardMachineBlock s) || s.definition() != d) { wrong.add(d.id() + " is " + b); continue; }
             Set<String> states = b.getStateDefinition().getProperties().stream().map(Property::getName).collect(Collectors.toSet());
-            if (!states.equals(Set.of("facing", "lit"))) wrong.add(d.id() + " states " + states);
-            if (b.defaultBlockState().getValue(StandardMachineBlock.LIT)) wrong.add(d.id() + " starts lit");
+            if (!states.equals(STATES.getOrDefault(d, Set.of("facing", "lit")))) wrong.add(d.id() + " states " + states);
+            for (var on : d.states()) if (b.defaultBlockState().getValue(on)) wrong.add(d.id() + " starts " + on.getName());
             if (b.defaultDestroyTime() != d.strength()) wrong.add(d.id() + " hardness " + b.defaultDestroyTime());
         }
         h.assertTrue(wrong.isEmpty(), "blocks: " + wrong);
@@ -71,7 +78,7 @@ public final class StandardMachinesGameTests {
             var state = h.getBlockState(at);
             if (state.getTicker(h.getLevel(), be.getType()) == null) wrong.add(d.id() + " has no server ticker");
             var menu = d.menuOf(be);
-            if (d == StandardMachines.WIRELESS_NODE) {
+            if (NO_MENU.contains(d)) {
                 if (menu != null) wrong.add(d.id() + " has a menu");
                 var hit = new BlockHitResult(h.absoluteVec(at.getCenter()), Direction.UP, h.absolutePos(at), false);
                 if (state.useWithoutItem(h.getLevel(), player, hit).consumesAction()) wrong.add(d.id() + " consumes a click");
@@ -79,6 +86,10 @@ public final class StandardMachinesGameTests {
             }
             if (menu == null) { wrong.add(d.id() + " has no menu"); continue; }
             var open = menu.createMenu(0, player.getInventory(), player);
+            if (d == StandardMachines.TESLA_COIL) {   // its block entity has no screen, as before: a click opens nothing
+                if (open != null) wrong.add(d.id() + " opens a screen");
+                continue;
+            }
             if (open == null) { wrong.add(d.id() + " menu is null"); continue; }
             player.setPos(h.absoluteVec(at.getCenter()));
             if (!open.stillValid(player)) wrong.add(d.id() + " menu is not valid next to the machine");
@@ -93,7 +104,7 @@ public final class StandardMachinesGameTests {
         // Signal of a freshly placed machine; absent = no comparator output.
         Map<MachineDefinition<?>, Integer> empty = Map.of(StandardMachines.RECYCLER, 1, StandardMachines.INDUCTION_FURNACE, 0,
             StandardMachines.CENTRIFUGE, 0, StandardMachines.ORE_WASHER, 0, StandardMachines.MATTER_GENERATOR, 0,
-            StandardMachines.BATCH_CRAFTER, 0, StandardMachines.ITEM_BUFFER, 0);
+            StandardMachines.BATCH_CRAFTER, 0, StandardMachines.ITEM_BUFFER, 0, StandardMachines.ELECTROLYZER, 0);
         List<String> wrong = new ArrayList<>();
         int x = 0;
         for (MachineDefinition<?> d : StandardMachines.ALL) {
@@ -108,7 +119,7 @@ public final class StandardMachinesGameTests {
             if (signal != expected) wrong.add(d.id() + " empty signal " + signal + ", expected " + expected);
         }
         // The induction furnace: one filled slot gives 15 * 1 / slots, as its old block.
-        BlockPos at = new BlockPos(0, 2, 6);
+        BlockPos at = new BlockPos(0, 2, 7);
         h.setBlock(at, block(StandardMachines.INDUCTION_FURNACE));
         var induction = (AbstractProcessingMachineBlockEntity) h.getBlockEntity(at);
         ((IItemHandlerModifiable) induction.getItemHandler()).setStackInSlot(0, new ItemStack(Items.IRON_ORE));
@@ -117,5 +128,17 @@ public final class StandardMachinesGameTests {
         if (signal != 15 / slots) wrong.add("induction one slot " + signal + ", expected " + 15 / slots);
         h.assertTrue(wrong.isEmpty(), "comparators: " + wrong);
         h.succeed();
+    }
+
+    /** The electrolyzer's ticker still sets its two states from the machine: an idle one clears a stale "charging". */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void electrolyzerTickerDrivesItsStates(GameTestHelper h) {
+        BlockPos at = new BlockPos(1, 2, 1);
+        h.setBlock(at, block(StandardMachines.ELECTROLYZER).defaultBlockState().setValue(StandardMachineBlock.CHARGING, true));
+        h.succeedWhen(() -> {
+            var state = h.getBlockState(at);
+            h.assertTrue(!state.getValue(StandardMachineBlock.CHARGING) && !state.getValue(StandardMachineBlock.DISCHARGING),
+                "an idle electrolyzer still shows " + state);
+        });
     }
 }

@@ -353,6 +353,6 @@ output.accept(mio_icif_blocks.[MACHINE_NAME]_ELC.get());
 ## 六、示例参考
 
 - **压缩机**（0.1.11.371 起的新写法）: `common/machine/processing/` 下的 `ProcessingMachines.COMPRESSOR`（机器定义，方块用通用的 `StandardMachineBlock`）、`CompressorBlockEntity`（继承 `SingleInputMachineBlockEntity`，配方步骤见 `SingleInputRecipe`）、`CompressorMenu`；界面 `common/client/screen/CompressorScreen`
-- **只需朝向、亮灯、界面、tick 的机器**（0.1.11.376 起）: 不再写方块类，在 `common/machine/StandardMachines` 里加一条 `MachineDefinition.of(id, 硬度, 方块实体类型, 构造, tick)`，按需接 `.comparator(公式)`、`.menu(界面)`、`.noMenu()`、`.openedWithPos()`（界面客户端要读方块坐标时）；注册时用 `new StandardMachineBlock(定义, 属性)`。例子：分拣机、回收机、离心机。
+- **只需朝向、亮灯、界面、tick 的机器**（0.1.11.376 起）: 不再写方块类，在 `common/machine/StandardMachines` 里加一条 `MachineDefinition.of(id, 硬度, 方块实体类型, 构造, tick)`，按需接 `.comparator(公式)`、`.menu(界面)`、`.noMenu()`、`.openedWithPos()`（界面客户端要读方块坐标时）、`.states(StandardMachineBlock.ACTIVE …)`（不用默认的 `lit` 状态时；`.noStates()` 为只有朝向）；注册时用 `new StandardMachineBlock(定义, 属性)`。例子：分拣机、回收机、离心机。
 - **采矿机**: `mio_icif_block_miner_elc` / `common/machine/mining/MinerBlockEntity`（0.1.11.374 起，和进阶采矿机共用 `AbstractMinerBlockEntity` 与 `MiningRules`）
 - **高级采矿机**: `mio_icif_block_advanced_miner_elc` / `common/machine/mining/AdvancedMinerBlockEntity`

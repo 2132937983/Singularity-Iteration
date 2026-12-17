@@ -61,7 +61,7 @@ SI_GOLDEN=write ./gradlew runAddonGameTestServer
 
 界面也有样本（0.1.11.391 起）：`ScreenFormatGameTests` 用 `golden/menus.snbt` 检查每个带界面的方块：格子的位置和能放什么、Shift 点击会进哪个格子、客户端菜单告诉界面的每个读数、每个按钮改了存档里的什么。重新生成的方法和存档样本一样。新菜单继承 `MachineMenu`（用电的机器用 `ElectricMenu`，加工机器用 `ProcessingMenu`），格子按用途写，读数一行一个字段。
 
-注册内容也有样本（0.1.11.406 起）：`RegistryFormatGameTests` 用 `golden/registries.snbt` 检查每个方块、物品、方块实体类型和菜单的 ID，以及硬度、爆炸抗性、声音、地图颜色、亮度、堆叠数量这些属性。新增或改动内容后，用同样的方法重新生成，再看差异是不是自己想要的。
+注册内容也有样本（0.1.11.406 起）：`RegistryFormatGameTests` 用 `golden/registries.snbt` 检查每个方块、物品、方块实体类型和菜单的 ID，以及硬度、爆炸抗性、声音、地图颜色、亮度、堆叠数量这些属性。还有每个方块每个面给出的能力，和创造栏的内容与顺序（0.1.11.407 起）。新增或改动内容后，用同样的方法重新生成，再看差异是不是自己想要的。
 
 0.1.11.390 起还有两条规则测试：`noBlockWritesItsSaveByHand` 要求字段写在 `state(StateIO)` 里，不再手写 `saveAdditional` 和 `loadAdditional`；`aRemovedBlockDropsItsOverflow` 要求方块拆除时掉出所有没有格子的物品。
 

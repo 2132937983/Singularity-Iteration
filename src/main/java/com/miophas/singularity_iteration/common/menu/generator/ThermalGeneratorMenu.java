@@ -24,7 +24,7 @@ public class ThermalGeneratorMenu extends GeneratorMenu<mio_icif_Thermal_Generat
     public ThermalGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public ThermalGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_Thermal_Generator machine) {
-        super(mio_icif_menus.THERMAL_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 2, mio_icif_Thermal_Generator::getEnergyStorage);
+        super(mio_icif_menus.THERMAL_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_Thermal_Generator::getItemHandler, 2, mio_icif_Thermal_Generator::getEnergyStorage);
         slot(0, FUEL_X, FUEL_Y, stack -> mio_icif_Thermal_Generator.fuelBurnTime(stack) > 0);
         charged(1, BATTERY_X, BATTERY_Y);
         player(inventory);

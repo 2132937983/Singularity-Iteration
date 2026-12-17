@@ -26,7 +26,7 @@ public class ChunkLoaderMenu extends MachineMenu<mio_icif_chunk_loader> {
     }
 
     public ChunkLoaderMenu(int id, Inventory inventory, @Nullable mio_icif_chunk_loader machine) {
-        super(mio_icif_menus.CHUNK_LOADER_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 5);
+        super(mio_icif_menus.CHUNK_LOADER_MENU_TYPE.get(), id, inventory, machine, mio_icif_chunk_loader::getItemHandler, 5);
         battery(0, 8, 143);
         upgrades(1, 4);
         player(inventory, 168, 226);

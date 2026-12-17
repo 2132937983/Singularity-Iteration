@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.menu.tool;
 
-import com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyTerminalBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import com.miophas.singularity_iteration.core.api.energy.grid.NodeStats;
 import com.miophas.singularity_iteration.core.runtime.energy.MeterReadings;
@@ -16,12 +17,15 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.world.level.Level;
 
 @SuppressWarnings("null")
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
-public class mio_icif_meter_menu extends mio_icif_base_menu {
+public class mio_icif_meter_menu extends AbstractContainerMenu {
 
     private final MeterReadings data = new MeterReadings();
     private final Level level;
@@ -31,7 +35,7 @@ public class mio_icif_meter_menu extends mio_icif_base_menu {
     private MeterMode mode = MeterMode.EnergyIn;
 
     // ---- network view (voltage detector): the cable network around the target
-    private com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.Result network;
+    private NetworkWalker.Result network;
     private long networkAt = Long.MIN_VALUE;
     private final float[] pendingThroughput = new float[NETWORK_SEND], pendingVoltage = new float[NETWORK_SEND];
     private int pending;
@@ -68,7 +72,7 @@ public class mio_icif_meter_menu extends mio_icif_base_menu {
     }
 
     public mio_icif_meter_menu(int containerId, Inventory playerInventory, BlockPos targetPos, int modeOrdinal) {
-        super(mio_icif_tool_menus.EU_METER_MENU.get(), containerId, 0, 0);
+        super(mio_icif_tool_menus.EU_METER_MENU.get(), containerId);
         this.level = playerInventory.player.level();
         this.targetPos = targetPos;
 
@@ -79,7 +83,8 @@ public class mio_icif_meter_menu extends mio_icif_base_menu {
         this.targetOwner = level.isClientSide ? null : level.getBlockEntity(targetPos);
         data.update(mode.ordinal(), 0, 0, 0, 0);
         addDataSlots(this.data);
-        addPlayerInventorySlots(playerInventory);
+        for (int i = 0; i < 27; i++) addSlot(new Slot(playerInventory, i + 9, 8 + i % 9 * 18, 136 + i / 9 * 18));
+        for (int i = 0; i < 9; i++) addSlot(new Slot(playerInventory, i, 8 + i * 18, 194));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -102,7 +107,7 @@ public class mio_icif_meter_menu extends mio_icif_base_menu {
         // network through it (delivered EU, injected EU, highest packet). Endpoints keep the IC2 reading.
         // 0.1.11.30 (cable audit T-1): a cable (or special cable) reads its own flow, as an IC2 conductor node does: the EU
         // that went through it this tick and its largest packet, from the engine's per-conductor samples (zero when idle)
-        if (com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.isConductor(targetOwner)) {
+        if (NetworkWalker.isConductor(targetOwner)) {
             NodeStats own = EnergyNetGlobal.getNodeStats(level, targetPos);
             stats = own != null ? own : new NodeStats(0, 0, 0);
         } else if (isNetworkTarget()) stats = network;
@@ -127,13 +132,13 @@ public class mio_icif_meter_menu extends mio_icif_base_menu {
         if (resultCount < Integer.MAX_VALUE) resultCount++;
         data.update(mode.ordinal(), resultAvg, resultMin, resultMax, resultCount);
         // Publish AFTER producing this tick's sample, not one broadcast later.
-        super.broadcastChanges();
+        broadcastChanges();
     }
 
     private boolean isNetworkTarget() {
-        return com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.isConductor(targetOwner)
-            || com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.isTransformer(targetOwner)
-            || targetOwner instanceof com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyTerminalBlockEntity;
+        return NetworkWalker.isConductor(targetOwner)
+            || NetworkWalker.isTransformer(targetOwner)
+            || targetOwner instanceof EnergyTerminalBlockEntity;
     }
 
     /** Server: one tick of the network around the target; batches samples to the client. */
@@ -143,18 +148,18 @@ public class mio_icif_meter_menu extends mio_icif_base_menu {
         if (network == null || now - networkAt >= NETWORK_REWALK) {
             // the whole connected system (through transformers and storage boxes); the reading
             // itself is taken on the probed segment
-            network = com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.walk(server, targetPos,
-                com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.Scope.SYSTEM, 8192, 512);
+            network = NetworkWalker.walk(server, targetPos,
+                NetworkWalker.Scope.SYSTEM, 8192, 512);
             networkAt = now;
         }
-        var reading = com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.read(server, network);
+        var reading = NetworkWalker.read(server, network);
         pendingThroughput[pending] = (float) reading.throughput();
         pendingVoltage[pending] = (float) reading.voltage();
         if (++pending >= NETWORK_SEND) {
             pending = 0;
             try {
                 if (player.connection != null && player.connection.hasChannel(MeterNetworkPacket.TYPE))
-                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new MeterNetworkPacket(containerId, isNetworkTarget(),
+                    PacketDistributor.sendToPlayer(player, new MeterNetworkPacket(containerId, isNetworkTarget(),
                         reading.ratedPacket(), network.conductors, reading.generators(), reading.consumers(), reading.storages(),
                         reading.transformers(), network.subnets.size(), pendingThroughput.clone(), pendingVoltage.clone()));
             } catch (RuntimeException ignored) { }
@@ -182,42 +187,18 @@ public class mio_icif_meter_menu extends mio_icif_base_menu {
 
     public MeterMode getMode() {
         int ordinal = data.mode();
-        if (ordinal >= 0 && ordinal < MeterMode.values().length) {
-            return MeterMode.values()[ordinal];
-        }
-        return MeterMode.EnergyIn;
+        return ordinal >= 0 && ordinal < MeterMode.values().length ? MeterMode.values()[ordinal] : MeterMode.EnergyIn;
     }
 
-    public double getResultAvg() {
-        return data.average();
-    }
+    public double getResultAvg() { return data.average(); }
+    public double getResultMin() { return data.minimum(); }
+    public double getResultMax() { return data.maximum(); }
+    public int getResultCount() { return data.samples(); }
+    public boolean isVoltageMode() { return getMode() == MeterMode.Voltage; }
 
-    public double getResultMin() {
-        return data.minimum();
-    }
-
-    public double getResultMax() {
-        return data.maximum();
-    }
-
-    public int getResultCount() {
-        return data.samples();
-    }
-
-    public boolean isVoltageMode() {
-        return getMode() == MeterMode.Voltage;
-    }
-
-    protected void addPlayerInventorySlots(Inventory playerInventory) {
-        for (int row = 0; row < 3; ++row) {
-            for (int col = 0; col < 9; ++col) {
-                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 136 + row * 18));
-            }
-        }
-        for (int col = 0; col < 9; ++col) {
-            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 194));
-        }
-    }
+    /** The slots only show the inventory's place; a shift-click does nothing. */
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
 
     @Override
     public boolean stillValid(Player player) {
@@ -225,11 +206,6 @@ public class mio_icif_meter_menu extends mio_icif_base_menu {
         return player.level() == level && targetOwner != null && !targetOwner.isRemoved()
             && level.getChunkSource().hasChunk(targetPos.getX() >> 4, targetPos.getZ() >> 4)
             && level.getBlockEntity(targetPos) == targetOwner;
-    }
-
-    @Override
-    protected boolean isBattery(net.minecraft.world.item.ItemStack stack) {
-        return false;
     }
 
     @Override
@@ -252,7 +228,7 @@ public class mio_icif_meter_menu extends mio_icif_base_menu {
         resultAvg = resultMin = resultMax = 0;
         lastSampleTick = level.getServer().getTickCount();
         data.update(mode.ordinal(), 0, 0, 0, 0);
-        super.broadcastChanges();
+        broadcastChanges();
     }
 
     public BlockPos getTargetPos() {

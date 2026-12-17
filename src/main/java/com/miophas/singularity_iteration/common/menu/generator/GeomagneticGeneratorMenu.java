@@ -24,7 +24,7 @@ public class GeomagneticGeneratorMenu extends GeneratorMenu<mio_icif_geomagnetic
     public GeomagneticGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public GeomagneticGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_geomagnetic_generator machine) {
-        super(mio_icif_menus.GEOMAGNETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 1, mio_icif_geomagnetic_generator::getEnergyStorage);
+        super(mio_icif_menus.GEOMAGNETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_geomagnetic_generator::getItemHandler, 1, mio_icif_geomagnetic_generator::getEnergyStorage);
         charged(0, BATTERY_X, BATTERY_Y);
         player(inventory);
     }

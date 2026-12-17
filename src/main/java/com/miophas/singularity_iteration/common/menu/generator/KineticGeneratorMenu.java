@@ -22,7 +22,7 @@ public class KineticGeneratorMenu<E extends AbstractGeneratorBlockEntity & Shaft
     private final Values source = values(2, m -> source(m.getLevel(), m.getBlockPos(), m.getBlockState().getValue(BlockStateProperties.FACING)));
 
     public KineticGeneratorMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine) {
-        super(type, id, inventory, machine, null, 0, m -> m.getEnergyStorage());
+        super(type, id, inventory, machine, m -> m.getEnergyStorage());
         player(inventory);
     }
 

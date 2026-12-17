@@ -16,7 +16,7 @@ public class ExperienceGeneratorMenu extends GeneratorMenu<mio_icif_experience_g
     public final Values chart = values(Recorder.SAMPLES, m -> m.getChart().samples());
 
     public ExperienceGeneratorMenu(MenuType<?> type, int id, Inventory inventory, @Nullable mio_icif_experience_generator machine) {
-        super(type, id, inventory, machine, null, 0, mio_icif_experience_generator::getEnergyStorage);
+        super(type, id, inventory, machine, mio_icif_experience_generator::getEnergyStorage);
         player(inventory);
     }
 }

@@ -310,7 +310,7 @@ public final class CaptureDirector {
                 var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
                 level.getBlockState(at).useWithoutItem(level, sp, hit);
             });
-            client(Integer.getInteger("si.capture.galleryWait", 20), () -> dumpUpgradeLayout(id));   // 0.1.11.110: longer wait on request
+            client(Integer.getInteger("si.capture.galleryWait", 20), () -> { });   // 0.1.11.110: longer wait on request
             shot(5, "gallery/" + id.replace('/', '_'));
             server(1, ServerPlayer::closeContainer);
         }
@@ -330,30 +330,6 @@ public final class CaptureDirector {
         }
         java.util.Collections.sort(out);
         return out.toArray(String[]::new);
-    }
-
-    /** Dev tooling: records the upgrade-slot positions a menu asked for and the screen's GUI textures. */
-    private static void dumpUpgradeLayout(String id) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!(mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen)) return;
-        if (!(screen.getMenu() instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu menu)) return;
-        StringBuilder line = new StringBuilder(id).append('|').append(screen.getClass().getSimpleName()).append('|');
-        for (int[] p : menu.legacyUpgradePositions()) line.append(p[0]).append(',').append(p[1]).append(';');
-        line.append('|');
-        for (Class<?> c = screen.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (var f : c.getDeclaredFields()) {
-                if (f.getType() != net.minecraft.resources.ResourceLocation.class || !java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
-                try {
-                    f.setAccessible(true);
-                    Object v = f.get(null);
-                    if (v != null && v.toString().contains("textures/gui/") && !v.toString().contains("atlas")) line.append(v).append(';');
-                } catch (ReflectiveOperationException ignored) { }
-            }
-        }
-        try {
-            java.nio.file.Files.writeString(java.nio.file.Path.of(OUT, "upgrade_layout.txt"), line + "\n",
-                java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
-        } catch (java.io.IOException ignored) { }
     }
 
     /** Scene mode: -Dsi.capture.scene=1 shoots the mining-laser poses and the Matrix Core towers in action. */

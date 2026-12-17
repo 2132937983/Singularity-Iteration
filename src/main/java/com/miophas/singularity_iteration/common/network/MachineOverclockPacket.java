@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.network;
 
-import com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu;
+import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -32,7 +32,7 @@ public record MachineOverclockPacket(int containerId, int percent) implements Cu
 
     public static void handle(MachineOverclockPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof mio_icif_base_menu menu
+            if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof MachineMenu<?> menu
                     && menu.containerId == packet.containerId) {
                 menu.applyOverclockThrottle(player, packet.percent);
             }

@@ -16,7 +16,7 @@ public class ItemDistributorElcMenu extends MachineMenu<mio_icif_item_distributo
     }
 
     public ItemDistributorElcMenu(int id, Inventory inventory, @Nullable mio_icif_item_distributor_elc machine) {
-        super(mio_icif_menus.ITEM_DISTRIBUTOR_ELC_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 9);
+        super(mio_icif_menus.ITEM_DISTRIBUTOR_ELC_MENU_TYPE.get(), id, inventory, machine, mio_icif_item_distributor_elc::getItemHandler, 9);
         for (int i = 0; i < 9; i++) input(i, 8 + i * 18, 108);
         player(inventory, 129, 187);
     }

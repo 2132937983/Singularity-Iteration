@@ -18,14 +18,14 @@ public class FermenterElcMenu extends MachineMenu<mio_icif_fermenter_elc> {
     public FermenterElcMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public FermenterElcMenu(int id, Inventory inventory, @Nullable mio_icif_fermenter_elc machine) {
-        super(mio_icif_menus.FERMENTER_ELC_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 7);
+        super(mio_icif_menus.FERMENTER_ELC_MENU_TYPE.get(), id, inventory, machine, mio_icif_fermenter_elc::getItemHandler, 7);
         input(0, 14, 46);
         slot(1, 14, 64, mio_icif_cells::isEmptyCell);
         slot(6, 148, 43, mio_icif_cells::isEmptyCell);
         output(2, 148, 61);
         output(3, 86, 83);
         upgrades(4, 2);
-        addCustomMoveRule(mio_icif_cells::isEmptyCell, 2, 3);   // to the biogas side first
+        prefer(mio_icif_cells::isEmptyCell, 2, 3);   // to the biogas side first
         player(inventory, 102, 160);
     }
 }

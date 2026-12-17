@@ -21,7 +21,7 @@ public class DropGeneratorMenu extends GeneratorMenu<mio_icif_drop_generator> {
     public final Values chart = values(Recorder.SAMPLES, m -> m.getChart().samples());
 
     public DropGeneratorMenu(MenuType<?> type, int id, Inventory inventory, @Nullable mio_icif_drop_generator machine) {
-        super(type, id, inventory, machine, machine == null ? null : machine.getAshHandler(), 1, mio_icif_drop_generator::getEnergyStorage);
+        super(type, id, inventory, machine, mio_icif_drop_generator::getAshHandler, 1, mio_icif_drop_generator::getEnergyStorage);
         output(0, ASH_X, ASH_Y);
         player(inventory);
     }

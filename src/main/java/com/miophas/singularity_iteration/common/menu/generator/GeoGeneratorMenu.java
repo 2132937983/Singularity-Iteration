@@ -21,7 +21,7 @@ public class GeoGeneratorMenu extends GeneratorMenu<mio_icif_geo_generator> {
     public GeoGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public GeoGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_geo_generator machine) {
-        super(mio_icif_menus.GEO_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 3, mio_icif_geo_generator::getEnergyStorage);
+        super(mio_icif_menus.GEO_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_geo_generator::getItemHandler, 3, mio_icif_geo_generator::getEnergyStorage);
         slot(0, CONTAINER_X, CONTAINER_IN_Y, stack -> holds(stack, fluid -> fluid.isSame(Fluids.LAVA)) && (machine == null ? lava.get() < maxLava.get() : machine.getLavaAmount() < machine.getLavaCapacity()));
         output(1, CONTAINER_X, CONTAINER_OUT_Y);
         charged(2, BATTERY_X, BATTERY_Y);

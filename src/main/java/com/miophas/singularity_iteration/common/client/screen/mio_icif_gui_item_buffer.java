@@ -40,6 +40,9 @@ public class mio_icif_gui_item_buffer extends mio_icif_screen<ItemBufferMenu> {
         guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0x404040, false);
     }
 
+    @Override
+    protected boolean showUpgradeHint() { return false; }
+
     /** It stores and has no running state to show. */
     @Override
     protected int statusLampColor() { return 0; }

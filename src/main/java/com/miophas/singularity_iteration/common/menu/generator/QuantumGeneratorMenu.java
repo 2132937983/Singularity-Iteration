@@ -13,7 +13,7 @@ public class QuantumGeneratorMenu extends GeneratorMenu<mio_icif_QuantumGenerato
     public QuantumGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public QuantumGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_QuantumGenerator machine) {
-        super(mio_icif_menus.QUANTUM_GENERATOR_MENU_TYPE.get(), id, inventory, machine, null, 0, mio_icif_QuantumGenerator::getEnergyStorage);
+        super(mio_icif_menus.QUANTUM_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_QuantumGenerator::getEnergyStorage);
         player(inventory);
     }
 }

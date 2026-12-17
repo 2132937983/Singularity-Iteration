@@ -85,7 +85,7 @@ public final class TerminalPackets {
     }
 
     private static TradeTerminalMenu menu(ServerPlayer player) {
-        if (!(player.containerMenu instanceof TradeTerminalMenu menu) || menu.terminal() == null || !menu.stillValid(player)) return null;
+        if (!(player.containerMenu instanceof TradeTerminalMenu menu) || menu.blockEntity == null || !menu.stillValid(player)) return null;
         return menu;
     }
 
@@ -110,7 +110,7 @@ public final class TerminalPackets {
                 player.displayClientMessage(Component.translatable("message.mio_icif.exchange.too_fast"), true);
                 return;
             }
-            TradeTerminalBlockEntity t = menu.terminal();
+            TradeTerminalBlockEntity t = menu.blockEntity;
             int level = t.levelOf(player);
             Result r = switch (p.kind) {
                 case SETTLE_SELL, SETTLE_UU, SETTLE_BOUNTY, SETTLE_COMMISSION, SETTLE_BUY, SETTLE_COINS -> {
@@ -232,7 +232,7 @@ public final class TerminalPackets {
 
     /** The view of one viewer. */
     static TerminalView build(ServerPlayer player, TradeTerminalMenu menu) {
-        TradeTerminalBlockEntity t = menu.terminal();
+        TradeTerminalBlockEntity t = menu.blockEntity;
         MinecraftServer server = player.server;
         ExchangeData d = ExchangeData.get(server);
         long day = ExchangeService.today(server);

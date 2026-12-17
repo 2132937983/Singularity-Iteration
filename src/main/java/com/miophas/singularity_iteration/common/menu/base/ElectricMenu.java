@@ -12,7 +12,7 @@ public abstract class ElectricMenu<E extends AbstractProcessingMachineBlockEntit
         energy = value(m -> m.getEnergyStorage().getAmount()), maxEnergy = value(m -> m.getEnergyStorage().getCapacity());
 
     protected ElectricMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, int size) {
-        super(type, id, inventory, machine, machine == null ? null : machine.getItemHandler(), size);
+        super(type, id, inventory, machine, AbstractProcessingMachineBlockEntity::getItemHandler, size);
     }
 
     /**

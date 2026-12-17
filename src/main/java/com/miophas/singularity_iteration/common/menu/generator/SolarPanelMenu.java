@@ -38,7 +38,7 @@ public class SolarPanelMenu extends GeneratorMenu<mio_icif_solar_generator> {
     private final Values map = values(1 + mio_icif_solar_generator.MAP_INTS, mio_icif_solar_generator::map);
 
     public SolarPanelMenu(MenuType<?> type, int id, Inventory inventory, @Nullable mio_icif_solar_generator machine, int count) {
-        super(type, id, inventory, machine, machine == null ? null : machine.getItemHandler(), count, mio_icif_solar_generator::getEnergyStorage);
+        super(type, id, inventory, machine, mio_icif_solar_generator::getItemHandler, count, mio_icif_solar_generator::getEnergyStorage);
         for (int i = 0; i < count; i++) charged(i, slotX(i, count), slotY(i, count));
         player(inventory);
     }

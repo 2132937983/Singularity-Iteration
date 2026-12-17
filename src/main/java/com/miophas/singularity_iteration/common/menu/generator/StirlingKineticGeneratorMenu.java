@@ -22,7 +22,7 @@ public class StirlingKineticGeneratorMenu extends MachineMenu<mio_icif_Stirling_
     public StirlingKineticGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public StirlingKineticGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_Stirling_Kinetic_Generator machine) {
-        super(mio_icif_menus.STIRLING_KINETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 7);
+        super(mio_icif_menus.STIRLING_KINETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_Stirling_Kinetic_Generator::getItemHandler, 7);
         input(mio_icif_Stirling_Kinetic_Generator.COOL_FLUID_INPUT_SLOT, COL1, ROW_WATER);
         input(mio_icif_Stirling_Kinetic_Generator.COOL_OUTPUT_SLOT, COL2, ROW_WATER);
         input(mio_icif_Stirling_Kinetic_Generator.HOT_FLUID_INPUT_SLOT, COL1, ROW_HOT);

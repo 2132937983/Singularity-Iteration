@@ -18,7 +18,7 @@ public class HeatSourceFluidMenu extends MachineMenu<mio_icif_heat_source_fluid>
     public HeatSourceFluidMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public HeatSourceFluidMenu(int id, Inventory inventory, @Nullable mio_icif_heat_source_fluid machine) {
-        super(mio_icif_menus.HEAT_SOURCE_FLUID_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 17);
+        super(mio_icif_menus.HEAT_SOURCE_FLUID_MENU_TYPE.get(), id, inventory, machine, mio_icif_heat_source_fluid::getItemHandler, 17);
         input(0, 8, 103);
         output(1, 26, 103);
         input(2, 134, 103);

@@ -12,9 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.DataSlot;
-import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -171,29 +169,6 @@ public final class Round1116GameTests {
     }
 
     // ------------------------------------------------------------------ wide data slots
-
-    /** Values beyond the 16-bit range reach the client data unchanged (sent as signed shorts). */
-    @GameTest(batch = "round1116_data", template = "empty", timeoutTicks = 20)
-    public static void wideDataSlotsCarryAFullInt(GameTestHelper h) {
-        int[] values = {0, 1, 32767, 32768, 65535, 65536, -1, -32768, -32769, 30_000_000, -30_000_000,
-                Integer.MAX_VALUE, Integer.MIN_VALUE};
-        SimpleContainerData server = new SimpleContainerData(values.length);
-        SimpleContainerData client = new SimpleContainerData(values.length);
-        for (int i = 0; i < values.length; i++) server.set(i, values[i]);
-        @SuppressWarnings("unchecked")
-        List<DataSlot> out = (List<DataSlot>) call(common("menu.base.WideDataSlots"), "of", (ContainerData) server);
-        @SuppressWarnings("unchecked")
-        List<DataSlot> in = (List<DataSlot>) call(common("menu.base.WideDataSlots"), "of", (ContainerData) client);
-        h.assertTrue(out.size() == 2 * values.length && in.size() == out.size(), "slot count " + out.size());
-        // Vanilla writes a data slot as a short; the client receives it sign-extended.
-        for (int round = 0; round < 2; round++) {
-            for (int i = 0; i < out.size(); i++) in.get(i).set((short) out.get(i).get());
-        }
-        for (int i = 0; i < values.length; i++) {
-            h.assertTrue(client.get(i) == values[i], "value " + i + ": sent " + values[i] + ", got " + client.get(i));
-        }
-        h.succeed();
-    }
 
     /** The oil rig panel shows a drill beyond 32,767 blocks (vanilla sends a number as 16 bits). */
     @GameTest(batch = "round1116_data", template = "empty", timeoutTicks = 20)

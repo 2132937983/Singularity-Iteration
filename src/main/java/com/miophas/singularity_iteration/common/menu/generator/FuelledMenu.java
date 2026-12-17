@@ -12,7 +12,7 @@ public abstract class FuelledMenu<E extends AbstractGeneratorBlockEntity> extend
     public static final int SLOT_X = 10, FUEL_Y = 17, EMPTY_Y = 47, BATTERY_X = 150, BATTERY_Y = 58;
 
     protected FuelledMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, Predicate<Fluid> fuel) {
-        super(type, id, inventory, machine, machine == null ? null : machine.getItemHandlerCapability(null), 3, m -> m.getEnergyStorage());
+        super(type, id, inventory, machine, AbstractGeneratorBlockEntity::getItemHandler, 3, m -> m.getEnergyStorage());
         slot(0, SLOT_X, FUEL_Y, stack -> holds(stack, fuel));
         output(1, SLOT_X, EMPTY_Y);
         charged(2, BATTERY_X, BATTERY_Y);

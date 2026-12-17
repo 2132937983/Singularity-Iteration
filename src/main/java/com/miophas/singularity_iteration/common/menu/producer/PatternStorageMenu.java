@@ -33,7 +33,7 @@ public class PatternStorageMenu extends MachineMenu<mio_icif_pattern_storage> {
     public PatternStorageMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public PatternStorageMenu(int id, Inventory inventory, @Nullable mio_icif_pattern_storage machine) {
-        super(mio_icif_menus.PATTERN_STORAGE_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 1);
+        super(mio_icif_menus.PATTERN_STORAGE_MENU_TYPE.get(), id, inventory, machine, mio_icif_pattern_storage::getItemHandler, 1);
         single(MEMORY_SLOT, MEMORY_X, MEMORY_Y, stack -> stack.getItem() instanceof mio_icif_memory);
         hidden(preview, 0);
         for (int i = 0; i < LIBRARY; i++) hidden(library, i);

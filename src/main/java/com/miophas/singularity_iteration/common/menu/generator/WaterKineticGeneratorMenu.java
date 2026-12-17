@@ -35,7 +35,7 @@ public class WaterKineticGeneratorMenu extends MachineMenu<mio_icif_Water_Kineti
     public WaterKineticGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public WaterKineticGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_Water_Kinetic_Generator machine) {
-        super(mio_icif_menus.WATER_KINETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 1);
+        super(mio_icif_menus.WATER_KINETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_Water_Kinetic_Generator::getItemHandler, 1);
         slot(0, ROTOR_X, ROTOR_Y, stack -> stack.getItem() instanceof IKineticRotor && !stack.is(mio_icif_items.ROTOR_WOOD.get()));
         player(inventory, 162, 220);
     }

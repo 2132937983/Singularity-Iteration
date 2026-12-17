@@ -160,7 +160,7 @@ public class EnergyTerminalBlockEntity extends com.miophas.singularity_iteration
     /** 0.1.11.281: true while a player has this terminal's screen (or its monitoring panel) open. */
     private boolean viewed(ServerLevel level) {
         for (var player : level.players())
-            if (player.containerMenu instanceof com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu menu && menu.terminal() == this)
+            if (player.containerMenu instanceof com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu menu && menu.blockEntity == this)
                 return true;
         return false;
     }

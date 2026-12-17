@@ -1,8 +1,15 @@
 package com.miophas.singularity_iteration.common.menu.base;
 
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrades;
 import com.miophas.singularity_iteration.common.menu.slot.OutputSlot;
 import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
+import com.miophas.singularity_iteration.common.network.mio_icif_KeyboardManager;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
+import com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,11 +22,16 @@ import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToLongFunction;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -27,12 +39,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.IFluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.LoggerFactory;
 
 /**
  * 0.1.11.391 (rewrite roadmap R2): the menu of one machine, written as a list. The constructor names the slots by what they
@@ -47,37 +64,95 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param <E> the machine's block entity
  */
-public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_menu {
+public abstract class MachineMenu<E extends BlockEntity> extends AbstractContainerMenu {
 
     /** The machine on the server, null on the client. */
     @Nullable public final E blockEntity;
     /** Where the machine is; null on the client of a menu whose constructor is not told (its screen does not ask). */
     @Nullable public BlockPos blockPos;
     protected final IItemHandler items;
-    private final List<int[]> preferred = new ArrayList<>();
-    private int batterySlot = -1, chargeSlot = -1, armourSlot = -1;
+    /** The first upgrade slot of the dock left of the window, which keeps the window's corner free for inventory sorting mods; the others below it. */
+    public static final int DOCK_SLOT_X = -21, DOCK_SLOT_Y = 8;
+    private final Level level;
+    @Nullable private final Function<E, IItemHandler> find;
+    private final List<Consumer<E>> sources = new ArrayList<>();
+    private final List<Preference> preferred = new ArrayList<>();
+    private int batterySlot = -1, chargeSlot = -1, armourSlot = -1, firstUpgrade = -1, lastUpgrade = -1, docked;
     private Predicate<ItemStack> gives = stack -> false, takes = stack -> false;
 
-    /** @param size the number of slots of the machine's inventory ({@code items} is null on the client) */
-    protected MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, @Nullable IItemHandler items, int size) {
+    /** Where the machine is and, sent after it, the number of its block entity type plus 1; with both the client finds it. */
+    private final Wide place = wide(machine -> machine.getBlockPos().asLong());
+    private final Value kind = value(machine -> machine.isRemoved() ? 0 : BuiltInRegistries.BLOCK_ENTITY_TYPE.getId(machine.getType()) + 1);
+    private final Values overclock = values(OverclockInfo.NUMBERS, OverclockInfo::read);
+
+    private record Preference(Predicate<ItemStack> of, int first, int end) {}
+
+    /**
+     * @param items the machine's inventory, null without one; the client asks it what a slot takes
+     * @param size  the number of its slots
+     */
+    protected MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, @Nullable Function<E, IItemHandler> items, int size) {
         super(type, id);
         this.blockEntity = machine;
         this.blockPos = machine == null ? null : machine.getBlockPos();
-        this.items = createMenuItemHandler(inventory, size, items, () -> machine);
-        addMachineBindingData();
+        this.level = inventory.player.level();
+        this.find = items;
+        IItemHandler real = machine == null || items == null || level.isClientSide ? null : items.apply(machine);
+        this.items = real != null ? real : new ClientItems(size);
     }
 
     /** A machine without slots. */
-    protected MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine) { this(type, id, inventory, machine, (IItemHandler) null, 0); }
+    protected MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine) { this(type, id, inventory, machine, null, 0); }
 
-    /** @param items the machine's inventory; the client asks it what a slot takes */
-    @SuppressWarnings("unchecked")   // the client's machine is of the type the server named
-    protected MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, Function<E, IItemHandler> items, int size) {
-        super(type, id);
-        this.blockEntity = machine;
-        this.blockPos = machine == null ? null : machine.getBlockPos();
-        this.items = createMenuItemHandler(inventory, size, machine == null ? null : items.apply(machine), () -> machine, tile -> items.apply((E) tile));
-        addMachineBindingData();
+    // ---- the machine on the client ----
+
+    /** What the server says is in the slots; the client's world may show something else. The machine there says what fits. */
+    private final class ClientItems extends ItemStackHandler {
+        ClientItems(int size) { super(size); }
+
+        @Override public boolean isItemValid(int slot, ItemStack stack) {
+            IItemHandler real = machineItems();
+            return real != null && slot >= 0 && slot < real.getSlots() && real.isItemValid(slot, stack);
+        }
+        @Override public int getSlotLimit(int slot) {
+            IItemHandler real = machineItems();
+            return real != null && slot >= 0 && slot < real.getSlots() ? real.getSlotLimit(slot) : 0;
+        }
+    }
+
+    @Nullable
+    private IItemHandler machineItems() {
+        E machine = find == null ? null : boundBlockEntity();
+        return machine == null ? null : find.apply(machine);
+    }
+
+    /** The machine: on the server the one the player opened, on the client the one at its place (null until the numbers are here). */
+    @Nullable
+    @SuppressWarnings("unchecked")   // the server named its type
+    public final E boundBlockEntity() {
+        if (!level.isClientSide || kind.now == 0) return level.isClientSide ? null : blockEntity;
+        BlockPos at = BlockPos.of(place.get());
+        BlockEntity found = level.getChunkSource().getChunk(at.getX() >> 4, at.getZ() >> 4, ChunkStatus.FULL, false) instanceof LevelChunk chunk
+            ? chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK) : null;
+        return found != null && !found.isRemoved() && found.getType() == BuiltInRegistries.BLOCK_ENTITY_TYPE.byId(kind.now - 1) ? (E) found : null;
+    }
+
+    /** 0.1.11.151: the type of a slot in its machine's layout (battery, cell, rotor...), or null (a player slot, no layout). */
+    @Nullable
+    public final SlotType machineSlotType(Slot slot) {
+        if (!(slot instanceof SlotItemHandler own)) return null;
+        int index = own.getSlotIndex();
+        return (own.getItemHandler() == items && level.isClientSide ? machineItems() : own.getItemHandler()) instanceof MachineItemHandler real
+            && real.getLayout() != null && index >= 0 && index < real.getSlots() ? real.getLayout().getInternalSlotType(index) : null;
+    }
+
+    /** The overclock state of the machine, or null without an overclocker. */
+    @Nullable
+    public OverclockInfo overclockInfo() { return OverclockInfo.of(overclock); }
+
+    /** Server: the player moved the overclock slider. */
+    public final void applyOverclockThrottle(Player player, int percent) {
+        if (!player.level().isClientSide && stillValid(player) && blockEntity instanceof AbstractProcessingMachineBlockEntity machine) machine.setOverclockThrottle(percent);
     }
 
     // ---- the numbers for the screen ----
@@ -125,8 +200,6 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
         public FluidStack fluid() { return FluidIds.stackOf(id.now, amount.now); }
     }
 
-    private final List<Consumer<E>> sources = new ArrayList<>();
-
     /** A number of the machine; one beyond the int range is sent as the nearest int. */
     protected final Value value(ToLongFunction<E> read) {
         Value value = new Value();
@@ -156,6 +229,15 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
                 @Override public int get() { return get.getAsInt() >>> at & 0xFFFF; }
                 @Override public void set(int half) { set.accept(get.getAsInt() & ~(0xFFFF << at) | (half & 0xFFFF) << at); }
             });
+        }
+    }
+
+    /** Every number of {@code data}. */
+    @Override
+    protected final void addDataSlots(ContainerData data) {
+        for (int i = 0; i < data.getCount(); i++) {
+            int at = i;
+            send(() -> data.get(at), now -> data.set(at, now));
         }
     }
 
@@ -322,7 +404,46 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
 
     /** {@code count} upgrade slots, in the dock left of the window. */
     protected final void upgrades(int first, int count) {
-        for (int i = 0; i < count; i++) addUpgradeSlot(items, first + i, 152, 8 + i * 18);
+        for (int i = 0; i < count; i++) upgrade(first + i, DOCK_SLOT_X, DOCK_SLOT_Y + docked++ * 18, this::isUpgrade);
+    }
+
+    /** An upgrade slot elsewhere; the upgrade slots of a menu stand next to each other. */
+    protected final void upgrade(int index, int x, int y, Predicate<ItemStack> accepts) {
+        if (firstUpgrade < 0) firstUpgrade = slots.size();
+        lastUpgrade = slots.size();
+        addSlot(new MachineSlot(index, x, y, Integer.MAX_VALUE, accepts) {
+            @Override public boolean mayPickup(Player player) {
+                return isTransformerUpgrade(getItem()) ? mio_icif_KeyboardManager.mayTakeTransformerUpgrade(player) : super.mayPickup(player);
+            }
+        });
+    }
+
+    /** 0.1.9.1: the Thermal Retention Unit only fits the machines that use it. */
+    protected final boolean isUpgrade(ItemStack stack) {
+        return stack.getItem() instanceof mio_icif_upgrade upgrade && upgrade.getLocalUpgradeType() == mio_icif_upgrade.UpgradeType.THERMAL_RETENTION
+            ? acceptsThermalRetention() : MioIcifAPI.instance().getItemAPI().isUpgrade(stack);
+    }
+
+    protected final boolean isBattery(ItemStack stack) { return gives.test(stack); }
+
+    protected boolean acceptsThermalRetention() { return false; }
+
+    protected static boolean isTransformerUpgrade(ItemStack stack) {
+        return MioIcifAPI.instance().getUpgradeAPI().getUpgradeType(stack) == IUpgradeAPI.UpgradeType.TRANSFORMER;
+    }
+
+    /** The number of upgrade slots in the dock. */
+    public final int dockedUpgradeSlots() { return docked; }
+    /** Whether the screen says which upgrades fit. */
+    public final boolean hasUpgradeHint() { return firstUpgrade >= 0; }
+    public final boolean isUpgradeSlot(int index) { return firstUpgrade >= 0 && index >= firstUpgrade && index <= lastUpgrade; }
+
+    /** The upgrades that a slot of this menu takes. */
+    public final List<ItemStack> getCompatibleUpgradeHints() {
+        return Stream.of(mio_icif_upgrades.OVERCLOCKER_UPGRADE, mio_icif_upgrades.ENERGY_STORAGE_UPGRADE, mio_icif_upgrades.TRANSFORMER_UPGRADE,
+                mio_icif_upgrades.EJECTOR_UPGRADE, mio_icif_upgrades.PULLING_UPGRADE, mio_icif_upgrades.FLUID_EJECTOR_UPGRADE,
+                mio_icif_upgrades.FLUID_PULLING_UPGRADE, mio_icif_upgrades.REDSTONE_INVERTER_UPGRADE)
+            .map(upgrade -> new ItemStack(upgrade.get())).filter(stack -> slots.stream().anyMatch(slot -> isUpgradeSlot(slot.index) && slot.mayPlace(stack))).toList();
     }
 
     /** The player's inventory with its first row at {@code y} and the hotbar at {@code hotbarY}; after the machine's slots. */
@@ -339,12 +460,6 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
 
     // ---- what follows from them ----
 
-    @Override protected final int getBatterySlotIndex() { return batterySlot; }
-
-    @Override protected final int getChargeSlotIndex() { return chargeSlot; }
-    @Override protected final boolean isBattery(ItemStack stack) { return gives.test(stack); }
-    @Override protected final boolean isChargeable(ItemStack stack) { return takes.test(stack); }
-
     @Override
     public void clicked(int index, int button, ClickType type, Player player) {
         if (index >= 0 && index < slots.size() && slots.get(index) instanceof PhantomSlot mark) {
@@ -352,24 +467,42 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
         } else super.clicked(index, button, type, player);
     }
 
-    /** A machine without slots: a shift-click moves between the inventory and the hotbar, as in the vanilla screens. */
+    /**
+     * A shift-click out of the machine goes to the player's inventory (armour out of the charge slot is put on); out of the
+     * inventory to what {@link #prefer} says, the upgrade, charge and battery slots, then any slot of the machine that takes
+     * it. Without machine slots it moves between the inventory and the hotbar, as in the vanilla screens.
+     */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        if (index < 0 || index >= slots.size() || !slots.get(index).mayPickup(player)) return ItemStack.EMPTY;
-        if (slots.getFirst().container instanceof Inventory) return tidy(index);
-        if (index == chargeSlot && armourSlot >= 0) {
-            ItemStack worn = move(index, armourSlot, armourSlot + 4);
-            if (!worn.isEmpty()) return worn;
+        if (index < 0 || index >= slots.size()) return ItemStack.EMPTY;
+        Slot slot = slots.get(index);
+        if (!slot.hasItem() || slot instanceof PhantomSlot || !slot.mayPickup(player)) return ItemStack.EMPTY;
+        if (!isMachineSlot(0)) return tidy(index);
+        ItemStack stack = slot.getItem(), moved = ItemStack.EMPTY;
+        if (isMachineSlot(index)) {
+            if (index == chargeSlot && armourSlot >= 0) moved = move(index, armourSlot, armourSlot + 4);
+            int own = 0;
+            while (isMachineSlot(own)) own++;
+            return moved.isEmpty() ? move(index, own, slots.size(), true) : moved;
         }
-        if (slots.get(index).container instanceof Inventory) for (int[] range : preferred) {
-            ItemStack moved = move(index, range[0], range[1]);
-            if (!moved.isEmpty()) return moved;
+        for (Preference p : preferred) if (moved.isEmpty() && p.of.test(stack)) moved = move(index, p.first, p.end);
+        if (moved.isEmpty() && firstUpgrade >= 0 && isUpgrade(stack)) moved = move(index, firstUpgrade, lastUpgrade + 1);
+        if (moved.isEmpty() && chargeSlot >= 0 && takes.test(stack)) moved = move(index, chargeSlot, chargeSlot + 1);
+        if (moved.isEmpty() && batterySlot >= 0 && gives.test(stack)) moved = move(index, batterySlot, batterySlot + 1);
+        for (int first = 0, i = 0; i <= slots.size() && moved.isEmpty(); i++) if (!isMachineSlot(i)) {
+            if (first < i) moved = move(index, first, i);
+            first = i + 1;
         }
-        return super.quickMoveStack(player, index);
+        return moved;
     }
 
+    protected final boolean isMachineSlot(int index) { return index < slots.size() && !(slots.get(index).container instanceof Inventory); }
+
     /** A shift-click tries the slots from {@code first} to before {@code end} before all others of the machine. */
-    protected final void prefer(int first, int end) { preferred.add(new int[] {first, end}); }
+    protected final void prefer(int first, int end) { prefer(stack -> true, first, end); }
+
+    /** {@link #prefer(int, int)} for some items. */
+    protected final void prefer(Predicate<ItemStack> of, int first, int end) { preferred.add(new Preference(of, first, end)); }
 
     /** Between the player's inventory and the hotbar; the player's 36 slots are the last of the menu. */
     protected final ItemStack tidy(int index) {
@@ -377,15 +510,52 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
         return index < hotbar ? move(index, hotbar, slots.size()) : move(index, hotbar - 27, hotbar);
     }
 
-    /** Moves what slot {@code index} holds into the slots from {@code first} to before {@code end}; what moved, or empty. */
-    protected final ItemStack move(int index, int first, int end) {
+    /** Moves what slot {@code index} holds into the slots from {@code first} to before {@code end}; what it held, or empty when nothing moved. */
+    protected final ItemStack move(int index, int first, int end) { return move(index, first, end, false); }
+
+    private ItemStack move(int index, int first, int end, boolean lastFirst) {
         ItemStack stack = slots.get(index).getItem(), before = stack.copy();
-        if (!moveItemStackTo(stack, first, end, false)) return ItemStack.EMPTY;
+        if (!moveItemStackTo(stack, first, end, lastFirst)) return ItemStack.EMPTY;
         slots.get(index).setByPlayer(stack.isEmpty() ? ItemStack.EMPTY : stack);
         return before;
     }
 
-    @Override public boolean stillValid(Player player) { return isMachineMenuValid(player); }
+    /** As vanilla does, but what a slot takes and how many of it counts also for a merge, and the machine hears of every change. */
+    @Override
+    protected final boolean moveItemStackTo(ItemStack stack, int start, int end, boolean reverse) {
+        if (stack.isEmpty() || start < 0 || end > slots.size() || start >= end) return false;
+        int before = stack.getCount();
+        List<Slot> targets = reverse ? slots.subList(start, end).reversed() : slots.subList(start, end);
+        if (stack.isStackable()) for (Slot target : targets) {
+            ItemStack there = target.getItem();
+            if (stack.isEmpty()) break;
+            if (there == stack || there.isEmpty() || !target.mayPlace(stack) || !ItemStack.isSameItemSameComponents(stack, there)) continue;
+            int added = Math.min(stack.getCount(), target.getMaxStackSize(there) - there.getCount());
+            if (added <= 0) continue;
+            stack.shrink(added);
+            target.setByPlayer(there.copyWithCount(there.getCount() + added));
+        }
+        for (Slot target : targets) {
+            if (stack.isEmpty()) break;
+            int added = target.hasItem() || !target.mayPlace(stack) ? 0 : Math.min(stack.getCount(), target.getMaxStackSize(stack));
+            if (added <= 0) continue;
+            target.setByPlayer(stack.split(added));
+            target.setChanged();
+            break;
+        }
+        return stack.getCount() < before;
+    }
+
+    /** The server lets a player use the loaded machine that was opened, never another one at its place. */
+    @Override
+    public boolean stillValid(Player player) {
+        if (player.level().isClientSide) return true;
+        if (blockEntity == null || blockEntity.isRemoved() || !player.isAlive() || blockEntity.getLevel() != player.level()
+            || !(player.level() instanceof ServerLevel world)) return false;
+        BlockPos at = blockEntity.getBlockPos();
+        LevelChunk chunk = at.getCenter().distanceToSqr(player.position()) > 64 ? null : world.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
+        return chunk != null && chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK) == blockEntity;
+    }
 
     /** What a button does; the machine is on the server and the player may use it. */
     protected boolean pressed(E machine, Player player, int button) { return false; }
@@ -393,5 +563,26 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     @Override
     public boolean clickMenuButton(Player player, int button) {
         return blockEntity != null && !player.level().isClientSide && !player.isSpectator() && stillValid(player) && pressed(blockEntity, player, button);
+    }
+
+    // ---- a server whose menu has other slots ----
+
+    /** More stacks than this menu has slots (another version of the mod) threw in vanilla and ended the connection. */
+    @Override
+    public void initializeContents(int state, List<ItemStack> stacks, ItemStack carried) {
+        if (stacks.size() > slots.size()) warn(stacks.size());
+        super.initializeContents(state, stacks.subList(0, Math.min(stacks.size(), slots.size())), carried);
+    }
+
+    @Override
+    public void setItem(int slot, int state, ItemStack stack) {
+        if (slot < 0 || slot >= slots.size()) warn(slot + 1); else super.setItem(slot, state, stack);
+    }
+
+    private boolean warned;
+
+    private void warn(int wanted) {
+        if (!warned) LoggerFactory.getLogger("mio_icif/menu").warn("{} has {} slots but the server synced {}; extra slots ignored", getClass().getSimpleName(), slots.size(), wanted);
+        warned = true;
     }
 }

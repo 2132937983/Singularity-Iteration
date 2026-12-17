@@ -18,11 +18,16 @@ public abstract class GeneratorMenu<E extends BlockEntity> extends MachineMenu<E
     public final Value energy, maxEnergy;
 
     /** @see MachineMenu#MachineMenu */
-    protected GeneratorMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, @Nullable IItemHandler items, int size,
+    protected GeneratorMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, @Nullable Function<E, IItemHandler> items, int size,
                             Function<E, IEnergyStorageAccess> storage) {
         super(type, id, inventory, machine, items, size);
         energy = value(m -> storage.apply(m).getAmount());
         maxEnergy = value(m -> storage.apply(m).getCapacity());
+    }
+
+    /** A generator without slots. */
+    protected GeneratorMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, Function<E, IEnergyStorageAccess> storage) {
+        this(type, id, inventory, machine, null, 0, storage);
     }
 
     /** Whether an item holds a fluid that {@code fluid} agrees with: a bucket, a cell, any mod's container. */

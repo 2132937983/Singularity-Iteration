@@ -26,7 +26,7 @@ public class SteamKineticGeneratorMenu extends MachineMenu<mio_icif_steam_kineti
     public SteamKineticGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public SteamKineticGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_steam_kinetic_generator machine) {
-        super(mio_icif_menus.STEAM_KINETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), mio_icif_steam_kinetic_generator.TOTAL_SLOTS);
+        super(mio_icif_menus.STEAM_KINETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_steam_kinetic_generator::getItemHandler, mio_icif_steam_kinetic_generator.TOTAL_SLOTS);
         // the slots of the steam and water cells are only in the saves
         input(mio_icif_steam_kinetic_generator.TURBINE_SLOT, TURBINE_X, TURBINE_Y);
         upgrades(mio_icif_steam_kinetic_generator.UPGRADE_SLOT_START, mio_icif_steam_kinetic_generator.UPGRADE_SLOT_COUNT);

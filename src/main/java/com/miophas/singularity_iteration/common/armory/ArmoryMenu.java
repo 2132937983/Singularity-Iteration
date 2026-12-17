@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.armory;
 
 import com.miophas.singularity_iteration.common.menu.base.ElectricMenu;
+import com.miophas.singularity_iteration.common.menu.base.OverclockInfo;
 import java.util.function.Predicate;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;

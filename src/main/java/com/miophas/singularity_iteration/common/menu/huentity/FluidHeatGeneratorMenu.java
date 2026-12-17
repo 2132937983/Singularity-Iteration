@@ -20,7 +20,7 @@ public class FluidHeatGeneratorMenu extends MachineMenu<mio_icif_fluid_heat_gene
     public FluidHeatGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public FluidHeatGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_fluid_heat_generator machine) {
-        super(mio_icif_menus.FLUID_HEAT_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 2);
+        super(mio_icif_menus.FLUID_HEAT_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_fluid_heat_generator::getItemHandler, 2);
         input(FUEL_BUCKET_SLOT, 27, 21);
         output(EMPTY_BUCKET_SLOT, 27, 54);
         player(inventory, 84, 142);

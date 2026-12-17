@@ -1,34 +1,38 @@
 package com.miophas.singularity_iteration.common.registry;
 
-import com.miophas.singularity_iteration.common.blockentity.generator.SemifluidFuels;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.flag.FeatureFlags;
-import net.minecraft.world.level.material.Fluid;
-import java.util.function.Predicate;
-import java.util.concurrent.atomic.AtomicReference;
-import com.miophas.singularity_iteration.common.machine.mining.MinerMenu;
+import com.miophas.singularity_iteration.common.blockentity.generator.SemifluidFuels;
+import com.miophas.singularity_iteration.common.exchange.TradeBoxRules;
 import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu;
-
+import com.miophas.singularity_iteration.common.machine.mining.MinerMenu;
 import com.miophas.singularity_iteration.common.machine.processing.AdvancedCompressorMenu;
 import com.miophas.singularity_iteration.common.machine.processing.AdvancedMaceratorMenu;
 import com.miophas.singularity_iteration.common.machine.processing.CompressorMenu;
 import com.miophas.singularity_iteration.common.machine.processing.ElectricFurnaceMenu;
 import com.miophas.singularity_iteration.common.machine.processing.ExtractorMenu;
 import com.miophas.singularity_iteration.common.machine.processing.MaceratorMenu;
-
-import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.menu.fusion.FusionControllerMenu;
+import com.miophas.singularity_iteration.common.menu.fusion.FusionItemPortMenu;
 import com.miophas.singularity_iteration.common.menu.generator.*;
 import com.miophas.singularity_iteration.common.menu.huentity.*;
 import com.miophas.singularity_iteration.common.menu.kuentity.*;
-import com.miophas.singularity_iteration.common.menu.producer.*;
 import com.miophas.singularity_iteration.common.menu.oilrig.OilRigPanelMenu;
+import com.miophas.singularity_iteration.common.menu.producer.*;
 import com.miophas.singularity_iteration.common.menu.storage.*;
-
+import com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu;
+import com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.network.IContainerFactory;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -49,345 +53,168 @@ public class mio_icif_menus {
         });
     }
 
+    private static <M extends AbstractContainerMenu> DeferredHolder<MenuType<?>, MenuType<M>> menu(String name, MenuType.MenuSupplier<M> menu) {
+        return MENU_TYPES.register(name, () -> new MenuType<>(menu, FeatureFlags.VANILLA_SET));
+    }
+
+    /** A menu whose client reads what the server wrote when it opened (the machine's place). */
+    private static <M extends AbstractContainerMenu> DeferredHolder<MenuType<?>, MenuType<M>> opened(String name, IContainerFactory<M> menu) {
+        return MENU_TYPES.register(name, () -> IMenuTypeExtension.create(menu));
+    }
+
     /** The fuel of the diesel generator. */
     public static final Predicate<Fluid> DIESEL = fluid -> fluid.isSame(mio_icif_fluids.DIESELOIL.get());
-
-    public static final DeferredHolder<MenuType<?>, MenuType<ResinCollectorMenu>> RESIN_COLLECTOR_MENU =
-        MENU_TYPES.register("resin_collector", () -> new MenuType<>(ResinCollectorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<ResinCollectorMenu>> RESIN_COLLECTOR_MENU = menu("resin_collector", ResinCollectorMenu::new);
 
     // ===== Generator =====
-    public static final DeferredHolder<MenuType<?>, MenuType<ThermalGeneratorMenu>> THERMAL_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("thermal_generator_menu", () -> new MenuType<>(ThermalGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<GeoGeneratorMenu>> GEO_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("geo_generator_menu", () -> new MenuType<>(GeoGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
+    public static final DeferredHolder<MenuType<?>, MenuType<ThermalGeneratorMenu>> THERMAL_GENERATOR_MENU_TYPE = menu("thermal_generator_menu", ThermalGeneratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<GeoGeneratorMenu>> GEO_GENERATOR_MENU_TYPE = menu("geo_generator_menu", GeoGeneratorMenu::new);
     public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> SOLAR_GENERATOR_MENU_TYPE = shared("solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<GeomagneticGeneratorMenu>> GEOMAGNETIC_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("geomagnetic_generator_menu", () -> new MenuType<>(GeomagneticGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
+    public static final DeferredHolder<MenuType<?>, MenuType<GeomagneticGeneratorMenu>> GEOMAGNETIC_GENERATOR_MENU_TYPE = menu("geomagnetic_generator_menu", GeomagneticGeneratorMenu::new);
     public static final DeferredHolder<MenuType<?>, MenuType<EngineMenu<?>>> DIESEL_GENERATOR_MENU_TYPE = shared("diesel_generator_menu", (type, id, inventory) -> new EngineMenu<>(type, id, inventory, null, DIESEL));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<WindGeneratorMenu>> WIND_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("wind_generator_menu", () -> new MenuType<>(WindGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<WaterGeneratorMenu>> WATER_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("water_generator_menu", () -> new MenuType<>(WaterGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<WindGeneratorMenu>> WIND_GENERATOR_MENU_TYPE = menu("wind_generator_menu", WindGeneratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<WaterGeneratorMenu>> WATER_GENERATOR_MENU_TYPE = menu("water_generator_menu", WaterGeneratorMenu::new);
 
     // 0.1.11.15: the engine menu (the old semifluid menu stays the steam turbine's)
     public static final DeferredHolder<MenuType<?>, MenuType<EngineMenu<?>>> SEMIFLUID_GENERATOR_MENU_TYPE = shared("semifluid_generator_menu", (type, id, inventory) -> new EngineMenu<>(type, id, inventory, null, SemifluidFuels::accepts));
 
     /** 0.1.10.36: the steam turbine (the semifluid generator screen). */
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.generator.SteamTurbineMenu>> STEAM_TURBINE_MENU_TYPE =
-        MENU_TYPES.register("steam_turbine_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.generator.SteamTurbineMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
+    public static final DeferredHolder<MenuType<?>, MenuType<SteamTurbineMenu>> STEAM_TURBINE_MENU_TYPE = menu("steam_turbine_menu", SteamTurbineMenu::new);
     public static final DeferredHolder<MenuType<?>, MenuType<StirlingGeneratorMenu<?>>> STIRLING_GENERATOR_MENU_TYPE = shared("stirling_generator_menu", (type, id, inventory) -> new StirlingGeneratorMenu<>(type, id, inventory, null));
-
     public static final DeferredHolder<MenuType<?>, MenuType<KineticGeneratorMenu<?>>> KINETIC_GENERATOR_MENU_TYPE = shared("kinetic_generator_menu", (type, id, inventory) -> new KineticGeneratorMenu<>(type, id, inventory, null));
-
     public static final DeferredHolder<MenuType<?>, MenuType<KineticGeneratorMenu<?>>> TURBO_KINETIC_GENERATOR_MENU_TYPE = shared("turbo_kinetic_generator_menu", (type, id, inventory) -> new KineticGeneratorMenu<>(type, id, inventory, null));
-
     public static final DeferredHolder<MenuType<?>, MenuType<KineticGeneratorMenu<?>>> TWIN_TURBO_KINETIC_GENERATOR_MENU_TYPE = shared("twin_turbo_kinetic_generator_menu", (type, id, inventory) -> new KineticGeneratorMenu<>(type, id, inventory, null));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<WindKineticGeneratorMenu>> WIND_KINETIC_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("wind_kinetic_generator_menu", () -> new MenuType<>(WindKineticGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<WaterKineticGeneratorMenu>> WATER_KINETIC_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("water_kinetic_generator_menu", () -> new MenuType<>(WaterKineticGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<StirlingKineticGeneratorMenu>> STIRLING_KINETIC_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("stirling_kinetic_generator_menu", () -> new MenuType<>(StirlingKineticGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<SteamKineticGeneratorMenu>> STEAM_KINETIC_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("steam_kinetic_generator_menu", () -> new MenuType<>(SteamKineticGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<NuclearReactorGeneratorMenu>> NUCLEAR_REACTOR_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("nuclear_reactor_generator_menu", () -> new MenuType<>(NuclearReactorGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<WindKineticGeneratorMenu>> WIND_KINETIC_GENERATOR_MENU_TYPE = menu("wind_kinetic_generator_menu", WindKineticGeneratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<WaterKineticGeneratorMenu>> WATER_KINETIC_GENERATOR_MENU_TYPE = menu("water_kinetic_generator_menu", WaterKineticGeneratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<StirlingKineticGeneratorMenu>> STIRLING_KINETIC_GENERATOR_MENU_TYPE = menu("stirling_kinetic_generator_menu", StirlingKineticGeneratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<SteamKineticGeneratorMenu>> STEAM_KINETIC_GENERATOR_MENU_TYPE = menu("steam_kinetic_generator_menu", SteamKineticGeneratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<NuclearReactorGeneratorMenu>> NUCLEAR_REACTOR_GENERATOR_MENU_TYPE = menu("nuclear_reactor_generator_menu", NuclearReactorGeneratorMenu::new);
     // 0.1.11.92: the fusion reactor controller
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.fusion.FusionControllerMenu>> FUSION_CONTROLLER_MENU_TYPE =
-        MENU_TYPES.register("fusion_controller_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.fusion.FusionControllerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<FusionControllerMenu>> FUSION_CONTROLLER_MENU_TYPE = menu("fusion_controller_menu", FusionControllerMenu::new);
     // 0.1.11.97: the fuel injection port and the disruption mitigation port (one menu type each: the client builds the slots)
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.fusion.FusionItemPortMenu>> FUSION_FUEL_PORT_MENU_TYPE =
-        MENU_TYPES.register("fusion_fuel_port_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.fusion.FusionItemPortMenu::fuel, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.fusion.FusionItemPortMenu>> FUSION_COOLANT_PORT_MENU_TYPE =
-        MENU_TYPES.register("fusion_mitigation_port_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.fusion.FusionItemPortMenu::coolant, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<ReactorFluidPortMenu>> REACTOR_FLUID_PORT_MENU_TYPE =
-        MENU_TYPES.register("reactor_fluid_port_menu", () -> new MenuType<>(ReactorFluidPortMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<FluidReactorMenu>> FLUID_REACTOR_MENU_TYPE =
-        MENU_TYPES.register("fluid_reactor_menu", () -> new MenuType<>(FluidReactorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<NukeMenu>> NUKE_MENU_TYPE =
-        MENU_TYPES.register("nuke_menu", () -> new MenuType<>(NukeMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<RTGeneratorMenu>> RT_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("rt_generator_menu", () -> new MenuType<>(RTGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<FusionItemPortMenu>> FUSION_FUEL_PORT_MENU_TYPE = menu("fusion_fuel_port_menu", FusionItemPortMenu::fuel);
+    public static final DeferredHolder<MenuType<?>, MenuType<FusionItemPortMenu>> FUSION_COOLANT_PORT_MENU_TYPE = menu("fusion_mitigation_port_menu", FusionItemPortMenu::coolant);
+    public static final DeferredHolder<MenuType<?>, MenuType<ReactorFluidPortMenu>> REACTOR_FLUID_PORT_MENU_TYPE = menu("reactor_fluid_port_menu", ReactorFluidPortMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<FluidReactorMenu>> FLUID_REACTOR_MENU_TYPE = menu("fluid_reactor_menu", FluidReactorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<NukeMenu>> NUKE_MENU_TYPE = menu("nuke_menu", NukeMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<RTGeneratorMenu>> RT_GENERATOR_MENU_TYPE = menu("rt_generator_menu", RTGeneratorMenu::new);
 
     // ===== Advanced Solar Panels =====
     public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ADVANCED_SOLAR_PANEL_MENU_TYPE = shared("advanced_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
-
     public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> HYBRID_SOLAR_PANEL_MENU_TYPE = shared("hybrid_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
-
     public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ULTIMATE_HYBRID_SOLAR_PANEL_MENU_TYPE = shared("ultimate_hybrid_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
-
     public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> QUANTUM_SOLAR_PANEL_MENU_TYPE = shared("quantum_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
-
     public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> METS_ADVANCED_SOLAR_GENERATOR_MENU_TYPE = shared("mets_advanced_solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
-
     public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE = shared("photon_resonance_solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
-
     public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE = shared("ultimate_photon_resonance_solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<QuantumGeneratorMenu>> QUANTUM_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("quantum_generator_menu", () -> new MenuType<>(QuantumGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
+    public static final DeferredHolder<MenuType<?>, MenuType<QuantumGeneratorMenu>> QUANTUM_GENERATOR_MENU_TYPE = menu("quantum_generator_menu", QuantumGeneratorMenu::new);
     public static final DeferredHolder<MenuType<?>, MenuType<DropGeneratorMenu>> DROP_GENERATOR_MENU_TYPE = shared("drop_generator_menu", (type, id, inventory) -> new DropGeneratorMenu(type, id, inventory, null));
-
     public static final DeferredHolder<MenuType<?>, MenuType<DropGeneratorMenu>> ADVANCED_DROP_GENERATOR_MENU_TYPE = shared("advanced_drop_generator_menu", (type, id, inventory) -> new DropGeneratorMenu(type, id, inventory, null));
-
     public static final DeferredHolder<MenuType<?>, MenuType<StirlingGeneratorMenu<?>>> ADVANCED_STIRLING_GENERATOR_MENU_TYPE = shared("advanced_stirling_generator_menu", (type, id, inventory) -> new StirlingGeneratorMenu<>(type, id, inventory, null));
-
     public static final DeferredHolder<MenuType<?>, MenuType<EngineMenu<?>>> ADVANCED_SEMIFLUID_GENERATOR_MENU_TYPE = shared("advanced_semifluid_generator_menu", (type, id, inventory) -> new EngineMenu<>(type, id, inventory, null, SemifluidFuels::accepts));
-
     public static final DeferredHolder<MenuType<?>, MenuType<ExperienceGeneratorMenu>> EXPERIENCE_GENERATOR_MENU_TYPE = shared("experience_generator_menu", (type, id, inventory) -> new ExperienceGeneratorMenu(type, id, inventory, null));
-
     public static final DeferredHolder<MenuType<?>, MenuType<ExperienceGeneratorMenu>> ADVANCED_EXPERIENCE_GENERATOR_MENU_TYPE = shared("advanced_experience_generator_menu", (type, id, inventory) -> new ExperienceGeneratorMenu(type, id, inventory, null));
 
     // ===== HUEntity =====
-    public static final DeferredHolder<MenuType<?>, MenuType<HeatGeneratorElcMenu>> HEAT_GENERATOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("heat_generator_elc_menu", () -> new MenuType<>(HeatGeneratorElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<SolidHeatGeneratorMenu>> SOLID_HEAT_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("solid_heat_generator_menu", () -> new MenuType<>(SolidHeatGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<FluidHeatGeneratorMenu>> FLUID_HEAT_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("fluid_heat_generator_menu", () -> new MenuType<>(FluidHeatGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<HeatSourceFluidMenu>> HEAT_SOURCE_FLUID_MENU_TYPE =
-        MENU_TYPES.register("heat_source_fluid_menu", () -> new MenuType<>(HeatSourceFluidMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<RTHeatGeneratorMenu>> RT_HEAT_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("rt_heat_generator_menu", () -> new MenuType<>(RTHeatGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<HeatGeneratorElcMenu>> HEAT_GENERATOR_ELC_MENU_TYPE = menu("heat_generator_elc_menu", HeatGeneratorElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<SolidHeatGeneratorMenu>> SOLID_HEAT_GENERATOR_MENU_TYPE = menu("solid_heat_generator_menu", SolidHeatGeneratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<FluidHeatGeneratorMenu>> FLUID_HEAT_GENERATOR_MENU_TYPE = menu("fluid_heat_generator_menu", FluidHeatGeneratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<HeatSourceFluidMenu>> HEAT_SOURCE_FLUID_MENU_TYPE = menu("heat_source_fluid_menu", HeatSourceFluidMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<RTHeatGeneratorMenu>> RT_HEAT_GENERATOR_MENU_TYPE = menu("rt_heat_generator_menu", RTHeatGeneratorMenu::new);
 
     // ===== KUEntity =====
-    public static final DeferredHolder<MenuType<?>, MenuType<KineticGeneratorElcMenu>> KINETIC_GENERATOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("kinetic_generator_elc_menu", () -> new MenuType<>(KineticGeneratorElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<KineticGeneratorElcMenu>> KINETIC_GENERATOR_ELC_MENU_TYPE = menu("kinetic_generator_elc_menu", KineticGeneratorElcMenu::new);
 
     // ===== Producer =====
-    public static final DeferredHolder<MenuType<?>, MenuType<ElectricFurnaceMenu>> FURNACE_ELC_MENU_TYPE =
-        MENU_TYPES.register("furnace_elc_menu", () -> new MenuType<>(ElectricFurnaceMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<MaceratorMenu>> POWDER_ELC_MENU_TYPE =
-        MENU_TYPES.register("powder_elc_menu", () -> new MenuType<>(MaceratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedMaceratorMenu>> POWDER_ADVANCED_ELC_MENU_TYPE =
-        MENU_TYPES.register("powder_advanced_elc_menu", () -> new MenuType<>(AdvancedMaceratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<WasherElcMenu>> WASHER_ELC_MENU_TYPE =
-        MENU_TYPES.register("washer_elc_menu", () -> new MenuType<>(WasherElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<FermenterElcMenu>> FERMENTER_ELC_MENU_TYPE =
-        MENU_TYPES.register("fermenter_elc_menu", () -> new MenuType<>(FermenterElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<OilRefineryElcMenu>> OIL_REFINERY_ELC_MENU_TYPE =
-        MENU_TYPES.register("oil_refinery_elc_menu", () -> new MenuType<>(OilRefineryElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<BlastFurnaceMenu>> BLAST_FURNACE_MENU_TYPE =
-        MENU_TYPES.register("blast_furnace_menu", () -> new MenuType<>(BlastFurnaceMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<BlastFurnaceElcMenu>> BLAST_FURNACE_ELC_MENU_TYPE =
-        MENU_TYPES.register("blast_furnace_elc_menu", () -> new MenuType<>(BlastFurnaceElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<BlastFurnaceAdvancedMenu>> BLAST_FURNACE_ADVANCED_MENU_TYPE =
-        MENU_TYPES.register("blast_furnace_advanced_menu", () -> new MenuType<>(BlastFurnaceAdvancedMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<SteamGeneratorMenu>> STEAM_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("steam_generator_menu", () -> new MenuType<>(SteamGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<SteamRepressurizerMenu>> STEAM_REPRESSURIZER_MENU_TYPE =
-        MENU_TYPES.register("steam_repressurizer_menu", () -> new MenuType<>(SteamRepressurizerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<SolarDistillerMenu>> SOLAR_DISTILLER_MENU_TYPE =
-        MENU_TYPES.register("solar_distiller_menu", () -> new MenuType<>(SolarDistillerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<CondenserMenu>> CONDENSER_MENU_TYPE =
-        MENU_TYPES.register("condenser_menu", () -> new MenuType<>(CondenserMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<BlockCutterMenu>> BLOCK_CUTTER_MENU_TYPE =
-        MENU_TYPES.register("block_cutter_menu", () -> new MenuType<>(BlockCutterMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<LatheMenu>> LATHE_MENU_TYPE =
-        MENU_TYPES.register("lathe_menu", () -> new MenuType<>(LatheMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<ExtractorMenu>> EXTRACTOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("extractor_elc_menu", () -> new MenuType<>(ExtractorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<CompressorMenu>> COMPRESSOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("compressor_elc_menu", () -> new MenuType<>(CompressorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedCompressorMenu>> COMPRESSOR_ADVANCED_ELC_MENU_TYPE =
-        MENU_TYPES.register("compressor_advanced_elc_menu", () -> new MenuType<>(AdvancedCompressorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<CannerElcMenu>> CANNER_ELC_MENU_TYPE =
-        MENU_TYPES.register("canner_elc_menu", () -> new MenuType<>(CannerElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<MinerMenu>> MINER_ELC_MENU_TYPE =
-        MENU_TYPES.register("miner_elc_menu", () -> new MenuType<>(MinerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedMinerMenu>> ADVANCED_MINER_ELC_MENU_TYPE =
-        MENU_TYPES.register("advanced_miner_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<AdvancedMinerMenu>) AdvancedMinerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<PumpElcMenu>> PUMP_ELC_MENU_TYPE =
-        MENU_TYPES.register("pump_elc_menu", () -> new MenuType<>(PumpElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<ElectrolyzerElcMenu>> ELECTROLYZER_MENU_TYPE =
-        MENU_TYPES.register("electrolyzer_menu", () -> new MenuType<>(ElectrolyzerElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<RecyclerElcMenu>> RECYCLER_ELC_MENU_TYPE =
-        MENU_TYPES.register("recycler_elc_menu", () -> new MenuType<>(RecyclerElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<InductionElcMenu>> INDUCTION_ELC_MENU_TYPE =
-        MENU_TYPES.register("induction_elc_menu", () -> new MenuType<>(InductionElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<MatterElcMenu>> MATTER_ELC_MENU_TYPE =
-        MENU_TYPES.register("matter_elc_menu", () -> new MenuType<>(MatterElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<LargeFabricatorCoreMenu>> LARGE_FABRICATOR_CORE_MENU_TYPE =
-        MENU_TYPES.register("large_fabricator_core_menu", () -> new MenuType<>(LargeFabricatorCoreMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<NeutronPolymerizerMenu>> NEUTRON_POLYMERIZER_MENU_TYPE =
-        MENU_TYPES.register("neutron_polymerizer_menu", () -> new MenuType<>(NeutronPolymerizerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<MetalFormerMenu>> METAL_FORMER_MENU_TYPE =
-        MENU_TYPES.register("metal_former_menu", () -> new MenuType<>(MetalFormerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<MetalFormerAdvancedMenu>> METAL_FORMER_ADVANCED_MENU_TYPE =
-        MENU_TYPES.register("metal_former_advanced_menu", () -> new MenuType<>(MetalFormerAdvancedMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<CentrifugeElcMenu>> CENTRIFUGE_ELC_MENU_TYPE =
-        MENU_TYPES.register("centrifuge_elc_menu", () -> new MenuType<>(CentrifugeElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<FutureElcMenu>> FUTURE_ELC_MENU_TYPE =
-        MENU_TYPES.register("future_elc_menu", () -> new MenuType<>(FutureElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<ElectricFurnaceMenu>> FURNACE_ELC_MENU_TYPE = menu("furnace_elc_menu", ElectricFurnaceMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<MaceratorMenu>> POWDER_ELC_MENU_TYPE = menu("powder_elc_menu", MaceratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedMaceratorMenu>> POWDER_ADVANCED_ELC_MENU_TYPE = menu("powder_advanced_elc_menu", AdvancedMaceratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<WasherElcMenu>> WASHER_ELC_MENU_TYPE = menu("washer_elc_menu", WasherElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<FermenterElcMenu>> FERMENTER_ELC_MENU_TYPE = menu("fermenter_elc_menu", FermenterElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<OilRefineryElcMenu>> OIL_REFINERY_ELC_MENU_TYPE = menu("oil_refinery_elc_menu", OilRefineryElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<BlastFurnaceMenu>> BLAST_FURNACE_MENU_TYPE = menu("blast_furnace_menu", BlastFurnaceMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<BlastFurnaceElcMenu>> BLAST_FURNACE_ELC_MENU_TYPE = menu("blast_furnace_elc_menu", BlastFurnaceElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<BlastFurnaceAdvancedMenu>> BLAST_FURNACE_ADVANCED_MENU_TYPE = menu("blast_furnace_advanced_menu", BlastFurnaceAdvancedMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<SteamGeneratorMenu>> STEAM_GENERATOR_MENU_TYPE = menu("steam_generator_menu", SteamGeneratorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<SteamRepressurizerMenu>> STEAM_REPRESSURIZER_MENU_TYPE = menu("steam_repressurizer_menu", SteamRepressurizerMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarDistillerMenu>> SOLAR_DISTILLER_MENU_TYPE = menu("solar_distiller_menu", SolarDistillerMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<CondenserMenu>> CONDENSER_MENU_TYPE = menu("condenser_menu", CondenserMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<BlockCutterMenu>> BLOCK_CUTTER_MENU_TYPE = menu("block_cutter_menu", BlockCutterMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<LatheMenu>> LATHE_MENU_TYPE = menu("lathe_menu", LatheMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<ExtractorMenu>> EXTRACTOR_ELC_MENU_TYPE = menu("extractor_elc_menu", ExtractorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<CompressorMenu>> COMPRESSOR_ELC_MENU_TYPE = menu("compressor_elc_menu", CompressorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedCompressorMenu>> COMPRESSOR_ADVANCED_ELC_MENU_TYPE = menu("compressor_advanced_elc_menu", AdvancedCompressorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<CannerElcMenu>> CANNER_ELC_MENU_TYPE = menu("canner_elc_menu", CannerElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<MinerMenu>> MINER_ELC_MENU_TYPE = menu("miner_elc_menu", MinerMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedMinerMenu>> ADVANCED_MINER_ELC_MENU_TYPE = opened("advanced_miner_elc_menu", AdvancedMinerMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<PumpElcMenu>> PUMP_ELC_MENU_TYPE = menu("pump_elc_menu", PumpElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<ElectrolyzerElcMenu>> ELECTROLYZER_MENU_TYPE = menu("electrolyzer_menu", ElectrolyzerElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<RecyclerElcMenu>> RECYCLER_ELC_MENU_TYPE = menu("recycler_elc_menu", RecyclerElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<InductionElcMenu>> INDUCTION_ELC_MENU_TYPE = menu("induction_elc_menu", InductionElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<MatterElcMenu>> MATTER_ELC_MENU_TYPE = menu("matter_elc_menu", MatterElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<LargeFabricatorCoreMenu>> LARGE_FABRICATOR_CORE_MENU_TYPE = menu("large_fabricator_core_menu", LargeFabricatorCoreMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<NeutronPolymerizerMenu>> NEUTRON_POLYMERIZER_MENU_TYPE = menu("neutron_polymerizer_menu", NeutronPolymerizerMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<MetalFormerMenu>> METAL_FORMER_MENU_TYPE = menu("metal_former_menu", MetalFormerMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<MetalFormerAdvancedMenu>> METAL_FORMER_ADVANCED_MENU_TYPE = menu("metal_former_advanced_menu", MetalFormerAdvancedMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<CentrifugeElcMenu>> CENTRIFUGE_ELC_MENU_TYPE = menu("centrifuge_elc_menu", CentrifugeElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<FutureElcMenu>> FUTURE_ELC_MENU_TYPE = menu("future_elc_menu", FutureElcMenu::new);
 
     /** 0.1.10.27 (X2): the Trade Terminal. */
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.producer.TradeTerminalMenu>> TRADE_TERMINAL_MENU_TYPE =
-        MENU_TYPES.register("trade_terminal_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.producer.TradeTerminalMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<TradeTerminalMenu>> TRADE_TERMINAL_MENU_TYPE = menu("trade_terminal_menu", TradeTerminalMenu::new);
 
     /** 0.1.10.42: the Basic and the Advanced Trade Box (a type per tier: the open buffer carries the position only). */
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.producer.TradeBoxMenu>> TRADE_BOX_MENU_TYPE =
-        MENU_TYPES.register("trade_box_menu", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.miophas.singularity_iteration.common.menu.producer.TradeBoxMenu::basic));
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.producer.TradeBoxMenu>> TRADE_BOX_ADVANCED_MENU_TYPE =
-        MENU_TYPES.register("trade_box_advanced_menu", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.miophas.singularity_iteration.common.menu.producer.TradeBoxMenu::advanced));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<RedstoneReactorCoolantInjectorMenu>> REDSTONE_REACTOR_COOLANT_INJECTOR_MENU_TYPE =
-        MENU_TYPES.register("redstone_reactor_coolant_injector_menu", () -> new MenuType<>(RedstoneReactorCoolantInjectorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<LapisReactorCoolantInjectorMenu>> LAPIS_REACTOR_COOLANT_INJECTOR_MENU_TYPE =
-        MENU_TYPES.register("lapis_reactor_coolant_injector_menu", () -> new MenuType<>(LapisReactorCoolantInjectorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<MagnetizerMenu>> MAGNETIZER_MENU_TYPE =
-        MENU_TYPES.register("magnetizer_menu", () -> new MenuType<>(MagnetizerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<MatronElcMenu>> MATRON_ELC_MENU_TYPE =
-        MENU_TYPES.register("matron_elc_menu", () -> new MenuType<>(MatronElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<HarvestElcMenu>> HARVEST_ELC_MENU_TYPE =
-        MENU_TYPES.register("harvest_elc_menu", () -> new MenuType<>(HarvestElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<ScannerElcMenu>> SCANNER_ELC_MENU_TYPE =
-        MENU_TYPES.register("scanner_elc_menu", () -> new MenuType<>(ScannerElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<MolecularTransformerMenu>> MOLECULAR_TRANSFORMER_MENU_TYPE =
-        MENU_TYPES.register("molecular_transformer_menu", () -> new MenuType<>(MolecularTransformerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<PatternStorageMenu>> PATTERN_STORAGE_MENU_TYPE =
-        MENU_TYPES.register("pattern_storage_menu", () -> new MenuType<>(PatternStorageMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<ReplicatorElcMenu>> REPLICATOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("replicator_elc_menu", () -> new MenuType<>(ReplicatorElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<ItemBufferMenu>> ITEM_BUFFER_MENU_TYPE =
-        MENU_TYPES.register("item_buffer_menu", () -> new MenuType<>(ItemBufferMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<SorterElcMenu>> SORTER_ELC_MENU_TYPE =
-        MENU_TYPES.register("sorter_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<SorterElcMenu>) SorterElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<ItemDistributorElcMenu>> ITEM_DISTRIBUTOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("item_distributor_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<ItemDistributorElcMenu>) (containerId, playerInventory, data) -> new ItemDistributorElcMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<FluidDistributorElcMenu>> FLUID_DISTRIBUTOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("fluid_distributor_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<FluidDistributorElcMenu>) (containerId, playerInventory, data) -> new FluidDistributorElcMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<WeightedFluidDistributorElcMenu>> WEIGHTED_FLUID_DISTRIBUTOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("weighted_fluid_distributor_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<WeightedFluidDistributorElcMenu>) (containerId, playerInventory, data) -> new WeightedFluidDistributorElcMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<FluidRegulatorElcMenu>> FLUID_REGULATOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("fluid_regulator_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<FluidRegulatorElcMenu>) (containerId, playerInventory, data) -> new FluidRegulatorElcMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<BatchCrafterMenu>> BATCH_CRAFTER_MENU_TYPE =
-        MENU_TYPES.register("batch_crafter_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<BatchCrafterMenu>) BatchCrafterMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<TradeBoxMenu>> TRADE_BOX_MENU_TYPE = menu("trade_box_menu", (id, inventory) -> new TradeBoxMenu(id, inventory, TradeBoxRules.BASIC));
+    public static final DeferredHolder<MenuType<?>, MenuType<TradeBoxMenu>> TRADE_BOX_ADVANCED_MENU_TYPE = menu("trade_box_advanced_menu", (id, inventory) -> new TradeBoxMenu(id, inventory, TradeBoxRules.ADVANCED));
+    public static final DeferredHolder<MenuType<?>, MenuType<RedstoneReactorCoolantInjectorMenu>> REDSTONE_REACTOR_COOLANT_INJECTOR_MENU_TYPE = menu("redstone_reactor_coolant_injector_menu", RedstoneReactorCoolantInjectorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<LapisReactorCoolantInjectorMenu>> LAPIS_REACTOR_COOLANT_INJECTOR_MENU_TYPE = menu("lapis_reactor_coolant_injector_menu", LapisReactorCoolantInjectorMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<MagnetizerMenu>> MAGNETIZER_MENU_TYPE = menu("magnetizer_menu", MagnetizerMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<MatronElcMenu>> MATRON_ELC_MENU_TYPE = menu("matron_elc_menu", MatronElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<HarvestElcMenu>> HARVEST_ELC_MENU_TYPE = menu("harvest_elc_menu", HarvestElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<ScannerElcMenu>> SCANNER_ELC_MENU_TYPE = menu("scanner_elc_menu", ScannerElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<MolecularTransformerMenu>> MOLECULAR_TRANSFORMER_MENU_TYPE = menu("molecular_transformer_menu", MolecularTransformerMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<PatternStorageMenu>> PATTERN_STORAGE_MENU_TYPE = menu("pattern_storage_menu", PatternStorageMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<ReplicatorElcMenu>> REPLICATOR_ELC_MENU_TYPE = menu("replicator_elc_menu", ReplicatorElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<ItemBufferMenu>> ITEM_BUFFER_MENU_TYPE = menu("item_buffer_menu", ItemBufferMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<SorterElcMenu>> SORTER_ELC_MENU_TYPE = opened("sorter_elc_menu", SorterElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<ItemDistributorElcMenu>> ITEM_DISTRIBUTOR_ELC_MENU_TYPE = opened("item_distributor_elc_menu", ItemDistributorElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<FluidDistributorElcMenu>> FLUID_DISTRIBUTOR_ELC_MENU_TYPE = opened("fluid_distributor_elc_menu", FluidDistributorElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<WeightedFluidDistributorElcMenu>> WEIGHTED_FLUID_DISTRIBUTOR_ELC_MENU_TYPE = opened("weighted_fluid_distributor_elc_menu", WeightedFluidDistributorElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<FluidRegulatorElcMenu>> FLUID_REGULATOR_ELC_MENU_TYPE = opened("fluid_regulator_elc_menu", FluidRegulatorElcMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<BatchCrafterMenu>> BATCH_CRAFTER_MENU_TYPE = opened("batch_crafter_menu", BatchCrafterMenu::new);
 
     // Energy management terminal
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu>> ENERGY_TERMINAL_MENU_TYPE =
-        MENU_TYPES.register("energy_terminal_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu>) com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<EnergyTerminalMenu>> ENERGY_TERMINAL_MENU_TYPE = opened("energy_terminal_menu", EnergyTerminalMenu::new);
 
     // Laser defence towers (both variants share one menu)
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu>> LASER_TOWER_MENU_TYPE =
-        MENU_TYPES.register("laser_tower_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<CreativeGeneratorMenu>> CREATIVE_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("creative_generator_menu", () -> new MenuType<>(CreativeGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<LaserTowerMenu>> LASER_TOWER_MENU_TYPE = menu("laser_tower_menu", LaserTowerMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<CreativeGeneratorMenu>> CREATIVE_GENERATOR_MENU_TYPE = menu("creative_generator_menu", CreativeGeneratorMenu::new);
 
     // 0.1.11.191: the TESU output port's screen (its output in EU/t)
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu>> TESU_OUTPUT_MENU_TYPE =
-        MENU_TYPES.register("tesu_output_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu>) com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<ChunkLoaderMenu>> CHUNK_LOADER_MENU_TYPE =
-        MENU_TYPES.register("chunk_loader_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<ChunkLoaderMenu>) ChunkLoaderMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<TesuOutputMenu>> TESU_OUTPUT_MENU_TYPE = opened("tesu_output_menu", TesuOutputMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<ChunkLoaderMenu>> CHUNK_LOADER_MENU_TYPE = opened("chunk_loader_menu", ChunkLoaderMenu::new);
 
     // Industrial workbench menu
-    public static final DeferredHolder<MenuType<?>, MenuType<IndustrialWorkbenchMenu>> INDUSTRIAL_WORKBENCH_MENU_TYPE =
-        MENU_TYPES.register("industrial_workbench_menu", () -> new MenuType<>(IndustrialWorkbenchMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<IndustrialWorkbenchMenu>> INDUSTRIAL_WORKBENCH_MENU_TYPE = menu("industrial_workbench_menu", IndustrialWorkbenchMenu::new);
 
     // ===== Storage =====
-    public static final DeferredHolder<MenuType<?>, MenuType<BatBoxMenu>> BAT_BOX_MENU_TYPE =
-        MENU_TYPES.register("bat_box_menu", () -> new MenuType<>(BatBoxMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<TransformerMenu>> TRANSFORMER_MENU_TYPE =
-        MENU_TYPES.register("transformer_menu", () -> new MenuType<>(TransformerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<StorageBoxMenu>> STORAGE_BOX_MENU_27 =
-        MENU_TYPES.register("storage_box_menu_27", () -> new MenuType<>((id, inv) -> new StorageBoxMenu(id, inv, 27), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<StorageBoxMenu>> STORAGE_BOX_MENU_45 =
-        MENU_TYPES.register("storage_box_menu_45", () -> new MenuType<>((id, inv) -> new StorageBoxMenu(id, inv, 45), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<StorageBoxMenu>> STORAGE_BOX_MENU_63 =
-        MENU_TYPES.register("storage_box_menu_63", () -> new MenuType<>((id, inv) -> new StorageBoxMenu(id, inv, 63), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<StorageBoxMenu>> STORAGE_BOX_MENU_84 =
-        MENU_TYPES.register("storage_box_menu_84", () -> new MenuType<>((id, inv) -> new StorageBoxMenu(id, inv, 84), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<StorageBoxMenu>> STORAGE_BOX_MENU_126 =
-        MENU_TYPES.register("storage_box_menu_126", () -> new MenuType<>((id, inv) -> new StorageBoxMenu(id, inv, 126), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<BatBoxMenu>> BAT_BOX_MENU_TYPE = menu("bat_box_menu", BatBoxMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<TransformerMenu>> TRANSFORMER_MENU_TYPE = menu("transformer_menu", TransformerMenu::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<StorageBoxMenu>> STORAGE_BOX_MENU_27 = menu("storage_box_menu_27", (id, inv) -> new StorageBoxMenu(id, inv, 27));
+    public static final DeferredHolder<MenuType<?>, MenuType<StorageBoxMenu>> STORAGE_BOX_MENU_45 = menu("storage_box_menu_45", (id, inv) -> new StorageBoxMenu(id, inv, 45));
+    public static final DeferredHolder<MenuType<?>, MenuType<StorageBoxMenu>> STORAGE_BOX_MENU_63 = menu("storage_box_menu_63", (id, inv) -> new StorageBoxMenu(id, inv, 63));
+    public static final DeferredHolder<MenuType<?>, MenuType<StorageBoxMenu>> STORAGE_BOX_MENU_84 = menu("storage_box_menu_84", (id, inv) -> new StorageBoxMenu(id, inv, 84));
+    public static final DeferredHolder<MenuType<?>, MenuType<StorageBoxMenu>> STORAGE_BOX_MENU_126 = menu("storage_box_menu_126", (id, inv) -> new StorageBoxMenu(id, inv, 126));
 
     // ===== Barrel =====
-    public static final DeferredHolder<MenuType<?>, MenuType<BarrelMenu>> BARREL_MENU_TYPE =
-        MENU_TYPES.register("barrel_menu", () -> new MenuType<>(BarrelMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<BarrelMenu>> BARREL_MENU_TYPE = menu("barrel_menu", BarrelMenu::new);
 
     // ===== GESU =====
-    public static final DeferredHolder<MenuType<?>, MenuType<GESUCoreMenu>> GESU_CORE_MENU_TYPE =
-        MENU_TYPES.register("gesu_core_menu", () -> new MenuType<>(GESUCoreMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<GESUCoreMenu>> GESU_CORE_MENU_TYPE = menu("gesu_core_menu", GESUCoreMenu::new);
     /** 0.1.11.157: the TESU controller. */
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.storage.TesuControllerMenu>> TESU_CONTROLLER_MENU_TYPE =
-        MENU_TYPES.register("tesu_controller_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.storage.TesuControllerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<TesuControllerMenu>> TESU_CONTROLLER_MENU_TYPE = menu("tesu_controller_menu", TesuControllerMenu::new);
 
     // ===== OilRig =====
-    public static final DeferredHolder<MenuType<?>, MenuType<OilRigPanelMenu>> OIL_RIG_PANEL_MENU_TYPE =
-        MENU_TYPES.register("oil_rig_panel_menu", () -> new MenuType<>(OilRigPanelMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<OilRigPanelMenu>> OIL_RIG_PANEL_MENU_TYPE = menu("oil_rig_panel_menu", OilRigPanelMenu::new);
 
     public static void register(IEventBus eventBus) {
         MENU_TYPES.register(eventBus);

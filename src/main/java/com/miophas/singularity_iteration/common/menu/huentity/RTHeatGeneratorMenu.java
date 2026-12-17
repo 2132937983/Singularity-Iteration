@@ -20,7 +20,7 @@ public class RTHeatGeneratorMenu extends MachineMenu<mio_icif_rt_heat_generator>
     public RTHeatGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public RTHeatGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_rt_heat_generator machine) {
-        super(mio_icif_menus.RT_HEAT_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), RTGeneratorMenu.PELLETS);
+        super(mio_icif_menus.RT_HEAT_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_rt_heat_generator::getItemHandler, RTGeneratorMenu.PELLETS);
         for (int i = 0; i < RTGeneratorMenu.PELLETS; i++) slot(i, RTGeneratorMenu.PELLET_X + i % 3 * RTGeneratorMenu.PELLET_DX,
             RTGeneratorMenu.PELLET_Y + i / 3 * RTGeneratorMenu.PELLET_DY, stack -> stack.is(mio_icif_resources.RTG_PELLET.get()));
         player(inventory, 162, 220);

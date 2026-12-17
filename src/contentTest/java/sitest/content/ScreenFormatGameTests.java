@@ -87,7 +87,7 @@ public final class ScreenFormatGameTests {
     }
 
     /** Sends the numbers of {@code server} to {@code client} as vanilla does: 16 bits each. */
-    private static void sync(AbstractContainerMenu server, AbstractContainerMenu client) {
+    static void sync(AbstractContainerMenu server, AbstractContainerMenu client) {
         server.setSynchronizer(new ContainerSynchronizer() {
             @Override public void sendInitialData(AbstractContainerMenu menu, NonNullList<ItemStack> items, ItemStack carried, int[] data) {
                 for (int i = 0; i < data.length; i++) client.setData(i, (short) data[i]);

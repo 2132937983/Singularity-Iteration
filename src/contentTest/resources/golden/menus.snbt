@@ -3351,7 +3351,7 @@
       lapis_block: "0",
       lava_bucket: "0",
       oak_log: "0",
-      own: "{0=864, 48=9}",
+      own: "{0=870, 48=3}",
       paper: "0",
       potato: "0",
       raw_iron: "0",
@@ -3410,8 +3410,8 @@
       "116,108 machine 45 takes all",
       "134,108 machine 46 takes all",
       "152,108 machine 47 takes all",
-      "35,128 machine 48 takes  +9",
-      "125,128 machine 49 takes  +9",
+      "35,128 machine 48 takes  +3",
+      "125,128 machine 49 takes  +3",
       "8,150 player 9",
       "8,168 player 18",
       "8,186 player 27",
@@ -3420,7 +3420,7 @@
     type: "mio_icif:item_buffer_menu",
     values: {
       dockedUpgradeSlots: "0",
-      hasUpgradeHint: "0",
+      hasUpgradeHint: "1",
       overclockInfo: "null"
     }
   },
@@ -4865,6 +4865,9 @@
     type: "mio_icif:trade_box_menu",
     values: {
       advanced: "0",
+      dockedUpgradeSlots: "0",
+      hasUpgradeHint: "0",
+      overclockInfo: "null",
       tier: "0"
     }
   },
@@ -4950,6 +4953,9 @@
     type: "mio_icif:trade_box_advanced_menu",
     values: {
       advanced: "1",
+      dockedUpgradeSlots: "0",
+      hasUpgradeHint: "0",
+      overclockInfo: "null",
       tier: "1"
     }
   },
@@ -4999,7 +5005,10 @@
     ],
     type: "mio_icif:trade_terminal_menu",
     values: {
-      level: "0"
+      dockedUpgradeSlots: "0",
+      hasUpgradeHint: "0",
+      level: "0",
+      overclockInfo: "null"
     }
   },
   "producer/block_washer_elc": {
@@ -5354,6 +5363,9 @@
     slots: [],
     type: "mio_icif:energy_terminal_menu",
     values: {
+      dockedUpgradeSlots: "0",
+      hasUpgradeHint: "0",
+      overclockInfo: "null",
       syncCount: "0"
     }
   },

@@ -22,7 +22,7 @@ public class MatterElcMenu extends MachineMenu<mio_icif_matter_elc> {
     public MatterElcMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public MatterElcMenu(int id, Inventory inventory, @Nullable mio_icif_matter_elc machine) {
-        super(mio_icif_menus.MATTER_ELC_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 7);
+        super(mio_icif_menus.MATTER_ELC_MENU_TYPE.get(), id, inventory, machine, mio_icif_matter_elc::getItemHandler, 7);
         input(0, AMPLIFIER_X, AMPLIFIER_Y);
         output(1, OUTPUT_X, OUTPUT_Y);
         input(2, CONTAINER_X, CONTAINER_Y);

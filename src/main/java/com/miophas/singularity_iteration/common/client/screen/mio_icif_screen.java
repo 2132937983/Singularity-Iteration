@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
+import com.miophas.singularity_iteration.common.menu.base.OverclockInfo;
 import com.miophas.singularity_iteration.common.util.mio_icif_gui_global_variables;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -240,7 +242,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     }
 
     private boolean hasUpgradeHint() {
-        return this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu machine
+        return this.menu instanceof MachineMenu<?> machine
                 && machine.hasUpgradeHint() && showUpgradeHint() && !calmChrome();
     }
 
@@ -341,7 +343,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
      * names the others (vents, cans, blades...).
      */
     protected net.minecraft.world.item.ItemStack slotGhost(Slot slot) {
-        return this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu machine
+        return this.menu instanceof MachineMenu<?> machine
             ? SlotSilhouettes.forType(machine.machineSlotType(slot)) : net.minecraft.world.item.ItemStack.EMPTY;
     }
 
@@ -366,7 +368,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     public void addDockButton(DockButton button) { dockButtons.add(button); }
 
     private int dockSlots() {
-        return this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu m ? m.dockedUpgradeSlots() : 0;
+        return this.menu instanceof MachineMenu<?> m ? m.dockedUpgradeSlots() : 0;
     }
 
     public boolean hasDock() { return dockSlots() > 0 || !dockButtons.isEmpty() || overclock() != null; }
@@ -393,8 +395,8 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     private long ocPendingAt;
 
     @org.jetbrains.annotations.Nullable
-    private com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu.OverclockInfo overclock() {
-        return this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu m ? m.overclockInfo() : null;
+    private OverclockInfo overclock() {
+        return this.menu instanceof MachineMenu<?> m ? m.overclockInfo() : null;
     }
 
     /** Top of the overclock section of the dock (screen coordinates). */
@@ -415,7 +417,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     }
 
     /** Overclockers shown: the value sent last until the server confirms it, else the active ones. */
-    private int ocShown(com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu.OverclockInfo info) {
+    private int ocShown(OverclockInfo info) {
         if (ocPending >= 0) {
             boolean confirmed = info.active() == ocPending;
             boolean stale = this.minecraft != null && this.minecraft.level != null && this.minecraft.level.getGameTime() - ocPendingAt > 40;
@@ -512,7 +514,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
      * overclock: an operation takes base x 0.7^k ticks at base x 1.6^k EU/t; shorter than a tick, the machine runs that many
      * operations a tick (at most 64), each at the energy of one tick-long operation.
      */
-    private List<Component> overclockPlan(com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu.OverclockInfo info, int k, String approx) {
+    private List<Component> overclockPlan(OverclockInfo info, int k, String approx) {
         List<Component> lines = new ArrayList<>();
         double baseTicks = info.baseMilliTicks() / 1000.0, basePower = info.baseEnergyPerTick();
         double opTicks = baseTicks * Math.pow(0.7, k), rate = basePower * Math.pow(1.6, k), power;
@@ -595,8 +597,8 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         g.fill(x + 3, y + h - 3, x + w + 1, y + h - 1, VanillaFrame.SHADOW);
         int slots = dockSlots();
         for (int i = 0; i < slots; i++) {
-            SiGuiTheme.slot(g, leftPos + com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu.DOCK_SLOT_X - 1,
-                topPos + com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu.DOCK_SLOT_Y - 1 + i * 18);
+            SiGuiTheme.slot(g, leftPos + MachineMenu.DOCK_SLOT_X - 1,
+                topPos + MachineMenu.DOCK_SLOT_Y - 1 + i * 18);
         }
         if (slots > 0 && !dockButtons.isEmpty()) SiGuiTheme.groove(g, x + 4, topPos + 7 + slots * 18 + 1, w - 6);
         int hovered = dockButtonAt(mouseX, mouseY);
@@ -693,12 +695,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         if (powerTargetResolved || powerTargetTries > 400) return powerTarget;
         powerTargetTries++;
         Object be = powerTargetOverride();
-        if (be == null && this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu base) be = base.boundBlockEntity();
-        if (be == null && powerTargetTries == 1) {
-            try {
-                be = this.menu.getClass().getMethod("getBlockEntity").invoke(this.menu);
-            } catch (ReflectiveOperationException | RuntimeException ignored) { }
-        }
+        if (be == null && this.menu instanceof MachineMenu<?> base) be = base.boundBlockEntity();
         if (be instanceof net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
             powerTargetResolved = true;
             if (com.miophas.singularity_iteration.common.energy.PowerDiagnosis.applies(blockEntity)) powerTarget = blockEntity;
@@ -799,7 +796,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         int energy = -1, maxEnergy = -1;
         if (this.menu instanceof com.miophas.singularity_iteration.common.menu.base.ElectricMenu<?> m) {
             be = m.boundBlockEntity(); working = m.working.on(); energy = m.energy.get(); maxEnergy = m.maxEnergy.get();
-        } else if (this.menu instanceof com.miophas.singularity_iteration.common.menu.base.MachineMenu<?> m) {
+        } else if (this.menu instanceof MachineMenu<?> m) {
             be = m.boundBlockEntity();
         }
         Boolean active = null;
@@ -847,7 +844,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     protected boolean showUpgradeHint() { return true; }
 
     private void renderUpgradeHint(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        if (!(this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu machine)
+        if (!(this.menu instanceof MachineMenu<?> machine)
                 || !machine.hasUpgradeHint() || !showUpgradeHint() || calmChrome()) return;
 
         final int hintX = leftPos + 5;
@@ -873,7 +870,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
      * tooltip so the installed upgrade's own description is not shadowed.
      */
     private void renderUpgradeSlotTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        if (!(this.menu instanceof com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu machine)) return;
+        if (!(this.menu instanceof MachineMenu<?> machine)) return;
         if (this.hoveredSlot == null || this.hoveredSlot.hasItem()) return;
         if (!machine.isUpgradeSlot(this.hoveredSlot.index)) return;
 
@@ -886,7 +883,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
      * hint icon and the upgrade-slot hover tooltip.
      */
     private static List<Component> buildUpgradeHintTooltip(
-            com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu machine) {
+            MachineMenu<?> machine) {
         List<Component> tooltip = new ArrayList<>();
         tooltip.add(Component.translatable("gui.mio_icif.upgrades.compatible")
                 .withStyle(ChatFormatting.AQUA));

@@ -16,7 +16,7 @@ public class LatheMenu extends MachineMenu<mio_icif_lathe> {
     public LatheMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public LatheMenu(int id, Inventory inventory, @Nullable mio_icif_lathe machine) {
-        super(mio_icif_menus.LATHE_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), mio_icif_lathe.TOTAL_SLOTS);
+        super(mio_icif_menus.LATHE_MENU_TYPE.get(), id, inventory, machine, mio_icif_lathe::getItemHandler, mio_icif_lathe.TOTAL_SLOTS);
         slot(TOOL_SLOT, 10, 30, stack -> stack.getItem() instanceof ILatheItem.ILatheTool);
         slot(LATHE_SLOT, 10, 12, stack -> stack.getItem() instanceof ILatheItem);
         output(mio_icif_lathe.OUTPUT_SLOT, 10, 57);

@@ -22,7 +22,7 @@ public class WaterGeneratorMenu extends GeneratorMenu<mio_icif_water_generator> 
     public WaterGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public WaterGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_water_generator machine) {
-        super(mio_icif_menus.WATER_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 2, mio_icif_water_generator::getEnergyStorage);
+        super(mio_icif_menus.WATER_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_water_generator::getItemHandler, 2, mio_icif_water_generator::getEnergyStorage);
         slot(0, BUCKET_X, BUCKET_Y, stack -> stack.is(Items.WATER_BUCKET));
         charged(1, BATTERY_X, BATTERY_Y);
         player(inventory);

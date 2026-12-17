@@ -17,7 +17,7 @@ public class BlastFurnaceMenu extends MachineMenu<mio_icif_blast_furnace> {
     public BlastFurnaceMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public BlastFurnaceMenu(int id, Inventory inventory, @Nullable mio_icif_blast_furnace machine) {
-        super(mio_icif_menus.BLAST_FURNACE_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 7);
+        super(mio_icif_menus.BLAST_FURNACE_MENU_TYPE.get(), id, inventory, machine, mio_icif_blast_furnace::getItemHandler, 7);
         input(0, 35, 33);
         output(1, 134, 56);
         output(2, 152, 56);

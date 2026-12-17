@@ -61,7 +61,7 @@ public final class TradeBoxPackets {
     }
 
     private static TradeBoxMenu menu(ServerPlayer player) {
-        if (!(player.containerMenu instanceof TradeBoxMenu menu) || menu.box() == null || !menu.stillValid(player)) return null;
+        if (!(player.containerMenu instanceof TradeBoxMenu menu) || menu.blockEntity == null || !menu.stillValid(player)) return null;
         return menu;
     }
 
@@ -70,7 +70,7 @@ public final class TradeBoxPackets {
             if (!(context.player() instanceof ServerPlayer player)) return;
             TradeBoxMenu menu = menu(player);
             if (menu == null || !PacketRateLimit.allow(player, PacketRateLimit.EXCHANGE_VIEW)) return;
-            send(player, menu.box());
+            send(player, menu.blockEntity);
         });
     }
 
@@ -83,8 +83,8 @@ public final class TradeBoxPackets {
                 player.displayClientMessage(Component.translatable("message.mio_icif.exchange.too_fast"), true);
                 return;
             }
-            act(menu, menu.box(), p);
-            send(player, menu.box());
+            act(menu, menu.blockEntity, p);
+            send(player, menu.blockEntity);
         });
     }
 

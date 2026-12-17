@@ -25,7 +25,7 @@ public class SolarDistillerMenu extends MachineMenu<mio_icif_solar_distiller> {
     public SolarDistillerMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public SolarDistillerMenu(int id, Inventory inventory, @Nullable mio_icif_solar_distiller machine) {
-        super(mio_icif_menus.SOLAR_DISTILLER_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 6);
+        super(mio_icif_menus.SOLAR_DISTILLER_MENU_TYPE.get(), id, inventory, machine, mio_icif_solar_distiller::getItemHandler, 6);
         for (int i = 0; i < MAP_WORDS; i++) {
             int word = i + 1;
             map[i] = value(m -> m.map()[word]);

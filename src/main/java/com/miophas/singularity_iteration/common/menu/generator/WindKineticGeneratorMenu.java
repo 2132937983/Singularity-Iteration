@@ -29,7 +29,7 @@ public class WindKineticGeneratorMenu extends MachineMenu<mio_icif_Wind_Kinetic_
     public WindKineticGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public WindKineticGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_Wind_Kinetic_Generator machine) {
-        super(mio_icif_menus.WIND_KINETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 1);
+        super(mio_icif_menus.WIND_KINETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_Wind_Kinetic_Generator::getItemHandler, 1);
         slot(0, SLOT_X, SLOT_Y, stack -> stack.getItem() instanceof mio_icif_rotor);
         player(inventory, 162, 220);
     }

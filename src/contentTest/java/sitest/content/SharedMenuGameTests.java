@@ -1,11 +1,19 @@
 package sitest.content;
 
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity;
+import com.miophas.singularity_iteration.common.blockentity.producer.TradeTerminalBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyTerminalBlockEntity;
 import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
+import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.menu.producer.IndustrialWorkbenchMenu;
+import com.miophas.singularity_iteration.common.menu.producer.TradeTerminalMenu;
 import com.miophas.singularity_iteration.common.menu.storage.TransformerMenu;
+import com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
+import java.util.Arrays;
+import java.util.List;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,13 +25,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -139,6 +150,82 @@ public final class SharedMenuGameTests {
         h.assertTrue(box.getItemHandler().getSlots() == size + 9, "the box has " + box.getItemHandler().getSlots() + " slots");
         h.assertTrue(!box.getItemHandler().isItemValid(0, filled), "a filled box goes into the box");
         h.assertTrue(box.getItemHandler().isItemValid(0, new ItemStack(Items.DIRT)), "the box refuses dirt");
+        h.succeed();
+    }
+
+    /** Menu numbers travel as 16 bits each: an int, a long and a fraction arrive whole. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void numbersKeepAllTheirBits(GameTestHelper h) {
+        int[] ints = {0, 1, 32767, 32768, 65535, 65536, -1, -32768, -32769, 30_000_000, -30_000_000, Integer.MAX_VALUE, Integer.MIN_VALUE};
+        long[] longs = {0, -1, 1L << 32, Integer.MAX_VALUE + 1L, Long.MAX_VALUE, Long.MIN_VALUE};
+        class Numbers extends MachineMenu<BlockEntity> {
+            final Values row = values(ints.length, m -> ints);
+            final List<Wide> wides = Arrays.stream(longs).mapToObj(number -> wide(m -> number)).toList();
+            final Wide fraction = real(m -> Math.PI);
+            final Value tooBig = value(m -> Long.MAX_VALUE);
+            final SimpleContainerData data = new SimpleContainerData(ints.length);
+
+            Numbers(Inventory inventory, BlockEntity machine) {
+                super(null, 1, inventory, machine);
+                if (machine != null) for (int i = 0; i < ints.length; i++) data.set(i, ints[i]);
+                addDataSlots(data);
+            }
+        }
+        Inventory inventory = h.makeMockPlayer(GameType.SURVIVAL).getInventory();
+        var server = new Numbers(inventory, place(h, "wiring/block_bat_box"));
+        var client = new Numbers(inventory, null);
+        ScreenFormatGameTests.sync(server, client);
+        for (int i = 0; i < ints.length; i++)
+            h.assertTrue(client.row.get(i) == ints[i] && client.data.get(i) == ints[i], ints[i] + " arrives as " + client.row.get(i) + " and " + client.data.get(i));
+        for (int i = 0; i < longs.length; i++) h.assertTrue(client.wides.get(i).get() == longs[i], longs[i] + " arrives as " + client.wides.get(i).get());
+        h.assertTrue(client.fraction.real() == Math.PI && client.tooBig.get() == Integer.MAX_VALUE, "the fraction or the number beyond an int");
+        h.succeed();
+    }
+
+    /** The button of the energy terminal works for a player at the terminal only. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void aFarPlayerDoesNotSwitchTheTerminal(GameTestHelper h) {
+        var terminal = (EnergyTerminalBlockEntity) place(h, "wiring/block_energy_terminal");
+        ServerPlayer player = BlockLootGameTests.survivalPlayer(h);
+        var menu = new EnergyTerminalMenu(1, player.getInventory(), terminal);
+        boolean before = terminal.globalMode();
+        player.moveTo(h.absolutePos(AT).above(20).getCenter());
+        boolean far = menu.clickMenuButton(player, before ? 0 : 1) || terminal.globalMode() != before;
+        player.moveTo(h.absolutePos(AT).above().getCenter());
+        boolean near = menu.clickMenuButton(player, before ? 0 : 1) && terminal.globalMode() != before;
+        h.getLevel().getServer().getPlayerList().remove(player);
+        h.assertTrue(!far, "a player 20 blocks away switched the mode");
+        h.assertTrue(near, "the player at the terminal did not switch the mode");
+        h.succeed();
+    }
+
+    /** A player who loses the connection is saved before the menu closes: what is in the settlement slot falls to the ground. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void aLostConnectionKeepsTheSettlementItem(GameTestHelper h) {
+        var terminal = (TradeTerminalBlockEntity) place(h, "producer/block_trade_terminal");
+        ServerPlayer player = BlockLootGameTests.survivalPlayer(h);
+        player.moveTo(h.absolutePos(AT).above().getCenter());
+        var menu = new TradeTerminalMenu(1, player.getInventory(), terminal);
+        player.containerMenu = menu;
+        menu.slots.get(TradeTerminalMenu.SETTLE).set(new ItemStack(Items.DIAMOND));
+        player.disconnect();
+        h.getLevel().getServer().getPlayerList().remove(player);
+        h.assertItemEntityPresent(Items.DIAMOND, AT, 4);
+        h.killAllEntities();
+        h.succeed();
+    }
+
+    /** A screen draws a battery into the empty battery slot: the menu knows which one it is. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void enginesShowTheirBatterySlot(GameTestHelper h) {
+        ServerPlayer player = BlockLootGameTests.survivalPlayer(h);
+        StringBuilder wrong = new StringBuilder();
+        for (String id : new String[] {"diesel_generator", "semifluid_generator", "steam_turbine", "geo_generator"}) {
+            var menu = (MachineMenu<?>) ((MenuProvider) place(h, "generator/block_" + id)).createMenu(1, player.getInventory(), player);
+            if (menu.slots.stream().noneMatch(slot -> menu.machineSlotType(slot) == SlotType.BATTERY)) wrong.append(id).append(' ');
+        }
+        h.getLevel().getServer().getPlayerList().remove(player);
+        h.assertTrue(wrong.isEmpty(), "no battery slot in " + wrong);
         h.succeed();
     }
 }

@@ -30,7 +30,7 @@ public class WasherElcMenu extends ProcessingMenu<mio_icif_washer_elc> {
             && (blockEntity != null ? blockEntity.getFluidAmount() < blockEntity.getFluidCapacity() : fluidAmount.get() < fluidCapacity.get()));
         output(EMPTY_BUCKET_SLOT, MergedSlots.LEFT_X, MergedSlots.LEFT_SECOND_Y);
         upgrades(7, 4);
-        addCustomMoveRule(WasherElcMenu::holdsWater, WATER_BUCKET_SLOT, WATER_BUCKET_SLOT + 1);
+        prefer(WasherElcMenu::holdsWater, WATER_BUCKET_SLOT, WATER_BUCKET_SLOT + 1);
         player(inventory);
     }
 

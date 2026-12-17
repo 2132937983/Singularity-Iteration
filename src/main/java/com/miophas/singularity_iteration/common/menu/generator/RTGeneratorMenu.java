@@ -25,7 +25,7 @@ public class RTGeneratorMenu extends GeneratorMenu<mio_icif_rt_generator> {
     public RTGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public RTGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_rt_generator machine) {
-        super(mio_icif_menus.RT_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), PELLETS, mio_icif_rt_generator::getEnergyStorage);
+        super(mio_icif_menus.RT_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_rt_generator::getItemHandler, PELLETS, mio_icif_rt_generator::getEnergyStorage);
         for (int i = 0; i < PELLETS; i++) slot(i, PELLET_X + i % 3 * PELLET_DX, PELLET_Y + i / 3 * PELLET_DY, stack -> stack.is(mio_icif_resources.RTG_PELLET.get()));
         player(inventory);
     }

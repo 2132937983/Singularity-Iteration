@@ -15,7 +15,7 @@ public class SolidHeatGeneratorMenu extends MachineMenu<mio_icif_solid_heat_gene
     public SolidHeatGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public SolidHeatGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_solid_heat_generator machine) {
-        super(mio_icif_menus.SOLID_HEAT_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 2);
+        super(mio_icif_menus.SOLID_HEAT_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_solid_heat_generator::getItemHandler, 2);
         slot(0, 80, 45, mio_icif_solid_heat_generator::isFuel);
         output(1, 113, 45);
         player(inventory, 84, 142);

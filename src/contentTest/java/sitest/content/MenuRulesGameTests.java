@@ -2,7 +2,7 @@ package sitest.content;
 
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu;
+import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter;
 import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
 import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu;
@@ -87,7 +87,7 @@ public final class MenuRulesGameTests {
         int count = everyMenu(h, player, (id, menu) -> {
             List<Slot> own = menu.slots.stream().filter(MenuRulesGameTests::ofPlayer).toList();
             List<Slot> machine = menu.slots.stream().filter(s -> !(s.container instanceof Inventory)).toList();
-            if (menu instanceof mio_icif_base_menu base && base.hasUpgradeHint()) for (Slot s : machine) {
+            if (menu instanceof MachineMenu<?> base && base.hasUpgradeHint()) for (Slot s : machine) {
                 boolean upgrades = !s.mayPlace(new ItemStack(Items.DIRT)) && UPGRADES.stream().anyMatch(i -> s.mayPlace(new ItemStack(i)));
                 if (base.isUpgradeSlot(s.index) != upgrades) wrong.add(id + ": slot " + s.index + " takes upgrades: " + upgrades);
             }

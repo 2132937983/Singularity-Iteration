@@ -66,7 +66,6 @@ import org.jetbrains.annotations.Nullable;
  */
 @SuppressWarnings("null")
 public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
-    public static final int DATA_LEVEL = 0, DATA_COUNT = 1;
     public static final int MAX_LOG = 32;
     private static final String OWNER_KEY = "ActionOwner";
     /** The terminal has no legacy state: a missing owner is an invalid one (the terminal does nothing until placed by a player). */
@@ -375,15 +374,6 @@ public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implemen
     @Override
     public Component getDisplayName() {
         return Component.translatable("container.mio_icif.trade_terminal");
-    }
-
-    /** The menu data of one viewer: their access level. */
-    public net.minecraft.world.inventory.ContainerData viewerData(Player viewer) {
-        return new net.minecraft.world.inventory.ContainerData() {
-            @Override public int get(int index) { return index == DATA_LEVEL ? levelOf(viewer) : 0; }
-            @Override public void set(int index, int value) { }
-            @Override public int getCount() { return DATA_COUNT; }
-        };
     }
 
     /** The owner's name for the panel. */

@@ -16,7 +16,7 @@ public class StirlingGeneratorMenu<E extends BlockEntity & StirlingMachine> exte
         ratedHeat = value(m -> Math.round(m.head().rated())), ratio = value(m -> Math.round(m.ratio() * 1000));
 
     public StirlingGeneratorMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine) {
-        super(type, id, inventory, machine, null, 0, m -> m.getEnergyStorage());
+        super(type, id, inventory, machine, m -> m.getEnergyStorage());
         player(inventory);
     }
 }

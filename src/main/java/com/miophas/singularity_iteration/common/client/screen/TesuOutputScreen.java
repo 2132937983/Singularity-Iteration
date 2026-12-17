@@ -56,7 +56,7 @@ public class TesuOutputScreen extends AbstractContainerScreen<TesuOutputMenu> {
         int x = leftPos, y = topPos;
         rateBox = new EditBox(font, x + 9, y + 69, 104, 12, Component.translatable("gui.mio_icif.creative_generator.field"));
         rateBox.setMaxLength(24);
-        rateBox.setValue(Long.toString(menu.rate()));
+        rateBox.setValue(Long.toString(menu.rate.get()));
         rateBox.setResponder(text -> invalid = false);
         addRenderableWidget(rateBox);
         addRenderableWidget(new SiButton(x + 118, y + 68, 34, 14, Component.translatable("gui.mio_icif.creative_generator.set"), b -> submit()));
@@ -86,10 +86,10 @@ public class TesuOutputScreen extends AbstractContainerScreen<TesuOutputMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
-        if (pendingRefresh > 0 && --pendingRefresh == 0 && !rateBox.isFocused()) rateBox.setValue(Long.toString(menu.rate()));
-        switchButton.setMessage(Component.translatable(menu.enabled() ? "gui.mio_icif.creative_generator.on" : "gui.mio_icif.creative_generator.off"));
+        if (pendingRefresh > 0 && --pendingRefresh == 0 && !rateBox.isFocused()) rateBox.setValue(Long.toString(menu.rate.get()));
+        switchButton.setMessage(Component.translatable(menu.enabled.on() ? "gui.mio_icif.creative_generator.on" : "gui.mio_icif.creative_generator.off"));
         for (int i = 0; i < voltages.length; i++)   // the key of a voltage's full packet stays pressed while it is the output
-            voltages[i].selected(menu.rate() == TesuOutputPortBlockEntity.tierOf(i).getPowerRating());
+            voltages[i].selected(menu.rate.get() == TesuOutputPortBlockEntity.tierOf(i).getPowerRating());
     }
 
     @Override
@@ -113,23 +113,23 @@ public class TesuOutputScreen extends AbstractContainerScreen<TesuOutputMenu> {
         int x = leftPos, y = topPos;
         VanillaFrame.panel(g, x, y, W, H);
         SiGuiTheme.well(g, x + 8, y + WELL_Y, W - 16, WELL_H);
-        int lamp = !menu.formed() ? SiGuiTheme.BAD : !menu.enabled() || menu.rate() == 0 ? SiGuiTheme.LED_OFF
-            : menu.lastSent() > 0 ? SiGuiTheme.GOOD : SiGuiTheme.WARN;
+        int lamp = !menu.formed.on() ? SiGuiTheme.BAD : !menu.enabled.on() || menu.rate.get() == 0 ? SiGuiTheme.LED_OFF
+            : menu.lastSent.get() > 0 ? SiGuiTheme.GOOD : SiGuiTheme.WARN;
         SiGuiTheme.led(g, x + W - 16, y + WELL_Y + 4, lamp);
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         mio_icif_screen.drawFitted(g, font, title, 8, 6, W - 16, SiGuiTheme.TEXT, false);
-        var tier = TesuOutputPortBlockEntity.tierOf(menu.tierIndex());
+        var tier = TesuOutputPortBlockEntity.tierOf(menu.tierIndex.get());
         int ty = WELL_Y + 4;
-        mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.output", format(menu.rate())), 12, ty, W - 34, SiGuiTheme.TEXT_SCREEN, false);
+        mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.output", format(menu.rate.get())), 12, ty, W - 34, SiGuiTheme.TEXT_SCREEN, false);
         mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.voltage", tier.getDisplayName(), format(tier.getPowerRating())),
             12, ty + 10, W - 24, SiGuiTheme.TEXT_SCREEN, false);
-        mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.sent", format(menu.lastSent())), 12, ty + 20, W - 24, SiGuiTheme.TEXT_SCREEN, false);
-        Component tesu = menu.formed() ? Component.translatable("gui.mio_icif.tesu_output.stored", format(menu.stored()), format(menu.capacity()))
+        mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.sent", format(menu.lastSent.get())), 12, ty + 20, W - 24, SiGuiTheme.TEXT_SCREEN, false);
+        Component tesu = menu.formed.on() ? Component.translatable("gui.mio_icif.tesu_output.stored", format(menu.stored.get()), format(menu.capacity.get()))
             : Component.translatable("gui.mio_icif.tesu_output.unformed");
-        mio_icif_screen.drawFitted(g, font, tesu, 12, ty + 30, W - 24, menu.formed() ? SiGuiTheme.TEXT_SCREEN_DIM : SiGuiTheme.BAD, false);
+        mio_icif_screen.drawFitted(g, font, tesu, 12, ty + 30, W - 24, menu.formed.on() ? SiGuiTheme.TEXT_SCREEN_DIM : SiGuiTheme.BAD, false);
         Component state = Component.translatable(invalid ? "gui.mio_icif.tesu_output.invalid" : "gui.mio_icif.tesu_output.hint");
         mio_icif_screen.drawFitted(g, font, state, 9, 85, W - 18, invalid ? SiGuiTheme.BAD : SiGuiTheme.TEXT, false);
         mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.auto"), 84, 133, W - 92, SiGuiTheme.TEXT, false);

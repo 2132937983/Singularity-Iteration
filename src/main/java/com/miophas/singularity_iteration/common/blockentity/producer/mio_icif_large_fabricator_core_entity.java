@@ -21,7 +21,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -57,33 +56,6 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
     private boolean needsRevalidation = false;
 
     protected final FluidTank uuMatterTank;
-
-    private final ContainerData dataAccess = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> (int) (getStoredEnergy() >> 32);
-                case 1 -> (int) getStoredEnergy();
-                case 2 -> (int) (getEnergyCapacity() >> 32);
-                case 3 -> (int) getEnergyCapacity();
-                case 4 -> getTotalUuMatterAmount();
-                case 5 -> getTotalUuMatterCapacity();
-                case 6 -> (int) getCachedScrapValue();
-                case 7 -> inputModuleCount;
-                case 8 -> tankModuleCount;
-                case 9 -> scrapModuleCount;
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {}
-
-        @Override
-        public int getCount() {
-            return 10;
-        }
-    };
 
     public mio_icif_large_fabricator_core_entity(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.LARGE_FABRICATOR_CORE.get(), DEFAULT_CAPACITY, 0, 0, MAX_TIER);
@@ -370,8 +342,6 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
     public int getScrapModuleCount() { return scrapModuleCount; }
     public float getScrapValue() { return getCachedScrapValue(); }
     public FluidTank getUuMatterTank() { return uuMatterTank; }
-    public ContainerData getContainerData() { return dataAccess; }
-
     public int getTotalUuMatterAmount() {
         int total = uuMatterTank.getFluidAmount();
         if (level != null) {

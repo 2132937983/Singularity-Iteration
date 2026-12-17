@@ -103,9 +103,7 @@
       dockedUpgradeSlots: "0",
       hasUpgradeHint: "0",
       overclockInfo: "null",
-      storageType: "wood",
-      totalRows: "3",
-      visibleRows: "3"
+      totalRows: "3"
     }
   },
   "build/block_bronze_storage": {
@@ -194,9 +192,7 @@
       dockedUpgradeSlots: "0",
       hasUpgradeHint: "0",
       overclockInfo: "null",
-      storageType: "wood",
-      totalRows: "3",
-      visibleRows: "3"
+      totalRows: "3"
     }
   },
   "build/block_iridium_storage": {
@@ -366,9 +362,7 @@
       dockedUpgradeSlots: "0",
       hasUpgradeHint: "0",
       overclockInfo: "null",
-      storageType: "wood",
-      totalRows: "3",
-      visibleRows: "3"
+      totalRows: "3"
     }
   },
   "build/block_iron_storage": {
@@ -457,9 +451,7 @@
       dockedUpgradeSlots: "0",
       hasUpgradeHint: "0",
       overclockInfo: "null",
-      storageType: "wood",
-      totalRows: "3",
-      visibleRows: "3"
+      totalRows: "3"
     }
   },
   "build/block_titanium_storage": {
@@ -587,9 +579,7 @@
       dockedUpgradeSlots: "0",
       hasUpgradeHint: "0",
       overclockInfo: "null",
-      storageType: "wood",
-      totalRows: "3",
-      visibleRows: "3"
+      totalRows: "3"
     }
   },
   "build/block_wood_storage": {
@@ -660,9 +650,7 @@
       dockedUpgradeSlots: "0",
       hasUpgradeHint: "0",
       overclockInfo: "null",
-      storageType: "wood",
-      totalRows: "3",
-      visibleRows: "3"
+      totalRows: "3"
     }
   },
   "fusion/block_fusion_controller": {
@@ -741,7 +729,11 @@
       "91,228 player 0"
     ],
     type: "mio_icif:fusion_controller_menu",
-    values: {}
+    values: {
+      dockedUpgradeSlots: "0",
+      hasUpgradeHint: "0",
+      overclockInfo: "null"
+    }
   },
   "fusion/block_fusion_fuel_port": {
     moves: {
@@ -1609,10 +1601,10 @@
       "134,115 machine 51 takes  +41",
       "152,115 machine 52 takes  +41",
       "170,115 machine 53 takes  +41",
-      "8,25 machine 0 takes water_bucket +3",
-      "8,115 machine 1 takes nothing",
-      "188,25 machine 2 takes bucket +1",
-      "188,115 machine 3 takes nothing",
+      "8,25 machine 54 takes water_bucket +3",
+      "8,115 machine 55 takes nothing",
+      "188,25 machine 56 takes bucket +1",
+      "188,115 machine 57 takes nothing",
       "26,161 player 9",
       "26,179 player 18",
       "26,197 player 27",
@@ -1623,11 +1615,9 @@
     values: {
       cardSlotIndex: "94",
       currentHeat: "3",
-      currentTemperature: "20",
       dockedUpgradeSlots: "0",
       hasUpgradeHint: "0",
       heatOutput: "1",
-      heatProgressPixels: "0",
       inputCoolantKind: "-1",
       inputFluidAmount: "0",
       inputFluidCapacity: "16000",
@@ -1636,14 +1626,14 @@
       outputFluidAmount: "0",
       outputFluidCapacity: "128000",
       overclockInfo: "null",
-      scramSetpoint: "100",
+      setpoint: "100",
       status: "3",
       tripped: "1"
     }
   },
   "generator/block_steam_tunnel_fluid_port": {
     moves: {
-      own: "{0=559}"
+      own: "{0=2}"
     },
     slots: [
       "80,43 machine 0 takes  +2",
@@ -1655,7 +1645,6 @@
     type: "mio_icif:reactor_fluid_port_menu",
     values: {
       dockedUpgradeSlots: "0",
-      hasPlugin: "0",
       hasUpgradeHint: "0",
       overclockInfo: "null"
     }
@@ -2254,9 +2243,12 @@
     type: "mio_icif:oil_rig_panel_menu",
     values: {
       coreState: "2",
+      dockedUpgradeSlots: "0",
       drillX: "0",
       drillY: "0",
-      drillZ: "0"
+      drillZ: "0",
+      hasUpgradeHint: "0",
+      overclockInfo: "null"
     }
   },
   "oilrig/block_oil_rig_core": {
@@ -2269,9 +2261,12 @@
     type: "mio_icif:oil_rig_panel_menu",
     values: {
       coreState: "2",
+      dockedUpgradeSlots: "0",
       drillX: "0",
       drillY: "0",
-      drillZ: "0"
+      drillZ: "0",
+      hasUpgradeHint: "0",
+      overclockInfo: "null"
     }
   },
   "oilrig/block_oil_rig_panel": {
@@ -2284,9 +2279,12 @@
     type: "mio_icif:oil_rig_panel_menu",
     values: {
       coreState: "2",
+      dockedUpgradeSlots: "0",
       drillX: "3",
       drillY: "3",
-      drillZ: "3"
+      drillZ: "3",
+      hasUpgradeHint: "0",
+      overclockInfo: "null"
     }
   },
   "producer/block_advanced_miner_elc": {
@@ -2474,8 +2472,9 @@
     ],
     type: "mio_icif:barrel_menu",
     values: {
-      maxProgress: "100",
-      progress: "0"
+      dockedUpgradeSlots: "0",
+      hasUpgradeHint: "0",
+      overclockInfo: "null"
     }
   },
   "producer/block_batch_crafter": {
@@ -3167,7 +3166,7 @@
   },
   "producer/block_harvest_elc": {
     moves: {
-      own: "{15=1, 16=13, 17=9}",
+      own: "{15=1, 16=64, 17=9}",
       redstone: "16"
     },
     slots: [
@@ -3187,7 +3186,7 @@
       "98,58 machine 13 takes nothing",
       "116,58 machine 14 takes nothing",
       "15,40 machine 15 takes  +1",
-      "152,58 machine 16 takes redstone +13",
+      "152,58 machine 16 takes redstone +65",
       "-21,8 machine 17 takes  +9",
       "8,110 player 9",
       "8,128 player 18",
@@ -3352,7 +3351,7 @@
       lapis_block: "0",
       lava_bucket: "0",
       oak_log: "0",
-      own: "{0=863, 48=10}",
+      own: "{0=864, 48=9}",
       paper: "0",
       potato: "0",
       raw_iron: "0",
@@ -3411,15 +3410,19 @@
       "116,108 machine 45 takes all",
       "134,108 machine 46 takes all",
       "152,108 machine 47 takes all",
-      "35,128 machine 48 takes  +10",
-      "125,128 machine 49 takes  +10",
+      "35,128 machine 48 takes  +9",
+      "125,128 machine 49 takes  +9",
       "8,150 player 9",
       "8,168 player 18",
       "8,186 player 27",
       "8,208 player 0"
     ],
     type: "mio_icif:item_buffer_menu",
-    values: {}
+    values: {
+      dockedUpgradeSlots: "0",
+      hasUpgradeHint: "0",
+      overclockInfo: "null"
+    }
   },
   "producer/block_item_distributor_elc": {
     moves: {
@@ -3518,21 +3521,20 @@
     type: "mio_icif:large_fabricator_core_menu",
     values: {
       dockedUpgradeSlots: "0",
-      energy: "0",
-      energyProgressPixels: "0",
-      fluidAmount: "0",
-      fluidCapacity: "0",
-      formed: "0",
+      energy: "3",
+      fluidAmount: "123",
+      fluidCapacity: "128000",
+      formed: "1",
       hasUpgradeHint: "0",
       inputCapacity: "0",
       inputEnergy: "0",
-      inputModuleCount: "0",
+      inputModuleCount: "1",
       maxEnergy: "0",
       overclockInfo: "null",
       running: "0",
-      scrapModuleCount: "0",
+      scrapModuleCount: "1",
       scrapValue: "0",
-      tankModuleCount: "0"
+      tankModuleCount: "1"
     }
   },
   "producer/block_laser_defense_tower": {
@@ -3623,7 +3625,6 @@
     values: {
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
       maxEnergy: "100",
       overclockInfo: "null",
@@ -5074,7 +5075,7 @@
   },
   "reactor/block_reactor_fluid_port": {
     moves: {
-      own: "{0=559}"
+      own: "{0=2}"
     },
     slots: [
       "80,43 machine 0 takes  +2",
@@ -5086,7 +5087,6 @@
     type: "mio_icif:reactor_fluid_port_menu",
     values: {
       dockedUpgradeSlots: "0",
-      hasPlugin: "0",
       hasUpgradeHint: "0",
       overclockInfo: "null"
     }
@@ -5113,8 +5113,7 @@
     type: "mio_icif:nuke_menu",
     values: {
       dockedUpgradeSlots: "0",
-      explosionPower: "576.0",
-      explosionPowerProgress: "13",
+      explosionPower: "576",
       hasUpgradeHint: "0",
       overclockInfo: "null"
     }
@@ -5146,15 +5145,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "40000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "32",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "0"
     }
   },
@@ -5185,15 +5183,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "40000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "32",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "0"
     }
   },
@@ -5224,15 +5221,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "300000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "128",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "1"
     }
   },
@@ -5263,15 +5259,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "300000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "128",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "1"
     }
   },
@@ -5302,15 +5297,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "400000000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "8192",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "5"
     }
   },
@@ -5341,15 +5335,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "400000000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "8192",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "5"
     }
   },
@@ -5385,7 +5378,6 @@
     values: {
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
       inputModuleCount: "1",
       maxEnergy: "2147483647",
@@ -5420,15 +5412,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "1000000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "512",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "4"
     }
   },
@@ -5459,15 +5450,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "1000000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "512",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "4"
     }
   },
@@ -5498,15 +5488,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "4000000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "512",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "2"
     }
   },
@@ -5537,15 +5526,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "4000000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "512",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "2"
     }
   },
@@ -5576,15 +5564,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "40000000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "2048",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "3"
     }
   },
@@ -5615,15 +5602,14 @@
       bankSize: "1",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
+      map: "[0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
       maxEnergy: "40000000",
       outputOn: "1",
       overclockInfo: "null",
       ownEnergy: "3",
       packetSize: "2048",
       redstoneMode: "1",
-      selfColumn: "0",
       tier: "3"
     }
   },
@@ -5648,7 +5634,6 @@
     values: {
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       expectedPart: "-1",
       formed: "1",
       hasUpgradeHint: "0",
@@ -5680,9 +5665,12 @@
     type: "mio_icif:tesu_output_menu",
     values: {
       capacity: "0",
+      dockedUpgradeSlots: "0",
       enabled: "0",
       formed: "0",
+      hasUpgradeHint: "0",
       lastSent: "0",
+      overclockInfo: "null",
       rate: "8195",
       stored: "0",
       tierIndex: "1"

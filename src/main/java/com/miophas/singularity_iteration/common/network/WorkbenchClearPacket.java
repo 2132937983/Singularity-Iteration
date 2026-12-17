@@ -29,7 +29,6 @@ public record WorkbenchClearPacket() implements CustomPacketPayload {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer serverPlayer
                 && serverPlayer.containerMenu instanceof IndustrialWorkbenchMenu menu
-                && menu.getBlockEntity() != null
                 && menu.stillValid(serverPlayer)) {
                 menu.clearCraftingGrid(serverPlayer);
             }

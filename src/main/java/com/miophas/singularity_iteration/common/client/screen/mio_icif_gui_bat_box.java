@@ -44,11 +44,11 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
     @Override
     protected boolean calmChrome() { return true; }
 
-    private int tier() { int t = menu.getTier(); return t >= 0 && t < TIERS.length ? t : 3; }
+    private int tier() { int t = menu.tier.get(); return t >= 0 && t < TIERS.length ? t : 3; }
 
-    private int colour() { return menu.getTier() >= 0 && menu.getTier() < COLOURS.length ? COLOURS[menu.getTier()] : 0xFF9AA3AD; }
+    private int colour() { return menu.tier.get() >= 0 && menu.tier.get() < COLOURS.length ? COLOURS[menu.tier.get()] : 0xFF9AA3AD; }
 
-    private double share() { return menu.getMaxEnergy() > 0 ? Math.min(1, menu.getEnergy() / (double) menu.getMaxEnergy()) : 0; }
+    private double share() { return menu.maxEnergy.get() > 0 ? Math.min(1, menu.energy.get() / (double) menu.maxEnergy.get()) : 0; }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
@@ -75,7 +75,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         int bx = cx + 55, by = cy + 3, line = by + 24;
         ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/wiring/block_" + TIERS[tier()] + ".png");
         int texW = tier() == 0 ? 80 : 64;
-        boolean bank = menu.getBankSize() > 1;
+        boolean bank = menu.bankSize.get() > 1;
         // the bank behind it
         if (bank) {
             for (int k = 1; k <= 2; k++) for (int sd = -1; sd <= 1; sd += 2) {
@@ -85,7 +85,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
             }
         }
         // the input cable
-        boolean in = menu.getBankIn() > 0, out = menu.getBankOut() > 0;
+        boolean in = menu.bankIn.get() > 0, out = menu.bankOut.get() > 0;
         g.fill(cx, line - 1, bx, line + 3, 0xFF1B1F24);
         g.fill(cx, line, bx, line + 2, in ? 0xFF3B4F2E : 0xFF34383C);
         if (in) for (int i = 0; i < 4; i++) {
@@ -96,7 +96,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         int ox = bx + BOX;
         g.fill(ox, line - 1, cx + CH_W, line + 3, 0xFF1B1F24);
         g.fill(ox, line, cx + CH_W, line + 2, out ? 0xFF5A4A1E : 0xFF34383C);
-        int packet = Math.max(1, menu.getPacketSize()), packets = out ? (int) Math.min(10, Math.max(1, Math.ceil(menu.getBankOut() / (double) packet))) : 0;
+        int packet = Math.max(1, menu.packetSize.get()), packets = out ? (int) Math.min(10, Math.max(1, Math.ceil(menu.bankOut.get() / (double) packet))) : 0;
         for (int i = 0; i < packets; i++) {
             int dx = ox + (int) (((time * 0.9 + i / (double) packets) % 1) * (cx + CH_W - ox - 3));
             g.fill(dx, line, dx + 3, line + 2, 0xFFF2C14E);
@@ -115,22 +115,22 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         int lx = cx + CH_W - 22, ly = cy + 4;
         UuMachineArt.lamp(g, lx, ly, 0xFF8FE06A, in);
         UuMachineArt.lamp(g, lx + 7, ly, 0xFFF2C14E, out);
-        UuMachineArt.lamp(g, lx + 14, ly, 0xFFF0552F, !menu.isOutputOn() && ((int) (time * 3)) % 2 == 0);
+        UuMachineArt.lamp(g, lx + 14, ly, 0xFFF0552F, !menu.outputOn.on() && ((int) (time * 3)) % 2 == 0);
     }
 
     private void readouts(GuiGraphics g, int x, int y) {
-        Component energy = Component.literal(compact(menu.getEnergy()) + " EU");
+        Component energy = Component.literal(compact(menu.energy.get()) + " EU");
         g.pose().pushPose();
         g.pose().translate(x + 8, y + READ_Y, 0);
         g.pose().scale(2F, 2F, 1F);
         g.drawString(font, energy, 0, 0, 0x1C2524, false);
         g.pose().popPose();
-        String key = share() >= 1 ? "state.full" : menu.getBankIn() > menu.getBankOut() ? "state.charging" : menu.getBankOut() > 0 ? "state.discharging" : "state.idle";
+        String key = share() >= 1 ? "state.full" : menu.bankIn.get() > menu.bankOut.get() ? "state.charging" : menu.bankOut.get() > 0 ? "state.discharging" : "state.idle";
         int ink = share() >= 1 ? WARN : key.equals("state.idle") ? DIM : GOOD;
         Component state = Component.translatable(K + key);
         int sw = Math.min(font.width(state), 50);
         drawFitted(g, font, state, x + 168 - sw, y + READ_Y + 5, sw, ink, false);
-        drawFitted(g, font, Component.translatable(K + "io", compact(menu.getBankIn()), compact(menu.getBankOut())), x + 8, y + READ_Y + 18, 160, DIM, false);
+        drawFitted(g, font, Component.translatable(K + "io", compact(menu.bankIn.get()), compact(menu.bankOut.get())), x + 8, y + READ_Y + 18, 160, DIM, false);
     }
 
     /** The bank from above, north up: each column lit by its charge, stacked boxes counted, this box framed in white. */
@@ -139,21 +139,21 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         int mw = AbstractEnergyStorageBlockEntity.MAP_W, mh = AbstractEnergyStorageBlockEntity.MAP_H;
         int minX = mw, minZ = mh, maxX = -1, maxZ = -1;
         for (int j = 0; j < mh; j++) for (int i = 0; i < mw; i++) {
-            if (menu.getFill(i, j) == 0) continue;
+            if (menu.fill(i, j) == 0) continue;
             minX = Math.min(minX, i); maxX = Math.max(maxX, i); minZ = Math.min(minZ, j); maxZ = Math.max(maxZ, j);
         }
         if (maxX < 0) return;
         int cw = maxX - minX + 1, ch = maxZ - minZ + 1, cell = Math.max(3, Math.min(11, Math.min((MAP_W - 6) / cw, (MAP_H - 6) / ch)));
         int ox = x + 1 + (MAP_W - 2 - cw * cell) / 2, oy = y + 1 + (MAP_H - 2 - ch * cell) / 2;
-        int self = menu.getSelfColumn(), selfX = self % mw, selfZ = self / mw, colour = colour();
+        int self = menu.map.get(0), selfX = self % mw, selfZ = self / mw, colour = colour();
         for (int j = minZ; j <= maxZ; j++) for (int i = minX; i <= maxX; i++) {
-            if (menu.getFill(i, j) == 0 || cell <= 4) continue;
+            if (menu.fill(i, j) == 0 || cell <= 4) continue;
             int px = ox + (i - minX) * cell, py = oy + (j - minZ) * cell;
-            if (menu.getFill(i + 1, j) != 0) g.fill(px + cell - 2, py + cell / 2 - 1, px + cell + 2, py + cell / 2 + 1, 0xFF4A525C);
-            if (menu.getFill(i, j + 1) != 0) g.fill(px + cell / 2 - 1, py + cell - 2, px + cell / 2 + 1, py + cell + 2, 0xFF4A525C);
+            if (menu.fill(i + 1, j) != 0) g.fill(px + cell - 2, py + cell / 2 - 1, px + cell + 2, py + cell / 2 + 1, 0xFF4A525C);
+            if (menu.fill(i, j + 1) != 0) g.fill(px + cell / 2 - 1, py + cell - 2, px + cell / 2 + 1, py + cell + 2, 0xFF4A525C);
         }
         for (int j = minZ; j <= maxZ; j++) for (int i = minX; i <= maxX; i++) {
-            int fill = menu.getFill(i, j);
+            int fill = menu.fill(i, j);
             if (fill == 0) continue;
             int px = ox + (i - minX) * cell + 1, py = oy + (j - minZ) * cell + 1, w = cell - 2;
             g.fill(px, py, px + w, py + w, 0xFF2B3037);
@@ -161,7 +161,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
             int h = (int) Math.round((w - 2) * v), alpha = (int) (0x60 + 0x9F * v);
             if (h > 0) g.fill(px + 1, py + w - 1 - h, px + w - 1, py + w - 1, alpha << 24 | (colour & 0xFFFFFF));
             g.fill(px, py, px + w, py + 1, 0xFF59626C);
-            int stack = menu.getStack(i, j);
+            int stack = menu.stack(i, j);
             if (stack > 1 && w >= 7) {
                 String n = String.valueOf(stack);
                 g.drawString(font, n, px + (w - font.width(n)) / 2 + 1, py + (w - 8) / 2 + 1, 0xFFFFFFFF, true);
@@ -177,16 +177,16 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
 
     private void info(GuiGraphics g, int x, int y) {
         VanillaFrame.inset(g, x, y, INFO_W, MAP_H, 0xFFB9B9B9);
-        int left = x + 4, right = x + INFO_W - 4, w = INFO_W - 8, n = menu.getBankSize();
+        int left = x + 4, right = x + INFO_W - 4, w = INFO_W - 8, n = menu.bankSize.get();
         if (n > 1) {
             Component p = Component.translatable(K + "packets", Math.min(n, com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND));
             int pw = Math.min(font.width(p), w / 2);
             drawFitted(g, font, Component.translatable(K + "bank", n), left, y + 4, w - pw - 4, INK, false);
             drawFitted(g, font, p, right - pw, y + 4, pw, DIM, false);
-            drawFitted(g, font, Component.translatable(K + "packet", compact(menu.getPacketSize()), compact(menu.getMaxEnergy())), left, y + 13, w, DIM, false);
+            drawFitted(g, font, Component.translatable(K + "packet", compact(menu.packetSize.get()), compact(menu.maxEnergy.get())), left, y + 13, w, DIM, false);
         } else {
             drawFitted(g, font, Component.translatable(K + "alone"), left, y + 4, w, INK, false);
-            drawFitted(g, font, Component.translatable(K + (menu.getTier() < 0 ? "alone.none" : "alone.hint")), left, y + 13, w, DIM, false);
+            drawFitted(g, font, Component.translatable(K + (menu.tier.get() < 0 ? "alone.none" : "alone.hint")), left, y + 13, w, DIM, false);
         }
         String pct = Math.round(share() * 100) + "%";
         int bw = w - 22;
@@ -230,14 +230,14 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         super.render(g, mouseX, mouseY, partialTick);
         if (!menu.getCarried().isEmpty() || hoveredSlot != null) return;
         if (isHoveringRedstoneButton(mouseX, mouseY, REDSTONE_BUTTON_X, REDSTONE_BUTTON_Y)) {
-            renderRedstoneModeTooltip(g, mouseX, mouseY, menu.getRedstoneMode());
+            renderRedstoneModeTooltip(g, mouseX, mouseY, menu.redstoneMode.get());
             return;
         }
         List<FormattedCharSequence> tip = new ArrayList<>();
-        boolean bank = menu.getBankSize() > 1;
+        boolean bank = menu.bankSize.get() > 1;
         if (in(mouseX, mouseY, CH_X + 55, CH_Y + 3, BOX, BOX) || in(mouseX, mouseY, 8, READ_Y, 120, 16) || in(mouseX, mouseY, INFO_X, MAP_Y + 20, INFO_W, 12)) {
-            tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", menu.getEnergy(), menu.getMaxEnergy())).getVisualOrderText());
-            if (bank) tip.add(Component.translatable(K + "own", String.format(Locale.ROOT, "%,d", menu.getOwnEnergy())).withStyle(ChatFormatting.GRAY).getVisualOrderText());
+            tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", menu.energy.get(), menu.maxEnergy.get())).getVisualOrderText());
+            if (bank) tip.add(Component.translatable(K + "own", String.format(Locale.ROOT, "%,d", menu.ownEnergy.get())).withStyle(ChatFormatting.GRAY).getVisualOrderText());
         } else if (in(mouseX, mouseY, CH_X + CH_W - 23, CH_Y + 3, 21, 6)) {
             for (String lamp : new String[]{"in", "out", "off"}) tip.addAll(font.split(Component.translatable(K + "lamp." + lamp), 220));
         } else if (in(mouseX, mouseY, MAP_X, MAP_Y, MAP_W, MAP_H)) {

@@ -15,7 +15,7 @@ public class SteamRepressurizerMenu extends MachineMenu<mio_icif_steam_repressur
     public SteamRepressurizerMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public SteamRepressurizerMenu(int id, Inventory inventory, @Nullable mio_icif_steam_repressurizer machine) {
-        super(mio_icif_menus.STEAM_REPRESSURIZER_MENU_TYPE.get(), id, inventory, machine, null, 0);
+        super(mio_icif_menus.STEAM_REPRESSURIZER_MENU_TYPE.get(), id, inventory, machine);
         player(inventory, 162, 220);
     }
 }

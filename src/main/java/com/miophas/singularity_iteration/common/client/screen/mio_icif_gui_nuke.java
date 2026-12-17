@@ -35,7 +35,7 @@ public class mio_icif_gui_nuke extends mio_icif_screen<NukeMenu> {
         // 绘制爆炸威力指示条
         NukeMenu menu = this.getMenu();
         if (menu != null) {
-            int powerProgress = menu.getExplosionPowerProgress();
+            int powerProgress = Math.min(24, menu.explosionPower.get() * 24 / NukeMenu.FULL_POWER);
             // 威力条位置 x=79, y=100, 宽度=24, 高度=17
             if (powerProgress > 0) {
                 guiGraphics.blit(ATLAS_TEXTURE, x + 79, y + 100, 0, (float) 2, (float) 192, powerProgress, 17, ATLAS_WIDTH, ATLAS_HEIGHT);
@@ -55,7 +55,7 @@ public class mio_icif_gui_nuke extends mio_icif_screen<NukeMenu> {
         if (mouseX >= x + 79 && mouseX <= x + 79 + 24 && mouseY >= y + 100 && mouseY <= y + 100 + 17) {
             NukeMenu menu = this.getMenu();
             if (menu != null) {
-                float power = menu.getExplosionPower();
+                float power = menu.explosionPower.get();
                 guiGraphics.renderTooltip(this.font,
                     Component.translatable("gui.mio_icif.nuke.explosion_power", power),
                     mouseX - x, mouseY - y);

@@ -31,7 +31,7 @@ public class TesuControllerScreen extends mio_icif_screen<TesuControllerMenu> {
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         int x = (width - imageWidth) / 2, y = (height - imageHeight) / 2;
         g.blit(GUI_TEXTURE, x, y, 0, 0, imageWidth, imageHeight);
-        drawEnergyBar(g, x + ENERGY_BAR_X, y + ENERGY_BAR_Y, menu.getEnergyProgressPixels());
+        drawEnergyBar(g, x + ENERGY_BAR_X, y + ENERGY_BAR_Y, TesuControllerMenu.scaled(menu.energy, menu.maxEnergy, ENERGY_BAR_WIDTH));
     }
 
     @Override
@@ -39,15 +39,15 @@ public class TesuControllerScreen extends mio_icif_screen<TesuControllerMenu> {
         super.renderLabels(g, mouseX, mouseY);
         int x = (width - imageWidth) / 2, y = (height - imageHeight) / 2;
         if (mouseX >= x + ENERGY_BAR_X && mouseX <= x + ENERGY_BAR_X + ENERGY_BAR_WIDTH && mouseY >= y + ENERGY_BAR_Y && mouseY <= y + ENERGY_BAR_Y + ENERGY_BAR_HEIGHT)
-            g.renderTooltip(font, Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", menu.getEnergy(), menu.getMaxEnergy())), mouseX - x, mouseY - y);
-        if (menu.isFormed()) {
-            drawFitted(g, font, Component.translatable("gui.mio_icif.tesu.ports", menu.getInputPorts(), menu.getOutputPorts(), menu.getWirelessPorts()), TEXT_X, 56, TEXT_W, 0x404040, false);
-            drawFitted(g, font, Component.translatable("gui.mio_icif.tesu.output_rate", compact(menu.getOutputRate())), TEXT_X, 68, TEXT_W, 0x404040, false);
+            g.renderTooltip(font, Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", menu.energy.get(), menu.maxEnergy.get())), mouseX - x, mouseY - y);
+        if (menu.formed.on()) {
+            drawFitted(g, font, Component.translatable("gui.mio_icif.tesu.ports", menu.inputPorts.get(), menu.outputPorts.get(), menu.wirelessPorts.get()), TEXT_X, 56, TEXT_W, 0x404040, false);
+            drawFitted(g, font, Component.translatable("gui.mio_icif.tesu.output_rate", compact(menu.outputRate.get())), TEXT_X, 68, TEXT_W, 0x404040, false);
         } else {
             drawFitted(g, font, Component.translatable("gui.mio_icif.tesu.no_structure"), TEXT_X, 56, TEXT_W, 0xFF5555, false);
-            BlockPos wrong = menu.getWrongAt();
-            int part = menu.getExpectedPart();
-            if (wrong != null && part >= 0 && part < TesuStructure.Part.values().length) {
+            BlockPos wrong = menu.wrongAt();
+            int part = menu.expectedPart.get();
+            if (part >= 0 && part < TesuStructure.Part.values().length) {
                 String key = "gui.mio_icif.tesu.part." + TesuStructure.Part.values()[part].name().toLowerCase(Locale.ROOT);
                 drawFitted(g, font, Component.translatable("gui.mio_icif.tesu.wrong_at", wrong.getX(), wrong.getY(), wrong.getZ(), Component.translatable(key)),
                     TEXT_X, 68, TEXT_W, 0xAA3333, false);

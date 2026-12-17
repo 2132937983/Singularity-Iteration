@@ -78,12 +78,12 @@ public class mio_icif_steam_reactor extends mio_icif_nuclear_reactor_generator {
         setChanged();
     }
     @Override protected @Nullable IFluidHandler steamFluids() { return tanks; }
-    @Override protected int inputFluidKind() { return water.isEmpty() ? -1 : 2; }
-    @Override protected int outputFluidKind() { return steam.isEmpty() ? -1 : 2; }
-    @Override protected int inputFluidCapacity() { return WATER_CAPACITY; }
-    @Override protected int outputFluidCapacity() { return STEAM_CAPACITY; }
+    @Override public int inputFluidKind() { return water.isEmpty() ? -1 : 2; }
+    @Override public int outputFluidKind() { return steam.isEmpty() ? -1 : 2; }
+    @Override public int inputFluidCapacity() { return WATER_CAPACITY; }
+    @Override public int outputFluidCapacity() { return STEAM_CAPACITY; }
     /** mB of steam made by the last cycle (20 ticks). */
-    @Override protected int fluidOutputRate() { return lastSteam; }
+    @Override public int fluidOutputRate() { return lastSteam; }
     @Override public int getInputFluidAmount() { return water.getFluidAmount(); }
     @Override public int getOutputFluidAmount() { return steam.getFluidAmount(); }
     @Override public Component getDisplayName() { return Component.translatable("container.mio_icif.steam_reactor"); }

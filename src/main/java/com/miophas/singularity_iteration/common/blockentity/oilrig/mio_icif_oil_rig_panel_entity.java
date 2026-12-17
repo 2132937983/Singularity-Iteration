@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class mio_icif_oil_rig_panel_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider {
+public class mio_icif_oil_rig_panel_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements OilRigPanelMenu.Rig, MenuProvider {
 
     private BlockPos drillCoord = BlockPos.ZERO;
     private int coreState = 1;
@@ -34,10 +34,12 @@ public class mio_icif_oil_rig_panel_entity extends com.miophas.singularity_itera
         setChanged();
     }
 
-    public BlockPos getDrillCoord() {
+    @Override
+    public BlockPos getDrillCoordinate() {
         return drillCoord;
     }
 
+    @Override
     public int getCoreState() {
         return coreState;
     }

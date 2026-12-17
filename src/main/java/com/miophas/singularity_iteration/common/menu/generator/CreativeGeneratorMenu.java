@@ -20,7 +20,7 @@ public class CreativeGeneratorMenu extends MachineMenu<mio_icif_creative_generat
     public CreativeGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public CreativeGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_creative_generator machine) {
-        super(mio_icif_menus.CREATIVE_GENERATOR_MENU_TYPE.get(), id, inventory, machine, null, 0);
+        super(mio_icif_menus.CREATIVE_GENERATOR_MENU_TYPE.get(), id, inventory, machine);
     }
 
     /**

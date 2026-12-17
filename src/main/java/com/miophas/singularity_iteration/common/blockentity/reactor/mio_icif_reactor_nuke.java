@@ -89,6 +89,8 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
         this.itemHandler.setValidator((slot, stack, slotType) -> mio_icif_reactor_nuke.this.canPlaceItem(slot, stack));
     }
 
+    public MachineItemHandler getItemHandler() { return itemHandler; }
+
     @Override
     public int getContainerSize() {
         return SLOT_COUNT;

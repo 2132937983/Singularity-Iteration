@@ -165,7 +165,13 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
     /** Keep client menu contents independent of the world inventory. */
     protected final IItemHandler createMenuItemHandler(Inventory inventory, int size,
             IItemHandler source, Supplier<?> owner) {
-        machineBinding = new MachineBinding(inventory.player.level(), owner);
+        return createMenuItemHandler(inventory, size, source, owner, mio_icif_base_menu::getItemHandlerFromBlockEntity);
+    }
+
+    /** @param find the inventory of a machine of this menu; the client asks it what a slot takes */
+    protected final IItemHandler createMenuItemHandler(Inventory inventory, int size, IItemHandler source, Supplier<?> owner,
+            java.util.function.Function<BlockEntity, IItemHandler> find) {
+        machineBinding = new MachineBinding(inventory.player.level(), owner, find);
         if (source != null && !inventory.player.level().isClientSide) return source;
         return new ItemStackHandler(size) {
             @Override public boolean isItemValid(int slot, ItemStack stack) {
@@ -292,7 +298,10 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
         private final Supplier<?> owner;
         private final int[] received = new int[15];
         private int receivedMask;
-        MachineBinding(Level level, Supplier<?> owner) { this.level = level; this.owner = owner; }
+        private final java.util.function.Function<BlockEntity, IItemHandler> find;
+        MachineBinding(Level level, Supplier<?> owner, java.util.function.Function<BlockEntity, IItemHandler> find) {
+            this.level = level; this.owner = owner; this.find = find;
+        }
         @Override public int getCount() { return received.length; }
         @Override public int get(int index) {
             if (level.isClientSide) return received[index];
@@ -328,7 +337,7 @@ public abstract class mio_icif_base_menu extends AbstractContainerMenu {
         }
         IItemHandler clientHandler() {
             BlockEntity tile = clientTile();
-            return tile == null ? null : getItemHandlerFromBlockEntity(tile);
+            return tile == null ? null : find.apply(tile);
         }
         /** The machine at the synced position, when its type matches (null until the data arrives). */
         BlockEntity clientTile() {

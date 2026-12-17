@@ -33,8 +33,11 @@ public class mio_icif_storage_box_entity extends com.miophas.singularity_iterati
         super(mio_icif_block_entities.STORAGE_BOX_ENTITY_TYPE.get(), pos, state);
         this.slotCount = slotCount;
         this.storageType = getStorageTypeFromBlockState(state);
-        SlotLayout layout = SlotLayout.builder().extra(slotCount).build();
-        this.itemHandler = new MachineItemHandler(layout) {
+        this.itemHandler = newHandler(slotCount);
+    }
+
+    private MachineItemHandler newHandler(int size) {
+        return new MachineItemHandler(SlotLayout.builder().extra(size).build()) {
             @Override
             protected void onContentsChanged(int slot) {
                 setChanged();
@@ -180,12 +183,7 @@ public class mio_icif_storage_box_entity extends com.miophas.singularity_iterati
         int count = s.io("SlotCount", slotCount);
         if (count != slotCount) {
             slotCount = count;
-            itemHandler = new MachineItemHandler(SlotLayout.builder().extra(count).build()) {
-                @Override
-                protected void onContentsChanged(int slot) {
-                    setChanged();
-                }
-            };
+            itemHandler = newHandler(count);
         }
         s.items("Items", itemHandler);
     }
@@ -224,8 +222,7 @@ public class mio_icif_storage_box_entity extends com.miophas.singularity_iterati
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new StorageBoxMenu(
-                containerId, playerInventory, this);
+        return new StorageBoxMenu(containerId, playerInventory, this);
     }
 
     public MachineItemHandler getItemHandler() {

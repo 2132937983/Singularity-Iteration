@@ -19,7 +19,7 @@ public class SteamGeneratorMenu extends MachineMenu<mio_icif_steam_generator> {
     public SteamGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
     public SteamGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_steam_generator machine) {
-        super(mio_icif_menus.STEAM_GENERATOR_MENU_TYPE.get(), id, inventory, machine, null, 0);
+        super(mio_icif_menus.STEAM_GENERATOR_MENU_TYPE.get(), id, inventory, machine);
         player(inventory, 162, 220);
     }
 

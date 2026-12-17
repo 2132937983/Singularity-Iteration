@@ -19,7 +19,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -209,8 +208,8 @@ public final class Round1153GameTests {
         try {
             Class<?> beType = type(COMMON + "blockentity.producer.mio_icif_harvest_elc");
             menu = (AbstractContainerMenu) type(COMMON + "menu.producer.HarvestElcMenu")
-                .getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class, beType, net.minecraft.world.inventory.ContainerData.class)
-                .newInstance(1, p.getInventory(), harvester, new SimpleContainerData(3));
+                .getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class, beType)
+                .newInstance(1, p.getInventory(), harvester);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("harvester menu", e);
         }

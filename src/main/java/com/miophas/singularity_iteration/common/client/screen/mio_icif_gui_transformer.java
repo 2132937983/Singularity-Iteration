@@ -89,18 +89,18 @@ public class mio_icif_gui_transformer extends mio_icif_screen<TransformerMenu> {
 
         TransformerMenu menu = this.getMenu();
         if (menu != null) {
-            boolean stepUp = "step_up".equals(menu.getEffectiveMode());
+            boolean stepUp = menu.stepsUp();
             // 绘制输入文本 (49, 28) - 从实体获取
             long inputValue = stepUp
-                ? menu.getLowSideLimit()
-                : menu.getHighSideLimit();
+                ? menu.lowSideLimit.get()
+                : menu.highSideLimit.get();
             Component inputText = Component.translatable("gui.mio_icif.transformer.input", inputValue);
             guiGraphics.drawString(this.font, inputText, 49, 28, 0x404040, false);
 
             // 绘制输出文本 (48, 44) - 从实体获取
             long outputValue = stepUp
-                ? menu.getHighSideLimit()
-                : menu.getLowSideLimit();
+                ? menu.highSideLimit.get()
+                : menu.lowSideLimit.get();
             Component outputText = Component.translatable("gui.mio_icif.transformer.output", outputValue);
             guiGraphics.drawString(this.font, outputText, 48, 44, 0x404040, false);
 

@@ -51,14 +51,17 @@ public final class Round111191GameTests {
         ServerPlayer player = ArmoryServiceGameTests.player(h);
         try {
             AbstractContainerMenu menu = (AbstractContainerMenu) call(port, "createMenu", 1, player.getInventory(), player);
+            player.moveTo(port.getBlockPos().above().getCenter());   // within reach
             menu.clickMenuButton(player, 1);   // LuV
-            h.assertTrue((Long) call(port, "rate") == 32_768L && (Long) call(menu, "rate") == 32_768L, "the LuV key gave " + call(port, "rate"));
+            menu.broadcastChanges();
+            h.assertTrue((Long) call(port, "rate") == 32_768L && (Long) call(menu, "getRate") == 32_768L, "the LuV key gave " + call(port, "rate"));
             menu.clickMenuButton(player, 11);  // /10
             h.assertTrue((Long) call(port, "rate") == 3_276L && (Integer) call(port, "tierIndex") == 0, "/10 gave " + call(port, "rate"));
             menu.clickMenuButton(player, 10);  // x10
             h.assertTrue((Long) call(port, "rate") == 32_760L && (Integer) call(port, "tierIndex") == 1, "x10 gave " + call(port, "rate"));
             menu.clickMenuButton(player, 12);  // switch
-            h.assertTrue(!(Boolean) call(port, "enabled") && !(Boolean) call(menu, "enabled"), "the switch did not turn it off");
+            menu.broadcastChanges();
+            h.assertTrue(!(Boolean) call(port, "enabled") && !(Boolean) call(menu, "isEnabled"), "the switch did not turn it off");
             call(menu, "applyRate", 777L);
             h.assertTrue((Long) call(port, "rate") == 777L && !(Boolean) call(port, "enabled"), "a typed output changed the switch or did not apply");
             h.assertTrue((Long) call(Round33GameTests.common("menu.wiring.TesuOutputMenu"), "parseRate", "2.5M") == 2_500_000L

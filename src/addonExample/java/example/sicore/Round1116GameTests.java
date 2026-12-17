@@ -1,13 +1,17 @@
 package example.sicore;
 
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.SimpleContainerData;
@@ -15,6 +19,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -190,15 +195,24 @@ public final class Round1116GameTests {
         h.succeed();
     }
 
-    /** The oil rig panel (not a base menu) sends its data with wide slots. */
+    /** The oil rig panel shows a drill beyond 32,767 blocks (vanilla sends a number as 16 bits). */
     @GameTest(batch = "round1116_data", template = "empty", timeoutTicks = 20)
-    public static void oilRigPanelUsesWideSlots(GameTestHelper h) {
-        try {
-            var method = common("menu.oilrig.OilRigPanelMenu").getDeclaredMethod("addDataSlots", ContainerData.class);
-            h.assertTrue(method.getDeclaringClass().getSimpleName().equals("OilRigPanelMenu"), "not overridden");
-        } catch (NoSuchMethodException e) {
-            throw new AssertionError("OilRigPanelMenu does not override addDataSlots", e);
-        }
+    public static void oilRigPanelUsesWideSlots(GameTestHelper h) throws Exception {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, BuiltInRegistries.BLOCK.get(rl("oilrig/block_oil_rig_panel")));
+        BlockEntity panel = h.getBlockEntity(at);
+        call(panel, "updateInfo", new BlockPos(1_234_567, -40, -7_654_321), 2);
+        ServerPlayer player = ArmoryServiceGameTests.player(h);
+        var server = (AbstractContainerMenu) call(panel, "createMenu", 1, player.getInventory(), player);
+        var client = (AbstractContainerMenu) common("menu.oilrig.OilRigPanelMenu").getConstructor(int.class, Inventory.class).newInstance(1, player.getInventory());
+        server.broadcastChanges();
+        var sent = AbstractContainerMenu.class.getDeclaredField("dataSlots");
+        sent.setAccessible(true);
+        var slots = (java.util.List<?>) sent.get(server);
+        for (int i = 0; i < slots.size(); i++) client.setData(i, (short) ((DataSlot) slots.get(i)).get());
+        player.discard();
+        int x = (int) call(client, "getDrillX"), z = (int) call(client, "getDrillZ");
+        h.assertTrue(x == 1_234_567 && z == -7_654_321 && (int) call(client, "getDrillY") == -40, "the panel shows " + x + ", " + z);
         h.succeed();
     }
 }

@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.energy;
 
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
+import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyCore;
 import com.miophas.singularity_iteration.core.api.energy.ICableEnergyNode;
 import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
 import com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable;
@@ -135,9 +136,10 @@ public final class PowerDiagnosis {
         public boolean missing() { return reason.severity == Severity.SHORT || reason.severity == Severity.FAULT; }
     }
 
-    /** Whether {@code be} is a machine whose power supply can be read: an SI block that takes EU from the network. */
+    /** Whether {@code be} is a machine whose power supply can be read: an SI block that takes EU from the network. The core of
+     * a multiblock gets its EU through the blocks around it, so the grid at its own place says nothing. */
     public static boolean applies(@Nullable BlockEntity be) {
-        return be instanceof AbstractEnergyBlockEntity machine && !machine.isPowerSource()
+        return be instanceof AbstractEnergyBlockEntity machine && !machine.isPowerSource() && !(be instanceof MultiblockEnergyCore)
             && NetworkWalker.categorize(be) == EnergyNetworkSnapshot.Category.CONSUMER;
     }
 

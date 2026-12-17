@@ -46,5 +46,8 @@ public class mio_icif_gui_barrel extends mio_icif_screen<BarrelMenu> {
         super.renderLabels(guiGraphics, mouseX, mouseY);
         // 不显示进度条悬浮提示文本
     }
-}
 
+    /** It stores and has no running state to show. */
+    @Override
+    protected int statusLampColor() { return 0; }
+}

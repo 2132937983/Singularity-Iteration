@@ -92,16 +92,16 @@ public final class Round111102GameTests {
      * Under a roof the ultimate photon resonance panel keeps 60 % of the sky light it sees (the basic panel 15 %). 0.1.11.105:
      * checked against the panel's own sky light and weather (a neighbouring basic panel's roof was not always in place).
      */
-    @GameTest(batch = "solar_cover", template = "empty", timeoutTicks = 40)
+    @GameTest(batch = "solar_cover", template = "empty", timeoutTicks = 200)
     public static void coveredPanelKeepsMoreSkyLight(GameTestHelper h) {
         BlockPos at = new BlockPos(2, 1, 2);   // 0.1.11.105: the roof inside the 5x4x5 template (y 3); above it, neighbouring tests could clear it
         h.setBlock(at, block("generator/block_ultimate_photon_resonance_solar_generator"));
         h.setBlock(at.above(2), Blocks.STONE);
         BlockEntity be = h.getBlockEntity(at);
-        h.runAfterDelay(10, () -> {   // the sky light under the roof is updated a few ticks later
+        h.succeedWhen(() -> {   // the sky light under the roof is updated some ticks later
             call(be, "sense", h.getLevel());
             int exposure = (int) call(be, "getExposure");
-            if (exposure != 1) { h.fail("the roofed panel is not in diffuse light: exposure " + exposure); return; }
+            h.assertTrue(exposure == 1, "the roofed panel is not in diffuse light: exposure " + exposure);
             var level = h.getLevel();
             BlockPos up = h.absolutePos(at).above();
             int sky = level.getBrightness(net.minecraft.world.level.LightLayer.SKY, up);
@@ -114,7 +114,6 @@ public final class Round111102GameTests {
             double g = d(call(be, "getIrradiance"));
             h.assertTrue(Math.abs(g - expected) < 1e-6 && g <= clear * 0.60 + 1e-6,
                 "covered: " + g + " W/m², expected " + expected + " (clear " + clear + ", sky light " + sky + ")");
-            h.succeed();
         });
     }
 }

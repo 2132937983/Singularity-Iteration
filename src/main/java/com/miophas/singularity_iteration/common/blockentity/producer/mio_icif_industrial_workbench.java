@@ -208,27 +208,6 @@ public class mio_icif_industrial_workbench extends com.miophas.singularity_itera
     }
 
     /**
-     * 执行3x3合成
-     * 注意：此方法应由菜单调用，在调用前应确保craftResult已更新
-     */
-    public void doCrafting(Player player) {
-        if (level == null || level.isClientSide()) return;
-
-        ItemStack result = craftResult.getItem(0);
-        if (result.isEmpty()) return;
-
-        // 消耗合成材料
-        for (int i = 0; i < CRAFTING_GRID_SIZE; i++) {
-            ItemStack stack = itemHandler.getStackInSlot(i);
-            if (!stack.isEmpty()) {
-                stack.shrink(1);
-            }
-        }
-
-        setChanged();
-    }
-
-    /**
      * 清空合成网格，将物品移入存储区或玩家背包
      */
     public void clearCraftingGrid(Player player) {
@@ -262,66 +241,6 @@ public class mio_icif_industrial_workbench extends com.miophas.singularity_itera
                 }
             }
         }
-        setChanged();
-    }
-
-    /**
-     * 执行左侧工具合成
-     */
-    public void doLeftCrafting(Player player) {
-        if (level == null || level.isClientSide()) return;
-
-        ItemStack result = itemHandler.getStackInSlot(LEFT_OUTPUT_SLOT);
-        if (result.isEmpty()) return;
-
-        // 消耗材料和工具耐久
-        ItemStack tool = itemHandler.getStackInSlot(LEFT_TOOL_SLOT);
-        ItemStack input = itemHandler.getStackInSlot(LEFT_INPUT_SLOT);
-        
-        input.shrink(1);
-        if (tool.isDamageableItem()) {
-            tool.setDamageValue(tool.getDamageValue() + 1);
-            if (tool.getDamageValue() >= tool.getMaxDamage()) {
-                itemHandler.setStackInSlot(LEFT_TOOL_SLOT, ItemStack.EMPTY);
-            }
-        }
-
-        // 给予结果
-        if (!player.getInventory().add(result.copy())) {
-            player.drop(result.copy(), false);
-        }
-
-        updateLeftCraftingResult();
-        setChanged();
-    }
-
-    /**
-     * 执行右侧工具合成
-     */
-    public void doRightCrafting(Player player) {
-        if (level == null || level.isClientSide()) return;
-
-        ItemStack result = itemHandler.getStackInSlot(RIGHT_OUTPUT_SLOT);
-        if (result.isEmpty()) return;
-
-        // 消耗材料和工具耐久
-        ItemStack tool = itemHandler.getStackInSlot(RIGHT_TOOL_SLOT);
-        ItemStack input = itemHandler.getStackInSlot(RIGHT_INPUT_SLOT);
-        
-        input.shrink(1);
-        if (tool.isDamageableItem()) {
-            tool.setDamageValue(tool.getDamageValue() + 1);
-            if (tool.getDamageValue() >= tool.getMaxDamage()) {
-                itemHandler.setStackInSlot(RIGHT_TOOL_SLOT, ItemStack.EMPTY);
-            }
-        }
-
-        // 给予结果
-        if (!player.getInventory().add(result.copy())) {
-            player.drop(result.copy(), false);
-        }
-
-        updateRightCraftingResult();
         setChanged();
     }
 

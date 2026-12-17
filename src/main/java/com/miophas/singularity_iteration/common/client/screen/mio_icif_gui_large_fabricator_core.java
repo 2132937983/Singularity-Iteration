@@ -51,17 +51,17 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
         double time = UuMachineArt.time(partialTick);
         VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
         for (Slot slot : menu.slots) if (slot.x >= 0) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
-        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.getInputEnergy() / (double) Math.max(1, menu.getInputCapacity()));
+        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.inputEnergy.get() / (double) Math.max(1, menu.inputCapacity.get()));
         MachineArt.iron(g, x + AREA_X - 1, y + AREA_Y - 1, AREA_W + 2, AREA_H + 2);
         MachineArt.sunk(g, x + AREA_X, y + AREA_Y, AREA_W, AREA_H, 0xFF30363B);
-        boolean run = menu.isRunning();
+        boolean run = menu.running.on();
         for (int i = 0; i < FACES.length; i++) link(g, x, y, i, run, time);
         core(g, x, y, run, time);
         for (int i = 0; i < FACES.length; i++) module(g, x + AT[i][0] - MODULE / 2, y + AT[i][1] - MODULE / 2, menu.getFaceKind(FACES[i]), menu.getFaceFill(FACES[i]), time);
         // the lamps: formed, running, scrap
-        UuMachineArt.lamp(g, x + AREA_X + 4, y + AREA_Y + 4, menu.isFormed() ? 0xFF50D080 : 0xFFF0552F, true);
+        UuMachineArt.lamp(g, x + AREA_X + 4, y + AREA_Y + 4, menu.formed.on() ? 0xFF50D080 : 0xFFF0552F, true);
         UuMachineArt.lamp(g, x + AREA_X + 4, y + AREA_Y + 11, 0xFF50D080, run);
-        UuMachineArt.lamp(g, x + AREA_X + 4, y + AREA_Y + 18, 0xFFF2A33A, menu.getScrapValue() > 0);
+        UuMachineArt.lamp(g, x + AREA_X + 4, y + AREA_Y + 18, 0xFFF2A33A, menu.scrapValue.get() > 0);
         VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, 0xFFB9B9B9);
         info(g, x + WIN_X + 4, y + WIN_Y + 4, WIN_W - 8);
     }
@@ -77,7 +77,7 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
         };
         int dash = kind == mio_icif_large_fabricator_core_entity.FACE_INPUT ? EU_YELLOW : kind == mio_icif_large_fabricator_core_entity.FACE_TANK ? UuMachineArt.UU_LIGHT : UuMachineArt.COPPER_LIGHT;
         boolean flow = run && kind != mio_icif_large_fabricator_core_entity.FACE_NONE
-            && (kind != mio_icif_large_fabricator_core_entity.FACE_SCRAP || menu.getScrapValue() > 0);
+            && (kind != mio_icif_large_fabricator_core_entity.FACE_SCRAP || menu.scrapValue.get() > 0);
         int ax = x + AT[i][0], ay = y + AT[i][1], cx = x + CX, cy = y + CY;
         if (ay == cy) UuMachineArt.pipe(g, Math.min(ax, cx), Math.max(ax, cx), cy, inside, dash, flow, time);
         else if (ax == cx) vpipe(g, cx, Math.min(ay, cy), Math.max(ay, cy), inside, dash, flow, time);
@@ -113,7 +113,7 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
             if (w > 0) g.fill(x + CX - w, y + CY + j, x + CX + w + 1, y + CY + j + 1, j < -r / 2 ? 0xFF8A2A8C : UuMachineArt.UU_DARK);
         }
         g.fill(x + CX - 3, y + CY - 4, x + CX - 1, y + CY - 2, 0xFFBEEBF2);
-        if (!menu.isFormed()) {
+        if (!menu.formed.on()) {
             g.fill(left + 1, top + 1, left + CORE - 1, top + CORE - 1, 0x90000000);
         }
     }
@@ -159,7 +159,7 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
                     g.fill(mx, my + i, mx + 1, my + i + 2, 0xFF5D6670);
                     g.fill(mx + MODULE - 1, my + i, mx + MODULE, my + i + 2, 0xFF5D6670);
                 }
-                if (!menu.isFormed() && ((int) (time * 2)) % 2 == 0) {
+                if (!menu.formed.on() && ((int) (time * 2)) % 2 == 0) {
                     g.fill(mx + 9, my + 6, mx + 13, my + 13, 0xFFF0552F);
                     g.fill(mx + 9, my + 14, mx + 13, my + 17, 0xFFF0552F);
                 }
@@ -168,9 +168,9 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
     }
 
     private void info(GuiGraphics g, int left, int ty, int w) {
-        boolean formed = menu.isFormed(), run = menu.isRunning();
+        boolean formed = menu.formed.on(), run = menu.running.on();
         String key = !formed ? "status.broken" : run ? "status.running" : "status.idle";
-        Component counts = Component.translatable(K + "counts", menu.getInputModuleCount(), menu.getTankModuleCount(), menu.getScrapModuleCount());
+        Component counts = Component.translatable(K + "counts", menu.inputModuleCount.get(), menu.tankModuleCount.get(), menu.scrapModuleCount.get());
         int cw = formed ? Math.min(font.width(counts), w / 2) : 0;
         drawFitted(g, font, Component.translatable(K + key), left, ty, w - cw - 6, !formed ? BAD : run ? GOOD : WARN, false);
         if (formed) drawFitted(g, font, counts, left + w - cw, ty, cw, DIM, false);
@@ -184,11 +184,11 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
             return;
         }
         row(g, left, ty + LINE, w, Component.translatable(K + "uu"),
-            Component.literal(String.format(Locale.ROOT, "%,d / %,d mB", menu.getFluidAmount(), menu.getFluidCapacity())), INK);
+            Component.literal(String.format(Locale.ROOT, "%,d / %,d mB", menu.fluidAmount.get(), menu.fluidCapacity.get())), INK);
         row(g, left, ty + 2 * LINE, w, Component.translatable(K + "input_energy"),
-            Component.literal(UuFormat.eu(menu.getInputEnergy()) + " / " + UuFormat.eu(menu.getInputCapacity()) + " EU"), INK);
+            Component.literal(UuFormat.eu(menu.inputEnergy.get()) + " / " + UuFormat.eu(menu.inputCapacity.get()) + " EU"), INK);
         row(g, left, ty + 3 * LINE, w, Component.translatable(K + "scrap"),
-            menu.getScrapValue() > 0 ? Component.literal(UuFormat.eu(menu.getScrapValue()) + " EU") : Component.literal("—"), menu.getScrapValue() > 0 ? WARN : DIM);
+            menu.scrapValue.get() > 0 ? Component.literal(UuFormat.eu(menu.scrapValue.get()) + " EU") : Component.literal("—"), menu.scrapValue.get() > 0 ? WARN : DIM);
     }
 
     private void row(GuiGraphics g, int x, int y, int w, Component label, Component value, int ink) {
@@ -225,7 +225,7 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
         else if (tip.isEmpty() && in(mouseX, mouseY, AREA_X + 3, AREA_Y + 3, 6, 21))
             for (String lamp : new String[]{"formed", "running", "scrap"}) tip.addAll(font.split(Component.translatable(K + "lamp." + lamp), 220));
         else if (tip.isEmpty() && in(mouseX, mouseY, BOLT_X - 1, BOLT_Y - 1, 11, 15))
-            tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", menu.getInputEnergy(), menu.getInputCapacity())).getVisualOrderText());
+            tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", menu.inputEnergy.get(), menu.inputCapacity.get())).getVisualOrderText());
         if (!tip.isEmpty()) g.renderTooltip(font, tip, mouseX, mouseY);
     }
 }

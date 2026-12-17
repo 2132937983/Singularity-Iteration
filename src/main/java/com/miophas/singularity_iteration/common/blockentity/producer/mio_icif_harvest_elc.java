@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
-import net.minecraft.nbt.CompoundTag;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -12,7 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -111,30 +109,11 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        ContainerData data = new ContainerData() {
-            @Override
-            public int get(int index) {
-                return switch (index) {
-                    case 0 -> (int) energyStorage.getAmount();
-                    case 1 -> (int) energyStorage.getCapacity();
-                    case 2 -> pendingDrops.size();
-                    default -> 0;
-                };
-            }
-
-            @Override
-            public void set(int index, int value) {
-            }
-
-            @Override
-            public int getCount() {
-                return 3;
-            }
-        };
-
-        return new com.miophas.singularity_iteration.common.menu.producer.HarvestElcMenu(
-            containerId, playerInventory, this, data);
+        return new com.miophas.singularity_iteration.common.menu.producer.HarvestElcMenu(containerId, playerInventory, this);
     }
+
+    /** The stacks that wait for a free slot. */
+    public int getPendingDropCount() { return pendingDrops.size(); }
 
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {

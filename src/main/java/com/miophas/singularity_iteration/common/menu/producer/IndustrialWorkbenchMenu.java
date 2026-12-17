@@ -1,602 +1,193 @@
 package com.miophas.singularity_iteration.common.menu.producer;
 
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench;
-import com.miophas.singularity_iteration.common.item.tools.mio_icif_items_tools;
-import com.miophas.singularity_iteration.common.menu.base.mio_icif_base_menu;
+import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import java.util.Arrays;
 import java.util.List;
-
-import net.minecraft.core.NonNullList;
+import java.util.stream.IntStream;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.StackedContents;
-import net.minecraft.world.inventory.*;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 工业工作台菜单类
- * 
- * 槽位索引说明：
- * 
- * Menu 中的槽位索引：
- * - 0: 主合成输出（使用 craftResult）
- * - 1-9: 3x3 合成网格（使用 craftMatrix）
- * - 10-27: 缓冲存储区（使用 itemHandler 槽位 9-26）
- * - 28: 左侧锤子工具槽（使用 itemHandler 槽位 27）
- * - 29: 左侧锤子输入槽（使用 itemHandler 槽位 28）
- * - 30: 左侧锤子输出槽（使用 itemHandler 槽位 29）
- * - 31: 右侧切割工具槽（使用 itemHandler 槽位 30）
- * - 32: 右侧切割输入槽（使用 itemHandler 槽位 31）
- * - 33: 右侧切割输出槽（使用 itemHandler 槽位 32）
- * 
- * 注意：itemHandler 的槽位布局：
- * - 0-8: 合成网格（由 craftMatrix 管理）
- * - 9-26: 缓冲存储区
- * - 27-32: 工具相关槽位
+ * The industrial workbench: the crafting grid, 18 slots that refill it, and the hammer's and the cutter's corners. The grid
+ * and the result are the workbench's own, so two players at one workbench see the same.
  */
-public class IndustrialWorkbenchMenu extends mio_icif_base_menu {
+public class IndustrialWorkbenchMenu extends MachineMenu<mio_icif_industrial_workbench> {
+    /** The slots of this menu (JEI and EMI ask for them): the result, the grid, the 18 slots. */
+    public static final int MENU_SLOT_OUTPUT = 0, MENU_SLOT_GRID_START = 1, MENU_SLOT_GRID_END = 9, MENU_SLOT_BUFFER_START = 10, MENU_SLOT_BUFFER_END = 27;
+    public static final int PLAYER_INVENTORY_START = 34, TOTAL_SLOTS = 70;
+    /** The slots of the workbench. */
+    private static final int GRID = 9, BUFFER_END = 27, HAMMER = 27, CUTTER = 30, SLOTS = 33;
 
-    // === Menu 槽位索引（这是 Menu 中的全局索引）===
-    public static final int MENU_SLOT_OUTPUT = 0;
-    public static final int MENU_SLOT_GRID_START = 1;
-    public static final int MENU_SLOT_GRID_END = 9;
-    public static final int MENU_SLOT_BUFFER_START = 10;
-    public static final int MENU_SLOT_BUFFER_END = 27;
-    public static final int MENU_SLOT_LEFT_HAMMER_TOOL = 28;
-    public static final int MENU_SLOT_LEFT_HAMMER_INPUT = 29;
-    public static final int MENU_SLOT_LEFT_HAMMER_OUTPUT = 30;
-    public static final int MENU_SLOT_RIGHT_CUTTER_TOOL = 31;
-    public static final int MENU_SLOT_RIGHT_CUTTER_INPUT = 32;
-    public static final int MENU_SLOT_RIGHT_CUTTER_OUTPUT = 33;
-    
-    // === itemHandler 槽位索引（这是 ItemStackHandler 的内部索引）===
-    public static final int HANDLER_SLOT_GRID_START = 0;
-    public static final int HANDLER_SLOT_GRID_END = 8;
-    public static final int HANDLER_SLOT_BUFFER_START = 9;
-    public static final int HANDLER_SLOT_BUFFER_END = 26;
-    public static final int HANDLER_SLOT_LEFT_HAMMER_TOOL = 27;
-    public static final int HANDLER_SLOT_LEFT_HAMMER_INPUT = 28;
-    public static final int HANDLER_SLOT_LEFT_HAMMER_OUTPUT = 29;
-    public static final int HANDLER_SLOT_RIGHT_CUTTER_TOOL = 30;
-    public static final int HANDLER_SLOT_RIGHT_CUTTER_INPUT = 31;
-    public static final int HANDLER_SLOT_RIGHT_CUTTER_OUTPUT = 32;
-    
-    // 玩家槽位
-    public static final int PLAYER_INVENTORY_START = 34;
-    public static final int PLAYER_INVENTORY_END = 61;
-    public static final int PLAYER_HOTBAR_START = 61;
-    public static final int PLAYER_HOTBAR_END = 70;
-    
-    public static final int MACHINE_SLOT_COUNT = 34;
-    public static final int TOTAL_SLOTS = 70;
+    private final CraftingContainer grid = new Grid();
+    private final ResultContainer result;
 
-    private final ContainerLevelAccess access;
-    private final mio_icif_industrial_workbench blockEntity;
-    private final CraftingContainer craftMatrix;
-    private final ResultContainer craftResult;
-    private final ItemStackHandler itemHandler;
-    
-    // 防止 slotsChanged 递归调用的标记
-    private boolean isSyncing = false;
+    public IndustrialWorkbenchMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
-    public IndustrialWorkbenchMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, null);
+    public IndustrialWorkbenchMenu(int id, Inventory inventory, @Nullable mio_icif_industrial_workbench machine) {
+        super(mio_icif_menus.INDUSTRIAL_WORKBENCH_MENU_TYPE.get(), id, inventory, machine, mio_icif_industrial_workbench::getItemHandler, SLOTS);
+        result = machine == null ? new ResultContainer() : machine.getCraftResult();
+        addSlot(new Slot(result, 0, 124, 61) {
+            @Override public boolean mayPlace(ItemStack stack) { return false; }
+            @Override public void onTake(Player player, ItemStack stack) { crafted(player); }
+        });
+        for (int i = 0; i < GRID; i++) addSlot(new Slot(grid, i, 30 + i % 3 * 18, 43 + i / 3 * 18));
+        for (int i = GRID; i < BUFFER_END; i++) input(i, 8 + i % 9 * 18, 106 + (i / 9 - 1) * 18);
+        tool(HAMMER, 7);
+        tool(CUTTER, 91);
+        player(inventory, 146, 204);
+        slotsChanged(grid);
     }
 
-    public IndustrialWorkbenchMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_industrial_workbench blockEntity) {
-        super(mio_icif_menus.INDUSTRIAL_WORKBENCH_MENU_TYPE.get(), containerId);
-        
-        this.blockEntity = blockEntity;
-        this.access = blockEntity != null 
-            ? ContainerLevelAccess.create(playerInventory.player.level(), blockEntity.getBlockPos())
-            : ContainerLevelAccess.create(playerInventory.player.level(), playerInventory.player.blockPosition());
-        
-        // 获取方块实体的物品处理器
-        this.itemHandler = blockEntity != null ? blockEntity.getItemHandler() : new ItemStackHandler(33);
-        
-        // 初始化合成结果容器
-        this.craftResult = new ResultContainer();
-        
-        // 创建合成网格容器 - 直接操作 itemHandler 的 0-8 号槽位
-        // 避免使用 TransientCraftingContainer（独立存储），确保 JEI/EMI 配方转移时数据一致
-        this.craftMatrix = new HandlerCraftingContainer(this, 3, 3, this.itemHandler, HANDLER_SLOT_GRID_START);
-        
-        // === 添加槽位 ===
-        
-        // 标记机器槽位
-        markMachineSlots(MACHINE_SLOT_COUNT);
-        
-        // 1. 主合成输出槽 (Menu 索引 0)
-        this.addSlot(new Slot(craftResult, 0, 124, 61) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-
-            @Override
-            public void onTake(Player player, ItemStack stack) {
-                if (blockEntity == null) return;
-                
-                blockEntity.beginBatchUpdate();
-                try {
-                    consumeCraftingGridForOneCraft(player);
-                    blockEntity.updateCraftingResult(craftMatrix);
-                    ItemStack newResult = blockEntity.getCraftResult().getItem(0);
-                    craftResult.setItem(0, newResult);
-                } finally {
-                    blockEntity.endBatchUpdate();
-                }
-                broadcastChanges();
-            }
-        });
-
-        // 2. 3x3 合成网格 (Menu 索引 1-9)
-        // 使用 craftMatrix 作为容器 - HandlerCraftingContainer 已直接操作 itemHandler
-        for (int y = 0; y < 3; y++) {
-            for (int x = 0; x < 3; x++) {
-                int posX = 30 + x * 18;
-                int posY = 43 + y * 18;
-                this.addSlot(new Slot(craftMatrix, x + y * 3, posX, posY));
-            }
-        }
-
- // 3. 缓冲存储区 2x9 (Menu 索引 10-27)
-        for (int y = 0; y < 2; y++) {
-            for (int x = 0; x < 9; x++) {
-                int handlerSlotIndex = HANDLER_SLOT_BUFFER_START + x + y * 9;
-                int posX = 8 + x * 18;
-                int posY = 106 + y * 18;
-                this.addSlot(new SlotItemHandler(itemHandler, handlerSlotIndex, posX, posY));
-            }
-        }
-
-        // 4. 左侧锤子工具槽 (Menu 索引 28)
-        this.addSlot(new SlotItemHandler(itemHandler, HANDLER_SLOT_LEFT_HAMMER_TOOL, 7, 17) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return stack.getItem() == mio_icif_items_tools.TOOL_HAMMER.get();
-            }
-        });
-
-        // 5. 左侧锤子输入槽 (Menu 索引 29)
-        this.addSlot(new SlotItemHandler(itemHandler, HANDLER_SLOT_LEFT_HAMMER_INPUT, 25, 17));
-
-        // 6. 左侧锤子输出槽 (Menu 索引 30)
-        this.addSlot(new SlotItemHandler(itemHandler, HANDLER_SLOT_LEFT_HAMMER_OUTPUT, 69, 17) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-            
-            @Override
-            public void onTake(Player player, ItemStack stack) {
-                super.onTake(player, stack);
-                // 消耗锻造锤耐久和输入材料
-                consumeToolCrafting(HANDLER_SLOT_LEFT_HAMMER_TOOL, HANDLER_SLOT_LEFT_HAMMER_INPUT);
-            }
-        });
-
-        // 7. 右侧切割工具槽 (Menu 索引 31)
-        this.addSlot(new SlotItemHandler(itemHandler, HANDLER_SLOT_RIGHT_CUTTER_TOOL, 91, 17) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return stack.getItem() == mio_icif_items_tools.TOOL_CUTTER.get();
-            }
-        });
-
-        // 8. 右侧切割输入槽 (Menu 索引 32)
-        this.addSlot(new SlotItemHandler(itemHandler, HANDLER_SLOT_RIGHT_CUTTER_INPUT, 109, 17));
-
-        // 9. 右侧切割输出槽 (Menu 索引 33)
-        this.addSlot(new SlotItemHandler(itemHandler, HANDLER_SLOT_RIGHT_CUTTER_OUTPUT, 153, 17) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-            
-            @Override
-            public void onTake(Player player, ItemStack stack) {
-                super.onTake(player, stack);
-                // 消耗切割剪耐久和输入材料
-                IndustrialWorkbenchMenu.this.consumeToolCrafting(HANDLER_SLOT_RIGHT_CUTTER_TOOL, HANDLER_SLOT_RIGHT_CUTTER_INPUT);
-            }
-        });
-
-        // 标记玩家槽位
-        markPlayerSlots(37);
-        
-        // 10. 玩家主背包 3x9
-        for (int y = 0; y < 3; y++) {
-            for (int x = 0; x < 9; x++) {
-                int slotIndex = x + y * 9 + 9;
-                int posX = 8 + x * 18;
-                int posY = 146 + y * 18;
-                this.addSlot(new Slot(playerInventory, slotIndex, posX, posY));
-            }
-        }
-
-        // 11. 玩家快捷栏 1x9
-        for (int x = 0; x < 9; x++) {
-            int posX = 8 + x * 18;
-            int posY = 204;
-            this.addSlot(new Slot(playerInventory, x, posX, posY));
-        }
-
-        // 初始化合成结果
-        slotsChanged(craftMatrix);
+    /** A tool, what it works on, what comes out. */
+    private void tool(int first, int x) {
+        input(first, x, 17);
+        input(first + 1, x + 18, 17);
+        output(first + 2, x + 62, 17, player -> { if (blockEntity != null) worked(first); });
     }
+
+    private ItemStack held(int slot) { return items.getStackInSlot(slot); }
+    private void put(int slot, ItemStack stack) { ((IItemHandlerModifiable) items).setStackInSlot(slot, stack); }
 
     @Override
-    public void slotsChanged(Container container) {
-        if (blockEntity != null && !blockEntity.getLevel().isClientSide() && !isSyncing) {
-            // HandlerCraftingContainer 已经直接操作 itemHandler，无需双向同步
-            blockEntity.updateCraftingResult(craftMatrix);
-            ItemStack result = blockEntity.getCraftResult().getItem(0);
-            craftResult.setItem(0, result);
-        }
+    public void slotsChanged(Container changed) {
+        if (blockEntity != null) blockEntity.updateCraftingResult(grid);
     }
 
-    /**
-     * 从 itemHandler 同步合成网格数据到 craftMatrix
-     * 仅在初始化或清空网格时使用
-     */
-    private void syncCraftMatrixFromHandler() {
-        isSyncing = true;
-        try {
-            for (int i = 0; i < 9; i++) {
-                // 直接设置到 itemHandler，HandlerCraftingContainer 会读取
-                craftMatrix.setItem(i, itemHandler.getStackInSlot(HANDLER_SLOT_GRID_START + i));
-            }
-        } finally {
-            isSyncing = false;
-        }
-    }
-
-    private void refillGridSlotFromBuffer(int gridSlotIndex, ItemStack originalItem) {
+    /** One result was taken: pays for it from the grid, leaves what the recipe leaves, refills empty places from the 18 slots. */
+    private void crafted(Player player) {
         if (blockEntity == null) return;
-        ItemStack existing = itemHandler.getStackInSlot(gridSlotIndex);
-        if (!existing.isEmpty()) return;
-        if (originalItem.isEmpty()) return;
-        
- // 从冲区寻找与原来相同的物品进行补充
-        for (int buf = HANDLER_SLOT_BUFFER_START; buf <= HANDLER_SLOT_BUFFER_END; buf++) {
-            ItemStack bufStack = itemHandler.getStackInSlot(buf);
-            if (bufStack.isEmpty()) continue;
-            
-            // 只补充与原始物品相同的物品
-            if (ItemStack.isSameItemSameComponents(bufStack, originalItem)) {
-                ItemStack copy = bufStack.copy();
-                copy.setCount(1);
-                itemHandler.setStackInSlot(gridSlotIndex, copy);
-                bufStack.shrink(1);
-                itemHandler.setStackInSlot(buf, bufStack);
-                return;
-            }
-        }
-    }
-
-    @Override
-    public ItemStack quickMoveStack(Player player, int index) {
-        if (index < 0 || index >= this.slots.size()) {
-            return ItemStack.EMPTY;
-        }
-
-        ItemStack itemstack = ItemStack.EMPTY;
-        Slot slot = this.slots.get(index);
-        
-        if (slot != null && slot.hasItem()) {
-            ItemStack stackInSlot = slot.getItem();
-
-            if (index == MENU_SLOT_OUTPUT || index == MENU_SLOT_LEFT_HAMMER_OUTPUT
-                    || index == MENU_SLOT_RIGHT_CUTTER_OUTPUT) {
-                if (blockEntity == null || !canMoveEntireResult(stackInSlot)) return ItemStack.EMPTY;
-                itemstack = stackInSlot.copy();
-                if (!this.moveItemStackTo(stackInSlot, PLAYER_INVENTORY_START, PLAYER_HOTBAR_END, true)) {
-                    return ItemStack.EMPTY;
-                }
-                // AbstractContainerMenu repeats quickMoveStack for a shift-click.
-                // Each iteration must commit one complete recipe, including its remainders.
-                slot.onTake(player, itemstack);
-                return itemstack;
-            }
-
-            itemstack = stackInSlot.copy();
-
-            if (index >= PLAYER_INVENTORY_START) {
-                if (!this.moveItemStackTo(stackInSlot, MENU_SLOT_GRID_START, MENU_SLOT_BUFFER_END + 1, false)) {
-                    if (index >= PLAYER_HOTBAR_START && index < PLAYER_HOTBAR_END) {
-                        if (!this.moveItemStackTo(stackInSlot, PLAYER_INVENTORY_START, PLAYER_HOTBAR_START, false)) {
-                            return ItemStack.EMPTY;
-                        }
-                    } else if (index >= PLAYER_INVENTORY_START && index < PLAYER_HOTBAR_START) {
-                        if (!this.moveItemStackTo(stackInSlot, PLAYER_HOTBAR_START, PLAYER_HOTBAR_END, false)) {
-                            return ItemStack.EMPTY;
-                        }
-                    }
-                }
-            } else if (index >= MENU_SLOT_GRID_START && index <= MENU_SLOT_BUFFER_END) {
-                if (!this.moveItemStackTo(stackInSlot, PLAYER_INVENTORY_START, PLAYER_HOTBAR_END, true)) {
-                    return ItemStack.EMPTY;
-                }
-            }
-
-            if (stackInSlot.isEmpty()) {
-                slot.set(ItemStack.EMPTY);
-            } else {
-                slot.setChanged();
-            }
-
-            if (stackInSlot.getCount() == itemstack.getCount()) {
-                return ItemStack.EMPTY;
-            }
-
-            slot.onTake(player, stackInSlot);
-        }
-
-        return itemstack;
-    }
-
-    /** Do not transfer a partial preview without paying for the whole recipe. */
-    private boolean canMoveEntireResult(ItemStack result) {
-        int remaining = result.getCount();
-        for (int i = PLAYER_INVENTORY_START; i < PLAYER_HOTBAR_END; i++) {
-            Slot destination = this.slots.get(i);
-            if (!destination.mayPlace(result)) continue;
-            ItemStack existing = destination.getItem();
-            if (!existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, result)) continue;
-            int capacity = Math.min(result.getMaxStackSize(), destination.getMaxStackSize(result));
-            remaining -= Math.max(0, capacity - existing.getCount());
-            if (remaining <= 0) return true;
-        }
-        return false;
-    }
-
-    /**
-     * Consume exactly one crafting operation and apply the recipe's vanilla
-     * remaining-item contract.  The old path blindly shrank every grid stack;
-     * that made the non-stackable forge hammer disappear during shift-click
-     * batching instead of returning its damaged remainder.
-     */
-    private void consumeCraftingGridForOneCraft(Player player) {
-        if (blockEntity == null || blockEntity.getLevel() == null) return;
-        ItemStack[] originals = new ItemStack[9];
-        for (int i = 0; i < 9; i++) {
-            ItemStack current = itemHandler.getStackInSlot(HANDLER_SLOT_GRID_START + i);
-            originals[i] = current.isEmpty() ? ItemStack.EMPTY : current.copy();
-        }
-
-        NonNullList<ItemStack> remainders = NonNullList.withSize(9, ItemStack.EMPTY);
-        var positioned = craftMatrix.asPositionedCraftInput();
-        var input = positioned.input();
-        var recipe = blockEntity.getLevel().getRecipeManager()
-            .getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
-                input, blockEntity.getLevel());
-        if (recipe.isPresent()) {
-            var compactRemainders = recipe.get().value().getRemainingItems(input);
-            for (int i = 0; i < compactRemainders.size(); i++) {
-                int x = i % input.width() + positioned.left();
-                int y = i / input.width() + positioned.top();
-                remainders.set(x + y * 3, compactRemainders.get(i));
-            }
-        }
-
-        for (int i = 0; i < 9; i++) {
-            int gridSlot = HANDLER_SLOT_GRID_START + i;
-            ItemStack current = itemHandler.getStackInSlot(gridSlot);
-            if (current.isEmpty()) continue;
-            ItemStack remainder = remainders.get(i);
-            if (current.getCount() == 1) {
-                itemHandler.setStackInSlot(gridSlot, remainder.isEmpty() ? ItemStack.EMPTY : remainder.copy());
-            } else {
-                current.shrink(1);
-                itemHandler.setStackInSlot(gridSlot, current);
-                if (!remainder.isEmpty()) storeCraftingRemainder(player, remainder.copy());
-            }
-        }
-
-        for (int i = 0; i < 9; i++) {
-            int gridSlot = HANDLER_SLOT_GRID_START + i;
-            if (itemHandler.getStackInSlot(gridSlot).isEmpty() && !originals[i].isEmpty()) {
-                refillGridSlotFromBuffer(gridSlot, originals[i]);
-            }
-        }
-        syncCraftMatrixFromHandler();
-    }
-
-    private void storeCraftingRemainder(Player player, ItemStack remainder) {
-        if (remainder.isEmpty()) return;
-        if (!player.getInventory().add(remainder)) player.drop(remainder, false);
-    }
-
-        /**
-     * 消耗工具合成所需的工具和输入材料
-     * @param toolSlot 工具槽索引
-     * @param inputSlot 输入槽索引
-     */
-    private void consumeToolCrafting(int toolSlot, int inputSlot) {
-        if (blockEntity == null || blockEntity.getLevel() == null || blockEntity.getLevel().isClientSide()) return;
-
         blockEntity.beginBatchUpdate();
         try {
-            ItemStack tool = itemHandler.getStackInSlot(toolSlot);
-            ItemStack input = itemHandler.getStackInSlot(inputSlot);
-
-            if (!input.isEmpty()) {
-                input.shrink(1);
-                itemHandler.setStackInSlot(inputSlot, input);
-            }
-
-            if (!tool.isEmpty()) {
-                if (tool.hasCraftingRemainingItem()) {
-                    ItemStack remainingTool = tool.getCraftingRemainingItem();
-                    itemHandler.setStackInSlot(toolSlot, remainingTool);
-                } else if (tool.isDamageableItem()) {
-                    tool.setDamageValue(tool.getDamageValue() + 1);
-                    if (tool.getDamageValue() >= tool.getMaxDamage()) {
-                        itemHandler.setStackInSlot(toolSlot, ItemStack.EMPTY);
-                    } else {
-                        itemHandler.setStackInSlot(toolSlot, tool);
-                    }
+            ItemStack[] before = new ItemStack[GRID];
+            for (int i = 0; i < GRID; i++) before[i] = held(i).copy();
+            ItemStack[] left = remainders(player.level());
+            for (int i = 0; i < GRID; i++) {
+                ItemStack stack = held(i);
+                if (stack.isEmpty()) continue;
+                stack.shrink(1);
+                if (stack.isEmpty()) put(i, left[i].isEmpty() ? refill(before[i]) : left[i]);
+                else {
+                    put(i, stack);
+                    if (!left[i].isEmpty() && !player.getInventory().add(left[i])) player.drop(left[i], false);
                 }
             }
+            slotsChanged(grid);
+        } finally {
+            blockEntity.endBatchUpdate();
+        }
+        broadcastChanges();
+    }
 
-            if (toolSlot == HANDLER_SLOT_LEFT_HAMMER_TOOL) {
-                blockEntity.updateLeftCraftingResult();
-            } else if (toolSlot == HANDLER_SLOT_RIGHT_CUTTER_TOOL) {
-                blockEntity.updateRightCraftingResult();
+    /** What the recipe in the grid leaves in each place (a bucket, a hammer with one use less). */
+    private ItemStack[] remainders(Level level) {
+        ItemStack[] left = new ItemStack[GRID];
+        Arrays.fill(left, ItemStack.EMPTY);
+        var placed = grid.asPositionedCraftInput();
+        var input = placed.input();   // only the part of the grid in use
+        level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).ifPresent(recipe -> {
+            var all = recipe.value().getRemainingItems(input);
+            for (int i = 0; i < all.size(); i++) left[placed.left() + i % input.width() + 3 * (placed.top() + i / input.width())] = all.get(i).copy();
+        });
+        return left;
+    }
+
+    /** One more of {@code used} out of the 18 slots, or nothing. */
+    private ItemStack refill(ItemStack used) {
+        for (int i = GRID; i < BUFFER_END; i++) if (ItemStack.isSameItemSameComponents(held(i), used)) return items.extractItem(i, 1, false);
+        return ItemStack.EMPTY;
+    }
+
+    /** The hammer or the cutter made something: one piece of material and one use of the tool. */
+    private void worked(int tool) {
+        blockEntity.beginBatchUpdate();
+        try {
+            items.extractItem(tool + 1, 1, false);
+            ItemStack used = held(tool);
+            if (used.hasCraftingRemainingItem()) put(tool, used.getCraftingRemainingItem());
+            else if (used.isDamageableItem()) {
+                used.setDamageValue(used.getDamageValue() + 1);
+                put(tool, used.getDamageValue() >= used.getMaxDamage() ? ItemStack.EMPTY : used);
             }
+            if (tool == HAMMER) blockEntity.updateLeftCraftingResult(); else blockEntity.updateRightCraftingResult();
         } finally {
             blockEntity.endBatchUpdate();
         }
     }
 
-    @Override
-    public boolean stillValid(Player player) {
-        return this.access.evaluate((level, pos) ->
-            level.getBlockState(pos).getBlock() instanceof com.miophas.singularity_iteration.common.block.producer.mio_icif_block_industrial_workbench
-                && player.distanceToSqr((double) pos.getX() + 0.5, (double) pos.getY() + 0.5, (double) pos.getZ() + 0.5) <= 64.0,
-            true);
-    }
-
-    public mio_icif_industrial_workbench getBlockEntity() {
-        return blockEntity;
-    }
-
-    public CraftingContainer getCraftMatrix() {
-        return craftMatrix;
-    }
-
-    public ResultContainer getCraftResult() {
-        return craftResult;
-    }
-
-    @Override
-    protected boolean isBattery(ItemStack stack) {
-        return false;
-    }
-
     /**
-     * ??3x3?????????????????
+     * A result moves only when all of it fits, because the recipe is paid for as a whole; vanilla repeats the call for a
+     * shift-click. Other items go to the grid and the 18 slots, then between the inventory and the hotbar.
      */
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        if (index < 0 || index >= slots.size() || !slots.get(index).hasItem()) return ItemStack.EMPTY;
+        Slot slot = slots.get(index);
+        if (index == MENU_SLOT_OUTPUT || index == HAMMER + 3 || index == CUTTER + 3) {
+            ItemStack made = slot.getItem(), before = made.copy();
+            if (blockEntity == null || !fits(made)) return ItemStack.EMPTY;
+            moveItemStackTo(made, PLAYER_INVENTORY_START, TOTAL_SLOTS, true);
+            slot.onTake(player, before);
+            return before;
+        }
+        if (index < PLAYER_INVENTORY_START) return super.quickMoveStack(player, index);
+        ItemStack moved = move(index, MENU_SLOT_GRID_START, MENU_SLOT_BUFFER_END + 1);
+        return moved.isEmpty() ? tidy(index) : moved;
+    }
+
+    private boolean fits(ItemStack made) {
+        int left = made.getCount();
+        for (Slot slot : slots.subList(PLAYER_INVENTORY_START, TOTAL_SLOTS)) {
+            if (slot.hasItem() && !ItemStack.isSameItemSameComponents(slot.getItem(), made)) continue;
+            left -= Math.max(0, Math.min(made.getMaxStackSize(), slot.getMaxStackSize(made)) - slot.getItem().getCount());
+        }
+        return left <= 0;
+    }
+
+    /** Puts what is in the grid into the 18 slots, or into the player's inventory. */
     public void clearCraftingGrid(Player player) {
         if (blockEntity == null) return;
         blockEntity.clearCraftingGrid(player);
-        syncCraftMatrixFromHandler();
-        blockEntity.updateCraftingResult(craftMatrix);
-        craftResult.setItem(0, blockEntity.getCraftResult().getItem(0));
+        slotsChanged(grid);
         broadcastChanges();
     }
 
-    /**
-     * 自定义 CraftingContainer，直接操作 ItemStackHandler 的指定槽位范围
-     * 解决 JEI/EMI 配方转移时 TransientCraftingContainer 与 itemHandler 数据不一致的问题
-     */
-    public static class HandlerCraftingContainer implements CraftingContainer {
-        private final AbstractContainerMenu menu;
-        private final int width;
-        private final int height;
-        private final ItemStackHandler handler;
-        private final int handlerOffset;
-
-        public HandlerCraftingContainer(AbstractContainerMenu menu, int width, int height, ItemStackHandler handler, int handlerOffset) {
-            this.menu = menu;
-            this.width = width;
-            this.height = height;
-            this.handler = handler;
-            this.handlerOffset = handlerOffset;
+    /** The workbench's first nine slots as a crafting grid. */
+    private final class Grid implements CraftingContainer {
+        @Override public int getContainerSize() { return GRID; }
+        @Override public int getWidth() { return 3; }
+        @Override public int getHeight() { return 3; }
+        @Override public boolean isEmpty() { return getItems().stream().allMatch(ItemStack::isEmpty); }
+        @Override public List<ItemStack> getItems() { return IntStream.range(0, GRID).mapToObj(this::getItem).toList(); }
+        @Override public ItemStack getItem(int slot) { return slot < GRID ? held(slot) : ItemStack.EMPTY; }
+        @Override public void setItem(int slot, ItemStack stack) {
+            put(slot, stack);
+            slotsChanged(this);
         }
-
-        @Override
-        public int getContainerSize() {
-            return this.width * this.height;
+        @Override public ItemStack removeItem(int slot, int amount) {
+            ItemStack taken = items.extractItem(slot, amount, false);
+            if (!taken.isEmpty()) slotsChanged(this);
+            return taken;
         }
-
-        @Override
-        public boolean isEmpty() {
-            for (int i = 0; i < getContainerSize(); i++) {
-                if (!getItem(i).isEmpty()) {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        @Override
-        public ItemStack getItem(int slot) {
-            return slot >= getContainerSize() ? ItemStack.EMPTY : this.handler.getStackInSlot(this.handlerOffset + slot);
-        }
-
-        @Override
-        public ItemStack removeItemNoUpdate(int slot) {
-            ItemStack stack = getItem(slot);
-            if (!stack.isEmpty()) {
-                this.handler.setStackInSlot(this.handlerOffset + slot, ItemStack.EMPTY);
-            }
+        @Override public ItemStack removeItemNoUpdate(int slot) {
+            ItemStack stack = held(slot);
+            put(slot, ItemStack.EMPTY);
             return stack;
         }
-
-        @Override
-        public ItemStack removeItem(int slot, int amount) {
-            ItemStack stack = this.handler.getStackInSlot(this.handlerOffset + slot);
-            if (!stack.isEmpty()) {
-                ItemStack result = stack.split(amount);
-                this.handler.setStackInSlot(this.handlerOffset + slot, stack);
-                this.menu.slotsChanged(this);
-                return result;
-            }
-            return ItemStack.EMPTY;
-        }
-
-        @Override
-        public void setItem(int slot, ItemStack stack) {
-            this.handler.setStackInSlot(this.handlerOffset + slot, stack);
-            this.menu.slotsChanged(this);
-        }
-
-        @Override
-        public void setChanged() {
-        }
-
-        @Override
-        public boolean stillValid(Player player) {
-            return true;
-        }
-
-        @Override
-        public void clearContent() {
-            for (int i = 0; i < getContainerSize(); i++) {
-                this.handler.setStackInSlot(this.handlerOffset + i, ItemStack.EMPTY);
-            }
-        }
-
-        @Override
-        public int getHeight() {
-            return this.height;
-        }
-
-        @Override
-        public int getWidth() {
-            return this.width;
-        }
-
-        @Override
-        public List<ItemStack> getItems() {
-            List<ItemStack> list = NonNullList.withSize(getContainerSize(), ItemStack.EMPTY);
-            for (int i = 0; i < getContainerSize(); i++) {
-                list.set(i, getItem(i));
-            }
-            return list;
-        }
-
-        @Override
-        public void fillStackedContents(StackedContents contents) {
-            for (int i = 0; i < getContainerSize(); i++) {
-                contents.accountSimpleStack(getItem(i));
-            }
-        }
+        @Override public void clearContent() { for (int i = 0; i < GRID; i++) put(i, ItemStack.EMPTY); }
+        @Override public void setChanged() {}
+        @Override public boolean stillValid(Player player) { return true; }
+        @Override public void fillStackedContents(StackedContents contents) { getItems().forEach(contents::accountSimpleStack); }
     }
 }

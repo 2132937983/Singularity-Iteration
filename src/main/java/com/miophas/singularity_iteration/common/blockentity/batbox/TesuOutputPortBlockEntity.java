@@ -14,7 +14,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -39,8 +38,6 @@ public class TesuOutputPortBlockEntity extends MultiblockEnergyPart implements c
     private static final ICableTier MAX_TIER = MioIcifAPI.instance().getEnergyNetAPI().getCableTier("max");
     /** 0.1.11.191: the highest output, one packet of MAX a tick. */
     public static final long MAX_RATE = tierOf(TIERS.length - 1).getPowerRating();
-    /** 0.1.11.191: data slots of the screen: output (4 x 16 bits), switch, EU sent in the last tick (4), voltage, formed, TESU stored (4), capacity (4). */
-    public static final int DATA_COUNT = 19;
 
     private int tierIndex;
     private long rate = tierOf(0).getPowerRating();
@@ -120,8 +117,9 @@ public class TesuOutputPortBlockEntity extends MultiblockEnergyPart implements c
     @Override
     public BlockEntity storageOwner() { return controller(); }
 
+    /** The controller of the formed TESU the port is on, or null. */
     @Nullable
-    TesuControllerBlockEntity controller() {
+    public TesuControllerBlockEntity controller() {
         Level level = getLevel();
         if (level == null || !isStructureCompleted() || getCorePosition() == null || !level.isLoaded(getCorePosition())) return null;
         return level.getBlockEntity(getCorePosition()) instanceof TesuControllerBlockEntity core && core.isStructureComplete() ? core : null;
@@ -164,34 +162,10 @@ public class TesuOutputPortBlockEntity extends MultiblockEnergyPart implements c
 
     // ------------------------------------------------------------------ screen (0.1.11.191)
 
-    private final ContainerData data = new ContainerData() {
-        @Override public int get(int index) {
-            if (index < 4) return part(rate, index);
-            if (index == 4) return enabled ? 1 : 0;
-            if (index < 9) return part(lastSent, index - 5);
-            if (index == 9) return tierIndex;
-            TesuControllerBlockEntity core = controller();
-            if (index == 10) return core != null ? 1 : 0;
-            if (index < 15) return part(core == null ? 0L : core.getStoredEnergy(), index - 11);
-            return part(core == null ? 0L : core.getEnergyCapacity(), index - 15);
-        }
-        @Override public void set(int index, int value) { }
-        @Override public int getCount() { return DATA_COUNT; }
-    };
-
-    private static int part(long value, int i) { return (int) ((value >>> (16 * i)) & 0xFFFF); }
-
-    /** Joins four 16-bit data slots (from {@code first}) into a long. */
-    public static long join(ContainerData data, int first) {
-        long value = 0;
-        for (int i = 0; i < 4; i++) value |= (long) (data.get(first + i) & 0xFFFF) << (16 * i);
-        return value;
-    }
-
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new TesuOutputMenu(id, playerInventory, this, data);
+        return new TesuOutputMenu(id, playerInventory, this);
     }
 
     @Override

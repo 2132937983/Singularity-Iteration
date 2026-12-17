@@ -16,6 +16,7 @@ import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToLongFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
@@ -24,6 +25,8 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.IFluidTank;
@@ -51,7 +54,9 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     /** Where the machine is; null on the client of a menu whose constructor is not told (its screen does not ask). */
     @Nullable public BlockPos blockPos;
     protected final IItemHandler items;
-    private int batterySlot = -1;
+    private final List<int[]> preferred = new ArrayList<>();
+    private int batterySlot = -1, chargeSlot = -1, armourSlot = -1;
+    private Predicate<ItemStack> gives = stack -> false, takes = stack -> false;
 
     /** @param size the number of slots of the machine's inventory ({@code items} is null on the client) */
     protected MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, @Nullable IItemHandler items, int size) {
@@ -59,6 +64,19 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
         this.blockEntity = machine;
         this.blockPos = machine == null ? null : machine.getBlockPos();
         this.items = createMenuItemHandler(inventory, size, items, () -> machine);
+        addMachineBindingData();
+    }
+
+    /** A machine without slots. */
+    protected MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine) { this(type, id, inventory, machine, (IItemHandler) null, 0); }
+
+    /** @param items the machine's inventory; the client asks it what a slot takes */
+    @SuppressWarnings("unchecked")   // the client's machine is of the type the server named
+    protected MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, Function<E, IItemHandler> items, int size) {
+        super(type, id);
+        this.blockEntity = machine;
+        this.blockPos = machine == null ? null : machine.getBlockPos();
+        this.items = createMenuItemHandler(inventory, size, machine == null ? null : items.apply(machine), () -> machine, tile -> items.apply((E) tile));
         addMachineBindingData();
     }
 
@@ -161,6 +179,11 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
         return whole.now <= 0 ? 0 : (int) Math.clamp((long) part.now * pixels / whole.now, 0, pixels);
     }
 
+    /** {@link #scaled(Value, Value, int)} of two numbers beyond the int range. */
+    public static int scaled(Wide part, Wide whole, int pixels) {
+        return whole.get() <= 0 ? 0 : (int) Math.clamp((double) part.get() / whole.get() * pixels, 0, pixels);
+    }
+
     /** Server: reads the machine, before what changed is sent. */
     protected void read() {
         if (blockEntity != null) for (Consumer<E> source : sources) source.accept(blockEntity);
@@ -234,12 +257,67 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     }
 
     /** A battery, anything else that gives power, or redstone. */
-    protected final void battery(int index, int x, int y) {
+    protected final void battery(int index, int x, int y) { battery(index, x, y, MachineMenu::givesPower, stack -> items.isItemValid(index, stack)); }
+
+    /** A slot for what gives the machine power, as {@code gives} says. */
+    protected final void battery(int index, int x, int y, Predicate<ItemStack> gives) { battery(index, x, y, gives, stack -> true); }
+
+    private void battery(int index, int x, int y, Predicate<ItemStack> gives, Predicate<ItemStack> fits) {
         batterySlot = slots.size();
+        this.gives = gives;
+        power(index, x, y, gives.and(fits));
+    }
+
+    /** A slot for what the machine charges, as {@code takes} says. */
+    protected final void charge(int index, int x, int y, Predicate<ItemStack> takes) {
+        chargeSlot = slots.size();
+        this.takes = takes;
+        power(index, x, y, takes);
+    }
+
+    private void power(int index, int x, int y, Predicate<ItemStack> accepts) {
         addSlot(new SlotItemHandler(items, index, x, y) {
-            @Override public boolean mayPlace(ItemStack stack) { return isBattery(stack) && items.isItemValid(index, stack); }
+            @Override public boolean mayPlace(ItemStack stack) { return accepts.test(stack); }
             @Override public int getMaxStackSize(ItemStack stack) { return stack.is(Items.REDSTONE) ? 64 : 1; }
         });
+    }
+
+    /** A battery, anything else that gives power, or redstone. */
+    protected static boolean givesPower(ItemStack stack) {
+        return MioIcifAPI.instance().getItemAPI().isBattery(stack) || stack.is(Items.REDSTONE) || FeMachineBridge.dischargeable(stack);
+    }
+
+    /** What the player wears: boots, leggings, chestplate, helmet from left to right. Armour taken out of the charge slot goes here first. */
+    protected final void armour(Inventory inventory, int x, int y) {
+        armourSlot = slots.size();
+        EquipmentSlot[] row = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
+        for (int i = 0; i < 4; i++) worn(inventory, row[i], x + i * 18, y);
+    }
+
+    /** One piece of what the player wears. */
+    protected final void worn(Inventory inventory, EquipmentSlot place, int x, int y) { addSlot(new ArmourSlot(inventory, place, x, y)); }
+
+    private static final class ArmourSlot extends Slot {
+        private final Player player;
+        private final EquipmentSlot worn;
+
+        ArmourSlot(Inventory inventory, EquipmentSlot worn, int x, int y) {
+            super(inventory, worn.getIndex(36), x, y);
+            this.player = inventory.player;
+            this.worn = worn;
+        }
+
+        @Override public boolean mayPlace(ItemStack stack) { return stack.canEquip(worn, player); }
+        @Override public int getMaxStackSize() { return 1; }
+        /** As in the player's inventory screen: what is bound stays on, what is put on sounds. */
+        @Override public boolean mayPickup(Player taker) {
+            return (getItem().isEmpty() || taker.isCreative() || !EnchantmentHelper.has(getItem(), EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE))
+                && super.mayPickup(taker);
+        }
+        @Override public void setByPlayer(ItemStack now, ItemStack before) {
+            player.onEquipItem(worn, before, now);
+            super.setByPlayer(now, before);
+        }
     }
 
     /** {@code count} upgrade slots, in the dock left of the window. */
@@ -263,10 +341,9 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
 
     @Override protected final int getBatterySlotIndex() { return batterySlot; }
 
-    @Override
-    protected boolean isBattery(ItemStack stack) {
-        return batterySlot >= 0 && (MioIcifAPI.instance().getItemAPI().isBattery(stack) || stack.is(Items.REDSTONE) || FeMachineBridge.dischargeable(stack));
-    }
+    @Override protected final int getChargeSlotIndex() { return chargeSlot; }
+    @Override protected final boolean isBattery(ItemStack stack) { return gives.test(stack); }
+    @Override protected final boolean isChargeable(ItemStack stack) { return takes.test(stack); }
 
     @Override
     public void clicked(int index, int button, ClickType type, Player player) {
@@ -279,10 +356,31 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         if (index < 0 || index >= slots.size() || !slots.get(index).mayPickup(player)) return ItemStack.EMPTY;
-        if (!(slots.getFirst().container instanceof Inventory)) return super.quickMoveStack(player, index);
+        if (slots.getFirst().container instanceof Inventory) return tidy(index);
+        if (index == chargeSlot && armourSlot >= 0) {
+            ItemStack worn = move(index, armourSlot, armourSlot + 4);
+            if (!worn.isEmpty()) return worn;
+        }
+        if (slots.get(index).container instanceof Inventory) for (int[] range : preferred) {
+            ItemStack moved = move(index, range[0], range[1]);
+            if (!moved.isEmpty()) return moved;
+        }
+        return super.quickMoveStack(player, index);
+    }
+
+    /** A shift-click tries the slots from {@code first} to before {@code end} before all others of the machine. */
+    protected final void prefer(int first, int end) { preferred.add(new int[] {first, end}); }
+
+    /** Between the player's inventory and the hotbar; the player's 36 slots are the last of the menu. */
+    protected final ItemStack tidy(int index) {
+        int hotbar = slots.size() - 9;
+        return index < hotbar ? move(index, hotbar, slots.size()) : move(index, hotbar - 27, hotbar);
+    }
+
+    /** Moves what slot {@code index} holds into the slots from {@code first} to before {@code end}; what moved, or empty. */
+    protected final ItemStack move(int index, int first, int end) {
         ItemStack stack = slots.get(index).getItem(), before = stack.copy();
-        boolean moved = index < 27 ? moveItemStackTo(stack, 27, 36, false) : moveItemStackTo(stack, 0, 27, false);
-        if (!moved) return ItemStack.EMPTY;
+        if (!moveItemStackTo(stack, first, end, false)) return ItemStack.EMPTY;
         slots.get(index).setByPlayer(stack.isEmpty() ? ItemStack.EMPTY : stack);
         return before;
     }

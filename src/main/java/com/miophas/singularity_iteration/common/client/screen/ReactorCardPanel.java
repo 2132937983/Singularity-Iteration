@@ -48,7 +48,7 @@ final class ReactorCardPanel {
     private Component status = Component.empty();
     private boolean statusBad;
 
-    <M extends AbstractContainerMenu & ReactorGuideMenu> ReactorCardPanel(M menu, int[][] buttons, int wash) {
+    ReactorCardPanel(ReactorGuideMenu menu, int[][] buttons, int wash) {
         this.menu = menu;
         this.guideMenu = menu;
         this.buttons = buttons;

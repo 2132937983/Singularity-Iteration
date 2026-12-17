@@ -37,7 +37,7 @@ public class mio_icif_gui_gesu_core extends mio_icif_screen<GESUCoreMenu> {
 
         GESUCoreMenu menu = this.getMenu();
         if (menu != null) {
-            int energyProgressPixels = menu.getEnergyProgressPixels();
+            int energyProgressPixels = GESUCoreMenu.scaled(menu.energy, menu.maxEnergy, ENERGY_BAR_WIDTH);
             drawEnergyBar(guiGraphics, x + ENERGY_BAR_X, y + ENERGY_BAR_Y, energyProgressPixels);
         }
     }
@@ -54,15 +54,15 @@ public class mio_icif_gui_gesu_core extends mio_icif_screen<GESUCoreMenu> {
 
         if (mouseX >= x + ENERGY_BAR_X && mouseX <= x + ENERGY_BAR_X + ENERGY_BAR_WIDTH &&
             mouseY >= y + ENERGY_BAR_Y && mouseY <= y + ENERGY_BAR_Y + ENERGY_BAR_HEIGHT) {
-            long energy = menu.getEnergy();
-            long maxEnergy = menu.getMaxEnergy();
+            long energy = menu.energy.get();
+            long maxEnergy = menu.maxEnergy.get();
             guiGraphics.renderTooltip(this.font,
                 Component.literal(formatEnergy(energy) + "/" + formatEnergy(maxEnergy) + " EU"),
                 mouseX - x, mouseY - y);
         }
 
-        int inputCount = menu.getInputModuleCount();
-        int outputCount = menu.getOutputModuleCount();
+        int inputCount = menu.inputModuleCount.get();
+        int outputCount = menu.outputModuleCount.get();
         if (inputCount > 0 || outputCount > 0) {
             // right of the slot column (the discharge slot frame sits at 56..74 on this texture)
             drawFitted(guiGraphics, this.font,

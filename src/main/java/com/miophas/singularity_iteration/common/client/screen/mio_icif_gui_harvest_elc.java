@@ -43,7 +43,7 @@ public class mio_icif_gui_harvest_elc extends mio_icif_screen<HarvestElcMenu> {
 
         HarvestElcMenu menu = this.menu;
         if (menu != null) {
-            drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.getEnergy(), menu.getMaxEnergy());
+            drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.energy.get(), menu.maxEnergy.get());
         }
     }
 
@@ -57,7 +57,7 @@ public class mio_icif_gui_harvest_elc extends mio_icif_screen<HarvestElcMenu> {
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         super.renderLabels(guiGraphics, mouseX, mouseY);
-        if (menu != null && menu.getPendingDrops() > 0) {
+        if (menu != null && menu.pendingDrops.get() > 0) {
             drawFittedRight(guiGraphics, font, Component.translatable("gui.mio_icif.harvest.storage_full"),
                 imageWidth - 8, inventoryLabelY, 100, 0xFFD04545, false);
         }

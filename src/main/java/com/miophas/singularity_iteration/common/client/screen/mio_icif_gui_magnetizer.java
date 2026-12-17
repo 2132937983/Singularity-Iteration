@@ -48,13 +48,13 @@ public class mio_icif_gui_magnetizer extends mio_icif_screen<MagnetizerMenu> {
         MagnetizerMenu menu = this.getMenu();
         if (menu != null) {
             // 使用基类标准闪电标志渲染
-            drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.getEnergy(), menu.getMaxEnergy());
+            drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.energy.get(), menu.maxEnergy.get());
 
             // 绘制水平能量条
-            drawHorizontalEnergyBar(guiGraphics, x + ENERGY_BAR_X, y + ENERGY_BAR_Y, menu.getEnergy(), menu.getMaxEnergy());
+            drawHorizontalEnergyBar(guiGraphics, x + ENERGY_BAR_X, y + ENERGY_BAR_Y, menu.energy.get(), menu.maxEnergy.get());
 
             // 如果正在工作，绘制工作指示器
-            if (menu.isWorking()) {
+            if (menu.working.on()) {
                 guiGraphics.blit(ATLAS_TEXTURE, x + PROGRESS_X, y + PROGRESS_Y, 0, (float) 54, (float) 227, 16, 14, ATLAS_WIDTH, ATLAS_HEIGHT);
             }
         }
@@ -72,7 +72,7 @@ public class mio_icif_gui_magnetizer extends mio_icif_screen<MagnetizerMenu> {
         if (isHovering(mouseX, mouseY, x + ENERGY_BAR_X, y + ENERGY_BAR_Y, ENERGY_BAR2_WIDTH, ENERGY_BAR2_HEIGHT)) {
             MagnetizerMenu menu = this.getMenu();
             if (menu != null) {
-                renderEnergyTooltip(guiGraphics, mouseX - x, mouseY - y, menu.getEnergy(), menu.getMaxEnergy());
+                renderEnergyTooltip(guiGraphics, mouseX - x, mouseY - y, menu.energy.get(), menu.maxEnergy.get());
             }
         }
     }

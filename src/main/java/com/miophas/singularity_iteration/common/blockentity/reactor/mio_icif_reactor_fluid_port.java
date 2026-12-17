@@ -200,13 +200,6 @@ public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iterati
     }
 
     /**
-     * 检查是否有插件物品
-     */
-    public boolean hasPlugin() {
-        return !itemHandler.getStackInSlot(0).isEmpty();
-    }
-
-    /**
      * 获取插件物品
      */
     public ItemStack getPlugin() {

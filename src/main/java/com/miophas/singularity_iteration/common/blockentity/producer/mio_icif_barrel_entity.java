@@ -15,7 +15,6 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -86,28 +85,6 @@ public class mio_icif_barrel_entity extends com.miophas.singularity_iteration.co
         }
     };
 
-    // 数据同步用
-    private final ContainerData containerData = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> getBrewProgressPercent();
-                case 1 -> 100;
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {
-            // 客户端只读取
-        }
-
-        @Override
-        public int getCount() {
-            return 2;
-        }
-    };
-
     public mio_icif_barrel_entity(BlockPos pos, BlockState state) {
         super(mio_icif_block_entities.BARREL.get(), pos, state);
     }
@@ -127,10 +104,6 @@ public class mio_icif_barrel_entity extends com.miophas.singularity_iteration.co
 
     public ItemStackHandler getItemHandler() {
         return itemHandler;
-    }
-
-    public ContainerData getContainerData() {
-        return containerData;
     }
 
     public boolean stillValid(Player player) {

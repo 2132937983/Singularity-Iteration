@@ -43,7 +43,7 @@ public class FutureElcMenu extends MachineMenu<mio_icif_future_elc> {
 
     /** 0.1.10.38: {@code machine} is null for the panel of a Portable Futures Trader. */
     protected FutureElcMenu(MenuType<?> type, int id, Inventory inventory, @Nullable mio_icif_future_elc machine) {
-        super(type, id, inventory, machine, null, 0);
+        super(type, id, inventory, machine);
         owner = inventory.player;
         panel(new SimpleContainer(1), 0, () -> true, stack -> false);   // kept, so that the numbers of the others stay
         for (int i = 0; i < SELL_BOX_SIZE; i++) panel(sellBox, i, () -> sellView, stack -> ExchangeService.sellable(owner, stack) != null);

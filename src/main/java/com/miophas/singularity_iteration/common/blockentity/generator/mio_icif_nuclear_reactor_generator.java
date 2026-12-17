@@ -42,7 +42,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -138,12 +137,12 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     /** The fluid handler of a steam reactor (water in, steam out). */
     protected @org.jetbrains.annotations.Nullable IFluidHandler steamFluids(){return null;}
     /** GUI fluid kinds (0 coolant, 1 water, 2 water and steam; -1 empty) and capacities. */
-    protected int inputFluidKind(){return fluid.getInputCoolantOrdinal();}
-    protected int outputFluidKind(){return fluid.getOutputCoolantOrdinal();}
-    protected int inputFluidCapacity(){return fluid.getInputCapacity();}
-    protected int outputFluidCapacity(){return fluid.getOutputCapacity();}
+    public int inputFluidKind(){return fluid.getInputCoolantOrdinal();}
+    public int outputFluidKind(){return fluid.getOutputCoolantOrdinal();}
+    public int inputFluidCapacity(){return fluid.getInputCapacity();}
+    public int outputFluidCapacity(){return fluid.getOutputCapacity();}
     /** HU (fluid reactor) or mB of steam (steam reactor) of the last cycle, for the GUI. */
-    protected int fluidOutputRate(){return fluid.getEmitHeat();}
+    public int fluidOutputRate(){return fluid.getEmitHeat();}
     private void syncOutputGate(){energyStorage.setOutputEnabled(exportAllowed());}
     private void closeAccess(){ready=false;cycleVerified=false;rate=EnergyAmount.ZERO;lastHeat=0;frameUsed=EnergyAmount.ZERO;energyStorage.setOutputEnabled(false);}
     private String accidentFailure(){return "Reactor accident "+accident.state().name().toLowerCase(java.util.Locale.ROOT)
@@ -789,12 +788,6 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     public int getOutputFluidAmount(){return fluid.getOutputFluidAmount();}
     @Override public Component getDisplayName(){return Component.translatable("block.mio_icif.generator.block_nuclear_reactor_generator");}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return mode==mio_icif_reactor_mode.FLUID||steamMode()?new FluidReactorMenu(id,inventory,this):new NuclearReactorGeneratorMenu(id,inventory,this);}
-    public ContainerData getFluidContainerData(){return new FluidData();}
-    private final class FluidData implements ContainerData {
-        @Override public int get(int i){return switch(i){case 0->(int)Math.min(Integer.MAX_VALUE,getCurrentHeat());case 1->(int)getMaxHeat();case 2->(int)getCurrentTemperature();case 3->getInputFluidAmount();case 4->getOutputFluidAmount();case 5->fluidOutputRate();case 6->inputFluidKind();case 7->outputFluidKind();case 8->inputFluidCapacity();case 9->outputFluidCapacity();case 10->statusCode();case 11->scramSetpoint;case 12->tripped?1:0;default->0;};}   // 0.1.11.21: 11 setpoint, 12 tripped
-        @Override public void set(int i,int value){}
-        @Override public int getCount(){return 13;}
-    }
     @Override
     protected void state(StateIO s) {
         super.state(s);

@@ -113,21 +113,21 @@ public class mio_icif_gui_nuclear_reactor_fluid extends mio_icif_screen<FluidRea
         com.miophas.singularity_iteration.common.menu.generator.FluidReactorMenu menu = this.menu;
         if (menu != null) {
             // 绘制输入液体 - 冷媒（冷却液 / 水）
-            int inputFluidAmount = menu.getInputFluidAmount();
-            int inputCapacity = menu.getInputFluidCapacity();
+            int inputFluidAmount = menu.inputFluidAmount.get();
+            int inputCapacity = menu.inputFluidCapacity.get();
             if (inputFluidAmount > 0 && inputCapacity > 0) {
                 mio_icif_GuiUtils.renderFluidBar(guiGraphics, x + INPUT_FLUID_X, y + INPUT_FLUID_Y,
                     FLUID_WIDTH, FLUID_HEIGHT,
-                    new FluidStack(coolantFluid(menu.getInputCoolantKind(), true), inputFluidAmount), inputCapacity);
+                    new FluidStack(coolantFluid(menu.inputCoolantKind.get(), true), inputFluidAmount), inputCapacity);
             }
 
             // 绘制输出液体 - 热媒（热冷却液 / 热水）
-            int outputFluidAmount = menu.getOutputFluidAmount();
-            int outputCapacity = menu.getOutputFluidCapacity();
+            int outputFluidAmount = menu.outputFluidAmount.get();
+            int outputCapacity = menu.outputFluidCapacity.get();
             if (outputFluidAmount > 0 && outputCapacity > 0) {
                 mio_icif_GuiUtils.renderFluidBar(guiGraphics, x + OUTPUT_FLUID_X, y + OUTPUT_FLUID_Y,
                     FLUID_WIDTH, FLUID_HEIGHT,
-                    new FluidStack(coolantFluid(menu.getOutputCoolantKind(), false), outputFluidAmount), outputCapacity);
+                    new FluidStack(coolantFluid(menu.outputCoolantKind.get(), false), outputFluidAmount), outputCapacity);
             }
             // 0.1.10.6：移除旧热量条（188,145）。该位置没有槽框，图集区域几乎透明，只会在
             // 物品栏右侧画出一条灰线；热量改由下方信息面板的文字颜色表示。
@@ -173,9 +173,9 @@ public class mio_icif_gui_nuclear_reactor_fluid extends mio_icif_screen<FluidRea
         guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0x404040, false);
 
         // 绘制热量和发热效率信息(与核反应堆发电模式相同位置)
-        int heat = menu.getCurrentHeat();
-        int maxHeat = menu.getMaxHeat();
-        int heatOutput = menu.getHeatOutput();
+        int heat = menu.currentHeat.get();
+        int maxHeat = menu.maxHeat.get();
+        int heatOutput = menu.heatOutput.get();
 
         // 0.1.10.6：面板底色是深绿色网格，旧的深灰文字（0x2A2E33）几乎看不清。
         // 先在面板内腔铺一层深色半透明底，再用带阴影的亮色文字：热量在左（按热量比例由绿变黄变红），
@@ -192,7 +192,7 @@ public class mio_icif_gui_nuclear_reactor_fluid extends mio_icif_screen<FluidRea
             return;
         }
         // 0.1.10.39: a reactor that makes nothing says why (off without a redstone signal, stopped, on hold) in place of the output
-        String statusKey = com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator.statusKey(menu.getStatus());
+        String statusKey = com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator.statusKey(menu.status.get());
         Component outputLine = statusKey != null ? Component.translatable(statusKey)
             : Component.translatable("gui.mio_icif.reactor.heat_output", heatOutput);
         int outputMax = (PANEL_X1 - PANEL_X0) / 2 - 4;
@@ -227,10 +227,10 @@ public class mio_icif_gui_nuclear_reactor_fluid extends mio_icif_screen<FluidRea
             g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], i == 0 ? 0xFFC0392B : 0xFFD9DDE1);
             drawFitted(g, this.font, Component.literal(text[i]), b[0] + 1, b[1] + 1, b[2] - 2, i == 0 ? 0xFFFFFFFF : 0xFF2A2E33, false);
         }
-        int sp = menu.getScramSetpoint();
+        int sp = menu.setpoint.get();
         Component spText = sp >= com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator.MAX_SETPOINT
             ? Component.translatable("gui.mio_icif.reactor.control.setpoint_off") : Component.translatable("gui.mio_icif.reactor.control.setpoint", sp + "%");
-        drawFitted(g, this.font, spText, 133, SCRAM_Y + 1, 60, menu.isTripped() ? 0xFFC0392B : 0xFF2A2E33, false);
+        drawFitted(g, this.font, spText, 133, SCRAM_Y + 1, 60, menu.tripped.on() ? 0xFFC0392B : 0xFF2A2E33, false);
     }
 
     @Override

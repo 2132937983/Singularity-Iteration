@@ -342,7 +342,7 @@ public class mio_icif_item_buffer_elc extends com.miophas.singularity_iteration.
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new ItemBufferMenu(containerId, playerInventory, itemHandler, this);
+        return new ItemBufferMenu(containerId, playerInventory, this);
     }
 
     public IItemHandler getItemHandlerCapability(@Nullable Direction side) {

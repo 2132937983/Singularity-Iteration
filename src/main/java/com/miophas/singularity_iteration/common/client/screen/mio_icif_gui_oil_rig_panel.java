@@ -36,10 +36,10 @@ public class mio_icif_gui_oil_rig_panel extends mio_icif_screen<OilRigPanelMenu>
 
         drawTitle(guiGraphics);
 
-        int drillX = menu.getDrillX();
-        int drillY = menu.getDrillY();
-        int drillZ = menu.getDrillZ();
-        int coreState = menu.getCoreState();
+        int drillX = menu.drillX.get();
+        int drillY = menu.drillY.get();
+        int drillZ = menu.drillZ.get();
+        int coreState = menu.coreState.get();
 
         int labelY = 20;
         int valueY = 32;

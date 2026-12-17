@@ -2,7 +2,9 @@
 package com.miophas.singularity_iteration.common.block.transformer;
 
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
-import com.miophas.singularity_iteration.core.api.energy.storage.EUApi;
+import com.miophas.singularity_iteration.common.menu.storage.TransformerMenu;
+import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -22,7 +24,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
@@ -94,13 +95,6 @@ public abstract class mio_icif_block_transformer extends mio_icif_entity_block {
         }
     }
 
-    /** 返回自身所属的变压器实体视图；无实体时返回 null。 */
-    @Nullable
-    protected com.miophas.singularity_iteration.common.menu.storage.TransformerView transformerView(BlockEntity entity) {
-        return entity instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity independent
-            ? new com.miophas.singularity_iteration.common.menu.storage.IndependentTransformerView(independent) : null;
-    }
-
     /**
      * 右键打开GUI
      */
@@ -108,15 +102,11 @@ public abstract class mio_icif_block_transformer extends mio_icif_entity_block {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!level.isClientSide) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity != null) {
-                var view = transformerView(blockEntity);
-                if (view != null) {
-                    player.openMenu(new net.minecraft.world.SimpleMenuProvider(
-                        (id, inventory, ignored) -> new com.miophas.singularity_iteration.common.menu.storage.TransformerMenu(id, inventory, view),
-                        Component.translatable("container.mio_icif.transformer")));
-                } else if (blockEntity instanceof MenuProvider menuProvider) {
-                    player.openMenu(menuProvider);
-                }
+            if (blockEntity instanceof IndependentTransformerBlockEntity transformer) {
+                player.openMenu(new SimpleMenuProvider((id, inventory, ignored) -> new TransformerMenu(id, inventory, transformer),
+                    Component.translatable("container.mio_icif.transformer")));
+            } else if (blockEntity instanceof MenuProvider menuProvider) {
+                player.openMenu(menuProvider);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

@@ -35,7 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @SuppressWarnings("null")
-public class mio_icif_dimension_oil_rig_core_entity extends MultiblockEnergyCore {
+public class mio_icif_dimension_oil_rig_core_entity extends MultiblockEnergyCore implements OilRigPanelMenu.Rig {
 
     private static final long DEFAULT_CAPACITY = 200000L;
     private static final ICableTier TIER = MioIcifAPI.instance().getEnergyNetAPI().getCableTier("ev");
@@ -295,10 +295,12 @@ public class mio_icif_dimension_oil_rig_core_entity extends MultiblockEnergyCore
         setChanged();
     }
 
+    @Override
     public BlockPos getDrillCoordinate() {
         return drillCoord;
     }
 
+    @Override
     public int getCoreState() {
         if (!isStructureComplete()) return 1;
         if (!haveEnergy) return -1;

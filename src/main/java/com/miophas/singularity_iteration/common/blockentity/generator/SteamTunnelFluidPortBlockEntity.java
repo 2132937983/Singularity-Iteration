@@ -12,8 +12,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -59,8 +57,6 @@ public class SteamTunnelFluidPortBlockEntity extends com.miophas.singularity_ite
     }
 
     @Override public MachineItemHandler getItemHandler() { return itemHandler; }
-
-    @Override public boolean hasPlugin() { return !itemHandler.getStackInSlot(0).isEmpty(); }
 
     @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
 

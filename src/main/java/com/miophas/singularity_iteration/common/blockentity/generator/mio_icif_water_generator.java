@@ -1,13 +1,12 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -343,46 +342,17 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
     // ==================== NBT 数据保存 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putBoolean("IsGenerating", isGenerating);
-        tag.putInt("WaterAmount", waterAmount);
-        tag.putLong("CurrentEnergyOutput", currentEnergyOutput);
-        tag.putBoolean("HasWaterInFront", hasWaterInFront);
-        tag.putInt("scex_buffered_water_eu", scexBufferedWaterEnergy);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        isGenerating = tag.getBoolean("IsGenerating");
-        waterAmount = tag.getInt("WaterAmount");
-        currentEnergyOutput = tag.getLong("CurrentEnergyOutput");
-        hasWaterInFront = tag.getBoolean("HasWaterInFront");
-        waterAmount = Math.clamp(waterAmount, 0, WATER_CAPACITY);
-        scexBufferedWaterEnergy = Math.clamp(tag.getInt("scex_buffered_water_eu"), 0, 3);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putBoolean("IsGenerating", isGenerating);
-        tag.putInt("WaterAmount", waterAmount);
-        tag.putLong("CurrentEnergyOutput", currentEnergyOutput);
-        tag.putBoolean("HasWaterInFront", hasWaterInFront);
-        tag.putInt("scex_buffered_water_eu", scexBufferedWaterEnergy);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        isGenerating = tag.getBoolean("IsGenerating");
-        waterAmount = tag.getInt("WaterAmount");
-        currentEnergyOutput = tag.getLong("CurrentEnergyOutput");
-        hasWaterInFront = tag.getBoolean("HasWaterInFront");
-        waterAmount = Math.clamp(waterAmount, 0, WATER_CAPACITY);
-        scexBufferedWaterEnergy = Math.clamp(tag.getInt("scex_buffered_water_eu"), 0, 3);
+    protected void state(StateIO s) {
+        super.state(s);
+        isGenerating = s.io("IsGenerating", isGenerating, StateIO.SYNC, StateIO.READING);
+        waterAmount = s.io("WaterAmount", waterAmount, StateIO.SYNC);
+        currentEnergyOutput = s.io("CurrentEnergyOutput", currentEnergyOutput, StateIO.SYNC, StateIO.READING);
+        hasWaterInFront = s.io("HasWaterInFront", hasWaterInFront, StateIO.SYNC, StateIO.READING);
+        scexBufferedWaterEnergy = s.io("scex_buffered_water_eu", scexBufferedWaterEnergy, StateIO.SYNC);
+        if (s.loading()) {
+            scexBufferedWaterEnergy = Math.clamp(scexBufferedWaterEnergy, 0, 3);
+            waterAmount = Math.clamp(waterAmount, 0, WATER_CAPACITY);
+        }
     }
 
     // ==================== MenuProvider 接口实现 ====================

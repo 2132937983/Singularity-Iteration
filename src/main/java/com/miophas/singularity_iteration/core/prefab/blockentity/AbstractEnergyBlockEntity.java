@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.core.prefab.blockentity;
 
 
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess;
 import com.miophas.singularity_iteration.core.api.upgrade.tile.IUpgradableBlock;
@@ -15,15 +16,12 @@ import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
 import com.miophas.singularity_iteration.core.api.tool.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -47,7 +45,7 @@ import java.util.Set;
  * クライアントは {@link #clientMachineStatus()} を読む（モデル、0.1.8.1 以降は機械ループ音も）。
  */
 @SuppressWarnings("null")
-public abstract class AbstractEnergyBlockEntity extends BlockEntity implements MenuProvider,
+public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity implements MenuProvider,
         IEnergySource, IEnergySink,
         com.miophas.singularity_iteration.core.api.machine.IEnergyBlock,
         IUpgradableBlock, IWrenchable, com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable,
@@ -480,71 +478,22 @@ public abstract class AbstractEnergyBlockEntity extends BlockEntity implements M
     }
     
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putLong("energy", apiGetStoredEnergy());
-        tag.putLong("scex_energy_fraction", energyStorage.scexSavedFraction());
-        if (scexFe != null) tag.putInt("scex_fe_uncertain_output", scexFe.uncertainOutput());
-        tag.putString("cable_tier", apiGetCableTier().name);
-        tag.putBoolean("is_power_source", isPowerSource);
-        tag.putLong("power_output", powerOutput);
-        if (remoteDisabled) tag.putBoolean("remote_disabled", true);
-        if (loadPriority != com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority.NORMAL)
-            tag.putString("load_priority", loadPriority.name());
-    }
-    
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("energy", net.minecraft.nbt.Tag.TAG_LONG)) {
-            apiSetEnergy(tag.getLong("energy"));
-        } else if (tag.contains("energy", net.minecraft.nbt.Tag.TAG_INT)) {
-            apiSetEnergy(tag.getInt("energy"));
+    protected void state(StateIO s) {
+        super.state(s);
+        long energy = s.io("energy", apiGetStoredEnergy(), StateIO.SYNC);
+        if (s.loading()) apiSetEnergy(energy);
+        // a client needs the fraction only for a buffer that the network pays
+        long fraction = s.io("scex_energy_fraction", energyStorage.scexSavedFraction(), energyStorage.scexNetworkControlled() ? StateIO.SYNC : 0);
+        if (s.loading()) energyStorage.scexLoadFraction(s.has("scex_energy_fraction") ? fraction : 0);
+        if (scexFe != null || s.has("scex_fe_uncertain_output")) {   // the bridge is made when something asks for FE
+            int uncertainFe = s.io("scex_fe_uncertain_output", scexFe == null ? 0 : scexFe.uncertainOutput(), StateIO.PLACE);
+            if (s.loading() && (uncertainFe != 0 || scexFe != null)) scexFeBridge().loadUncertainOutput(uncertainFe);
         }
-        energyStorage.scexLoadFraction(tag.getLong("scex_energy_fraction"));
-        remoteDisabled = tag.getBoolean("remote_disabled");
-        loadPriority = com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority.NORMAL;
-        if (tag.contains("load_priority")) {
-            try {
-                loadPriority = com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority.valueOf(tag.getString("load_priority"));
-            } catch (IllegalArgumentException ignored) {
-                // an unknown name keeps the normal priority
-            }
-        }
-        int uncertainFe = tag.getInt("scex_fe_uncertain_output");
-        if (uncertainFe != 0 || scexFe != null) scexFeBridge().loadUncertainOutput(uncertainFe);
-        if (tag.contains("is_power_source")) {
-            isPowerSource = tag.getBoolean("is_power_source");
-        }
-        if (tag.contains("power_output", net.minecraft.nbt.Tag.TAG_LONG)) {
-            powerOutput = tag.getLong("power_output");
-        }
-    }
-    
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putLong("energy", apiGetStoredEnergy());
-        if (energyStorage.scexNetworkControlled()) tag.putLong("scex_energy_fraction", energyStorage.scexSavedFraction());
-        tag.putString("cable_tier", apiGetCableTier().name);
-        tag.putBoolean("is_power_source", isPowerSource);
-        tag.putLong("power_output", powerOutput);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (tag.contains("energy", net.minecraft.nbt.Tag.TAG_LONG)) {
-            apiSetEnergy(tag.getLong("energy"));
-        }
-        energyStorage.scexLoadFraction(tag.getLong("scex_energy_fraction"));
-        if (tag.contains("is_power_source")) {
-            isPowerSource = tag.getBoolean("is_power_source");
-        }
-        if (tag.contains("power_output", net.minecraft.nbt.Tag.TAG_LONG)) {
-            powerOutput = tag.getLong("power_output");
-        }
+        s.io("cable_tier", apiGetCableTier().name, StateIO.SYNC, StateIO.PLACE);   // for readers; the tier comes from the block
+        isPowerSource = s.io("is_power_source", isPowerSource, StateIO.SYNC, StateIO.PLACE);
+        powerOutput = s.io("power_output", powerOutput, StateIO.SYNC, StateIO.PLACE);
+        remoteDisabled = s.opt("remote_disabled", remoteDisabled, false, StateIO.PLACE);
+        loadPriority = s.opt("load_priority", loadPriority, com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority.NORMAL);
     }
 
     @Override

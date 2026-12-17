@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -14,7 +15,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.processing.OwnedFluidConversion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -30,9 +30,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -408,46 +406,30 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
     }
 
     @Override
-    protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putString("scex_paid_recipe", paidRecipe);
-        tag.put("scex_paid_input", paidInput.saveOptional(registries));
-        tag.put("scex_paid_output", paidOutput.saveOptional(registries));
-        tag.putLong("scex_paid_rate", paidRate);
-        tag.putInt("scex_paid_cycle", paidCycle);
-        tag.putInt("scex_paid_duration", paidDuration);
-        tag.put("InputTank", inputTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("OutputTank", outputTank.writeToNBT(registries, new CompoundTag()));
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        paidRecipe = tag.getString("scex_paid_recipe");
-        paidInput = FluidStack.parseOptional(registries, tag.getCompound("scex_paid_input"));
-        paidOutput = FluidStack.parseOptional(registries, tag.getCompound("scex_paid_output"));
-        paidRate = Math.max(0, tag.getLong("scex_paid_rate"));
-        paidCycle = Math.max(0, tag.getInt("scex_paid_cycle"));
-        paidDuration = Math.max(0, tag.getInt("scex_paid_duration"));
-        if (paidDuration > 0) maxProgress = paidDuration;   // 0.1.10.41: the cycle time of the recipe in progress
-        progress = Math.max(0, Math.min(maxProgress, progress));
-        if (tag.contains("InputTank")) {
-            inputTank.readFromNBT(registries, tag.getCompound("InputTank"));
+    protected void state(StateIO s) {
+        super.state(s);
+        paidRecipe = s.io("scex_paid_recipe", paidRecipe);
+        paidRate = s.io("scex_paid_rate", paidRate);
+        paidCycle = s.io("scex_paid_cycle", paidCycle);
+        paidDuration = s.io("scex_paid_duration", paidDuration);
+        s.tank("InputTank", inputTank);
+        s.tank("OutputTank", outputTank);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            paidRate = Math.max(0, paidRate);
+            paidCycle = Math.max(0, paidCycle);
+            paidDuration = Math.max(0, paidDuration);
+            paidInput = FluidStack.parseOptional(s.registries(), tag.getCompound("scex_paid_input"));
+            paidOutput = FluidStack.parseOptional(s.registries(), tag.getCompound("scex_paid_output"));
+            if (paidDuration > 0) maxProgress = paidDuration;   // 0.1.10.41: the cycle time of the recipe in progress
+            progress = Math.max(0, Math.min(maxProgress, progress));
         }
-        if (tag.contains("OutputTank")) {
-            outputTank.readFromNBT(registries, tag.getCompound("OutputTank"));
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            tag.put("scex_paid_input", paidInput.saveOptional(s.registries()));
+            tag.put("scex_paid_output", paidOutput.saveOptional(s.registries()));
         }
     }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        // 0.1.10.17 (E-2): the client tag of the parent only. This used to add the whole save (inventory,
-        // tanks, credits); the screen gets those from its menu data, and nothing else reads them on the client.
-        return super.getUpdateTag(registries);
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) { loadAdditional(tag, registries); }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_oil_refinery_elc blockEntity) {
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)

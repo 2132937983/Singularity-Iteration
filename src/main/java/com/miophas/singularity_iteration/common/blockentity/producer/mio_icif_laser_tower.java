@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_laser_tower;
 import com.miophas.singularity_iteration.common.blockentity.producer.tower.LaserTowerStats;
 import com.miophas.singularity_iteration.common.blockentity.producer.tower.TargetFilter;
@@ -12,7 +13,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcess
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -419,23 +419,13 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     public long clientMuzzleFrame = -1;
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("TowerCooldown", cooldown);
-        tag.putInt("TowerRangeH", horizontalRange);
-        tag.putInt("TowerRangeV", verticalRange);
-        tag.put("TowerFilter", filter.save());
-        tag.put("TowerStats", stats.save());
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        cooldown = Math.max(0, tag.getInt("TowerCooldown"));
-        if (tag.contains("TowerRangeH")) horizontalRange = Math.clamp(tag.getInt("TowerRangeH"), 1, spec.maxHorizontal());
-        if (tag.contains("TowerRangeV")) verticalRange = Math.clamp(tag.getInt("TowerRangeV"), 1, spec.maxVertical());
-        if (tag.contains("TowerFilter")) { filter.load(tag.getCompound("TowerFilter")); configVersion++; }
-        if (tag.contains("TowerStats")) stats.load(tag.getCompound("TowerStats"));
+    protected void state(StateIO s) {
+        super.state(s);
+        cooldown = Math.max(0, s.io("TowerCooldown", cooldown, StateIO.PLACE));
+        horizontalRange = Math.clamp(s.io("TowerRangeH", horizontalRange), 1, spec.maxHorizontal());
+        verticalRange = Math.clamp(s.io("TowerRangeV", verticalRange), 1, spec.maxVertical());
+        s.part("TowerFilter", filter::save, saved -> { filter.load(saved); configVersion++; });
+        s.part("TowerStats", stats::save, stats::load);
     }
 
     @Override

@@ -221,6 +221,21 @@ EnergyDiagnostics snapshot = MioIcifAPI.instance().getEnergyNetAPI().diagnostics
 
 可垂直堆叠连通的储罐可继承 `AbstractTankBlockEntity`（core.prefab.blockentity）：子类只需提供容量与实体类型，连通组默认按具体子类判定（不同材质不串组），多罐合并读写、放置后均衡与 `FluidTank` NBT 由骨架提供；内置 5 种储罐即按此实现。
 
+存档与同步（0.1.11.389）：继承 `core.prefab.blockentity.StatefulBlockEntity` 或任一机器基类后，重写 `state(StateIO s)`，每个字段只写一行，保存、读取、发给客户端、扳手拆下后写进物品的数据都由它得出：
+
+```java
+@Override protected void state(StateIO s) {
+    super.state(s);
+    speed = s.io("Speed", speed, StateIO.SYNC);          // 也发给客户端
+    cooldown = s.io("Cooldown", cooldown, StateIO.PLACE); // 拆下后不进物品
+    owner = s.opt("Owner", owner);                        // 空值不写键
+    s.items("Items", inventory);                          // StoredItems
+    if (s.loading()) speed = Math.clamp(speed, 0, MAX);
+}
+```
+
+存档缺少某个键时，`io` 保持字段原值，`opt` 恢复为常规值。四个方法 `saveAdditional`、`loadAdditional`、`getUpdateTag`、`handleUpdateTag` 仍可照旧重写，已有附属不需要改动。`state` 在保存时也会执行，因此改变机器状态的语句必须放在 `if (s.loading())` 里。
+
 UU 报价与扫描值模型的内部实现位于 `core.runtime.uu`；这说明它们已经与内置内容解耦，不表示附属应直接依赖这些类。附属配方扩展使用 `MioIcifAPI.instance().getRecipeRegistrationAPI()` 注册、`syncToRecipeManager()` 同步、`getRecipeAPI().find*Recipe(...)` 查询；对应验证见 `CoreGameTests.addonCompressorRecipeExtension`。`uuQuoteBookStateLifecycle` 是内部生命周期回归测试。
 
 平台接入依据：[NeoForge 1.21.1 能力说明](https://docs.neoforged.net/docs/1.21.1/inventories/capabilities/)、[GameTest 说明](https://docs.neoforged.net/docs/1.21.1/misc/gametest/)、[ModDevGradle source set 与运行配置](https://github.com/neoforged/ModDevGradle)。

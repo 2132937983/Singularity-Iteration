@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_fluid_port;
 import com.miophas.singularity_iteration.common.menu.generator.ReactorFluidPortMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -11,7 +12,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * neighbour outside the tunnel that takes water. Its menu is the fluid reactor port's: one slot for a Fluid Ejector Upgrade (water
  * out, with its directions and rate) or a Fluid Pulling Upgrade (steam in from tanks next to it).
  */
-public class SteamTunnelFluidPortBlockEntity extends BlockEntity implements IFluidHandler, SteamTunnelBlockEntity.SteamTunnelPart,
+public class SteamTunnelFluidPortBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements IFluidHandler, SteamTunnelBlockEntity.SteamTunnelPart,
         MenuProvider, ReactorFluidPortMenu.Host {
     public static final int PUSH_TICKS = 10, PUSH_AMOUNT = 1_000;
     private @Nullable BlockPos controller;
@@ -121,18 +121,11 @@ public class SteamTunnelFluidPortBlockEntity extends BlockEntity implements IFlu
     @Override public FluidStack drain(int maxDrain, FluidAction action) { var t = tunnel(); return t == null ? FluidStack.EMPTY : t.drain(maxDrain, action); }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (controller != null) tag.put("Controller", NbtUtils.writeBlockPos(controller));
-        tag.put("Inventory", itemHandler.serializeNBT(registries));
-        fluidAutomation.save(tag, registries);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Inventory", itemHandler);
+        fluidAutomation.state(s);
+        controller = s.opt("Controller", controller);
     }
 
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        controller = NbtUtils.readBlockPos(tag, "Controller").orElse(null);
-        if (tag.contains("Inventory")) itemHandler.deserializeNBT(registries, tag.getCompound("Inventory"));
-        fluidAutomation.load(tag, registries);
-    }
 }

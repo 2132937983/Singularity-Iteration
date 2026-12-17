@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
@@ -9,8 +10,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandle
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -300,23 +299,11 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
     }
     
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (itemHandler != null) {
-            tag.put("Items", itemHandler.serializeNBT(registries));
-        }
-        tag.putInt("BurnTime", burnTime);
-        tag.putInt("BurnDuration", burnDuration);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (itemHandler != null && tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        }
-        burnTime = tag.getInt("BurnTime");
-        burnDuration = tag.getInt("BurnDuration");
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Items", itemHandler, syncInventoryToClient() ? StateIO.SYNC : 0);
+        burnTime = s.io("BurnTime", burnTime, StateIO.SYNC);
+        burnDuration = s.io("BurnDuration", burnDuration, StateIO.SYNC);
     }
 
     /**
@@ -330,28 +317,6 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
         return false;
     }
 
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        // 0.1.10.17 (E-2): the inventory only when a subclass asks for it (see syncInventoryToClient).
-        if (itemHandler != null && syncInventoryToClient()) {
-            tag.put("Items", itemHandler.serializeNBT(registries));
-        }
-        tag.putInt("BurnTime", burnTime);
-        tag.putInt("BurnDuration", burnDuration);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (itemHandler != null && tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        }
-        burnTime = tag.getInt("BurnTime");
-        burnDuration = tag.getInt("BurnDuration");
-    }
-    
     // ==================== Container implementation ====================
 
     public MachineItemHandler getItemHandler() {

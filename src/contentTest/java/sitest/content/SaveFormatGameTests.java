@@ -176,6 +176,7 @@ public final class SaveFormatGameTests {
             compare(id, entry, got, wrong);
         }
         for (String id : blocks.keySet()) if (!golden.contains(id)) wrong.add(id + " has no entry");
+        wrong.forEach(line -> System.out.println("[golden] " + line));
         h.assertTrue(wrong.isEmpty(), wrong.size() + " differences: " + wrong.subList(0, Math.min(12, wrong.size())));
         h.assertTrue(golden.size() > 150, "only " + golden.size() + " blocks");
         h.succeed();

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -7,9 +8,6 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +15,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
@@ -504,46 +501,11 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
     // ==================== NBT 数据保存 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        // 保存岩浆数据
-        tag.put("LavaTank", lavaTank.writeToNBT(registries, new CompoundTag()));
-        tag.putInt("CurrentLavaBurning", currentLavaBurning);
-        tag.putLong("CurrentLavaEnergyGenerated", currentLavaEnergyGenerated);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // 加载岩浆数据
-        if (tag.contains("LavaTank")) {
-            lavaTank.readFromNBT(registries, tag.getCompound("LavaTank"));
-        }
-        currentLavaBurning = tag.getInt("CurrentLavaBurning");
-        currentLavaEnergyGenerated = tag.contains("CurrentLavaEnergyGenerated", Tag.TAG_LONG)
-            ? tag.getLong("CurrentLavaEnergyGenerated")
-            : tag.getInt("CurrentLavaEnergyGenerated");
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.put("LavaTank", lavaTank.writeToNBT(registries, new CompoundTag()));
-        tag.putInt("CurrentLavaBurning", currentLavaBurning);
-        tag.putLong("CurrentLavaEnergyGenerated", currentLavaEnergyGenerated);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (tag.contains("LavaTank")) {
-            lavaTank.readFromNBT(registries, tag.getCompound("LavaTank"));
-        }
-        currentLavaBurning = tag.getInt("CurrentLavaBurning");
-        currentLavaEnergyGenerated = tag.contains("CurrentLavaEnergyGenerated", Tag.TAG_LONG)
-            ? tag.getLong("CurrentLavaEnergyGenerated")
-            : tag.getInt("CurrentLavaEnergyGenerated");
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("LavaTank", lavaTank, StateIO.SYNC);
+        currentLavaBurning = s.io("CurrentLavaBurning", currentLavaBurning, StateIO.SYNC);
+        currentLavaEnergyGenerated = s.io("CurrentLavaEnergyGenerated", currentLavaEnergyGenerated, StateIO.SYNC);
     }
 
     // ==================== MenuProvider 接口实现 ====================

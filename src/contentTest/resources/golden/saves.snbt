@@ -18693,7 +18693,7 @@
       },
       ObstacleCount: 0,
       TicksUntilUpdate: 0,
-      WindStrength: 0,
+      WindStrength: 15,
       cable_tier: "lv",
       energy: 0L,
       is_power_source: 1b,
@@ -24369,6 +24369,7 @@
         Size: 3
       },
       age: 0,
+      detailed: 1b,
       hopsRatio: "-",
       solidRatio: "-",
       timeRatio: "-",
@@ -24382,7 +24383,7 @@
         Size: 3
       },
       age: 0,
-      detailed: 0b,
+      detailed: 1b,
       treetapSide: 0b,
       type: 0b,
       waterCount: 0b
@@ -27601,8 +27602,7 @@
       inventory: {
         Items: [],
         Size: 7
-      },
-      scex_energy_fraction: 0L
+      }
     },
     empty: {
       cable_tier: "mv",
@@ -27880,8 +27880,7 @@
       inventory: {
         Items: [],
         Size: 8
-      },
-      scex_energy_fraction: 0L
+      }
     },
     empty: {
       cable_tier: "lv",
@@ -28182,16 +28181,7 @@
       scex_condenser_v1: {
         Distilled: {},
         Steam: {},
-        SteamCredit: 0L,
-        UnmappedLegacy: {
-          cable_tier: "hv",
-          energy: 3L,
-          is_power_source: 1b,
-          is_working: 0b,
-          power_output: 3L,
-          progress: 3,
-          scex_energy_fraction: 3L
-        }
+        SteamCredit: 0L
       }
     },
     empty: {
@@ -28706,8 +28696,7 @@
       inventory: {
         Items: [],
         Size: 7
-      },
-      scex_energy_fraction: 0L
+      }
     },
     empty: {
       cable_tier: "lv",
@@ -29251,7 +29240,6 @@
   },
   "producer/block_fluid_distributor_elc": {
     client: {
-      energy: 0L,
       inventory: {
         Items: [],
         Size: 2
@@ -29648,8 +29636,7 @@
       inventory: {
         Items: [],
         Size: 7
-      },
-      scex_energy_fraction: 0L
+      }
     },
     empty: {
       RecipesUsed: {},
@@ -34250,8 +34237,8 @@
         hold: {},
         version: 1,
         work: {
-          fraction: 3L,
-          whole: 3L
+          fraction: 0L,
+          whole: 0L
         }
       }
     },
@@ -36967,8 +36954,7 @@
       inventory: {
         Items: [],
         Size: 7
-      },
-      scex_energy_fraction: 0L
+      }
     },
     empty: {
       cable_tier: "mv",
@@ -37258,8 +37244,7 @@
       inventory: {
         Items: [],
         Size: 7
-      },
-      scex_energy_fraction: 0L
+      }
     },
     empty: {
       cable_tier: "lv",
@@ -37550,15 +37535,6 @@
         PaidWork: 0,
         Tank: {},
         Target: 0,
-        UnmappedLegacy: {
-          cable_tier: "lv",
-          energy: 3L,
-          is_power_source: 1b,
-          is_working: 0b,
-          power_output: 3L,
-          progress: 1,
-          scex_energy_fraction: 3L
-        },
         Waterlogged: 1b
       }
     },
@@ -40834,7 +40810,7 @@
       },
       pressure: 0,
       steamTank: {},
-      systemHeat: 0.0f,
+      systemHeat: 20.0f,
       waterTank: {}
     },
     empty: {
@@ -40860,7 +40836,7 @@
         Uncertain: {}
       },
       steamTank: {},
-      systemHeat: 0.0f,
+      systemHeat: 20.0f,
       waterTank: {}
     },
     in: {
@@ -42760,7 +42736,6 @@
   },
   "producer/block_weighted_fluid_distributor_elc": {
     client: {
-      energy: 0L,
       inventory: {
         Items: [],
         Size: 2

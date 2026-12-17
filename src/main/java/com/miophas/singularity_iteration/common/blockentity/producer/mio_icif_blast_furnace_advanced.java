@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -10,8 +11,6 @@ import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_Bl
 import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -443,25 +442,12 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", itemHandler.serializeNBT(registries));
-        tag.put("airTank", airTank.writeToNBT(registries, new CompoundTag()));
-        tag.putInt("progress", progress);
-        tag.putBoolean("isWorking", isWorking);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("inventory")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("inventory"));
-        }
-        if (tag.contains("airTank")) {
-            airTank.readFromNBT(registries, tag.getCompound("airTank"));
-        }
-        progress = tag.getInt("progress");
-        isWorking = tag.getBoolean("isWorking");
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("inventory", itemHandler);
+        s.tank("airTank", airTank);
+        progress = s.io("progress", progress);
+        isWorking = s.io("isWorking", isWorking);
     }
 
     @Override

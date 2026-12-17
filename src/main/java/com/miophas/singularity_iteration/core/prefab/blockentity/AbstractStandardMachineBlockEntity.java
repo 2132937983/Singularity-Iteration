@@ -2,11 +2,11 @@
 // SCEX: discrete processing for basic machines, validated against ordinary IC2 game observations.
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.runtime.upgrade.StandardProcessingTiming;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -179,9 +179,11 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
     public long getEffectiveCapacity() { return getProcessingCapacity(); }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("scex_operation_ticks", maxProgress);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.io("scex_operation_ticks", maxProgress, StateIO.SYNC);
+        // Saves without the key have progress on the scale of the base duration; the others on the duration they name.
+        if (s.loading()) restoreTaggedProgress(s.tag());
     }
 
     private void restoreTaggedProgress(CompoundTag tag) {
@@ -192,26 +194,4 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
         }
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // Unmarked upstream saves use the old base-duration progress scale.
-        // New saves explicitly retain the duration that their progress belongs to.
-        restoreTaggedProgress(tag);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putInt("scex_operation_ticks", maxProgress);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        recalculateUpgradeStats();
-        restoreTaggedProgress(tag);
-        if (tag.contains("energy", Tag.TAG_ANY_NUMERIC)) apiSetEnergy(tag.getLong("energy"));
-    }
 }

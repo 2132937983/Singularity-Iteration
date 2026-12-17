@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -8,10 +9,8 @@ import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -19,7 +18,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.List;
@@ -212,49 +210,28 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("Fuel", fuel);
-        tag.putLong("Energy", energyStorage.getAmount());
-        tag.putBoolean("IsWorking", isWorking);
-        tag.putDouble("scex_chamber", chamber);
-        tag.put("scex_ash", ash.serializeNBT(registries));
-        tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        fuel = Math.max(0, tag.getInt("Fuel"));
-        scexFuelCredit = com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(tag.getLong("scex_fuel_credit_eu"), profile.production() - 1);
-        chamber = tag.contains("scex_chamber") ? tag.getDouble("scex_chamber") : com.miophas.singularity_iteration.common.energy.IncineratorPhysics.AMBIENT;
-        if (tag.contains("scex_ash")) ash.deserializeNBT(registries, tag.getCompound("scex_ash"));
-        // The parent's lowercase energy + fraction is authoritative in the controlled format.
-        if (tag.contains("Energy", net.minecraft.nbt.Tag.TAG_LONG)
-                && !tag.contains("energy", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
-            energyStorage.setEnergy(tag.getLong("Energy"));
-            energyStorage.scexLoadFraction(tag.getLong("scex_energy_fraction"));
+    protected void state(StateIO s) {
+        super.state(s);
+        fuel = s.io("Fuel", fuel, StateIO.SYNC);
+        isWorking = s.io("IsWorking", isWorking, StateIO.SYNC);
+        chamber = s.io("scex_chamber", chamber);
+        s.items("scex_ash", ash);
+        scexFuelCredit = s.io("scex_fuel_credit_eu", scexFuelCredit, StateIO.SYNC);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            fuel = Math.max(0, fuel);
+            scexFuelCredit = com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(scexFuelCredit, profile.production() - 1);
+            // The parent's lowercase energy + fraction is authoritative in the controlled format.
+            if (tag.contains("Energy", net.minecraft.nbt.Tag.TAG_LONG)
+                    && !tag.contains("energy", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
+                energyStorage.setEnergy(tag.getLong("Energy"));
+                energyStorage.scexLoadFraction(tag.getLong("scex_energy_fraction"));
+            }
         }
-        if (tag.contains("IsWorking", net.minecraft.nbt.Tag.TAG_BYTE)) {
-            isWorking = tag.getBoolean("IsWorking");
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            tag.putLong("Energy", energyStorage.getAmount());
         }
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        var tag = super.getUpdateTag(registries);
-        tag.putInt("Fuel", fuel);
-        tag.putLong("scex_fuel_credit_eu", scexFuelCredit);
-        tag.putBoolean("IsWorking", isWorking);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        fuel = Math.max(0, tag.getInt("Fuel"));
-        scexFuelCredit = com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(tag.getLong("scex_fuel_credit_eu"), profile.production() - 1);
-        isWorking = tag.getBoolean("IsWorking");
     }
 
     @Override

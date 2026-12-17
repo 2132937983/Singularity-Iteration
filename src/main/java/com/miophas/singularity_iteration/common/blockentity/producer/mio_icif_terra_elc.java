@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -8,8 +9,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.envtemplate.mio_icif_EvT_default;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
@@ -802,46 +801,14 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("last_x", lastX);
-        tag.putInt("last_z", lastZ);
-        tag.putInt("failed_attempts", failedAttempts);
-        tag.putInt("processed_blocks", processedBlocks);
-        tag.putInt("converted_blocks", convertedBlocks);
-        tag.putInt("tick_counter", tickCounter);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        
-        // 记录加载前的状态
-        int oldLastX = lastX;
-        int oldLastZ = lastZ;
-        
-        if (tag.contains("last_x")) {
-            lastX = tag.getInt("last_x");
-        }
-        if (tag.contains("last_z")) {
-            lastZ = tag.getInt("last_z");
-        }
-        if (tag.contains("failed_attempts")) {
-            failedAttempts = tag.getInt("failed_attempts");
-        }
-        if (tag.contains("processed_blocks")) {
-            processedBlocks = tag.getInt("processed_blocks");
-        }
-        if (tag.contains("converted_blocks")) {
-            convertedBlocks = tag.getInt("converted_blocks");
-        }
-        if (tag.contains("tick_counter")) {
-            tickCounter = tag.getInt("tick_counter");
-        }
-        // 注意：pendingChanges不会保存在NBT中，加载后会重新开始
-        // 这是为了避免加载时的卡顿问题
-        LOGGER.debug("[TerraELC] Loaded from NBT - lastPos: ({},{}), failed: {} (was: {}, {})",
-            lastX, lastZ, failedAttempts, oldLastX, oldLastZ);
+    protected void state(StateIO s) {
+        super.state(s);
+        lastX = s.io("last_x", lastX, StateIO.PLACE);
+        lastZ = s.io("last_z", lastZ, StateIO.PLACE);
+        failedAttempts = s.io("failed_attempts", failedAttempts, StateIO.READING);
+        processedBlocks = s.io("processed_blocks", processedBlocks);
+        convertedBlocks = s.io("converted_blocks", convertedBlocks);
+        tickCounter = s.io("tick_counter", tickCounter, StateIO.PLACE);
     }
 
     @Override

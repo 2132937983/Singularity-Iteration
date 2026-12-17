@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -8,7 +9,6 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -423,23 +423,20 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("WaterTank", waterTank.writeToNBT(registries, new CompoundTag()));
-        tag.putInt("CropScanIndex", scanIndex);
-        tag.put("WeedExTank", weedExTank.writeToNBT(registries, new CompoundTag()));
-        tag.putInt(SLOT_LAYOUT_KEY, SLOT_LAYOUT_VERSION);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("WaterTank")) {
-            waterTank.readFromNBT(registries, tag.getCompound("WaterTank"));
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("WaterTank", waterTank);
+        scanIndex = s.io("CropScanIndex", scanIndex, StateIO.READING);
+        s.tank("WeedExTank", weedExTank);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            scanIndex = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.restore(scanIndex);
+            if (tag.getInt(SLOT_LAYOUT_KEY) < SLOT_LAYOUT_VERSION) migrateLegacySlotLayout();
         }
-        scanIndex = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.restore(tag.getInt("CropScanIndex"));
-        if (tag.contains("WeedExTank")) weedExTank.readFromNBT(registries, tag.getCompound("WeedExTank"));
-        if (tag.getInt(SLOT_LAYOUT_KEY) < SLOT_LAYOUT_VERSION) migrateLegacySlotLayout();
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            tag.putInt(SLOT_LAYOUT_KEY, SLOT_LAYOUT_VERSION);
+        }
     }
 
     /*

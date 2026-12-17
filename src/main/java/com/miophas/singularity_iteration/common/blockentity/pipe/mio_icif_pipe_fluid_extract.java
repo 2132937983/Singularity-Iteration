@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_water_extract;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPortPolicy;
@@ -9,8 +10,6 @@ import com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHo
 import com.miophas.singularity_iteration.core.runtime.processing.FluidTransferBuffer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -216,44 +215,19 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putString("extract_facing", extractFacing.getName());
-        tag.putInt("current_transfer_rate", currentTransferRate);
-        energy.save(tag);
-        tag.put("scex_extract_transfer", inputTransfer.save(registries));
-        tag.put("scex_output_transfer", outputTransfer.save(registries));
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        inputTransfer.load(registries, tag.getCompound("scex_extract_transfer"));
-        outputTransfer.load(registries, tag.getCompound("scex_output_transfer"));
-        retryAfter = 0;
-        if (tag.contains("extract_facing", CompoundTag.TAG_STRING)) {
-            extractFacing = Direction.byName(tag.getString("extract_facing"));
-            if (extractFacing == null) {
-                extractFacing = Direction.NORTH;
-            }
+    protected void state(StateIO s) {
+        super.state(s);
+        extractFacing = s.io("extract_facing", extractFacing);
+        currentTransferRate = s.io("current_transfer_rate", currentTransferRate);
+        s.part("scex_extract_transfer", () -> inputTransfer.save(s.registries()), t -> inputTransfer.load(s.registries(), t), StateIO.PLACE);
+        s.part("scex_output_transfer", () -> outputTransfer.save(s.registries()), t -> outputTransfer.load(s.registries(), t), StateIO.PLACE);
+        s.beside(energy::save, t -> energy.load(energyOf(t, ENERGY_CAPACITY)));
+        if (s.loading()) {
+            retryAfter = 0;
+            // a damaged save must not make a negative request or overflow a transfer before the next tick
+            currentTransferRate = Math.clamp(currentTransferRate, BASE_TRANSFER_RATE, MAX_TRANSFER_RATE);
+            needsUpdate = true;
         }
-        if (tag.contains("current_transfer_rate", CompoundTag.TAG_INT)) {
-            // Treat saved values as untrusted input.  Valid runtime values are
-            // always in [BASE_TRANSFER_RATE, MAX_TRANSFER_RATE]; clamping here
-            // prevents a damaged save from feeding a negative request or an
-            // overflowing transfer calculation before the next server tick.
-            long savedRate = tag.getInt("current_transfer_rate");
-            currentTransferRate = (int) Math.max(BASE_TRANSFER_RATE,
-                    Math.min((long) MAX_TRANSFER_RATE, savedRate));
-        }
-        if (!tag.contains("energy", CompoundTag.TAG_ANY_NUMERIC) && tag.contains("stored_energy", CompoundTag.TAG_LONG)) {
-            var savedEnergy = new CompoundTag();
-            savedEnergy.putLong("energy", Math.clamp(tag.getLong("stored_energy"), 0, ENERGY_CAPACITY));
-            energy.load(savedEnergy);
-        } else {
-            energy.load(tag);
-        }
-        this.needsUpdate = true;
     }
 
     public void syncFacingFromBlockState(BlockState state) {

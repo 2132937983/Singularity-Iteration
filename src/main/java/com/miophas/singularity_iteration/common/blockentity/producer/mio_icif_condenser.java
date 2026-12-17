@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
@@ -13,7 +14,6 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -232,39 +232,38 @@ public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity imp
             }
         };
     }
-    @Override public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        var own = new CompoundTag(); own.putLong("SteamCredit", steamCredit);
-        own.put("Steam", steamTank.writeToNBT(registries, new CompoundTag()));
-        own.put("Distilled", distilledTank.writeToNBT(registries, new CompoundTag()));
-        if (unmappedLegacy != null) own.put("UnmappedLegacy", unmappedLegacy.copy());
-        tag.put(SAVE_KEY, own);
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+                    var own = new CompoundTag(); own.putLong("SteamCredit", steamCredit);
+            own.put("Steam", steamTank.writeToNBT(s.registries(), new CompoundTag()));
+            own.put("Distilled", distilledTank.writeToNBT(s.registries(), new CompoundTag()));
+            if (unmappedLegacy != null) own.put("UnmappedLegacy", unmappedLegacy.copy());
+            tag.put(SAVE_KEY, own);
+        }
+        if (s.loading() && !s.receiving()) {
+                    steamCredit = 0; unmappedLegacy = null;
+            steamTank.setFluid(FluidStack.EMPTY); distilledTank.setFluid(FluidStack.EMPTY);
+            if (tag.contains(SAVE_KEY, Tag.TAG_COMPOUND)) {
+                var own = tag.getCompound(SAVE_KEY);
+                if (!own.contains("SteamCredit", Tag.TAG_LONG) || own.getLong("SteamCredit") < 0
+                        || !own.contains("Steam", Tag.TAG_COMPOUND) || !own.contains("Distilled", Tag.TAG_COMPOUND)) {
+                    unmappedLegacy = tag.copy(); isWorking = false; updateProgress(); return;
+                }
+                steamCredit = Math.max(0, own.getLong("SteamCredit"));
+                steamTank.readFromNBT(s.registries(), own.getCompound("Steam"));
+                distilledTank.readFromNBT(s.registries(), own.getCompound("Distilled"));
+                if (own.contains("UnmappedLegacy", Tag.TAG_COMPOUND)) unmappedLegacy = own.getCompound("UnmappedLegacy").copy();
+                if ((!own.getCompound("Steam").isEmpty() && steamTank.isEmpty())
+                        || (!own.getCompound("Distilled").isEmpty() && distilledTank.isEmpty())
+                        || !steamTank.isEmpty() && !isSteam(steamTank.getFluid().getFluid())
+                        || !distilledTank.isEmpty() && distilledTank.getFluid().getFluid() != distilledFluid())
+                    unmappedLegacy = tag.copy();
+            } else if (!tag.isEmpty()) unmappedLegacy = tag.copy();
+            isWorking = false; updateProgress();
+        }
     }
-    @Override public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        steamCredit = 0; unmappedLegacy = null;
-        steamTank.setFluid(FluidStack.EMPTY); distilledTank.setFluid(FluidStack.EMPTY);
-        if (tag.contains(SAVE_KEY, Tag.TAG_COMPOUND)) {
-            var own = tag.getCompound(SAVE_KEY);
-            if (!own.contains("SteamCredit", Tag.TAG_LONG) || own.getLong("SteamCredit") < 0
-                    || !own.contains("Steam", Tag.TAG_COMPOUND) || !own.contains("Distilled", Tag.TAG_COMPOUND)) {
-                unmappedLegacy = tag.copy(); isWorking = false; updateProgress(); return;
-            }
-            steamCredit = Math.max(0, own.getLong("SteamCredit"));
-            steamTank.readFromNBT(registries, own.getCompound("Steam"));
-            distilledTank.readFromNBT(registries, own.getCompound("Distilled"));
-            if (own.contains("UnmappedLegacy", Tag.TAG_COMPOUND)) unmappedLegacy = own.getCompound("UnmappedLegacy").copy();
-            if ((!own.getCompound("Steam").isEmpty() && steamTank.isEmpty())
-                    || (!own.getCompound("Distilled").isEmpty() && distilledTank.isEmpty())
-                    || !steamTank.isEmpty() && !isSteam(steamTank.getFluid().getFluid())
-                    || !distilledTank.isEmpty() && distilledTank.getFluid().getFluid() != distilledFluid())
-                unmappedLegacy = tag.copy();
-        } else if (!tag.isEmpty()) unmappedLegacy = tag.copy();
-        isWorking = false; updateProgress();
-    }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        // 0.1.10.17 (E-2): the client tag of the parent only. This used to add the whole save (inventory,
-        // tanks, credits); the screen gets those from its menu data, and nothing else reads them on the client.
-        return super.getUpdateTag(registries);
-    }
+
 }

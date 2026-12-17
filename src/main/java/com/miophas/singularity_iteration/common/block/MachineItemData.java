@@ -3,39 +3,28 @@ package com.miophas.singularity_iteration.common.block;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_Semifluid_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_semifluid_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_diesel_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_geomagnetic_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_rt_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_water_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_wind_generator;
 import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_rt_heat_generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
-import com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter;
 import com.miophas.singularity_iteration.common.machine.processing.ElectricFurnaceBlockEntity;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_harvest_elc;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matron_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_recycler_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_terra_elc;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
 import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_tesla;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_teleporter_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -75,19 +64,9 @@ public final class MachineItemData {
 
     // History, readings and cursors that are recalculated or started afresh when placed elsewhere.
     private static final Map<Class<? extends BlockEntity>, Set<String>> ITEM_BOOKKEEPING = Map.ofEntries(
-        Map.entry(mio_icif_Thermal_Generator.class, Set.of("ChartHeat", "ChartOutput", "ChartIndex")),
-        Map.entry(mio_icif_geomagnetic_generator.class, Set.of("CurrentTick", "LastSourceValue", "ShouldMachineWork", "BurnTime", "BurnDuration")),
-        Map.entry(mio_icif_solar_generator.class, Set.of("IsGenerating", "SolarDay", "SolarRecordG", "SolarRecordOut", "SolarToday")),
-        Map.entry(mio_icif_wind_generator.class, Set.of("IsGenerating", "WindStrength", "TicksUntilUpdate", "CurrentEnergyOutput", "ObstacleCount", "EffectiveHeight")),
-        Map.entry(mio_icif_water_generator.class, Set.of("IsGenerating", "CurrentEnergyOutput", "HasWaterInFront")),
         Map.entry(mio_icif_Wind_Kinetic_Generator.class, Set.of("IsGenerating", "WindStrength", "LastObstruction", "TicksUntilUpdate", "CurrentKineticOutput", "CurrentMCU")),
         Map.entry(mio_icif_Water_Kinetic_Generator.class, Set.of("IsGenerating", "TicksUntilUpdate", "CurrentKineticOutput", "IsInValidBiome", "IsInNaturalWater", "BiomeType")),
-        Map.entry(mio_icif_rt_generator.class, Set.of("CachedPelletCount", "CurrentGenerationRate")),
         Map.entry(mio_icif_rt_heat_generator.class, Set.of("CachedPelletCount", "CurrentHeatRate")),
-        Map.entry(mio_icif_harvest_elc.class, Set.of("CropScanIndex")),
-        Map.entry(mio_icif_matron_elc.class, Set.of("CropScanIndex")),
-        Map.entry(mio_icif_steam_generator.class, Set.of("isWorking")),
-        Map.entry(mio_icif_terra_elc.class, Set.of("failed_attempts")),
         Map.entry(BlueprintBuilderBlockEntity.class, Set.of("BuilderOwner", "BuilderOwnerName")));
 
     /** Runtime keys of every SI machine. */
@@ -115,17 +94,11 @@ public final class MachineItemData {
             "scex_mining_payment", "scex_pending_mining_drops",
             "scex_layer_skipped", "scex_layer_unloaded", "scex_skipped_layers", "scex_unloaded_layers", "scex_revisit_y",
             "scex_wider_layers", "scex_layer_radius", "scex_owed_steps")),
-        // 0.1.10.11: the next placer becomes the owner; an admin lock stays with the loader
-        Map.entry(mio_icif_chunk_loader.class, Set.of("loadedChunks", "active", "NoEnergySince", "GraceSpent",
-            "Owner", "OwnerName", "OwnerSeen", "Parked")),
         Map.entry(MultiblockEnergyPart.class, Set.of(
             "coreX", "coreY", "coreZ", "structureCompleted", "structureComplete")),
         Map.entry(mio_icif_armory.class, Set.of("ArmoryBusyUntil")),
-        Map.entry(mio_icif_tesla.class, Set.of("LastAttacked", "WorkTimer")),
         Map.entry(mio_icif_teleporter_elc.class, Set.of("cooldown", "isActive")),
-        Map.entry(mio_icif_terra_elc.class, Set.of("tick_counter", "last_x", "last_z")),
         Map.entry(mio_icif_molecular_transformer.class, Set.of("currentRecipeEU", "consumedEU")),
-        Map.entry(mio_icif_laser_tower.class, Set.of("TowerCooldown")),
         Map.entry(IndependentTransformerBlockEntity.class, Set.of("active", "redstone_signal")));
 
     /**
@@ -145,6 +118,7 @@ public final class MachineItemData {
         if (be instanceof AbstractEnergyBlockEntity energy) tag.putLong("energy", energy.getEnergyStorage().getAmount());
         if (be instanceof mio_icif_steam_generator boiler) tag.putFloat("systemHeat", boiler.getSystemHeatForPickup());
         tag.putString("id", type.toString());
+        if (be instanceof StatefulBlockEntity stateful) stateful.cleanItem(tag, registries, true);   // 0.1.11.389: the fields say it themselves
         stripRuntime(tag, be);
         stripItemBookkeeping(tag, be);
         if (hasStoredEnergy(tag)) return tag;
@@ -162,9 +136,10 @@ public final class MachineItemData {
         if (type == null || !type.toString().equals(tag.getString("id"))) return;
 
         // Old special-purpose drops may contain full transfer or recovery ledgers from saveWithId.
-        stripItemBookkeeping(tag, fresh);
         HolderLookup.Provider registries = MachineContents.lookup();
         if (registries == null) registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        if (fresh instanceof StatefulBlockEntity stateful) stateful.cleanItem(tag, registries, false);
+        stripItemBookkeeping(tag, fresh);
         CompoundTag normalized = omitDefaults(tag, fresh, registries);
         if (normalized == null) stack.remove(DataComponents.BLOCK_ENTITY_DATA);
         else {
@@ -260,6 +235,7 @@ public final class MachineItemData {
         if (tag.size() == 1) return null;
         if (fresh == null || hasStoredEnergy(tag)) return tag;
         CompoundTag defaults = fresh.saveCustomOnly(registries);
+        if (fresh instanceof StatefulBlockEntity stateful) stateful.cleanItem(defaults, registries, false);
         stripItemBookkeeping(defaults, fresh);
         for (String key : tag.getAllKeys()) {
             if (!key.equals("id") && !Objects.equals(tag.get(key), defaults.get(key))) return tag;

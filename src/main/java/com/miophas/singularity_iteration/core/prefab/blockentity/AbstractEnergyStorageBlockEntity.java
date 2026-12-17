@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -10,8 +11,6 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -616,27 +615,10 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     }
     
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        // Save the inventory. The parent class saves the energy.
-        if (itemHandler != null) {
-            tag.put("Items", itemHandler.serializeNBT(registries));
-        }
-        // Save the redstone mode.
-        tag.putByte("RedstoneMode", this.redstoneMode);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // Load the inventory. The parent class loads the energy.
-        if (itemHandler != null && tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        }
-        // Load the redstone mode.
-        if (tag.contains("RedstoneMode")) {
-            this.redstoneMode = tag.getByte("RedstoneMode");
-        }
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Items", itemHandler, syncInventoryToClient() ? StateIO.SYNC : 0);
+        redstoneMode = s.io("RedstoneMode", redstoneMode, StateIO.SYNC);
     }
 
     /**
@@ -648,31 +630,6 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
      */
     protected boolean syncInventoryToClient() {
         return false;
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        // 0.1.10.17 (E-2): the inventory only when a subclass asks for it (see syncInventoryToClient).
-        if (itemHandler != null && syncInventoryToClient()) {
-            tag.put("Items", itemHandler.serializeNBT(registries));
-        }
-        // Send the redstone mode to the client.
-        tag.putByte("RedstoneMode", this.redstoneMode);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        // Get the item stacks from the server.
-        if (itemHandler != null && tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        }
-        // Get the redstone mode from the server.
-        if (tag.contains("RedstoneMode")) {
-            this.redstoneMode = tag.getByte("RedstoneMode");
-        }
     }
 
     // ==================== IEnergyContainerBlock interface implementation ====================

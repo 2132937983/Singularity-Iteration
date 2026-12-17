@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.energy.SolarPhysics;
 import com.miophas.singularity_iteration.common.energy.SolarProfile;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -8,7 +9,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGenerat
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -539,41 +539,17 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     // ---- save ----------------------------------------------------------------------------------------------------------
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putBoolean("IsGenerating", isGenerating);
-        tag.putLong("SolarDay", recordDay);
-        tag.putByteArray("SolarRecordG", recordG);
-        tag.putByteArray("SolarRecordOut", recordOut);
-        tag.putDouble("SolarToday", today);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        isGenerating = tag.getBoolean("IsGenerating");
-        recordDay = tag.contains("SolarDay") ? tag.getLong("SolarDay") : Long.MIN_VALUE;
-        byte[] g = tag.getByteArray("SolarRecordG"), o = tag.getByteArray("SolarRecordOut");
-        if (g.length == SAMPLES && o.length == SAMPLES) {
-            System.arraycopy(g, 0, recordG, 0, SAMPLES);
-            System.arraycopy(o, 0, recordOut, 0, SAMPLES);
+    protected void state(StateIO s) {
+        super.state(s);
+        isGenerating = s.io("IsGenerating", isGenerating, StateIO.SYNC, StateIO.READING);
+        recordDay = s.io("SolarDay", recordDay, StateIO.READING);
+        today = s.io("SolarToday", today, StateIO.READING);
+        s.bytes("SolarRecordG", recordG, StateIO.READING);
+        s.bytes("SolarRecordOut", recordOut, StateIO.READING);
+        if (s.loading()) {
+            biomeCached = false;
+            refreshIn = 0;   // read the world on the first tick, never a saved value
         }
-        today = tag.getDouble("SolarToday");
-        biomeCached = false;
-        refreshIn = 0;   // read the world on the first tick, never a saved value
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putBoolean("IsGenerating", isGenerating);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        isGenerating = tag.getBoolean("IsGenerating");
     }
 
     @Override

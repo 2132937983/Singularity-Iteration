@@ -1,7 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
 import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock;
@@ -14,7 +14,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,7 +22,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -655,31 +653,22 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
     // ==================== NBT ====================
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        heatBuffer = Math.max(0, Math.min(MAX_HEATBUFFER, tag.getInt("HeatBuffer")));
-        kuBuffer = Math.max(0, Math.min(FLYWHEEL_CAPACITY, tag.getLong("KUBuffer")));
-        head.load(tag);
-        kuCarry = tag.getDouble("scex_ku_carry");
-        liquidHeatStored = Math.max(0, tag.getInt("LiquidHeatStored"));
-        progress = tag.getInt("Progress");
-        waterTank.readFromNBT(registries, tag.getCompound("WaterTank"));
-        hotWaterTank.readFromNBT(registries, tag.getCompound("HotWaterTank"));
-        itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-    }
-
-    @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("HeatBuffer", heatBuffer);
-        tag.putLong("KUBuffer", kuBuffer);
-        head.save(tag);
-        tag.putDouble("scex_ku_carry", kuCarry);
-        tag.putInt("LiquidHeatStored", liquidHeatStored);
-        tag.putInt("Progress", progress);
-        tag.put("WaterTank", waterTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("HotWaterTank", hotWaterTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("Items", itemHandler.serializeNBT(registries));
+    protected void state(StateIO s) {
+        super.state(s);
+        heatBuffer = s.io("HeatBuffer", heatBuffer);
+        kuBuffer = s.io("KUBuffer", kuBuffer);
+        kuCarry = s.io("scex_ku_carry", kuCarry);
+        liquidHeatStored = s.io("LiquidHeatStored", liquidHeatStored);
+        progress = s.io("Progress", progress);
+        s.tank("WaterTank", waterTank);
+        s.tank("HotWaterTank", hotWaterTank);
+        s.items("Items", itemHandler);
+        s.beside(head::save, head::load);
+        if (s.loading()) {
+            heatBuffer = Math.max(0, Math.min(MAX_HEATBUFFER, heatBuffer));
+            kuBuffer = Math.max(0, Math.min(FLYWHEEL_CAPACITY, kuBuffer));
+            liquidHeatStored = Math.max(0, liquidHeatStored);
+        }
     }
 
     // ==================== Getter ====================

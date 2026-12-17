@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 import com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipe;
@@ -14,10 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -362,21 +361,21 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     public ContainerData getContainerData() { return containerData; }
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("Progress", progress);
-        tag.putDouble("recycle_yield_carry", yieldCarry);   // 0.1.11.116
-        tag.putString("recycle_yield_product", yieldProduct);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (!tag.contains("inventory") && tag.contains("Items")) itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        if (!tag.contains("progress") && tag.contains("Progress")) progress = tag.getInt("Progress");
-        progress = Math.max(0, Math.min(maxProgress, progress));
-        yieldCarry = Math.max(0, Math.min(1, tag.getDouble("recycle_yield_carry")));   // 0.1.11.116 (the old rolled outcome is dropped)
-        yieldProduct = tag.getString("recycle_yield_product");
+    protected void state(StateIO s) {
+        super.state(s);
+        yieldCarry = s.io("recycle_yield_carry", yieldCarry);
+        yieldProduct = s.io("recycle_yield_product", yieldProduct);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            yieldCarry = Math.max(0, Math.min(1, yieldCarry));
+            if (!tag.contains("inventory") && tag.contains("Items")) itemHandler.deserializeNBT(s.registries(), tag.getCompound("Items"));
+            if (!tag.contains("progress") && tag.contains("Progress")) progress = tag.getInt("Progress");
+            progress = Math.max(0, Math.min(maxProgress, progress));
+        }
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            tag.putInt("Progress", progress);
+        }
     }
 
     /** 0.1.10.8: canWork depends only on the inventory, the saved state and the stored energy. */

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -9,8 +10,6 @@ import com.miophas.singularity_iteration.common.recipe.centrifuge.mio_icif_Centr
 import com.miophas.singularity_iteration.common.recipe.centrifuge.mio_icif_CentrifugeRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
@@ -509,20 +508,13 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        // Save the stored heat.
-        tag.putInt("heat_storage", heatStorage);
-        tag.putDouble("centrifuge_speed", rotorSpeed);   // 0.1.11.114
+    protected void state(StateIO s) {
+        super.state(s);
+        heatStorage = s.io("heat_storage", heatStorage);
+        rotorSpeed = s.io("centrifuge_speed", rotorSpeed);
+        if (s.loading()) {
+            rotorSpeed = Math.max(0, Math.min(1, rotorSpeed));
+        }
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // Load the stored heat.
-        if (tag.contains("heat_storage")) {
-            heatStorage = tag.getInt("heat_storage");
-        }
-        rotorSpeed = Math.max(0, Math.min(1, tag.getDouble("centrifuge_speed")));   // 0.1.11.114: an old save starts at rest
-    }
 }

@@ -1,9 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.oilrig;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.menu.oilrig.OilRigPanelMenu;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
@@ -11,12 +11,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class mio_icif_oil_rig_panel_entity extends BlockEntity implements MenuProvider {
+public class mio_icif_oil_rig_panel_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider {
 
     private BlockPos drillCoord = BlockPos.ZERO;
     private int coreState = 1;
@@ -55,26 +54,25 @@ public class mio_icif_oil_rig_panel_entity extends BlockEntity implements MenuPr
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putLong("drillX", drillCoord.getX());
-        tag.putLong("drillY", drillCoord.getY());
-        tag.putLong("drillZ", drillCoord.getZ());
-        tag.putInt("coreState", coreState);
+    protected void state(StateIO s) {
+        super.state(s);
+        coreState = s.io("coreState", coreState);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            if (tag.contains("drillX")) {
+                drillCoord = new BlockPos(
+                    tag.getInt("drillX"),
+                    tag.getInt("drillY"),
+                    tag.getInt("drillZ")
+                );
+            }
+        }
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            tag.putLong("drillX", drillCoord.getX());
+            tag.putLong("drillY", drillCoord.getY());
+            tag.putLong("drillZ", drillCoord.getZ());
+        }
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("drillX")) {
-            drillCoord = new BlockPos(
-                tag.getInt("drillX"),
-                tag.getInt("drillY"),
-                tag.getInt("drillZ")
-            );
-        }
-        if (tag.contains("coreState")) {
-            coreState = tag.getInt("coreState");
-        }
-    }
 }

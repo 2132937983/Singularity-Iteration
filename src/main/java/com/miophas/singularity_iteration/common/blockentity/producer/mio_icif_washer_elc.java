@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -10,8 +11,6 @@ import com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRec
 import com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -633,18 +632,9 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        // 保存流体数据
-        tag.put("fluid", fluidTank.writeToNBT(registries, new CompoundTag()));
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("fluid", fluidTank);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // 读取流体数据
-        if (tag.contains("fluid")) {
-            fluidTank.readFromNBT(registries, tag.getCompound("fluid"));
-        }
-    }
 }

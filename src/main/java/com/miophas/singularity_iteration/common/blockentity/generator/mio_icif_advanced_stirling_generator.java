@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -12,7 +13,6 @@ import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -268,33 +268,14 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putLong("HeatBuffer", heatBuffer);
-        tag.putLong("Energy", energyStorage.getAmount());
-        tag.putBoolean("IsWorking", isWorking);
-        head.save(tag);
-        tag.putDouble("scex_eu_carry", euCarry);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        head.load(tag);
-        euCarry = tag.getDouble("scex_eu_carry");
-        if (tag.contains("HeatBuffer", net.minecraft.nbt.Tag.TAG_LONG)) {
-            heatBuffer = tag.getLong("HeatBuffer");
-        } else if (tag.contains("HeatBuffer", net.minecraft.nbt.Tag.TAG_INT)) {
-            heatBuffer = tag.getInt("HeatBuffer");
-        }
-        if (tag.contains("Energy", net.minecraft.nbt.Tag.TAG_LONG)) {
-            energyStorage.setEnergy(tag.getLong("Energy"));
-        } else if (tag.contains("Energy", net.minecraft.nbt.Tag.TAG_INT)) {
-            energyStorage.setEnergy(tag.getInt("Energy"));
-        }
-        if (tag.contains("IsWorking", net.minecraft.nbt.Tag.TAG_BYTE)) {
-            isWorking = tag.getBoolean("IsWorking");
-        }
+    protected void state(StateIO s) {
+        super.state(s);
+        isWorking = s.io("IsWorking", isWorking);
+        euCarry = s.io("scex_eu_carry", euCarry);
+        heatBuffer = s.io("HeatBuffer", heatBuffer);
+        long energy = s.io("Energy", energyStorage.getAmount());
+        if (s.loading()) energyStorage.setEnergy(energy);
+        s.beside(head::save, head::load);
     }
 
     @Override

@@ -1,11 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IStorageBlock;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 import com.miophas.singularity_iteration.common.menu.producer.BarrelMenu;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -19,7 +19,6 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
@@ -39,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
  * 交换方式根据酒类在GUI上不同显示
  */
 @SuppressWarnings("null")
-public class mio_icif_barrel_entity extends BlockEntity implements MenuProvider, IStorageBlock {
+public class mio_icif_barrel_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, IStorageBlock {
 
     // 桶酒类型定义
     public static final int TYPE_EMPTY = 0;
@@ -585,51 +584,23 @@ public class mio_icif_barrel_entity extends BlockEntity implements MenuProvider,
     // ============ NBT数据方法 ===========
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.type = tag.getByte("type");
-        this.boozeAmount = tag.getByte("waterCount");
-        this.age = tag.getInt("age");
-        this.treetapSide = tag.getByte("treetapSide");
-        this.detailed = tag.getBoolean("detailed");
-
-        if (this.type == TYPE_BEER) {
-            if (this.detailed) {
-                this.hopsCount = tag.getByte("hopsCount");
-                this.wheatCount = tag.getByte("wheatCount");
+    protected void state(StateIO s) {
+        super.state(s);
+        type = s.io("type", (byte) type);
+        boozeAmount = s.io("waterCount", (byte) boozeAmount);
+        age = s.io("age", age);
+        treetapSide = s.io("treetapSide", (byte) treetapSide);
+        detailed = s.io("detailed", detailed);
+        s.items("Items", itemHandler);
+        if (type == TYPE_BEER) {
+            if (detailed) {
+                hopsCount = s.io("hopsCount", (byte) hopsCount);
+                wheatCount = s.io("wheatCount", (byte) wheatCount);
             }
-            this.solidRatio = tag.getByte("solidRatio");
-            this.hopsRatio = tag.getByte("hopsRatio");
-            this.timeRatio = tag.getByte("timeRatio");
+            solidRatio = s.io("solidRatio", (byte) solidRatio);
+            hopsRatio = s.io("hopsRatio", (byte) hopsRatio);
+            timeRatio = s.io("timeRatio", (byte) timeRatio);
         }
-
-        // 读取物品数据
-        if (tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        }
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putByte("type", (byte) this.type);
-        tag.putByte("waterCount", (byte) this.boozeAmount);
-        tag.putInt("age", this.age);
-        tag.putByte("treetapSide", (byte) this.treetapSide);
-        tag.putBoolean("detailed", this.detailed);
-
-        if (this.type == TYPE_BEER) {
-            if (this.detailed) {
-                tag.putByte("hopsCount", (byte) this.hopsCount);
-                tag.putByte("wheatCount", (byte) this.wheatCount);
-            }
-            tag.putByte("solidRatio", (byte) this.solidRatio);
-            tag.putByte("hopsRatio", (byte) this.hopsRatio);
-            tag.putByte("timeRatio", (byte) this.timeRatio);
-        }
-
-        // 保存物品数据
-        tag.put("Items", itemHandler.serializeNBT(registries));
     }
 
     /**

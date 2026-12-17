@@ -1,12 +1,12 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPortPolicy;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.component.EnergyComponent;
 import com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHost;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -59,24 +59,11 @@ public class mio_icif_pipe_item_extract extends mio_icif_pipe_item implements En
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("current_transfer_rate", currentTransferRate);
-        energy.save(tag);
+    protected void state(StateIO s) {
+        super.state(s);
+        currentTransferRate = s.io("current_transfer_rate", currentTransferRate);
+        if (s.loading()) currentTransferRate = Math.clamp(currentTransferRate, BASE_TRANSFER_RATE, MAX_TRANSFER_RATE);
+        s.beside(energy::save, t -> energy.load(energyOf(t, ENERGY_CAPACITY)));
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("current_transfer_rate", CompoundTag.TAG_INT)) {
-            currentTransferRate = Math.clamp(tag.getInt("current_transfer_rate"), BASE_TRANSFER_RATE, MAX_TRANSFER_RATE);
-        }
-        if (!tag.contains("energy", CompoundTag.TAG_ANY_NUMERIC) && tag.contains("stored_energy", CompoundTag.TAG_LONG)) {
-            var savedEnergy = new CompoundTag();
-            savedEnergy.putLong("energy", Math.clamp(tag.getLong("stored_energy"), 0, ENERGY_CAPACITY));
-            energy.load(savedEnergy);
-        } else {
-            energy.load(tag);
-        }
-    }
 }

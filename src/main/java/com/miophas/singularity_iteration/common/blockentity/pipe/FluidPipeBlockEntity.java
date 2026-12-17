@@ -1,11 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
@@ -68,8 +67,10 @@ public final class FluidPipeBlockEntity extends mio_icif_pipe_fluid implements c
         return side == null || isDirectionBlocked(side) ? null : super.getFluidHandlerCapability(side);
     }
 
-    @Override public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (!tag.contains("BlockedDirections")) blockedDirections.addAll(java.util.EnumSet.allOf(Direction.class));
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        if (s.loading() && !s.has("BlockedDirections")) blockedDirections.addAll(java.util.EnumSet.allOf(Direction.class));
     }
+
 }

@@ -1,13 +1,12 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -41,7 +40,7 @@ public class mio_icif_large_fabricator_scrap_entity extends MultiblockEnergyPart
     }
 
     private float scrapValue = 0.0f;
-    protected final ItemStackHandler itemHandler;
+    protected final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems itemHandler;
 
     public mio_icif_large_fabricator_scrap_entity(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.LARGE_FABRICATOR_SCRAP.get(), BUFFER_CAPACITY, 0, 0, MAX_TIER);
@@ -115,21 +114,10 @@ public class mio_icif_large_fabricator_scrap_entity extends MultiblockEnergyPart
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putFloat("scrapValue", scrapValue);
-        tag.put("Items", itemHandler.serializeNBT(registries));
+    protected void state(StateIO s) {
+        super.state(s);
+        scrapValue = s.io("scrapValue", scrapValue);
+        s.items("Items", itemHandler);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("scrapValue")) {
-            scrapValue = tag.getFloat("scrapValue");
-        }
-        if (tag.contains("Items")) {
-            CompoundTag itemsTag = tag.getCompound("Items");
-            itemHandler.deserializeNBT(registries, itemsTag);
-        }
-    }
 }

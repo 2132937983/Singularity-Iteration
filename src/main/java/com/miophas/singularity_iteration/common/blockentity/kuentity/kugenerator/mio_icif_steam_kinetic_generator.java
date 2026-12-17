@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -13,8 +14,6 @@ import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_condenser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -789,31 +788,19 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     // ==================== NBT ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("steamTank", steamTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("waterTank", waterTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("Items", itemHandler.serializeNBT(registries));
-        tag.putBoolean("isWorking", isWorking);
-        tag.putBoolean("isTurbineFilledWithWater", isTurbineFilledWithWater);
-        tag.putInt("condensationProgress", condensationProgress);
-        tag.putInt("updateTicker", updateTicker);
-        // 弹出/抽取升级的传输缓冲是"先扣后交付"的耐久账，必须存档，否则重启会重放或丢账
-        fluidAutomation.save(tag, registries);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("steamTank")) steamTank.readFromNBT(registries, tag.getCompound("steamTank"));
-        if (tag.contains("waterTank")) waterTank.readFromNBT(registries, tag.getCompound("waterTank"));
-        if (tag.contains("Items")) itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        fluidAutomation.load(tag, registries);
-        upgradeStatsDirty = true;
-        isWorking = tag.getBoolean("isWorking");
-        isTurbineFilledWithWater = tag.getBoolean("isTurbineFilledWithWater");
-        condensationProgress = tag.getInt("condensationProgress");
-        updateTicker = tag.getInt("updateTicker");
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("steamTank", steamTank);
+        s.tank("waterTank", waterTank);
+        s.items("Items", itemHandler);
+        isWorking = s.io("isWorking", isWorking);
+        isTurbineFilledWithWater = s.io("isTurbineFilledWithWater", isTurbineFilledWithWater);
+        condensationProgress = s.io("condensationProgress", condensationProgress);
+        updateTicker = s.io("updateTicker", updateTicker);
+        fluidAutomation.state(s);
+        if (s.loading()) {
+            upgradeStatsDirty = true;
+        }
     }
 
     // ==================== MenuProvider ====================

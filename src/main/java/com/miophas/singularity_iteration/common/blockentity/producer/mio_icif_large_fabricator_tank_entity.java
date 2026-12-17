@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -8,8 +9,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnerg
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,19 +58,9 @@ public class mio_icif_large_fabricator_tank_entity extends MultiblockEnergyPart 
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        CompoundTag fluidTag = new CompoundTag();
-        uuMatterTank.writeToNBT(registries, fluidTag);
-        tag.put("UuMatterTank", fluidTag);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("UuMatterTank", uuMatterTank);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("UuMatterTank")) {
-            CompoundTag fluidTag = tag.getCompound("UuMatterTank");
-            uuMatterTank.readFromNBT(registries, fluidTag);
-        }
-    }
 }

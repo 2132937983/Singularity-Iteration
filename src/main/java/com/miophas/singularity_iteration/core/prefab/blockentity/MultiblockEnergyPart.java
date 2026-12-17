@@ -1,13 +1,12 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.machine.IJadeDisplayDelegate;
 
 import com.miophas.singularity_iteration.core.prefab.blockentity.GenericEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -111,25 +110,10 @@ public abstract class MultiblockEnergyPart extends GenericEnergyBlockEntity impl
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putBoolean("structureCompleted", structureCompleted);
-        if (corePosition != null) {
-            tag.putInt("coreX", corePosition.getX());
-            tag.putInt("coreY", corePosition.getY());
-            tag.putInt("coreZ", corePosition.getZ());
-        }
+    protected void state(StateIO s) {
+        super.state(s);
+        structureCompleted = s.io("structureCompleted", structureCompleted, StateIO.PLACE);
+        corePosition = s.pos("core", corePosition, StateIO.PLACE);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("structureCompleted")) {
-            structureCompleted = tag.getBoolean("structureCompleted");
-        }
-        // A tag without "coreX" keeps the current core position. It does not set it to null.
-        if (tag.contains("coreX")) {
-            corePosition = new BlockPos(tag.getInt("coreX"), tag.getInt("coreY"), tag.getInt("coreZ"));
-        }
-    }
 }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -8,8 +9,6 @@ import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilitie
 import com.miophas.singularity_iteration.core.api.item.ILatheItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
@@ -18,7 +17,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -39,7 +37,7 @@ import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
  * </ul>
  */
 @SuppressWarnings("null")
-public class mio_icif_lathe extends BlockEntity implements MenuProvider, Container, com.miophas.singularity_iteration.core.api.machine.IProducerBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
+public class mio_icif_lathe extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, Container, com.miophas.singularity_iteration.core.api.machine.IProducerBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .tool()
@@ -403,21 +401,11 @@ public class mio_icif_lathe extends BlockEntity implements MenuProvider, Contain
     // ========== NBT ==========
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("items", itemHandler.serializeNBT(registries));
-        tag.putInt("kUBuffer", kUBuffer);
-        tag.putBoolean("active", active);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("items"));
-        }
-        kUBuffer = tag.getInt("kUBuffer");
-        active = tag.getBoolean("active");
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("items", itemHandler);
+        kUBuffer = s.io("kUBuffer", kUBuffer);
+        active = s.io("active", active);
     }
 
     // ========== Menu ==========

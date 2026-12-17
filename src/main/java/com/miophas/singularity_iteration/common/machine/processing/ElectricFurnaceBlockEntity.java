@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -8,14 +9,10 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -24,7 +21,6 @@ import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -345,35 +341,35 @@ tick 更新逻辑
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        // 保存已使用的配方记录
-        CompoundTag recipesTag = new CompoundTag();
-        recipesUsed.forEach((recipeId, count) -> recipesTag.putInt(recipeId.toString(), count));
-        tag.put("RecipesUsed", recipesTag);
-        storedXp.save(tag);
-        tag.putDouble("furnace_temperature", temperature());   // 0.1.11.113
-        tag.putLong("furnace_temperature_time", temperatureTime);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // 0.1.11.113: the chamber temperature (an old save starts cold)
-        temperature = tag.contains("furnace_temperature") ? Math.max(AMBIENT, Math.min(MAX_TEMPERATURE, tag.getDouble("furnace_temperature"))) : AMBIENT;
-        temperatureTime = tag.contains("furnace_temperature_time") ? tag.getLong("furnace_temperature_time") : Long.MIN_VALUE;
-        currentRecipe = Optional.empty();
-        recipeInputSnapshot = ItemStack.EMPTY;
-        recipeManagerSnapshot = null;
-        // 加载已使用的配方记录
-        recipesUsed.clear();
-        if (tag.contains("RecipesUsed", CompoundTag.TAG_COMPOUND)) {
-            CompoundTag recipesTag = tag.getCompound("RecipesUsed");
-            for (String key : recipesTag.getAllKeys()) {
-                recipesUsed.put(ResourceLocation.parse(key), recipesTag.getInt(key));
+    protected void state(StateIO s) {
+        super.state(s);
+        temperatureTime = s.io("furnace_temperature_time", temperatureTime);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            // 0.1.11.113: the chamber temperature (an old save starts cold)
+            temperature = tag.contains("furnace_temperature") ? Math.max(AMBIENT, Math.min(MAX_TEMPERATURE, tag.getDouble("furnace_temperature"))) : AMBIENT;
+            currentRecipe = Optional.empty();
+            recipeInputSnapshot = ItemStack.EMPTY;
+            recipeManagerSnapshot = null;
+            // 加载已使用的配方记录
+            recipesUsed.clear();
+            if (tag.contains("RecipesUsed", CompoundTag.TAG_COMPOUND)) {
+                CompoundTag recipesTag = tag.getCompound("RecipesUsed");
+                for (String key : recipesTag.getAllKeys()) {
+                    recipesUsed.put(ResourceLocation.parse(key), recipesTag.getInt(key));
+                }
             }
+            legacyXp = !storedXp.load(tag) && !recipesUsed.isEmpty();
         }
-        legacyXp = !storedXp.load(tag) && !recipesUsed.isEmpty();
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            // 保存已使用的配方记录
+            CompoundTag recipesTag = new CompoundTag();
+            recipesUsed.forEach((recipeId, count) -> recipesTag.putInt(recipeId.toString(), count));
+            tag.put("RecipesUsed", recipesTag);
+            storedXp.save(tag);
+            tag.putDouble("furnace_temperature", temperature());   // 0.1.11.113
+        }
     }
 
     // ==================== 经验给予功能 ====================

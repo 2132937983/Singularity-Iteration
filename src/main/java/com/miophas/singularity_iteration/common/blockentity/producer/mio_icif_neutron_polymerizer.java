@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import net.minecraft.nbt.CompoundTag;
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.menu.producer.NeutronPolymerizerMenu;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -10,7 +12,6 @@ import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
 import com.miophas.singularity_iteration.core.api.machine.ISlotType;
 import com.miophas.singularity_iteration.core.api.machine.builder.IElectricMachineBuilder;
 import com.miophas.singularity_iteration.core.api.machine.builder.IMachineBuilderAPI;
-import com.miophas.singularity_iteration.core.api.recipe.IRecipeAPI;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -18,7 +19,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -309,25 +309,14 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     public static final int DATA_COUNT = 13;
 
     @Override
-    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putDouble("PolyJob", jobProgress);
-        tag.putString("PolyKey", jobKey);
-        tag.putFloat("PolyRamp", ramp);
-        if (target != null) tag.putString("PolyTarget", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(target).toString());
-    }
-
-    @Override
-    public void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        jobProgress = Math.max(0, tag.getDouble("PolyJob"));
-        jobKey = tag.getString("PolyKey");
-        ramp = Math.max(0, Math.min(1, tag.getFloat("PolyRamp")));
-        target = null;
-        if (tag.contains("PolyTarget")) {
-            var rl = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("PolyTarget"));
-            if (rl != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(rl)) target = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(rl);
-        }
+    protected void state(StateIO s) {
+        super.state(s);
+        jobProgress = Math.max(0, s.io("PolyJob", jobProgress));
+        jobKey = s.io("PolyKey", jobKey);
+        ramp = Math.clamp(s.io("PolyRamp", ramp), 0, 1);
+        var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var id = s.opt("PolyTarget", target == null ? null : items.getKey(target));
+        if (s.loading()) target = id != null && items.containsKey(id) ? items.get(id) : null;
     }
 
     public ItemStack getResultItem() {

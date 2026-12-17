@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
 import com.miophas.singularity_iteration.core.api.item.IReactorChamber;
@@ -12,7 +13,6 @@ import com.miophas.singularity_iteration.common.menu.generator.NukeMenu;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -27,7 +27,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -36,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 @SuppressWarnings("null")
-public class mio_icif_reactor_nuke extends BlockEntity implements WorldlyContainer, MenuProvider, IReactorChamber {
+public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements WorldlyContainer, MenuProvider, IReactorChamber {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(8)
@@ -201,50 +200,21 @@ public class mio_icif_reactor_nuke extends BlockEntity implements WorldlyContain
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Items", itemHandler.serializeNBT(registries));
-        tag.putInt("CountdownTicks", countdownTicks);
-        tag.putBoolean("IsArmed", isArmed);
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("Items", Tag.TAG_COMPOUND)) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        } else if (tag.contains("Items", Tag.TAG_LIST)) {
-            // 旧存档兼容：用ContainerHelper 格式读取
-            net.minecraft.core.NonNullList<ItemStack> oldItems = net.minecraft.core.NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
-            ContainerHelper.loadAllItems(tag, oldItems, registries);
-            for (int i = 0; i < oldItems.size(); i++) {
-                itemHandler.setStackInSlot(i, oldItems.get(i));
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Items", itemHandler);
+        countdownTicks = s.io("CountdownTicks", countdownTicks, StateIO.SYNC);
+        isArmed = s.io("IsArmed", isArmed, StateIO.SYNC);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            if (tag.contains("Items", Tag.TAG_LIST)) {
+                // 旧存档兼容：用ContainerHelper 格式读取
+                net.minecraft.core.NonNullList<ItemStack> oldItems = net.minecraft.core.NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
+                ContainerHelper.loadAllItems(tag, oldItems, s.registries());
+                for (int i = 0; i < oldItems.size(); i++) {
+                    itemHandler.setStackInSlot(i, oldItems.get(i));
+                }
             }
-        }
-        if (tag.contains("CountdownTicks")) {
-            countdownTicks = tag.getInt("CountdownTicks");
-        }
-        if (tag.contains("IsArmed")) {
-            isArmed = tag.getBoolean("IsArmed");
-        }
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putInt("CountdownTicks", countdownTicks);
-        tag.putBoolean("IsArmed", isArmed);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (tag.contains("CountdownTicks")) {
-            countdownTicks = tag.getInt("CountdownTicks");
-        }
-        if (tag.contains("IsArmed")) {
-            isArmed = tag.getBoolean("IsArmed");
         }
     }
 

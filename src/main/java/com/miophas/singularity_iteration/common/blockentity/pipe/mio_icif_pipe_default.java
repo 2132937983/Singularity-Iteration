@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_item;
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_water;
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_water_extract;
@@ -7,7 +8,6 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities
 import com.miophas.singularity_iteration.core.api.machine.IPipeBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -25,7 +25,7 @@ import java.util.Set;
  * 继承BlockEntity，不包含能量系统
  */
 @SuppressWarnings("null")
-public abstract class mio_icif_pipe_default extends BlockEntity implements IPipeBlock {
+public abstract class mio_icif_pipe_default extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements IPipeBlock {
 
     /** Direction.values() allocates a fresh array; pipe connection checks run
      * on every dirty connection update and on neighbour notifications. */
@@ -256,62 +256,32 @@ public abstract class mio_icif_pipe_default extends BlockEntity implements IPipe
         }
     }
 
-    @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        // 保存连接状
-        CompoundTag connectionsTag = new CompoundTag();
-        for (int i = 0; i < 6; i++) {
-            connectionsTag.putBoolean(String.valueOf(i), connections[i]);
-        }
-        tag.put("connections", connectionsTag);
-        
-        // 保存被屏蔽的方向
-        int blockedBits = 0;
-        for (Direction dir : blockedDirections) {
-            blockedBits |= (1 << dir.get3DDataValue());
-        }
-        tag.putInt("BlockedDirections", blockedBits);
-
-        // 保存抽取状态
-        int extractBits = 0;
-        for (int i = 0; i < 6; i++) {
-            if (extracting[i]) extractBits |= (1 << i);
-        }
-        tag.putInt("ExtractingDirections", extractBits);
+    /** The tag to read the energy of an extractor from: an old save has it under "stored_energy". */
+    protected static CompoundTag energyOf(CompoundTag tag, long capacity) {
+        if (tag.contains("energy", CompoundTag.TAG_ANY_NUMERIC) || !tag.contains("stored_energy", CompoundTag.TAG_LONG)) return tag;
+        CompoundTag old = new CompoundTag();
+        old.putLong("energy", Math.clamp(tag.getLong("stored_energy"), 0, capacity));
+        return old;
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // 加载连接状
-        if (tag.contains("connections", CompoundTag.TAG_COMPOUND)) {
-            CompoundTag connectionsTag = tag.getCompound("connections");
-            for (int i = 0; i < 6; i++) {
-                connections[i] = connectionsTag.getBoolean(String.valueOf(i));
-            }
+    protected void state(StateIO s) {
+        super.state(s);
+        s.part("connections", () -> {
+            CompoundTag sides = new CompoundTag();
+            for (int i = 0; i < 6; i++) sides.putBoolean(String.valueOf(i), connections[i]);
+            return sides;
+        }, sides -> {
+            for (int i = 0; i < 6; i++) connections[i] = sides.getBoolean(String.valueOf(i));
+        });
+        s.sides("BlockedDirections", blockedDirections);
+        int bits = 0;
+        for (int i = 0; i < 6; i++) if (extracting[i]) bits |= 1 << i;
+        bits = s.io("ExtractingDirections", bits);
+        if (s.loading()) {
+            for (int i = 0; i < 6; i++) extracting[i] = (bits & 1 << i) != 0;
+            needsUpdate = true;
         }
-        
-        // 加载被屏蔽的方向
-        blockedDirections.clear();
-        if (tag.contains("BlockedDirections", net.minecraft.nbt.Tag.TAG_INT)) {
-            int bits = tag.getInt("BlockedDirections");
-            for (Direction dir : ALL_DIRECTIONS) {
-                if ((bits & (1 << dir.get3DDataValue())) != 0) {
-                    blockedDirections.add(dir);
-                }
-            }
-        }
-
-        // 加载抽取状态
-        if (tag.contains("ExtractingDirections", net.minecraft.nbt.Tag.TAG_INT)) {
-            int bits = tag.getInt("ExtractingDirections");
-            for (int i = 0; i < 6; i++) {
-                extracting[i] = (bits & (1 << i)) != 0;
-            }
-        }
-
-        this.needsUpdate = true;
     }
 
     /**

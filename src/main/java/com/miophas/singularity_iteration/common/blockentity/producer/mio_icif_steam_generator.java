@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
@@ -10,8 +11,6 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +29,6 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -657,29 +655,16 @@ tick 将内部蒸汽槽的蒸汽推送给相邻容器
     // ==================== NBT ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("waterTank", waterTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("steamTank", steamTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("items", itemHandler.serializeNBT(registries));
-        tag.putInt("calcification", calcification);
-        tag.putBoolean("isWorking", isWorking);
-        tag.putFloat("systemHeat", systemHeat);
-        tag.putInt("pressure", pressure);
-        tag.putInt("inputMB", inputMB);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("waterTank")) waterTank.readFromNBT(registries, tag.getCompound("waterTank"));
-        if (tag.contains("steamTank")) steamTank.readFromNBT(registries, tag.getCompound("steamTank"));
-        if (tag.contains("items")) itemHandler.deserializeNBT(registries, tag.getCompound("items"));
-        calcification = tag.getInt("calcification");
-        isWorking = tag.getBoolean("isWorking");
-        systemHeat = tag.getFloat("systemHeat");
-        pressure = tag.getInt("pressure");
-        inputMB = tag.getInt("inputMB");
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("waterTank", waterTank);
+        s.tank("steamTank", steamTank);
+        s.items("items", itemHandler);
+        calcification = s.io("calcification", calcification);
+        isWorking = s.io("isWorking", isWorking, StateIO.READING);
+        systemHeat = s.io("systemHeat", systemHeat);
+        pressure = s.io("pressure", pressure);
+        inputMB = s.io("inputMB", inputMB);
     }
 
     // ==================== MenuProvider ====================

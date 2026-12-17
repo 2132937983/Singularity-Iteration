@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.logistics;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
@@ -23,7 +21,6 @@ import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -46,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  *       mods that cancel neighbour fluid placement apply as for a dispenser).</li>
  * </ul>
  */
-public class EjectorPipeBlockEntity extends BlockEntity {
+public class EjectorPipeBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
     public static final int ITEMS_PER_SHOT = 16, ITEM_PERIOD = 8, FLUID_PERIOD = 20, TANK = FluidType.BUCKET_VOLUME;
     public static final double ITEM_SPEED = 0.55;
 
@@ -161,16 +158,10 @@ public class EjectorPipeBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Buffer", buffer.serializeNBT(registries));
-        tag.put("Tank", tank.writeToNBT(registries, new CompoundTag()));
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Buffer", buffer);
+        s.tank("Tank", tank);
     }
 
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("Buffer")) buffer.deserializeNBT(registries, tag.getCompound("Buffer"));
-        if (tag.contains("Tank")) tank.readFromNBT(registries, tag.getCompound("Tank"));
-    }
 }

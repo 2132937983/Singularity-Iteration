@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
 import com.miophas.singularity_iteration.core.api.item.IFluidPort;
@@ -18,8 +19,6 @@ import java.util.Set;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -45,7 +44,7 @@ import org.jetbrains.annotations.Nullable;
  * - 实现 IFluidHandler 接口，允许外部管道连
  */
 @SuppressWarnings("null")
-public class mio_icif_reactor_fluid_port extends BlockEntity implements MenuProvider, IFluidHandler, IFluidPort, ReactorFluidPortMenu.Host {
+public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, IFluidHandler, IFluidPort, ReactorFluidPortMenu.Host {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(1)
@@ -334,18 +333,10 @@ public class mio_icif_reactor_fluid_port extends BlockEntity implements MenuProv
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Inventory", itemHandler.serializeNBT(registries));
-        fluidAutomation.save(tag, registries);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Inventory", itemHandler);
+        fluidAutomation.state(s);
     }
 
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("Inventory")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Inventory"));
-        }
-        fluidAutomation.load(tag, registries);
-    }
 }

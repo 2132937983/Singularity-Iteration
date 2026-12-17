@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -7,8 +8,6 @@ import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -230,21 +229,16 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
     // ==================== NBT 数据保存/读取 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("CachedPelletCount", cachedPelletCount);
-        tag.putLong("CurrentGenerationRate", currentGenerationRate);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.cachedPelletCount = tag.getInt("CachedPelletCount");
-        this.currentGenerationRate = tag.getLong("CurrentGenerationRate");
-        // Inventory is authoritative after loading, including older SI caches: recompute on the next server tick without
-        // consuming or replacing fuel. 0.1.11.11: in both energy modes (a save from the other mode kept its rate table).
-        this.cachedPelletCount = -1;
-        this.currentGenerationRate = 0;
+    protected void state(StateIO s) {
+        super.state(s);
+        cachedPelletCount = s.io("CachedPelletCount", cachedPelletCount, StateIO.READING);
+        currentGenerationRate = s.io("CurrentGenerationRate", currentGenerationRate, StateIO.READING);
+        if (s.loading()) {
+            // Inventory is authoritative after loading, including older SI caches: recompute on the next server tick without
+            // consuming or replacing fuel. 0.1.11.11: in both energy modes (a save from the other mode kept its rate table).
+            this.cachedPelletCount = -1;
+            this.currentGenerationRate = 0;
+        }
     }
 
     // ==================== MenuProvider 接口实现 ====================

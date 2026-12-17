@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.tool.IWrenchable;
@@ -10,8 +11,6 @@ import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilitie
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,7 +22,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
@@ -32,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 @SuppressWarnings("null")
-public class AbstractHeatBlockEntity extends BlockEntity implements MenuProvider, IMioIcifCapabilities.IHeatStorage, IWrenchable {
+public class AbstractHeatBlockEntity extends StatefulBlockEntity implements MenuProvider, IMioIcifCapabilities.IHeatStorage, IWrenchable {
     /**
      * 0.1.10.10 (D7): counts server-side setChanged() calls for /mio_icif perf. 0.1.11.23: the heat moves of this class
      * (friction / loss each tick, transfers) mark the chunk for saving and refresh a comparator signal (TickMarks.saved)
@@ -545,22 +543,14 @@ public class AbstractHeatBlockEntity extends BlockEntity implements MenuProvider
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        fluidAutomation.save(tag, registries);
-        tag.putLong("heat", heatStorage.getHeatStored());
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        fluidAutomation.load(tag, registries);
-        if (tag.contains("heat", net.minecraft.nbt.Tag.TAG_INT)) {
-            heatStorage.setHeat(tag.getInt("heat"));
-        } else if (tag.contains("heat", net.minecraft.nbt.Tag.TAG_LONG)) {
-            heatStorage.setHeat(tag.getLong("heat"));
+    protected void state(StateIO s) {
+        super.state(s);
+        fluidAutomation.state(s);
+        long heat = s.io("heat", heatStorage.getHeatStored());
+        if (s.loading()) {
+            heatStorage.setHeat(heat);
+            markUpgradeStatsDirty();
         }
-        markUpgradeStatsDirty();
     }
 
     @Override

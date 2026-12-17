@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -9,7 +10,6 @@ import com.miophas.singularity_iteration.core.api.heat.IHeatStorage;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -520,28 +520,28 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putLong("heat", heatStorage.getHeatStored());
-        tag.putDouble("induction_temperature", temperature);   // 0.1.11.113
-        tag.putInt("progress", progress);
-        tag.putBoolean("heat_hold", heatHold);
-        storedXp.save(tag);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("heat", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) heatStorage.setHeat(tag.getLong("heat"));
-        else if (tag.contains("heat_percent", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC))
-            heatStorage.setHeat(com.miophas.singularity_iteration.core.api.util.BoundedUnits.multiplyDivide(Math.max(0, Math.min(100, tag.getLong("heat_percent"))), HEAT_CAPACITY, 100));
-        // 0.1.11.113: the temperature; an old save carries its heat over as the same share of the range
-        if (tag.contains("induction_temperature")) temperature = Math.max(AMBIENT, Math.min(MAX_TEMPERATURE, tag.getDouble("induction_temperature")));
-        else temperature = AMBIENT + (MAX_TEMPERATURE - AMBIENT) * Math.max(0, Math.min(1, heatStorage.getHeatStored() / (double) HEAT_CAPACITY));
-        if (!tag.contains("progress") && tag.contains("progress1")) progress = tag.getInt("progress1");
-        heatHold = tag.getBoolean("heat_hold");
-        progress = Math.max(0, Math.min(PROGRESS_TARGET, progress));
-        storedXp.load(tag);
+    protected void state(StateIO s) {
+        super.state(s);
+        heatHold = s.io("heat_hold", heatHold);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            if (tag.contains("heat", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) heatStorage.setHeat(tag.getLong("heat"));
+            else if (tag.contains("heat_percent", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC))
+                heatStorage.setHeat(com.miophas.singularity_iteration.core.api.util.BoundedUnits.multiplyDivide(Math.max(0, Math.min(100, tag.getLong("heat_percent"))), HEAT_CAPACITY, 100));
+            // 0.1.11.113: the temperature; an old save carries its heat over as the same share of the range
+            if (tag.contains("induction_temperature")) temperature = Math.max(AMBIENT, Math.min(MAX_TEMPERATURE, tag.getDouble("induction_temperature")));
+            else temperature = AMBIENT + (MAX_TEMPERATURE - AMBIENT) * Math.max(0, Math.min(1, heatStorage.getHeatStored() / (double) HEAT_CAPACITY));
+            if (!tag.contains("progress") && tag.contains("progress1")) progress = tag.getInt("progress1");
+            progress = Math.max(0, Math.min(PROGRESS_TARGET, progress));
+            storedXp.load(tag);
+        }
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            tag.putLong("heat", heatStorage.getHeatStored());
+            tag.putDouble("induction_temperature", temperature);   // 0.1.11.113
+            tag.putInt("progress", progress);
+            storedXp.save(tag);
+        }
     }
 
     // ==================== Getters ====================

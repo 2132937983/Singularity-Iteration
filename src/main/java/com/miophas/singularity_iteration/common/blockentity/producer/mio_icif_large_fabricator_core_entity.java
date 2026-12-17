@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -17,8 +18,6 @@ import com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_m
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -417,34 +416,17 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("inputModuleCount", inputModuleCount);
-        tag.putInt("tankModuleCount", tankModuleCount);
-        tag.putInt("scrapModuleCount", scrapModuleCount);
-        CompoundTag fluidTag = new CompoundTag();
-        uuMatterTank.writeToNBT(registries, fluidTag);
-        tag.put("UuMatterTank", fluidTag);
+    protected void state(StateIO s) {
+        super.state(s);
+        inputModuleCount = s.io("inputModuleCount", inputModuleCount);
+        tankModuleCount = s.io("tankModuleCount", tankModuleCount);
+        scrapModuleCount = s.io("scrapModuleCount", scrapModuleCount);
+        s.tank("UuMatterTank", uuMatterTank);
+        if (s.loading()) {
+            if (isStructureComplete()) {
+                needsRevalidation = true;
+            }
+        }
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("inputModuleCount")) {
-            inputModuleCount = tag.getInt("inputModuleCount");
-        }
-        if (tag.contains("tankModuleCount")) {
-            tankModuleCount = tag.getInt("tankModuleCount");
-        }
-        if (tag.contains("scrapModuleCount")) {
-            scrapModuleCount = tag.getInt("scrapModuleCount");
-        }
-        if (tag.contains("UuMatterTank")) {
-            CompoundTag fluidTag = tag.getCompound("UuMatterTank");
-            uuMatterTank.readFromNBT(registries, fluidTag);
-        }
-        if (isStructureComplete()) {
-            needsRevalidation = true;
-        }
-    }
 }

@@ -1,9 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -495,22 +494,13 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        for (int i = 0; i < transfers.length; i++) tag.put("scex_transfer_" + i, transfers[i].save(registries));
-        if (!bufferFluid.isEmpty()) {
-            tag.put("buffer", bufferFluid.save(registries));
+    protected void state(StateIO s) {
+        super.state(s);
+        for (int i = 0; i < transfers.length; i++) {
+            var transfer = transfers[i];
+            s.part("scex_transfer_" + i, () -> transfer.save(s.registries()), t -> transfer.load(s.registries(), t));
         }
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        bufferFluid = FluidStack.EMPTY;
-        for (int i = 0; i < transfers.length; i++) transfers[i].load(registries, tag.getCompound("scex_transfer_" + i));
-        if (tag.contains("buffer", CompoundTag.TAG_COMPOUND)) {
-            bufferFluid = FluidStack.parse(registries, tag.getCompound("buffer")).orElse(FluidStack.EMPTY);
-        }
+        bufferFluid = s.opt("buffer", bufferFluid, StateIO.SYNC);
     }
 
     @Override
@@ -519,24 +509,6 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
         if (level != null && !level.isClientSide() && !bufferFluid.isEmpty()) {
             setChanged();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-        }
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        if (!bufferFluid.isEmpty()) {
-            tag.put("buffer", bufferFluid.save(registries));
-        }
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        bufferFluid = FluidStack.EMPTY;
-        if (tag.contains("buffer", CompoundTag.TAG_COMPOUND)) {
-            bufferFluid = FluidStack.parse(registries, tag.getCompound("buffer")).orElse(FluidStack.EMPTY);
         }
     }
 

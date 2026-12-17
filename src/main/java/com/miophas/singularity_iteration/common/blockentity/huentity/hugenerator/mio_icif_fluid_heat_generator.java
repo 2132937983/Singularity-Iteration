@@ -1,16 +1,13 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.blockentity.generator.SemifluidFuels;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
@@ -207,49 +204,20 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Items", itemHandler.serializeNBT(registries));
-        tag.putInt("burnTime", burnTime);
-        tag.putInt("maxBurnTime", maxBurnTime);
-        tag.putBoolean("isWorking", isWorking);
-        tag.putLong("scex_heat_credit_hu", scexHeatCredit);
-        tag.put("fuelTank", fuelTank.writeToNBT(registries, new CompoundTag()));
-        tag.putInt("currentFuelBurning", currentFuelBurning);
-        tag.putInt("currentFuelHeatGenerated", currentFuelHeatGenerated);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        // 0.1.10.17 (E-2): the client tag of the parent only. This used to add the whole save (inventory,
-        // tanks, credits); the screen gets those from its menu data, and nothing else reads them on the client.
-        return super.getUpdateTag(registries);
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        loadAdditional(tag, registries);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Items", itemHandler);
+        burnTime = s.io("burnTime", burnTime);
+        maxBurnTime = s.io("maxBurnTime", maxBurnTime);
+        isWorking = s.io("isWorking", isWorking);
+        scexHeatCredit = s.io("scex_heat_credit_hu", scexHeatCredit);
+        s.tank("fuelTank", fuelTank);
+        currentFuelBurning = s.io("currentFuelBurning", currentFuelBurning);
+        currentFuelHeatGenerated = s.io("currentFuelHeatGenerated", currentFuelHeatGenerated);
+        if (s.loading()) {
+            burnTime = Math.max(0, burnTime);
+            scexHeatCredit = com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(scexHeatCredit, HU_PER_BUCKET);
         }
-        burnTime = Math.max(0, tag.getInt("burnTime"));
-        // credit 标签只在有余额时写入；缺标签说明旧存档本来就没有余额。
-        // （旧版 burnTime 是“credit 折算 tick 数”，现在改成“燃料罐剩余 tick 数”，不能再反推 credit。）
-        scexHeatCredit = tag.contains("scex_heat_credit_hu", net.minecraft.nbt.Tag.TAG_LONG)
-            ? com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(tag.getLong("scex_heat_credit_hu"), HU_PER_BUCKET)
-            : 0;
-        maxBurnTime = tag.getInt("maxBurnTime");
-        isWorking = tag.getBoolean("isWorking");
-        if (tag.contains("fuelTank")) {
-            fuelTank.readFromNBT(registries, tag.getCompound("fuelTank"));
-        }
-        currentFuelBurning = tag.getInt("currentFuelBurning");
-        currentFuelHeatGenerated = tag.getInt("currentFuelHeatGenerated");
     }
 
     /** 0.1.10.42: the heat is offered on the front face only (where the machine it heats sits). */

@@ -1,25 +1,23 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.tool.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class AbstractKineticBlockEntity extends BlockEntity implements MenuProvider, IMioIcifCapabilities.IKineticStorage, IWrenchable {
+public class AbstractKineticBlockEntity extends StatefulBlockEntity implements MenuProvider, IMioIcifCapabilities.IKineticStorage, IWrenchable {
     /**
      * 0.1.10.10 (D7): counts server-side setChanged() calls for /mio_icif perf. 0.1.11.23: the kinetic moves of this class
      * (friction / loss each tick, transfers) mark the chunk for saving and refresh a comparator signal (TickMarks.saved)
@@ -212,21 +210,12 @@ public class AbstractKineticBlockEntity extends BlockEntity implements MenuProvi
     }
     
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putLong("kinetic", kineticStorage.getKineticStored());
+    protected void state(StateIO s) {
+        super.state(s);
+        long kinetic = s.io("kinetic", kineticStorage.getKineticStored());
+        if (s.loading()) kineticStorage.setKinetic(kinetic);
     }
-    
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("kinetic", net.minecraft.nbt.Tag.TAG_INT)) {
-            kineticStorage.setKinetic(tag.getInt("kinetic"));
-        } else if (tag.contains("kinetic", net.minecraft.nbt.Tag.TAG_LONG)) {
-            kineticStorage.setKinetic(tag.getLong("kinetic"));
-        }
-    }
-    
+
     @Override
     public Component getDisplayName() {
         return Component.translatable("container.mio_icif.kinetic_block");

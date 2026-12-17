@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import net.minecraft.nbt.CompoundTag;
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
@@ -32,7 +34,7 @@ import com.mojang.logging.LogUtils;
  * - 会强制将连接的核反应堆切换到流体模式
  */
 @SuppressWarnings("null")
-public class mio_icif_reactor_access_hatch extends BlockEntity implements MenuProvider, com.miophas.singularity_iteration.core.api.reactor.IAccessHatch {
+public class mio_icif_reactor_access_hatch extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, com.miophas.singularity_iteration.core.api.reactor.IAccessHatch {
     /** Reactor this hatch last asked the multiblock manager to form (runtime only). */
     @org.jetbrains.annotations.Nullable private BlockPos formAttemptedFor;
 
@@ -608,26 +610,11 @@ public class mio_icif_reactor_access_hatch extends BlockEntity implements MenuPr
     // ==================== 数据保存与加载====================
     
     @Override
-    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        
-        if (connectedReactorPos != null) {
-            tag.putInt("ReactorX", connectedReactorPos.getX());
-            tag.putInt("ReactorY", connectedReactorPos.getY());
-            tag.putInt("ReactorZ", connectedReactorPos.getZ());
-        }
-        tag.putBoolean("ConnectionValidated", connectionValidated);
-        tag.putLong("LastValidationTick", lastValidationTick);
+    protected void state(StateIO s) {
+        super.state(s);
+        connectedReactorPos = s.pos("Reactor", connectedReactorPos);
+        connectionValidated = s.io("ConnectionValidated", connectionValidated);
+        lastValidationTick = s.io("LastValidationTick", lastValidationTick);
     }
-    
-    @Override
-    public void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        
-        if (tag.contains("ReactorX") && tag.contains("ReactorY") && tag.contains("ReactorZ")) {
-            connectedReactorPos = new BlockPos(tag.getInt("ReactorX"), tag.getInt("ReactorY"), tag.getInt("ReactorZ"));
-        }
-        connectionValidated = tag.getBoolean("ConnectionValidated");
-        lastValidationTick = tag.getLong("LastValidationTick");
-    }
+
 }

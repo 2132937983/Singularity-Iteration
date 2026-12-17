@@ -1,8 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity;
 
+import net.minecraft.nbt.CompoundTag;
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -237,28 +238,16 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putDouble("Heat", heat);
-        tag.putDouble("BurnLeft", burnLeft);
-        tag.putBoolean("Banked", banked);
-        tag.putByteArray("ChartHeat", chartHeat);
-        tag.putByteArray("ChartOutput", chartOutput);
-        tag.putLong("ChartIndex", chartIndex);
+    protected void state(StateIO s) {
+        super.state(s);
+        if (s.loading() && !s.has("Heat")) heat = burnTime > 0 ? 1 : 0;   // a save from before the fire had a temperature
+        if (s.loading() && !s.has("BurnLeft")) burnLeft = burnTime;
+        heat = s.io("Heat", heat);
+        burnLeft = s.io("BurnLeft", burnLeft);
+        banked = s.io("Banked", banked);
+        s.bytes("ChartHeat", chartHeat, StateIO.READING);
+        s.bytes("ChartOutput", chartOutput, StateIO.READING);
+        chartIndex = s.io("ChartIndex", chartIndex, StateIO.READING);
     }
 
-    @Override
-    public void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // saves before 0.1.11.10: a lump burning keeps burning at full temperature
-        burnLeft = tag.contains("BurnLeft") ? tag.getDouble("BurnLeft") : burnTime;
-        heat = tag.contains("Heat") ? tag.getDouble("Heat") : (burnTime > 0 ? 1 : 0);
-        banked = tag.getBoolean("Banked");
-        byte[] h = tag.getByteArray("ChartHeat"), o = tag.getByteArray("ChartOutput");
-        if (h.length == SAMPLES && o.length == SAMPLES) {
-            System.arraycopy(h, 0, chartHeat, 0, SAMPLES);
-            System.arraycopy(o, 0, chartOutput, 0, SAMPLES);
-        }
-        chartIndex = tag.contains("ChartIndex") ? tag.getLong("ChartIndex") : Long.MIN_VALUE;
-    }
 }

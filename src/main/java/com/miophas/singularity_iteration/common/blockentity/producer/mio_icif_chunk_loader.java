@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.ISlotValidator;
@@ -15,7 +16,6 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.Tag;
@@ -749,59 +749,50 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        CompoundTag chunksTag = new CompoundTag();
-        int i = 0;
-        for (long key : loadedChunks) {
-            chunksTag.put("c" + i, LongTag.valueOf(key));
-            i++;
-        }
-        chunksTag.putInt("count", i);
-        tag.put("loadedChunks", chunksTag);
-        tag.put("inventory", itemHandler.serializeNBT(registries));
-        if (owner != null) {
-            tag.putUUID("Owner", owner);
-            tag.putString("OwnerName", ownerName);
-            tag.putLong("OwnerSeen", ownerSeen);
-        }
-        if (adminDisabled) tag.putBoolean("AdminDisabled", true);
-        if (parked) tag.putBoolean("Parked", true);
-        if (noEnergySince != Long.MIN_VALUE) tag.putLong("NoEnergySince", noEnergySince);   // 0.1.11.37
-        if (graceSpent) tag.putBoolean("GraceSpent", true);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        // Restore upgrade capacity before legacy-mode energy loading can clamp it.
-        itemHandler.deserializeNBT(registries, tag.getCompound("inventory"));
-        recalculateUpgradeStats();
-        super.loadAdditional(tag, registries);
-        loadedChunks.clear();
-        CompoundTag chunksTag = tag.getCompound("loadedChunks");
-        int count = Math.max(0, Math.min(MAX_CHUNKS, chunksTag.getInt("count")));
-        for (int i = 0; i < count; i++) {
-            if (chunksTag.contains("c" + i, Tag.TAG_LONG)) {
-                long key = chunksTag.getLong("c" + i);
-                if (isChunkInRange(fromChunkKey(key))) loadedChunks.add(key);
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("inventory", itemHandler);
+        adminDisabled = s.opt("AdminDisabled", adminDisabled, false);
+        parked = s.opt("Parked", parked, false, StateIO.PLACE);
+        graceSpent = s.opt("GraceSpent", graceSpent, false, StateIO.PLACE);
+        // 0.1.10.11: the next placer becomes the owner; an admin lock stays with the loader
+        owner = s.opt("Owner", owner, StateIO.PLACE);
+        ownerName = s.opt("OwnerName", ownerName, "", StateIO.PLACE);
+        ownerSeen = s.opt("OwnerSeen", ownerSeen, 0L, StateIO.PLACE);
+        noEnergySince = s.opt("NoEnergySince", noEnergySince, Long.MIN_VALUE, StateIO.PLACE);
+        s.off(StateIO.PLACE, "loadedChunks", "active");
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            recalculateUpgradeStats();
+            loadedChunks.clear();
+            CompoundTag chunksTag = tag.getCompound("loadedChunks");
+            int count = Math.max(0, Math.min(MAX_CHUNKS, chunksTag.getInt("count")));
+            for (int i = 0; i < count; i++) {
+                if (chunksTag.contains("c" + i, Tag.TAG_LONG)) {
+                    long key = chunksTag.getLong("c" + i);
+                    if (isChunkInRange(fromChunkKey(key))) loadedChunks.add(key);
+                }
             }
+            active = false;
+            paidTick = Long.MIN_VALUE;
+            rulesDirty = true;
+            // the loader always keeps its own chunk (tickets elsewhere would outlive an unloaded loader)
+            if (!loadedChunks.isEmpty() && !loadedChunks.contains(selfKey()) && loadedChunks.size() < MAX_CHUNKS) loadedChunks.add(selfKey());
+            refreshChunkBits();
+            recalculateUpgradeStats();
+            upgradesDirty = false;
         }
-        active = false;
-        paidTick = Long.MIN_VALUE;
-        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        ownerName = tag.getString("OwnerName");
-        ownerSeen = tag.getLong("OwnerSeen");
-        adminDisabled = tag.getBoolean("AdminDisabled");
-        parked = tag.getBoolean("Parked");
-        noEnergySince = tag.contains("NoEnergySince", Tag.TAG_LONG) ? tag.getLong("NoEnergySince") : Long.MIN_VALUE;
-        graceSpent = tag.getBoolean("GraceSpent");
-        rulesDirty = true;
-        // the loader always keeps its own chunk (tickets elsewhere would outlive an unloaded loader)
-        if (!loadedChunks.isEmpty() && !loadedChunks.contains(selfKey()) && loadedChunks.size() < MAX_CHUNKS) loadedChunks.add(selfKey());
-        refreshChunkBits();
-
-        recalculateUpgradeStats();
-        upgradesDirty = false;
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            CompoundTag chunksTag = new CompoundTag();
+            int i = 0;
+            for (long key : loadedChunks) {
+                chunksTag.put("c" + i, LongTag.valueOf(key));
+                i++;
+            }
+            chunksTag.putInt("count", i);
+            tag.put("loadedChunks", chunksTag);
+        }
     }
 
     @Override

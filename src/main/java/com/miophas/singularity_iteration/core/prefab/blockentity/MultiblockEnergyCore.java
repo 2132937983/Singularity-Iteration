@@ -1,13 +1,12 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.machine.IMultiblockStructure;
 
 import com.miophas.singularity_iteration.core.prefab.blockentity.GenericEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -110,16 +109,9 @@ public abstract class MultiblockEnergyCore extends GenericEnergyBlockEntity {
     public abstract void onMultiblockBroken();
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putBoolean("structureComplete", structureComplete);
+    protected void state(StateIO s) {
+        super.state(s);
+        structureComplete = s.io("structureComplete", structureComplete);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("structureComplete")) {
-            structureComplete = tag.getBoolean("structureComplete");
-        }
-    }
 }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess;
@@ -8,8 +9,6 @@ import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.api.registry.IMioIcifRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -281,45 +280,18 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (itemHandler != null) {
-            tag.put("Items", itemHandler.serializeNBT(registries));
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Items", itemHandler);
+        currentTick = s.io("CurrentTick", currentTick, StateIO.READING);
+        lastSourceValue = s.io("LastSourceValue", lastSourceValue, StateIO.READING);
+        shouldMachineWork = s.io("ShouldMachineWork", shouldMachineWork, StateIO.SYNC, StateIO.READING);
+        s.off(StateIO.READING, "BurnTime", "BurnDuration");   // it has no fire
+        if (s.loading()) {
+            structureDirty = true;
+            sourceValid = false;
+            biomeCheckedAt = Long.MIN_VALUE;
         }
-        tag.putInt("CurrentTick", currentTick);
-        tag.putFloat("LastSourceValue", lastSourceValue);
-        tag.putBoolean("ShouldMachineWork", shouldMachineWork);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        structureDirty = true;
-        sourceValid = false;
-        biomeCheckedAt = Long.MIN_VALUE;
-        if (itemHandler != null && tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        }
-        currentTick = tag.getInt("CurrentTick");
-        lastSourceValue = tag.getFloat("LastSourceValue");
-        shouldMachineWork = tag.getBoolean("ShouldMachineWork");
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        // 0.1.10.17 (E-2): the parent decides on the inventory (syncInventoryToClient).
-        tag.putBoolean("ShouldMachineWork", shouldMachineWork);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (itemHandler != null && tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        }
-        shouldMachineWork = tag.getBoolean("ShouldMachineWork");
     }
 
     @Override

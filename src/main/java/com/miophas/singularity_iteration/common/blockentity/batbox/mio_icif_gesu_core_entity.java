@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -12,7 +13,6 @@ import com.miophas.singularity_iteration.common.menu.storage.GESUCoreMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -240,31 +240,24 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("inputModuleCount", inputModuleCount);
-        tag.putInt("outputIvModuleCount", outputIvModuleCount);
-        tag.putInt("outputLuvModuleCount", outputLuvModuleCount);
-        net.minecraft.world.ContainerHelper.saveAllItems(tag, items, registries);
+    protected void state(StateIO s) {
+        super.state(s);
+        inputModuleCount = s.io("inputModuleCount", inputModuleCount);
+        outputIvModuleCount = s.io("outputIvModuleCount", outputIvModuleCount);
+        outputLuvModuleCount = s.io("outputLuvModuleCount", outputLuvModuleCount);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            items.clear();
+            net.minecraft.world.ContainerHelper.loadAllItems(tag, items, s.registries());
+            if (isStructureComplete()) {
+                updateEnergyRates();
+                needsRevalidation = true;
+            }
+        }
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            net.minecraft.world.ContainerHelper.saveAllItems(tag, items, s.registries());
+        }
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("inputModuleCount")) {
-            inputModuleCount = tag.getInt("inputModuleCount");
-        }
-        if (tag.contains("outputIvModuleCount")) {
-            outputIvModuleCount = tag.getInt("outputIvModuleCount");
-        }
-        if (tag.contains("outputLuvModuleCount")) {
-            outputLuvModuleCount = tag.getInt("outputLuvModuleCount");
-        }
-        items.clear();
-        net.minecraft.world.ContainerHelper.loadAllItems(tag, items, registries);
-        if (isStructureComplete()) {
-            updateEnergyRates();
-            needsRevalidation = true;
-        }
-    }
 }

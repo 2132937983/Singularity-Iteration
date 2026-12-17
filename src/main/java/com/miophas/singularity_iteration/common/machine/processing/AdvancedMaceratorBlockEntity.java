@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.machine.processing.AdvancedMaceratorMenu;
 import com.miophas.singularity_iteration.common.processing.Comminution;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
@@ -16,8 +17,6 @@ import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCac
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -234,19 +233,15 @@ public class AdvancedMaceratorBlockEntity extends com.miophas.singularity_iterat
     // ---- save --------------------------------------------------------------------------------------------------------
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putDouble("cyclone_speed", speed);
-        tag.putDouble("cyclone_carry", carry);
-        tag.putBoolean("cyclone_hold", holdSpeed);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        speed = Math.max(0, Math.min(1, tag.getDouble("cyclone_speed")));
-        carry = Math.max(0, Math.min(1, tag.getDouble("cyclone_carry")));
-        holdSpeed = tag.getBoolean("cyclone_hold");
+    protected void state(StateIO s) {
+        super.state(s);
+        speed = s.io("cyclone_speed", speed);
+        carry = s.io("cyclone_carry", carry);
+        holdSpeed = s.io("cyclone_hold", holdSpeed);
+        if (s.loading()) {
+            speed = Math.max(0, Math.min(1, speed));
+            carry = Math.max(0, Math.min(1, carry));
+        }
     }
 
     // ---- tick --------------------------------------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -16,7 +17,6 @@ import com.miophas.singularity_iteration.common.recipe.canner.mix.MixRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -1564,37 +1564,11 @@ tick 更新逻辑
     // ==================== NBT 数据保存 ====================
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        
-        // 保存输入流体槽数
-    tag.put("InputFluidTank", inputFluidTank.writeToNBT(registries, new CompoundTag()));
-        
-        // 保存输出流体槽数
-    tag.put("OutputFluidTank", outputFluidTank.writeToNBT(registries, new CompoundTag()));
-        
-        // 保存工作模式
-        tag.putInt("Mode", currentMode.getId());
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        
-        // 加载输入流体槽数
-    if (tag.contains("InputFluidTank")) {
-            inputFluidTank.readFromNBT(registries, tag.getCompound("InputFluidTank"));
-        }
-        
-        // 加载输出流体槽数
-    if (tag.contains("OutputFluidTank")) {
-            outputFluidTank.readFromNBT(registries, tag.getCompound("OutputFluidTank"));
-        }
-        
-        // 加载工作模式
-        if (tag.contains("Mode")) {
-            this.currentMode = Mode.fromId(tag.getInt("Mode"));
-        }
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("InputFluidTank", inputFluidTank);
+        s.tank("OutputFluidTank", outputFluidTank);
+        currentMode = Mode.fromId(s.io("Mode", currentMode.getId()));
     }
 
     // ==================== 模式相关方法 ====================

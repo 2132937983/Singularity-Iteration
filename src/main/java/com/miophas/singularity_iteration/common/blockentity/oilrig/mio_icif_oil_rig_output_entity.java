@@ -1,12 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.oilrig;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -14,7 +12,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class mio_icif_oil_rig_output_entity extends BlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_oil_rig_output_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
 
     private static final int TANK_CAPACITY = 128000;
 
@@ -59,16 +57,9 @@ public class mio_icif_oil_rig_output_entity extends BlockEntity implements com.m
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("fluidTank", fluidTank.writeToNBT(registries, new CompoundTag()));
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("fluidTank", fluidTank);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("fluidTank")) {
-            fluidTank.readFromNBT(registries, tag.getCompound("fluidTank"));
-        }
-    }
 }

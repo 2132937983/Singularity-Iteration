@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.ISlotValidator;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -19,22 +20,18 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -2524,30 +2521,29 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("scex_item_output_pending", scexItemOutput.save(registries));
-        tag.put("scex_item_input_pending", scexItemInput.save(registries));
-        fluidAutomation.save(tag, registries);
-        tag.put("inventory", itemHandler.serializeNBT(registries));
-        tag.putInt("progress", progress);
-        tag.putBoolean("is_working", isWorking);
-        if (overclockThrottle != 100) tag.putInt("scex_oc_throttle", overclockThrottle);   // 0.1.10.6
-        if (workCycleOpen && (cycleDurationFactor != 1.0F || cycleEnergyFactor != 1.0F)) {   // 0.1.11.2: only with cycle factors
-            CompoundTag cycle = new CompoundTag();
+    protected void state(StateIO s) {
+        super.state(s);
+        s.part("scex_item_output_pending", () -> scexItemOutput.save(s.registries()), t -> scexItemOutput.load(s.registries(), t), StateIO.PLACE);
+        s.part("scex_item_input_pending", () -> scexItemInput.save(s.registries()), t -> scexItemInput.load(s.registries(), t), StateIO.PLACE);
+        fluidAutomation.state(s);
+        s.items("inventory", itemHandler, syncInventoryToClient() ? StateIO.SYNC : 0);
+        progress = s.io("progress", progress, StateIO.SYNC, StateIO.PLACE);
+        isWorking = s.io("is_working", isWorking, StateIO.SYNC, StateIO.PLACE);
+        overclockThrottle = s.opt("scex_oc_throttle", overclockThrottle, 100);   // 0.1.10.6
+        // 0.1.11.2: the factors of a cycle in progress, only when it has some (the unscaled length follows from
+        // recalculateUpgradeStats below)
+        CompoundTag cycle = s.loading() ? s.tag().getCompound("scex_work_cycle") : new CompoundTag();
+        if (!s.loading() && workCycleOpen && (cycleDurationFactor != 1.0F || cycleEnergyFactor != 1.0F)) {
             cycle.putFloat("duration", cycleDurationFactor);
             cycle.putFloat("energy", cycleEnergyFactor);
-            tag.put("scex_work_cycle", cycle);
+            s.part("scex_work_cycle", () -> cycle, t -> { }, StateIO.PLACE);
         }
+        if (s.loading()) afterLoad(s, cycle);
     }
 
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        overclockThrottle = tag.contains("scex_oc_throttle") ? Math.max(0, Math.min(100, tag.getInt("scex_oc_throttle"))) : 100;
+    private void afterLoad(StateIO s, CompoundTag cycle) {
+        overclockThrottle = Math.max(0, Math.min(100, overclockThrottle));
         upgradeStatsDirty = true;
-        // 0.1.11.2: the factors of a cycle in progress (the unscaled length follows from recalculateUpgradeStats below)
-        CompoundTag cycle = tag.getCompound("scex_work_cycle");
         cycleUnscaledTicks = -1;
         workCycleOpen = !cycle.isEmpty();
         cycleDurationFactor = cycle.isEmpty() ? 1.0F
@@ -2557,26 +2553,12 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         cycleRecipeKnown = false;
         cycleBaseTicks = -1;
         cycleBaseEnergy = -1;
-        scexItemOutput.load(registries, tag.getCompound("scex_item_output_pending"));
-        scexItemInput.load(registries, tag.getCompound("scex_item_input_pending"));
-        fluidAutomation.load(tag, registries);
-        if (tag.contains("inventory")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("inventory"));
-        }
-        if (tag.contains("progress")) {
-            progress = tag.getInt("progress");
-        }
-        if (tag.contains("is_working")) {
-            isWorking = tag.getBoolean("is_working");
-        }
-        // Reset the input slot cache. The next tick initializes it again
-        lastInputStacks = null;
-
+        lastInputStacks = null;   // the next tick fills the cache of the input slots
         recalculateUpgradeStats();
         // The energy base class loads before the upgrade inventory. Restore against
         // the final capacity so a reload does not truncate an upgraded machine's EU.
-        if (tag.contains("energy", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
-            long saved = tag.getLong("energy");
+        if (s.has("energy")) {
+            long saved = s.tag().getLong("energy");
             IEnergyTileAccess api = getEnergyAPI();
             long cap = api.getMaxEnergy();
             if (saved > cap) {
@@ -2589,7 +2571,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
                 apiSetEnergy(saved);
             }
         }
-        energyStorage.scexLoadFraction(tag.getLong("scex_energy_fraction"));
+        energyStorage.scexLoadFraction(s.tag().getLong("scex_energy_fraction"));
+        if (s.receiving()) upgradeStatsDirty = true;
     }
 
     /**
@@ -2601,40 +2584,6 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      */
     protected boolean syncInventoryToClient() {
         return false;
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        // 0.1.10.17 (E-2): the inventory only when a subclass asks for it. A screen gets the items from
-        // its menu (vanilla sends all slots when the menu opens); the update tag goes to every player
-        // that tracks the chunk, with every chunk load.
-        if (syncInventoryToClient()) tag.put("inventory", itemHandler.serializeNBT(registries));
-        // Synchronize the work progress
-        tag.putInt("progress", progress);
-        // Synchronize the work state
-        tag.putBoolean("is_working", isWorking);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        // Synchronize the item stacks from the server
-        if (tag.contains("inventory")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("inventory"));
-        }
-        // Synchronize the work progress
-        if (tag.contains("progress")) {
-            progress = tag.getInt("progress");
-        }
-        // Synchronize the work state
-        if (tag.contains("is_working")) {
-            isWorking = tag.getBoolean("is_working");
-        }
-        // Reset the input slot cache. The next tick initializes it again
-        lastInputStacks = null;
-        upgradeStatsDirty = true;
     }
 
     // ==================== IProducerBlock interface implementation ====================

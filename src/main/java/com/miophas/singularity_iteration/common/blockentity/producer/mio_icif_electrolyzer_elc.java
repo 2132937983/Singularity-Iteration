@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -14,7 +15,6 @@ import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -296,35 +296,29 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putLong("ChemicalEnergy", chemicalEnergy);
-        tag.putLong("EnergyAccumulator", energyAccumulator);
-        tag.putInt("scex_electrolysis_version", 1);
-        tag.putLong("scex_legacy_cell_credit", legacyCellCredit);
-        tag.putLong("scex_uncertain_output", uncertainOutput);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        chemicalEnergy = Math.max(0, tag.getLong("ChemicalEnergy"));
-        if (tag.contains("scex_electrolysis_version")) {
-            energyAccumulator = Math.max(0, tag.getLong("EnergyAccumulator"));
-            legacyCellCredit = Math.max(0, tag.getLong("scex_legacy_cell_credit"));
-        } else {
-            energyAccumulator = 0;
-            legacyCellCredit = Math.max(0, tag.getLong("EnergyAccumulator"));
+    protected void state(StateIO s) {
+        super.state(s);
+        chemicalEnergy = s.io("ChemicalEnergy", chemicalEnergy);
+        uncertainOutput = s.io("scex_uncertain_output", uncertainOutput);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            chemicalEnergy = Math.max(0, chemicalEnergy);
+            uncertainOutput = Math.max(0, uncertainOutput);
+            if (tag.contains("scex_electrolysis_version")) {
+                energyAccumulator = Math.max(0, tag.getLong("EnergyAccumulator"));
+                legacyCellCredit = Math.max(0, tag.getLong("scex_legacy_cell_credit"));
+            } else {
+                energyAccumulator = 0;
+                legacyCellCredit = Math.max(0, tag.getLong("EnergyAccumulator"));
+            }
+            updateProgress();
         }
-        uncertainOutput = Math.max(0, tag.getLong("scex_uncertain_output"));
-        updateProgress();
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        // 0.1.10.17 (E-2): the client tag of the parent only. This used to add the whole save (inventory,
-        // tanks, credits); the screen gets those from its menu data, and nothing else reads them on the client.
-        return super.getUpdateTag(registries);
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            tag.putLong("EnergyAccumulator", energyAccumulator);
+            tag.putInt("scex_electrolysis_version", 1);
+            tag.putLong("scex_legacy_cell_credit", legacyCellCredit);
+        }
     }
 
     // ==================== Getters ====================

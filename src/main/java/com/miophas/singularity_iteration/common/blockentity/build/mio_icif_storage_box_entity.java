@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.build;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IStorageBlock;
 
 import com.miophas.singularity_iteration.common.block.build.mio_icif_storage_box;
@@ -9,7 +10,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.menu.storage.StorageBoxMenu;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -18,12 +18,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class mio_icif_storage_box_entity extends BlockEntity implements Container, MenuProvider, IStorageBlock,
+public class mio_icif_storage_box_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements Container, MenuProvider, IStorageBlock,
         com.miophas.singularity_iteration.common.item.LargeStackContainer {
 
     private MachineItemHandler itemHandler;
@@ -175,37 +174,20 @@ public class mio_icif_storage_box_entity extends BlockEntity implements Containe
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("SlotCount", slotCount);
-        tag.putString("StorageType", storageType);
-        tag.put("Items", itemHandler.serializeNBT(registries));
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("SlotCount")) {
-            int savedSlotCount = tag.getInt("SlotCount");
-            if (savedSlotCount != slotCount) {
-                SlotLayout layout = SlotLayout.builder().extra(savedSlotCount).build();
-                this.itemHandler = new MachineItemHandler(layout) {
-                    @Override
-                    protected void onContentsChanged(int slot) {
-                        setChanged();
-                    }
-                };
-                this.slotCount = savedSlotCount;
-            }
+    protected void state(StateIO s) {
+        super.state(s);
+        storageType = s.io("StorageType", storageType);
+        int count = s.io("SlotCount", slotCount);
+        if (count != slotCount) {
+            slotCount = count;
+            itemHandler = new MachineItemHandler(SlotLayout.builder().extra(count).build()) {
+                @Override
+                protected void onContentsChanged(int slot) {
+                    setChanged();
+                }
+            };
         }
-        if (tag.contains("StorageType")) {
-            this.storageType = tag.getString("StorageType");
-        }
-        // 注意：不根据槽位数量推断类型，因为青铜和铁质都是45槽
-        // 旧存档如果没有StorageType，保持默认值"wood"
-        if (tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
-        }
+        s.items("Items", itemHandler);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_steam_repressurizer;
@@ -13,7 +14,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.runtime.energy.PlatformHeatStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -183,29 +183,29 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
         return combinedFluidHandler;
     }
 
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inputTank", inputTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("outputTank", outputTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("items", itemHandler.serializeNBT(registries));
-        tag.putInt("repressurizerVersion", SAVE_VERSION);
-    }
-
-    @Override public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("inputTank")) inputTank.readFromNBT(registries, tag.getCompound("inputTank"));
-        if (tag.contains("outputTank")) outputTank.readFromNBT(registries, tag.getCompound("outputTank"));
-        if (tag.contains("items")) itemHandler.deserializeNBT(registries, tag.getCompound("items"));
-        if (tag.getInt("repressurizerVersion") < SAVE_VERSION) {
-            long extraHeat = Math.max(0, tag.getInt("currentHeat"));
-            setHeat(getHeatStored() + Math.min(extraHeat, Long.MAX_VALUE - getHeatStored()));
-            // Old implementation incorrectly produced superheated steam. Retain the volume,
-            // migrate it to the correct product, and never truncate a legacy >10k mB balance.
-            if (!outputTank.isEmpty() && outputTank.getFluid().getFluid() == mio_icif_fluids.SUPERHEATEDSTEAM.get()) {
-                outputTank.setFluid(new FluidStack(mio_icif_fluids.STEAM.get(), outputTank.getFluidAmount()));
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("inputTank", inputTank);
+        s.tank("outputTank", outputTank);
+        s.items("items", itemHandler);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            if (tag.getInt("repressurizerVersion") < SAVE_VERSION) {
+                long extraHeat = Math.max(0, tag.getInt("currentHeat"));
+                setHeat(getHeatStored() + Math.min(extraHeat, Long.MAX_VALUE - getHeatStored()));
+                // Old implementation incorrectly produced superheated steam. Retain the volume,
+                // migrate it to the correct product, and never truncate a legacy >10k mB balance.
+                if (!outputTank.isEmpty() && outputTank.getFluid().getFluid() == mio_icif_fluids.SUPERHEATEDSTEAM.get()) {
+                    outputTank.setFluid(new FluidStack(mio_icif_fluids.STEAM.get(), outputTank.getFluidAmount()));
+                }
             }
+            isWorking = false;
         }
-        isWorking = false;
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            tag.putInt("repressurizerVersion", SAVE_VERSION);
+        }
     }
 
     @Override public Component getDisplayName() {

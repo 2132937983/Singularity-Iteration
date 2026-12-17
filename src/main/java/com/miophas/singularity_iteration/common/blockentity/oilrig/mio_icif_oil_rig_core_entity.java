@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.oilrig;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
@@ -15,7 +16,6 @@ import com.miophas.singularity_iteration.common.multiblock.mio_icif_oil_rig_vali
 import com.miophas.singularity_iteration.common.menu.oilrig.OilRigPanelMenu;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
@@ -335,25 +335,23 @@ public class mio_icif_oil_rig_core_entity extends MultiblockEnergyCore {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("offsetY", offsetY);
-        tag.putInt("offsetFlag", offsetFlag);
-        tag.putBoolean("isRigFinish", isRigFinish);
-        tag.putBoolean("haveEnergy", haveEnergy);
-        tag.put(OilRigDrilling.OWNER_KEY, actionOwner.save());
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("offsetY")) offsetY = tag.getInt("offsetY");
-        if (tag.contains("offsetFlag")) offsetFlag = tag.getInt("offsetFlag");
-        if (tag.contains("isRigFinish")) isRigFinish = tag.getBoolean("isRigFinish");
-        if (tag.contains("haveEnergy")) haveEnergy = tag.getBoolean("haveEnergy");
-        actionOwner = MachineActionOwner.load(tag, OilRigDrilling.OWNER_KEY, OilRigDrilling.LEGACY_ACTOR);
-        if (isStructureComplete()) {
-            needsRevalidation = true;
+    protected void state(StateIO s) {
+        super.state(s);
+        offsetY = s.io("offsetY", offsetY);
+        offsetFlag = s.io("offsetFlag", offsetFlag);
+        isRigFinish = s.io("isRigFinish", isRigFinish);
+        haveEnergy = s.io("haveEnergy", haveEnergy);
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            actionOwner = MachineActionOwner.load(tag, OilRigDrilling.OWNER_KEY, OilRigDrilling.LEGACY_ACTOR);
+            if (isStructureComplete()) {
+                needsRevalidation = true;
+            }
+        }
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            tag.put(OilRigDrilling.OWNER_KEY, actionOwner.save());
         }
     }
+
 }

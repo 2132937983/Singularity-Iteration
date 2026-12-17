@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
@@ -163,26 +164,10 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
 
     /** Each tank is saved under its own key. This prevents conflicts with keys that specific machines already use, such as {@code fluid}/{@code InputTank}. */
     @Override
-    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void state(StateIO s) {
+        super.state(s);
         List<net.neoforged.neoforge.fluids.capability.templates.FluidTank> tanks = ensureTanks();
-        for (int i = 0; i < tanks.size(); i++) {
-            var tankTag = new net.minecraft.nbt.CompoundTag();
-            tanks.get(i).writeToNBT(registries, tankTag);
-            tag.put(tankKey(i), tankTag);
-        }
-    }
-
-    @Override
-    public void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        List<net.neoforged.neoforge.fluids.capability.templates.FluidTank> tanks = ensureTanks();
-        for (int i = 0; i < tanks.size(); i++) {
-            String key = tankKey(i);
-            if (tag.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-                tanks.get(i).readFromNBT(registries, tag.getCompound(key));
-            }
-        }
+        for (int i = 0; i < tanks.size(); i++) s.tank(tankKey(i), tanks.get(i));
     }
 
     private static String tankKey(int index) {

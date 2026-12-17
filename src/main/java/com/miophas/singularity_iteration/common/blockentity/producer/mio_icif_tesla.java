@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -8,7 +9,6 @@ import com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes;
 import com.miophas.singularity_iteration.common.util.RadiationProtectionUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.damagesource.DamageSource;
@@ -307,36 +307,35 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("WorkTimer", workTimer);
-        
-        // 保存上次攻击的实体UUID
-        CompoundTag attackedTag = new CompoundTag();
-        int i = 0;
-        for (UUID uuid : lastAttackedEntities) {
-            attackedTag.putUUID("Entity" + i, uuid);
-            i++;
-        }
-        attackedTag.putInt("Count", i);
-        tag.put("LastAttacked", attackedTag);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        workTimer = tag.getInt("WorkTimer");
-        
-        // 读取上次攻击的实体UUID
-        lastAttackedEntities.clear();
-        if (tag.contains("LastAttacked")) {
-            CompoundTag attackedTag = tag.getCompound("LastAttacked");
-            int count = attackedTag.getInt("Count");
-            for (int i = 0; i < count; i++) {
-                if (attackedTag.hasUUID("Entity" + i)) {
-                    lastAttackedEntities.add(attackedTag.getUUID("Entity" + i));
+    protected void state(StateIO s) {
+        super.state(s);
+        workTimer = s.io("WorkTimer", workTimer, StateIO.PLACE);
+        s.off(StateIO.PLACE, "LastAttacked");
+        if (s.loading()) {
+            CompoundTag tag = s.tag();
+            // 读取上次攻击的实体UUID
+            lastAttackedEntities.clear();
+            if (tag.contains("LastAttacked")) {
+                CompoundTag attackedTag = tag.getCompound("LastAttacked");
+                int count = attackedTag.getInt("Count");
+                for (int i = 0; i < count; i++) {
+                    if (attackedTag.hasUUID("Entity" + i)) {
+                        lastAttackedEntities.add(attackedTag.getUUID("Entity" + i));
+                    }
                 }
             }
+        }
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            // 保存上次攻击的实体UUID
+            CompoundTag attackedTag = new CompoundTag();
+            int i = 0;
+            for (UUID uuid : lastAttackedEntities) {
+                attackedTag.putUUID("Entity" + i, uuid);
+                i++;
+            }
+            attackedTag.putInt("Count", i);
+            tag.put("LastAttacked", attackedTag);
         }
     }
 

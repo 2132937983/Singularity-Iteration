@@ -1,20 +1,18 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IHeatGeneratorBlock;
 import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -420,43 +418,20 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
     // ==================== NBT 序列化 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Items", itemHandler.serializeNBT(registries));
-        tag.put("InputTank", inputTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("OutputTank", outputTank.writeToNBT(registries, new CompoundTag()));
-        tag.putInt("ConductorCount", conductorCount);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        // 0.1.10.17 (E-2): the client tag of the parent only. This used to add the whole save (inventory,
-        // tanks, credits); the screen gets those from its menu data, and nothing else reads them on the client.
-        return super.getUpdateTag(registries);
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        loadAdditional(tag, registries);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("Items")) {
-            itemHandler.deserializeNBT(registries, tag.getCompound("Items"));
+    protected void state(StateIO s) {
+        super.state(s);
+        s.items("Items", itemHandler);
+        s.tank("InputTank", inputTank);
+        s.tank("OutputTank", outputTank);
+        if (s.loading()) {
+            if (s.has("HeatStored")) heatStorage.setHeat(s.tag().getInt("HeatStored"));
+            updateConductorCount();
+            currentHeatOutput = Math.min(conductorCount * HEAT_PER_CONDUCTOR, MAX_HEAT_OUTPUT);
         }
-        if (tag.contains("InputTank")) {
-            inputTank.readFromNBT(registries, tag.getCompound("InputTank"));
+        if (s.saving()) {
+            CompoundTag tag = s.tag();
+            tag.putInt("ConductorCount", conductorCount);
         }
-        if (tag.contains("OutputTank")) {
-            outputTank.readFromNBT(registries, tag.getCompound("OutputTank"));
-        }
-        if (tag.contains("HeatStored")) {
-            heatStorage.setHeat(tag.getInt("HeatStored"));
-        }
-        updateConductorCount();
-        currentHeatOutput = Math.min(conductorCount * HEAT_PER_CONDUCTOR, MAX_HEAT_OUTPUT);
     }
 
     // ==================== 对外查询 ====================

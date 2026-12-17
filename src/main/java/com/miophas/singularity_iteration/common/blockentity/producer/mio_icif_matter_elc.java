@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
@@ -19,7 +20,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -261,28 +261,34 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
     private long lastInput;
     private static void putAmount(CompoundTag tag,String key,EnergyAmount value){var t=new CompoundTag();t.putLong("whole",value.whole());t.putLong("fraction",value.fraction());tag.put(key,t);}
     private static EnergyAmount amount(CompoundTag tag,String key){var t=tag.getCompound(key);return new EnergyAmount(t.getLong("whole"),t.getLong("fraction"));}
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider provider){
-        super.saveAdditional(tag,provider);tag.put("UuMatterTank",matter.writeToNBT(provider,new CompoundTag()));tag.putInt("Scrap",getScrap());tag.putDouble("LastEnergy",legacyLastEnergy);
-        var s=new CompoundTag();s.putInt("version",1);putAmount(s,"work",work);putAmount(s,"amplifier",amplifier);s.put("hold",hold.copy());tag.put("scex_matter",s);
+    @Override
+    protected void state(StateIO s) {
+        if (s.loading()) ready=false;
+        super.state(s);
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            tag.put("UuMatterTank",matter.writeToNBT(s.registries(),new CompoundTag()));tag.putInt("Scrap",getScrap());tag.putDouble("LastEnergy",legacyLastEnergy);
+            var own=new CompoundTag();own.putInt("version",1);putAmount(own,"work",work);putAmount(own,"amplifier",amplifier);own.put("hold",hold.copy());tag.put("scex_matter",own);
+        }
+        if (s.loading() && !s.receiving()) {
+            matter.readFromNBT(s.registries(),tag.getCompound("UuMatterTank"));
+            work=EnergyAmount.ZERO;amplifier=EnergyAmount.ZERO;hold=new CompoundTag();legacyLastEnergy=tag.getDouble("LastEnergy");
+            try{
+                new EnergyAmount(tag.getLong("energy"),tag.getLong("scex_energy_fraction"));
+                if(tag.contains("scex_matter",Tag.TAG_COMPOUND)){
+                    var own=tag.getCompound("scex_matter");if(own.getInt("version")!=1)hold=own.copy();
+                    else{work=amount(own,"work");amplifier=amount(own,"amplifier");hold=own.getCompound("hold").copy();}
+                }else{
+                    // Legacy stored EU was already displayed fabrication progress. LastEnergy is
+                    // retained as provenance, never used to award speculative historical bonuses.
+                    work=new EnergyAmount(tag.getLong("energy"),tag.getLong("scex_energy_fraction"));
+                    amplifier=EnergyAmount.of(tag.getInt("Scrap"));energyStorage.setEnergy(0);energyStorage.scexLoadFraction(0);
+                }
+                if(work.whole()>1000000000L||amplifier.whole()>1000000000L||tag.getLong("energy")>1000000000L
+                    ||matter.getFluidAmount()>UUMATTER_CAPACITY||!matter.isEmpty()&&!matter.isFluidValid(matter.getFluid())||!Double.isFinite(legacyLastEnergy))throw new IllegalArgumentException("Saved state out of range");
+            }catch(IllegalArgumentException ex){hold=tag.copy();hold.putString("reason","Invalid saved matter ledger retained");}
+            isWorking=false;amplifying=false;recalculateUpgradeStats();
+        }
     }
-    @Override public void loadAdditional(CompoundTag tag,HolderLookup.Provider provider){
-        ready=false;
-        super.loadAdditional(tag,provider);matter.readFromNBT(provider,tag.getCompound("UuMatterTank"));
-        work=EnergyAmount.ZERO;amplifier=EnergyAmount.ZERO;hold=new CompoundTag();legacyLastEnergy=tag.getDouble("LastEnergy");
-        try{
-            new EnergyAmount(tag.getLong("energy"),tag.getLong("scex_energy_fraction"));
-            if(tag.contains("scex_matter",Tag.TAG_COMPOUND)){
-                var s=tag.getCompound("scex_matter");if(s.getInt("version")!=1)hold=s.copy();
-                else{work=amount(s,"work");amplifier=amount(s,"amplifier");hold=s.getCompound("hold").copy();}
-            }else{
-                // Legacy stored EU was already displayed fabrication progress. LastEnergy is
-                // retained as provenance, never used to award speculative historical bonuses.
-                work=new EnergyAmount(tag.getLong("energy"),tag.getLong("scex_energy_fraction"));
-                amplifier=EnergyAmount.of(tag.getInt("Scrap"));energyStorage.setEnergy(0);energyStorage.scexLoadFraction(0);
-            }
-            if(work.whole()>1000000000L||amplifier.whole()>1000000000L||tag.getLong("energy")>1000000000L
-                ||matter.getFluidAmount()>UUMATTER_CAPACITY||!matter.isEmpty()&&!matter.isFluidValid(matter.getFluid())||!Double.isFinite(legacyLastEnergy))throw new IllegalArgumentException("Saved state out of range");
-        }catch(IllegalArgumentException ex){hold=tag.copy();hold.putString("reason","Invalid saved matter ledger retained");}
-        isWorking=false;amplifying=false;recalculateUpgradeStats();
-    }
+
 }

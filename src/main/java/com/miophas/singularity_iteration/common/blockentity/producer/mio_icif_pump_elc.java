@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
 
 import com.mojang.authlib.GameProfile;
@@ -16,7 +17,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -789,54 +789,52 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
     public int getTargetOffset() { return targetOffset; }
     public boolean includesWaterlogged() { return includeWaterlogged; }
     public PumpSurvey getSurvey() { return survey; }
-    @Override public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        var own = new CompoundTag(); own.putInt("PaidWork", paidWork);
-        own.put("Tank", tank.writeToNBT(registries, new CompoundTag()));
-        own.put("ActionOwner", actionOwner.save());
-        own.putInt("Mode", mode); own.putInt("Keep", keepBuckets); own.putInt("Target", targetOffset);
-        own.putBoolean("Waterlogged", includeWaterlogged);
-        if (unmappedLegacy != null) own.put("UnmappedLegacy", unmappedLegacy.copy());
-        if (uncertainRemoval != null) own.put("UncertainRemoval", uncertainRemoval.copy());
-        tag.put(SAVE_KEY, own);
-    }
-    @Override public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        if (changing) throw new IllegalStateException("Cannot load an active pump transaction");
-        super.loadAdditional(tag, registries);
-        paidWork = 0; tank.setFluid(FluidStack.EMPTY); unmappedLegacy = null; uncertainRemoval = null;
-        forgetSearch(false); lastCompletion = Long.MIN_VALUE;
-        if (tag.contains(SAVE_KEY, Tag.TAG_COMPOUND)) {
-            var own = tag.getCompound(SAVE_KEY);
-            actionOwner = MachineActionOwner.load(own, "ActionOwner", LEGACY_ACTOR);
-            mode = own.getInt("Mode") == MODE_DISCHARGE ? MODE_DISCHARGE : MODE_PUMP;
-            keepBuckets = Math.max(0, Math.min(PumpSurvey.CAP, own.getInt("Keep")));
-            targetOffset = Math.max(TARGET_MIN, Math.min(TARGET_MAX, own.getInt("Target")));
-            includeWaterlogged = !own.contains("Waterlogged") || own.getBoolean("Waterlogged");
-            survey.clear(); peak = 0; activeCell = null; statusFlags = 0;
-            if (!own.contains("PaidWork", Tag.TAG_INT) || own.getInt("PaidWork") < 0 || own.getInt("PaidWork") > DEFAULT_WORK_TIME
-                    || !own.contains("Tank", Tag.TAG_COMPOUND)
-                    || own.contains("UnmappedLegacy") && !own.contains("UnmappedLegacy", Tag.TAG_COMPOUND)
-                    || own.contains("UncertainRemoval") && !own.contains("UncertainRemoval", Tag.TAG_COMPOUND)) unmappedLegacy = tag.copy();
-            else {
-                paidWork = own.getInt("PaidWork"); tank.readFromNBT(registries, own.getCompound("Tank"));
-                boolean invalidTank = (!own.getCompound("Tank").isEmpty() && tank.isEmpty()) || tank.getFluidAmount() > FLUID_CAPACITY;
-                if (invalidTank) unmappedLegacy = tag.copy();
-                else if (own.contains("UnmappedLegacy", Tag.TAG_COMPOUND)) unmappedLegacy = own.getCompound("UnmappedLegacy").copy();
-                if (own.contains("UncertainRemoval", Tag.TAG_COMPOUND)) uncertainRemoval = own.getCompound("UncertainRemoval").copy();
-            }
-        } else {
-            actionOwner = MachineActionOwner.legacy(LEGACY_ACTOR);
-            if (!tag.isEmpty()) unmappedLegacy = tag.copy();
+    @Override
+    protected void state(StateIO s) {
+        if (s.loading() && changing) throw new IllegalStateException("Cannot load an active pump transaction");
+        super.state(s);
+        CompoundTag tag = s.tag();
+        if (s.saving()) {
+            var own = new CompoundTag(); own.putInt("PaidWork", paidWork);
+            own.put("Tank", tank.writeToNBT(s.registries(), new CompoundTag()));
+            own.put("ActionOwner", actionOwner.save());
+            own.putInt("Mode", mode); own.putInt("Keep", keepBuckets); own.putInt("Target", targetOffset);
+            own.putBoolean("Waterlogged", includeWaterlogged);
+            if (unmappedLegacy != null) own.put("UnmappedLegacy", unmappedLegacy.copy());
+            if (uncertainRemoval != null) own.put("UncertainRemoval", uncertainRemoval.copy());
+            tag.put(SAVE_KEY, own);
         }
-        isWorking = false; progress = paidWork;
-    }
-    // 将方块实体的完整数据序列化为网络同步标签，供客户端渲染/显示使用
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        // 0.1.10.17 (E-2): the client tag of the parent only. This used to add the whole save (inventory,
-        // tanks, credits); the screen gets those from its menu data, and nothing else reads them on the client.
-        return super.getUpdateTag(registries);
+        if (s.loading() && !s.receiving()) {
+                    paidWork = 0; tank.setFluid(FluidStack.EMPTY); unmappedLegacy = null; uncertainRemoval = null;
+            forgetSearch(false); lastCompletion = Long.MIN_VALUE;
+            if (tag.contains(SAVE_KEY, Tag.TAG_COMPOUND)) {
+                var own = tag.getCompound(SAVE_KEY);
+                actionOwner = MachineActionOwner.load(own, "ActionOwner", LEGACY_ACTOR);
+                mode = own.getInt("Mode") == MODE_DISCHARGE ? MODE_DISCHARGE : MODE_PUMP;
+                keepBuckets = Math.max(0, Math.min(PumpSurvey.CAP, own.getInt("Keep")));
+                targetOffset = Math.max(TARGET_MIN, Math.min(TARGET_MAX, own.getInt("Target")));
+                includeWaterlogged = !own.contains("Waterlogged") || own.getBoolean("Waterlogged");
+                survey.clear(); peak = 0; activeCell = null; statusFlags = 0;
+                if (!own.contains("PaidWork", Tag.TAG_INT) || own.getInt("PaidWork") < 0 || own.getInt("PaidWork") > DEFAULT_WORK_TIME
+                        || !own.contains("Tank", Tag.TAG_COMPOUND)
+                        || own.contains("UnmappedLegacy") && !own.contains("UnmappedLegacy", Tag.TAG_COMPOUND)
+                        || own.contains("UncertainRemoval") && !own.contains("UncertainRemoval", Tag.TAG_COMPOUND)) unmappedLegacy = tag.copy();
+                else {
+                    paidWork = own.getInt("PaidWork"); tank.readFromNBT(s.registries(), own.getCompound("Tank"));
+                    boolean invalidTank = (!own.getCompound("Tank").isEmpty() && tank.isEmpty()) || tank.getFluidAmount() > FLUID_CAPACITY;
+                    if (invalidTank) unmappedLegacy = tag.copy();
+                    else if (own.contains("UnmappedLegacy", Tag.TAG_COMPOUND)) unmappedLegacy = own.getCompound("UnmappedLegacy").copy();
+                    if (own.contains("UncertainRemoval", Tag.TAG_COMPOUND)) uncertainRemoval = own.getCompound("UncertainRemoval").copy();
+                }
+            } else {
+                actionOwner = MachineActionOwner.legacy(LEGACY_ACTOR);
+                if (!tag.isEmpty()) unmappedLegacy = tag.copy();
+            }
+            isWorking = false; progress = paidWork;
+        }
     }
 
+    // 将方块实体的完整数据序列化为网络同步标签，供客户端渲染/显示使用
     @Override
     public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
         java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> out = new java.util.ArrayList<>();

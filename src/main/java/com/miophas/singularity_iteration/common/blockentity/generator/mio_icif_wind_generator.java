@@ -1,13 +1,12 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -389,49 +388,19 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
     // ==================== NBT 数据保存 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putBoolean("IsGenerating", isGenerating);
-        tag.putInt("WindStrength", windStrength);
-        tag.putInt("TicksUntilUpdate", ticksUntilUpdate);
-        tag.putLong("CurrentEnergyOutput", currentEnergyOutput);
-        tag.putInt("ObstacleCount", obstacleCount);
-        tag.putInt("EffectiveHeight", effectiveHeight);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        isGenerating = tag.getBoolean("IsGenerating");
-        windStrength = tag.getInt("WindStrength");
-        ticksUntilUpdate = tag.getInt("TicksUntilUpdate");
-        currentEnergyOutput = tag.getLong("CurrentEnergyOutput");
-        obstacleCount = tag.getInt("ObstacleCount");
-        effectiveHeight = tag.getInt("EffectiveHeight");
-        windStrength = Math.clamp(windStrength, MIN_WIND_STRENGTH, MAX_WIND_STRENGTH);
-        ticksUntilUpdate = 0;
-        currentEnergyOutput = 0;
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.putBoolean("IsGenerating", isGenerating);
-        tag.putInt("WindStrength", windStrength);
-        tag.putLong("CurrentEnergyOutput", currentEnergyOutput);
-        tag.putInt("ObstacleCount", obstacleCount);
-        tag.putInt("EffectiveHeight", effectiveHeight);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        isGenerating = tag.getBoolean("IsGenerating");
-        windStrength = tag.getInt("WindStrength");
-        currentEnergyOutput = tag.getLong("CurrentEnergyOutput");
-        obstacleCount = tag.getInt("ObstacleCount");
-        effectiveHeight = tag.getInt("EffectiveHeight");
+    protected void state(StateIO s) {
+        super.state(s);
+        isGenerating = s.io("IsGenerating", isGenerating, StateIO.SYNC, StateIO.READING);
+        windStrength = s.io("WindStrength", windStrength, StateIO.SYNC, StateIO.READING);
+        ticksUntilUpdate = s.io("TicksUntilUpdate", ticksUntilUpdate, StateIO.READING);
+        currentEnergyOutput = s.io("CurrentEnergyOutput", currentEnergyOutput, StateIO.SYNC, StateIO.READING);
+        obstacleCount = s.io("ObstacleCount", obstacleCount, StateIO.SYNC, StateIO.READING);
+        effectiveHeight = s.io("EffectiveHeight", effectiveHeight, StateIO.SYNC, StateIO.READING);
+        if (s.loading()) {
+            windStrength = Math.clamp(windStrength, MIN_WIND_STRENGTH, MAX_WIND_STRENGTH);
+            ticksUntilUpdate = 0;
+            if (!s.receiving()) currentEnergyOutput = 0;
+        }
     }
 
     // ==================== MenuProvider 接口实现 ====================

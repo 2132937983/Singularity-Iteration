@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import net.minecraft.nbt.CompoundTag;
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -388,23 +390,12 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
         }
     }
 
-    @Override protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("CropScanIndex", scanIndex);
-        if (!pendingDrops.isEmpty()) {
-            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-            for (ItemStack stack : pendingDrops) if (!stack.isEmpty()) list.add(stack.save(registries));
-            tag.put("PendingDrops", list);
-        }
-    }
-    @Override public void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        scanIndex = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.restore(tag.getInt("CropScanIndex"));
-        pendingDrops.clear();
-        net.minecraft.nbt.ListTag list = tag.getList("PendingDrops", net.minecraft.nbt.Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); i++) {
-            ItemStack.parse(registries, list.getCompound(i)).filter(s -> !s.isEmpty()).ifPresent(pendingDrops::add);
-        }
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        scanIndex = s.io("CropScanIndex", scanIndex, StateIO.READING);
+        s.stacks("PendingDrops", pendingDrops);
+        if (s.loading()) scanIndex = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.restore(scanIndex);
     }
 
     @Override

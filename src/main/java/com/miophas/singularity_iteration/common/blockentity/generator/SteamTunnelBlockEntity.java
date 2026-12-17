@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_steam_tunnel;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_steam_tunnel_part;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_steam_turbine_rotor;
@@ -12,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -23,7 +23,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -46,7 +45,7 @@ import org.jetbrains.annotations.Nullable;
  * netherite, {@link mio_icif_block_steam_turbine_rotor.Tier}); the steam and water per step stay the same. Without rotors a step
  * makes 512 EU as before, with three netherite rotors 992 EU (3,968 EU/t).
  */
-public class SteamTunnelBlockEntity extends BlockEntity implements IFluidHandler {
+public class SteamTunnelBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements IFluidHandler {
     public static final int STEAM_CAPACITY = 16_000, WATER_CAPACITY = 2_000;
     public static final int STEAM_PER_STEP = 1_024, MAX_STEPS = 4, CHECK_TICKS = 20;
     /** EU of a step without rotors; {@link #MAX_STEP_EU} with three netherite rotors. */
@@ -316,29 +315,14 @@ public class SteamTunnelBlockEntity extends BlockEntity implements IFluidHandler
     // ------------------------------------------------------------------ save
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Steam", steam.writeToNBT(registries, new CompoundTag()));
-        tag.put("Water", water.writeToNBT(registries, new CompoundTag()));
-        tag.putLong("Energy", energy);
-        tag.putInt("Condensate", condensate);
-        tag.putBoolean("Formed", formed);
-        ListTag list = new ListTag();
-        for (BlockPos port : ports) list.add(NbtUtils.writeBlockPos(port));
-        tag.put("Ports", list);
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        steam.readFromNBT(registries, tag.getCompound("Steam"));
-        water.readFromNBT(registries, tag.getCompound("Water"));
-        energy = Math.max(0, Math.min(MAX_ENERGY, tag.getLong("Energy")));
-        condensate = Math.max(0, tag.getInt("Condensate"));
-        formed = tag.getBoolean("Formed");
-        ports.clear();
-        for (Tag t : tag.getList("Ports", Tag.TAG_INT_ARRAY))
-            if (t instanceof net.minecraft.nbt.IntArrayTag a && a.size() == 3) ports.add(new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()));
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("Steam", steam);
+        s.tank("Water", water);
+        energy = Math.clamp(s.io("Energy", energy), 0, MAX_ENERGY);
+        condensate = Math.max(0, s.io("Condensate", condensate));
+        formed = s.io("Formed", formed);
+        s.positions("Ports", ports);
     }
 
     /** A block entity of the shell that serves a controller (fluid port, power port). */

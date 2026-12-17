@@ -1,8 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -29,7 +28,7 @@ import java.util.List;
  * @param <T> the own type, so that {@link #getConnectedTanks()} returns the concrete subtype
  */
 @SuppressWarnings("null")
-public abstract class AbstractTankBlockEntity<T extends AbstractTankBlockEntity<T>> extends BlockEntity {
+public abstract class AbstractTankBlockEntity<T extends AbstractTankBlockEntity<T>> extends StatefulBlockEntity {
 
     public final int tankCapacity;
 
@@ -256,20 +255,9 @@ public abstract class AbstractTankBlockEntity<T extends AbstractTankBlockEntity<
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        CompoundTag fluidTag = new CompoundTag();
-        fluidTank.writeToNBT(registries, fluidTag);
-        tag.put("FluidTank", fluidTag);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("FluidTank")) {
-            CompoundTag fluidTag = tag.getCompound("FluidTank");
-            fluidTank.readFromNBT(registries, fluidTag);
-        }
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("FluidTank", fluidTank, StateIO.SYNC);
     }
 
     // ==================== Client sync ====================
@@ -280,21 +268,4 @@ public abstract class AbstractTankBlockEntity<T extends AbstractTankBlockEntity<
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        CompoundTag fluidTag = new CompoundTag();
-        fluidTank.writeToNBT(registries, fluidTag);
-        tag.put("FluidTank", fluidTag);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
-        if (tag.contains("FluidTank")) {
-            CompoundTag fluidTag = tag.getCompound("FluidTank");
-            fluidTank.readFromNBT(registries, fluidTag);
-        }
-    }
 }

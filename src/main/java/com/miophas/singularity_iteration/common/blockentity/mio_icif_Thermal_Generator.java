@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.blockentity;
 
-import net.minecraft.nbt.CompoundTag;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
@@ -81,7 +80,7 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
      */
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.ThermalGeneratorMenu(id, playerInventory, this, this.getItemHandler(), getContainerData());
+        return new com.miophas.singularity_iteration.common.menu.generator.ThermalGeneratorMenu(id, playerInventory, this);
     }
 
     // ---- 0.1.11.10: furnace temperature, the damper, the chart recorder, the comparator ----------------------------
@@ -95,7 +94,6 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     /** Chart: one revolution is one game day; a point every 300 ticks (15 s), 80 points. */
     public static final int REVOLUTION = 24000, SAMPLE = 300, SAMPLES = REVOLUTION / SAMPLE;
 
-    public static final int DATA_COUNT = 12 + SAMPLES / 2;
 
     /** Furnace temperature 0..1 (0 cold, 1 full output). */
     private double heat;
@@ -110,6 +108,9 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
 
     public double getHeat() { return heat; }
     public boolean isBanked() { return banked; }
+    public boolean isFiring() { return burnLeft > 0 && !banked && lastOutput > 0; }
+    /** Heat and output for the screen, see {@link com.miophas.singularity_iteration.common.energy.Recorder#pack}. */
+    public int[] record() { return com.miophas.singularity_iteration.common.energy.Recorder.pack(chartHeat, chartOutput); }
     public double getBurnLeft() { return burnLeft; }
     public double getLastOutput() { return lastOutput; }
 
@@ -201,40 +202,6 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     /** 0 is blank paper; 1..255 is ink at 0..1. */
     private static byte ink(double v) {
         return (byte) (1 + (int) Math.round(Math.max(0, Math.min(1, v)) * 254));
-    }
-
-    /**
-     * Menu data: 0 firing, 1 heat x1000, 2 output EU/t x100, 3 energy, 4 capacity, 5 banked, 6 burn left (ticks),
-     * 7 burn duration, 8 fuel in the slot, 9 burn ticks of one, 10 time in the revolution, 11 full output EU/t x100,
-     * 12.. the chart, two points (heat, output, heat, output bytes) an int.
-     */
-    public net.minecraft.world.inventory.ContainerData getContainerData() {
-        return new net.minecraft.world.inventory.ContainerData() {
-            @Override public int getCount() { return DATA_COUNT; }
-            @Override public void set(int i, int v) { }
-            @Override public int get(int i) {
-                ItemStack fuel = itemHandler.getStackInSlot(FUEL_SLOT);
-                return switch (i) {
-                    case 0 -> burnLeft > 0 && !banked && lastOutput > 0 ? 1 : 0;
-                    case 1 -> (int) Math.round(heat * 1000);
-                    case 2 -> (int) Math.round(lastOutput * 100);
-                    case 3 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getAmount());
-                    case 4 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getCapacity());
-                    case 5 -> banked ? 1 : 0;
-                    case 6 -> (int) Math.ceil(Math.max(0, burnLeft));
-                    case 7 -> burnDuration;
-                    case 8 -> fuel.getCount();
-                    case 9 -> getFuelBurnTime(fuel);
-                    case 10 -> level == null ? 0 : (int) (level.getGameTime() % REVOLUTION);
-                    case 11 -> (int) Math.round(maxOutput() * 100);
-                    default -> {
-                        int k = (i - 12) * 2;
-                        if (k < 0 || k + 1 >= SAMPLES) yield 0;
-                        yield (chartHeat[k] & 0xFF) | (chartOutput[k] & 0xFF) << 8 | (chartHeat[k + 1] & 0xFF) << 16 | (chartOutput[k + 1] & 0xFF) << 24;
-                    }
-                };
-            }
-        };
     }
 
     @Override

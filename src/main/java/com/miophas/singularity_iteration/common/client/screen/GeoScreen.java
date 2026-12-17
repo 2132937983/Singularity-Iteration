@@ -26,18 +26,16 @@ public class GeoScreen extends MimicScreen<GeoGeneratorMenu> {
 
     public GeoScreen(GeoGeneratorMenu menu, Inventory inv, Component title) { super(menu, inv, title); }
 
-    private int v(int i) { return menu.value(i); }
-
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        boolean nether = v(10) != 0, running = v(11) != 0 || v(4) > 0;
-        int yLevel = v(9), sources = v(5), flowing = v(6);
-        double factor = v(7) / 1000.0;
+        boolean nether = menu.nether.on(), running = menu.burning.on() || menu.worldHeat.get() > 0;
+        int yLevel = menu.height.get(), sources = menu.sources.get(), flowing = menu.flowing.get();
+        double factor = menu.depthFactor.get() / 1000.0;
         // 0.1.11.181: the lava bucket over the filler, the empty one under it, the lava tank, the heat exchanger and generator
         MachineArt.filler(g, x + GeoGeneratorMenu.CONTAINER_X - 2, y + GeoGeneratorMenu.CONTAINER_IN_Y + 19, 20);
         MachineArt.pipe(g, x + 28, x + 34, y + 39, MachineArt.LAVA, -1);
-        MachineArt.level(g, x + 36, y + 19, 8, 52, v(3) > 0 ? v(2) / (double) v(3) : 0, MachineArt.LAVA);
-        MachineArt.pipe(g, x + 46, x + 52, y + 56, v(11) != 0 ? MachineArt.LAVA : 0, MachineArt.phase(time, v(11) != 0 ? 0.5 : 0));
+        MachineArt.level(g, x + 36, y + 19, 8, 52, menu.maxLava.get() > 0 ? menu.lava.get() / (double) menu.maxLava.get() : 0, MachineArt.LAVA);
+        MachineArt.pipe(g, x + 46, x + 52, y + 56, menu.burning.on() ? MachineArt.LAVA : 0, MachineArt.phase(time, menu.burning.on() ? 0.5 : 0));
         MachineArt.iron(g, x + 52, y + 42, 36, 32);
         MachineArt.sunk(g, x + 55, y + 45, 30, 10, MachineArt.WINDOW);
         if (running) FcsDraw.fill(g, x + 56, y + 50, x + 84, y + 54, MachineArt.LAVA);
@@ -69,20 +67,20 @@ public class GeoScreen extends MimicScreen<GeoGeneratorMenu> {
             VanillaFrame.TITLE);
         // the output cable to the battery
         MachineArt.euCable(g, running, time, x + 88, y + 70, x + GeoGeneratorMenu.BATTERY_X - 2, y + 70);
-        double world = v(4) / 100.0;
+        double world = menu.worldHeat.get() / 100.0;
 
         line(g, x, y, 0, Component.translatable(K + "line_world", sources, flowing, f("%.1f", world), f("%.0f", GeoPhysics.CAP)), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "line_tank", f("%,d", v(2)), f("%,d", v(3)), f("%,d", v(0)), f("%,d", v(1))), WindRoseView.DIM);
+        line(g, x, y, 1, Component.translatable(K + "line_tank", f("%,d", menu.lava.get()), f("%,d", menu.maxLava.get()), f("%,d", menu.energy.get()), f("%,d", menu.maxEnergy.get())), WindRoseView.DIM);
         String state; int colour = 0xA0602A;
-        if (v(1) > 0 && v(0) >= v(1)) state = "state.full";
-        else if (v(11) != 0 || world > 0) { state = "state.running"; colour = 0x2F6E4F; }
+        if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
+        else if (menu.burning.on() || world > 0) { state = "state.running"; colour = 0x2F6E4F; }
         else state = "state.no_lava";
-        ReadoutPanel.headline(Component.literal(f("%.1f EU/t", world + (v(11) != 0 ? 20 : 0))), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        ReadoutPanel.headline(Component.literal(f("%.1f EU/t", world + (menu.burning.on() ? 20 : 0))), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        bar(g, x, y, Component.translatable(K + "tank"), v(3) > 0 ? v(2) / (double) v(3) : 0, Component.literal(f("%,d / %,d mB", v(2), v(3))));
+        bar(g, x, y, Component.translatable(K + "tank"), menu.maxLava.get() > 0 ? menu.lava.get() / (double) menu.maxLava.get() : 0, Component.literal(f("%,d / %,d mB", menu.lava.get(), menu.maxLava.get())));
     }
 
     @Override

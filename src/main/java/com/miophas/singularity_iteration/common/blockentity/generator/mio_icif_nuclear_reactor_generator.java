@@ -788,22 +788,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     public int getInputFluidAmount(){return fluid.getInputFluidAmount();}
     public int getOutputFluidAmount(){return fluid.getOutputFluidAmount();}
     @Override public Component getDisplayName(){return Component.translatable("block.mio_icif.generator.block_nuclear_reactor_generator");}
-    @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return mode==mio_icif_reactor_mode.FLUID||steamMode()?new FluidReactorMenu(id,inventory,this):new NuclearReactorGeneratorMenu(id,inventory,this,itemHandler,getContainerData());}
-    public ContainerData getContainerData(){return new ContainerData(){
-        @Override public int get(int i){
-            // 0.1.11.21: 12 SCRAM setpoint, 13 tripped, 14 heat made, 15 heat vented, 16 hull change (last cycle),
-            // 17..19 the hottest three slots (-1 none), 20..22 their heat per mille, 23 ticks to the next cycle,
-            // 24.. hull per mille of the last 60 cycles, then their EU/t (oldest first)
-            if(i>=CONTROL_HULL&&i<CONTROL_HULL+RECORD)return hullRecord(i-CONTROL_HULL);
-            if(i>=CONTROL_EU&&i<CONTROL_EU+RECORD)return euRecord(i-CONTROL_EU);
-            return switch(i){case 0->(int)energyStorage.getAmount();case 1->(int)ENERGY_CAPACITY;case 2->(int)Math.min(Integer.MAX_VALUE,getCurrentHeat());case 3->(int)getMaxHeat();case 4->getCurrentOutput();case 5->getAvailableColumns();case 6->feedRate;case 7,8,9,10->0;case 11->statusCode();
-                case 12->scramSetpoint;case 13->tripped?1:0;case 14->(int)Math.min(Integer.MAX_VALUE,balanceGenerated);case 15->(int)Math.min(Integer.MAX_VALUE,balanceEmitted);
-                case 16->(int)Math.max(Integer.MIN_VALUE,Math.min(Integer.MAX_VALUE,balanceHull));case 17,18,19->hottest[i-17];case 20,21,22->hottestShare[i-20];case 23->cycleRemaining;default->0;};}
-        @Override public void set(int i,int value){}
-        @Override public int getCount(){return CONTROL_DATA;}
-    };}
-    public static final int CONTROL_HULL=24,CONTROL_EU=CONTROL_HULL+RECORD,CONTROL_DATA=CONTROL_EU+RECORD;
-    public ContainerData getGeneratorContainerData(){return getContainerData();}
+    @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return mode==mio_icif_reactor_mode.FLUID||steamMode()?new FluidReactorMenu(id,inventory,this):new NuclearReactorGeneratorMenu(id,inventory,this);}
     public ContainerData getFluidContainerData(){return new FluidData();}
     private final class FluidData implements ContainerData {
         @Override public int get(int i){return switch(i){case 0->(int)Math.min(Integer.MAX_VALUE,getCurrentHeat());case 1->(int)getMaxHeat();case 2->(int)getCurrentTemperature();case 3->getInputFluidAmount();case 4->getOutputFluidAmount();case 5->fluidOutputRate();case 6->inputFluidKind();case 7->outputFluidKind();case 8->inputFluidCapacity();case 9->outputFluidCapacity();case 10->statusCode();case 11->scramSetpoint;case 12->tripped?1:0;default->0;};}   // 0.1.11.21: 11 setpoint, 12 tripped

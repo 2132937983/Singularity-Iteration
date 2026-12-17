@@ -62,8 +62,7 @@ public class WaterGeneratorScreen extends MimicScreen<WaterGeneratorMenu> {
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        long e = menu.energy.get(), cap = Math.max(1, menu.maxEnergy.get());
-        bar(g, x, y, Component.translatable(K + "stored"), e / (double) cap, stored(e, cap));
+        energyBar(g, x, y, K + "stored", menu);
     }
 
     @Override

@@ -2,7 +2,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
-import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.NuclearReactorGeneratorMenu;
 import java.util.List;
@@ -48,8 +47,6 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
         this.card = new ReactorCardPanel(menu, new int[][] {{10, CARD_Y}, {28, CARD_Y}, {46, CARD_Y}}, 0xA0A8ACB1);
     }
 
-    private int v(int i) { return menu.value(i); }
-
     private static String f(String p, Object... a) { return String.format(java.util.Locale.ROOT, p, a); }
 
     @Override
@@ -62,7 +59,7 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
             float u = WindRoseView.u();
             VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
             for (Slot slot : menu.slots) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
-            int columns = menu.getAvailableColumns();
+            int columns = menu.columns.get();
             for (int row = 0; row < 6; row++)
                 for (int col = columns; col < 9; col++) {
                     int sx = x + GX + col * 18, sy = y + GY + row * 18;
@@ -72,7 +69,7 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
                 }
             // the hottest parts
             for (int k = 0; k < 3; k++) {
-                int slot = v(17 + k), share = v(20 + k);
+                int slot = menu.hottest.get(k), share = menu.hottestShare.get(k);
                 if (slot < 0 || share <= 0) continue;
                 int sx = x + GX + slot % 9 * 18 - 1, sy = y + GY + slot / 9 * 18 - 1;
                 int c = share >= 800 ? 0xFFC0392B : share >= 500 ? 0xFFD9A32B : 0xFF4F9A6A;
@@ -87,18 +84,18 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
         card.drawGhosts(g, leftPos, topPos);   // items: outside the managed batch
     }
 
-    private double hullShare() { return v(3) > 0 ? v(2) / (double) v(3) : 0; }
+    private double hullShare() { return menu.maxHeat.get() > 0 ? menu.heat.get() / (double) menu.maxHeat.get() : 0; }
 
     private void drawPanel(GuiGraphics g, int x, int y, float u, int mouseX, int mouseY) {
-        int status = v(11);
-        boolean tripped = v(13) != 0, blink = (System.currentTimeMillis() / 400) % 2 == 0;
+        int status = menu.status.get();
+        boolean tripped = menu.tripped.on(), blink = (System.currentTimeMillis() / 400) % 2 == 0;
         Object[][] lamps = {
             {"lamp.redstone", status != mio_icif_nuclear_reactor_generator.STATUS_OFF && !tripped, 0xFF2F6E4F},
             {"lamp.heat", hullShare() >= 0.5, 0xFFD9A32B},
             {"lamp.trip", tripped, blink ? 0xFFC0392B : 0xFF7A2A22},
-            {"lamp.rising", v(16) > 0, 0xFFD9A32B},
-            {"lamp.columns", menu.getAvailableColumns() >= 9, 0xFF2F6E4F},
-            {"lamp.output", v(4) > 0, 0xFF2F6E4F}};
+            {"lamp.rising", menu.hullChange.get() > 0, 0xFFD9A32B},
+            {"lamp.columns", menu.columns.get() >= 9, 0xFF2F6E4F},
+            {"lamp.output", menu.output.get() > 0, 0xFF2F6E4F}};
         for (int i = 0; i < lamps.length; i++) {   // 0.1.11.147: a lamp and its name, one a row
             int lx = x + PX + 2, ly = y + 20 + i * 12;
             boolean on = (boolean) lamps[i][1];
@@ -116,30 +113,30 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
             Component c = BUTTON_TEXT[i] != null ? Component.literal(BUTTON_TEXT[i]) : Component.translatable(K + "reset");
             g.drawString(font, c, bx + (b[2] - font.width(c) + 1) / 2, by + (b[3] - 8) / 2 + 1, scram ? 0xFFFFFF : 0x404040, false);
         }
-        int sp = v(12);
+        int sp = menu.setpoint.get();
         Component spText = sp >= mio_icif_nuclear_reactor_generator.MAX_SETPOINT ? Component.translatable(K + "setpoint_off")
             : Component.translatable(K + "setpoint", sp + "%");
         g.drawString(font, spText, x + PX + 54 - font.width(spText) / 2, y + 118, 0x1C2524, false);
-        g.drawString(font, Component.translatable(K + "feed", menu.getFeedRate()), x + PX + 2, y + 149, 0x1C2524, false);
+        g.drawString(font, Component.translatable(K + "feed", Math.max(1, menu.feedRate.get())), x + PX + 2, y + 149, 0x1C2524, false);
     }
 
     private void drawRecord(GuiGraphics g, int x, int y, float u) {
         float rx = x + RX, ry = y + RY;
         g.fill((int) rx - 1, (int) ry - 1, (int) rx + RW + 1, (int) ry + RH + 1, 0xFFB8C0C2);
         g.fill((int) rx, (int) ry, (int) rx + RW, (int) ry + RH, 0xFFFBFCFC);
-        int sp = v(12);
+        int sp = menu.setpoint.get();
         if (sp < mio_icif_nuclear_reactor_generator.MAX_SETPOINT) {
             float sy = ry + RH - RH * sp / 100F;
             WindRoseView.dashed(g, rx, sy, rx + RW, sy, 0xFFC0392B);
         }
         int n = mio_icif_nuclear_reactor_generator.RECORD;
         int maxEu = 1;
-        for (int i = 0; i < n; i++) maxEu = Math.max(maxEu, v(mio_icif_nuclear_reactor_generator.CONTROL_EU + i));
+        for (int i = 0; i < n; i++) maxEu = Math.max(maxEu, menu.euRecord.get(i));
         float px = 0, py = 0, qx = 0, qy = 0;
         for (int i = 0; i < n; i++) {
             float nx = rx + RW * i / (n - 1F);
-            float hy = ry + RH - RH * Math.min(1000, v(mio_icif_nuclear_reactor_generator.CONTROL_HULL + i)) / 1000F;
-            float ey = ry + RH - RH * v(mio_icif_nuclear_reactor_generator.CONTROL_EU + i) / (float) maxEu;
+            float hy = ry + RH - RH * Math.min(1000, menu.hullRecord.get(i)) / 1000F;
+            float ey = ry + RH - RH * menu.euRecord.get(i) / (float) maxEu;
             if (i > 0) {
                 FcsDraw.line(g, qx, qy, nx, ey, 0.8F, 0x804F9A6A);
                 FcsDraw.line(g, px, py, nx, hy, 1.2F, 0xFFD9531E);
@@ -155,28 +152,28 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
      * as the first line.
      */
     private void drawLines(GuiGraphics g, int x, int y, float u) {
-        int heat = v(2), max = v(3), sp = v(12);
+        int heat = menu.heat.get(), max = menu.maxHeat.get(), sp = menu.setpoint.get();
         double share = hullShare();
         Component side;
         int sideColour;
         Component cardStatus = card.status();
-        String key = mio_icif_nuclear_reactor_generator.statusKey(v(11));
+        String key = mio_icif_nuclear_reactor_generator.statusKey(menu.status.get());
         if (cardStatus != null) { side = cardStatus; sideColour = card.statusBad() ? 0xC0392B : 0x2F6E4F; }
         else if (key != null) { side = Component.translatable(key); sideColour = 0xC0392B; }
-        else { side = Component.translatable(K + (v(4) > 0 ? "running" : "no_output")); sideColour = v(4) > 0 ? 0x2F6E4F : 0x5B6867; }
+        else { side = Component.translatable(K + (menu.output.get() > 0 ? "running" : "no_output")); sideColour = menu.output.get() > 0 ? 0x2F6E4F : 0x5B6867; }
         int left = x + RX - 1, right = x + 292;
-        Component head = Component.literal(f("%,d EU/t", v(4)));
+        Component head = Component.literal(f("%,d EU/t", menu.output.get()));
         VanillaFrame.bigText(g, head, left, y + HEAD_Y, 0x1C2524);
         boolean below = 2 * font.width(head) + 8 + font.width(side) > right - left;
         if (!below) g.drawString(font, side, right - font.width(side), y + HEAD_Y + 4, sideColour, false);
-        Component hull = Component.translatable(K + "line_hull", f("%,d", heat), f("%,d", max), Math.round(share * 100) + "%", f("%,d", v(4)), menu.getFeedRate());
-        long delta = v(16);
+        Component hull = Component.translatable(K + "line_hull", f("%,d", heat), f("%,d", max), Math.round(share * 100) + "%", f("%,d", menu.output.get()), Math.max(1, menu.feedRate.get()));
+        long delta = menu.hullChange.get();
         long target = sp < mio_icif_nuclear_reactor_generator.MAX_SETPOINT ? (long) max * sp / 100 : max;
         Component eta = delta > 0 ? Component.translatable(K + "eta", Math.max(0, (target - heat) / delta)) : Component.translatable(K + "eta_none");
-        net.minecraft.network.chat.MutableComponent balance = Component.translatable(K + "line_balance", f("%,d", v(14)), f("%,d", v(15)),
+        net.minecraft.network.chat.MutableComponent balance = Component.translatable(K + "line_balance", f("%,d", menu.generated.get()), f("%,d", menu.emitted.get()),
             (delta >= 0 ? "+" : "") + f("%,d", delta)).append(" \u00B7 ").append(eta);
-        if (v(17) >= 0 && v(20) > 0)
-            balance.append(" \u00B7 ").append(Component.translatable(K + "hottest", v(17) / 9 + 1, v(17) % 9 + 1, Math.round(v(20) / 10.0) + "%"));
+        if (menu.hottest.get(0) >= 0 && menu.hottestShare.get(0) > 0)
+            balance.append(" \u00B7 ").append(Component.translatable(K + "hottest", menu.hottest.get(0) / 9 + 1, menu.hottest.get(0) % 9 + 1, Math.round(menu.hottestShare.get(0) / 10.0) + "%"));
         if (below) {
             g.drawString(font, fit(side, right - left), left, y + LINE1_Y, sideColour, false);
             g.drawString(font, fit(hull, right - left), left, y + LINE2_Y, ReadoutPanel.TEXT, false);

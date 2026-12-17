@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.client.suit.PixelCanvas;
 import com.miophas.singularity_iteration.common.energy.EngineGovernor;
@@ -29,7 +30,7 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class EngineScreen<T extends EngineMenu> extends mio_icif_screen<T> {
+public class EngineScreen extends mio_icif_screen<EngineMenu<?>> {
 
     private static final int W = 176, STRIP_Y = 145, READ_Y = 80, READ_H = 62;
     private static final int TANK_X = 36, BLOCK_X = 48, BLOCK_Y = 18, BLOCK_W = 62, BLOCK_H = 36, GEN_X = 114, GEN_Y = 34, GEN_W = 26,
@@ -38,13 +39,11 @@ public class EngineScreen<T extends EngineMenu> extends mio_icif_screen<T> {
     private static final String K = "gui.mio_icif.engine.";
     private List<Component> cutLines = List.of();
 
-    public EngineScreen(T menu, Inventory playerInventory, Component title) {
+    public EngineScreen(EngineMenu<?> menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = EngineMenu.GUI_WIDTH;
-        this.imageHeight = EngineMenu.GUI_HEIGHT;
+        this.imageWidth = 176;
+        this.imageHeight = 244;
     }
-
-    private int v(int i) { return menu.value(i); }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
@@ -70,11 +69,11 @@ public class EngineScreen<T extends EngineMenu> extends mio_icif_screen<T> {
         });
     }
 
-    private boolean firing() { return v(0) >= EngineGovernor.WARMING; }
+    private boolean firing() { return menu.state.get() >= EngineGovernor.WARMING; }
 
-    private double load() { return v(1) / 1000.0; }
+    private double load() { return menu.load.get() / 1000.0; }
 
-    private double coolant() { return v(3) / 10.0; }
+    private double coolant() { return menu.coolant.get() / 10.0; }
 
     // ---- the engine ----------------------------------------------------------------------------------------------------
 
@@ -83,12 +82,12 @@ public class EngineScreen<T extends EngineMenu> extends mio_icif_screen<T> {
         boolean firing = firing();
         // the fuel container over the filler, the empty one under it, the tank and its pipe into the engine
         MachineArt.filler(g, x + EngineMenu.SLOT_X - 2, y + EngineMenu.FUEL_Y + 19, 20);
-        MachineArt.pipe(g, x + 28, x + TANK_X - 2, y + 39, v(11) >= 0 ? fuel : 0, -1);
-        MachineArt.level(g, x + TANK_X, y + 19, 8, 52, v(10) > 0 ? v(9) / (double) v(10) : 0, fuel);
+        MachineArt.pipe(g, x + 28, x + TANK_X - 2, y + 39, !menu.fuel.fluid().isEmpty() ? fuel : 0, -1);
+        MachineArt.level(g, x + TANK_X, y + 19, 8, 52, menu.fuel.capacity() > 0 ? menu.fuel.amount() / (double) menu.fuel.capacity() : 0, fuel);
         MachineArt.pipe(g, x + TANK_X + 10, x + BLOCK_X, y + 30, firing ? fuel : 0, MachineArt.phase(time, firing ? 0.4 : 0));
         // the block: a window per cylinder with its exhaust temperature, the crankcase under them
         MachineArt.iron(g, x + BLOCK_X, y + BLOCK_Y, BLOCK_W, BLOCK_H);
-        int cylinders = Math.max(1, Math.min(6, v(14))), cx0 = BLOCK_X + (BLOCK_W - (cylinders * 9 - 2)) / 2;
+        int cylinders = Math.max(1, Math.min(6, menu.cylinders.get())), cx0 = BLOCK_X + (BLOCK_W - (cylinders * 9 - 2)) / 2;
         for (int c = 0; c < cylinders; c++) {
             double t = EngineGovernor.exhaust(load(), coolant(), firing) + (firing ? 12 * Math.sin(c * 1.7 + time / 8.0) : 0);
             int cx = cx0 + c * 9;
@@ -112,18 +111,18 @@ public class EngineScreen<T extends EngineMenu> extends mio_icif_screen<T> {
             FcsDraw.line(g, x + TACH_X + c * (TACH_R - 3), y + TACH_Y + s * (TACH_R - 3), x + TACH_X + c * (TACH_R - 1.5F), y + TACH_Y + s * (TACH_R - 1.5F), 1F,
                 k >= 9 ? HOT : MachineArt.STEEL_DARK);
         }
-        double a = Math.toRadians(135 + 270 * Math.min(1, v(2) / 2000.0));
+        double a = Math.toRadians(135 + 270 * Math.min(1, menu.rpm.get() / 2000.0));
         FcsDraw.line(g, x + TACH_X, y + TACH_Y, x + TACH_X + (float) Math.cos(a) * (TACH_R - 2), y + TACH_Y + (float) Math.sin(a) * (TACH_R - 2), 1F, HOT);
         FcsDraw.disc(g, x + TACH_X, y + TACH_Y, 1.2F, MachineArt.IRON_DARK);
         // the coolant (blue while cold, green at working temperature) and the output cable down to the battery
         double coolant = coolant();
         MachineArt.level(g, x + COOL_X, y + COOL_Y, 4, COOL_H, coolant / 110.0, coolant < 70 ? BLUE : GREEN);
-        MachineArt.euCable(g, v(4) > 0, time, x + GEN_X + GEN_W, y + GEN_Y + GEN_H / 2, x + 152, y + GEN_Y + GEN_H / 2, x + 152, y + EngineMenu.BATTERY_Y - 2);
+        MachineArt.euCable(g, menu.output.get() > 0, time, x + GEN_X + GEN_W, y + GEN_Y + GEN_H / 2, x + 152, y + GEN_Y + GEN_H / 2, x + 152, y + EngineMenu.BATTERY_Y - 2);
     }
 
     private int fuelColour() {
-        if (v(11) < 0) return 0xFF9AA3A1;
-        var fluid = BuiltInRegistries.FLUID.byId(v(11));
+        if (menu.fuel.fluid().isEmpty()) return 0xFF9AA3A1;
+        var fluid = menu.fuel.fluid().getFluid();
         String path = BuiltInRegistries.FLUID.getKey(fluid).getPath();
         if (path.contains("diesel")) return 0xFFC9A227;
         if (path.contains("biogas")) return 0xFF7A9A3A;
@@ -137,12 +136,8 @@ public class EngineScreen<T extends EngineMenu> extends mio_icif_screen<T> {
     private void record(GuiGraphics g, float x, float y, float w, float h) {
         MachineArt.sunk(g, (int) x - 1, (int) y - 1, (int) w + 2, (int) h + 2, 0xFFFBFBF6);
         for (int k = 1; k < 4; k++) FcsDraw.line(g, x, y + h * k / 4, x + w, y + h * k / 4, 0.3F, GRID);
-        int n = EngineGovernor.SAMPLES, head = v(15);
-        int[] load = new int[n], egt = new int[n];
-        for (int i = 0; i < n / 2; i++) {
-            int word = v(16 + i);
-            load[2 * i] = word & 0xFF; egt[2 * i] = (word >>> 8) & 0xFF; load[2 * i + 1] = (word >>> 16) & 0xFF; egt[2 * i + 1] = (word >>> 24) & 0xFF;
-        }
+        int n = EngineGovernor.SAMPLES, head = menu.recordHead.get();
+        int[] load = Recorder.unpack(menu.record::get, n, 0), egt = Recorder.unpack(menu.record::get, n, 1);
         float[] pl = null, pe = null;
         for (int k = 0; k < n; k++) {
             int i = (head + k) % n;
@@ -162,15 +157,15 @@ public class EngineScreen<T extends EngineMenu> extends mio_icif_screen<T> {
     private static String f1(double v) { return String.format(Locale.ROOT, "%.1f", v); }
 
     private void readings() {
-        ReadoutPanel.add(0, Component.translatable(K + "out_line", f1(v(4) / 100.0), f1(v(5) / 100.0), String.format(Locale.ROOT, "%.2f", v(6) / 1000.0)),
+        ReadoutPanel.add(0, Component.translatable(K + "out_line", f1(menu.output.get() / 100.0), f1(menu.rated.get() / 100.0), String.format(Locale.ROOT, "%.2f", menu.fuelFlow.get() / 1000.0)),
             WindRoseView.INK);
-        Component fuel = v(11) < 0 ? Component.translatable(K + "no_fuel")
-            : BuiltInRegistries.FLUID.byId(v(11)).getFluidType().getDescription();
-        boolean stopped = v(0) <= EngineGovernor.STOPPED_FUEL;   // no efficiency to show while stopped
-        ReadoutPanel.add(1, Component.translatable(K + "fuel_line", stopped ? "—" : Math.round(v(7) / 10.0) + "%", stopped ? "—" : f1(v(8) / 10.0))
-            .append(" · ").append(fuel).append(String.format(Locale.ROOT, " %,d / %,d mB", v(9), v(10))), WindRoseView.DIM);
+        Component fuel = menu.fuel.fluid().isEmpty() ? Component.translatable(K + "no_fuel")
+            : menu.fuel.fluid().getFluid().getFluidType().getDescription();
+        boolean stopped = menu.state.get() <= EngineGovernor.STOPPED_FUEL;   // no efficiency to show while stopped
+        ReadoutPanel.add(1, Component.translatable(K + "fuel_line", stopped ? "—" : Math.round(menu.efficiency.get() / 10.0) + "%", stopped ? "—" : f1(menu.euPerMb.get() / 10.0))
+            .append(" · ").append(fuel).append(String.format(Locale.ROOT, " %,d / %,d mB", menu.fuel.amount(), menu.fuel.capacity())), WindRoseView.DIM);
         String state; int colour;
-        switch (v(0)) {
+        switch (menu.state.get()) {
             case EngineGovernor.STOPPED_FULL -> { state = "state.stopped_full"; colour = BLUE; }
             case EngineGovernor.STOPPED_FUEL -> { state = "state.stopped_fuel"; colour = WindRoseView.DIM; }
             case EngineGovernor.WARMING -> { state = "state.warming"; colour = 0xA0602A; }
@@ -178,12 +173,12 @@ public class EngineScreen<T extends EngineMenu> extends mio_icif_screen<T> {
             default -> { state = "state.running"; colour = GREEN; }
         }
         // 0.1.11.145: the output leads, the state beside it
-        ReadoutPanel.headline(Component.literal(f1(v(4) / 100.0) + " EU/t"), Component.translatable(K + state), colour & 0xFFFFFF);
+        ReadoutPanel.headline(Component.literal(f1(menu.output.get() / 100.0) + " EU/t"), Component.translatable(K + state), colour & 0xFFFFFF);
     }
 
     private void strip(GuiGraphics g, int x, int sy) {
         // 0.1.11.121: vanilla font, furnace-style bar; the governor's start and stop marks in blue
-        long e = Integer.toUnsignedLong(v(12)), cap = Math.max(1, Integer.toUnsignedLong(v(13)));
+        long e = menu.energy.get(), cap = Math.max(1, menu.maxEnergy.get());
         int[] bar = VanillaFrame.labelledBar(g, x + 8, sy, W - 16, Component.translatable(K + "stored"), Math.min(1.0, e / (double) cap),
             Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", e, cap)));
         for (double mark : new double[]{EngineGovernor.START_BELOW, EngineGovernor.STOP_AT}) {
@@ -195,7 +190,7 @@ public class EngineScreen<T extends EngineMenu> extends mio_icif_screen<T> {
     /** 0.1.11.181: the gauges' figures (they were written beside the gauges), then what the drawing shows. */
     private List<Component> engineTip() {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal(String.format(Locale.ROOT, "%d rpm · ", v(2))).append(Component.translatable(K + "load", Math.round(load() * 100) + "%"))
+        lines.add(Component.literal(String.format(Locale.ROOT, "%d rpm · ", menu.rpm.get())).append(Component.translatable(K + "load", Math.round(load() * 100) + "%"))
             .append(" · ").append(Component.translatable(K + "egt_value", Math.round(EngineGovernor.exhaust(load(), coolant(), firing()))))
             .append(" · ").append(Component.translatable(K + "coolant", String.format(Locale.ROOT, "%.0f", coolant()))));
         // EXPLAIN_TIP_HIDDEN (0.1.11.182): only the gauges' figures; the drawing's how-it-works lines are hidden for now

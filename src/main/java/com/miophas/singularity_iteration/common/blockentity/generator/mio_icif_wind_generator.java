@@ -103,7 +103,9 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
     private int windBearing;
     private final com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer rose =
         new com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer();
-    public static final int DATA_COUNT = 18;
+
+    public int getWindBearing() { return windBearing; }
+    public com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer getRose() { return rose; }
 
     /** The height where output starts: one block above the dimension's sea level (64 in the overworld). */
     public int baseHeight() {
@@ -111,32 +113,9 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
     }
 
     /** Weather factor of the wind field: rain 1.25, thunder 1.5. */
-    private double weather() {
+    public double weather() {
         if (level == null) return 1.0;
         return level.isThundering() ? 1.5 : level.isRaining() ? 1.25 : 1.0;
-    }
-
-    /** Menu data: generating, output, wind, bearing, effective height, obstacles, base height, weather x100, rose (10..17). */
-    public net.minecraft.world.inventory.ContainerData getContainerData() {
-        return new net.minecraft.world.inventory.ContainerData() {
-            @Override public int getCount() { return DATA_COUNT; }
-            @Override public void set(int i, int v) { }
-            @Override public int get(int i) {
-                return switch (i) {
-                    case 0 -> isGenerating ? 1 : 0;
-                    case 1 -> (int) currentEnergyOutput;
-                    case 2 -> windStrength;
-                    case 3 -> windBearing;
-                    case 4 -> effectiveHeight;
-                    case 5 -> obstacleCount;
-                    case 6 -> baseHeight();
-                    case 7 -> (int) Math.round(weather() * 100);
-                    case 8 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getAmount());
-                    case 9 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getCapacity());
-                    default -> rose.data(i - 10);
-                };
-            }
-        };
     }
 
     /**

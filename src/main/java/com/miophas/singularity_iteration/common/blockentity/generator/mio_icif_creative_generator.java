@@ -16,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -40,8 +39,6 @@ public class mio_icif_creative_generator extends AbstractEnergyBlockEntity imple
     public static final long DEFAULT_RATE = 8192L;
     /** Highest output: one trillion EU/t (exact in double meters, far above any tier). */
     public static final long MAX_RATE = 1_000_000_000_000L;
-    /** Data slots: output (4 x 16 bits), switch, EU sent in the last tick (4 x 16 bits). */
-    public static final int DATA_COUNT = 9;
 
     private long rate = DEFAULT_RATE;
     private boolean enabled = true;
@@ -110,23 +107,6 @@ public class mio_icif_creative_generator extends AbstractEnergyBlockEntity imple
 
     // ------------------------------------------------------------------ screen
 
-    private final ContainerData data = new ContainerData() {
-        @Override public int get(int index) {
-            if (index < 4) return (int) ((rate >>> (16 * index)) & 0xFFFF);
-            if (index == 4) return enabled ? 1 : 0;
-            return (int) ((lastSent >>> (16 * (index - 5))) & 0xFFFF);
-        }
-        @Override public void set(int index, int value) { }
-        @Override public int getCount() { return DATA_COUNT; }
-    };
-
-    /** Joins four 16-bit data slots (from {@code first}) into a long. */
-    public static long join(ContainerData data, int first) {
-        long value = 0;
-        for (int i = 0; i < 4; i++) value |= (long) (data.get(first + i) & 0xFFFF) << (16 * i);
-        return value;
-    }
-
     @Override
     public Component getDisplayName() {
         return Component.translatable("block.mio_icif.generator.block_creative_generator");
@@ -135,7 +115,7 @@ public class mio_icif_creative_generator extends AbstractEnergyBlockEntity imple
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new CreativeGeneratorMenu(id, playerInventory, this, data);
+        return new CreativeGeneratorMenu(id, playerInventory, this);
     }
 
     // ------------------------------------------------------------------ save

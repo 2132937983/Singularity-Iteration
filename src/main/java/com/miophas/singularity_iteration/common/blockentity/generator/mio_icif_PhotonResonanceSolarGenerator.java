@@ -1,8 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.menu.generator.SolarPanelMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_PhotonResonanceSolarGenerator;
-import com.miophas.singularity_iteration.common.menu.generator.PhotonResonanceSolarGeneratorMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +30,7 @@ public class mio_icif_PhotonResonanceSolarGenerator extends mio_icif_MetsSolarGe
 
     @Override
     public @Nullable AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new PhotonResonanceSolarGeneratorMenu(id, playerInventory, this);
+        return new SolarPanelMenu(mio_icif_menus.PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE.get(), id, playerInventory, this, 1);
     }
 
     @Override

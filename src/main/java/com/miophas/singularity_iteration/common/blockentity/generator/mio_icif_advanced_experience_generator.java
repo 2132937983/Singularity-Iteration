@@ -1,29 +1,19 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.menu.generator.ExperienceGeneratorMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.grid.*;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
-import com.miophas.singularity_iteration.core.api.energy.ICableTier;
-import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.items.IItemHandler;
 
-import java.util.List;
 
 @SuppressWarnings("null")
 public class mio_icif_advanced_experience_generator extends mio_icif_experience_generator {
@@ -46,6 +36,6 @@ public class mio_icif_advanced_experience_generator extends mio_icif_experience_
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.AdvancedExperienceGeneratorMenu(containerId, playerInventory, this);
+        return new ExperienceGeneratorMenu(mio_icif_menus.ADVANCED_EXPERIENCE_GENERATOR_MENU_TYPE.get(), containerId, playerInventory, this);
     }
 }

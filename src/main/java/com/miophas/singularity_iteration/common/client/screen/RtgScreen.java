@@ -26,8 +26,6 @@ public class RtgScreen extends MimicScreen<RTGeneratorMenu> {
         super(menu, inv, title);
     }
 
-    private int v(int i) { return menu.value(i); }
-
     static String coldKey(int kind) {
         return switch (kind) {
             case RtgPhysics.HOT_BIOME -> "cold.hot";
@@ -40,21 +38,21 @@ public class RtgScreen extends MimicScreen<RTGeneratorMenu> {
 
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        int pellets = v(3), base = v(2);
-        double cold = v(5) / 10.0, hot = RtgPhysics.hot(cold, pellets), factor = v(4) / 1000.0, eu = v(8) / 100.0;
+        int pellets = menu.pellets.get(), base = menu.base.get();
+        double cold = menu.cold.get() / 10.0, hot = RtgPhysics.hot(cold, pellets), factor = menu.coldFactor.get() / 1000.0, eu = menu.output.get() / 100.0;
         // 0.1.11.181: the pellets in their lead container, the hot and cold junctions, the record
         container(g, x, y);
         MachineArt.thermometer(g, x + 80, y + 19, 52, hot, 700);
         MachineArt.thermometer(g, x + 89, y + 19, 52, Math.max(0, cold), 700);
-        ChartView.draw(g, x + 98, y + 18, 68, 56, i -> v(RTGeneratorMenu.CHART + i), Math.max(10, base * 13.0), 0xFFD9531E, new int[0],
+        ChartView.draw(g, x + 98, y + 18, 68, 56, menu.chart::get, Math.max(10, base * 13.0), 0xFFD9531E, new int[0],
             new ChartView.Ref(base * 10.0, 0xFF5B6867, Component.literal(String.valueOf(base))));
 
-        line(g, x, y, 0, Component.translatable(K + "line_table", pellets, base, Component.translatable(K + coldKey(v(6))), f("%.2f", factor)), WindRoseView.INK);
+        line(g, x, y, 0, Component.translatable(K + "line_table", pellets, base, Component.translatable(K + coldKey(menu.coldKind.get())), f("%.2f", factor)), WindRoseView.INK);
         line(g, x, y, 1, Component.translatable(K + "line_temps", Math.round(hot), f("%.0f", cold), Math.round(hot - cold)), WindRoseView.DIM);
         String state; int colour = 0xA0602A;
         if (pellets == 0) state = "state.no_pellets";
-        else if (v(1) > 0 && v(0) >= v(1)) state = "state.full";
-        else if (v(7) != 0) state = "state.lava";
+        else if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
+        else if (menu.lava.on()) state = "state.lava";
         else { state = "state.running"; colour = 0x2F6E4F; }
         ReadoutPanel.headline(Component.literal(f("%.1f EU/t", eu)), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
@@ -67,8 +65,7 @@ public class RtgScreen extends MimicScreen<RTGeneratorMenu> {
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        long e = Integer.toUnsignedLong(v(0)), cap = Math.max(1, Integer.toUnsignedLong(v(1)));
-        bar(g, x, y, Component.translatable(K + "stored"), e / (double) cap, stored(e, cap));
+        energyBar(g, x, y, K + "stored", menu);
     }
 
     @Override

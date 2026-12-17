@@ -6,7 +6,6 @@ import com.miophas.singularity_iteration.common.menu.generator.EngineMenu;
 import com.miophas.singularity_iteration.common.menu.generator.SteamTurbineMenu;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
@@ -26,19 +25,17 @@ public class SteamTurbineScreen extends MimicScreen<SteamTurbineMenu> {
 
     public SteamTurbineScreen(SteamTurbineMenu menu, Inventory inv, Component title) { super(menu, inv, title); }
 
-    private int v(int i) { return menu.value(i); }
-
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        boolean hasSteam = v(2) >= 0 && v(0) > 0;
-        int inlet = hasSteam ? MachineArt.temperature(v(11)) : 0;
-        double flow = (v(6) + v(7)) / 64.0;
-        boolean condensing = v(5) != 0;
+        boolean hasSteam = !menu.steam.fluid().isEmpty();
+        int inlet = hasSteam ? MachineArt.temperature(menu.inletTemperature.get()) : 0;
+        double flow = (menu.condensed.get() + menu.vented.get()) / 64.0;
+        boolean condensing = menu.condensing.on();
         // 0.1.11.181: the steam container over the filler and the empty one under it, the tank, the turbine, the generator; the
         // exhaust down to the condenser (or the vent stack); the output cable to the battery
         MachineArt.filler(g, x + EngineMenu.SLOT_X - 2, y + EngineMenu.FUEL_Y + 19, 20);
         MachineArt.pipe(g, x + 28, x + 34, y + 39, hasSteam ? inlet : 0, -1);
-        MachineArt.level(g, x + 36, y + 19, 8, 52, v(1) > 0 ? v(0) / (double) v(1) : 0, hasSteam ? inlet : MachineArt.STEAM);
+        MachineArt.level(g, x + 36, y + 19, 8, 52, menu.steam.capacity() > 0 ? menu.steam.amount() / (double) menu.steam.capacity() : 0, hasSteam ? inlet : MachineArt.STEAM);
         MachineArt.pipe(g, x + 46, x + 58, y + 32, flow > 0 ? inlet : 0, MachineArt.phase(time, flow));
         MachineArt.turbine(g, x + 58, y + 17, 46, 38, flow > 0 ? time : -1);
         MachineArt.shaft(g, x + 104, x + 114, y + 36);
@@ -51,29 +48,28 @@ public class SteamTurbineScreen extends MimicScreen<SteamTurbineMenu> {
             MachineArt.sunk(g, x + 123, y + 65, 12, 8, 0xFFDBE6EF);
         } else {
             MachineArt.steel(g, x + 122, y + 52, 6, 24);
-            if (v(7) > 0) for (int k = 0; k < 3; k++) {
+            if (menu.vented.get() > 0) for (int k = 0; k < 3; k++) {
                 double t = (time / 10 + k / 3.0) % 1;
                 FcsDraw.disc(g, x + 125 + (float) Math.sin(t * 6 + k) * 2, y + 50 - (float) (t * 10), 1.2F + (float) t * 2, 0x80FFFFFF);
             }
         }
-        MachineArt.euCable(g, v(3) > 0, time, x + 142, y + 36, x + 158, y + 36, x + 158, y + EngineMenu.BATTERY_Y - 2);
+        MachineArt.euCable(g, menu.output.get() > 0, time, x + 142, y + 36, x + 158, y + 36, x + 158, y + EngineMenu.BATTERY_Y - 2);
 
-        Component fluid = hasSteam ? BuiltInRegistries.FLUID.byId(v(2)).getFluidType().getDescription() : Component.translatable(K + "no_steam");
+        Component fluid = hasSteam ? menu.steam.fluid().getFluid().getFluidType().getDescription() : Component.translatable(K + "no_steam");
 
-        line(g, x, y, 0, Component.translatable(K + "inlet", fluid, f("%.0f", v(12) / 10.0), v(11), f("%,d", v(0)), f("%,d", v(1))), WindRoseView.INK);
-        double quality = v(8) / 1000.0;
-        line(g, x, y, 1, Component.translatable(K + "expansion", f("%.1f", v(14) / 100.0), Math.round(quality * 100) + "%", v(13), f("%.2f", v(4) / 1000.0)),
+        line(g, x, y, 0, Component.translatable(K + "inlet", fluid, f("%.0f", menu.inletPressure.get() / 10.0), menu.inletTemperature.get(), f("%,d", menu.steam.amount()), f("%,d", menu.steam.capacity())), WindRoseView.INK);
+        double quality = menu.quality.get() / 1000.0;
+        line(g, x, y, 1, Component.translatable(K + "expansion", f("%.1f", menu.backPressure.get() / 100.0), Math.round(quality * 100) + "%", menu.work.get(), f("%.2f", menu.euPerMb.get() / 1000.0)),
             quality < 0.88 ? 0xC0392B : WindRoseView.DIM);
-        Component exhaustLine = condensing ? Component.translatable(K + "to_condenser", v(6)) : Component.translatable(K + "vented", v(7));
+        Component exhaustLine = condensing ? Component.translatable(K + "to_condenser", menu.condensed.get()) : Component.translatable(K + "vented", menu.vented.get());
         // 0.1.11.145: the output leads; the exhaust goes on its own line
-        ReadoutPanel.headline(Component.literal(f("%.1f EU/t", v(3) / 100.0)), null, 0);
+        ReadoutPanel.headline(Component.literal(f("%.1f EU/t", menu.output.get() / 100.0)), null, 0);
         line(g, x, y, 2, exhaustLine, WindRoseView.DIM);
     }
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        long e = Integer.toUnsignedLong(v(9)), cap = Math.max(1, Integer.toUnsignedLong(v(10)));
-        bar(g, x, y, Component.translatable(K + "stored"), e / (double) cap, stored(e, cap));
+        energyBar(g, x, y, K + "stored", menu);
     }
 
     @Override

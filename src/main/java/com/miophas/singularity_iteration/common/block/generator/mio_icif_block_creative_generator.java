@@ -106,7 +106,7 @@ public class mio_icif_block_creative_generator extends mio_icif_entity_block {
                 player.displayClientMessage(Component.translatable("message.mio_icif.creative_generator.denied")
                     .withStyle(ChatFormatting.RED), true);
             } else if (level.getBlockEntity(pos) instanceof mio_icif_creative_generator generator) {
-                player.openMenu(generator, buf -> buf.writeBlockPos(pos));
+                player.openMenu(generator);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

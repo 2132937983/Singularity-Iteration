@@ -18,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -178,33 +177,6 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
 
 
     // 数据同步访问
-    private final ContainerData dataAccess = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> isHotSteam() ? 1 : 0;
-                case 1 -> hasTurbine() ? 1 : 0;
-                case 2 -> isTurbineFilledWithWater ? 1 : 0;
-                case 3 -> isWorking ? 1 : 0;
-                case 4 -> lastKineticOutput;
-                case 5 -> gaugeLiquidScaled(26, 0);
-                case 6 -> waterTank.getFluidAmount();
-                case 7 -> throttled ? 1 : 0;
-                case 8 -> ventingSteam ? 1 : 0;
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {
-            // 客户端只读，不需要实现
-        }
-
-        @Override
-        public int getCount() {
-            return 9;
-        }
-    };
 
     public mio_icif_steam_kinetic_generator(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.STEAM_KINETIC_GENERATOR_ENTITY_TYPE.get());
@@ -814,13 +786,6 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         return new com.miophas.singularity_iteration.common.menu.generator.SteamKineticGeneratorMenu(containerId, playerInventory, this);
-    }
-
-    /**
-     * 获取数据同步访问
-     */
-    public ContainerData getContainerData() {
-        return dataAccess;
     }
 
     // ==================== Getters ====================

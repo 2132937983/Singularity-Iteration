@@ -1,7 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator;
-import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.ThermalGeneratorMenu;
 import java.util.List;
@@ -39,11 +39,9 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
 
     public mio_icif_gui_Thermal_Generator(ThermalGeneratorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = ThermalGeneratorMenu.GUI_WIDTH;
-        this.imageHeight = ThermalGeneratorMenu.GUI_HEIGHT;
+        this.imageWidth = 176;
+        this.imageHeight = 244;
     }
-
-    private int v(int i) { return menu.value(i); }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
@@ -64,8 +62,8 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
     // ---- the furnace (0.1.11.181) -------------------------------------------------------------------------------------
 
     private void furnace(GuiGraphics g, int x, int y, double time) {
-        boolean banked = v(5) != 0, firing = v(0) != 0;
-        double heat = v(1) / 1000.0;
+        boolean banked = menu.banked.on(), firing = menu.firing.on();
+        double heat = menu.heat.get() / 1000.0;
         // the flue with the damper flap in it: across it closed (banked), along it open
         MachineArt.steel(g, x + FLUE_X, y + 16, 8, BODY_Y - 16);
         g.fill(x + FLUE_X + 2, y + 17, x + FLUE_X + 6, y + BODY_Y, MachineArt.WINDOW);
@@ -82,9 +80,9 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
         int hw = (int) Math.round((BODY_W - 10) * Math.max(0, Math.min(1, heat)));
         if (hw > 0) g.fill(x + BODY_X + 5, y + 63, x + BODY_X + 5 + hw, y + 67, MachineArt.temperature(mio_icif_Thermal_Generator.kelvin(heat) - 273));
         // the cable down to the battery
-        MachineArt.euCable(g, v(2) > 0, time, x + 23, y + BODY_Y + BODY_H, x + 23, y + ThermalGeneratorMenu.BATTERY_Y - 2);
+        MachineArt.euCable(g, menu.output.get() > 0, time, x + 23, y + BODY_Y + BODY_H, x + 23, y + ThermalGeneratorMenu.BATTERY_Y - 2);
         // the lump burning, then the lumps waiting in the slot (+n past two)
-        int left = v(6), dur = Math.max(1, v(7)), count = v(8);
+        int left = menu.burnLeft.get(), dur = Math.max(1, menu.burnDuration.get()), count = menu.fuelCount();
         for (int c = 0; c < 3; c++) {
             int bx = x + QUEUE_X + c * 12, by = y + QUEUE_Y;
             MachineArt.sunk(g, bx, by, 11, 10, 0xFFF4F6F4);
@@ -113,7 +111,7 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
 
     private void chart(GuiGraphics g, float cx, float cy, float partialTick) {
         int rev = mio_icif_Thermal_Generator.REVOLUTION, sample = mio_icif_Thermal_Generator.SAMPLE, n = mio_icif_Thermal_Generator.SAMPLES;
-        double phase = v(10) + partialTick;
+        double phase = menu.time.get() + partialTick;
         double rot = -phase / rev * Math.PI * 2;
         FcsDraw.disc(g, cx, cy, R + 2, CHART_PAPER);
         FcsDraw.circle(g, cx, cy, R + 2, 0.6F, 0xFF9AA3A1);
@@ -129,16 +127,9 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
             }
         }
         // the record, oldest first, up to the pen
-        int[] heat = new int[n], out = new int[n];
-        for (int i = 0; i < n / 2; i++) {
-            int w = v(12 + i);
-            heat[2 * i] = w & 0xFF;
-            out[2 * i] = (w >>> 8) & 0xFF;
-            heat[2 * i + 1] = (w >>> 16) & 0xFF;
-            out[2 * i + 1] = (w >>> 24) & 0xFF;
-        }
+        int[] heat = Recorder.unpack(menu.record::get, n, 0), out = Recorder.unpack(menu.record::get, n, 1);
         int now = (int) (phase / sample) % n;
-        double liveHeat = v(1) / 1000.0, liveOut = v(11) > 0 ? v(2) / (double) v(11) : 0;
+        double liveHeat = menu.heat.get() / 1000.0, liveOut = menu.maxOutput.get() > 0 ? menu.output.get() / (double) menu.maxOutput.get() : 0;
         // blue first, red on top; the red pen reads kelvin on a 0..1500 K scale (room temperature is not the centre)
         trace(g, cx, cy, rot, out, now, liveOut, PEN_BLUE, false);
         trace(g, cx, cy, rot, heat, now, liveHeat, PEN_RED, true);
@@ -176,9 +167,9 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
     // ---- readings ---------------------------------------------------------------------------------------------------
 
     private void readings() {
-        int left = v(6), count = v(8);
-        boolean banked = v(5) != 0, firing = v(0) != 0;
-        double heat = v(1) / 1000.0;
+        int left = menu.burnLeft.get(), count = menu.fuelCount();
+        boolean banked = menu.banked.on(), firing = menu.firing.on();
+        double heat = menu.heat.get() / 1000.0;
         Component state;
         int stateColour;
         if (banked) { state = Component.translatable(K + "state.banked"); stateColour = BLUE; }
@@ -188,11 +179,11 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
         else { state = Component.translatable(K + "state.cold"); stateColour = WindRoseView.DIM; }
         Component damper = Component.translatable(K + (banked ? "damper_closed" : "damper_open")).append(" · ").append(state);
         // 0.1.11.145: the output leads, the damper and state beside it
-        ReadoutPanel.headline(Component.literal(String.format(Locale.ROOT, "%.1f EU/t", v(2) / 100.0)), damper, stateColour);
+        ReadoutPanel.headline(Component.literal(String.format(Locale.ROOT, "%.1f EU/t", menu.output.get() / 100.0)), damper, stateColour);
         ReadoutPanel.add(0, Component.translatable(K + "temp_line", mio_icif_Thermal_Generator.kelvin(heat),
-            String.format(Locale.ROOT, "%.1f", v(2) / 100.0)), WindRoseView.INK);
-        int per = v(9);
-        double full = v(11) / 100.0;
+            String.format(Locale.ROOT, "%.1f", menu.output.get() / 100.0)), WindRoseView.INK);
+        int per = menu.nextBurn.get();
+        double full = menu.maxOutput.get() / 100.0;
         if (per > 0) ReadoutPanel.add(1, Component.translatable(K + "per_item", Math.round(per * full), per), WindRoseView.DIM);
         double ticks = Math.max(0, left) + (double) per * count;
         if (ticks > 0) {
@@ -206,7 +197,7 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
 
     private void strip(GuiGraphics g, int x, int sy) {
         // 0.1.11.121: vanilla font, furnace-style bar; the damper reopens at 85 % (blue mark)
-        long e = Integer.toUnsignedLong(v(3)), cap = Math.max(1, Integer.toUnsignedLong(v(4)));
+        long e = menu.energy.get(), cap = Math.max(1, menu.maxEnergy.get());
         int[] bar = VanillaFrame.labelledBar(g, x + 8, sy, 160, Component.translatable(K + "stored"), Math.min(1.0, e / (double) cap),
             Component.literal(e + " / " + cap + " EU"));
         int mark = (int) (bar[0] + bar[1] * mio_icif_Thermal_Generator.REOPEN);

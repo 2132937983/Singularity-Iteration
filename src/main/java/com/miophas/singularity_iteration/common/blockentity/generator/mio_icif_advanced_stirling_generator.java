@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.energy.StirlingMachine;
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.menu.generator.StirlingGeneratorMenu;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
@@ -13,7 +16,6 @@ import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -24,7 +26,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, IEnergySource, IGeneratorBlock,
+public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntity implements StirlingMachine, com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, IEnergySource, IGeneratorBlock,
         com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
 
     private final CustomEUEnergyStorage energyStorage;
@@ -285,7 +287,7 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.AdvancedStirlingGeneratorMenu(containerId, playerInventory, this);
+        return new StirlingGeneratorMenu<>(mio_icif_menus.ADVANCED_STIRLING_GENERATOR_MENU_TYPE.get(), containerId, playerInventory, this);
     }
 
     @Override

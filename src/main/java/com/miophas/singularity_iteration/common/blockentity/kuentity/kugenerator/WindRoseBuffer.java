@@ -25,15 +25,13 @@ public final class WindRoseBuffer {
     /** 0.1.11.22: the eight ints, packed once per sample instead of once per read (16 reads per sync). */
     private int[] packed;
 
-    /** Menu int {@code i} (0 .. 7) of the rose. */
-    public int data(int i) {
-        if (i < 0 || i >= DATA_INTS) return 0;
+    /** The eight ints of the rose for a menu. */
+    public int[] data() {
         if (packed == null) {
-            int[] p = new int[DATA_INTS];
-            for (int j = 0; j < DATA_INTS; j++) p[j] = pack(j);
-            packed = p;
+            packed = new int[DATA_INTS];
+            for (int i = 0; i < DATA_INTS; i++) packed[i] = pack(i);
         }
-        return packed[i];
+        return packed;
     }
 
     private int pack(int i) {

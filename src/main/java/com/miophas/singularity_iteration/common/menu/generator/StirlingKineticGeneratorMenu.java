@@ -1,47 +1,33 @@
-// SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.menu.generator;
 
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Stirling kinetic generator menu. 0.1.11.17 (the mimic screen): water and hot-water container slots on the left, the
- * upgrades docked. Values: 0 water, 1 hot water, 2 tank capacity, 3 buffered heat, 4 HU/t, 5 KU/t made, 6 KU/t given,
- * 7 rpm, 8 flywheel KU, 9 flywheel capacity, 10 overspeed, 11..16 the heater block, 17 rated HU/t, 18 working.
- */
-public class StirlingKineticGeneratorMenu extends MimicGeneratorMenu {
-    public static final int DATA_COUNT = 19;
-    private static final int SLOT_COUNT = 7;
-    public static final int COL1 = 10, COL2 = 30, ROW_WATER = 17, ROW_HOT = 57;   // 0.1.11.181: over and under their fillers
+/** The Stirling kinetic generator. */
+public class StirlingKineticGeneratorMenu extends MachineMenu<mio_icif_Stirling_Kinetic_Generator> {
+    /** 0.1.11.181: the containers over and under their fillers. */
+    public static final int COL1 = 10, COL2 = 30, ROW_WATER = 17, ROW_HOT = 57;
+    public final Value water = value(mio_icif_Stirling_Kinetic_Generator::getWaterAmount), hotWater = value(mio_icif_Stirling_Kinetic_Generator::getHotWaterAmount),
+        capacity = value(mio_icif_Stirling_Kinetic_Generator::getMaxFluidAmount);
+    /** The heater and the cooler in tenths of a degree, the Carnot factor in thousandths, the heat through them in tenths of a HU/t. */
+    public final Value hot = value(m -> Math.round(m.head().hot() * 10)), cold = value(m -> Math.round(m.head().cold() * 10)),
+        factor = value(m -> Math.round(m.head().factor() * 1000)), flow = value(m -> Math.round(m.head().flow() * 10));
+    /** KU/t given, rpm, KU in the flywheel. */
+    public final Value output = value(mio_icif_Stirling_Kinetic_Generator::getLastDelivered), rpm = value(mio_icif_Stirling_Kinetic_Generator::getRPM),
+        overspeed = flag(mio_icif_Stirling_Kinetic_Generator::isOverspeed), flywheel = value(mio_icif_Stirling_Kinetic_Generator::getKUBuffer);
 
-    public StirlingKineticGeneratorMenu(int containerId, Inventory playerInventory) { this(containerId, playerInventory, (mio_icif_Stirling_Kinetic_Generator) null); }
+    public StirlingKineticGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
-    public StirlingKineticGeneratorMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_Stirling_Kinetic_Generator be) {
-        super(mio_icif_menus.STIRLING_KINETIC_GENERATOR_MENU_TYPE.get(), containerId, SLOT_COUNT, playerInventory,
-            be != null ? be.getItemHandler() : null, DATA_COUNT, be);
-    }
-
-    @Override
-    protected void addMachineSlots() {
-        IItemHandler items = itemHandler;
-        this.addSlot(new SlotItemHandler(items, mio_icif_Stirling_Kinetic_Generator.COOL_FLUID_INPUT_SLOT, COL1, ROW_WATER));
-        this.addSlot(new SlotItemHandler(items, mio_icif_Stirling_Kinetic_Generator.COOL_OUTPUT_SLOT, COL2, ROW_WATER));
-        this.addSlot(new SlotItemHandler(items, mio_icif_Stirling_Kinetic_Generator.HOT_FLUID_INPUT_SLOT, COL1, ROW_HOT));
-        this.addSlot(new SlotItemHandler(items, mio_icif_Stirling_Kinetic_Generator.HOT_OUTPUT_SLOT, COL2, ROW_HOT));
-        for (int i = 0; i < mio_icif_Stirling_Kinetic_Generator.UPGRADE_SLOT_COUNT; i++)
-            this.addUpgradeSlot(mio_icif_Stirling_Kinetic_Generator.UPGRADE_SLOT_START + i, COL1, ROW_HOT + 20 + i * 18);
-    }
-
-    @Override
-    protected int[] values() {
-        var be = (mio_icif_Stirling_Kinetic_Generator) blockEntity;
-        int[] h = head(be.head());
-        return new int[]{be.getWaterAmount(), be.getHotWaterAmount(), be.getMaxFluidAmount(), be.getBufferedHeat(), (int) be.getLastHu(),
-            (int) be.getLastKu(), (int) be.getLastDelivered(), be.getRPM(), (int) be.getKUBuffer(), mio_icif_Stirling_Kinetic_Generator.FLYWHEEL_CAPACITY,
-            be.isOverspeed() ? 1 : 0, h[0], h[1], h[2], h[3], h[4], h[5], (int) mio_icif_Stirling_Kinetic_Generator.RATED_HU, be.isWorking() ? 1 : 0};
+    public StirlingKineticGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_Stirling_Kinetic_Generator machine) {
+        super(mio_icif_menus.STIRLING_KINETIC_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 7);
+        input(mio_icif_Stirling_Kinetic_Generator.COOL_FLUID_INPUT_SLOT, COL1, ROW_WATER);
+        input(mio_icif_Stirling_Kinetic_Generator.COOL_OUTPUT_SLOT, COL2, ROW_WATER);
+        input(mio_icif_Stirling_Kinetic_Generator.HOT_FLUID_INPUT_SLOT, COL1, ROW_HOT);
+        input(mio_icif_Stirling_Kinetic_Generator.HOT_OUTPUT_SLOT, COL2, ROW_HOT);
+        upgrades(mio_icif_Stirling_Kinetic_Generator.UPGRADE_SLOT_START, mio_icif_Stirling_Kinetic_Generator.UPGRADE_SLOT_COUNT);
+        player(inventory, 162, 220);
     }
 }

@@ -2,7 +2,6 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindPhysics;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
-import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.WindKineticGeneratorMenu;
 import com.miophas.singularity_iteration.core.api.item.IKineticRotor;
@@ -35,11 +34,9 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
 
     public mio_icif_gui_wind_kinetic_generator(WindKineticGeneratorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = WindKineticGeneratorMenu.GUI_WIDTH;
-        this.imageHeight = WindKineticGeneratorMenu.GUI_HEIGHT;
+        this.imageWidth = 176;
+        this.imageHeight = 244;
     }
-
-    private int v(int i) { return menu.value(i); }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
@@ -52,16 +49,16 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
         }
         // 0.1.11.181: the rose and the power curve on paper beside the turbine
         MachineArt.sunk(g, x + ROSE_X - 30, y + 16, 60, 60, WindRoseView.PAPER);
-        WindRoseView.rose(g, x + ROSE_X, y + ROSE_Y, 21, WindRoseView.bytes(this::v, 11), WindRoseView.bytes(this::v, 15), v(6), v(5));
+        WindRoseView.rose(g, x + ROSE_X, y + ROSE_Y, 21, WindRoseView.bytes(menu.rose::get, 0), WindRoseView.bytes(menu.rose::get, 4), menu.facing.get(), menu.bearing.get());
         ItemStack rotorStack = menu.getSlot(0).getItem();
         MachineArt.sunk(g, x + CURVE_X, y + 16, 168 - CURVE_X, 60, WindRoseView.PAPER);
         curve(g, x + CURVE_X + 5, y + 24, 56, 34, rotorStack);
         // readings
         ReadoutPanel.begin();   // 0.1.11.121: the reading lines in the vanilla font
-        ReadoutPanel.add(0, Component.translatable(K + "wind_line", v(3), v(4)).append(" · ").append(WindRoseView.bearing(v(5))), WindRoseView.INK);
-        ReadoutPanel.add(1, Component.translatable(K + "factors", WindRoseView.factor(v(7)), WindRoseView.factor(v(8)), WindRoseView.factor(v(9))),
+        ReadoutPanel.add(0, Component.translatable(K + "wind_line", menu.wind.get(), menu.worldWind.get()).append(" · ").append(WindRoseView.bearing(menu.bearing.get())), WindRoseView.INK);
+        ReadoutPanel.add(1, Component.translatable(K + "factors", WindRoseView.factor(menu.facingFactor.get()), WindRoseView.factor(menu.wakeFactor.get()), WindRoseView.factor(menu.openFactor.get())),
             WindRoseView.DIM);
-        int status = v(0);
+        int status = menu.status.get();
         String key = switch (status) {
             case mio_icif_Wind_Kinetic_Generator.STATUS_MISSING_ROTOR -> "state.no_rotor";
             case mio_icif_Wind_Kinetic_Generator.STATUS_BLOCKED_ROTOR -> "state.blocked";
@@ -73,14 +70,14 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
         int col = status == mio_icif_Wind_Kinetic_Generator.STATUS_OVERLOAD || status == mio_icif_Wind_Kinetic_Generator.STATUS_BLOCKED_ROTOR
             ? WindRoseView.RED : status == mio_icif_Wind_Kinetic_Generator.STATUS_GENERATING ? 0x2F6E4F : WindRoseView.DIM;
         // 0.1.11.145: the output leads, the state beside it
-        ReadoutPanel.headline(Component.literal(v(1) + " KU/t"), Component.translatable(K + key), col);
+        ReadoutPanel.headline(Component.literal(menu.output.get() + " KU/t"), Component.translatable(K + key), col);
 
         cutLines = ReadoutPanel.end(g, x + 7, y + READ_Y, 162, READ_H);
 
         // strip: storm protection, rotor health (0.1.11.121: a vanilla button, vanilla font, furnace-style bar)
         int sy = y + STRIP_Y, bx = x + STRIP_X;
         boolean hover = mouseX >= bx && mouseX < bx + STORM_W && mouseY >= sy && mouseY < sy + 12;
-        boolean storm = v(10) != 0;
+        boolean storm = menu.stormProtection.on();
         if (storm) {
             VanillaFrame.inset(g, bx, sy, STORM_W, 12, hover ? 0xFF7A7A7A : 0xFF6B6B6B);
         } else {
@@ -90,7 +87,7 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
         }
         Component sc = Component.translatable(K + (storm ? "storm.on" : "storm.off"));
         g.drawString(font, sc, bx + (STORM_W - font.width(sc)) / 2, sy + 2, storm ? 0xFFFFFF : VanillaFrame.TITLE, false);
-        int health = v(2);
+        int health = menu.rotorHealth.get();
         VanillaFrame.labelledBar(g, bx + STORM_W + 6, sy, 168 - STRIP_X - STORM_W - 6, Component.translatable(K + "rotor_health"), health / 100.0,
             Component.literal(health + "%"));
     }
@@ -104,7 +101,7 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
         MachineArt.steel(g, x + hx - 2, y + hy + 10, 5, 62 - hy - 10);
         MachineArt.coupling(g, x + hx - 10, y + 62, 20, 12);
         if (menu.getSlot(0).getItem().isEmpty()) return;
-        double a = v(1) > 0 ? time * 0.2 : 0.4;
+        double a = menu.output.get() > 0 ? time * 0.2 : 0.4;
         for (int k = 0; k < 3; k++) {
             double b = a + k * 2 * Math.PI / 3;
             FcsDraw.line(g, x + hx, y + hy, x + hx + (float) Math.cos(b) * 16, y + hy + (float) Math.sin(b) * 16, 3F, MachineArt.STEEL_LIGHT);
@@ -124,7 +121,7 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
         }
         int min = rotor.getMinWindStrength(rotorStack), max = rotor.getMaxWindStrength(rotorStack);
         float eff = rotor.getEfficiency(rotorStack);
-        boolean storm = v(10) != 0;
+        boolean storm = menu.stormProtection.on();
         float vmax = max * 1.4F, pmax = vmax * eff * WindPhysics.OUTPUT_MODIFIER * 1.05F;
         java.util.function.DoubleUnaryOperator X = w -> px + w / vmax * pw;
         java.util.function.DoubleUnaryOperator Y = p -> py + ph - p / pmax * ph;
@@ -146,8 +143,8 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
             WindRoseView.dashed(g, (float) X.applyAsDouble(max), (float) Y.applyAsDouble(pMax), px + pw,
                 (float) Y.applyAsDouble(vmax * eff * WindPhysics.OUTPUT_MODIFIER), 0xFFC0392B);
         }
-        float wind = Math.min(vmax, v(3));
-        FcsDraw.disc(g, (float) X.applyAsDouble(wind), (float) Y.applyAsDouble(v(1)), 1.8F, 0xFFC0392B);
+        float wind = Math.min(vmax, menu.wind.get());
+        FcsDraw.disc(g, (float) X.applyAsDouble(wind), (float) Y.applyAsDouble(menu.output.get()), 1.8F, 0xFFC0392B);
         PumpCrossSection.text(g, Component.translatable(K + "axis_ku"), px + 2, py - 1, WindRoseView.DIM, u);
     }
 

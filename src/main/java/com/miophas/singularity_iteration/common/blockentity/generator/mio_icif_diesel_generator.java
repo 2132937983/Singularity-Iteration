@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.energy.EngineMachine;
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.menu.generator.EngineMenu;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -8,7 +11,6 @@ import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.api.registry.IMioIcifRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -26,7 +28,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
+public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity implements EngineMachine {
 
     public static final int SLOT_COUNT = 3;
     public static final int FUEL_BUCKET_SLOT = 0;
@@ -271,7 +273,7 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.DieselGeneratorMenu(containerId, inventory, this);   // 0.1.11.15
+        return new EngineMenu<>(mio_icif_menus.DIESEL_GENERATOR_MENU_TYPE.get(), containerId, inventory, this, mio_icif_menus.DIESEL);   // 0.1.11.15
     }
 
     private void scexFillFuelContainer() {
@@ -342,21 +344,5 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity {
                 level.setBlock(pos, now.setValue(active, burnTime > 0), 3);
         }
         com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
-    }
-
-    /** Menu data of the engine screen (see {@link com.miophas.singularity_iteration.common.energy.EngineGovernor#data}). */
-    public net.minecraft.world.inventory.ContainerData getEngineData() {
-        return new net.minecraft.world.inventory.ContainerData() {
-            @Override public int getCount() { return com.miophas.singularity_iteration.common.energy.EngineGovernor.DATA_COUNT; }
-            @Override public void set(int i, int v) { }
-            @Override public int get(int i) {
-                return switch (i) {
-                    case 9 -> fuelTank.getFluidAmount();
-                    case 10 -> fuelTank.getCapacity();
-                    case 11 -> fuelTank.isEmpty() ? -1 : net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(fuelTank.getFluid().getFluid());
-                    default -> engine.data(i, engineRated(), engineEuPerMb(), energyStorage.getAmount(), energyStorage.getCapacity());
-                };
-            }
-        };
     }
 }

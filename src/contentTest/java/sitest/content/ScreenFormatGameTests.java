@@ -3,7 +3,6 @@ package sitest.content;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.menu.generator.GeomagneticGeneratorMenu;
-import com.miophas.singularity_iteration.common.menu.generator.MimicGeneratorMenu;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -159,8 +158,8 @@ public final class ScreenFormatGameTests {
 
     private static String name(String getter) { return Character.toLowerCase(getter.charAt(0)) + getter.substring(1); }
 
-    /** Prices of the exchange: another number in every world. */
-    private static final java.util.Set<String> RANDOM = java.util.Set.of("buyCost", "sellPayout");
+    /** Prices of the exchange and the time of day: another number in every run. */
+    private static final java.util.Set<String> RANDOM = java.util.Set.of("buyCost", "sellPayout", "dayTime", "time", "moonPhase");
 
     /** What every getter of the menu says ({@code getStatus} and a value named {@code status} are the same thing). */
     private static CompoundTag values(AbstractContainerMenu menu) {
@@ -183,7 +182,6 @@ public final class ScreenFormatGameTests {
         for (Class<?> type = menu.getClass(); type != AbstractContainerMenu.class; type = type.getSuperclass()) for (Method m : type.getDeclaredMethods()) {
             Class<?> r = m.getReturnType();
             String name = m.getName().matches("(get|is)[A-Z].*") ? name(m.getName().substring(m.getName().startsWith("is") ? 2 : 3)) : m.getName();
-            if (RANDOM.contains(name)) continue;
             if (!Modifier.isPublic(m.getModifiers()) || Modifier.isStatic(m.getModifiers()) || m.getParameterCount() != 0 || m.isSynthetic()
                 || !(r.isPrimitive() && r != void.class || r == String.class || r.isEnum() || r.isRecord() || r == int[].class)) continue;
             try {
@@ -194,7 +192,7 @@ public final class ScreenFormatGameTests {
                 found.putIfAbsent(name, "throws " + (e.getCause() == null ? e : e.getCause()).getClass().getSimpleName());
             }
         }
-        if (menu instanceof MimicGeneratorMenu mimic) for (int i = 0; i < mimic.getData().getCount(); i++) found.put("value" + i, "" + mimic.value(i));
+        found.keySet().removeAll(RANDOM);
         CompoundTag out = new CompoundTag();
         found.forEach(out::putString);
         return out;

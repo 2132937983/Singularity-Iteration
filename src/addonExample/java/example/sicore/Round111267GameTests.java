@@ -37,26 +37,20 @@ public final class Round111267GameTests {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
         h.runAfterDelay(30, () -> {
             AbstractContainerMenu menu = ((MenuProvider) a).createMenu(1, player.getInventory(), player);
+            menu.broadcastChanges();
             StringBuilder map = new StringBuilder();
             for (int z = 0; z < 2; z++) for (int x = 0; x < 3; x++) map.append((Integer) call(menu, "cell", x, z) == 0 ? '.' : '#');
             h.assertTrue(map.toString().equals("##..#."), "map " + map);
             h.assertTrue((Integer) call(menu, "selfCell") == 0 && (Integer) call(menu, "cell", 0, 2) == 0 && (Integer) call(menu, "cell", -1, 0) == 0,
                 "self " + call(menu, "selfCell"));
-            Class<?> be = a.getClass();
-            int tie, out, gridOutTotal;
-            try {
-                tie = be.getField("DATA_TIE").getInt(null);
-                out = be.getField("DATA_GRID_OUT").getInt(null);
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError(e);
-            }
-            h.assertTrue((Integer) call(menu, "value", tie) == 3, "a basic panel ties on all sides: " + call(menu, "value", tie));
-            gridOutTotal = (Integer) call(menu, "value", out);
+            h.assertTrue((Integer) call(menu, "getTie") == 3, "a basic panel ties on all sides: " + call(menu, "getTie"));
+            int gridOutTotal = (Integer) call(menu, "getGridOutput");
             double sum = 0;
             for (BlockPos p : new BlockPos[]{new BlockPos(1, 1, 1), new BlockPos(2, 1, 1), new BlockPos(2, 1, 2)})
                 sum += (Double) call(h.getBlockEntity(p), "getOutput");
             h.assertTrue(Math.abs(gridOutTotal - Math.round(sum * 100)) <= 1, "grid output " + gridOutTotal + " vs " + sum);
             AbstractContainerMenu lone = ((MenuProvider) alone).createMenu(2, player.getInventory(), player);
+            lone.broadcastChanges();
             int cells = 0;
             for (int z = 0; z < 5; z++) for (int x = 0; x < 16; x++) if ((Integer) call(lone, "cell", x, z) != 0) cells++;
             h.assertTrue(cells == 1, "the one alone shows " + cells + " cells");

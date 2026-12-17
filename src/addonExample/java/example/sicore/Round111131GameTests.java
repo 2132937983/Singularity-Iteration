@@ -29,10 +29,8 @@ public final class Round111131GameTests {
         BlockPos at = new BlockPos(1, 2, 1);
         h.setBlock(at, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "generator/block_quantum_generator")));
         BlockEntity be = h.getBlockEntity(at);
-        Class<?> menuClass = Class.forName(COMMON + "menu.generator.QuantumGeneratorMenu");
         Inventory inv = h.makeMockPlayer(GameType.SURVIVAL).getInventory();
-        AbstractContainerMenu menu = (AbstractContainerMenu) menuClass
-            .getConstructor(int.class, Inventory.class, be.getClass()).newInstance(0, inv, be);
+        AbstractContainerMenu menu = ((net.minecraft.world.MenuProvider) be).createMenu(0, inv, inv.player);
         h.assertTrue(menu.slots.size() == 36, "slots " + menu.slots.size());
         // 0.1.11.181: x 8 (the screen is the vanilla 176 wide; it was 248 with the inventory at x 44)
         h.assertTrue(menu.slots.get(0).x == 8 && menu.slots.get(0).y == 162, "inventory at " + menu.slots.get(0).x + ", " + menu.slots.get(0).y);
@@ -41,9 +39,9 @@ public final class Round111131GameTests {
             long made = (long) Round33GameTests.call(be, "getLastGenerated");
             h.assertTrue(made > 0, "nothing made yet");
             menu.broadcastChanges();
-            int synced = (int) Round33GameTests.call(menu, "value", 5);
+            int synced = (int) Round33GameTests.call(menu, "getMade");
             h.assertTrue(synced == made, "synced " + synced + ", made " + made);
-            h.assertTrue((int) Round33GameTests.call(menu, "value", 4) == 5, "tier IV");
+            h.assertTrue((int) Round33GameTests.call(menu, "getTier") == 5, "tier IV");
         });
     }
 

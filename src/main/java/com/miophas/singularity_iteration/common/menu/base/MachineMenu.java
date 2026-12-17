@@ -21,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -247,7 +248,16 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     }
 
     /** The player's inventory with its first row at {@code y} and the hotbar at {@code hotbarY}; after the machine's slots. */
-    protected final void player(Inventory inventory, int y, int hotbarY) { addPlayerInventory(inventory, y, hotbarY); }
+    protected final void player(Inventory inventory, int y, int hotbarY) { player(inventory, 8, y, hotbarY); }
+
+    /** {@link #player(Inventory, int, int)} with its first column at {@code x}. */
+    protected final void player(Inventory inventory, int x, int y, int hotbarY) {
+        for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, x + i % 9 * 18, y + i / 9 * 18));
+        for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, x + i * 18, hotbarY));
+    }
+
+    /** A battery that the machine charges: no redstone. */
+    protected final void charged(int index, int x, int y) { single(index, x, y, MioIcifAPI.instance().getItemAPI()::isBattery); }
 
     // ---- what follows from them ----
 

@@ -38,6 +38,10 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     public boolean isCondensing() { return condensing; }
     public int getLastCondensed() { return lastCondensed; }
     public int getLastVented() { return lastVented; }
+    /** The steam in the tank; null without. */
+    public @Nullable com.miophas.singularity_iteration.common.energy.SteamPhysics.State inlet() { return fuelTank.isEmpty() ? null : stateOf(fuelTank.getFluid().getFluid()); }
+    /** EU/t of the steam that went through in the last tick. */
+    public double lastOutput() { return (lastCondensed + lastVented) * euPerMb() * outputScale(); }
 
     /** The steam state of a fluid (null for anything else). */
     public static com.miophas.singularity_iteration.common.energy.SteamPhysics.State stateOf(@Nullable Fluid fluid) {
@@ -143,39 +147,4 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
         return new SteamTurbineMenu(containerId, playerInventory, this);
     }
 
-    public static final int DATA_COUNT = 15;
-
-    /**
-     * 0.1.11.16: menu data of the mimic screen: 0 steam mB, 1 capacity, 2 fluid id (-1 none), 3 output EU/t x100,
-     * 4 EU per mB x1000, 5 condensing, 6 mB/t to the condenser, 7 mB/t vented, 8 exhaust quality x1000, 9 energy,
-     * 10 capacity, 11 inlet °C, 12 inlet bar x10, 13 enthalpy drop kJ/kg, 14 back pressure bar x100.
-     */
-    public net.minecraft.world.inventory.ContainerData getTurbineData() {
-        return new net.minecraft.world.inventory.ContainerData() {
-            @Override public int getCount() { return DATA_COUNT; }
-            @Override public void set(int i, int v) { }
-            @Override public int get(int i) {
-                var state = fuelTank.isEmpty() ? null : stateOf(fuelTank.getFluid().getFluid());
-                double eta = com.miophas.singularity_iteration.common.energy.SteamPhysics.TURBINE_EFFICIENCY;
-                return switch (i) {
-                    case 0 -> fuelTank.getFluidAmount();
-                    case 1 -> fuelTank.getCapacity();
-                    case 2 -> fuelTank.isEmpty() ? -1 : net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(fuelTank.getFluid().getFluid());
-                    case 3 -> (int) Math.round((lastCondensed + lastVented) * euPerMb() * outputScale() * 100);
-                    case 4 -> (int) Math.round(euPerMb() * 1000);
-                    case 5 -> condensing ? 1 : 0;
-                    case 6 -> lastCondensed;
-                    case 7 -> lastVented;
-                    case 8 -> state == null ? 1000 : (int) Math.round(com.miophas.singularity_iteration.common.energy.SteamPhysics.exhaustQuality(state, backPressure(), eta) * 1000);
-                    case 9 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getAmount());
-                    case 10 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getCapacity());
-                    case 11 -> state == null ? 0 : (int) Math.round(state.temperature());
-                    case 12 -> state == null ? 0 : (int) Math.round(state.bar() * 10);
-                    case 13 -> state == null ? 0 : (int) Math.round(com.miophas.singularity_iteration.common.energy.SteamPhysics.work(state, backPressure(), eta));
-                    case 14 -> (int) Math.round(backPressure() * 100);
-                    default -> 0;
-                };
-            }
-        };
-    }
 }

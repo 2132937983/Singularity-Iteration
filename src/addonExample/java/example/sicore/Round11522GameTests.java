@@ -73,9 +73,9 @@ public final class Round11522GameTests {
         try {
             Object rose = common("blockentity.kuentity.kugenerator.WindRoseBuffer").getConstructor().newInstance();
             call(rose, "add", 0, 100);
-            int north = (int) call(rose, "data", 0);
+            int north = ((int[]) call(rose, "data"))[0];
             call(rose, "add", 90, 100);
-            int after = (int) call(rose, "data", 0);
+            int after = ((int[]) call(rose, "data"))[0];
             h.assertTrue(north == 255 && after != north, "north share " + north + " then " + after);
         } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
         h.succeed();

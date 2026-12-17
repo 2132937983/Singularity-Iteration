@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 
-import com.miophas.singularity_iteration.common.menu.generator.MimicGeneratorMenu;
+import com.miophas.singularity_iteration.common.menu.generator.KineticGeneratorMenu;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -20,20 +21,18 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class ShaftScreen<M extends MimicGeneratorMenu> extends MimicScreen<M> {
+public class ShaftScreen extends MimicScreen<KineticGeneratorMenu<?>> {
     private static final String K = "gui.mio_icif.shaft.";
     private final boolean turbo;
 
-    public ShaftScreen(M menu, Inventory inv, Component title, boolean turbo) {
+    public ShaftScreen(KineticGeneratorMenu<?> menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        this.turbo = turbo;
+        this.turbo = menu.getType() != mio_icif_menus.KINETIC_GENERATOR_MENU_TYPE.get();
     }
-
-    private int v(int i) { return menu.value(i); }
 
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        int kuIn = v(6), eu = v(5), kind = v(8), rpm = v(9), max = Math.max(1, v(10));
+        int kuIn = menu.input.get(), eu = menu.output.get(), kind = menu.sourceKind(), rpm = menu.sourceRpm(), max = Math.max(1, menu.maxInput.get());
         double shown = kind == 0 ? 0 : rpm > 0 ? rpm : 1500 * Math.sqrt(Math.min(1, kuIn / (double) max));
         double angle = PlantMimic.angle(time, shown);
         String source = kind == 0 ? "source.none" : kind == 1 ? "source.natural" : "source.other";
@@ -56,10 +55,10 @@ public class ShaftScreen<M extends MimicGeneratorMenu> extends MimicScreen<M> {
         MachineArt.euCable(g, eu > 0, time, x + 134, y + 39, x + 168, y + 39);
 
         line(g, x, y, 0, Component.translatable(K + "in", kuIn, f("%,d", max), Math.round(load * 100) + "%"), WindRoseView.INK);
-        Component ratio = Component.translatable(K + (turbo ? (kind == 2 ? "ratio_other" : "ratio_natural") : "ratio"), f("%.2f", v(7) / 1000.0));
+        Component ratio = Component.translatable(K + (turbo ? (kind == 2 ? "ratio_other" : "ratio_natural") : "ratio"), f("%.2f", menu.euPerKu.get() / 1000.0));
         line(g, x, y, 1, ratio.copy().append(" → ").append(Component.literal(eu + " EU/t")), WindRoseView.DIM);
         String state; int colour = 0xA0602A;
-        if (v(1) > 0 && v(0) >= v(1)) state = "state.full";
+        if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (kind == 0) state = "state.no_source";
         else if (kuIn <= 0) state = "state.idle";
         else { state = "state.running"; colour = 0x2F6E4F; }
@@ -68,8 +67,7 @@ public class ShaftScreen<M extends MimicGeneratorMenu> extends MimicScreen<M> {
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        long e = Integer.toUnsignedLong(v(0)), cap = Math.max(1, Integer.toUnsignedLong(v(1)));
-        bar(g, x, y, Component.translatable(K + "stored"), e / (double) cap, stored(e, cap));
+        energyBar(g, x, y, K + "stored", menu);
     }
 
     @Override

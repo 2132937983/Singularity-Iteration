@@ -85,7 +85,7 @@ public final class Round11586GameTests {
 
             // the kinetic generators' screens: a wind or water kinetic generator in front is "wind or water" (1); the water
             // one had no capability and showed as nothing (0)
-            Class<?> menu = Round33GameTests.common("menu.generator.MimicGeneratorMenu");
+            Class<?> menu = Round33GameTests.common("menu.generator.KineticGeneratorMenu");
             for (BlockPos source : List.of(new BlockPos(0, 1, 3), new BlockPos(1, 1, 3))) {
                 int[] shown = (int[]) Round33GameTests.call(menu, "source", level, h.absolutePos(source.above()), Direction.DOWN);
                 if (shown[0] != 1) wrong.add(sources.get(source) + " in front of a generator shows as source kind " + shown[0] + ", expected 1");

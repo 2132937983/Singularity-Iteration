@@ -14,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -74,8 +73,6 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     public static final int STATUS_FEATHERED = 5;
 
     // ---- 0.1.11.9: wind direction, wake, storm protection, the wind rose
-    /** Menu data slots (see {@link #getContainerData()}). */
-    public static final int DATA_COUNT = 19;
     private int windBearing, rawWind;
     private double facingFactor = 1, wakeFactor = 1, obstructionFactor = 1;
     /** Distance in blocks to the nearest turbine in front of this rotor (-1 none). */
@@ -114,36 +111,6 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     private int lastVisualMCU;
     private int lastVisualOutput;
     private boolean lastVisualGenerating;
-
-    private final ContainerData dataAccess = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> generatorStatus;
-                case 1 -> currentKineticOutput;
-                case 2 -> getRotorHealthPercent();
-                case 3 -> windStrength;
-                case 4 -> rawWind;
-                case 5 -> windBearing;
-                case 6 -> WindPhysics.bearing(facing());
-                case 7 -> (int) Math.round(facingFactor * 1000);
-                case 8 -> (int) Math.round(wakeFactor * 1000);
-                case 9 -> (int) Math.round(obstructionFactor * 1000);
-                case 10 -> stormProtection ? 1 : 0;
-                default -> rose.data(index - 11);
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {
-            // Menu data is server-authoritative and read-only.
-        }
-
-        @Override
-        public int getCount() {
-            return DATA_COUNT;
-        }
-    };
 
     /**
      * 构造函数（用于 BlockEntityType.Builder）
@@ -353,6 +320,14 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     public double getFacingFactor() { return facingFactor; }
     public double getWakeFactor() { return wakeFactor; }
     public int getWindBearing() { return windBearing; }
+    /** Where the rotor looks, degrees. */
+    public int getFacingBearing() { return WindPhysics.bearing(facing()); }
+    /** The wind of the world at its height. */
+    public int getRawWind() { return rawWind; }
+    public double getObstructionFactor() { return obstructionFactor; }
+    /** One of the STATUS_ values. */
+    public int getStatus() { return generatorStatus; }
+    public WindRoseBuffer getRose() { return rose; }
 
     /** Comparator: the output as a share of what the rotor gives at its maximum wind. */
     public int comparatorSignal() {
@@ -599,10 +574,6 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         return Math.max(0, Math.min(100, percent));
     }
 
-    public ContainerData getContainerData() {
-        return dataAccess;
-    }
-
     public net.neoforged.neoforge.items.IItemHandler createItemHandler() {
         return new net.neoforged.neoforge.items.IItemHandlerModifiable() {
             @Override
@@ -671,7 +642,6 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.WindKineticGeneratorMenu(
-            containerId, playerInventory, this, this.getItemHandler(), this.dataAccess);
+        return new com.miophas.singularity_iteration.common.menu.generator.WindKineticGeneratorMenu(containerId, playerInventory, this);
     }
 }

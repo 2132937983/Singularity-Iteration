@@ -1,8 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.menu.generator.SolarPanelMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.menu.generator.HybridSolarPanelMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -37,6 +37,6 @@ public class mio_icif_HybridSolarPanel extends mio_icif_AdvancedSolarGenerator {
 
     @Override
     public @Nullable AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new HybridSolarPanelMenu(id, playerInventory, this);
+        return new SolarPanelMenu(mio_icif_menus.HYBRID_SOLAR_PANEL_MENU_TYPE.get(), id, playerInventory, this, 4);
     }
 }

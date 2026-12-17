@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.energy.ShaftMachine;
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
@@ -31,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * 每 tick 自动转换，按动态功率直接输出，与 turbo/twin-turbo 版本一致
  */
 @SuppressWarnings("null")
-public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity {
+public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity implements ShaftMachine {
 
     private static final long ENERGY_CAPACITY = 100000L;
     private static final long MAX_RECEIVE = 0L;
@@ -197,7 +199,7 @@ public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity {
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new KineticGeneratorMenu(containerId, playerInventory, this);
+        return new KineticGeneratorMenu<>(mio_icif_menus.KINETIC_GENERATOR_MENU_TYPE.get(), containerId, playerInventory, this);
     }
 
     @Override

@@ -100,6 +100,7 @@ public final class StirlingPhysics {
         public double hot() { return Double.isNaN(hot) ? ambient : hot; }
         public double cold() { return Double.isNaN(cold) ? ambient : cold; }
         public double flow() { return flow; }
+        public double rated() { return ratedHu; }
         public double share() { return flow / ratedHu; }
         public boolean water() { return water; }
         public double ambientTemperature() { return ambient; }

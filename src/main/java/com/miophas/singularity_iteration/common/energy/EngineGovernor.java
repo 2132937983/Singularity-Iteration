@@ -25,7 +25,7 @@ import net.minecraft.nbt.CompoundTag;
  */
 public final class EngineGovernor {
     public static final double START_BELOW = 0.6, STOP_AT = 0.98, IDLE = 0.1, LAG = 0.05;
-    public static final int SAMPLE = 10, SAMPLES = 96, DATA_COUNT = 16 + SAMPLES / 2;
+    public static final int SAMPLE = 10, SAMPLES = 96;
     /** States for the screen. */
     public static final int STOPPED_FULL = 0, STOPPED_FUEL = 1, WARMING = 2, LOW_LOAD = 3, RUNNING = 4;
 
@@ -124,35 +124,9 @@ public final class EngineGovernor {
     public double lastOutput() { return lastOutput; }
     public boolean running() { return running; }
     public int state() { return state; }
-
-    /**
-     * Menu data 0..15 and the record from 16: 0 state, 1 load x1000, 2 rpm, 3 coolant °C x10, 4 output EU/t x100,
-     * 5 rated EU/t x100, 6 fuel mB/t x1000, 7 efficiency x1000, 8 EU per mB now x10, 9..11 filled by the machine (tank
-     * amount, capacity, fluid id), 12 energy, 13 capacity, 14 cylinders, 15 record head; 16.. two samples an int (load,
-     * exhaust, load, exhaust bytes), oldest first from the head.
-     */
-    public int data(int i, double rated, double euPerMb, long energy, long capacity) {
-        return switch (i) {
-            case 0 -> state;
-            case 1 -> (int) Math.round(load * 1000);
-            case 2 -> (int) Math.round(rpm);
-            case 3 -> (int) Math.round(coolant * 10);
-            case 4 -> (int) Math.round(lastOutput * 100);
-            case 5 -> (int) Math.round(rated * 100);
-            case 6 -> (int) Math.round(fuelFlow * 1000);
-            case 7 -> (int) Math.round(eff * 1000);
-            case 8 -> (int) Math.round(euPerMb * eff * 10);
-            case 12 -> (int) Math.min(Integer.MAX_VALUE, energy);
-            case 13 -> (int) Math.min(Integer.MAX_VALUE, capacity);
-            case 14 -> cylinders;
-            case 15 -> histHead;
-            default -> {
-                int k = (i - 16) * 2;
-                if (k < 0 || k + 1 >= SAMPLES) yield 0;
-                yield (histLoad[k] & 0xFF) | (histEgt[k] & 0xFF) << 8 | (histLoad[k + 1] & 0xFF) << 16 | (histEgt[k + 1] & 0xFF) << 24;
-            }
-        };
-    }
+    /** Load and exhaust for the screen ({@link Recorder#pack}), the oldest sample at {@link #recordHead}. */
+    public int[] record() { return Recorder.pack(histLoad, histEgt); }
+    public int recordHead() { return histHead; }
 
     public void save(CompoundTag tag) {
         CompoundTag t = new CompoundTag();

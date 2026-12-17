@@ -25,39 +25,6 @@ public class mio_icif_screens {
      * 注册菜单屏幕
      * @param event 注册菜单屏幕事件
      */
-    private static <M extends com.miophas.singularity_iteration.common.menu.generator.SolarPanelMenu> void solar(
-            RegisterMenuScreensEvent event, net.minecraft.world.inventory.MenuType<M> type) {
-        event.<M, SolarPanelScreen<M>>register(type, SolarPanelScreen::new);
-    }
-
-    private static <M extends com.miophas.singularity_iteration.common.menu.generator.EngineMenu> void engine(
-            RegisterMenuScreensEvent event, net.minecraft.world.inventory.MenuType<M> type) {
-        event.<M, EngineScreen<M>>register(type, EngineScreen::new);
-    }
-
-    /** 0.1.11.19: the incinerator and experience recorders (basic and advanced). */
-    private static <M extends com.miophas.singularity_iteration.common.menu.generator.MimicGeneratorMenu> void incinerator(
-            RegisterMenuScreensEvent event, net.minecraft.world.inventory.MenuType<M> type) {
-        event.<M, IncineratorScreen<M>>register(type, IncineratorScreen::new);
-    }
-
-    private static <M extends com.miophas.singularity_iteration.common.menu.generator.MimicGeneratorMenu> void experience(
-            RegisterMenuScreensEvent event, net.minecraft.world.inventory.MenuType<M> type) {
-        event.<M, ExperienceScreen<M>>register(type, ExperienceScreen::new);
-    }
-
-    /** 0.1.11.17: the Stirling mimic (basic and advanced). */
-    private static <M extends com.miophas.singularity_iteration.common.menu.generator.MimicGeneratorMenu> void stirling(
-            RegisterMenuScreensEvent event, net.minecraft.world.inventory.MenuType<M> type) {
-        event.<M, StirlingScreen<M>>register(type, StirlingScreen::new);
-    }
-
-    /** 0.1.11.17: the shaft mimic of the kinetic generators. */
-    private static <M extends com.miophas.singularity_iteration.common.menu.generator.MimicGeneratorMenu> void shaft(
-            RegisterMenuScreensEvent event, net.minecraft.world.inventory.MenuType<M> type, boolean turbo) {
-        event.<M, ShaftScreen<M>>register(type, (m, inv, title) -> new ShaftScreen<>(m, inv, title, turbo));
-    }
-
     private static void registerMenuScreens(RegisterMenuScreensEvent event) {
         // 注册火力发电机的 GUI 界面
         // Toolbox: the menu was registered and opened by the item, but had no screen (0.1.7.36)
@@ -199,7 +166,7 @@ public class mio_icif_screens {
         );
 
         // 注册太阳能发电机的GUI 界面
-        solar(event, mio_icif_menus.SOLAR_GENERATOR_MENU_TYPE.get());   // 0.1.11.14: one screen for every solar panel
+        event.register(mio_icif_menus.SOLAR_GENERATOR_MENU_TYPE.get(), SolarPanelScreen::new);
 
         // 注册地磁发电机的 GUI 界面
         event.register(
@@ -208,7 +175,7 @@ public class mio_icif_screens {
         );
 
         // 注册柴油发电机的 GUI 界面
-        engine(event, mio_icif_menus.DIESEL_GENERATOR_MENU_TYPE.get());   // 0.1.11.15: the engine room monitor
+        event.register(mio_icif_menus.DIESEL_GENERATOR_MENU_TYPE.get(), EngineScreen::new);
 
         // 注册风力发电机的 GUI 界面
         event.register(
@@ -223,7 +190,7 @@ public class mio_icif_screens {
         );
 
         // 注册半流质发电机的GUI 界面
-        engine(event, mio_icif_menus.SEMIFLUID_GENERATOR_MENU_TYPE.get());   // 0.1.11.15: the engine room monitor
+        event.register(mio_icif_menus.SEMIFLUID_GENERATOR_MENU_TYPE.get(), EngineScreen::new);
         // 0.1.11.16: the steam turbine has its own mimic screen
         event.register(
             mio_icif_menus.STEAM_TURBINE_MENU_TYPE.get(),
@@ -264,24 +231,24 @@ public class mio_icif_screens {
         );
 
         // 注册斯特林发电机的GUI 界面
-        stirling(event, mio_icif_menus.STIRLING_GENERATOR_MENU_TYPE.get());   // 0.1.11.17: plant mimic
+        event.register(mio_icif_menus.STIRLING_GENERATOR_MENU_TYPE.get(), StirlingScreen::new);
 
-        incinerator(event, mio_icif_menus.DROP_GENERATOR_MENU_TYPE.get());   // 0.1.11.19: recorder
+        event.register(mio_icif_menus.DROP_GENERATOR_MENU_TYPE.get(), IncineratorScreen::new);
 
-        incinerator(event, mio_icif_menus.ADVANCED_DROP_GENERATOR_MENU_TYPE.get());   // 0.1.11.19: recorder
+        event.register(mio_icif_menus.ADVANCED_DROP_GENERATOR_MENU_TYPE.get(), IncineratorScreen::new);
 
-        stirling(event, mio_icif_menus.ADVANCED_STIRLING_GENERATOR_MENU_TYPE.get());
+        event.register(mio_icif_menus.ADVANCED_STIRLING_GENERATOR_MENU_TYPE.get(), StirlingScreen::new);
 
-        engine(event, mio_icif_menus.ADVANCED_SEMIFLUID_GENERATOR_MENU_TYPE.get());   // 0.1.11.15: the engine room monitor
+        event.register(mio_icif_menus.ADVANCED_SEMIFLUID_GENERATOR_MENU_TYPE.get(), EngineScreen::new);
 
-        experience(event, mio_icif_menus.EXPERIENCE_GENERATOR_MENU_TYPE.get());   // 0.1.11.19: recorder
+        event.register(mio_icif_menus.EXPERIENCE_GENERATOR_MENU_TYPE.get(), ExperienceScreen::new);
 
-        experience(event, mio_icif_menus.ADVANCED_EXPERIENCE_GENERATOR_MENU_TYPE.get());   // 0.1.11.19: recorder
+        event.register(mio_icif_menus.ADVANCED_EXPERIENCE_GENERATOR_MENU_TYPE.get(), ExperienceScreen::new);
 
         // 注册动能发电机的 GUI 界面
-        shaft(event, mio_icif_menus.KINETIC_GENERATOR_MENU_TYPE.get(), false);   // 0.1.11.17: shaft mimic
-        shaft(event, mio_icif_menus.TURBO_KINETIC_GENERATOR_MENU_TYPE.get(), true);
-        shaft(event, mio_icif_menus.TWIN_TURBO_KINETIC_GENERATOR_MENU_TYPE.get(), true);
+        event.register(mio_icif_menus.KINETIC_GENERATOR_MENU_TYPE.get(), ShaftScreen::new);
+        event.register(mio_icif_menus.TURBO_KINETIC_GENERATOR_MENU_TYPE.get(), ShaftScreen::new);
+        event.register(mio_icif_menus.TWIN_TURBO_KINETIC_GENERATOR_MENU_TYPE.get(), ShaftScreen::new);
 
         // 注册电力动能机的 GUI 界面
         event.register(
@@ -442,25 +409,25 @@ public class mio_icif_screens {
         );
 
         // 注册高级太阳能发电机的 GUI 界面
-        solar(event, mio_icif_menus.ADVANCED_SOLAR_PANEL_MENU_TYPE.get());   // 0.1.11.14: one screen for every solar panel
+        event.register(mio_icif_menus.ADVANCED_SOLAR_PANEL_MENU_TYPE.get(), SolarPanelScreen::new);
 
         // 注册混合太阳能发电机的 GUI 界面
-        solar(event, mio_icif_menus.HYBRID_SOLAR_PANEL_MENU_TYPE.get());   // 0.1.11.14: one screen for every solar panel
+        event.register(mio_icif_menus.HYBRID_SOLAR_PANEL_MENU_TYPE.get(), SolarPanelScreen::new);
 
         // 注册终极混合太阳能发电机的 GUI 界面
-        solar(event, mio_icif_menus.ULTIMATE_HYBRID_SOLAR_PANEL_MENU_TYPE.get());   // 0.1.11.14: one screen for every solar panel
+        event.register(mio_icif_menus.ULTIMATE_HYBRID_SOLAR_PANEL_MENU_TYPE.get(), SolarPanelScreen::new);
 
         // 注册量子太阳能发电机的 GUI 界面
-        solar(event, mio_icif_menus.QUANTUM_SOLAR_PANEL_MENU_TYPE.get());   // 0.1.11.14: one screen for every solar panel
+        event.register(mio_icif_menus.QUANTUM_SOLAR_PANEL_MENU_TYPE.get(), SolarPanelScreen::new);
 
         // 注册METS进阶太阳能发电机的 GUI 界面
-        solar(event, mio_icif_menus.METS_ADVANCED_SOLAR_GENERATOR_MENU_TYPE.get());   // 0.1.11.14: one screen for every solar panel
+        event.register(mio_icif_menus.METS_ADVANCED_SOLAR_GENERATOR_MENU_TYPE.get(), SolarPanelScreen::new);
 
         // 注册光子振谐太阳能发电机的 GUI 界面
-        solar(event, mio_icif_menus.PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE.get());   // 0.1.11.14: one screen for every solar panel
+        event.register(mio_icif_menus.PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE.get(), SolarPanelScreen::new);
 
         // 注册终极光子振谐太阳能发电机的 GUI 界面
-        solar(event, mio_icif_menus.ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE.get());   // 0.1.11.14: one screen for every solar panel
+        event.register(mio_icif_menus.ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE.get(), SolarPanelScreen::new);
 
         // 注册量子发电机的 GUI 界面
         event.register(

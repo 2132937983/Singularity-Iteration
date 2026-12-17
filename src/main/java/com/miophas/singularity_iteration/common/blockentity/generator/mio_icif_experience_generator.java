@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.menu.generator.ExperienceGeneratorMenu;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -163,7 +165,7 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.ExperienceGeneratorMenu(containerId, playerInventory, this);
+        return new ExperienceGeneratorMenu(mio_icif_menus.EXPERIENCE_GENERATOR_MENU_TYPE.get(), containerId, playerInventory, this);
     }
 
     @Override

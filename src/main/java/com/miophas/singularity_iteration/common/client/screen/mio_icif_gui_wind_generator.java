@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
-import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.WindGeneratorMenu;
 import java.util.List;
@@ -30,11 +29,9 @@ public class mio_icif_gui_wind_generator extends mio_icif_screen<WindGeneratorMe
 
     public mio_icif_gui_wind_generator(WindGeneratorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = WindGeneratorMenu.GUI_WIDTH;
-        this.imageHeight = WindGeneratorMenu.GUI_HEIGHT;
+        this.imageWidth = 176;
+        this.imageHeight = 244;
     }
-
-    private int v(int i) { return menu.value(i); }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
@@ -47,29 +44,29 @@ public class mio_icif_gui_wind_generator extends mio_icif_screen<WindGeneratorMe
         }
         // 0.1.11.181: the rose and the curve on paper beside the turbine
         MachineArt.sunk(g, x + ROSE_X - 30, y + 16, 60, 60, WindRoseView.PAPER);
-        WindRoseView.rose(g, x + ROSE_X, y + ROSE_Y, 21, WindRoseView.bytes(this::v, 10), WindRoseView.bytes(this::v, 14), -1, v(3));
+        WindRoseView.rose(g, x + ROSE_X, y + ROSE_Y, 21, WindRoseView.bytes(menu.rose::get, 0), WindRoseView.bytes(menu.rose::get, 4), -1, menu.bearing.get());
         MachineArt.sunk(g, x + CURVE_X, y + 16, 168 - CURVE_X, 60, WindRoseView.PAPER);
         curve(g, x + CURVE_X + 6, y + 24, 58, 36);
         ReadoutPanel.begin();   // 0.1.11.121: the reading lines in the vanilla font
-        double weather = v(7) / 100.0;
-        ReadoutPanel.add(0, Component.translatable(K + "base_wind", v(2), String.format(Locale.ROOT, "×%.2f", weather)).append(" · ")
-            .append(WindRoseView.bearing(v(3))), WindRoseView.INK);
-        ReadoutPanel.add(1, Component.translatable(K + "height_line", v(4), v(5), v(6)), WindRoseView.DIM);
-        boolean generating = v(0) != 0;
-        String state = generating ? "state.run" : v(1) > 0 ? "state.full" : v(4) <= v(6) ? "state.too_low" : "state.weak";
+        double weather = menu.weather.get() / 100.0;
+        ReadoutPanel.add(0, Component.translatable(K + "base_wind", menu.wind.get(), String.format(Locale.ROOT, "×%.2f", weather)).append(" · ")
+            .append(WindRoseView.bearing(menu.bearing.get())), WindRoseView.INK);
+        ReadoutPanel.add(1, Component.translatable(K + "height_line", menu.height.get(), menu.obstacles.get(), menu.baseHeight.get()), WindRoseView.DIM);
+        boolean generating = menu.generating.on();
+        String state = generating ? "state.run" : menu.output.get() > 0 ? "state.full" : menu.height.get() <= menu.baseHeight.get() ? "state.too_low" : "state.weak";
         // 0.1.11.145: the output leads, the state beside it
-        ReadoutPanel.headline(Component.literal(v(1) + " EU/t"), Component.translatable(K + state), generating ? 0x2F6E4F : WindRoseView.DIM);
+        ReadoutPanel.headline(Component.literal(menu.output.get() + " EU/t"), Component.translatable(K + state), generating ? 0x2F6E4F : WindRoseView.DIM);
         cutLines = ReadoutPanel.end(g, x + 7, y + READ_Y, 162, READ_H);
 
         // strip: stored energy (0.1.11.121: vanilla font, furnace-style bar)
-        long e = Integer.toUnsignedLong(v(8)), cap = Math.max(1, Integer.toUnsignedLong(v(9)));
+        long e = menu.energy.get(), cap = Math.max(1, menu.maxEnergy.get());
         VanillaFrame.labelledBar(g, x + 8, y + STRIP_Y, 160, Component.translatable(K + "stored"), Math.min(1.0, e / (double) cap),
             Component.literal(e + " / " + cap + " EU"));
     }
 
     /** 0.1.11.181: the turbine on its mast, the blades turning while it makes power; the cable down the mast to the battery. */
     private void turbine(GuiGraphics g, int x, int y, double time) {
-        boolean on = v(0) != 0;
+        boolean on = menu.generating.on();
         int hx = WindGeneratorMenu.SLOT_X + 8, hy = 26;
         MachineArt.steel(g, x + hx - 2, y + hy + 4, 5, WindGeneratorMenu.SLOT_Y - hy - 5);
         MachineArt.euCable(g, on, time, x + hx, y + hy + 5, x + hx, y + WindGeneratorMenu.SLOT_Y - 2);
@@ -87,13 +84,13 @@ public class mio_icif_gui_wind_generator extends mio_icif_screen<WindGeneratorMe
         float u = WindRoseView.u();
         FcsDraw.line(g, px, py + ph, px + pw, py + ph, 0.5F, 0xFF5B6867);
         FcsDraw.line(g, px, py, px, py + ph, 0.5F, 0xFF5B6867);
-        int base = v(6);
-        double k = v(7) / 100.0 * v(2) / 750.0;
+        int base = menu.baseHeight.get();
+        double k = menu.weather.get() / 100.0 * menu.wind.get() / 750.0;
         double pmax = Math.max(1, k * 192 * 1.1);
         java.util.function.DoubleUnaryOperator X = h -> px + (h - base) / 192 * pw;
         java.util.function.DoubleUnaryOperator Y = p -> py + ph - p / pmax * ph;
         FcsDraw.line(g, px, (float) Y.applyAsDouble(0), px + pw, (float) Y.applyAsDouble(k * 192), 0.9F, 0xFF23454A);
-        int h = Math.max(base, Math.min(base + 192, v(4)));
+        int h = Math.max(base, Math.min(base + 192, menu.height.get()));
         FcsDraw.disc(g, (float) X.applyAsDouble(h), (float) Y.applyAsDouble(k * (h - base)), 1.8F, 0xFFC0392B);
         PumpCrossSection.text(g, Component.translatable(K + "axis_eu"), px + 2, py - 1, WindRoseView.DIM, u);
         Component a = Component.literal("Y" + base + "–" + (base + 192));   // 0.1.11.181: the axis named in the tooltip
@@ -110,8 +107,8 @@ public class mio_icif_gui_wind_generator extends mio_icif_screen<WindGeneratorMe
             // g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.rose"), Component.translatable(K + "tip.omni")), mouseX, mouseY);
         } else if (rx >= CURVE_X && rx < 168 && ry >= 16 && ry < 76) {
             // g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.height"),
-            //     Component.translatable(K + "axis_height", v(6), v(6) + 192)), mouseX, mouseY);
-            g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "axis_height", v(6), v(6) + 192)), mouseX, mouseY);
+            //     Component.translatable(K + "axis_height", menu.baseHeight.get(), menu.baseHeight.get() + 192)), mouseX, mouseY);
+            g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "axis_height", menu.baseHeight.get(), menu.baseHeight.get() + 192)), mouseX, mouseY);
         } else if (!cutLines.isEmpty() && rx >= 8 && rx < 168 && ry >= READ_Y && ry < READ_Y + READ_H) {
             g.renderComponentTooltip(this.font, cutLines, mouseX, mouseY);
         }

@@ -1,7 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator;
-import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.energy.SolarPhysics;
 import com.miophas.singularity_iteration.common.menu.generator.SolarPanelMenu;
@@ -27,7 +27,7 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class SolarPanelScreen<T extends SolarPanelMenu> extends mio_icif_screen<T> {
+public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
 
     /** 0.1.11.267: the readouts under the sky, the two tabs, and the window under them (the map or the record). */
     private static final int READ_Y = 73, READ_H = 33, TAB_Y = 106, WIN_Y = 118, WIN_H = 42;
@@ -41,20 +41,18 @@ public class SolarPanelScreen<T extends SolarPanelMenu> extends mio_icif_screen<
         RED = 0xFFC0392B, GRID = 0xFFD9DED9;
     private static final String K = "gui.mio_icif.solar.";
 
-    public SolarPanelScreen(T menu, Inventory playerInventory, Component title) {
+    public SolarPanelScreen(SolarPanelMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = SolarPanelMenu.GUI_WIDTH;
-        this.imageHeight = SolarPanelMenu.GUI_HEIGHT;
+        this.imageWidth = 176;
+        this.imageHeight = 244;
     }
 
-    private int v(int i) { return menu.value(i); }
-
     /** 0.1.11.101: the panel's full-output level (W/m²), its profile flags and its cooling share. */
-    private int clipLevel() { int c = v(mio_icif_solar_generator.DATA_PROFILE); return c > 0 ? c : (int) SolarPhysics.CLIP; }
-    private boolean concentrator() { return (v(mio_icif_solar_generator.DATA_PROFILE + 1) & 1) != 0; }
-    private boolean heldCell() { return (v(mio_icif_solar_generator.DATA_PROFILE + 1) & 2) != 0; }
+    private int clipLevel() { int c = menu.clip.get(); return c > 0 ? c : (int) SolarPhysics.CLIP; }
+    private boolean concentrator() { return menu.directOnly.on(); }
+    private boolean heldCell() { return menu.fixedCell.on(); }
     /** 0.1.11.102: a photon resonance panel (route B). */
-    private boolean resonance() { return (v(mio_icif_solar_generator.DATA_PROFILE + 1) & 4) != 0; }
+    private boolean resonance() { return menu.resonance.on(); }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
@@ -93,13 +91,13 @@ public class SolarPanelScreen<T extends SolarPanelMenu> extends mio_icif_screen<
 
     private Look look() {
         if (resonance()) return Look.PHOTON;
-        int tie = v(mio_icif_solar_generator.DATA_TIE);
+        int tie = menu.tie.get();
         if (tie == com.miophas.singularity_iteration.common.block.generator.SolarFootprint.Tie.ALL.ordinal()) return Look.BASIC;
         if (tie == com.miophas.singularity_iteration.common.block.generator.SolarFootprint.Tie.NONE.ordinal()) return Look.QUANTUM;
         return Look.ADVANCED;
     }
 
-    private boolean night() { return v(13) <= 0; }
+    private boolean night() { return menu.elevation.get() <= 0; }
 
     private boolean raining() { return minecraft != null && minecraft.level != null && (minecraft.level.isRaining() || minecraft.level.isThundering()); }
 
@@ -122,12 +120,12 @@ public class SolarPanelScreen<T extends SolarPanelMenu> extends mio_icif_screen<
             disc(g, sx + 96, sy + 9, 3, 0xFFE8ECF5);
             disc(g, sx + 97, sy + 8, 2, 0xFF1C2A4A);
         } else {
-            double t = Math.max(0, Math.min(1, Math.floorMod(v(9), 24000) / 12000.0));
+            double t = Math.max(0, Math.min(1, Math.floorMod(menu.dayTime.get(), 24000) / 12000.0));
             int cx = sx + 12 + (int) (t * (SKY_W - 24)), cy = sy + 28 - (int) (Math.sin(Math.PI * t) * 20);
             for (int r = 10; r > 6; r--) disc(g, cx, cy, r, rain ? 0x12FFF3B0 : 0x22FFF3B0);
             disc(g, cx, cy, 5, rain ? 0x88FFE27A : 0xFFFFE27A);
             disc(g, cx - 1, cy - 1, 3, rain ? 0x88FFF6C8 : 0xFFFFF6C8);
-            if (v(2) > 0 && !rain) for (int i = 0; i < 5; i++) {
+            if (menu.output.get() > 0 && !rain) for (int i = 0; i < 5; i++) {
                 int tx = sx + 44 + i * 10 + (int) ((time * 5) % 10);
                 line(g, cx, cy, tx, sy + SKY_H - 26, 0x4DFFF3B0);
             }
@@ -151,8 +149,8 @@ public class SolarPanelScreen<T extends SolarPanelMenu> extends mio_icif_screen<
     private void panelArt(GuiGraphics g, int x, int y, double time) {
         Look look = look();
         int gy = y + SKY_Y + SKY_H - 6, cx = x + SKY_X + 56;
-        boolean lit = v(2) > 0;
-        if (v(mio_icif_solar_generator.DATA_GRID) > 1) for (int k = 1; k <= (look == Look.BASIC ? 2 : 1); k++) for (int sd = -1; sd <= 1; sd += 2) {
+        boolean lit = menu.output.get() > 0;
+        if (menu.panels.get() > 1) for (int k = 1; k <= (look == Look.BASIC ? 2 : 1); k++) for (int sd = -1; sd <= 1; sd += 2) {
             int nx = cx + sd * 30 * k - 9;
             g.fill(nx, gy - 11, nx + 18, gy, 0x738A9296);
             g.fill(nx - 2, gy - 14, nx + 20, gy - 11, 0x73151A44);
@@ -229,14 +227,12 @@ public class SolarPanelScreen<T extends SolarPanelMenu> extends mio_icif_screen<
     private void lamps(GuiGraphics g, int x, int y, double time) {
         int lx = x + 139, ly = y + 58;
         UuMachineArt.lamp(g, lx, ly, 0xFFFFCF40, !night());
-        UuMachineArt.lamp(g, lx + 7, ly, 0xFF50D080, v(2) > 0);
+        UuMachineArt.lamp(g, lx + 7, ly, 0xFF50D080, menu.output.get() > 0);
         UuMachineArt.lamp(g, lx + 14, ly, 0xFFF2C14E, full() && ((int) (time * 3)) % 2 == 0);
     }
 
     private boolean full() {
-        return v(mio_icif_solar_generator.DATA_GRID) > 1
-            ? wide(mio_icif_solar_generator.DATA_GRID + 1) >= wide(mio_icif_solar_generator.DATA_GRID + 3) && wide(mio_icif_solar_generator.DATA_GRID + 3) > 0
-            : v(10) >= v(11) && v(11) > 0;
+        return menu.full();
     }
 
     private void tab(GuiGraphics g, int tx, int ty, int w, Component text, boolean on) {
@@ -303,21 +299,21 @@ public class SolarPanelScreen<T extends SolarPanelMenu> extends mio_icif_screen<
     /** How many panels, how they tie, what they make together, and what they store. */
     private void info(GuiGraphics g, int x, int y) {
         VanillaFrame.inset(g, x, y, INFO_W, WIN_H, 0xFFB9B9B9);
-        int left = x + 4, right = x + INFO_W - 4, w = INFO_W - 8, n = v(mio_icif_solar_generator.DATA_GRID);
-        int tie = v(mio_icif_solar_generator.DATA_TIE);
+        int left = x + 4, right = x + INFO_W - 4, w = INFO_W - 8, n = menu.panels.get();
+        int tie = menu.tie.get();
         boolean none = tie == com.miophas.singularity_iteration.common.block.generator.SolarFootprint.Tie.NONE.ordinal();
         if (n > 1) {
             Component t = Component.translatable(K + "tie." + tie);
             int tw = Math.min(font.width(t), w / 2);
             drawFitted(g, font, Component.translatable(K + "grid", n), left, y + 4, w - tw - 4, 0x2A2E33, false);
             drawFitted(g, font, t, right - tw, y + 4, tw, 0x50575D, false);
-            drawFitted(g, font, Component.translatable(K + "grid_out", f1(v(mio_icif_solar_generator.DATA_GRID_OUT) / 100.0)), left, y + 14, w, 0x1F5A3D, false);
+            drawFitted(g, font, Component.translatable(K + "grid_out", f1(menu.gridOutput.get() / 100.0)), left, y + 14, w, 0x1F5A3D, false);
         } else {
             drawFitted(g, font, Component.translatable(K + (none ? "alone.none" : "alone")), left, y + 4, w, 0x2A2E33, false);
             drawFitted(g, font, Component.translatable(K + (none ? "alone.none.hint" : "alone.hint")), left, y + 14, w, 0x50575D, false);
         }
-        long e = n > 1 ? wide(mio_icif_solar_generator.DATA_GRID + 1) : Integer.toUnsignedLong(v(10));
-        long cap = Math.max(1, n > 1 ? wide(mio_icif_solar_generator.DATA_GRID + 3) : Integer.toUnsignedLong(v(11)));
+        long e = menu.stored.get();
+        long cap = Math.max(1, menu.capacity.get());
         Component label = Component.translatable(K + "store");
         int lw = Math.min(font.width(label), 30);
         drawFitted(g, font, label, left, y + 24, lw, 0x50575D, false);
@@ -370,12 +366,8 @@ public class SolarPanelScreen<T extends SolarPanelMenu> extends mio_icif_screen<
         }
         // today's record
         int n = mio_icif_solar_generator.SAMPLES;
-        int[] gb = new int[n], ob = new int[n];
-        for (int i = 0; i < n / 2; i++) {
-            int w = v(16 + i);
-            gb[2 * i] = w & 0xFF; ob[2 * i] = (w >>> 8) & 0xFF; gb[2 * i + 1] = (w >>> 16) & 0xFF; ob[2 * i + 1] = (w >>> 24) & 0xFF;
-        }
-        int now = v(9);
+        int[] gb = Recorder.unpack(menu.record::get, n, 0), ob = Recorder.unpack(menu.record::get, n, 1);
+        int now = menu.dayTime.get();
         float[] pg = null, po = null;
         for (int i = 0; i <= n; i++) {
             boolean live = i == n || i == now / mio_icif_solar_generator.SAMPLE;
@@ -386,7 +378,7 @@ public class SolarPanelScreen<T extends SolarPanelMenu> extends mio_icif_screen<
                 wm2 = (gb[i] - 1) / 254.0 * 1016; share = (ob[i] - 1) / 254.0; t = (i + 0.5) * mio_icif_solar_generator.SAMPLE;
             } else {
                 if (i == n) break;
-                wm2 = v(0); share = v(3) > 0 ? v(2) / (double) v(3) : 0; t = now;
+                wm2 = menu.irradiance.get(); share = menu.rated.get() > 0 ? menu.output.get() / (double) menu.rated.get() : 0; t = now;
             }
             float qx = X(px, t), qg = Yg(py, wm2), qo = Yo(py, share);
             if (pg != null) {
@@ -421,44 +413,39 @@ public class SolarPanelScreen<T extends SolarPanelMenu> extends mio_icif_screen<
 
     private void readings(GuiGraphics g, float tx, float ty) {
         float u = WindRoseView.u(), lh = 9 * u + 1, w = 154;
-        WindRoseView.line(g, Component.translatable(K + "sun_line", clock(v(9)), v(0), v(1)), tx, ty, WindRoseView.INK, w);
-        String shade = switch (v(8)) {
+        WindRoseView.line(g, Component.translatable(K + "sun_line", clock(menu.dayTime.get()), menu.irradiance.get(), menu.clearSky.get()), tx, ty, WindRoseView.INK, w);
+        String shade = switch (menu.exposure.get()) {
             case mio_icif_solar_generator.OPEN -> "shade.open";
             case mio_icif_solar_generator.DIFFUSE -> concentrator() ? "shade.diffuse_none" : "shade.diffuse";
             case mio_icif_solar_generator.NO_SKY -> "shade.no_sky";
             default -> "shade.dark";
         };
         net.minecraft.network.chat.MutableComponent env = concentrator()
-            ? Component.translatable(K + "env_line_direct", f2(v(7) / 1000.0), f1(v(5) / 10.0), f3(v(6) / 1000.0))
+            ? Component.translatable(K + "env_line_direct", f2(menu.cloud.get() / 1000.0), f1(menu.cellTemperature.get() / 10.0), f3(menu.derate.get() / 1000.0))
                 .append(" · ").append(heldCell() ? Component.translatable(K + "cooling_held")
-                    : Component.translatable(K + "cooling", Math.round(v(mio_icif_solar_generator.DATA_PROFILE + 2) / 10.0)))
-            : Component.translatable(K + "env_line", f2(v(7) / 1000.0), f1(v(5) / 10.0), f3(v(6) / 1000.0));
-        if (resonance()) env.append(" · ").append(Component.translatable(K + "night_sky", f2(v(mio_icif_solar_generator.DATA_PROFILE + 3) / 1000.0)));
+                    : Component.translatable(K + "cooling", Math.round(menu.cooling.get() / 10.0)))
+            : Component.translatable(K + "env_line", f2(menu.cloud.get() / 1000.0), f1(menu.cellTemperature.get() / 10.0), f3(menu.derate.get() / 1000.0));
+        if (resonance()) env.append(" · ").append(Component.translatable(K + "night_sky", f2(menu.nightSky.get() / 1000.0)));
         WindRoseView.line(g, env.append(" · ").append(Component.translatable(K + shade)), tx, ty + lh, WindRoseView.DIM, w);
-        double out = v(2) / 100.0, rated = v(3) / 100.0;
+        double out = menu.output.get() / 100.0, rated = menu.rated.get() / 100.0;
         // 0.1.11.155: a panel in a grid is full when the grid is
-        boolean full = v(mio_icif_solar_generator.DATA_GRID) > 1
-            ? wide(mio_icif_solar_generator.DATA_GRID + 1) >= wide(mio_icif_solar_generator.DATA_GRID + 3) && wide(mio_icif_solar_generator.DATA_GRID + 3) > 0
-            : v(10) >= v(11) && v(11) > 0;
+        boolean full = menu.full();
         String state; int colour;
-        if (v(15) != 0) { state = resonance() ? "state.sky" : "state.core"; colour = 0x2A5D8A; }
-        else if (out <= 0 && v(13) <= 0) { state = "state.night"; colour = WindRoseView.DIM; }
+        if (menu.coreActive.on()) { state = resonance() ? "state.sky" : "state.core"; colour = 0x2A5D8A; }
+        else if (out <= 0 && menu.elevation.get() <= 0) { state = "state.night"; colour = WindRoseView.DIM; }
         else if (out <= 0) { state = "state.none"; colour = WindRoseView.DIM; }
         else if (full) { state = "state.full"; colour = WindRoseView.DIM; }
         else if (out >= rated - 0.01) { state = "state.clipped"; colour = 0x2F6E4F; }
         else { state = "state.run"; colour = 0x2F6E4F; }
         // 0.1.11.145: the output leads, the state beside it
         ReadoutPanel.headline(Component.literal(f1(out) + " EU/t"), Component.translatable(K + state), colour);
-        WindRoseView.line(g, Component.translatable(K + "out_line", f1(out), f1(rated), String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(v(12)))),
+        WindRoseView.line(g, Component.translatable(K + "out_line", f1(out), f1(rated), String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.today.get()))),
             tx, ty + 2 * lh, WindRoseView.DIM, w);
     }
 
     private static String f1(double v) { return String.format(Locale.ROOT, "%.1f", v); }
     private static String f2(double v) { return String.format(Locale.ROOT, "%.2f", v); }
     private static String f3(double v) { return String.format(Locale.ROOT, "%.3f", v); }
-
-    /** A long sent as its high and low int. */
-    private long wide(int i) { return ((long) v(i) << 32) | Integer.toUnsignedLong(v(i + 1)); }
 
     /** EU in full below ten million, else in k, M or G with three figures. */
     private static String compact(long v) {

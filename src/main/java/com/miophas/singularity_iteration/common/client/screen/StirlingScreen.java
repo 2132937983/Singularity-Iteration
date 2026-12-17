@@ -3,7 +3,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
-import com.miophas.singularity_iteration.common.menu.generator.MimicGeneratorMenu;
+import com.miophas.singularity_iteration.common.menu.generator.StirlingGeneratorMenu;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -20,19 +20,17 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class StirlingScreen<M extends MimicGeneratorMenu> extends MimicScreen<M> {
+public class StirlingScreen extends MimicScreen<StirlingGeneratorMenu<?>> {
     static final String K = "gui.mio_icif.stirling.";
 
-    public StirlingScreen(M menu, Inventory inv, Component title) { super(menu, inv, title); }
-
-    private int v(int i) { return menu.value(i); }
+    public StirlingScreen(StirlingGeneratorMenu<?> menu, Inventory inv, Component title) { super(menu, inv, title); }
 
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        double hot = v(6) / 10.0, cold = v(7) / 10.0, factor = v(8) / 1000.0, flow = v(9) / 10.0;
-        boolean water = v(10) != 0;
-        int eu = (int) Math.round(flow * v(13) / 1000.0);   // smoothed: the heat flow times the ratio
-        double rpm = flow > 0.5 ? 1500 * Math.min(1.2, Math.sqrt(flow / Math.max(1, v(12)))) : 0;
+        double hot = menu.hot.get() / 10.0, cold = menu.cold.get() / 10.0, factor = menu.factor.get() / 1000.0, flow = menu.flow.get() / 10.0;
+        boolean water = menu.water.on();
+        int eu = (int) Math.round(flow * menu.ratio.get() / 1000.0);   // smoothed: the heat flow times the ratio
+        double rpm = flow > 0.5 ? 1500 * Math.min(1.2, Math.sqrt(flow / Math.max(1, menu.ratedHeat.get()))) : 0;
         double angle = PlantMimic.angle(time, rpm);
         // 0.1.11.181: the heat pipe into the engine, the shaft with its flywheel, the generator and the cable out; the heater's and
         // the cooler's thermometers at the upper right (the design temperature marked)
@@ -48,10 +46,10 @@ public class StirlingScreen<M extends MimicGeneratorMenu> extends MimicScreen<M>
         MachineArt.mark(g, x + 150, y + 19, 4, 18, StirlingPhysics.DESIGN_HOT, 800, 0xFF2A5D8A);
         MachineArt.thermometer(g, x + 160, y + 19, 18, cold, 800);
 
-        lines(g, x, y, hot, cold, factor, water, v(11) / 10.0);
-        line(g, x, y, 1, Component.translatable(K + "flow", Math.round(flow), v(12), eu, f("%.2f", v(13) / 1000.0)), WindRoseView.DIM);
+        lines(g, x, y, hot, cold, factor, water, menu.ambient.get() / 10.0);
+        line(g, x, y, 1, Component.translatable(K + "flow", Math.round(flow), menu.ratedHeat.get(), eu, f("%.2f", menu.ratio.get() / 1000.0)), WindRoseView.DIM);
         String state; int colour = 0xA0602A;
-        if (v(1) > 0 && v(0) >= v(1)) state = "state.full";
+        if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (flow < 0.5) state = "state.no_heat";
         else if (hot < 400) state = "state.warming";
         else { state = "state.running"; colour = 0x2F6E4F; }
@@ -83,8 +81,7 @@ public class StirlingScreen<M extends MimicGeneratorMenu> extends MimicScreen<M>
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        long e = Integer.toUnsignedLong(v(0)), cap = Math.max(1, Integer.toUnsignedLong(v(1)));
-        bar(g, x, y, Component.translatable(K + "stored"), e / (double) cap, stored(e, cap));
+        energyBar(g, x, y, K + "stored", menu);
     }
 
     @Override

@@ -80,9 +80,8 @@ public final class Round11516GameTests {
             tank = (IFluidHandler) f.get(turbine);
         } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
         tank.fill(new FluidStack(steam, 4000), IFluidHandler.FluidAction.EXECUTE);
-        Object data = call(turbine, "getTurbineData");
         h.succeedWhen(() -> {
-            int toCondenser = (int) call(data, "get", 6), vented = (int) call(data, "get", 7);
+            int toCondenser = (int) call(turbine, "getLastCondensed"), vented = (int) call(turbine, "getLastVented");
             h.assertTrue(toCondenser > 0 && vented == 0, "exhaust: " + toCondenser + " mB/t to the condenser, " + vented + " vented");
         });
     }

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.menu.generator.SolarPanelMenu;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.energy.SolarPhysics;
 import com.miophas.singularity_iteration.common.energy.SolarProfile;
@@ -9,12 +11,10 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGenerat
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -50,19 +50,8 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     public static final int REFRESH = 20, SAMPLE = 250, SAMPLES = 24000 / SAMPLE;
     /** Shade states for the screen. */
     public static final int OPEN = 0, DIFFUSE = 1, DARK = 2, NO_SKY = 3;
-    /** 0.1.11.101: after the record, the profile for the screen: full-output level W/m², flags (1 direct light only, 2 held cell), cooling x1000. */
-    public static final int DATA_PROFILE = 16 + SAMPLES / 2;
-    /** 0.1.11.102: flag 4 marks a photon resonance panel (route B); then the night sky factor x1000. */
-    /** 0.1.11.154: then the grid: panels in it, its stored EU and its capacity (each a long as high and low int). */
-    public static final int DATA_GRID = DATA_PROFILE + 4;
-    /**
-     * 0.1.11.267: then the array map: this panel's cell (x + MAP_W z), {@link #MAP_INTS} ints of the cells (four bits each,
-     * eight an int, north up: 0 none, then {@link #CELL_DARK} to {@link #CELL_FULL} by output), how the panel ties
-     * (SolarFootprint.Tie ordinal) and the grid's output EU/t x100.
-     */
+    /** 0.1.11.267: the array map, north up: {@link #MAP_INTS} ints of cells, four bits each, {@link #CELL_DARK} to {@link #CELL_FULL}, 0 none. */
     public static final int MAP_W = 16, MAP_H = 5, MAP_INTS = MAP_W * MAP_H / 8;
-    public static final int DATA_MAP = DATA_GRID + 5, DATA_TIE = DATA_MAP + 1 + MAP_INTS, DATA_GRID_OUT = DATA_TIE + 1;
-    public static final int DATA_COUNT = DATA_GRID_OUT + 1;
     /** Map cells: making nothing, under half its rating, under full, and full. */
     public static final int CELL_DARK = 1, CELL_LOW = 2, CELL_HIGH = 3, CELL_FULL = 4;
 
@@ -437,59 +426,18 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     public double getIrradiance() { return irradiance; }
     public double getOutput() { return output; }
     public int getExposure() { return exposure; }
-
-    /**
-     * Menu data: 0 irradiance W/m², 1 clear-sky W/m², 2 output EU/t x100, 3 rated EU/t x100, 4 night core EU/t x100,
-     * 5 cell °C x10, 6 temperature factor x1000, 7 cloud index x1000, 8 shade state, 9 time of day, 10 energy,
-     * 11 capacity, 12 today's EU, 13 elevation x10, 14 charge slots, 15 core on, 16.. today's record (two points an int),
-     * then {@link #DATA_PROFILE}: full-output level W/m², flags (1 direct light only, 2 held cell, 4 photon resonance),
-     * cooling x1000, night sky factor x1000.
-     */
-    public ContainerData getContainerData() {
-        return new ContainerData() {
-            @Override public int getCount() { return DATA_COUNT; }
-            @Override public void set(int i, int v) { }
-            @Override public int get(int i) {
-                double scale = outputScale();
-                return switch (i) {
-                    case 0 -> (int) Math.round(irradiance);
-                    case 1 -> (int) Math.round(clearSky);
-                    case 2 -> (int) Math.round(output * 100);
-                    case 3 -> (int) Math.round(dayPower * scale * 100);
-                    case 4 -> (int) Math.round(corePower * scale * 100);
-                    case 5 -> (int) Math.round(cellTemp * 10);
-                    case 6 -> (int) Math.round(derate * 1000);
-                    case 7 -> (int) Math.round(cloud * 1000);
-                    case 8 -> exposure;
-                    case 9 -> level == null ? 0 : (int) Math.floorMod(level.getDayTime(), 24000L);
-                    case 10 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getAmount());
-                    case 11 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getCapacity());
-                    case 12 -> (int) Math.min(Integer.MAX_VALUE, Math.round(today));
-                    case 13 -> (int) Math.round(elevation * 10);
-                    case 14 -> chargeSlots;
-                    case 15 -> coreActive ? 1 : 0;
-                    case DATA_PROFILE -> (int) Math.round(profile.clip());
-                    case DATA_PROFILE + 1 -> (profile.directOnly() ? 1 : 0) | (profile.fixedCell() ? 2 : 0)
-                        | (com.miophas.singularity_iteration.common.energy.SolarRoutes.photonResonance(profile) ? 4 : 0);
-                    case DATA_PROFILE + 2 -> (int) Math.round(com.miophas.singularity_iteration.common.energy.SolarRoutes.cooling(profile) * 1000);
-                    case DATA_PROFILE + 3 -> (int) Math.round(nightSky * 1000);
-                    case DATA_GRID -> getGridSize();
-                    case DATA_GRID + 1, DATA_GRID + 2 -> { SolarGrid g = grid;
-                        yield half(g != null && g.valid() && g.size() > 1 ? g.stored() : energyStorage.getAmount(), i == DATA_GRID + 1); }
-                    case DATA_GRID + 3, DATA_GRID + 4 -> { SolarGrid g = grid;
-                        yield half(g != null && g.valid() && g.size() > 1 ? g.capacity() : energyStorage.getCapacity(), i == DATA_GRID + 3); }
-                    case DATA_TIE -> com.miophas.singularity_iteration.common.block.generator.SolarFootprint.tie(getBlockState()).ordinal();
-                    case DATA_GRID_OUT -> (int) Math.min(Integer.MAX_VALUE, Math.round(gridOutput() * 100));
-                    default -> {
-                        if (i >= DATA_MAP && i < DATA_TIE) yield map()[i - DATA_MAP];
-                        int k = (i - 16) * 2;
-                        if (k < 0 || k + 1 >= SAMPLES) yield 0;
-                        yield (recordG[k] & 0xFF) | (recordOut[k] & 0xFF) << 8 | (recordG[k + 1] & 0xFF) << 16 | (recordOut[k + 1] & 0xFF) << 24;
-                    }
-                };
-            }
-        };
-    }
+    public double getClearSky() { return clearSky; }
+    public double getCloud() { return cloud; }
+    public double getCellTemperature() { return cellTemp; }
+    public double getDerate() { return derate; }
+    public double getElevation() { return elevation; }
+    public double getNightSky() { return nightSky; }
+    /** EU made today. */
+    public double getToday() { return today; }
+    /** The night core works. */
+    public boolean isCoreActive() { return coreActive; }
+    /** Light and output through the day, see {@link com.miophas.singularity_iteration.common.energy.Recorder#pack}. */
+    public int[] dayRecord() { return com.miophas.singularity_iteration.common.energy.Recorder.pack(recordG, recordOut); }
 
     /** 0.1.11.267: what this panel makes now and its rating, EU/t. */
     public double ratedNow() { return dayPower * outputScale(); }
@@ -503,11 +451,15 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
         return sum;
     }
 
+    /** What the panels of its grid store and can store together. */
+    public long gridStored() { SolarGrid g = grid; return g != null && g.valid() && g.size() > 1 ? g.stored() : energyStorage.getAmount(); }
+    public long gridCapacity() { SolarGrid g = grid; return g != null && g.valid() && g.size() > 1 ? g.capacity() : energyStorage.getCapacity(); }
+
     private long mapAt = Long.MIN_VALUE;
     private final int[] mapInts = new int[1 + MAP_INTS];
 
-    /** The array map for the screen, worked out at most once a tick: the whole grid when it fits, else the cells round this panel. */
-    private int[] map() {
+    /** This panel's cell (x + MAP_W z) and the array map, worked out at most once a tick: the whole grid when it fits, else the cells round this panel. */
+    public int[] map() {
         long now = level == null ? 0 : level.getGameTime();
         if (now == mapAt) return mapInts;
         mapAt = now;
@@ -532,9 +484,6 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
         }
         return mapInts;
     }
-
-    /** The high or low 32 bits of a long, for the menu data. */
-    private static int half(long v, boolean high) { return high ? (int) (v >>> 32) : (int) v; }
 
     // ---- save ----------------------------------------------------------------------------------------------------------
 
@@ -561,6 +510,6 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.SolarGeneratorMenu(containerId, playerInventory, this);
+        return new SolarPanelMenu(mio_icif_menus.SOLAR_GENERATOR_MENU_TYPE.get(), containerId, playerInventory, this, 1);
     }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.menu.generator.GeneratorMenu;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.client.suit.PixelCanvas;
 import java.util.List;
@@ -116,6 +117,12 @@ abstract class MimicScreen<T extends AbstractContainerMenu> extends mio_icif_scr
     /** 0.1.11.183: "stored / capacity EU" for the bar: in full below ten million, else three figures in k, M, G... */
     protected static Component stored(long e, long cap) {
         return Component.literal(compact(e) + " / " + compact(cap) + " EU");
+    }
+
+    /** The EU a generator has stored, as the bar under the readouts. */
+    protected void energyBar(GuiGraphics g, int x, int sy, String label, GeneratorMenu<?> menu) {
+        long e = menu.energy.get(), cap = Math.max(1, menu.maxEnergy.get());
+        bar(g, x, sy, Component.translatable(label), e / (double) cap, stored(e, cap));
     }
 
     protected static String compact(long v) {

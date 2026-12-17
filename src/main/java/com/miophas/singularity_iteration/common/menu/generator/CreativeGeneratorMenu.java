@@ -1,49 +1,26 @@
-// SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.menu.generator;
 
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_creative_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_creative_generator;
+import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.SimpleContainerData;
-import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * 0.1.10.11: screen of the Creative Generator (no slots). The output, the switch and the EU sent in
- * the last tick travel as nine 16-bit data slots; a typed output goes through
- * {@code CreativeGeneratorPacket}, the buttons through {@link #clickMenuButton}. Every change is
- * checked on the server: only a creative player or an operator may make it.
- */
-@SuppressWarnings("null")
-public class CreativeGeneratorMenu extends AbstractContainerMenu {
+/** 0.1.10.11: the creative generator. Only a creative player or an operator may change it, see {@link mio_icif_block_creative_generator#allowed}. */
+public class CreativeGeneratorMenu extends MachineMenu<mio_icif_creative_generator> {
     /** Button ids: presets 0..PRESETS.length-1, then x10, /10, switch. */
     public static final long[] PRESETS = {32L, 128L, 512L, 2048L, 8192L, 32768L, 131072L, 1_000_000L};
-    public static final int BUTTON_TIMES_TEN = PRESETS.length;
-    public static final int BUTTON_DIVIDE_TEN = PRESETS.length + 1;
-    public static final int BUTTON_SWITCH = PRESETS.length + 2;
+    public static final int BUTTON_TIMES_TEN = PRESETS.length, BUTTON_DIVIDE_TEN = PRESETS.length + 1, BUTTON_SWITCH = PRESETS.length + 2;
+    /** EU/t: the output that is set, and what the last tick sent. */
+    public final Wide rate = wide(mio_icif_creative_generator::rate), lastSent = wide(mio_icif_creative_generator::lastSent);
+    public final Value enabled = flag(mio_icif_creative_generator::enabled);
 
-    @Nullable private final mio_icif_creative_generator generator;
-    private final ContainerData data;
-    @Nullable private BlockPos pos;
+    public CreativeGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
-    public CreativeGeneratorMenu(int containerId, Inventory inventory, @Nullable RegistryFriendlyByteBuf buf) {
-        this(containerId, inventory, null, new SimpleContainerData(mio_icif_creative_generator.DATA_COUNT));
-        if (buf != null) pos = buf.readBlockPos();
-    }
-
-    public CreativeGeneratorMenu(int containerId, Inventory inventory, @Nullable mio_icif_creative_generator generator, ContainerData data) {
-        super(mio_icif_menus.CREATIVE_GENERATOR_MENU_TYPE.get(), containerId);
-        checkContainerDataCount(data, mio_icif_creative_generator.DATA_COUNT);
-        this.generator = generator;
-        this.data = data;
-        if (generator != null) pos = generator.getBlockPos();
-        addDataSlots(data);
+    public CreativeGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_creative_generator machine) {
+        super(mio_icif_menus.CREATIVE_GENERATOR_MENU_TYPE.get(), id, inventory, machine, null, 0);
     }
 
     /**
@@ -75,38 +52,22 @@ public class CreativeGeneratorMenu extends AbstractContainerMenu {
         }
     }
 
-    @Nullable public BlockPos pos() { return pos; }
-    public long rate() { return mio_icif_creative_generator.join(data, 0); }
-    public boolean enabled() { return data.get(4) != 0; }
-    public long lastSent() { return mio_icif_creative_generator.join(data, 5); }
+    /** Server side: a validated typed output. */
+    public void applyRate(Player player, long rate) {
+        if (blockEntity != null && mio_icif_block_creative_generator.allowed(player)) blockEntity.configure(rate, blockEntity.enabled());
+    }
 
     @Override
-    public boolean clickMenuButton(Player player, int id) {
-        if (generator == null || !mio_icif_block_creative_generator.allowed(player)) return false;
-        long rate = generator.rate();
-        if (id >= 0 && id < PRESETS.length) generator.configure(PRESETS[id], true);
-        else if (id == BUTTON_TIMES_TEN) generator.configure(rate > mio_icif_creative_generator.MAX_RATE / 10 ? mio_icif_creative_generator.MAX_RATE : Math.max(1, rate * 10), generator.enabled());
-        else if (id == BUTTON_DIVIDE_TEN) generator.configure(rate / 10, generator.enabled());
-        else if (id == BUTTON_SWITCH) generator.configure(rate, !generator.enabled());
+    protected boolean pressed(mio_icif_creative_generator generator, Player player, int button) {
+        long rate = generator.rate(), most = mio_icif_creative_generator.MAX_RATE;
+        boolean on = generator.enabled();
+        if (button >= 0 && button < PRESETS.length) generator.configure(PRESETS[button], true);
+        else if (button == BUTTON_TIMES_TEN) generator.configure(rate > most / 10 ? most : Math.max(1, rate * 10), on);
+        else if (button == BUTTON_DIVIDE_TEN) generator.configure(rate / 10, on);
+        else if (button == BUTTON_SWITCH) generator.configure(rate, !on);
         else return false;
         return true;
     }
 
-    /** Server side: a validated typed output. */
-    public void applyRate(Player player, long rate) {
-        if (generator != null && mio_icif_block_creative_generator.allowed(player)) generator.configure(rate, generator.enabled());
-    }
-
-    @Override
-    public ItemStack quickMoveStack(Player player, int index) {
-        return ItemStack.EMPTY;
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        if (generator == null) return true;
-        if (generator.isRemoved() || generator.getLevel() != player.level() || !mio_icif_block_creative_generator.allowed(player)) return false;
-        BlockPos at = generator.getBlockPos();
-        return player.distanceToSqr(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5) <= 64.0;
-    }
+    @Override public boolean stillValid(Player player) { return super.stillValid(player) && (blockEntity == null || mio_icif_block_creative_generator.allowed(player)); }
 }

@@ -37,7 +37,7 @@ public final class MeterReadings {
             player.displayClientMessage(Component.translatable("message.mio_icif.windmeter.rotor.none").withStyle(ChatFormatting.RED), true);
             return false;
         }
-        int status = generator.getContainerData().get(0);
+        int status = generator.getStatus();
         if (!generator.isGenerating() && status != mio_icif_Wind_Kinetic_Generator.STATUS_FEATHERED
                 && status != mio_icif_Wind_Kinetic_Generator.STATUS_WEAK_WIND) {
             player.displayClientMessage(Component.translatable("message.mio_icif.windmeter.rotor.blocked").withStyle(ChatFormatting.YELLOW), true);

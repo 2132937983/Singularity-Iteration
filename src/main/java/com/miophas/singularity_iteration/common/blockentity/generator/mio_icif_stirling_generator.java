@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.energy.StirlingMachine;
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -31,7 +33,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 /** Independently authored from normal R102 HU/EU receipts. No predecessor implementation was inspected. */
 public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
-        implements com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, IEnergySource, IGeneratorBlock, DemandEnergySource, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
+        implements StirlingMachine, com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, IEnergySource, IGeneratorBlock, DemandEnergySource, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
     private final CustomEUEnergyStorage energy=new CustomEUEnergyStorage(200000,0,128,CableTier.MV);
     private long lastFrame=Long.MIN_VALUE,frameHu,generatedFrame,uncertainHu;
     private long generatedAt=Long.MIN_VALUE,lastOutput;
@@ -213,7 +215,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     @Override public void setBurnTime(int ticks){}
     @Override public Component getDisplayName(){return Component.translatable("block.mio_icif.generator.block_stirling_generator");}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){
-        return new StirlingGeneratorMenu(id,inventory,this);
+        return new StirlingGeneratorMenu<>(mio_icif_menus.STIRLING_GENERATOR_MENU_TYPE.get(),id,inventory,this);
     }
     @Override
     protected void state(StateIO s) {

@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.energy.EngineMachine;
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.menu.generator.EngineMenu;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -29,7 +32,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBlockEntity {
+public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBlockEntity implements EngineMachine {
 
     public static final int SLOT_COUNT = 3;
     public static final int FUEL_BUCKET_SLOT = 0;
@@ -267,7 +270,7 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.AdvancedSemifluidGeneratorMenu(containerId, playerInventory, this);   // 0.1.11.15
+        return new EngineMenu<>(mio_icif_menus.ADVANCED_SEMIFLUID_GENERATOR_MENU_TYPE.get(), containerId, playerInventory, this, SemifluidFuels::accepts);   // 0.1.11.15
     }
 
     public static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
@@ -341,6 +344,8 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
         return fuelTank.isEmpty() ? 0 : euPerMb(fuelTank.getFluid().getFluid()) * outputScale();
     }
 
+    public FluidTank getFuelTank() { return fuelTank; }
+
     public com.miophas.singularity_iteration.common.energy.EngineGovernor getEngine() { return engine; }
 
     private void engineTick(Level level, BlockPos pos) {
@@ -358,21 +363,5 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
                 level.setBlock(pos, now.setValue(active, burnTime > 0), 3);
         }
         com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
-    }
-
-    /** Menu data of the engine screen (see {@link com.miophas.singularity_iteration.common.energy.EngineGovernor#data}). */
-    public net.minecraft.world.inventory.ContainerData getEngineData() {
-        return new net.minecraft.world.inventory.ContainerData() {
-            @Override public int getCount() { return com.miophas.singularity_iteration.common.energy.EngineGovernor.DATA_COUNT; }
-            @Override public void set(int i, int v) { }
-            @Override public int get(int i) {
-                return switch (i) {
-                    case 9 -> fuelTank.getFluidAmount();
-                    case 10 -> fuelTank.getCapacity();
-                    case 11 -> fuelTank.isEmpty() ? -1 : net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(fuelTank.getFluid().getFluid());
-                    default -> engine.data(i, engineRated(), engineEuPerMb(), energyStorage.getAmount(), energyStorage.getCapacity());
-                };
-            }
-        };
     }
 }

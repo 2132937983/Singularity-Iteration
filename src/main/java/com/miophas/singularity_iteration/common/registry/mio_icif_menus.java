@@ -1,5 +1,13 @@
 package com.miophas.singularity_iteration.common.registry;
 
+import com.miophas.singularity_iteration.common.blockentity.generator.SemifluidFuels;
+import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.level.material.Fluid;
+import java.util.function.Predicate;
+import java.util.concurrent.atomic.AtomicReference;
 import com.miophas.singularity_iteration.common.machine.mining.MinerMenu;
 import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu;
 
@@ -30,6 +38,20 @@ public class mio_icif_menus {
     public static final DeferredRegister<MenuType<?>> MENU_TYPES =
         DeferredRegister.create(BuiltInRegistries.MENU, Singularity_Iteration.MOD_ID);
 
+    /** A menu class that several machines share, each under its own type. */
+    private interface Shared<M extends AbstractContainerMenu> { M open(MenuType<M> type, int id, Inventory inventory); }
+
+    private static <M extends AbstractContainerMenu> DeferredHolder<MenuType<?>, MenuType<M>> shared(String name, Shared<M> menu) {
+        var type = new AtomicReference<MenuType<M>>();
+        return MENU_TYPES.register(name, () -> {
+            type.set(new MenuType<>((id, inventory) -> menu.open(type.get(), id, inventory), FeatureFlags.VANILLA_SET));
+            return type.get();
+        });
+    }
+
+    /** The fuel of the diesel generator. */
+    public static final Predicate<Fluid> DIESEL = fluid -> fluid.isSame(mio_icif_fluids.DIESELOIL.get());
+
     public static final DeferredHolder<MenuType<?>, MenuType<ResinCollectorMenu>> RESIN_COLLECTOR_MENU =
         MENU_TYPES.register("resin_collector", () -> new MenuType<>(ResinCollectorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
@@ -40,14 +62,12 @@ public class mio_icif_menus {
     public static final DeferredHolder<MenuType<?>, MenuType<GeoGeneratorMenu>> GEO_GENERATOR_MENU_TYPE =
         MENU_TYPES.register("geo_generator_menu", () -> new MenuType<>(GeoGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<SolarGeneratorMenu>> SOLAR_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("solar_generator_menu", () -> new MenuType<>(SolarGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> SOLAR_GENERATOR_MENU_TYPE = shared("solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
 
     public static final DeferredHolder<MenuType<?>, MenuType<GeomagneticGeneratorMenu>> GEOMAGNETIC_GENERATOR_MENU_TYPE =
         MENU_TYPES.register("geomagnetic_generator_menu", () -> new MenuType<>(GeomagneticGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<DieselGeneratorMenu>> DIESEL_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("diesel_generator_menu", () -> new MenuType<>(DieselGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<EngineMenu<?>>> DIESEL_GENERATOR_MENU_TYPE = shared("diesel_generator_menu", (type, id, inventory) -> new EngineMenu<>(type, id, inventory, null, DIESEL));
 
     public static final DeferredHolder<MenuType<?>, MenuType<WindGeneratorMenu>> WIND_GENERATOR_MENU_TYPE =
         MENU_TYPES.register("wind_generator_menu", () -> new MenuType<>(WindGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
@@ -56,24 +76,19 @@ public class mio_icif_menus {
         MENU_TYPES.register("water_generator_menu", () -> new MenuType<>(WaterGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     // 0.1.11.15: the engine menu (the old semifluid menu stays the steam turbine's)
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.generator.SemifluidEngineMenu>> SEMIFLUID_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("semifluid_generator_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.generator.SemifluidEngineMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<EngineMenu<?>>> SEMIFLUID_GENERATOR_MENU_TYPE = shared("semifluid_generator_menu", (type, id, inventory) -> new EngineMenu<>(type, id, inventory, null, SemifluidFuels::accepts));
 
     /** 0.1.10.36: the steam turbine (the semifluid generator screen). */
     public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.generator.SteamTurbineMenu>> STEAM_TURBINE_MENU_TYPE =
         MENU_TYPES.register("steam_turbine_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.generator.SteamTurbineMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<StirlingGeneratorMenu>> STIRLING_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("stirling_generator_menu", () -> new MenuType<>(StirlingGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<StirlingGeneratorMenu<?>>> STIRLING_GENERATOR_MENU_TYPE = shared("stirling_generator_menu", (type, id, inventory) -> new StirlingGeneratorMenu<>(type, id, inventory, null));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<KineticGeneratorMenu>> KINETIC_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("kinetic_generator_menu", () -> new MenuType<>(KineticGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<KineticGeneratorMenu<?>>> KINETIC_GENERATOR_MENU_TYPE = shared("kinetic_generator_menu", (type, id, inventory) -> new KineticGeneratorMenu<>(type, id, inventory, null));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<TurboKineticGeneratorMenu>> TURBO_KINETIC_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("turbo_kinetic_generator_menu", () -> new MenuType<>(TurboKineticGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<KineticGeneratorMenu<?>>> TURBO_KINETIC_GENERATOR_MENU_TYPE = shared("turbo_kinetic_generator_menu", (type, id, inventory) -> new KineticGeneratorMenu<>(type, id, inventory, null));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<TwinTurboKineticGeneratorMenu>> TWIN_TURBO_KINETIC_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("twin_turbo_kinetic_generator_menu", () -> new MenuType<>(TwinTurboKineticGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<KineticGeneratorMenu<?>>> TWIN_TURBO_KINETIC_GENERATOR_MENU_TYPE = shared("twin_turbo_kinetic_generator_menu", (type, id, inventory) -> new KineticGeneratorMenu<>(type, id, inventory, null));
 
     public static final DeferredHolder<MenuType<?>, MenuType<WindKineticGeneratorMenu>> WIND_KINETIC_GENERATOR_MENU_TYPE =
         MENU_TYPES.register("wind_kinetic_generator_menu", () -> new MenuType<>(WindKineticGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
@@ -111,47 +126,34 @@ public class mio_icif_menus {
         MENU_TYPES.register("rt_generator_menu", () -> new MenuType<>(RTGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     // ===== Advanced Solar Panels =====
-    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedSolarPanelMenu>> ADVANCED_SOLAR_PANEL_MENU_TYPE =
-        MENU_TYPES.register("advanced_solar_panel_menu", () -> new MenuType<>(AdvancedSolarPanelMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ADVANCED_SOLAR_PANEL_MENU_TYPE = shared("advanced_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<HybridSolarPanelMenu>> HYBRID_SOLAR_PANEL_MENU_TYPE =
-        MENU_TYPES.register("hybrid_solar_panel_menu", () -> new MenuType<>(HybridSolarPanelMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> HYBRID_SOLAR_PANEL_MENU_TYPE = shared("hybrid_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<UltimateHybridSolarPanelMenu>> ULTIMATE_HYBRID_SOLAR_PANEL_MENU_TYPE =
-        MENU_TYPES.register("ultimate_hybrid_solar_panel_menu", () -> new MenuType<>(UltimateHybridSolarPanelMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ULTIMATE_HYBRID_SOLAR_PANEL_MENU_TYPE = shared("ultimate_hybrid_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<QuantumSolarPanelMenu>> QUANTUM_SOLAR_PANEL_MENU_TYPE =
-        MENU_TYPES.register("quantum_solar_panel_menu", () -> new MenuType<>(QuantumSolarPanelMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> QUANTUM_SOLAR_PANEL_MENU_TYPE = shared("quantum_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<MetsAdvancedSolarGeneratorMenu>> METS_ADVANCED_SOLAR_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("mets_advanced_solar_generator_menu", () -> new MenuType<>(MetsAdvancedSolarGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> METS_ADVANCED_SOLAR_GENERATOR_MENU_TYPE = shared("mets_advanced_solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<PhotonResonanceSolarGeneratorMenu>> PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("photon_resonance_solar_generator_menu", () -> new MenuType<>(PhotonResonanceSolarGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE = shared("photon_resonance_solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<UltimatePhotonResonanceSolarGeneratorMenu>> ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("ultimate_photon_resonance_solar_generator_menu", () -> new MenuType<>(UltimatePhotonResonanceSolarGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE = shared("ultimate_photon_resonance_solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
 
     public static final DeferredHolder<MenuType<?>, MenuType<QuantumGeneratorMenu>> QUANTUM_GENERATOR_MENU_TYPE =
         MENU_TYPES.register("quantum_generator_menu", () -> new MenuType<>(QuantumGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<DropGeneratorMenu>> DROP_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("drop_generator_menu", () -> new MenuType<>(DropGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<DropGeneratorMenu>> DROP_GENERATOR_MENU_TYPE = shared("drop_generator_menu", (type, id, inventory) -> new DropGeneratorMenu(type, id, inventory, null));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedDropGeneratorMenu>> ADVANCED_DROP_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("advanced_drop_generator_menu", () -> new MenuType<>(AdvancedDropGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<DropGeneratorMenu>> ADVANCED_DROP_GENERATOR_MENU_TYPE = shared("advanced_drop_generator_menu", (type, id, inventory) -> new DropGeneratorMenu(type, id, inventory, null));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedStirlingGeneratorMenu>> ADVANCED_STIRLING_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("advanced_stirling_generator_menu", () -> new MenuType<>(AdvancedStirlingGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<StirlingGeneratorMenu<?>>> ADVANCED_STIRLING_GENERATOR_MENU_TYPE = shared("advanced_stirling_generator_menu", (type, id, inventory) -> new StirlingGeneratorMenu<>(type, id, inventory, null));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedSemifluidGeneratorMenu>> ADVANCED_SEMIFLUID_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("advanced_semifluid_generator_menu", () -> new MenuType<>(AdvancedSemifluidGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<EngineMenu<?>>> ADVANCED_SEMIFLUID_GENERATOR_MENU_TYPE = shared("advanced_semifluid_generator_menu", (type, id, inventory) -> new EngineMenu<>(type, id, inventory, null, SemifluidFuels::accepts));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<ExperienceGeneratorMenu>> EXPERIENCE_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("experience_generator_menu", () -> new MenuType<>(ExperienceGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<ExperienceGeneratorMenu>> EXPERIENCE_GENERATOR_MENU_TYPE = shared("experience_generator_menu", (type, id, inventory) -> new ExperienceGeneratorMenu(type, id, inventory, null));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedExperienceGeneratorMenu>> ADVANCED_EXPERIENCE_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("advanced_experience_generator_menu", () -> new MenuType<>(AdvancedExperienceGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<ExperienceGeneratorMenu>> ADVANCED_EXPERIENCE_GENERATOR_MENU_TYPE = shared("advanced_experience_generator_menu", (type, id, inventory) -> new ExperienceGeneratorMenu(type, id, inventory, null));
 
     // ===== HUEntity =====
     public static final DeferredHolder<MenuType<?>, MenuType<HeatGeneratorElcMenu>> HEAT_GENERATOR_ELC_MENU_TYPE =
@@ -336,9 +338,8 @@ public class mio_icif_menus {
     public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu>> LASER_TOWER_MENU_TYPE =
         MENU_TYPES.register("laser_tower_menu", () -> new MenuType<>(com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    // 0.1.10.11: Creative Generator (no slots; the block position follows in the open packet)
-    public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.generator.CreativeGeneratorMenu>> CREATIVE_GENERATOR_MENU_TYPE =
-        MENU_TYPES.register("creative_generator_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<com.miophas.singularity_iteration.common.menu.generator.CreativeGeneratorMenu>) com.miophas.singularity_iteration.common.menu.generator.CreativeGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<CreativeGeneratorMenu>> CREATIVE_GENERATOR_MENU_TYPE =
+        MENU_TYPES.register("creative_generator_menu", () -> new MenuType<>(CreativeGeneratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     // 0.1.11.191: the TESU output port's screen (its output in EU/t)
     public static final DeferredHolder<MenuType<?>, MenuType<com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu>> TESU_OUTPUT_MENU_TYPE =

@@ -21,15 +21,13 @@ public class RtHeatScreen extends MimicScreen<RTHeatGeneratorMenu> {
         super(menu, inv, title);
     }
 
-    private int v(int i) { return menu.value(i); }
-
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        int rate = v(2), pellets = v(3);
+        int rate = menu.output.get(), pellets = menu.pellets.get();
         // 0.1.11.181: the pellets in their lead container, the heat out of the front face, the record
         RtgScreen.container(g, x, y);
         MachineArt.pipe(g, x + 74, x + 86, y + 40, pellets > 0 ? MachineArt.HEAT : 0, MachineArt.phase(time, pellets > 0 ? 0.5 : 0));
-        ChartView.draw(g, x + 88, y + 18, 78, 56, i -> v(RTHeatGeneratorMenu.CHART + i), 70, 0xFFD9531E, new int[0],
+        ChartView.draw(g, x + 88, y + 18, 78, 56, menu.chart::get, 70, 0xFFD9531E, new int[0],
             new ChartView.Ref(64, 0xFF5B6867, Component.literal("64")));
 
         line(g, x, y, 0, Component.translatable(K + "heat_line", pellets, rate), WindRoseView.INK);
@@ -40,7 +38,7 @@ public class RtHeatScreen extends MimicScreen<RTHeatGeneratorMenu> {
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        bar(g, x, y, Component.translatable(K + "heat"), v(1) > 0 ? v(0) / (double) v(1) : 0, Component.literal(f("%,d / %,d HU", v(0), v(1))));
+        bar(g, x, y, Component.translatable(K + "heat"), menu.maxHeat.get() > 0 ? menu.heat.get() / (double) menu.maxHeat.get() : 0, Component.literal(f("%,d / %,d HU", menu.heat.get(), menu.maxHeat.get())));
     }
 
     @Override

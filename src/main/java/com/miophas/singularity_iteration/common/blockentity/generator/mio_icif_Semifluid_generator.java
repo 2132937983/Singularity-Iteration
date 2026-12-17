@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.energy.EngineMachine;
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.menu.generator.EngineMenu;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
@@ -38,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
  * 数值对齐原版 IC2 半流质发电机（沼气 32 EU/mB、输出 16 EU/t、内部储能 32000 EU）
  */
 @SuppressWarnings("null")
-public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
+public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity implements EngineMachine {
 
     // 槽位数量：3个槽位
     public static final int SLOT_COUNT = 3;
@@ -348,7 +351,7 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.SemifluidEngineMenu(containerId, playerInventory, this);   // 0.1.11.15
+        return new EngineMenu<>(mio_icif_menus.SEMIFLUID_GENERATOR_MENU_TYPE.get(), containerId, playerInventory, this, SemifluidFuels::accepts);   // 0.1.11.15
     }
 
     // ==================== 流体能力注册 ====================
@@ -430,6 +433,8 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
         return v == null ? 0 : v.energyPerMb() * outputScale();
     }
 
+    public FluidTank getFuelTank() { return fuelTank; }
+
     public com.miophas.singularity_iteration.common.energy.EngineGovernor getEngine() { return engine; }
 
     private void engineTick(Level level, BlockPos pos) {
@@ -448,32 +453,4 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity {
         }
         com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
     }
-
-    /** Menu data of the engine screen (see {@link com.miophas.singularity_iteration.common.energy.EngineGovernor#data}). */
-    public net.minecraft.world.inventory.ContainerData getEngineData() {
-        return new net.minecraft.world.inventory.ContainerData() {
-            @Override public int getCount() { return com.miophas.singularity_iteration.common.energy.EngineGovernor.DATA_COUNT; }
-            @Override public void set(int i, int v) { }
-            @Override public int get(int i) {
-                return switch (i) {
-                    case 9 -> fuelTank.getFluidAmount();
-                    case 10 -> fuelTank.getCapacity();
-                    case 11 -> fuelTank.isEmpty() ? -1 : net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(fuelTank.getFluid().getFluid());
-                    default -> {
-                        // 0.1.11.22: the fuel lookups once per tick, not once per data slot (61 of 64 slots)
-                        long now = level == null ? 0 : level.getGameTime();
-                        if (now != dataTick) {
-                            dataTick = now;
-                            dataRated = engineRated();
-                            dataEuPerMb = engineEuPerMb();
-                        }
-                        yield engine.data(i, dataRated, dataEuPerMb, energyStorage.getAmount(), energyStorage.getCapacity());
-                    }
-                };
-            }
-        };
-    }
-
-    private long dataTick = Long.MIN_VALUE;
-    private double dataRated, dataEuPerMb;
 }

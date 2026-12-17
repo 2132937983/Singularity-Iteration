@@ -45,6 +45,7 @@ public final class Round11576GameTests {
     }
 
     private static AbstractContainerMenu open(IReactorController reactor, ServerPlayer player, int id) {
+        player.moveTo(((BlockEntity) reactor).getBlockPos().above().getCenter());   // its buttons answer only a player who is near
         return ((MenuProvider) reactor).createMenu(id, player.getInventory(), player);
     }
 

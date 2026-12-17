@@ -10,7 +10,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -51,14 +50,6 @@ public final class Round111154GameTests {
     private static long stored(BlockEntity be) { return (Long) call(call(be, "getEnergyStorageInternal"), "getAmount"); }
     private static void charge(BlockEntity be, long eu) { call(call(be, "getEnergyStorageInternal"), "setEnergy", eu); }
     private static int gridSize(BlockEntity be) { return (Integer) call(be, "getGridSize"); }
-    private static int dataGrid() {
-        try {
-            return Round33GameTests.common("blockentity.generator.mio_icif_solar_generator").getField("DATA_GRID").getInt(null);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("DATA_GRID", e);
-        }
-    }
-
     /** The cells a panel takes, relative to it, as "dx,dy,dz=KIND". */
     @SuppressWarnings("unchecked")
     private static List<String> cells(BlockState state) {
@@ -183,10 +174,8 @@ public final class Round111154GameTests {
             })
             .thenExecute(() -> {
                 // the screen shows the group: three panels, their stored EU and capacity (200,000 each)
-                var data = (ContainerData) call(middle, "getContainerData");
-                int grid = dataGrid();
-                long cap = ((long) data.get(grid + 3) << 32) | Integer.toUnsignedLong(data.get(grid + 4));
-                h.assertTrue(data.get(grid) == 3 && cap == 600_000L, "screen data: " + data.get(grid) + " panels, capacity " + cap);
+                long panels = (Integer) call(middle, "getGridSize"), cap = (Long) call(middle, "gridCapacity");
+                h.assertTrue(panels == 3 && cap == 600_000L, "for the screen: " + panels + " panels, capacity " + cap);
                 h.setBlock(p0.south(), Blocks.AIR);
             })
             .thenWaitUntil(() -> h.assertTrue(gridSize(first) == 1 && gridSize(last) == 1,

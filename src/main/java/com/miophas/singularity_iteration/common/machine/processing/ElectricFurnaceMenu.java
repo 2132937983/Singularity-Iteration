@@ -1,9 +1,10 @@
-package com.miophas.singularity_iteration.common.menu.producer;
+package com.miophas.singularity_iteration.common.machine.processing;
 
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
 import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_powder_elc;
+import com.miophas.singularity_iteration.common.machine.processing.ElectricFurnaceBlockEntity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -13,37 +14,37 @@ import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Menu for the powder machine.
+ * 电 Menu
  */
 @SuppressWarnings("null")
-public class PowderElcMenu extends mio_icif_machine_menu {
+public class ElectricFurnaceMenu extends mio_icif_machine_menu {
 
     // 槽位索引
     public static final int INPUT_SLOT = 0;
     public static final int BATTERY_SLOT = 1;
     public static final int OUTPUT_SLOT = 2;
     public static final int UPGRADE_SLOT_START = 3;
-    public static final int SLOT_COUNT = 7;
+    public static final int SLOT_COUNT = 7; // 输入 + 电池 + 输出 + 4个升级槽
 
     // 槽位位置
-    private static final int INPUT_X = MergedSlots.Mill.IN_X;
-    private static final int INPUT_Y = MergedSlots.Mill.IN_Y;
+    private static final int INPUT_X = MergedSlots.Oven.IN_X;
+    private static final int INPUT_Y = MergedSlots.Oven.IN_Y;
     private static final int BATTERY_X = MergedSlots.BATTERY_X;
     private static final int BATTERY_Y = MergedSlots.BATTERY_Y;   // 0.1.11.118: the furnace block (bolt between input and battery)
-    private static final int OUTPUT_X = MergedSlots.Mill.OUT_X;
-    private static final int OUTPUT_Y = MergedSlots.Mill.OUT_Y;
+    private static final int OUTPUT_X = MergedSlots.Oven.OUT_X;
+    private static final int OUTPUT_Y = MergedSlots.Oven.OUT_Y;
     private static final int UPGRADE_X = 152;
     private static final int[] UPGRADE_Y = {8, 26, 44, 62};
 
     private final ContainerLevelAccess access;
-    public final mio_icif_powder_elc blockEntity;
+    public final ElectricFurnaceBlockEntity blockEntity;
 
-    public PowderElcMenu(int containerId, Inventory playerInventory) {
+    public ElectricFurnaceMenu(int containerId, Inventory playerInventory) {
         this(containerId, playerInventory, null);
     }
 
-    public PowderElcMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_powder_elc blockEntity) {
-        super(mio_icif_menus.POWDER_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT,
+    public ElectricFurnaceMenu(int containerId, Inventory playerInventory, @Nullable ElectricFurnaceBlockEntity blockEntity) {
+        super(mio_icif_menus.FURNACE_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT,
             playerInventory,
             blockEntity != null ? (IItemHandler) blockEntity.getItemHandler() : null,
             null, DATA_COUNT, blockEntity);
@@ -59,7 +60,15 @@ public class PowderElcMenu extends mio_icif_machine_menu {
     protected void addMachineSlots() {
         addInputSlot(INPUT_SLOT, INPUT_X, INPUT_Y);
         addBatterySlot(BATTERY_SLOT, BATTERY_X, BATTERY_Y);
-        addOutputSlot(OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y);
+        this.addSlot(new SlotItemHandler(itemHandler, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y) {   // 0.1.11.113: a normal slot
+            @Override
+            public boolean mayPlace(ItemStack stack) { return false; }
+            @Override
+            public void onTake(Player player, ItemStack stack) {
+                super.onTake(player, stack);
+                if (blockEntity != null && player instanceof ServerPlayer sp) blockEntity.collectExperience(sp);
+            }
+        });
         for (int i = 0; i < 4; i++) {
             addUpgradeSlot(UPGRADE_SLOT_START + i, UPGRADE_X, UPGRADE_Y[i]);
         }
@@ -111,19 +120,19 @@ public class PowderElcMenu extends mio_icif_machine_menu {
     @Override
     public boolean stillValid(Player player) {
         return this.access.evaluate((level, pos) ->
-            com.miophas.singularity_iteration.common.machine.StandardMachineBlock.is(level.getBlockState(pos), com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines.MACERATOR)
+            com.miophas.singularity_iteration.common.machine.StandardMachineBlock.is(level.getBlockState(pos), com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines.ELECTRIC_FURNACE)
                 && player.distanceToSqr((double) pos.getX() + 0.5, (double) pos.getY() + 0.5, (double) pos.getZ() + 0.5) <= 64.0,
             true);
     }
 
-    /** 0.1.11.110: data 5 status (ProcessStatus), 6 EU per operation, 7 work index x10 (the first five as before). */
-    public static final int DATA_COUNT = 8;
+    /** 0.1.11.113: data 6 status (ProcessStatus), 7 chamber °C, 8 °C the item needs (0-5 as before). */
+    public static final int DATA_COUNT = 9;
 
-    public int getStatus() { return data.get(5); }
-    public int getEnergyPerOperation() { return data.get(6); }
-    public int getWorkIndexTenths() { return data.get(7); }
+    public int getStatus() { return data.get(6); }
+    public int getTemperature() { return data.get(7); }
+    public int getRequiredTemperature() { return data.get(8); }
 
-    // ---- 0.1.11.110: the instrument screen layout (248 x 204; docs/gui_processing_machines.md) ----
+    // ---- 0.1.11.113: the instrument screen layout (248 x 204; docs/gui_processing_machines.md) ----
 
     public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, INVENTORY_X = 8, INVENTORY_Y = 160, HOTBAR_Y = 218;   // 0.1.11.180: the vanilla width
 
@@ -140,25 +149,51 @@ public class PowderElcMenu extends mio_icif_machine_menu {
         for (int i = 0; i < 9; ++i) this.addSlot(new net.minecraft.world.inventory.Slot(playerInventory, i, INVENTORY_X + i * 18, hotbarY));
     }
 
+    /** Banked XP x10 (for the GUI readout). */
+    public int getStoredXpTenths() { return data.get(5); }
+
+    public static final int BUTTON_COLLECT_XP = 0;
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id != BUTTON_COLLECT_XP || blockEntity == null || !(player instanceof ServerPlayer sp)) return false;
+        blockEntity.collectExperience(sp);
+        return true;
+    }
+
+    /**
+     * 当玩家关闭GUI时调用
+     * 给予玩家冶炼获得的经验
+     */
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        // 给予玩家经验
+        if (blockEntity != null && player instanceof ServerPlayer serverPlayer) {
+            blockEntity.awardUsedRecipesAndPopExperience(serverPlayer);
+        }
+    }
+
     @Override
     public void broadcastChanges() {
         if (blockEntity != null) {
-            this.setSyncData(0, blockEntity.getProgress());
-            this.setSyncData(1, blockEntity.getMaxProgress());
-            this.setSyncData(2, blockEntity.isWorking() ? 1 : 0);
+            this.data.set(0, blockEntity.getProgress());
+            this.data.set(1, blockEntity.getMaxProgress());
+            this.data.set(2, blockEntity.isWorking() ? 1 : 0);
             int energy = (int) blockEntity.getEnergyStorage().getAmount();
             int maxEnergy = (int) blockEntity.getEnergyStorage().getCapacity();
-            this.setSyncData(3, energy);
-            this.setSyncData(4, maxEnergy);
-            this.setSyncData(5, blockEntity.processStatus());
-            this.setSyncData(6, (int) Math.min(Short.MAX_VALUE, blockEntity.processCost().energy()));
-            this.setSyncData(7, blockEntity.workIndexTenths());
+            this.data.set(3, energy);
+            this.data.set(4, maxEnergy);
+            this.data.set(5, (int) Math.min(Integer.MAX_VALUE, blockEntity.getStoredExperience() * 10));
+            this.data.set(6, blockEntity.processStatus());
+            this.data.set(7, (int) Math.round(blockEntity.temperature()));
+            this.data.set(8, (int) Math.round(blockEntity.requiredTemperature()));
         }
         // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
         super.broadcastChanges();
     }
 
     /**
-     * Large slot type (26x26).
+     * Large slot class (26x26).
      */
 }

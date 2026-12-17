@@ -3,7 +3,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 
-import com.miophas.singularity_iteration.common.menu.producer.CompressorElcMenu;
+import com.miophas.singularity_iteration.common.machine.processing.CompressorMenu;
 import com.miophas.singularity_iteration.common.processing.Pressing;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import java.util.ArrayList;
@@ -23,9 +23,9 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class mio_icif_gui_compressor_elc extends ProcessInstrumentScreen<CompressorElcMenu> {
+public class CompressorScreen extends ProcessInstrumentScreen<CompressorMenu> {
 
-    public mio_icif_gui_compressor_elc(CompressorElcMenu menu, Inventory playerInventory, Component title) {
+    public CompressorScreen(CompressorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
     }
 
@@ -60,7 +60,7 @@ public class mio_icif_gui_compressor_elc extends ProcessInstrumentScreen<Compres
     protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
         int max = menu.getMaxProgress();
         float p = max > 0 ? (float) menu.getProgress() / max : 0;
-        boolean loaded = !menu.getSlot(CompressorElcMenu.INPUT_SLOT).getItem().isEmpty();
+        boolean loaded = !menu.getSlot(CompressorMenu.INPUT_SLOT).getItem().isEmpty();
         press(g, cx, cy, running() ? stroke(p) : 0, running(), loaded);
     }
 
@@ -108,7 +108,7 @@ public class mio_icif_gui_compressor_elc extends ProcessInstrumentScreen<Compres
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
-        ItemStack input = menu.getSlot(CompressorElcMenu.INPUT_SLOT).getItem();
+        ItemStack input = menu.getSlot(CompressorMenu.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
         else lines.add(Component.translatable(K + "press_material", input.getHoverName(), f1(Pressing.pressureMpa(menu.getEnergyPerOperation()))));
         lines.add(Component.translatable(K + "energy_line", menu.getEnergyPerOperation(), menu.getPower(), menu.getMaxProgress()));

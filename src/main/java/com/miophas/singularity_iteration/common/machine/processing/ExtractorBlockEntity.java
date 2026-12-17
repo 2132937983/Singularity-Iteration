@@ -1,4 +1,4 @@
-package com.miophas.singularity_iteration.common.blockentity.producer;
+package com.miophas.singularity_iteration.common.machine.processing;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 = 7
  */
 @SuppressWarnings("null")
-public class mio_icif_extrator_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_ExtractorRecipe> {
+public class ExtractorBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_ExtractorRecipe> {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipeInput, com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ModRecipes.EXTRACTOR_TYPE);
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle); one item per operation. */
@@ -72,11 +72,11 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
     /**
      * 用于 BlockEntityType.Builder 的构造函
  */
-    public mio_icif_extrator_elc(BlockPos pos, BlockState state) {
+    public ExtractorBlockEntity(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.EXTRACTOR_ELC_ENTITY_TYPE.get());
     }
 
-    public mio_icif_extrator_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
+    public ExtractorBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type,
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
@@ -87,7 +87,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
             CableTier.LV);
     }
 
-    public mio_icif_extrator_elc(BlockPos pos, BlockState state, BlockEntityType<?> type,
+    public ExtractorBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type,
                                   long capacity, long maxReceive, long maxExtract,
                                   int workTime, long energyPerTick) {
         super(pos, state, type, capacity, maxReceive, maxExtract, workTime, LAYOUT, energyPerTick, CableTier.LV);
@@ -221,7 +221,7 @@ tick 更新逻辑
         return true;
     }
 
-    public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_extrator_elc blockEntity) {
+    public static void tick(Level level, BlockPos pos, BlockState state, ExtractorBlockEntity blockEntity) {
         if (level.isClientSide()) {
             return;
         }
@@ -253,6 +253,6 @@ tick 更新逻辑
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.ExtractorElcMenu(containerId, playerInventory, this);
+        return new com.miophas.singularity_iteration.common.machine.processing.ExtractorMenu(containerId, playerInventory, this);
     }
 }

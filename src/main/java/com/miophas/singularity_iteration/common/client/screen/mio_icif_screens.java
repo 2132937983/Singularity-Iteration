@@ -77,25 +77,25 @@ public class mio_icif_screens {
  // 注册电的GUI 界面
         event.register(
             mio_icif_menus.FURNACE_ELC_MENU_TYPE.get(),
-            mio_icif_gui_furnace_elc::new
+            ElectricFurnaceScreen::new
         );
 
         // 注册打粉机的 GUI 界面
         event.register(
             mio_icif_menus.POWDER_ELC_MENU_TYPE.get(),
-            mio_icif_gui_powder_elc::new
+            MaceratorScreen::new
         );
 
         // 注册进阶打粉机的 GUI 界面
         event.register(
             mio_icif_menus.POWDER_ADVANCED_ELC_MENU_TYPE.get(),
-            mio_icif_gui_powder_advanced_elc::new
+            AdvancedMaceratorScreen::new
         );
 
         // 注册进阶压缩机的 GUI 界面
         event.register(
             mio_icif_menus.COMPRESSOR_ADVANCED_ELC_MENU_TYPE.get(),
-            mio_icif_gui_compressor_advanced_elc::new
+            AdvancedCompressorScreen::new
         );
 
         // 注册挤压机的 GUI 界面
@@ -189,7 +189,7 @@ public class mio_icif_screens {
         // 注册提取机的 GUI 界面
         event.register(
             mio_icif_menus.EXTRACTOR_ELC_MENU_TYPE.get(),
-            mio_icif_gui_extrator_elc::new
+            ExtractorScreen::new
         );
 
         // 注册地热发电机的 GUI 界面
@@ -330,7 +330,7 @@ public class mio_icif_screens {
         // 注册压缩机的 GUI 界面
         event.register(
             mio_icif_menus.COMPRESSOR_ELC_MENU_TYPE.get(),
-            mio_icif_gui_compressor_elc::new
+            CompressorScreen::new
         );
 
         // 注册装罐机的 GUI 界面

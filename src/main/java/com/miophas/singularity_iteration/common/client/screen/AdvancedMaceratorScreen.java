@@ -1,9 +1,9 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_powder_advanced_elc;
+import com.miophas.singularity_iteration.common.machine.processing.AdvancedMaceratorBlockEntity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
-import com.miophas.singularity_iteration.common.menu.producer.PowderAdvancedElcMenu;
+import com.miophas.singularity_iteration.common.machine.processing.AdvancedMaceratorMenu;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,12 +21,12 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class mio_icif_gui_powder_advanced_elc extends ProcessInstrumentScreen<PowderAdvancedElcMenu> {
+public class AdvancedMaceratorScreen extends ProcessInstrumentScreen<AdvancedMaceratorMenu> {
 
     private static final float CLASSIFIER_TURNS_PER_SECOND = 1.4F, ROLLER_ORBITS_PER_SECOND = 0.35F;
     private float classifier, orbit;
 
-    public mio_icif_gui_powder_advanced_elc(PowderAdvancedElcMenu menu, Inventory playerInventory, Component title) {
+    public AdvancedMaceratorScreen(AdvancedMaceratorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
     }
 
@@ -120,15 +120,15 @@ public class mio_icif_gui_powder_advanced_elc extends ProcessInstrumentScreen<Po
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
-        ItemStack input = menu.getSlot(mio_icif_powder_advanced_elc.INPUT_SLOT).getItem();
+        ItemStack input = menu.getSlot(AdvancedMaceratorBlockEntity.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
         else lines.add(Component.translatable(K + "material", input.getHoverName(), f1(menu.getWorkIndexTenths() / 10.0)));
         float s = speed();
-        lines.add(Component.translatable(K + "energy_line", menu.getEnergyPerOperation(), Math.round(mio_icif_powder_advanced_elc.DEFAULT_ENERGY_PER_TICK * s),
+        lines.add(Component.translatable(K + "energy_line", menu.getEnergyPerOperation(), Math.round(AdvancedMaceratorBlockEntity.DEFAULT_ENERGY_PER_TICK * s),
             menu.getMaxProgress()));
         lines.add(s > 0
-            ? Component.translatable(K + "cyclone", Math.round(mio_icif_powder_advanced_elc.FULL_SPEED_D50 / Math.sqrt(s)),
-                Math.round(mio_icif_powder_advanced_elc.FULL_SPEED_CIRCULATING_LOAD * s))
+            ? Component.translatable(K + "cyclone", Math.round(AdvancedMaceratorBlockEntity.FULL_SPEED_D50 / Math.sqrt(s)),
+                Math.round(AdvancedMaceratorBlockEntity.FULL_SPEED_CIRCULATING_LOAD * s))
             : Component.translatable(K + "cyclone_idle"));
         return lines;
     }
@@ -139,7 +139,7 @@ public class mio_icif_gui_powder_advanced_elc extends ProcessInstrumentScreen<Po
     @Override
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: an icon in the figure window's corner, pressed while the speed is held
-        iconButton(g, 0, ICON_LOCK, menu.isHoldSpeedOn(), PowderAdvancedElcMenu.BUTTON_HOLD_SPEED, mouseX, mouseY,
+        iconButton(g, 0, ICON_LOCK, menu.isHoldSpeedOn(), AdvancedMaceratorMenu.BUTTON_HOLD_SPEED, mouseX, mouseY,
             List.of(Component.translatable(K + "hold"), Component.translatable(K + "tip.hold.1").withStyle(net.minecraft.ChatFormatting.GRAY),
                 Component.translatable(K + "tip.hold.2").withStyle(net.minecraft.ChatFormatting.GRAY)));
     }

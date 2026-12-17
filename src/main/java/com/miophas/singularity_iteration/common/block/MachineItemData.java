@@ -15,7 +15,7 @@ import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_furnace_elc;
+import com.miophas.singularity_iteration.common.machine.processing.ElectricFurnaceBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_harvest_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matron_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
@@ -179,9 +179,9 @@ public final class MachineItemData {
         for (var entry : ITEM_BOOKKEEPING.entrySet()) {
             if (entry.getKey().isInstance(be)) entry.getValue().forEach(tag::remove);
         }
-        if (be instanceof mio_icif_furnace_elc && (!tag.contains("furnace_temperature")
+        if (be instanceof ElectricFurnaceBlockEntity && (!tag.contains("furnace_temperature")
                 || tag.contains("furnace_temperature", Tag.TAG_ANY_NUMERIC)
-                    && tag.getDouble("furnace_temperature") == mio_icif_furnace_elc.AMBIENT)) {
+                    && tag.getDouble("furnace_temperature") == ElectricFurnaceBlockEntity.AMBIENT)) {
             tag.remove("furnace_temperature_time");
         }
         if (be instanceof mio_icif_pump_elc) {

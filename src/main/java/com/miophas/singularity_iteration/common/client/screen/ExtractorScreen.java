@@ -2,7 +2,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
-import com.miophas.singularity_iteration.common.menu.producer.ExtractorElcMenu;
+import com.miophas.singularity_iteration.common.machine.processing.ExtractorMenu;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,12 +20,12 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class mio_icif_gui_extrator_elc extends ProcessInstrumentScreen<ExtractorElcMenu> {
+public class ExtractorScreen extends ProcessInstrumentScreen<ExtractorMenu> {
 
     private static final int JUICE = 0xFFC9A54A;
     private float phase;
 
-    public mio_icif_gui_extrator_elc(ExtractorElcMenu menu, Inventory playerInventory, Component title) {
+    public ExtractorScreen(ExtractorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
     }
 
@@ -37,7 +37,7 @@ public class mio_icif_gui_extrator_elc extends ProcessInstrumentScreen<Extractor
         int x0 = (int) cx - 38, x1 = (int) cx + 30, y0 = (int) cy - 12, y1 = (int) cy + 8;
         // the hopper over the inlet
         FcsDraw.quad(g, cx - 40, cy - 30, cx - 18, cy - 30, cx - 26, cy - 12, cx - 32, cy - 12, SHELL);
-        if (menu.getSlot(ExtractorElcMenu.INPUT_SLOT).hasItem()) FcsDraw.fill(g, (int) cx - 36, (int) cy - 26, (int) cx - 22, (int) cy - 18, FormingFigure.WORK);
+        if (menu.getSlot(ExtractorMenu.INPUT_SLOT).hasItem()) FcsDraw.fill(g, (int) cx - 36, (int) cy - 26, (int) cx - 22, (int) cy - 18, FormingFigure.WORK);
         // the barrel, the charge pressed thinner towards the outlet
         FcsDraw.fill(g, x0, y0, x1, y1, SHELL);
         FcsDraw.fill(g, x0 + 2, y0 + 2, x1 - 2, y1 - 2, CHAMBER);

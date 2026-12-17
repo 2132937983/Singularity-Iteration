@@ -1,10 +1,9 @@
-package com.miophas.singularity_iteration.common.menu.producer;
+package com.miophas.singularity_iteration.common.machine.processing;
 
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
 import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_powder_advanced_elc;
-import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
+import com.miophas.singularity_iteration.common.machine.processing.MaceratorBlockEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -13,29 +12,38 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
+/**
+ * Menu for the powder machine.
+ */
 @SuppressWarnings("null")
-public class PowderAdvancedElcMenu extends mio_icif_machine_menu {
+public class MaceratorMenu extends mio_icif_machine_menu {
 
+    // 槽位索引
+    public static final int INPUT_SLOT = 0;
+    public static final int BATTERY_SLOT = 1;
+    public static final int OUTPUT_SLOT = 2;
+    public static final int UPGRADE_SLOT_START = 3;
     public static final int SLOT_COUNT = 7;
 
-    private static final int INPUT_X = MergedSlots.Cyclone.IN_X;
-    private static final int INPUT_Y = MergedSlots.Cyclone.IN_Y;
+    // 槽位位置
+    private static final int INPUT_X = MergedSlots.Mill.IN_X;
+    private static final int INPUT_Y = MergedSlots.Mill.IN_Y;
     private static final int BATTERY_X = MergedSlots.BATTERY_X;
     private static final int BATTERY_Y = MergedSlots.BATTERY_Y;   // 0.1.11.118: the furnace block (bolt between input and battery)
-    private static final int OUTPUT_X = MergedSlots.Cyclone.OUT_X;
-    private static final int OUTPUT_Y = MergedSlots.Cyclone.OUT_Y;
+    private static final int OUTPUT_X = MergedSlots.Mill.OUT_X;
+    private static final int OUTPUT_Y = MergedSlots.Mill.OUT_Y;
     private static final int UPGRADE_X = 152;
     private static final int[] UPGRADE_Y = {8, 26, 44, 62};
 
     private final ContainerLevelAccess access;
-    public final mio_icif_powder_advanced_elc blockEntity;
+    public final MaceratorBlockEntity blockEntity;
 
-    public PowderAdvancedElcMenu(int containerId, Inventory playerInventory) {
+    public MaceratorMenu(int containerId, Inventory playerInventory) {
         this(containerId, playerInventory, null);
     }
 
-    public PowderAdvancedElcMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_powder_advanced_elc blockEntity) {
-        super(mio_icif_menus.POWDER_ADVANCED_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT,
+    public MaceratorMenu(int containerId, Inventory playerInventory, @Nullable MaceratorBlockEntity blockEntity) {
+        super(mio_icif_menus.POWDER_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT,
             playerInventory,
             blockEntity != null ? (IItemHandler) blockEntity.getItemHandler() : null,
             null, DATA_COUNT, blockEntity);
@@ -47,88 +55,55 @@ public class PowderAdvancedElcMenu extends mio_icif_machine_menu {
         registerMachineMoveRules();
     }
 
-    /**
-     * 0.1.11.109: data 5 rotor speed ‰, 6 hold speed on, 7 held now (the first five as before); 0.1.11.110: 8 status
-     * (ProcessStatus), 9 EU per operation, 10 work index x10.
-     */
-    public static final int DATA_COUNT = 11;
-
-    public int getStatus() { return data.get(8); }
-    public int getEnergyPerOperation() { return data.get(9); }
-    public int getWorkIndexTenths() { return data.get(10); }
-    /** 0.1.11.109: menu button that switches hold speed. */
-    public static final int BUTTON_HOLD_SPEED = 0;
-
-    private ISlotLayout getSlotLayout() {
-        return mio_icif_powder_advanced_elc.getOrCreateLayout();
-    }
-
-    public int getRotorSpeedPermille() { return data.get(5); }
-    public boolean isHoldSpeedOn() { return data.get(6) != 0; }
-    public boolean isHoldingNow() { return data.get(7) != 0; }
-
-    @Override
-    public boolean clickMenuButton(net.minecraft.world.entity.player.Player player, int id) {
-        if (id != BUTTON_HOLD_SPEED) return false;
-        if (blockEntity != null) blockEntity.toggleHoldSpeed();
-        return true;
-    }
-
     @Override
     protected void addMachineSlots() {
-        ISlotLayout layout = getSlotLayout();
-        int inputSlot = layout.getInputSlots()[0];
-        int batterySlot = layout.getBatterySlots()[0];
-        int[] outputSlots = layout.getOutputSlots();
-        int[] upgradeSlots = layout.getUpgradeSlots();
-
-        addInputSlot(inputSlot, INPUT_X, INPUT_Y);
-        addBatterySlot(batterySlot, BATTERY_X, BATTERY_Y);
-        addOutputSlot(outputSlots[0], OUTPUT_X, OUTPUT_Y);
-        for (int i = 0; i < upgradeSlots.length; i++) {
-            addUpgradeSlot(upgradeSlots[i], UPGRADE_X, UPGRADE_Y[i]);
+        addInputSlot(INPUT_SLOT, INPUT_X, INPUT_Y);
+        addBatterySlot(BATTERY_SLOT, BATTERY_X, BATTERY_Y);
+        addOutputSlot(OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y);
+        for (int i = 0; i < 4; i++) {
+            addUpgradeSlot(UPGRADE_SLOT_START + i, UPGRADE_X, UPGRADE_Y[i]);
         }
     }
 
     @Override
     protected int getInputSlotStart() {
-        return getSlotLayout().getInputSlots()[0];
+        return INPUT_SLOT;
     }
 
     @Override
     protected int getInputSlotCount() {
-        return getSlotLayout().getInputCount();
+        return 1;
     }
 
     @Override
     protected int getOutputSlotStart() {
-        return getSlotLayout().getOutputSlots()[0];
+        return OUTPUT_SLOT;
     }
 
     @Override
     protected int getOutputSlotCount() {
-        return getSlotLayout().getOutputCount();
+        return 1;
     }
 
     @Override
     protected int getBatterySlotIndex() {
-        return getSlotLayout().getBatterySlots()[0];
+        return BATTERY_SLOT;
     }
 
     @Override
     protected int getUpgradeSlotStart() {
-        return getSlotLayout().getUpgradeSlots()[0];
+        return UPGRADE_SLOT_START;
     }
 
     @Override
     protected int getUpgradeSlotCount() {
-        return getSlotLayout().getUpgradeCount();
+        return 4;
     }
 
     @Override
     protected boolean isValidInput(ItemStack stack) {
         if (blockEntity != null) {
-            return blockEntity.isItemValidForSlot(getSlotLayout().getInputSlots()[0], stack);
+            return blockEntity.isItemValidForSlot(INPUT_SLOT, stack);
         }
         return true;
     }
@@ -136,11 +111,17 @@ public class PowderAdvancedElcMenu extends mio_icif_machine_menu {
     @Override
     public boolean stillValid(Player player) {
         return this.access.evaluate((level, pos) ->
-            com.miophas.singularity_iteration.common.machine.StandardMachineBlock.is(level.getBlockState(pos), com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines.ADVANCED_MACERATOR)
+            com.miophas.singularity_iteration.common.machine.StandardMachineBlock.is(level.getBlockState(pos), com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines.MACERATOR)
                 && player.distanceToSqr((double) pos.getX() + 0.5, (double) pos.getY() + 0.5, (double) pos.getZ() + 0.5) <= 64.0,
             true);
     }
 
+    /** 0.1.11.110: data 5 status (ProcessStatus), 6 EU per operation, 7 work index x10 (the first five as before). */
+    public static final int DATA_COUNT = 8;
+
+    public int getStatus() { return data.get(5); }
+    public int getEnergyPerOperation() { return data.get(6); }
+    public int getWorkIndexTenths() { return data.get(7); }
 
     // ---- 0.1.11.110: the instrument screen layout (248 x 204; docs/gui_processing_machines.md) ----
 
@@ -169,15 +150,15 @@ public class PowderAdvancedElcMenu extends mio_icif_machine_menu {
             int maxEnergy = (int) blockEntity.getEnergyStorage().getCapacity();
             this.setSyncData(3, energy);
             this.setSyncData(4, maxEnergy);
-            this.setSyncData(5, (int) Math.round(blockEntity.getRotorSpeed() * 1000));
-            this.setSyncData(6, blockEntity.isHoldingSpeed() ? 1 : 0);
-            this.setSyncData(7, blockEntity.isHolding() ? 1 : 0);
-            this.setSyncData(8, blockEntity.processStatus());
-            this.setSyncData(9, (int) Math.min(Short.MAX_VALUE, blockEntity.processCost().energy()));
-            this.setSyncData(10, blockEntity.workIndexTenths());
+            this.setSyncData(5, blockEntity.processStatus());
+            this.setSyncData(6, (int) Math.min(Short.MAX_VALUE, blockEntity.processCost().energy()));
+            this.setSyncData(7, blockEntity.workIndexTenths());
         }
         // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
         super.broadcastChanges();
     }
 
+    /**
+     * Large slot type (26x26).
+     */
 }

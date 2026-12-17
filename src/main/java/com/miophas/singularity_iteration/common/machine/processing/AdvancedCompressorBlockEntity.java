@@ -1,6 +1,6 @@
-package com.miophas.singularity_iteration.common.blockentity.producer;
+package com.miophas.singularity_iteration.common.machine.processing;
 
-import com.miophas.singularity_iteration.common.menu.producer.CompressorAdvancedElcMenu;
+import com.miophas.singularity_iteration.common.machine.processing.AdvancedCompressorMenu;
 import com.miophas.singularity_iteration.common.processing.Pressing;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe;
@@ -46,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
  * carries over as accumulator charge.
  */
 @SuppressWarnings("null")
-public class mio_icif_compressor_advanced_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_CompressorRecipe> implements ProcessCost.Source {
+public class AdvancedCompressorBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_CompressorRecipe> implements ProcessCost.Source {
     public static final int INPUT_SLOT = 0, OUTPUT_SLOT = 1, BATTERY_SLOT = 2, UPGRADE_SLOT_START = 3, SLOT_COUNT = 7;
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).output(1).battery().upgrade(4).build();
 
@@ -74,11 +74,11 @@ public class mio_icif_compressor_advanced_elc extends com.miophas.singularity_it
 
     private static ISlotLayout menuLayout;
 
-    public mio_icif_compressor_advanced_elc(BlockPos pos, BlockState state) {
+    public AdvancedCompressorBlockEntity(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.COMPRESSOR_ADVANCED_ELC_ENTITY_TYPE.get());
     }
 
-    public mio_icif_compressor_advanced_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
+    public AdvancedCompressorBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type, Pressing.ACCUMULATOR_ENERGY, DEFAULT_MAX_RECEIVE, DEFAULT_MAX_EXTRACT, DEFAULT_WORK_TIME, LAYOUT,
             DEFAULT_ENERGY_PER_TICK, CableTier.MV);
     }
@@ -199,7 +199,7 @@ public class mio_icif_compressor_advanced_elc extends com.miophas.singularity_it
 
     // ---- tick --------------------------------------------------------------------------------------------------------
 
-    public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_compressor_advanced_elc blockEntity) {
+    public static void tick(Level level, BlockPos pos, BlockState state, AdvancedCompressorBlockEntity blockEntity) {
         if (level.isClientSide()) return;
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
         if (!blockEntity.isWorking()) blockEntity.charging = false;
@@ -213,6 +213,6 @@ public class mio_icif_compressor_advanced_elc extends com.miophas.singularity_it
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new CompressorAdvancedElcMenu(containerId, playerInventory, this);
+        return new AdvancedCompressorMenu(containerId, playerInventory, this);
     }
 }

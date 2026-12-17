@@ -1,6 +1,6 @@
-package com.miophas.singularity_iteration.common.blockentity.producer;
+package com.miophas.singularity_iteration.common.machine.processing;
 
-import com.miophas.singularity_iteration.common.menu.producer.PowderAdvancedElcMenu;
+import com.miophas.singularity_iteration.common.machine.processing.AdvancedMaceratorMenu;
 import com.miophas.singularity_iteration.common.processing.Comminution;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_PowderRecipe;
@@ -40,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
  *       speed up 10 % a second while the mill has work and power, and coast down 5 % a second otherwise. Below full
  *       speed the mill runs that share of the ticks, so its mean power and its speed fall together and the energy per
  *       operation stays the same.</li>
- *   <li><b>Hold speed.</b> A switch on the machine (menu button {@link PowderAdvancedElcMenu#BUTTON_HOLD_SPEED}) keeps the
+ *   <li><b>Hold speed.</b> A switch on the machine (menu button {@link AdvancedMaceratorMenu#BUTTON_HOLD_SPEED}) keeps the
  *       rotor turning while the mill is idle for {@link #HOLD_EU_PER_TICK} EU/t, so the next item runs at full speed.</li>
  *   <li><b>Cyclone.</b> At full speed the cut size d50 is about 75 μm with a circulating load of about 250 %
  *       ({@link #cutSizeMicrons()}, {@link #circulatingLoadPercent()}; the screen shows them).</li>
@@ -50,7 +50,7 @@ import org.jetbrains.annotations.Nullable;
  * load unchanged; the rotor starts at rest.
  */
 @SuppressWarnings("null")
-public class mio_icif_powder_advanced_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements ProcessCost.Source {
+public class AdvancedMaceratorBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements ProcessCost.Source {
     public static final int INPUT_SLOT = 0, OUTPUT_SLOT = 1, BATTERY_SLOT = 2, UPGRADE_SLOT_START = 3, SLOT_COUNT = 7;
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).output(1).battery().upgrade(4).build();
 
@@ -95,11 +95,11 @@ public class mio_icif_powder_advanced_elc extends com.miophas.singularity_iterat
 
     private static ISlotLayout menuLayout;
 
-    public mio_icif_powder_advanced_elc(BlockPos pos, BlockState state) {
+    public AdvancedMaceratorBlockEntity(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.POWDER_ADVANCED_ELC_ENTITY_TYPE.get());
     }
 
-    public mio_icif_powder_advanced_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
+    public AdvancedMaceratorBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type, DEFAULT_CAPACITY, DEFAULT_MAX_RECEIVE, DEFAULT_MAX_EXTRACT, DEFAULT_WORK_TIME, LAYOUT,
             DEFAULT_ENERGY_PER_TICK, CableTier.MV);
     }
@@ -251,7 +251,7 @@ public class mio_icif_powder_advanced_elc extends com.miophas.singularity_iterat
 
     // ---- tick --------------------------------------------------------------------------------------------------------
 
-    public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_powder_advanced_elc blockEntity) {
+    public static void tick(Level level, BlockPos pos, BlockState state, AdvancedMaceratorBlockEntity blockEntity) {
         if (level.isClientSide()) return;
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
         blockEntity.turnRotor();
@@ -265,6 +265,6 @@ public class mio_icif_powder_advanced_elc extends com.miophas.singularity_iterat
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new PowderAdvancedElcMenu(containerId, playerInventory, this);
+        return new AdvancedMaceratorMenu(containerId, playerInventory, this);
     }
 }

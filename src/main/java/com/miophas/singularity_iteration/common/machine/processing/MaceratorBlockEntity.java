@@ -1,4 +1,4 @@
-package com.miophas.singularity_iteration.common.blockentity.producer;
+package com.miophas.singularity_iteration.common.machine.processing;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
  * 使用电力将物品粉碎成粉末
  */
 @SuppressWarnings("null")
-public class mio_icif_powder_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements com.miophas.singularity_iteration.core.api.machine.ProcessCost.Source {
+public class MaceratorBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements com.miophas.singularity_iteration.core.api.machine.ProcessCost.Source {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput, com.miophas.singularity_iteration.common.recipe.mio_icif_PowderRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ModRecipes.POWDER_TYPE);
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
@@ -69,11 +69,11 @@ public class mio_icif_powder_elc extends com.miophas.singularity_iteration.commo
      * 用于 BlockEntityType.Builder 的构造函数
      * 传递已注册的方块实体类型给父类
      */
-    public mio_icif_powder_elc(BlockPos pos, BlockState state) {
+    public MaceratorBlockEntity(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.POWDER_ELC_ENTITY_TYPE.get());
     }
 
-    public mio_icif_powder_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
+    public MaceratorBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type,
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
@@ -84,7 +84,7 @@ public class mio_icif_powder_elc extends com.miophas.singularity_iteration.commo
             CableTier.LV);
     }
 
-    public mio_icif_powder_elc(BlockPos pos, BlockState state, BlockEntityType<?> type,
+    public MaceratorBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type,
                                  long capacity, long maxReceive, long maxExtract,
                                  int workTime, long energyPerTick) {
         super(pos, state, type, capacity, maxReceive, maxExtract, workTime, LAYOUT, energyPerTick, CableTier.LV);
@@ -217,7 +217,7 @@ public class mio_icif_powder_elc extends com.miophas.singularity_iteration.commo
         return true;
     }
 
-    public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_powder_elc blockEntity) {
+    public static void tick(Level level, BlockPos pos, BlockState state, MaceratorBlockEntity blockEntity) {
         if (level.isClientSide()) {
             return;
         }
@@ -238,6 +238,6 @@ public class mio_icif_powder_elc extends com.miophas.singularity_iteration.commo
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.PowderElcMenu(containerId, playerInventory, this);
+        return new com.miophas.singularity_iteration.common.machine.processing.MaceratorMenu(containerId, playerInventory, this);
     }
 }

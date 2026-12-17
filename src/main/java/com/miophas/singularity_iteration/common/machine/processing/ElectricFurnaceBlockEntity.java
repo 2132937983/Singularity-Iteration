@@ -1,4 +1,4 @@
-package com.miophas.singularity_iteration.common.blockentity.producer;
+package com.miophas.singularity_iteration.common.machine.processing;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -36,7 +36,7 @@ import java.util.Optional;
  * 使用电力进行冶炼，不需要燃
  */
 @SuppressWarnings("null")
-public class mio_icif_furnace_elc extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<SmeltingRecipe> {
+public class ElectricFurnaceBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<SmeltingRecipe> {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     // electric_furnace recipes (recipe API, datapacks) first, then vanilla smelting
     private final com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting recipeCache2 = new com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting();
@@ -94,11 +94,11 @@ public static final long DEFAULT_ENERGY_PER_TICK = 3L; // 每tick消
      * 用于 BlockEntityType.Builder 的构造函
  * 自动获取已注册的方块实体类型
      */
-    public mio_icif_furnace_elc(BlockPos pos, BlockState state) {
+    public ElectricFurnaceBlockEntity(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.FURNACE_ELC_ENTITY_TYPE.get());
     }
 
-    public mio_icif_furnace_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
+    public ElectricFurnaceBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type,
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
@@ -109,7 +109,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 3L; // 每tick消
             CableTier.LV);
     }
 
-    public mio_icif_furnace_elc(BlockPos pos, BlockState state, BlockEntityType<?> type,
+    public ElectricFurnaceBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type,
                                  long capacity, long maxReceive, long maxExtract,
                                  int cookTime, long energyPerTick) {
         super(pos, state, type, capacity, maxReceive, maxExtract, cookTime, LAYOUT, energyPerTick, CableTier.LV);
@@ -331,7 +331,7 @@ tick 更新逻辑
         return true;
     }
 
-    public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_furnace_elc blockEntity) {
+    public static void tick(Level level, BlockPos pos, BlockState state, ElectricFurnaceBlockEntity blockEntity) {
         if (level.isClientSide()) {
             return;
         }
@@ -427,6 +427,6 @@ tick 更新逻辑
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.FurnaceElcMenu(id, playerInventory, this);
+        return new com.miophas.singularity_iteration.common.machine.processing.ElectricFurnaceMenu(id, playerInventory, this);
     }
 }

@@ -1,6 +1,23 @@
 # 奇点迭代变更日志
 
-累计记录 `0.1.7.16` 至 `0.1.11.372` 的源码、资源、功能与修复。按交付版本归档，操作入口和机制以后续版本说明为准。
+累计记录 `0.1.7.16` 至 `0.1.11.373` 的源码、资源、功能与修复。按交付版本归档，操作入口和机制以后续版本说明为准。
+
+## 0.1.11.373
+
+架构审计 P3 第 3 批（试点机器搬家、改名）。
+
+- **6 台试点机器的类移到 `common/machine/processing/`，改用规范的类名**。粉碎机、压缩机、提取机、电炉、进阶粉碎机、进阶压缩机的方块实体和菜单都放在这一个目录里，和它们的机器定义、共用配方逻辑在一起：
+  - `mio_icif_powder_elc` → `MaceratorBlockEntity`，`PowderElcMenu` → `MaceratorMenu`
+  - `mio_icif_compressor_elc` → `CompressorBlockEntity`，`CompressorElcMenu` → `CompressorMenu`
+  - `mio_icif_extrator_elc` → `ExtractorBlockEntity`，`ExtractorElcMenu` → `ExtractorMenu`
+  - `mio_icif_furnace_elc` → `ElectricFurnaceBlockEntity`，`FurnaceElcMenu` → `ElectricFurnaceMenu`
+  - `mio_icif_powder_advanced_elc` → `AdvancedMaceratorBlockEntity`，`PowderAdvancedElcMenu` → `AdvancedMaceratorMenu`
+  - `mio_icif_compressor_advanced_elc` → `AdvancedCompressorBlockEntity`，`CompressorAdvancedElcMenu` → `AdvancedCompressorMenu`
+- 6 个界面类留在客户端目录 `common/client/screen/`，同样改名为 `MaceratorScreen`、`CompressorScreen`、`ExtractorScreen`、`ElectricFurnaceScreen`、`AdvancedMaceratorScreen`、`AdvancedCompressorScreen`。
+- **不变的东西**：注册 ID、菜单类型 ID、方块状态、存档键名、界面文本键都不变，老存档不受影响。只是 Java 类名和位置变了。
+- 测试：`Round111175GameTests` 里按类名字符串反射打开这 6 个菜单的部分移到 contentTest 的新测试 `ProcessingMenuLayoutGameTests`（1 项），直接用类型，以后再改名会在编译时报错。原测试保留其余 7 台机器。
+- `docs/machine_creation_guide.md` 的示例改为新写法；`tools/guide_data/si_specs.json` 里记录的类名同步更新。
+- 全部 1,664 项通过，JUnit 8 项通过。
 
 ## 0.1.11.372
 

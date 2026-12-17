@@ -3,9 +3,9 @@ package com.miophas.singularity_iteration.common.client.integration;
 
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_block_cutter;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_centrifuge_elc;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_extrator_elc;
+import com.miophas.singularity_iteration.common.machine.processing.ExtractorBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_neutron_polymerizer;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_powder_elc;
+import com.miophas.singularity_iteration.common.machine.processing.MaceratorBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_washer_elc;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.processing.Comminution;
@@ -65,13 +65,13 @@ public final class MachineRecipeViews {
     public static ItemMachine powder(mio_icif_PowderRecipe recipe) {
         ItemStack[] items = recipe.getIngredient().getItems();
         ItemStack input = items.length > 0 ? items[0] : ItemStack.EMPTY;
-        int ticks = Comminution.maceratorCost(input, recipe, mio_icif_powder_elc.DEFAULT_ENERGY_PER_TICK, 1.0).ticks();
+        int ticks = Comminution.maceratorCost(input, recipe, MaceratorBlockEntity.DEFAULT_ENERGY_PER_TICK, 1.0).ticks();
         return ItemMachine.withCost(withCount(recipe.getIngredient(), recipe.getIngredientCount()), recipe.getResult(),
-            ticks, mio_icif_powder_elc.DEFAULT_ENERGY_PER_TICK);
+            ticks, MaceratorBlockEntity.DEFAULT_ENERGY_PER_TICK);
     }
 
     public static ItemMachine extractor(mio_icif_ExtractorRecipe recipe) {
-        var cost = mio_icif_extrator_elc.costOf(recipe);   // 0.1.11.116: as the extractor runs it
+        var cost = ExtractorBlockEntity.costOf(recipe);   // 0.1.11.116: as the extractor runs it
         return ItemMachine.withCost(withCount(recipe.getIngredient(), 1), recipe.getResult(), cost.ticks(), cost.power());
     }
 

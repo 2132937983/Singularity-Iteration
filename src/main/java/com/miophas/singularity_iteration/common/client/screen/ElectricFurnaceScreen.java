@@ -1,9 +1,9 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_furnace_elc;
+import com.miophas.singularity_iteration.common.machine.processing.ElectricFurnaceBlockEntity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
-import com.miophas.singularity_iteration.common.menu.producer.FurnaceElcMenu;
+import com.miophas.singularity_iteration.common.machine.processing.ElectricFurnaceMenu;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,9 +22,9 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class mio_icif_gui_furnace_elc extends ProcessInstrumentScreen<FurnaceElcMenu> {
+public class ElectricFurnaceScreen extends ProcessInstrumentScreen<ElectricFurnaceMenu> {
 
-    public mio_icif_gui_furnace_elc(FurnaceElcMenu menu, Inventory playerInventory, Component title) {
+    public ElectricFurnaceScreen(ElectricFurnaceMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
     }
 
@@ -47,7 +47,7 @@ public class mio_icif_gui_furnace_elc extends ProcessInstrumentScreen<FurnaceElc
             }
         }
         FcsDraw.fill(g, x0 + 14, (int) cy + 12, x1 - 14, (int) cy + 15, STEEL_LIGHT);   // the hearth
-        ItemStack input = menu.getSlot(mio_icif_furnace_elc.INPUT_SLOT).getItem();
+        ItemStack input = menu.getSlot(ElectricFurnaceBlockEntity.INPUT_SLOT).getItem();
         if (!input.isEmpty()) g.renderItem(input, (int) cx - 8, (int) cy - 5);
     }
 
@@ -101,19 +101,19 @@ public class mio_icif_gui_furnace_elc extends ProcessInstrumentScreen<FurnaceElc
     protected int headlineColour() { return INK; }
 
     @Override
-    protected float headlineBar() { return (float) (menu.getTemperature() / mio_icif_furnace_elc.MAX_TEMPERATURE); }
+    protected float headlineBar() { return (float) (menu.getTemperature() / ElectricFurnaceBlockEntity.MAX_TEMPERATURE); }
 
     @Override
-    protected float headlineBarMarker() { return (float) (menu.getRequiredTemperature() / mio_icif_furnace_elc.MAX_TEMPERATURE); }
+    protected float headlineBarMarker() { return (float) (menu.getRequiredTemperature() / ElectricFurnaceBlockEntity.MAX_TEMPERATURE); }
 
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
-        ItemStack input = menu.getSlot(mio_icif_furnace_elc.INPUT_SLOT).getItem();
+        ItemStack input = menu.getSlot(ElectricFurnaceBlockEntity.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
         else lines.add(Component.translatable(K + "needs_temperature", input.getHoverName(), menu.getRequiredTemperature()));
-        lines.add(Component.translatable(K + "energy_line", mio_icif_furnace_elc.DEFAULT_ENERGY_PER_TICK * mio_icif_furnace_elc.DEFAULT_COOK_TIME,
-            mio_icif_furnace_elc.DEFAULT_ENERGY_PER_TICK, menu.getMaxProgress()));
+        lines.add(Component.translatable(K + "energy_line", ElectricFurnaceBlockEntity.DEFAULT_ENERGY_PER_TICK * ElectricFurnaceBlockEntity.DEFAULT_COOK_TIME,
+            ElectricFurnaceBlockEntity.DEFAULT_ENERGY_PER_TICK, menu.getMaxProgress()));
         return lines;
     }
 
@@ -123,7 +123,7 @@ public class mio_icif_gui_furnace_elc extends ProcessInstrumentScreen<FurnaceElc
     @Override
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: an icon in the figure window's corner; the stored experience is in its tooltip
-        iconButton(g, 0, ICON_XP, false, FurnaceElcMenu.BUTTON_COLLECT_XP, mouseX, mouseY,
+        iconButton(g, 0, ICON_XP, false, ElectricFurnaceMenu.BUTTON_COLLECT_XP, mouseX, mouseY,
             List.of(Component.translatable(K + "collect_xp", f1(menu.getStoredXpTenths() / 10.0)),
                 Component.translatable(K + "tip.collect_xp").withStyle(net.minecraft.ChatFormatting.GRAY)));
     }

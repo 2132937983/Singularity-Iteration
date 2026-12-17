@@ -68,7 +68,7 @@ import com.miophas.singularity_iteration.common.blockentity.pipe.mio_icif_pipe_f
 import com.miophas.singularity_iteration.common.blockentity.pipe.mio_icif_pipe_item;
 import com.miophas.singularity_iteration.common.blockentity.pipe.mio_icif_pipe_item_extract;
 import com.miophas.singularity_iteration.common.blockentity.pipe.mio_icif_pipe_default;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_furnace_elc;
+import com.miophas.singularity_iteration.common.machine.processing.ElectricFurnaceBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_fermenter_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_oil_refinery_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_barrel_entity;
@@ -82,13 +82,13 @@ import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_co
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_block_cutter;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.mio_icif_lathe;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_steam_kinetic_generator;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_powder_elc;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_powder_advanced_elc;
+import com.miophas.singularity_iteration.common.machine.processing.MaceratorBlockEntity;
+import com.miophas.singularity_iteration.common.machine.processing.AdvancedMaceratorBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_washer_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_future_elc;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_extrator_elc;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_compressor_elc;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_compressor_advanced_elc;
+import com.miophas.singularity_iteration.common.machine.processing.ExtractorBlockEntity;
+import com.miophas.singularity_iteration.common.machine.processing.CompressorBlockEntity;
+import com.miophas.singularity_iteration.common.machine.processing.AdvancedCompressorBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_metal_former_advanced;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_canner_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_electrolyzer_elc;
@@ -366,20 +366,20 @@ public class mio_icif_block_entities {
                 mio_icif_blocks.WIRE_FUSE.get()).build(null));
 
  // Register the electric furnace block entity type
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_furnace_elc>> FURNACE_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ElectricFurnaceBlockEntity>> FURNACE_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("furnace_elc", () ->
-            BlockEntityType.Builder.of(mio_icif_furnace_elc::new, mio_icif_blocks.FURNACE_ELC.get()).build(null));
+            BlockEntityType.Builder.of(ElectricFurnaceBlockEntity::new, mio_icif_blocks.FURNACE_ELC.get()).build(null));
 
     // 注册 打粉机 方块实体类型
 
     // 注册 打粉机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_powder_elc>> POWDER_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MaceratorBlockEntity>> POWDER_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("powder_elc", () ->
-            BlockEntityType.Builder.of(mio_icif_powder_elc::new, mio_icif_blocks.POWDER_ELC.get()).build(null));
+            BlockEntityType.Builder.of(MaceratorBlockEntity::new, mio_icif_blocks.POWDER_ELC.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_powder_advanced_elc>> POWDER_ADVANCED_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AdvancedMaceratorBlockEntity>> POWDER_ADVANCED_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("powder_advanced_elc", () ->
-            BlockEntityType.Builder.of(mio_icif_powder_advanced_elc::new, mio_icif_blocks.POWDER_ADVANCED_ELC.get()).build(null));
+            BlockEntityType.Builder.of(AdvancedMaceratorBlockEntity::new, mio_icif_blocks.POWDER_ADVANCED_ELC.get()).build(null));
 
     // 注册打粉机 MenuType
 
@@ -464,9 +464,9 @@ public class mio_icif_block_entities {
     // 注册蒸汽动能发电机 MenuType
 
     // 注册 提取机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_extrator_elc>> EXTRACTOR_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ExtractorBlockEntity>> EXTRACTOR_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("extractor_elc", () ->
-            BlockEntityType.Builder.of(mio_icif_extrator_elc::new, mio_icif_blocks.EXTRACTOR_ELC.get()).build(null));
+            BlockEntityType.Builder.of(ExtractorBlockEntity::new, mio_icif_blocks.EXTRACTOR_ELC.get()).build(null));
 
     // 注册提取机 MenuType
 
@@ -764,13 +764,13 @@ public class mio_icif_block_entities {
     // 注册 压缩机 方块实体类型
 
     // 注册 压缩机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_compressor_elc>> COMPRESSOR_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CompressorBlockEntity>> COMPRESSOR_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("compressor_elc", () ->
-            BlockEntityType.Builder.of(mio_icif_compressor_elc::new, mio_icif_blocks.COMPRESSOR_ELC.get()).build(null));
+            BlockEntityType.Builder.of(CompressorBlockEntity::new, mio_icif_blocks.COMPRESSOR_ELC.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_compressor_advanced_elc>> COMPRESSOR_ADVANCED_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AdvancedCompressorBlockEntity>> COMPRESSOR_ADVANCED_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("compressor_advanced_elc", () ->
-            BlockEntityType.Builder.of(mio_icif_compressor_advanced_elc::new, mio_icif_blocks.COMPRESSOR_ADVANCED_ELC.get()).build(null));
+            BlockEntityType.Builder.of(AdvancedCompressorBlockEntity::new, mio_icif_blocks.COMPRESSOR_ADVANCED_ELC.get()).build(null));
 
     // 注册压缩机 MenuType
 

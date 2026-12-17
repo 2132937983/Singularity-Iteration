@@ -2,7 +2,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
-import com.miophas.singularity_iteration.common.menu.producer.PowderElcMenu;
+import com.miophas.singularity_iteration.common.machine.processing.MaceratorMenu;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,13 +21,13 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class mio_icif_gui_powder_elc extends ProcessInstrumentScreen<PowderElcMenu> {
+public class MaceratorScreen extends ProcessInstrumentScreen<MaceratorMenu> {
 
     /** Rotor turns per second while running (the figure; about 1,450 rpm would be a blur). */
     private static final float TURNS_PER_SECOND = 1.1F;
     private float angle;
 
-    public mio_icif_gui_powder_elc(PowderElcMenu menu, Inventory playerInventory, Component title) {
+    public MaceratorScreen(MaceratorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
     }
 
@@ -102,7 +102,7 @@ public class mio_icif_gui_powder_elc extends ProcessInstrumentScreen<PowderElcMe
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
-        ItemStack input = menu.getSlot(PowderElcMenu.INPUT_SLOT).getItem();
+        ItemStack input = menu.getSlot(MaceratorMenu.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
         else lines.add(Component.translatable(K + "material", input.getHoverName(), f1(menu.getWorkIndexTenths() / 10.0)));
         lines.add(Component.translatable(K + "energy_line", menu.getEnergyPerOperation(), 2, menu.getMaxProgress()));

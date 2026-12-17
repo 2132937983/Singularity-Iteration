@@ -1,5 +1,12 @@
 package com.miophas.singularity_iteration.common.registry;
 
+import com.miophas.singularity_iteration.common.machine.processing.AdvancedCompressorMenu;
+import com.miophas.singularity_iteration.common.machine.processing.AdvancedMaceratorMenu;
+import com.miophas.singularity_iteration.common.machine.processing.CompressorMenu;
+import com.miophas.singularity_iteration.common.machine.processing.ElectricFurnaceMenu;
+import com.miophas.singularity_iteration.common.machine.processing.ExtractorMenu;
+import com.miophas.singularity_iteration.common.machine.processing.MaceratorMenu;
+
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.menu.generator.*;
 import com.miophas.singularity_iteration.common.menu.huentity.*;
@@ -164,14 +171,14 @@ public class mio_icif_menus {
         MENU_TYPES.register("kinetic_generator_elc_menu", () -> new MenuType<>(KineticGeneratorElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     // ===== Producer =====
-    public static final DeferredHolder<MenuType<?>, MenuType<FurnaceElcMenu>> FURNACE_ELC_MENU_TYPE =
-        MENU_TYPES.register("furnace_elc_menu", () -> new MenuType<>(FurnaceElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<ElectricFurnaceMenu>> FURNACE_ELC_MENU_TYPE =
+        MENU_TYPES.register("furnace_elc_menu", () -> new MenuType<>(ElectricFurnaceMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<PowderElcMenu>> POWDER_ELC_MENU_TYPE =
-        MENU_TYPES.register("powder_elc_menu", () -> new MenuType<>(PowderElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<MaceratorMenu>> POWDER_ELC_MENU_TYPE =
+        MENU_TYPES.register("powder_elc_menu", () -> new MenuType<>(MaceratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<PowderAdvancedElcMenu>> POWDER_ADVANCED_ELC_MENU_TYPE =
-        MENU_TYPES.register("powder_advanced_elc_menu", () -> new MenuType<>(PowderAdvancedElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedMaceratorMenu>> POWDER_ADVANCED_ELC_MENU_TYPE =
+        MENU_TYPES.register("powder_advanced_elc_menu", () -> new MenuType<>(AdvancedMaceratorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<MenuType<?>, MenuType<WasherElcMenu>> WASHER_ELC_MENU_TYPE =
         MENU_TYPES.register("washer_elc_menu", () -> new MenuType<>(WasherElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
@@ -209,14 +216,14 @@ public class mio_icif_menus {
     public static final DeferredHolder<MenuType<?>, MenuType<LatheMenu>> LATHE_MENU_TYPE =
         MENU_TYPES.register("lathe_menu", () -> new MenuType<>(LatheMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<ExtractorElcMenu>> EXTRACTOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("extractor_elc_menu", () -> new MenuType<>(ExtractorElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<ExtractorMenu>> EXTRACTOR_ELC_MENU_TYPE =
+        MENU_TYPES.register("extractor_elc_menu", () -> new MenuType<>(ExtractorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<CompressorElcMenu>> COMPRESSOR_ELC_MENU_TYPE =
-        MENU_TYPES.register("compressor_elc_menu", () -> new MenuType<>(CompressorElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<CompressorMenu>> COMPRESSOR_ELC_MENU_TYPE =
+        MENU_TYPES.register("compressor_elc_menu", () -> new MenuType<>(CompressorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<CompressorAdvancedElcMenu>> COMPRESSOR_ADVANCED_ELC_MENU_TYPE =
-        MENU_TYPES.register("compressor_advanced_elc_menu", () -> new MenuType<>(CompressorAdvancedElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedCompressorMenu>> COMPRESSOR_ADVANCED_ELC_MENU_TYPE =
+        MENU_TYPES.register("compressor_advanced_elc_menu", () -> new MenuType<>(AdvancedCompressorMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<MenuType<?>, MenuType<CannerElcMenu>> CANNER_ELC_MENU_TYPE =
         MENU_TYPES.register("canner_elc_menu", () -> new MenuType<>(CannerElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));

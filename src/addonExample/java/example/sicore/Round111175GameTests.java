@@ -40,7 +40,7 @@ public final class Round111175GameTests {
     }
 
     /**
-     * 0.1.11.178 (was the 0.1.11.176 template's test): the other thirteen processing machines have their own drawings, one
+     * 0.1.11.178 (was the 0.1.11.176 template's test): the other processing machines (seven here, six in contentTest since 0.1.11.373) have their own drawings, one
      * layout of MergedSlots each (the input where the machine takes it, the outputs in the tray or rack at the outlet). Their
      * machine slots stay in the drawing's area (0.1.11.180, 176 wide: x 8..168), off the icon buttons at the upper right of the
      * machines that have them (x 152..166, y 18..45), apart from one another; the first slot is the layout's input; the
@@ -49,13 +49,12 @@ public final class Round111175GameTests {
     @GameTest(template = "empty", batch = "round111175_gui")
     public static void machineSlotsSitInTheirOwnDrawings(GameTestHelper h) throws ReflectiveOperationException {
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
-        String[][] menus = {{"BlockCutterMenu", "Cutter"}, {"CentrifugeElcMenu", "Centrifuge"}, {"CompressorAdvancedElcMenu", "Press"},
-            {"CompressorElcMenu", "Press"}, {"ExtractorElcMenu", "Screw"}, {"FurnaceElcMenu", "Oven"}, {"InductionElcMenu", "Induction"},
-            {"MetalFormerMenu", "Former"}, {"MetalFormerAdvancedMenu", "Former"}, {"PowderAdvancedElcMenu", "Cyclone"},
-            {"PowderElcMenu", "Mill"}, {"RecyclerElcMenu", "Shredder"}, {"WasherElcMenu", "Washer"}};
+        // 0.1.11.373: the six processing pilots (macerator, compressor, extractor, electric furnace and the two advanced ones)
+        // moved to common.machine.processing; their check is ProcessingMenuLayoutGameTests in contentTest, with direct types.
+        String[][] menus = {{"BlockCutterMenu", "Cutter"}, {"CentrifugeElcMenu", "Centrifuge"}, {"InductionElcMenu", "Induction"},
+            {"MetalFormerMenu", "Former"}, {"MetalFormerAdvancedMenu", "Former"}, {"RecyclerElcMenu", "Shredder"}, {"WasherElcMenu", "Washer"}};
         int[] buttons = {152, 18, 166, 45};
-        java.util.Set<String> withButtons = java.util.Set.of("FurnaceElcMenu", "InductionElcMenu", "MetalFormerMenu", "MetalFormerAdvancedMenu",
-            "PowderAdvancedElcMenu");
+        java.util.Set<String> withButtons = java.util.Set.of("InductionElcMenu", "MetalFormerMenu", "MetalFormerAdvancedMenu");
         for (String[] m : menus) {
             String name = m[0];
             AbstractContainerMenu menu = (AbstractContainerMenu) Round33GameTests.common("menu.producer." + name)

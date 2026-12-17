@@ -10,6 +10,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyTally;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell;
 
 @SuppressWarnings("null")
 public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAccess {
@@ -31,7 +33,11 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
     // block's development policy before its saved balance is read.
     private boolean scexNetworkControlled;
     private final CustomEUEnergyStorage scexViewedStorage;
-    private com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell scexCell;
+    private NetworkCell scexCell;
+    /** 0.1.11.399: the last quote, given again while nothing in it changed. */
+    private NetworkQuote scexQuote;
+    /** 0.1.11.399: the last network commit that listed this storage (finds one listed twice). */
+    private Object scexTransaction;
     private long scexFraction;
     private final com.miophas.singularity_iteration.core.runtime.energy.InternalPaymentLedger scexPayments = new com.miophas.singularity_iteration.core.runtime.energy.InternalPaymentLedger();
 
@@ -114,30 +120,31 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
     }
 
     public record NetworkQuote(Level ownerLevel, BlockPos ownerPosition, long amount, long capacity, long maxReceive, long maxExtract,
-                               long output, boolean source, boolean outputEnabled, com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell.Quote cell) {
+                               long output, boolean source, boolean outputEnabled, NetworkCell.Quote cell) {
         public EnergyAmount exactAmount() { return cell == null ? EnergyAmount.of(amount) : cell.exactAmount(); }
     }
-    public record NetworkWrite(CustomEUEnergyStorage storage, NetworkQuote expected, long nextAmount, long nextFraction) {
+    public record NetworkWrite(CustomEUEnergyStorage storage, NetworkQuote expected, EnergyAmount next) {
         public NetworkWrite(CustomEUEnergyStorage storage, NetworkQuote expected, long nextAmount) {
-            this(storage, expected, nextAmount, expected.exactAmount().fraction());
+            this(storage, expected, new EnergyAmount(nextAmount, expected.exactAmount().fraction()));
         }
-        public NetworkWrite(CustomEUEnergyStorage storage, NetworkQuote expected, EnergyAmount next) {
-            this(storage, expected, next.whole(), next.fraction());
-        }
-        public EnergyAmount exactNextAmount() { return new EnergyAmount(nextAmount, nextFraction); }
     }
 
     public final NetworkQuote scexNetworkQuote() {
         scexRequireOwnedStorage();
-        com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell.Quote cellQuote = null;
+        NetworkCell.Quote cellQuote = null;
         if (scexNetworkControlled) {
             if (!(level instanceof ServerLevel world) || !world.getServer().isSameThread())
                 throw new IllegalStateException("Controlled quote requires server thread");
-            if (scexCell == null) scexCell = new com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell(scexExactAmount());
+            if (scexCell == null) scexCell = new NetworkCell(scexExactAmount());
             cellQuote = scexCell.quote();
             if (cellQuote.amount() != energy || cellQuote.fraction() != scexFraction) throw new IllegalStateException("Independent balance mirror diverged");
         }
-        return new NetworkQuote(level, pos == null ? null : pos.immutable(), energy, getCapacity(), maxReceive, maxExtract, powerOutput, isPowerSource, outputEnabled, cellQuote);
+        long room = getCapacity();
+        var last = scexQuote;
+        if (last != null && last.cell == cellQuote && last.amount == energy && last.capacity == room && last.maxReceive == maxReceive
+                && last.maxExtract == maxExtract && last.output == powerOutput && last.source == isPowerSource && last.outputEnabled == outputEnabled
+                && last.ownerLevel == level && java.util.Objects.equals(last.ownerPosition, pos)) return last;
+        return scexQuote = new NetworkQuote(level, pos == null ? null : pos.immutable(), energy, room, maxReceive, maxExtract, powerOutput, isPowerSource, outputEnabled, cellQuote);
     }
 
     /**
@@ -158,29 +165,27 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
      * No extra cell is wrapped through a legacy energy interface or setter.
      */
     public static boolean scexCommitNetwork(java.util.List<NetworkWrite> requested,
-                                            java.util.List<com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell.Write> additional,
+                                            java.util.List<NetworkCell.Write> additional,
                                             long dissipated, java.util.function.BooleanSupplier current) {
         return scexCommitNetwork(requested, additional, EnergyAmount.of(dissipated), current);
     }
     public static boolean scexCommitNetwork(java.util.List<NetworkWrite> requested,
-                                            java.util.List<com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell.Write> additional,
+                                            java.util.List<NetworkCell.Write> additional,
                                             EnergyAmount dissipated, java.util.function.BooleanSupplier current) {
         var writes = java.util.List.copyOf(requested);
         var extraWrites = java.util.List.copyOf(additional);
-        var identities = new java.util.IdentityHashMap<CustomEUEnergyStorage, Boolean>();
-        var balance = dissipated.units();
+        var transaction = new Object();
+        var balance = new EnergyTally().add(dissipated);
         for (var write : writes) {
             var storage = java.util.Objects.requireNonNull(write.storage());
-            if (write.nextAmount() < 0 || identities.put(storage, Boolean.TRUE) != null)
-                throw new IllegalArgumentException("Negative balance or duplicate storage");
+            if (storage.scexTransaction == transaction) throw new IllegalArgumentException("Duplicate storage");
+            storage.scexTransaction = transaction;
             if (storage.pos == null || !(storage.level instanceof ServerLevel serverLevel) || !serverLevel.getServer().isSameThread())
                 throw new IllegalStateException("Network commit requires a server-owned storage");
-            balance = balance.add(write.exactNextAmount().units()).subtract(write.expected().exactAmount().units());
+            balance.add(write.next()).subtract(write.expected().exactAmount());
         }
-        for (var write : extraWrites) {
-            balance = balance.add(write.exactNextAmount().units()).subtract(write.expected().exactAmount().units());
-        }
-        if (balance.signum() != 0) throw new IllegalArgumentException("Nonconserving network commit");
+        for (var write : extraWrites) balance.add(write.next()).subtract(write.expected().exactAmount());
+        if (!balance.isZero()) throw new IllegalArgumentException("Nonconserving network commit");
         if (!current.getAsBoolean()) return false;
         for (var write : writes) {
             if (!write.storage().scexNetworkControlled || write.storage().scexPayments.reserved() != 0
@@ -195,16 +200,16 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
                 || tile instanceof com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource demand && demand.ownedEnergy() == storage;
             if (!owns || tile.isRemoved()) return false;
         }
-        var cellWrites = new java.util.ArrayList<com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell.Write>();
-        for (var write : writes) cellWrites.add(new com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell.Write(write.expected().cell(), write.exactNextAmount()));
+        var cellWrites = new java.util.ArrayList<NetworkCell.Write>(writes.size() + extraWrites.size());
+        for (var write : writes) cellWrites.add(new NetworkCell.Write(write.expected().cell(), write.next()));
         cellWrites.addAll(extraWrites);
-        if (!com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell.commit(cellWrites, dissipated, () -> true)) return false;
+        if (!NetworkCell.commit(cellWrites, dissipated, () -> true)) return false;
         // Mirror the completed owned-state transaction without invoking setters
         // or callbacks; existing save and local machine readers still use energy.
-        for (var write : writes) { write.storage().energy = write.nextAmount(); write.storage().scexFraction = write.nextFraction(); }
+        for (var write : writes) { write.storage().energy = write.next().whole(); write.storage().scexFraction = write.next().fraction(); }
         for (var write : writes) {
             var storage = write.storage();
-            if (storage.scexExactAmount().equals(write.expected().exactAmount())) continue;
+            if (write.next().equals(write.expected().exactAmount())) continue;
             var serverLevel = (ServerLevel) storage.level;
             var chunk = serverLevel.getChunkSource().getChunkNow(storage.pos.getX() >> 4, storage.pos.getZ() >> 4);
             if (chunk != null) chunk.setUnsaved(true);
@@ -409,7 +414,13 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
     }
 
     public final EnergyAmount scexExactAmount() {
-        return scexViewedStorage == null ? new EnergyAmount(energy, scexFraction) : scexViewedStorage.scexExactAmount();
+        if (scexViewedStorage != null) return scexViewedStorage.scexExactAmount();
+        var cell = scexCell;
+        if (cell != null) {
+            var kept = cell.observe();
+            if (kept.whole() == energy && kept.fraction() == scexFraction) return kept;
+        }
+        return new EnergyAmount(energy, scexFraction);
     }
     public final long scexSavedFraction() {
         if (scexViewedStorage != null) return scexViewedStorage.scexSavedFraction();

@@ -229,6 +229,16 @@ public final class FairShareDistributor {
     public static final int MAX_RANK = 3;
     /** 0.1.10.22: receiver tiers: 0 critical, 1 normal (the default), 2 deferrable. */
     public static final int TIERS = 3, NORMAL_TIER = 1;
+    /**
+     * <p><b>EN:</b> 0.1.11.399: storage blocks that give to and take from the same cable run only level out: one charges another
+     * while it is fuller by this many percent. Before, they passed their packets around without end, at rest too (and paid the
+     * line loss for it each time).
+     * <p><b>ZH:</b> 0.1.11.399：输入与输出都接在同一段线路上的储能之间只做均衡：只有比对方高出这么多百分点时才给对方充电。
+     * 此前它们会一直互相倒电，闲置时也一样（有线损时每次都白白损耗）。
+     * <p><b>JA:</b> 0.1.11.399：同じケーブル区間に入力も出力もつながる蓄電どうしは残量をそろえるだけ：相手よりこのパーセント以上多いときだけ充電する。
+     * 以前は待機中でも互いにパケットを回し続けていた（線路損失があれば毎回失っていた）。
+     */
+    public static final int LEVEL_MARGIN = 5;
 
     /**
      * One source of the round.
@@ -238,12 +248,19 @@ public final class FairShareDistributor {
      * @param sourceClass 0 for a generator or relay, 1 for storage
      * @param rank 0.1.10.22: the visit order in each stage (0 first, at most {@link #MAX_RANK})
      * @param chargesStorage 0.1.10.22: false when the source gives nothing in the storage stages
+     * @param bus 0.1.11.399: the cable run that a storage block both gives to and takes from, or -1; see {@link #LEVEL_MARGIN}
+     * @param fill 0.1.11.399: how full that storage block is, in percent
      */
-    public record Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group) {
+    public record Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group, int bus, int fill) {
         public Source {
             Objects.requireNonNull(budget, "budget");
             if (packet <= 0 || sourceClass < 0 || sourceClass > 1 || rank < 0 || rank > MAX_RANK)
                 throw new IllegalArgumentException("Invalid fair-share source");
+        }
+
+        /** A source that is on no bus (the sources before 0.1.11.399). */
+        public Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group) {
+            this(budget, packet, sourceClass, rank, chargesStorage, group, -1, 0);
         }
 
         /** The order before 0.1.10.22: rank = class, charges storage. */
@@ -270,13 +287,20 @@ public final class FairShareDistributor {
      * @param fromStorage 0.1.11.1: false when the receiver takes nothing from class 1 (storage) sources
      * @param group 0.1.11.275: a source and a receiver of the same group (&ge; 0) are not linked: the boxes of one battery
      *        bank share their energy already and must not charge each other; -1 for none
+     * @param bus 0.1.11.399: see {@link Source#bus()}
+     * @param fill 0.1.11.399: see {@link Source#fill()}
      */
-    public record Receiver(EnergyAmount room, EnergyAmount rated, int receiverClass, EnergyAmount relay, int tier, boolean fromStorage, int group) {
+    public record Receiver(EnergyAmount room, EnergyAmount rated, int receiverClass, EnergyAmount relay, int tier, boolean fromStorage, int group, int bus, int fill) {
         public Receiver {
             Objects.requireNonNull(room, "room");
             if (receiverClass < 0 || receiverClass > 1 || tier < 0 || tier >= TIERS)
                 throw new IllegalArgumentException("Invalid fair-share receiver");
             if (relay == null) relay = EnergyAmount.ZERO;
+        }
+
+        /** A receiver that is on no bus (the receivers before 0.1.11.399). */
+        public Receiver(EnergyAmount room, EnergyAmount rated, int receiverClass, EnergyAmount relay, int tier, boolean fromStorage, int group) {
+            this(room, rated, receiverClass, relay, tier, fromStorage, group, -1, 0);
         }
 
         /** A receiver that takes energy from every source (the receivers before 0.1.11.1). */
@@ -431,6 +455,9 @@ public final class FairShareDistributor {
                     if (r == ownReceiver[source] || !route.reaches(contacts[r])) continue;
                     // 0.1.11.275: never inside one battery bank
                     if (sourceGroup[source] >= 0 && sourceGroup[source] == receiverGroup[r]) continue;
+                    // 0.1.11.399: on one bus only from the fuller to the emptier (see LEVEL_MARGIN)
+                    if (sources.get(source).bus() >= 0 && sources.get(source).bus() == receivers.get(r).bus()
+                            && sources.get(source).fill() < receivers.get(r).fill() + LEVEL_MARGIN) continue;
                     // 0.1.11.1: a receiver that refuses storage energy has no link from a storage source
                     if (sourceClass[source] == 1 && !fromStorage[r]) continue;
                     long milli = route.lossMilliTo(contacts[r]);

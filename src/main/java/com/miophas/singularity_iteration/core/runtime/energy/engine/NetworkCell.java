@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.runtime.energy.engine;
 
-import java.math.BigInteger;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -15,35 +13,32 @@ import java.util.function.BooleanSupplier;
  */
 public final class NetworkCell {
     private final Thread owner = Thread.currentThread();
-    private long amount;
-    private long fraction;
-    private volatile EnergyAmount observed;
-    private Object revision = new Object();
+    /** The balance. Written by the owner thread only; volatile for {@link #observe}. */
+    private volatile EnergyAmount balance;
+    /** Counts the balance writes: a quote of an earlier revision is stale. */
+    private long revision;
     private boolean retired;
     private Quote currentQuote;
+    /** 0.1.11.399: the last transaction that listed this cell (finds a cell listed twice without a map per commit). */
+    private Object transaction;
 
     /** Opaque identity-bound snapshot; callers cannot manufacture one. */
     public static final class Quote {
         private final NetworkCell cell;
-        private final Object revision;
-        private final long amount;
-        private final long fraction;
-        private Quote(NetworkCell cell) {
-            this.cell = cell; this.revision = cell.revision; this.amount = cell.amount; this.fraction = cell.fraction;
-        }
-        public long amount() { return amount; }
-        public long fraction() { return fraction; }
-        public EnergyAmount exactAmount() { return new EnergyAmount(amount, fraction); }
+        private final long revision;
+        private final EnergyAmount balance;
+        private Quote(NetworkCell cell) { this.cell = cell; this.revision = cell.revision; this.balance = cell.balance; }
+        public long amount() { return balance.whole(); }
+        public long fraction() { return balance.fraction(); }
+        public EnergyAmount exactAmount() { return balance; }
     }
     /** Include zero-delta participants to protect their demand snapshots too. */
-    public record Write(Quote expected, long nextAmount, long nextFraction) {
+    public record Write(Quote expected, EnergyAmount next) {
         /** An integer transfer preserves the quoted fractional remainder. */
-        public Write(Quote expected, long nextAmount) { this(expected, nextAmount, expected.fraction()); }
-        public Write(Quote expected, EnergyAmount next) { this(expected, next.whole(), next.fraction()); }
-        public EnergyAmount exactNextAmount() { return new EnergyAmount(nextAmount, nextFraction); }
+        public Write(Quote expected, long nextAmount) { this(expected, new EnergyAmount(nextAmount, expected.fraction())); }
         public Write {
             Objects.requireNonNull(expected, "expected");
-            new EnergyAmount(nextAmount, nextFraction);
+            Objects.requireNonNull(next, "next");
         }
     }
 
@@ -51,8 +46,7 @@ public final class NetworkCell {
         this(EnergyAmount.of(initialAmount));
     }
     public NetworkCell(EnergyAmount initialAmount) {
-        Objects.requireNonNull(initialAmount, "initialAmount");
-        amount = initialAmount.whole(); fraction = initialAmount.fraction(); observed = initialAmount;
+        balance = Objects.requireNonNull(initialAmount, "initialAmount");
     }
     private void onOwner() {
         if (Thread.currentThread() != owner) throw new IllegalStateException("Wrong storage thread");
@@ -63,7 +57,7 @@ public final class NetworkCell {
      * Cannot be used to construct a {@link Write} or participate in {@link #commit}.
      */
     public EnergyAmount observe() {
-        return observed;
+        return balance;
     }
     public Quote quote() {
         onOwner();
@@ -78,10 +72,9 @@ public final class NetworkCell {
     public void replace(EnergyAmount nextAmount) {
         onOwner();
         if (retired) throw new IllegalStateException("Retired storage");
-        Objects.requireNonNull(nextAmount, "nextAmount");
-        Object nextRevision = new Object();
-        amount = nextAmount.whole(); fraction = nextAmount.fraction(); observed = nextAmount; revision = nextRevision; currentQuote = null;
+        write(Objects.requireNonNull(nextAmount, "nextAmount"));
     }
+    private void write(EnergyAmount next) { balance = next; revision++; currentQuote = null; }
     /** Unload/removal permanently revokes this identity; reload creates a new cell. */
     public void retire() { onOwner(); retired = true; }
 
@@ -97,37 +90,23 @@ public final class NetworkCell {
     public static boolean commit(List<Write> requested, EnergyAmount dissipated, BooleanSupplier worldGuard) {
         Objects.requireNonNull(worldGuard, "worldGuard");
         var writes = List.copyOf(requested);
-        var identities = new IdentityHashMap<NetworkCell, Boolean>();
-        BigInteger balance = dissipated.units();
+        var transaction = new Object();
+        var sum = new EnergyTally().add(dissipated);
         for (var write : writes) {
             var cell = write.expected.cell;
             cell.onOwner();
-            if (identities.put(cell, Boolean.TRUE) != null) throw new IllegalArgumentException("Duplicate cell");
-            balance = balance.add(write.exactNextAmount().units())
-                .subtract(write.expected.exactAmount().units());
+            if (cell.transaction == transaction) throw new IllegalArgumentException("Duplicate cell");
+            cell.transaction = transaction;
+            sum.add(write.next).subtract(write.expected.balance);
         }
-        if (balance.signum() != 0) throw new IllegalArgumentException("Unbalanced transaction");
-        // Allocate all revisions and immutable observations before the guard or
-        // writes; no allocation is needed after validation has succeeded.
-        Object[] revisions = new Object[writes.size()];
-        EnergyAmount[] nextAmounts = new EnergyAmount[writes.size()];
-        for (int i = 0; i < revisions.length; i++) {
-            revisions[i] = new Object();
-            nextAmounts[i] = writes.get(i).exactNextAmount();
-        }
+        if (!sum.isZero()) throw new IllegalArgumentException("Unbalanced transaction");
         if (!worldGuard.getAsBoolean()) return false;
         for (var write : writes) {
             var q = write.expected;
             if (q.cell.retired || q.cell.revision != q.revision) return false;
         }
-        for (int i = 0; i < writes.size(); i++) {
-            var write = writes.get(i);
-            write.expected.cell.amount = write.nextAmount;
-            write.expected.cell.fraction = write.nextFraction;
-            write.expected.cell.observed = nextAmounts[i];
-            write.expected.cell.revision = revisions[i];
-            write.expected.cell.currentQuote = null;
-        }
+        // no allocation and no check that can fail from here on
+        for (int i = 0; i < writes.size(); i++) writes.get(i).expected.cell.write(writes.get(i).next);
         return true;
     }
 }

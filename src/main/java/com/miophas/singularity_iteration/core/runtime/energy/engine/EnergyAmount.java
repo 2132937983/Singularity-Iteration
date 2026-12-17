@@ -20,7 +20,13 @@ public record EnergyAmount(long whole, long fraction) implements Comparable<Ener
         if (whole < 0 || fraction < 0 || fraction >= UNITS)
             throw new IllegalArgumentException("Invalid EU balance");
     }
-    public static EnergyAmount of(long whole) { return new EnergyAmount(whole, 0); }
+    /** 0.1.11.399: the powers of two (packet sizes, rated inputs and capacities of most machines), one object each. */
+    private static final EnergyAmount[] POWERS = new EnergyAmount[63];
+    static { for (int i = 0; i < POWERS.length; i++) POWERS[i] = new EnergyAmount(1L << i, 0); }
+    public static EnergyAmount of(long whole) {
+        if (whole == 0) return ZERO;
+        return whole > 0 && (whole & whole - 1) == 0 ? POWERS[Long.numberOfTrailingZeros(whole)] : new EnergyAmount(whole, 0);
+    }
     public static EnergyAmount fromDouble(double amount) {
         if (!Double.isFinite(amount) || amount < 0 || amount >= 0x1p63)
             throw new IllegalArgumentException("Double EU outside supported range");
@@ -37,20 +43,27 @@ public record EnergyAmount(long whole, long fraction) implements Comparable<Ener
     }
     public EnergyAmount min(EnergyAmount other) { return compareTo(other) <= 0 ? this : other; }
     public EnergyAmount add(EnergyAmount other) {
+        // 0.1.11.399: most terms of a settlement are zero (no loss, no credit): no new object for them
+        if (other.isZero()) return this;
+        if (isZero()) return other;
         long nextWhole = Math.addExact(whole, other.whole);
         long nextFraction = fraction + other.fraction;
         if (nextFraction >= UNITS) { nextWhole = Math.incrementExact(nextWhole); nextFraction -= UNITS; }
         return new EnergyAmount(nextWhole, nextFraction);
     }
     public EnergyAmount subtract(EnergyAmount other) {
-        if (compareTo(other) < 0) throw new IllegalArgumentException("Negative EU result");
+        if (other.isZero()) return this;
+        int order = compareTo(other);
+        if (order < 0) throw new IllegalArgumentException("Negative EU result");
+        if (order == 0) return ZERO;
         long nextWhole = whole - other.whole, nextFraction = fraction - other.fraction;
         if (nextFraction < 0) { nextWhole--; nextFraction += UNITS; }
         return new EnergyAmount(nextWhole, nextFraction);
     }
     public EnergyAmount roomBelow(long capacity) {
-        EnergyAmount ceiling = of(capacity);
-        return compareTo(ceiling) >= 0 ? ZERO : ceiling.subtract(this);
+        if (capacity < 0) throw new IllegalArgumentException("Invalid EU balance");
+        if (whole >= capacity) return ZERO;
+        return fraction == 0 ? of(capacity - whole) : new EnergyAmount(capacity - whole - 1, UNITS - fraction);
     }
     /** Wide aggregate arithmetic is confined to planning and validation. */
     public BigInteger units() {

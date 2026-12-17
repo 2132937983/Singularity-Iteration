@@ -212,6 +212,8 @@ public final class FeLedger {
     private boolean outputAllowed() {
         return !busy && uncertain == 0 && active.getAsBoolean() && storage.isOutputEnabled();
     }
+    /** 0.1.11.399: the last native output commit that listed this ledger (finds one listed twice). */
+    private Object lastCommit;
     public OutputQuote quoteNativeOutput() { return new OutputQuote(this); }
     /**
      * Couple allowance writes to the owned network's atomic balance transaction.
@@ -222,9 +224,11 @@ public final class FeLedger {
     public static boolean commitNativeOutput(java.util.List<OutputDebit> requested,
             java.util.function.Function<BooleanSupplier, Boolean> transaction) {
         var debits = java.util.List.copyOf(requested);
-        var owners = new java.util.IdentityHashMap<FeLedger, Boolean>();
-        for (var debit : debits) if (owners.put(debit.quote.owner, Boolean.TRUE) != null)
-            throw new IllegalArgumentException("Duplicate native output owner");
+        var commit = new Object();
+        for (var debit : debits) {
+            if (debit.quote.owner.lastCommit == commit) throw new IllegalArgumentException("Duplicate native output owner");
+            debit.quote.owner.lastCommit = commit;
+        }
         boolean[] validated = {false};
         boolean committed = transaction.apply(() -> {
             validated[0] = false;

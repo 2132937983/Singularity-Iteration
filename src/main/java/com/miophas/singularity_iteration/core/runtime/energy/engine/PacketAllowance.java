@@ -16,8 +16,10 @@ public final class PacketAllowance {
 
     public EnergyAmount quote(EnergyPacketPolicy current, EnergyAmount liveOffer, int windowPackets) {
         if (!policy.equals(current)) return EnergyAmount.ZERO;
-        long ceiling = new EnergyPacketPolicy(policy.packetSize(), Math.min(windowPackets, policy.packetCount()), true).maximumTransfer();
-        return remaining.min(liveOffer).min(EnergyAmount.of(ceiling));
+        int packets = Math.min(windowPackets, policy.packetCount());
+        long size = policy.packetSize(), ceiling = packets <= 0 ? 0 : size > Long.MAX_VALUE / packets ? Long.MAX_VALUE : size * packets;
+        var offer = remaining.min(liveOffer);
+        return offer.whole() < ceiling ? offer : EnergyAmount.of(ceiling);
     }
 
     /** Only a successful storage commit can spend this budget. */

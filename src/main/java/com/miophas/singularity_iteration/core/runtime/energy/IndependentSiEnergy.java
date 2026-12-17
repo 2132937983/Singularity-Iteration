@@ -17,9 +17,11 @@ import com.miophas.singularity_iteration.core.runtime.energy.engine.BoundedConta
 import com.miophas.singularity_iteration.core.runtime.energy.engine.DeferredEntries;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.DomainDistributor;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.PacketAllowance;
+import com.miophas.singularity_iteration.core.api.energy.EnergyNodeProfile;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyPacketSource;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyTally;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.FairShareDistributor;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.RouteCosts;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ReceiverContacts;
@@ -58,7 +60,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.damagesource.DamageSources;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
@@ -521,7 +522,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      */
     private static int connectFaces(AbstractEnergyBlockEntity tile) {
         int result = 0;
-        for (Direction side : Direction.values()) if (tile.canConnect(side)) result |= 1 << side.ordinal();
+        for (Direction side : SIDES) if (tile.canConnect(side)) result |= 1 << side.ordinal();
         return result;
     }
 
@@ -772,9 +773,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      *       is still current.</li>
      *   <li>{@code capacity}: storage capacity in EU.</li>
      *   <li>{@code inputs}, {@code outputs}: face masks (0..63).</li>
-     *   <li>{@code packet}: packet size in EU ({@code >= 1} for a non-transformer).
-     *       {@code packets}: packets per tick. {@code partialPackets}: the source
-     *       can send a last packet smaller than {@code packet}.</li>
+     *   <li>{@code policy}: packet size in EU, packets per tick, and whether the source can send a last packet smaller than
+     *       the packet size.</li>
      *   <li>{@code transformer}: the transformer snapshot, or {@code null}.</li>
      *   <li>{@code outputBudget}: the shared FE/EU output budget, or {@code null}.</li>
      *   <li>{@code potential}: for a {@link DemandEnergySource} in a pass that may
@@ -784,13 +784,15 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      *   <li>{@code foreign}: 0.1.11.1: the foreign block of this port, or {@code null}
      *       for an SI endpoint. Its {@code storage} is {@code null} and its quote
      *       reads the staging cell of the endpoint.</li>
+     *   <li>{@code kind}: 0.1.11.399: the fixed facts of the block (profile, storage or not); {@code null} for a transformer
+     *       and a foreign block.</li>
      * </ul>
      */
     private record Port(BlockEntity tile, BlockPos position, BlockState state,
                         CustomEUEnergyStorage storage, CustomEUEnergyStorage.NetworkQuote quote,
-                        long capacity, int inputs, int outputs, long packet, int packets, boolean partialPackets,
+                        long capacity, int inputs, int outputs, EnergyPacketPolicy policy,
                         IndependentTransformerBlockEntity.Snapshot transformer, FeLedger.OutputQuote outputBudget,
-                        EnergyAmount potential, List<BlockPos> emitterPositions, ForeignEndpoint foreign) {
+                        EnergyAmount potential, List<BlockPos> emitterPositions, ForeignEndpoint foreign, PortSkeleton kind) {
         /**
          * Returns the EU that this port can offer in this tick: the potential
          * energy (if set) or the stored balance, limited by the output budget.
@@ -799,36 +801,10 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             if (potential != null) return outputBudget == null ? potential : outputBudget.limitOffer(potential);
             return outputBudget == null ? quote.exactAmount() : outputBudget.limitOffer(quote.exactAmount());
         }
-        /** Returns the packet policy of this port as one value. */
-        EnergyPacketPolicy policy() { return new EnergyPacketPolicy(packet, packets, partialPackets); }
+        long packet() { return policy.packetSize(); }
+        int packets() { return policy.packetCount(); }
         /** Returns the balance that the distributor uses: the potential energy if set, else the stored EU. */
         EnergyAmount balance() { return potential != null ? potential : quote.exactAmount(); }
-    }
-    /**
-     * One planned delivery of a native window, for both distributors.
-     * {@code voltage}: the packet size for overvoltage effects and meters.
-     * It is {@link FairShareDistributor.Delivery#voltage()}.
-     */
-    private record PlannedDelivery(int domain, int entry, int source, int receiver,
-                                   EnergyAmount credit, EnergyAmount pathLoss, double voltage) {
-        EnergyAmount sourceDebit() { return credit.add(pathLoss); }
-    }
-    /** The result of one native allocation, for both distributors. Indexes match the window lists. */
-    private record PlannedRound(EnergyAmount[] debits, EnergyAmount[] credits, EnergyAmount dissipated,
-                                List<PlannedDelivery> deliveries, boolean[] lossCuts) {
-        EnergyAmount debit(int source) { return debits[source]; }
-        EnergyAmount credit(int receiver) { return credits[receiver]; }
-        boolean lossCut(int receiver) { return lossCuts[receiver]; }
-        static PlannedRound of(FairShareDistributor.Round round) {
-            var debits = new EnergyAmount[round.sourceCount()]; var credits = new EnergyAmount[round.receiverCount()];
-            for (int i = 0; i < debits.length; i++) debits[i] = round.debit(i);
-            for (int i = 0; i < credits.length; i++) credits[i] = round.credit(i);
-            var deliveries = round.deliveries().stream().map(d -> new PlannedDelivery(d.domain(), d.entry(), d.source(),
-                d.receiver(), d.credit(), d.pathLoss(), d.voltage())).toList();
-            var cuts = new boolean[credits.length];
-            for (int i = 0; i < cuts.length; i++) cuts[i] = round.lossCut(i);
-            return new PlannedRound(debits, credits, round.dissipated(), deliveries, cuts);
-        }
     }
     /**
      * Identifies one native window inside one settlement. The native pass
@@ -929,6 +905,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
          */
         final IdentityHashMap<BlockEntity, PortSkeleton> skeletons = new IdentityHashMap<>();
         long skeletonEdits = -1;
+        /** 0.1.11.399: the ports of the last settlement and their indexes. */
+        PortTable portTable = new PortTable();
         /** 0.1.10.10 (E12): the endpoint list that {@code ports} walks, for {@code machinesRevision}. */
         List<Map.Entry<BlockPos, BlockEntity>> machineList;
         long machineListRevision = -1, machinesRevision;
@@ -1122,6 +1100,9 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         /** 0.1.10.12: storage blocks whose output reaches a receiver, for one routing view ({@code relayFeedsView}). */
         it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Boolean> relayFeeds = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
         Object relayFeedsView;
+        /** 0.1.11.399: the cable run that a storage block or a bank both gives to and takes from ({@link #bus}), for one routing view. */
+        IdentityHashMap<Object, Integer> buses = new IdentityHashMap<>();
+        Object busView;
         /** Anchor positions for foreign discovery: conductors, then endpoints. */
         List<BlockPos> scanAnchors = List.of();
         /** Positions whose balances the latest native commit wrote (its window's ports). */
@@ -1407,7 +1388,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             for (var endpoint : foreignPorts.values()) endpoint.retired = true;
             foreignPorts.clear(); foreignSource = null;
             planCache.clear(); planCacheCounts.clear(); planCacheSources = null;
-            skeletons.clear(); machineList = null;
+            skeletons.clear(); machineList = null; portTable = new PortTable();
             catchUpEndpoints.clear(); effectEndpoints.clear(); shocks.clear(); includedEndpoints = null; excludedEndpoints = null;
             registered.clear(); foreign.clear(); failedQueries.clear(); samples.clear(); packetSpent.clear(); scanAnchors = List.of();
             entries.close(); conductors.close(); machines.clear(); machinesRevision++; transformerRouting.clear(); transformers.clear(); specialCables.clear(); specialObserved.clear(); specialPublished.clear(); specialPending.clear(); initialGeneratorContacts.clear(); conductorChunks.clear(); cutChunks.clear(); conductorTypes.clear(); conductorOwners.clear(); catchUp = false; effectPauseFrame = -1;
@@ -1813,6 +1794,12 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     public long protectionHolds() { return protectionHolds; }
     /** 0.1.11.32 (cable audit E-2): world callbacks after a commit that threw (an addon's block, for example). */
     private long callbackFailures;
+    /** 0.1.11.399: passes answered at once because the network was at rest. */
+    private long restingPasses;
+    /** 0.1.11.399: windows left because a port no longer was what the plan knew. */
+    private long staleWindows;
+    /** Changes when a window moved energy, or did not for a passing reason (a stale port, a refused commit, an opened breaker). */
+    private long outcomes() { return commits + rejected + staleWindows + protectionHolds + callbackFailures; }
     /** Runs one world callback after a commit; an exception isolates the chunk of {@code owner} (a block entity or a position). */
     private void afterCommit(ServerLevel level, Object owner, Runnable callback) {
         try { callback.run(); }
@@ -2004,14 +1991,12 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         // of its own window, so afterwards only those ports are re-quoted in
         // place (O(window)), instead of re-quoting every machine in the
         // dimension and rebuilding all lists for each of up to 128 batches.
-        ArrayList<Port> cachedPorts = null;
-        ArrayList<Port> cachedSources = null;
-        ArrayList<Port> cachedSinks = null;
-        HashMap<BlockPos, Port> cachedByPosition = null;
-        HashMap<BlockPos, Integer> portIndex = null, sourceIndex = null, sinkIndex = null;
+        // 0.1.11.399: the lists and their indexes live from tick to tick (PortTable).
+        var table = grid.portTable;
+        boolean quoted = false;
+        RestState started = null;
+        long outcomesBefore = 0;
         long cachedAtCommits = -1, cachedAtEdits = -1;
-        boolean rebuildLists = true, checkView = true;
-        ConductorRegistry.Snapshot lastSnapshot = null;
         // Freeze each source offer once. Receiver windows and source groups
         // rotate independently. Neither can renew a source's output allowance.
         long passStarted = System.nanoTime();
@@ -2021,49 +2006,42 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             // operation budget runs out). Large edits of a large island could otherwise make ticks of tens of ms.
             if (batch >= SETTLE_CAP_AFTER_WINDOWS && System.nanoTime() - passStarted > SETTLE_TIME_CAP_NANOS) { grid.timeCapped++; cutShort(grid); return; }
             grid.batchesRun++;
-            if (cachedPorts == null) {
+            if (!quoted) {
                 // 0.1.11.1: the foreign ports spread among the SI ports (see interleave)
-                cachedPorts = interleave(ports(level, grid, prepareDemand), foreignPorts(level, grid, prepareDemand));
-                for (var port : cachedPorts) if (port.outputs != 0)
-                    allowances.put(port.tile, new PacketAllowance(port.policy(), port.offered()));
-                rebuildLists = true;
+                var foreign = foreignPorts(level, grid, prepareDemand);
+                var si = ports(level, grid, prepareDemand);
+                table.fill(foreign.isEmpty() ? si : interleave(si, foreign));
+                // 0.1.11.399: a network at rest: the last pass moved nothing and no offer, room, route or mode changed since.
+                // A probe ("why no power") needs the windows, so a probed network always runs them. So does a network whose
+                // rules can change without a change of a port: a grid-tie interface, or economic dispatch (the generators' classes).
+                var rest = new RestState(grid.conductors.snapshot(), grid.endpointEdits, IndependentEnergyMode.lineLoss(), IndependentEnergyMode.dispatchMode());
+                if (table.unchanged && rest.equals(table.settled) && grid.probes.isEmpty() && !table.live
+                        && rest.dispatch != IndependentEnergyMode.DispatchMode.ECONOMIC) { restingPasses++; return; }
+                table.settled = null;
+                started = rest; outcomesBefore = outcomes();
+                for (var port : table.ports) if (port.outputs != 0)
+                    allowances.put(port.tile, new PacketAllowance(port.policy, port.offered()));
+                quoted = true;
             } else if (grid.balanceWrites != cachedAtCommits) {
                 // A balance write happened since the cache was built. An endpoint
                 // edit, or a write with no recorded positions, forces a full re-quote.
                 if (grid.endpointEdits != cachedAtEdits || grid.lastCommitted.isEmpty()
-                        || !refreshInPlace(level, grid, prepareDemand, grid.lastCommitted, cachedPorts, cachedSources, cachedSinks,
-                            cachedByPosition, portIndex, sourceIndex, sinkIndex)) {
-                    cachedPorts = new ArrayList<>(refreshQuotes(level, grid, cachedPorts, prepareDemand));
-                    rebuildLists = true;
-                }
+                        || !refreshInPlace(level, grid, prepareDemand, grid.lastCommitted, table))
+                    table.fill(refreshQuotes(level, grid, table.ports, prepareDemand));
             }
             grid.lastCommitted.clear();
             cachedAtCommits = grid.balanceWrites;
             cachedAtEdits = grid.endpointEdits;
-            if (rebuildLists) {
-                int n = cachedPorts.size(), cap = Math.max(16, n * 4 / 3 + 1);   // 0.1.11.23: sized once, no rehashing
-                cachedSources = new ArrayList<>(); cachedSinks = new ArrayList<>();
-                cachedByPosition = new HashMap<>(cap); portIndex = new HashMap<>(cap); sourceIndex = new HashMap<>(cap); sinkIndex = new HashMap<>(cap);
-                for (int i = 0; i < cachedPorts.size(); i++) {
-                    var port = cachedPorts.get(i);
-                    cachedByPosition.put(port.position, port); portIndex.put(port.position, i);
-                    if (isRoutedSource(port)) { sourceIndex.put(port.position, cachedSources.size()); cachedSources.add(port); }
-                    if (port.inputs != 0) { sinkIndex.put(port.position, cachedSinks.size()); cachedSinks.add(port); }
-                }
-                rebuildLists = false; checkView = true;
-            }
-            var ports = cachedPorts;
-            var allSources = cachedSources;
-            var allSinks = cachedSinks;
+            var allSources = table.sources;
+            var allSinks = table.sinks;
             // Early return before any modulo: the cursor math below divides by allSources.size().
             if (allSources.isEmpty() || allSinks.isEmpty()) { grid.nativePlan = null; return; }
             var snapshot = grid.conductors.snapshot();
-            if (snapshot != lastSnapshot) { lastSnapshot = snapshot; checkView = true; }
             // Balances change every tick. Routing identities usually do not.
             // Preserve incomplete plans until topology, directions or owners change.
-            // The O(ports) comparison runs only when the lists or topology changed.
-            if (checkView) {
-                var view = grid.routingView;
+            // The O(ports) comparison runs only when a routing identity or the topology changed.
+            var view = grid.routingView;
+            if (view == null || view.graph != snapshot || table.checked != view || table.checkedAt != table.routing) {
                 if (view == null || !view.sameEndpoints(allSources, allSinks)) {
                     grid.portsGeneration++;
                     var sourceIds = allSources.stream().map(RouteEndpoint::of).toList();
@@ -2077,7 +2055,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                     grid.routingView = view.rebase(snapshot);
                     prunePlanCache(grid, snapshot);
                 }
-                checkView = false;
+                table.checked = grid.routingView; table.checkedAt = table.routing;
             }
             // 0.1.10.7: no source has an allowance, so no window can offer: the pass only walks
             // the source windows. The same walk on the same topology gives the same cursor, so it
@@ -2099,7 +2077,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 }
             }
             // A plan that contains a finished source would settle that source twice.
-            if (plan != null && plan.sources.stream().anyMatch(p -> visited.contains(p.position))) plan = null;
+            if (plan != null && plan.anyIn(visited)) plan = null;
             if (plan == null || plan.portsGeneration != grid.portsGeneration || plan.allSources != grid.routingView.sources
                     || !plan.rebase(snapshot)) {
                 // floorMod maps any stored cursor (also a negative or stale one) into [0, size).
@@ -2107,7 +2085,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 int skipped = 0;
                 // Find the first source that is not visited. Return when all are visited.
                 while (visited.contains(allSources.get(start).position)) {
-                    if (++skipped == allSources.size()) return;
+                    if (++skipped == allSources.size()) { if (outcomes() == outcomesBefore) table.settled = started; return; }
                     start = (start + 1) % allSources.size();
                 }
                 // 0.1.10.8: a window of a multi-window cycle comes from the plan cache when its
@@ -2130,7 +2108,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             // This window was already settled in this settlement: the receiver cursor
             // wrapped. Mark its sources as done and move to the next source group.
             if (windows.contains(windowKey)) {
-                visited.addAll(plan.sources.stream().map(RouteEndpoint::position).toList());
+                plan.visit(visited);
                 // 0.1.10.12: a source group with more than one receiver window went around all of
                 // them in this tick. Start the next tick one window later. Until 0.1.10.11 the
                 // cursor came back to the same first window every tick: its receivers took the
@@ -2150,9 +2128,9 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 offering |= !windowOffer(source, allowances, plan.packetLimit).isZero();
             }
             if (!offering) {
-                visited.addAll(plan.sources.stream().map(RouteEndpoint::position).toList());
+                plan.visit(visited);
                 grid.nativeCursor = plan.nextSource; releasePlan(grid, plan);
-                if (visited.size() == allSources.size()) return;
+                if (visited.size() == allSources.size()) { if (outcomes() == outcomesBefore) table.settled = started; return; }
                 continue;
             }
             // Budget empty: keep grid.nativePlan as it is, so the next tick resumes at originIndex.
@@ -2162,7 +2140,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             if (!grid.routeBudget.reserveArrays(plan.arrayCells * 3)) { cutShort(grid); return; }
             // 0.1.10.22 (G7): the cost of each window, kept per first source for the monitoring panel
             long settleStart = System.nanoTime();
-            boolean settled = settlePlan(level, grid, prepareDemand, ports, plan, cachedByPosition, allowances);
+            boolean settled = settlePlan(level, grid, prepareDemand, plan, table.of(plan.sources), table.of(plan.sinks), allowances);
             if (!plan.sources.isEmpty()) {
                 if (grid.settleNanos.size() > 65536) grid.settleNanos.clear();
                 grid.settleNanos.addTo(plan.sources.get(0).position().asLong(), System.nanoTime() - settleStart);
@@ -2178,14 +2156,14 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 exhausted &= spent(allowance);
             }
             if (exhausted || plan.nextReceiver == plan.firstReceiver)
-                visited.addAll(plan.sources.stream().map(RouteEndpoint::position).toList());
+                plan.visit(visited);
             grid.receiverCursors.put(plan.sources.getFirst().position, plan.nextReceiver);
             grid.nativeCursor = plan.nextSource;
             // Keep a complete single-window plan hot. A multi-window cycle
             // releases the plan into the bounded plan cache (0.1.10.8).
             if (plan.nextSource != plan.firstSource || plan.nextReceiver != plan.firstReceiver)
                 releasePlan(grid, plan);
-            if (visited.size() == allSources.size()) return;
+            if (visited.size() == allSources.size()) { if (outcomes() == outcomesBefore) table.settled = started; return; }
             if (!accessible(level, grid)) return;
         }
         grid.batchLimited++;
@@ -2207,8 +2185,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         grid.cutTicks++;
         grid.cutRing[(int) Math.floorMod(grid.sampleTick, (long) CUT_WINDOW)] = grid.sampleTick;
     }
-    /** A port is a source when it has an output face, a packet size above 0 and a packet count above 0. */
-    private static boolean isRoutedSource(Port port) { return port.outputs != 0 && port.packet > 0 && port.packets > 0; }
+    /** A port is a source when it has an output face and a packet count above 0 (the packet size is always above 0). */
+    private static boolean isRoutedSource(Port port) { return port.outputs != 0 && port.packets() > 0; }
 
     /**
      * Re-quotes only the ports a commit touched and patches them into every cached
@@ -2220,29 +2198,19 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * the lists unchanged. The indexes of the lists do not change, so the
      * routing view and the plan stay valid.
      */
-    private boolean refreshInPlace(ServerLevel level, WorldGrid grid, boolean prepareDemand, Set<BlockPos> touched,
-            ArrayList<Port> ports, ArrayList<Port> sources, ArrayList<Port> sinks, HashMap<BlockPos, Port> byPosition,
-            HashMap<BlockPos, Integer> portIndex, HashMap<BlockPos, Integer> sourceIndex, HashMap<BlockPos, Integer> sinkIndex) {
-        if (ports == null || portIndex == null) return false;
-        var replacements = new ArrayList<Port>(touched.size());
+    private boolean refreshInPlace(ServerLevel level, WorldGrid grid, boolean prepareDemand, Set<BlockPos> touched, PortTable table) {
+        var old = new ArrayList<Port>(touched.size());
         for (var at : touched) {
-            Integer index = portIndex.get(at);
-            if (index == null) return false;
-            var old = ports.get(index);
-            var fresh = refreshQuotes(level, grid, List.of(old), prepareDemand);
-            if (fresh.size() != 1) return false;
-            var next = fresh.getFirst();
-            if (isRoutedSource(old) != isRoutedSource(next) || (old.inputs != 0) != (next.inputs != 0)
-                    || !RouteEndpoint.of(old).matches(next)) return false;
-            replacements.add(next);
+            var port = table.at(at);
+            if (port == null) return false;
+            old.add(port);
         }
-        for (var next : replacements) {
-            var at = next.position;
-            ports.set(portIndex.get(at), next);
-            byPosition.put(at, next);
-            Integer source = sourceIndex.get(at); if (source != null) sources.set(source, next);
-            Integer sink = sinkIndex.get(at); if (sink != null) sinks.set(sink, next);
-        }
+        // 0.1.11.399: one pass over the touched ports (it was one call with its own lists and maps per port)
+        var fresh = refreshQuotes(level, grid, old, prepareDemand);
+        if (fresh.size() != old.size()) return false;
+        for (int i = 0; i < old.size(); i++)
+            if (isRoutedSource(old.get(i)) != isRoutedSource(fresh.get(i)) || !PortTable.sameRoute(old.get(i), fresh.get(i))) return false;
+        for (var next : fresh) table.replace(next);
         return true;
     }
 
@@ -2256,7 +2224,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      */
     private static EnergyAmount windowOffer(Port port, IdentityHashMap<BlockEntity, PacketAllowance> allowances, int packetLimit) {
         var allowance = allowances.get(port.tile);
-        return allowance == null ? EnergyAmount.ZERO : allowance.quote(port.policy(), port.offered(), packetLimit);
+        return allowance == null ? EnergyAmount.ZERO : allowance.quote(port.policy, port.offered(), packetLimit);
     }
     /**
      * Settles one finished native window: allocates energy, commits the new
@@ -2294,60 +2262,70 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * credits plus {@code round.dissipated()}. A mismatch throws
      * {@link IllegalStateException}. The commit applies all writes or none.
      *
+     * @param windowSinks the live ports of the plan's sinks, in window order
      * @return {@code true} when the window is finished (with or without a
      *         transfer). {@code false} when a tick budget is empty. The caller
      *         must then stop the pass for this tick.
      */
-    private boolean settlePlan(ServerLevel level, WorldGrid grid, boolean prepareDemand,
-            List<Port> ports, NativeRoutePlan plan, HashMap<BlockPos, Port> byPosition,
-            IdentityHashMap<BlockEntity, PacketAllowance> allowances) {
-        var sources = plan.sources.stream().map(p -> byPosition.get(p.position)).toList();
-        var sinks = plan.sinks.stream().map(p -> byPosition.get(p.position)).toList();
-        if (!plan.matchesSelected(sources, sinks) || !grid.conductors.isCurrent(plan.graph)) return true;
-        // Only this window's ports are read or written by this settlement, so
-        // validation and writes are scoped to them (was: every port in the world,
-        // where one unrelated stale quote rejected the whole window).
-        // 0.1.11.23: by identity (as sinkIndices): the record's equals and hashCode walked every field, quote and level
-        var involvedList = new ArrayList<Port>(sources.size() + sinks.size());
-        var involvedSeen = java.util.Collections.newSetFromMap(new IdentityHashMap<Port, Boolean>());
-        for (var port : sources) if (involvedSeen.add(port)) involvedList.add(port);
-        for (var port : sinks) if (involvedSeen.add(port)) involvedList.add(port);
-        final List<Port> involved = List.copyOf(involvedList);
-        var snapshot = plan.graph; var room = new ArrayList<EnergyAmount>();
-        int[] receivers = new int[sinks.size()];
-        boolean anyRoom = false;
-        for (int i = 0; i < sinks.size(); i++) {
-            var space = sinks.get(i).quote.exactAmount().roomBelow(sinks.get(i).capacity);
+    private boolean settlePlan(ServerLevel level, WorldGrid grid, boolean prepareDemand, NativeRoutePlan plan,
+            List<Port> sources, List<Port> windowSinks, IdentityHashMap<BlockEntity, PacketAllowance> allowances) {
+        if (!plan.matchesSelected(sources, windowSinks) || !grid.conductors.isCurrent(plan.graph)) { staleWindows++; return true; }
+        var snapshot = plan.graph; var windowRoom = new ArrayList<EnergyAmount>(windowSinks.size());
+        int taking = 0;
+        for (var sink : windowSinks) {
+            var space = sink.quote.exactAmount().roomBelow(sink.capacity);
             // 0.1.11.1: the limit of a grid-tie interface caps its SI input per tick (the fair round gives other storage
             // its room in the last stage, beyond the rated input)
-            if (sinks.get(i).tile instanceof GridExchangePort) {
-                var rated = ratedInput(grid, sinks.get(i));
+            if (sink.tile instanceof GridExchangePort) {
+                var rated = ratedInput(grid, sink);
                 space = rated == null ? EnergyAmount.ZERO : space.min(rated);
             }
-            room.add(space); receivers[i] = i; anyRoom |= !space.isZero();
+            windowRoom.add(space); if (!space.isZero()) taking++;
         }
-        if (!grid.probes.isEmpty()) noteProbes(grid, sinks, room);
+        if (!grid.probes.isEmpty()) noteProbes(grid, windowSinks, windowRoom);
         // 0.1.10.10 (E11): no sink of the window has room, so the fair distribution moves nothing
         // (every credit is bounded by the room, every debit by its credits and losses): the window
         // ends as it would after the round, without building the domains and the round. The legacy
         // walk draws random numbers for its receiver order, so it still runs in full.
-        if (!anyRoom) { saturatedWindows++; return true; }
-        var budgets = sources.stream().map(source -> windowOffer(source, allowances, plan.packetLimit)).toList();
-        var shared = new ArrayList<DomainDistributor.SharedStorage>();
-        var sinkIndices = new IdentityHashMap<Port, Integer>();
-        for (int i = 0; i < sinks.size(); i++) sinkIndices.put(sinks.get(i), i);
+        if (taking == 0) { saturatedWindows++; return true; }
+        var budgets = new ArrayList<EnergyAmount>(sources.size());
+        for (var source : sources) budgets.add(windowOffer(source, allowances, plan.packetLimit));
+        // 0.1.11.399: a full sink takes nothing, so it has no part in the round (with most machines of a base full, most of the
+        // round was spent on them). A full storage block that sends in this window stays: it makes room as it sends.
+        // receivers[r] is the place of sink r in the window (the index of its losses and paths).
+        var sinks = new ArrayList<Port>(taking + sources.size());
+        var room = new ArrayList<EnergyAmount>(taking + sources.size());
+        int[] receivers = new int[Math.min(windowSinks.size(), taking + sources.size())];
+        for (int i = 0; i < windowSinks.size(); i++) {
+            var sink = windowSinks.get(i);
+            if (windowRoom.get(i).isZero() && (sink.outputs == 0 || !sources.contains(sink))) continue;
+            receivers[sinks.size()] = i; sinks.add(sink); room.add(windowRoom.get(i));
+        }
+        receivers = Arrays.copyOf(receivers, sinks.size());
+        // The ports of the window, each once: the sources, then the sinks that are not sources too. slot[receiver] is the
+        // place of a sink in this list. 0.1.11.399: places and arrays instead of identity maps.
+        var involved = new ArrayList<Port>(sources.size() + sinks.size());
+        involved.addAll(sources);
+        int[] slot = new int[sinks.size()];
+        Arrays.fill(slot, -1);
         // A port that is a source and a sink in this window (for example, a
         // storage block) shares one balance. The distributor must not let it
         // receive energy that it sends in the same round.
+        var shared = new ArrayList<DomainDistributor.SharedStorage>();
         for (int i = 0; i < sources.size(); i++) {
-            var source = sources.get(i); var receiver = sinkIndices.get(source);
-            if (source.potential == null && receiver != null)
-                shared.add(new DomainDistributor.SharedStorage(i, receiver, source.capacity));
+            var source = sources.get(i);
+            if (source.inputs == 0) continue;
+            int receiver = 0;
+            while (receiver < sinks.size() && sinks.get(receiver) != source) receiver++;
+            if (receiver == sinks.size()) continue;
+            slot[receiver] = i;
+            if (source.potential == null) shared.add(new DomainDistributor.SharedStorage(i, receiver, source.capacity));
         }
+        for (int r = 0; r < slot.length; r++) if (slot[r] < 0) { slot[r] = involved.size(); involved.add(sinks.get(r)); }
         // 0.1.11.32: the fair share is the only distributor (the 0.1.7.x packet priority walk, distributionMode=legacy,
         // was removed with the cable audit, decision D4)
         List<List<ConductorRegistry.Path[]>> effectPaths;
-        PlannedRound round;
+        FairShareDistributor.Round round;
         {
             // 0.1.10.20 (G2): steady-window replay. The fair round is a pure function of its inputs (the source
             // budgets, packets and classes, the receiver rooms, rated inputs, classes and relay demands, the
@@ -2356,23 +2334,21 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             // state has the same inputs every tick: the plan keeps the last rounds per rotation start, and
             // equal inputs reuse the domains and the allocation. The commit, its validation and the world
             // effects below still run every tick.
-            var fairSources = fairSources(sources, budgets);
+            var fairSources = fairSources(grid, sources, budgets);
             var fairReceivers = fairReceivers(grid, sinks, room);
             var lineLoss = IndependentEnergyMode.lineLoss();
             long rotation = level.getGameTime();
             long key = rotationKey(fairSources, rotation);
             var memo = plan.steady.get(key);
-            if (memo != null && memo.matches(lineLoss, fairSources, fairReceivers, shared)) {
+            if (memo != null && Arrays.equals(memo.places(), receivers) && memo.matches(lineLoss, fairSources, fairReceivers, shared)) {
                 steadyReplays++;
                 effectPaths = memo.effectPaths();
                 round = memo.round();
             } else {
-                var paths = new ArrayList<List<ConductorRegistry.Path[]>>();
-                var domains = domains(plan, sources, sinks, snapshot, budgets, paths);
-                round = PlannedRound.of(FairShareDistributor.allocate(fairSources, domains, receivers, fairReceivers, shared,
-                    lineLoss, rotation));
-                effectPaths = paths;
-                plan.rememberSteady(key, new SteadyRound(lineLoss, fairSources, fairReceivers, List.copyOf(shared), List.copyOf(paths), round));
+                var domains = domains(plan, budgets);
+                round = FairShareDistributor.allocate(fairSources, domains.domains(), receivers, fairReceivers, shared, lineLoss, rotation);
+                effectPaths = domains.paths();
+                plan.rememberSteady(key, new SteadyRound(lineLoss, fairSources, fairReceivers, List.copyOf(shared), receivers, effectPaths, round));
             }
         }
         if (!grid.probes.isEmpty()) {
@@ -2382,25 +2358,29 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 if (probe != null) probe.lossCut(grid.sampleTick);
             }
         }
-        // Net balance change per port: the credits and the debits of the port. A port
-        // that is a source and a sink gets both. 0.1.10.8: two exact EnergyAmount sums
-        // instead of one signed BigInteger per port (see applyDelta).
-        var portDebits = new IdentityHashMap<Port, EnergyAmount>();
-        var portCredits = new IdentityHashMap<Port, EnergyAmount>();
+        // Net balance change per port: the credits and the debits of the port. A port that is a source and a sink gets both.
+        var portDebits = new EnergyAmount[involved.size()];
+        var portCredits = new EnergyAmount[involved.size()];
+        Arrays.fill(portDebits, EnergyAmount.ZERO); Arrays.fill(portCredits, EnergyAmount.ZERO);
         var outputDebits = new ArrayList<FeLedger.OutputDebit>();
-        EnergyAmount loss = round.dissipated(), debit = EnergyAmount.ZERO, credit = EnergyAmount.ZERO;
+        var loss = round.dissipated();
+        EnergyTally debits = new EnergyTally(), credits = new EnergyTally();
         for (int i = 0; i < sources.size(); i++) {
-            var value = round.debit(i); debit = debit.add(value);
-            portDebits.merge(sources.get(i), value, EnergyAmount::add);
+            var value = round.debit(i);
+            debits.add(value); portDebits[i] = value;
             if (!value.isZero() && sources.get(i).outputBudget != null)
                 outputDebits.add(new FeLedger.OutputDebit(sources.get(i).outputBudget, value));
         }
         for (int receiver = 0; receiver < sinks.size(); receiver++) {
-            var value = round.credit(receiver); credit = credit.add(value);
-            portCredits.merge(sinks.get(receiver), value, EnergyAmount::add);
+            var value = round.credit(receiver);
+            credits.add(value); portCredits[slot[receiver]] = value;
         }
         // Nothing to move: the window is finished without a write.
-        if (debit.isZero()) return true;
+        if (debits.isZero()) return true;
+        // 0.1.11.399: the ports that the round gives or takes energy. Only they are validated, written and quoted again: a
+        // full machine of the window has no part in the transfer (all ports were, with 90 % of the machines full for nothing).
+        final var moved = new ArrayList<Port>();
+        for (int i = 0; i < involved.size(); i++) if (!portDebits[i].isZero() || !portCredits[i].isZero()) moved.add(involved.get(i));
         // External HU is acquired only for a routable, nonzero demand. It is credited to owned EU first.
         // A fresh bounded second plan then settles only actual owned balances, never simulated fuel.
         boolean acquired = false;
@@ -2411,7 +2391,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         long validTick = server.getTickCount(), validWrites = grid.balanceWrites, validEdits = grid.endpointEdits;
         long validReadiness = topology.readinessRevision();
         if (prepareDemand) {
-            if (!valid(level, grid, snapshot, involved)) { rejected++; return true; }
+            if (!valid(level, grid, snapshot, moved)) { rejected++; return true; }
             prevalidated = true;
             for (int i = 0; i < sources.size(); i++) {
                 var source = sources.get(i);
@@ -2426,13 +2406,13 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 // Acquisition already changed owned balances: cached quotes of these
                 // ports are stale whether or not the follow-up commit happens.
                 grid.balanceWrites++;
-                for (var port : involved) grid.lastCommitted.add(port.position);
+                for (var port : moved) grid.lastCommitted.add(port.position);
                 if (grid.routeBudget.reserveArrays(plan.arrayCells * 3)) {
                     var requoted = refreshQuotes(level, grid, involved, false);
-                    var repositioned = new HashMap<BlockPos, Port>();
-                    for (var port : requoted) repositioned.put(port.position, port);
+                    var live = new PortTable();
+                    live.fill(requoted);
                     // Recursion depth is 1: the second call has prepareDemand == false.
-                    return settlePlan(level, grid, false, requoted, plan, repositioned, allowances);
+                    return settlePlan(level, grid, false, plan, live.of(plan.sources), live.of(plan.sinks), allowances);
                 }
                 // The acquired EU stays in the owned storage. A later window or tick can send it.
                 return false;
@@ -2443,7 +2423,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         long pathWork = 0;
         boolean shockOn = IndependentEnergyMode.enetShockDamage();
         for (var delivery : round.deliveries()) {
-            var path = effectPaths.get(delivery.domain()).get(delivery.entry())[delivery.receiver()];
+            var path = effectPaths.get(delivery.domain()).get(delivery.entry())[receivers[delivery.receiver()]];
             if (path == null) continue;
             var island = grid.islandFacts.get(path.component());
             double voltage = delivery.voltage();
@@ -2464,7 +2444,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             }
             return false;
         }
-        EnergyAmount traceDebit = EnergyAmount.ZERO, traceCredit = EnergyAmount.ZERO, traceLoss = EnergyAmount.ZERO;
+        EnergyTally traceDebit = new EnergyTally(), traceCredit = new EnergyTally(), traceLoss = new EnergyTally();
         long[] wireVisits = {0};
         var fusePlan = new LinkedHashMap<BlockPos, ResourceLocation>();
         var stripPlan = new LinkedHashMap<BlockPos, ResourceLocation>();
@@ -2491,12 +2471,12 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             deliveryIndex++;
             // 0.1.10.22 (G5): set when a protective cable on the path opens for this packet; the effects behind it are skipped
             final boolean[] guarded = {false};
-            traceDebit = traceDebit.add(delivery.sourceDebit());
-            traceCredit = traceCredit.add(delivery.credit());
-            traceLoss = traceLoss.add(delivery.pathLoss());
-            var path = effectPaths.get(delivery.domain()).get(delivery.entry())[delivery.receiver()];
+            traceDebit.add(delivery.credit()).add(delivery.pathLoss());
+            traceCredit.add(delivery.credit());
+            traceLoss.add(delivery.pathLoss());
+            var path = effectPaths.get(delivery.domain()).get(delivery.entry())[receivers[delivery.receiver()]];
             double[] weakestMeasuredLimit = {Double.POSITIVE_INFINITY};
-            // Effects use the packet that the source pushes on this path (see PlannedDelivery).
+            // Effects use the packet that the source pushes on this path (see FairShareDistributor.Delivery).
             // A source's tier only caps its offer. A partial delivery is not a full packet.
             // 0.1.10.11: a debug source (IOverloadFreeEnergySource, the creative generator) never causes
             // overload effects; its deliveries are metered with their real voltage below
@@ -2613,7 +2593,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 receiverPlan.merge(sink, deliveryVoltage, Math::max);
             }
         }
-        if (!traceDebit.equals(debit) || !traceCredit.equals(credit) || !traceLoss.equals(loss))
+        final EnergyAmount debit = debits.toAmount(), credit = credits.toAmount();
+        if (!traceDebit.is(debit) || !traceCredit.is(credit) || !traceLoss.is(loss))
             throw new IllegalStateException("Delivery trace does not reconcile with the round");
         // 0.1.11.34 (cable audit W5): a protective cable that a packet of this window exceeds opens before the commit, and
         // nothing of the window passes in this tick: the overvoltage was committed into the machine before, only its
@@ -2625,12 +2606,13 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             return true;
         }
         // Transformers and (0.1.11.1) foreign ports store EU in a NetworkCell. All other ports use their owned storage.
-        // A cell always gets a write, also with a zero delta.
+        // A cell that takes part gets a write, also with a zero delta.
         var writes = new ArrayList<CustomEUEnergyStorage.NetworkWrite>();
         var additional = new ArrayList<NetworkCell.Write>();
-        for (var port : involved) {
-            var portCredit = portCredits.getOrDefault(port, EnergyAmount.ZERO);
-            var portDebit = portDebits.getOrDefault(port, EnergyAmount.ZERO);
+        for (int i = 0; i < involved.size(); i++) {
+            var port = involved.get(i);
+            var portCredit = portCredits[i]; var portDebit = portDebits[i];
+            if (portCredit.isZero() && portDebit.isZero()) continue;
             var next = applyDelta(port.quote.exactAmount(), portCredit, portDebit);
             if (port.transformer != null) additional.add(new NetworkCell.Write(port.transformer.energy(), next));
             else if (port.foreign != null) additional.add(new NetworkCell.Write(port.quote.cell(), next));
@@ -2641,7 +2623,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             if (checked && server.getTickCount() == validTick && grid.balanceWrites == validWrites
                     && grid.endpointEdits == validEdits && topology.readinessRevision() == validReadiness
                     && currentWorld(level, grid) && grid.conductors.isCurrent(snapshot)) { reusedValidations++; return true; }
-            return valid(level, grid, snapshot, involved);
+            return valid(level, grid, snapshot, moved);
         };
         if (FeLedger.commitNativeOutput(outputDebits, budgetCurrent -> CustomEUEnergyStorage.scexCommitNetwork(
                 writes, additional, loss, () -> stillValid.getAsBoolean() && budgetCurrent.getAsBoolean()))) {
@@ -2683,11 +2665,11 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 for (var conductor : run.conductors) passEnergy(level, conductor);
             }
             for (var detector : detectorDeliveries) afterCommit(level, detector, detector::delivered);
-            for (var port : involved) if (port.transformer != null
-                    && !portCredits.getOrDefault(port, EnergyAmount.ZERO).equals(portDebits.getOrDefault(port, EnergyAmount.ZERO)))
-                afterCommit(level, port.tile, ((IndependentTransformerBlockEntity) port.tile)::markNetworkChanged);
+            for (int i = 0; i < involved.size(); i++)
+                if (involved.get(i).transformer != null && !portCredits[i].equals(portDebits[i]))
+                    afterCommit(level, involved.get(i).tile, ((IndependentTransformerBlockEntity) involved.get(i).tile)::markNetworkChanged);
             commits++; grid.balanceWrites++;
-            for (var port : involved) grid.lastCommitted.add(port.position);
+            for (var port : moved) grid.lastCommitted.add(port.position);
             totalDebit = totalDebit.add(debit); totalCredit = totalCredit.add(credit); totalLoss = totalLoss.add(loss);
             debited = totalDebit.whole(); credited = totalCredit.whole(); dissipated = totalLoss.whole();
             deliveryCount = Math.addExact(deliveryCount, round.deliveries().size());
@@ -2761,8 +2743,9 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 grid.effectPauseFrame = ticks + 2;
             }
             // 0.1.11.1: the credits of foreign receivers go to their blocks, after every SI effect (foreign code runs last)
-            for (var port : involved) if (port.foreign != null && port.foreign.hands()
-                    && !portCredits.getOrDefault(port, EnergyAmount.ZERO).isZero()) handForeign(level, grid, port.foreign);
+            for (int i = 0; i < involved.size(); i++)
+                if (involved.get(i).foreign != null && involved.get(i).foreign.hands() && !portCredits[i].isZero())
+                    handForeign(level, grid, involved.get(i).foreign);
         } else rejected++;
         return true;
     }
@@ -2789,7 +2772,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * merit order = must-run and relays, fuel, storage; economic = must-run and relays, storage, fuel (no charging);
      * rotation = the order before (generators and relays, storage).
      */
-    private static List<FairShareDistributor.Source> fairSources(List<Port> sources, List<EnergyAmount> budgets) {
+    private static List<FairShareDistributor.Source> fairSources(WorldGrid grid, List<Port> sources, List<EnergyAmount> budgets) {
         var mode = IndependentEnergyMode.dispatchMode();
         var fairSources = new ArrayList<FairShareDistributor.Source>(sources.size());
         for (int i = 0; i < sources.size(); i++) {
@@ -2800,7 +2783,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 boolean loadsOnly = source.foreign != null ? source.foreign.role != null
                     : ((GridExchangePort) source.tile).exchangeLoadsOnly();
                 int storageRank = mode == IndependentEnergyMode.DispatchMode.MERIT ? 2 : 1;
-                fairSources.add(new FairShareDistributor.Source(budgets.get(i), Math.max(1, source.packet), loadsOnly ? 1 : 0,
+                fairSources.add(new FairShareDistributor.Source(budgets.get(i), source.packet(), loadsOnly ? 1 : 0,
                     loadsOnly ? storageRank : 0, !loadsOnly));
                 continue;
             }
@@ -2813,7 +2796,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 case ROTATION -> storage ? 1 : 0;
             };
             boolean charges = !(mode == IndependentEnergyMode.DispatchMode.ECONOMIC && fuel);
-            fairSources.add(new FairShareDistributor.Source(budgets.get(i), Math.max(1, source.packet), storage ? 1 : 0, rank, charges, bankGroup(source)));
+            fairSources.add(new FairShareDistributor.Source(budgets.get(i), source.packet(), storage ? 1 : 0, rank, charges, bankGroup(source),
+                storage ? bus(grid, source) : -1, storage ? fill(source) : 0));
         }
         return List.copyOf(fairSources);
     }
@@ -2827,6 +2811,54 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 || !(port.tile instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity box)) return -1;
         var bank = box.getBank();
         return bank != null && bank.valid() && bank.size() > 1 ? System.identityHashCode(bank) & Integer.MAX_VALUE : -1;
+    }
+
+    /** 0.1.11.399: how full a storage block is, in percent (the boxes of a bank share their energy, so each shows the bank's). */
+    private static int fill(Port port) {
+        return port.capacity <= 0 ? 0 : (int) (100.0 * Math.min(port.quote.amount(), port.capacity) / port.capacity);
+    }
+
+    /**
+     * 0.1.11.399: the cable run that a storage block (or any box of its bank) both gives to and takes from, or -1. Storage
+     * blocks of one run only level out ({@link FairShareDistributor#LEVEL_MARGIN}); one whose output leads to another run
+     * charges it as always. Kept per routing view, once per bank.
+     */
+    private static int bus(WorldGrid grid, Port port) {
+        if (port.inputs == 0 || port.outputs == 0 && bankGroup(port) < 0) return -1;
+        var view = grid.routingView;
+        if (view == null) return -1;
+        if (grid.busView != view) { grid.buses.clear(); grid.busView = view; }
+        var bank = port.tile instanceof AbstractEnergyStorageBlockEntity box && box.getBank() != null && box.getBank().valid() ? box.getBank() : null;
+        Object unit = bank != null ? bank : port.tile;
+        Integer known = grid.buses.get(unit);
+        if (known != null) return known;
+        var gives = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+        var takes = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+        if (bank == null) collectRuns(view.graph, port.position, port.outputs, port.inputs, gives, takes);
+        else for (var box : bank.members()) {
+            int out = 0, in = 0;
+            for (var side : SIDES) {
+                if (box.canProvidePowerFromSide(side)) out |= 1 << side.ordinal();
+                if (box.canConsumePowerFromSide(side)) in |= 1 << side.ordinal();
+            }
+            collectRuns(view.graph, box.getBlockPos(), out, in, gives, takes);
+        }
+        int bus = -1;
+        for (int run : gives) if (takes.contains(run) && (bus < 0 || run < bus)) bus = run;
+        grid.buses.put(unit, bus);
+        return bus;
+    }
+    /** Adds the conductor components at the output faces of {@code at} to {@code gives} and at its input faces to {@code takes}. */
+    private static void collectRuns(ConductorRegistry.Snapshot graph, BlockPos at, int outputs, int inputs,
+            it.unimi.dsi.fastutil.ints.IntSet gives, it.unimi.dsi.fastutil.ints.IntSet takes) {
+        for (var side : SIDES) {
+            int bit = 1 << side.ordinal();
+            if (((outputs | inputs) & bit) == 0) continue;
+            var next = point(at.relative(side));
+            if (!graph.contains(next) || !graph.permits(next, side.getOpposite().ordinal())) continue;
+            if ((outputs & bit) != 0) gives.add(graph.componentOf(next));
+            if ((inputs & bit) != 0) takes.add(graph.componentOf(next));
+        }
     }
 
     /** 0.1.11.277: at most this many left-out endpoints are remembered for the readout. */
@@ -2923,7 +2955,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             int tier = sink.transformer == null && sink.tile instanceof com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority prioritized
                 ? prioritized.loadPriority().ordinal() : FairShareDistributor.NORMAL_TIER;
             fairReceivers.add(new FairShareDistributor.Receiver(room.get(r), ratedInput(grid, sink),
-                storage ? 1 : 0, relay, tier, true, bankGroup(sink)));
+                storage ? 1 : 0, relay, tier, true, bankGroup(sink), storage ? bus(grid, sink) : -1, storage ? fill(sink) : 0));
         }
         return List.copyOf(fairReceivers);
     }
@@ -2938,8 +2970,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
 
     /** 0.1.10.20 (G2): the inputs and the result of one fair round of a window, for the steady-window replay. */
     private record SteadyRound(FairShareDistributor.LineLoss lineLoss, List<FairShareDistributor.Source> sources,
-            List<FairShareDistributor.Receiver> receivers, List<DomainDistributor.SharedStorage> shared,
-            List<List<ConductorRegistry.Path[]>> effectPaths, PlannedRound round) {
+            List<FairShareDistributor.Receiver> receivers, List<DomainDistributor.SharedStorage> shared, int[] places,
+            List<List<ConductorRegistry.Path[]>> effectPaths, FairShareDistributor.Round round) {
         boolean matches(FairShareDistributor.LineLoss loss, List<FairShareDistributor.Source> fairSources,
                 List<FairShareDistributor.Receiver> fairReceivers, List<DomainDistributor.SharedStorage> sharedStorage) {
             return lineLoss == loss && sources.equals(fairSources) && receivers.equals(fairReceivers) && shared.equals(sharedStorage);
@@ -2957,9 +2989,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * stays behind the loads, as before.
      */
     private static EnergyAmount relayDemand(Port sink) {
-        if (sink.outputs == 0 || sink.packet <= 0 || sink.packets <= 0) return EnergyAmount.ZERO;
-        long perTick = sink.packet > Long.MAX_VALUE / sink.packets ? Long.MAX_VALUE : sink.packet * sink.packets;
-        return sink.quote.exactAmount().roomBelow(perTick);
+        if (sink.outputs == 0 || sink.packets() <= 0) return EnergyAmount.ZERO;
+        return sink.quote.exactAmount().roomBelow(sink.policy.maximumTransfer());
     }
     /**
      * 0.1.10.12: true when the output of the storage block {@code port} reaches at
@@ -2986,20 +3017,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         grid.relayFeeds.put(port.position.asLong(), Boolean.valueOf(feeds));
         return feeds;
     }
-    /** True for a storage block: a storage prefab, a multiblock storage part or a STORAGE profile. */
-    private static boolean isStorage(Port port) {
-        if (port.transformer != null) return false;
-        var tile = port.tile;
-        // 0.1.11.150: an explicit consumer profile wins: a machine's multiblock input module (the Large Fabricator's, the oil
-        // rig's) is a load, not storage. As storage it took only the generators' surplus after every machine (shared with the
-        // batteries, none of their energy), a few hundred EU/t in a busy base.
-        var profile = EnergyNodeRegistry.profile(BuiltInRegistries.BLOCK.getKey(port.state.getBlock()));
-        if (profile != null && profile.role() == com.miophas.singularity_iteration.core.api.energy.EnergyNodeProfile.Role.CONSUMER) return false;
-        return tile instanceof AbstractEnergyStorageBlockEntity
-            || tile instanceof com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyCore
-            || tile instanceof com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart
-            || EnergyNodeRegistry.isStorage(BuiltInRegistries.BLOCK.getKey(port.state.getBlock()));
-    }
+    private static boolean isStorage(Port port) { return port.kind != null && port.kind.storage; }
     /**
      * Returns the rated input of a sink that remains in this tick, or
      * {@code null} when the sink has no rated limit.
@@ -3050,7 +3068,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * @return a new list in {@code machines} order
      */
     private List<Port> ports(ServerLevel level, WorldGrid grid, boolean prepareDemand) {
-        var ports = new ArrayList<Port>();
+        long readiness = topology.readinessRevision();
         // 0.1.10.10 (E12): the copy of the endpoint list is kept while the map is unchanged (it was
         // copied every tick); the skeletons belong to one endpoint edit count
         if (grid.machineList == null || grid.machineListRevision != grid.machinesRevision) {
@@ -3058,6 +3076,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             grid.machineListRevision = grid.machinesRevision;
         }
         if (grid.skeletonEdits != grid.endpointEdits) { grid.skeletons.clear(); grid.skeletonEdits = grid.endpointEdits; }
+        var ports = new ArrayList<Port>(grid.machineList.size());
         for (var entry : grid.machineList) {
             try {
             BlockPos at = entry.getKey(); var tile = entry.getValue();
@@ -3072,33 +3091,26 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 if (!Integer.valueOf(transformer.routingSignature()).equals(grid.transformerRouting.get(at))) continue;
                 var offered = transformer.snapshot(transformer.stepUpNow());
                 if (offered.isEmpty()) continue;
-                var saved = offered.orElseThrow(); var limits = saved.limits();
+                var saved = offered.orElseThrow();
                 var property = saved.state().getBlock().getStateDefinition().getProperty("facing");
                 if (property == null || !(saved.state().getValue(property) instanceof Direction facing))
                     throw new IllegalStateException("Transformer facing missing");
                 // high: the facing side only. low: the other five sides (63 = all six faces).
                 int high = 1 << facing.ordinal(), low = 63 ^ high;
                 int input = saved.stepUp() ? low : high, output = saved.stepUp() ? high : low;
-                var quote = new CustomEUEnergyStorage.NetworkQuote(level, at, saved.energy().amount(),
-                    limits.capacity(), limits.inputLimit(), limits.outputPacket(), limits.outputPacket(), true, true, saved.energy());
-                // Fair mode: a transformer is a relay. It sends what it holds, up to
-                // outputPackets * outputPacket, also below one full packet.
-                ports.add(new Port(tile, at, saved.state(), null, quote, limits.capacity(), input, output,
-                    limits.outputPacket(), limits.outputPackets(), true, saved, null, null, List.of(at), null));
+                ports.add(transformerPort(level, tile, at, saved, input, output, List.of(at)));
                 continue;
             }
-            var machine = tile;
             // Default role: a sink on all six faces. The tests below override it.
             int inputs = 63, outputs = 0;
             var skeleton = skeleton(grid, tile);
-            var type = skeleton.type();
             boolean generator = tile instanceof AbstractEnergyBlockEntity block && block.isPowerSource()
                 || tile instanceof DemandEnergySource;
             if (generator) { inputs = 0; outputs = 63; }
             if (tile instanceof DemandEnergySource demand) outputs &= demand.outputFaces();
             if (tile instanceof AbstractEnergyStorageBlockEntity storageBox) {
                 inputs = 0;
-                for (var side : Direction.values()) {
+                for (var side : SIDES) {
                     if (storageBox.canProvidePowerFromSide(side)) outputs |= 1 << side.ordinal();
                     if (storageBox.canConsumePowerFromSide(side)) inputs |= 1 << side.ordinal();
                 }
@@ -3117,46 +3129,97 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 int open = connectFaces(faced);
                 inputs &= open; outputs &= open;
             }
-            var storage = ownedStorage(machine); var quote = storage.scexNetworkQuote();
-            int electricalFaces = skeleton.conductorFaces();
+            var storage = ownedStorage(tile); var quote = storage.scexNetworkQuote();
+            int electricalFaces = skeleton.conductorFaces;
             inputs &= electricalFaces; outputs &= electricalFaces;
             if (!quote.outputEnabled()) outputs = 0;
             if (tile instanceof com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable remote
                     && remote.isRemotelyDisabled()) { inputs = 0; outputs = 0; }   // remotely switched off
-            // Original binary observations distinguish generator residual offers
-            // from the BatBox full-packet reserve rule, including a 1 EU offer.
-            // Extended solar packet limits are SI candidate settings, pending loaded reference runs.
-            var outputBudget = outputs != 0 ? outputBudget(machine) : null;
-            var packets = packetPolicy(machine, type, quote);
-            var potential = prepareDemand && machine instanceof DemandEnergySource demand ? demand.potentialEnergy() : null;
-            ports.add(new Port(tile, at, tile.getBlockState(), storage, quote, ownedCapacity(machine), inputs, outputs,
-                packets.packetSize(), packets.packetCount(), packets.partialPackets(), null, outputBudget, potential,
-                skeleton.emitters() != null ? skeleton.emitters() : emissionPositions(tile), null));
+            ports.add(machinePort(skeleton, tile, at, storage, quote, inputs, outputs, prepareDemand));
             } catch (RuntimeException error) { topology.isolateChunk(level, entry.getKey(), error); chunkStatus.clear(); }
         }
-        // 0.1.11.23: the (synchronized) readiness once per chunk, not once per port
-        var ready = new it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap();
-        ports.removeIf(port -> {
-            long chunk = ChunkPos.asLong(port.position);
-            int known = ready.containsKey(chunk) ? (ready.get(chunk) ? 1 : 0) : -1;
-            if (known < 0) { boolean r = topology.chunkReady(level, chunk); ready.put(chunk, r); known = r ? 1 : 0; }
-            return known == 0 || grid.machines.get(port.position) != port.tile;
-        });
+        // 0.1.11.399: the second look at every port only when a tile callback of the loop isolated a chunk or changed the
+        // endpoints (it was every tick)
+        if (topology.readinessRevision() != readiness || grid.machinesRevision != grid.machineListRevision) {
+            var ready = new it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap();   // 0.1.11.23: once per chunk
+            ports.removeIf(port -> !chunkReady(level, ready, port.position) || grid.machines.get(port.position) != port.tile);
+        }
         return ports;
+    }
+
+    /** 0.1.11.399: {@code Direction.values()} without its copy per call. */
+    private static final Direction[] SIDES = Direction.values();
+
+    /**
+     * 0.1.11.399: the port of a transformer. It is a relay: it sends what it holds, up to {@code outputPackets * outputPacket},
+     * also below one full packet.
+     */
+    private static Port transformerPort(ServerLevel level, BlockEntity tile, BlockPos at, IndependentTransformerBlockEntity.Snapshot saved,
+            int inputs, int outputs, List<BlockPos> emitters) {
+        var limits = saved.limits();
+        var quote = new CustomEUEnergyStorage.NetworkQuote(level, at, saved.energy().amount(),
+            limits.capacity(), limits.inputLimit(), limits.outputPacket(), limits.outputPacket(), true, true, saved.energy());
+        return new Port(tile, at, saved.state(), null, quote, limits.capacity(), inputs, outputs,
+            new EnergyPacketPolicy(limits.outputPacket(), limits.outputPackets(), true), saved, null, null, emitters, null, null);
+    }
+
+    /**
+     * 0.1.11.399: the port of a machine, generator or storage block now. The live parts (balance, limits, packet policy, FE
+     * output allowance, capacity) are read every time; when none of them changed, the last port of the block is given
+     * again, so a full or idle machine costs no new objects.
+     */
+    private static Port machinePort(PortSkeleton skeleton, BlockEntity tile, BlockPos at, CustomEUEnergyStorage storage,
+            CustomEUEnergyStorage.NetworkQuote quote, int inputs, int outputs, boolean prepareDemand) {
+        var last = skeleton.last;
+        var outputBudget = outputs != 0 ? outputBudget(tile) : null;
+        var policy = packetPolicy(tile, skeleton.profile, quote, last == null ? null : last.policy);
+        var potential = prepareDemand && tile instanceof DemandEnergySource demand ? demand.potentialEnergy() : null;
+        long capacity = ownedCapacity(tile);
+        var emitters = skeleton.emitters != null ? skeleton.emitters : emissionPositions(tile);
+        if (last != null && last.quote == quote && last.storage == storage && last.capacity == capacity && last.inputs == inputs
+                && last.outputs == outputs && last.policy == policy && outputBudget == null && last.outputBudget == null
+                && potential == null && last.potential == null && last.emitterPositions == emitters) return last;
+        return skeleton.last = new Port(tile, at, skeleton.state, storage, quote, capacity, inputs, outputs, policy, null, outputBudget,
+            potential, emitters, null, skeleton);
     }
     /**
      * 0.1.10.10 (E12): the parts of a port that change only with the block state or with an endpoint
      * edit (a conductor face edit, a colour, a neighbour conductor and a multiblock structure are
      * published as edits). {@code emitters} is null for a multiblock emission source (read live).
      */
-    private record PortSkeleton(BlockState state, ResourceLocation type, int conductorFaces, @org.jetbrains.annotations.Nullable List<BlockPos> emitters) { }
+    private static final class PortSkeleton {
+        final BlockState state;
+        /** The registered energy profile of the block, or {@code null}. */
+        final @org.jetbrains.annotations.Nullable EnergyNodeProfile profile;
+        /** True for a storage block: a storage prefab, a multiblock storage part or a STORAGE profile. */
+        final boolean storage;
+        final int conductorFaces;
+        final @org.jetbrains.annotations.Nullable List<BlockPos> emitters;
+        /** 0.1.11.399: the last port of the block ({@link #machinePort}). */
+        Port last;
+        PortSkeleton(BlockEntity tile, BlockState state) {
+            this.state = state;
+            profile = EnergyNodeRegistry.profile(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+            // 0.1.11.150: an explicit consumer profile wins: a machine's multiblock input module (the Large Fabricator's, the oil
+            // rig's) is a load, not storage. As storage it took only the generators' surplus after every machine (shared with the
+            // batteries, none of their energy), a few hundred EU/t in a busy base.
+            var role = profile == null ? null : profile.role();
+            storage = role != EnergyNodeProfile.Role.CONSUMER && (role == EnergyNodeProfile.Role.STORAGE || storageBlock(tile));
+            conductorFaces = conductorFaces(tile);
+            emitters = tile instanceof com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource ? null : emissionPositions(tile);
+        }
+        private static boolean storageBlock(BlockEntity tile) {
+            return tile instanceof AbstractEnergyStorageBlockEntity
+                || tile instanceof com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyCore
+                || tile instanceof com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
+        }
+    }
 
     private static PortSkeleton skeleton(WorldGrid grid, BlockEntity tile) {
         BlockState state = tile.getBlockState();
         var known = grid.skeletons.get(tile);
-        if (known != null && known.state() == state) return known;
-        var made = new PortSkeleton(state, BuiltInRegistries.BLOCK.getKey(state.getBlock()), conductorFaces(tile),
-            tile instanceof com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource ? null : emissionPositions(tile));
+        if (known != null && known.state == state) return known;
+        var made = new PortSkeleton(tile, state);
         grid.skeletons.put(tile, made);
         return made;
     }
@@ -3187,23 +3250,12 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             if (tile instanceof IndependentTransformerBlockEntity transformer) {
                 var offered = transformer.snapshot(transformer.stepUpNow());
                 if (offered.isEmpty()) continue;
-                var saved = offered.orElseThrow(); var limits = saved.limits();
-                var quote = new CustomEUEnergyStorage.NetworkQuote(level, port.position(), saved.energy().amount(),
-                    limits.capacity(), limits.inputLimit(), limits.outputPacket(), limits.outputPacket(), true, true, saved.energy());
-                refreshed.add(new Port(tile, port.position(), port.state(), null, quote, limits.capacity(),
-                    port.inputs(), port.outputs(), limits.outputPacket(), limits.outputPackets(),
-                    true, saved, null, null, port.emitterPositions(), null));
+                refreshed.add(transformerPort(level, tile, port.position, offered.orElseThrow(), port.inputs, port.outputs, port.emitterPositions));
                 continue;
             }
             var storage = ownedStorage(tile);
             if (storage == null) continue;
-            var quote = storage.scexNetworkQuote();
-            var type = BuiltInRegistries.BLOCK.getKey(tile.getBlockState().getBlock());
-            var outputBudget = port.outputs() != 0 ? outputBudget(tile) : null;
-            var packets = packetPolicy(tile, type, quote);
-            var potential = prepareDemand && tile instanceof DemandEnergySource demand ? demand.potentialEnergy() : null;
-            refreshed.add(new Port(tile, port.position(), port.state(), storage, quote, ownedCapacity(tile),
-                port.inputs(), port.outputs(), packets.packetSize(), packets.packetCount(), packets.partialPackets(), null, outputBudget, potential, port.emitterPositions(), null));
+            refreshed.add(machinePort(skeleton(grid, tile), tile, port.position, storage, storage.scexNetworkQuote(), port.inputs, port.outputs, prepareDemand));
             } catch (RuntimeException error) { topology.isolateChunk(level, port.position, error); }
         }
         refreshed.removeIf(port -> !chunkReady(level, ready, port.position)
@@ -3803,7 +3855,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             endpoint.outputs != 0, true, cell);
         var potential = prepareDemand && endpoint.outputs != 0 ? endpoint.potential() : null;
         return new Port(endpoint.tile, endpoint.at, endpoint.state, null, quote, capacity, endpoint.inputs, endpoint.outputs,
-            endpoint.packet, 1, true, null, null, potential, endpoint.emitters, endpoint);
+            new EnergyPacketPolicy(endpoint.packet, 1, true), null, null, potential, endpoint.emitters, endpoint, null);
     }
 
     /**
@@ -4139,7 +4191,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 if (endpoint.retired || grid.foreignPorts.get(port.position) != endpoint || endpoint.cell.quote() != port.quote.cell()) return false;
                 continue;
             }
-            if (!port.emitterPositions.equals(emissionPositions(port.tile))) return false;
+            if (port.tile instanceof com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource
+                    && !port.emitterPositions.equals(emissionPositions(port.tile))) return false;
             if (port.tile instanceof DemandEnergySource demand && (port.outputs & ~demand.outputFaces()) != 0) return false;
             if (port.tile instanceof GridExchangePort tie
                     && ((port.inputs & ~tie.exchangeInputs()) != 0 || (port.outputs & ~tie.exchangeOutputs()) != 0)) return false;
@@ -4154,7 +4207,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                 if (!transformer.validMode() || !transformer.isCurrent(port.transformer, transformer.stepUpNow())) return false;
             } else if (ownedCapacity(port.tile) != port.capacity
                     || !port.storage.scexNetworkQuote().equals(port.quote)
-                    || !port.policy().equals(packetPolicy(port.tile, BuiltInRegistries.BLOCK.getKey(port.state.getBlock()), port.quote))) return false;
+                    || !port.policy.equals(packetPolicy(port.tile, port.kind.profile, port.quote, port.policy))) return false;
             } catch (RuntimeException error) {
                 topology.isolateChunk(level, port.position, error);
                 return false;
@@ -4186,12 +4239,16 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * keep their actual size in the trace: effects and meter voltage must never
      * substitute this ceiling for the energy that was actually transferred.
      */
-    private static long portPacket(BlockEntity tile, ResourceLocation type,
+    private static long portPacket(BlockEntity tile, EnergyNodeProfile profile,
             CustomEUEnergyStorage.NetworkQuote quote) {
-        long fallback = EnergyNodeRegistry.generatorPacket(type,
-            tierReceiverLimit(tile) != null ? tierReceiverLimit(tile)
-                : EnergyNodeRegistry.storagePacket(type, Math.max(0L, quote.output() > 0 ? quote.output() : quote.maxExtract())));
-        if (!EnergyNodeRegistry.dynamicTier(type) || !(tile instanceof IEnergySource source)) return fallback;
+        var role = profile == null ? null : profile.role();
+        long registered = profile == null ? 0 : profile.outputPacket();
+        Long tierLimit = tierReceiverLimit(tile);
+        long fallback = role == EnergyNodeProfile.Role.GENERATOR && registered > 0 ? registered
+            : tierLimit != null ? tierLimit
+            : role == EnergyNodeProfile.Role.STORAGE && registered > 0 ? registered
+            : Math.max(0L, quote.output() > 0 ? quote.output() : quote.maxExtract());
+        if (profile == null || !profile.dynamicTier() || !(tile instanceof IEnergySource source)) return fallback;
         int tier = source.getSourceTier();
         if (tier < 0) return fallback;
         long packet = (long) Math.floor(EnergyNetGlobal.getPowerFromTier(tier));
@@ -4207,16 +4264,21 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      *   <li>Generators and demand sources can send a partial last packet.
      *       Storage blocks send full packets only.</li>
      * </ul>
+     *
+     * @param known 0.1.11.399: an earlier policy of the tile, given again when it still holds, or {@code null}
      */
-    private static EnergyPacketPolicy packetPolicy(BlockEntity tile, ResourceLocation type,
-            CustomEUEnergyStorage.NetworkQuote quote) {
-        if (tile instanceof IEnergyPacketSource provider)
-            return java.util.Objects.requireNonNull(provider.getEnergyPacketPolicy(), "energy packet policy");
+    private static EnergyPacketPolicy packetPolicy(BlockEntity tile, EnergyNodeProfile profile,
+            CustomEUEnergyStorage.NetworkQuote quote, EnergyPacketPolicy known) {
+        if (tile instanceof IEnergyPacketSource provider) {
+            var own = java.util.Objects.requireNonNull(provider.getEnergyPacketPolicy(), "energy packet policy");
+            return own.equals(known) ? known : own;
+        }
         int count = tile instanceof IEnergySource source
             ? Math.max(0, Math.min(EnergyPacketPolicy.MAX_PACKETS_PER_ROUND, source.getPacketCount())) : 1;
+        long size = Math.max(1, portPacket(tile, profile, quote));
+        if (known != null && known.packetSize() == size && known.packetCount() == count && known.partialPackets()) return known;
         // Every source can send a partial packet (fair share): a storage block supplies the exact demand.
-        boolean partial = true;
-        return new EnergyPacketPolicy(Math.max(1, portPacket(tile, type, quote)), count, partial);
+        return new EnergyPacketPolicy(size, count, true);
     }
     /**
      * Returns the breakdown limit in EU per packet of a cable block from its
@@ -4255,14 +4317,14 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * of a two-contact generator, or 6 for all faces of the source together.
      *
      * <p>For each entry the method builds the loss to each sink ({@link RouteCosts}).
-     * <p>Entries of sources with a zero window offer are left out.
-     *
-     * @param effectPaths output: per domain, the path arrays of its entries, in
-     *        the same order as the domain entries. {@code settlePlan} uses it to
-     *        find the path of each delivery.
+     * <p>Entries of sources with a zero window offer are left out. 0.1.11.399: the result depends only on the finished plan
+     * and on which sources offer, so the plan keeps the last one.
      */
-    private List<DomainDistributor.Domain> domains(NativeRoutePlan plan, List<Port> sources, List<Port> sinks,
-            ConductorRegistry.Snapshot graph, List<EnergyAmount> budgets, List<List<ConductorRegistry.Path[]>> effectPaths) {
+    private static WindowDomains domains(NativeRoutePlan plan, List<EnergyAmount> budgets) {
+        long offering = 0;   // a window has at most MAX_PLAN_SOURCES (32) sources
+        for (int i = 0; i < budgets.size(); i++) if (!budgets.get(i).isZero()) offering |= 1L << i;
+        if (plan.domains != null && plan.domains.offering() == offering) return plan.domains;
+        var effectPaths = new ArrayList<List<ConductorRegistry.Path[]>>();
         var result = new ArrayList<DomainDistributor.Domain>();
         for (var domainItem : plan.grouped.entrySet()) {
             var domain = new LinkedHashMap<Long, Map.Entry<long[], ConductorRegistry.Path[]>>();
@@ -4291,8 +4353,13 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             result.add(new DomainDistributor.Domain(ids, routes));
             effectPaths.add(selectedPaths);
         }
-        return result;
+        return plan.domains = new WindowDomains(offering, result, effectPaths);
     }
+    /**
+     * The distributor domains of a window for one set of offering sources (bit i = source i), and per domain the path arrays
+     * of its entries in the same order ({@code settlePlan} finds the path of each delivery there).
+     */
+    private record WindowDomains(long offering, List<DomainDistributor.Domain> domains, List<List<ConductorRegistry.Path[]>> paths) { }
     /**
      * Only topology identity is retained between ticks, never a mutable energy quote.
      * A plan or a routing view stores these records, never a {@code Port}.
@@ -4313,8 +4380,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
          */
         boolean matches(Port port) {
             return port != null && tile == port.tile && position.equals(port.position)
-                && inputs == port.inputs && outputs == port.outputs && emitters.equals(port.emitterPositions)
-                && packets.packetCount() == port.policy().packetCount();
+                && inputs == port.inputs && outputs == port.outputs && (emitters == port.emitterPositions || emitters.equals(port.emitterPositions))
+                && packets.packetCount() == port.packets();
         }
     }
     /**
@@ -4388,6 +4455,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         HashMap<Integer, long[]> idleRuns; ConductorRegistry.Snapshot idleSnapshot; long idleGeneration; int idleSources;
         ArrayList<IslandStamp> idleStamps;
         it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Boolean> relayFeeds; Object relayFeedsView;
+        PortTable portTable;
 
         static RoutingCaches setAside(WorldGrid grid) {
             var saved = new RoutingCaches();
@@ -4397,6 +4465,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             saved.idleRuns = grid.idleRuns; saved.idleSnapshot = grid.idleSnapshot; saved.idleGeneration = grid.idleGeneration;
             saved.idleSources = grid.idleSources; saved.idleStamps = grid.idleStamps;
             saved.relayFeeds = grid.relayFeeds; saved.relayFeedsView = grid.relayFeedsView;
+            saved.portTable = grid.portTable; grid.portTable = new PortTable();
             grid.routingView = null; grid.nativePlan = null;
             grid.planCache = new LinkedHashMap<>(); grid.planCacheCounts = new HashMap<>(); grid.planCacheSources = null;
             grid.planCacheGeneration = -1; grid.planCacheCells = 0; grid.planCacheVertices = 0;
@@ -4414,6 +4483,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             grid.idleRuns = idleRuns; grid.idleSnapshot = idleSnapshot; grid.idleGeneration = idleGeneration;
             grid.idleSources = idleSources; grid.idleStamps = idleStamps;
             grid.relayFeeds = relayFeeds; grid.relayFeedsView = relayFeedsView;
+            grid.portTable = portTable;
         }
     }
 
@@ -4774,7 +4844,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             var plan = new NativeRoutePlan(snapshot, allSources, allSinks, start, grid);
             grid.plansBuilt++;
             grid.idleStamps.add(plan.stamp);
-            visited.addAll(plan.sources.stream().map(RouteEndpoint::position).toList());
+            plan.visit(visited);
             grid.nativeCursor = plan.nextSource;
             if (visited.size() == allSources.size()) break;
         }
@@ -4818,8 +4888,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
 
     /**
      * 0.1.10.20: the grid zone counters (since the server started): conductor components built again after
-     * edits (G1), components kept by the last rebuilds (summed over the dimensions), and fair windows replayed
-     * from an earlier tick with equal inputs (G2). Read on the server thread.
+     * edits (G1), components kept by the last rebuilds (summed over the dimensions), fair windows replayed
+     * from an earlier tick with equal inputs (G2), and (0.1.11.399) settlements skipped because the network was at rest. Read on the server thread.
      */
     public long[] gridReuseCounters() {
         if (Thread.currentThread().threadId() != ownerThread) throw new IllegalStateException("Read engine metrics on server thread");
@@ -4828,7 +4898,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             rebuilt += grid.conductors.rebuiltComponentsTotal();
             kept += grid.conductors.lastKeptComponents();
         }
-        return new long[]{rebuilt, kept, steadyReplays};
+        return new long[]{rebuilt, kept, steadyReplays, restingPasses};
     }
 
     /**
@@ -4960,6 +5030,98 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         grid.planCacheCells += plan.cachedCells; grid.planCacheVertices += plan.routeVertices;
     }
 
+    /** 0.1.11.399: what besides the ports decides that a pass moves nothing ({@link PortTable#settled}). */
+    private record RestState(ConductorRegistry.Snapshot graph, long edits, FairShareDistributor.LineLoss lineLoss, IndependentEnergyMode.DispatchMode dispatch) { }
+
+    /**
+     * 0.1.11.399: the ports of the settlements of a grid with their indexes, kept from tick to tick. Until 0.1.11.398 every
+     * settlement built three lists and four position maps. Now a settlement with the same endpoints in the same order and
+     * roles only puts its new quotes into the lists; the maps are built again when an endpoint joins, leaves or changes its
+     * role. {@link #routing} counts the changes that a route depends on, so the comparison with the routing view is made
+     * only after one.
+     */
+    private static final class PortTable {
+        final ArrayList<Port> ports = new ArrayList<>(), sources = new ArrayList<>(), sinks = new ArrayList<>();
+        private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap index = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+        /** Per port: its place in {@code sources} and {@code sinks}, or -1. */
+        private int[] sourceAt = {}, sinkAt = {};
+        /** Counts the changes of a routing identity (endpoints, order, roles, faces, emitters, packet counts). */
+        long routing;
+        /** The routing view that was compared with the lists, and {@code routing} at that time. */
+        RoutingView checked;
+        long checkedAt = -1;
+        /**
+         * The last pass gave every source its turn and moved nothing, with these ports, this topology and these modes: the
+         * same pass again would move nothing either. {@code settled} is the pass's start state, {@code null} when it moved
+         * something or was cut short; {@code unchanged} tells whether the last {@link #fill} changed any offer or room.
+         */
+        RestState settled;
+        boolean unchanged;
+        /** A grid-tie interface is among the ports. */
+        boolean live;
+
+        PortTable() { index.defaultReturnValue(-1); }
+
+        /** The ports of a new settlement, or of a full re-quote. */
+        void fill(List<Port> next) {
+            boolean same = next.size() == ports.size(), kept = same;
+            for (int i = 0; kept && i < next.size(); i++) kept = sameState(ports.get(i), next.get(i));
+            unchanged = kept;
+            for (int i = 0; same && i < next.size(); i++) same = sameRole(ports.get(i), next.get(i));
+            if (same) {
+                for (int i = 0; i < next.size(); i++) put(i, next.get(i));
+                return;
+            }
+            routing++;
+            ports.clear(); sources.clear(); sinks.clear(); index.clear(); live = false;
+            ports.addAll(next);
+            sourceAt = new int[next.size()]; sinkAt = new int[next.size()];
+            for (int i = 0; i < next.size(); i++) {
+                var port = next.get(i);
+                index.put(port.position.asLong(), i);
+                live |= port.tile instanceof GridExchangePort;
+                sourceAt[i] = isRoutedSource(port) ? sources.size() : -1;
+                sinkAt[i] = port.inputs != 0 ? sinks.size() : -1;
+                if (sourceAt[i] >= 0) sources.add(port);
+                if (sinkAt[i] >= 0) sinks.add(port);
+            }
+        }
+        private static boolean sameRole(Port old, Port next) {
+            return old == next || old.position.equals(next.position) && isRoutedSource(old) == isRoutedSource(next)
+                && (old.inputs != 0) == (next.inputs != 0);
+        }
+        /** Whether a route through {@code old} holds for {@code next} too (the test of {@link RouteEndpoint#matches}). */
+        static boolean sameRoute(Port old, Port next) {
+            return old == next || old.tile == next.tile && old.position.equals(next.position) && old.inputs == next.inputs && old.outputs == next.outputs
+                && old.packets() == next.packets() && (old.emitterPositions == next.emitterPositions || old.emitterPositions.equals(next.emitterPositions));
+        }
+        /** Whether {@code next} routes, offers and takes exactly what {@code old} did. */
+        private static boolean sameState(Port old, Port next) {
+            return old == next || sameRoute(old, next) && old.quote.equals(next.quote) && old.capacity == next.capacity
+                && old.policy.equals(next.policy) && (old.outputs == 0 || old.offered().equals(next.offered()));
+        }
+        private void put(int i, Port next) {
+            var old = ports.get(i);
+            if (old == next) return;
+            if (!sameRoute(old, next)) routing++;
+            ports.set(i, next);
+            if (sourceAt[i] >= 0) sources.set(sourceAt[i], next);
+            if (sinkAt[i] >= 0) sinks.set(sinkAt[i], next);
+        }
+        /** The port at {@code at}, or {@code null}. */
+        Port at(BlockPos at) {
+            int i = index.get(at.asLong());
+            return i < 0 ? null : ports.get(i);
+        }
+        /** The live ports of a list of route endpoints ({@code null} for one that is gone). */
+        ArrayList<Port> of(List<RouteEndpoint> endpoints) {
+            var live = new ArrayList<Port>(endpoints.size());
+            for (var endpoint : endpoints) live.add(at(endpoint.position));
+            return live;
+        }
+        void replace(Port next) { put(index.get(next.position.asLong()), next); }
+    }
+
     private static final class NativeRoutePlan {
         /**
          * 0.1.10.20 (G2): most rounds kept per plan (one per rotation start of the source classes). 0.1.11.283: a window of n
@@ -4970,6 +5132,8 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         static final int STEADY_ROUNDS = 8;
         /** 0.1.10.20 (G2): the last fair rounds of this window by rotation key, newest last. */
         final LinkedHashMap<Long, SteadyRound> steady = new LinkedHashMap<>(4, .75f, true);
+        /** 0.1.11.399: the last domains of the finished plan ({@link #domains}). */
+        WindowDomains domains;
         void rememberSteady(long key, SteadyRound round) {
             steady.put(key, round);
             while (steady.size() > STEADY_ROUNDS) {
@@ -5184,6 +5348,13 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
                     7L * id + (separate ? output.ordinal() : 6)));
             }
             return result;
+        }
+        /** Adds the window's sources to the finished sources of a settlement. */
+        void visit(Set<BlockPos> visited) { for (var source : sources) visited.add(source.position); }
+        /** Whether a source of the window is finished already. */
+        boolean anyIn(Set<BlockPos> visited) {
+            for (var source : sources) if (visited.contains(source.position)) return true;
+            return false;
         }
         /** Element-wise routing identity check of two lists of the same order. A {@code null} port does not match. */
         private static boolean matches(List<RouteEndpoint> saved, List<Port> current) {

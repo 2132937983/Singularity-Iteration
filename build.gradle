@@ -647,6 +647,8 @@ neoForge.runs.register('benchGameTestServer') {
     systemProperty 'neoforge.enabledGameTestNamespaces', 'si_bench'
     // 0.1.11.23: -PsiBenchProfile samples the server thread during the network scenarios ("[profile]" lines)
     if (project.hasProperty('siBenchProfile')) systemProperty 'si.bench.profile', 'true'
+    // 0.1.11.399: -PsiBenchJfr=<file> records the server with Java Flight Recorder
+    if (project.hasProperty('siBenchJfr')) jvmArgument '-XX:StartFlightRecording=settings=profile,dumponexit=true,filename=' + project.property('siBenchJfr')
     if (project.hasProperty('siBenchRows')) systemProperty 'si.bench.rows', project.property('siBenchRows')
     if (project.hasProperty('siBenchCable')) systemProperty 'si.bench.cable', project.property('siBenchCable')
     // 0.1.11.280: -PsiBenchOnly=big_base,cable_network runs only these; the size of the big base

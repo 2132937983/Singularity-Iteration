@@ -59,7 +59,11 @@ public final class PerfBenchmarkGameTests {
         tests.add(test("cable_network", () -> network(false)));
         tests.add(test("cable_network_terminal", () -> network(true)));
         // 0.1.11.280: a large base (P0 of the grid performance plan)
-        tests.add(test("big_base", PerfBenchmarkGameTests::bigBase));
+        tests.add(test("big_base", () -> bigBase(100, false)));
+        // 0.1.11.399: the same base with most machines full, at rest, and as 37 separate networks (a player report)
+        tests.add(test("big_base_mostly_full", () -> bigBase(10, false)));
+        tests.add(test("big_base_at_rest", () -> bigBase(0, false)));
+        tests.add(test("many_networks", () -> bigBase(10, true)));
         // 0.1.11.286: overclocked past one tick (overclock parallel plan)
         tests.add(test("overclocked_machines", () -> overclocked(new String[]{"mio_icif:producer/block_powder_elc", "mio_icif:producer/block_recycler_elc"},
             Items.COBBLESTONE, "macerators + recyclers")));
@@ -602,22 +606,34 @@ public final class PerfBenchmarkGameTests {
     private static final int ROWS = Integer.getInteger("si.bench.rows", 20), ROW = 16;
     /** 0.1.11.280: the START part of the level tick (the engine's beforeLevel), timed like the END. */
     private static long startStart, startNanos;
+    /** 0.1.11.399: the bytes the server thread allocated in the two timed parts. */
+    private static long allocStart, allocBytes;
+    /** 0.1.11.399: the processor time of the server thread in the two timed parts (other programs do not disturb it). */
+    private static long cpuStart, cpuNanos;
+    private static void timed(boolean start) {
+        long bytes = allocated(), cpu = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
+        if (start) { allocStart = bytes; cpuStart = cpu; } else { allocBytes += bytes - allocStart; cpuNanos += cpu - cpuStart; }
+    }
+
+    private static long allocated() {
+        return ((com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean()).getCurrentThreadAllocatedBytes();
+    }
 
     private static synchronized void listen() {
         if (listening) return;
         listening = true;
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, net.neoforged.neoforge.event.tick.LevelTickEvent.Pre.class, e -> {
-            if (e.getLevel() == timedLevel) startStart = System.nanoTime();
+            if (e.getLevel() == timedLevel) { timed(true); startStart = System.nanoTime(); }
         });
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.tick.LevelTickEvent.Pre.class, e -> {
-            if (e.getLevel() == timedLevel && startStart != 0) { startNanos += System.nanoTime() - startStart; startStart = 0; }
+            if (e.getLevel() == timedLevel && startStart != 0) { startNanos += System.nanoTime() - startStart; startStart = 0; timed(false); }
         });
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, net.neoforged.neoforge.event.tick.LevelTickEvent.Post.class, e -> {
-            if (e.getLevel() == timedLevel) settleStart = System.nanoTime();
+            if (e.getLevel() == timedLevel) { timed(true); settleStart = System.nanoTime(); }
         });
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.tick.LevelTickEvent.Post.class, e -> {
-            if (e.getLevel() == timedLevel && settleStart != 0) { settleNanos = System.nanoTime() - settleStart; settleStart = 0; }
+            if (e.getLevel() == timedLevel && settleStart != 0) { settleNanos = System.nanoTime() - settleStart; settleStart = 0; timed(false); }
         });
     }
 
@@ -755,8 +771,10 @@ public final class PerfBenchmarkGameTests {
      * about 5,000 cables; in the free cells between the rows {@code si.bench.sources} (300) sources of 32 EU/t,
      * {@code si.bench.sinks} (500) sinks drained every tick, 4 banks of 8 BatBoxes and an energy terminal. Timed: START and END
      * of the level tick (the engine's two halves). Reported with the engine's counters over the timed ticks.
+     * 0.1.11.399: {@code drained} percent of the sinks are emptied every tick, the others stay full; with 0 the sources are not
+     * topped up either (a base at rest). {@code islands}: the layers are not joined, each is a network of its own.
      */
-    private static Consumer<GameTestHelper> bigBase() {
+    private static Consumer<GameTestHelper> bigBase(int drained, boolean islands) {
         return h -> {
             listen();
             int layers = Integer.getInteger("si.bench.layers", 37), wantSources = Integer.getInteger("si.bench.sources", 300),
@@ -773,7 +791,7 @@ public final class PerfBenchmarkGameTests {
                     if (row < 7) cables.add(new BlockPos(row % 2 == 0 ? 15 : 0, y, row * 2 + 1));
                 }
                 // the serpentine of a layer ends at x 0, z 14; the riser joins it to the next layer
-                if (layer < layers - 1) cables.add(new BlockPos(0, y + 1, 14));
+                if (layer < layers - 1 && !islands) cables.add(new BlockPos(0, y + 1, 14));
                 for (int row = 0; row < 7; row++) for (int x = 1; x < 15; x++) free.add(new BlockPos(x, y, row * 2 + 1));
             }
             for (BlockPos at : cables) h.setBlock(at, cable);
@@ -799,7 +817,7 @@ public final class PerfBenchmarkGameTests {
             var engine = com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.current(level.getServer());
             int total = WARMUP + WINDOWS * WINDOW;
             long[] all = new long[WINDOWS * WINDOW], starts = new long[WINDOWS * WINDOW];
-            long[] pending = {-1}, delivered = {0};
+            long[] pending = {-1}, delivered = {0}, bytes = {0}, cpu = {0};
             long[] stores = {0, 0};
             int[] tick = {0};
             Object[] before = new Object[3];
@@ -817,9 +835,16 @@ public final class PerfBenchmarkGameTests {
                 }
                 settleNanos = 0;
                 startNanos = 0;
-                for (BlockPos at : sources) if (level.getBlockEntity(at) instanceof InheritedSource src) src.generate(32);
+                if (now > WARMUP) { bytes[0] += allocBytes; cpu[0] += cpuNanos; }
+                allocBytes = 0; cpuNanos = 0;
+                if (drained > 0 || now < WARMUP / 2)
+                    for (BlockPos at : sources) if (level.getBlockEntity(at) instanceof InheritedSource src) src.generate(32);
                 long got = 0;
-                for (BlockPos at : sinks) if (level.getBlockEntity(at) instanceof InheritedSink sink) { got += sink.stored(); setEu(sink, 0); }
+                for (int i = 0; i < sinks.size() && (i + 1) * 100 <= drained * sinks.size(); i++)
+                    if (level.getBlockEntity(sinks.get(i)) instanceof InheritedSink sink) { got += sink.stored(); setEu(sink, 0); }
+                if (drained < 100 && now < WARMUP)   // the others fill at once
+                    for (int i = drained * sinks.size() / 100; i < sinks.size(); i++)
+                        if (level.getBlockEntity(sinks.get(i)) instanceof InheritedSink sink) setEu(sink, capacity(sink));
                 if (now >= WARMUP) delivered[0] += got;
                 if (profiling && now == WARMUP) {
                     Thread sampler = new Thread(() -> {
@@ -878,8 +903,8 @@ public final class PerfBenchmarkGameTests {
                     long[] sorted = all.clone();
                     Arrays.sort(sorted);
                     double mean = Arrays.stream(all).average().orElse(0), startMean = Arrays.stream(starts).average().orElse(0);
-                    LOG.info("[bench] big base | {} cables, {} sources, {} sinks, {} BatBoxes, 1 terminal | settlement mean {} us (START {} us) | p50 {} us p95 {} us p99 {} us max {} us",
-                        cables.size(), sources.size(), sinks.size(), banks.size(),
+                    LOG.info("[bench] big base ({}% drained{}) | {} KB allocated, {} us processor time per tick | {} cables, {} sources, {} sinks, {} BatBoxes, 1 terminal | settlement mean {} us (START {} us) | p50 {} us p95 {} us p99 {} us max {} us",
+                        drained, islands ? ", 37 networks" : "", bytes[0] / (WINDOWS * WINDOW) / 1024, cpu[0] / (WINDOWS * WINDOW) / 1000, cables.size(), sources.size(), sinks.size(), banks.size(),
                         String.format("%.1f", mean / 1000), String.format("%.1f", startMean / 1000),
                         String.format("%.1f", sorted[sorted.length / 2] / 1000.0), String.format("%.1f", sorted[sorted.length * 95 / 100] / 1000.0),
                         String.format("%.1f", sorted[sorted.length * 99 / 100] / 1000.0), String.format("%.1f", sorted[sorted.length - 1] / 1000.0));
@@ -903,7 +928,7 @@ public final class PerfBenchmarkGameTests {
                     long heapMb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) >> 20;
                     LOG.info("[bench] big base | delivered {} EU/t of {} EU/t made | {} | line loss {} | heap after GC {} MB", delivered[0] / ticks,
                         sources.size() * 32L, counters, System.getProperty("scex.independent.lineLoss", "config"), heapMb);
-                    h.assertTrue(delivered[0] > 0, "the sinks get energy");
+                    h.assertTrue(drained == 0 || delivered[0] > 0, "the sinks get energy");
                     h.succeed();
                 }
             });

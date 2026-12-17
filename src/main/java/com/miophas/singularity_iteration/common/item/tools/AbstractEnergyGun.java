@@ -18,6 +18,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /**
  * The energy-bolt guns (electric rifle, advanced rifle, tactical laser rifle, electric plasma gun, tachyon disruptor),
@@ -102,7 +107,7 @@ public abstract class AbstractEnergyGun extends mio_icif_tool_elc implements IWe
 
     /** 0.1.11.326: the later rounds of a press (the burst, the second bolt of the automatic, the spooled shot). */
     @Override
-    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         super.inventoryTick(stack, level, entity, slot, selected);
         if (!(entity instanceof Player player)) return;
         GunTrigger.Pending due = GunTrigger.due(player, stack);
@@ -165,17 +170,17 @@ public abstract class AbstractEnergyGun extends mio_icif_tool_elc implements IWe
      * 0.1.11.197 (T4, W-08): melee attributes of a gun that hits in close quarters: a sword's attack speed (1.6 a second)
      * and {@code damage} added while a hit can be paid. The bonus used to be a hidden constant that needed no energy.
      */
-    protected static net.minecraft.world.item.component.ItemAttributeModifiers meleeAttributes(double damage) {
-        var builder = net.minecraft.world.item.component.ItemAttributeModifiers.builder()
-            .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
-                new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_SPEED_ID, -2.4,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
-                net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
+    protected static ItemAttributeModifiers meleeAttributes(double damage) {
+        var builder = ItemAttributeModifiers.builder()
+            .add(Attributes.ATTACK_SPEED,
+                new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.4,
+                    AttributeModifier.Operation.ADD_VALUE),
+                EquipmentSlotGroup.MAINHAND);
         if (damage > 0) {
-            builder.add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
-                new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_DAMAGE_ID, damage,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
-                net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
+            builder.add(Attributes.ATTACK_DAMAGE,
+                new AttributeModifier(BASE_ATTACK_DAMAGE_ID, damage,
+                    AttributeModifier.Operation.ADD_VALUE),
+                EquipmentSlotGroup.MAINHAND);
         }
         return builder.build();
     }

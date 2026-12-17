@@ -6,6 +6,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
+import java.util.Locale;
 
 /**
  * HUD layout editor: drag a panel to move it, scroll on the holomap to resize it. Positions are
@@ -76,7 +77,7 @@ public class HudLayoutScreen extends Screen {
             boolean hot = p == dragging || (mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + r[3]);
             FcsDraw.panel(g, r[0], r[1], r[2], r[3], Component.translatable("screen.mio_icif.hud_layout." + p.id).getString(),
                 hot ? FcsDraw.YELLOW : primary);
-            FcsDraw.textCentered(g, String.format(java.util.Locale.ROOT, "%.0f%% / %.0f%%", p.x() * 100, p.y() * 100),
+            FcsDraw.textCentered(g, String.format(Locale.ROOT, "%.0f%% / %.0f%%", p.x() * 100, p.y() * 100),
                 r[0] + r[2] / 2F, r[1] + r[3] / 2F, FcsDraw.argb(FcsDraw.WHITE, 0.8F), 0.6F);
         }
         g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);

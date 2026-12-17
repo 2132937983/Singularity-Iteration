@@ -38,6 +38,7 @@ import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.CannerElcMenu;
 
 /**
  * Block class for the canner.
@@ -214,7 +215,7 @@ public class mio_icif_block_canner_elc extends mio_icif_entity_block {
 
         // 其他情况打开GUI
         MenuProvider menuProvider = new SimpleMenuProvider(
-            (containerId, playerInventory, playerEntity) -> new com.miophas.singularity_iteration.common.menu.producer.CannerElcMenu(containerId, playerInventory, canner),
+            (containerId, playerInventory, playerEntity) -> new CannerElcMenu(containerId, playerInventory, canner),
             Component.translatable("container.mio_icif.canner_elc")
         );
         player.openMenu(menuProvider);
@@ -231,7 +232,7 @@ public class mio_icif_block_canner_elc extends mio_icif_entity_block {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof mio_icif_canner_elc canner) {
                 MenuProvider menuProvider = new SimpleMenuProvider(
-                    (containerId, playerInventory, playerEntity) -> new com.miophas.singularity_iteration.common.menu.producer.CannerElcMenu(containerId, playerInventory, canner),
+                    (containerId, playerInventory, playerEntity) -> new CannerElcMenu(containerId, playerInventory, canner),
                     Component.translatable("container.mio_icif.canner_elc")
                 );
                 player.openMenu(menuProvider);

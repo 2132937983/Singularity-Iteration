@@ -15,6 +15,22 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
+import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 
 /**
  * Tactical 3D holomap (0.1.7.34). It is a box-shaped hologram with a voxel copy of the blocks
@@ -149,7 +165,7 @@ public final class HoloMap {
     public record Contact(double dx, double dy, double dz, int color, int kind, int threat, boolean visible, double dist, int id) { }
     private static List<Contact> contacts = List.of();
     /** 0.1.11.5: line of sight per entity id, refreshed every {@link #LOS_TICKS} ticks (a ray per creature). */
-    private static final java.util.Map<Integer, Boolean> LOS = new java.util.HashMap<>();
+    private static final Map<Integer, Boolean> LOS = new HashMap<>();
     private static final int LOS_TICKS = 5;
 
     /** Number of valid faces in the last sample. */
@@ -179,8 +195,8 @@ public final class HoloMap {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(CONTACT_RANGE),
                 e -> e != player && e.isAlive() && !e.isInvisible())) {
             int threat = SuitSensorData.threatLevel(e.getId());
-            boolean wingman = e instanceof com.miophas.singularity_iteration.common.armory.WingmanEntity;
-            boolean linked = com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient.datalinkSeen().contains(e.getId());
+            boolean wingman = e instanceof WingmanEntity;
+            boolean linked = QuantumClient.datalinkSeen().contains(e.getId());
             // the shape follows the creature's kind; the threat level only changes its colour (a watched wolf stays neutral)
             int kind = wingman ? ALLY : e instanceof Player ? PLAYER : e instanceof Enemy || threat == 2 ? HOSTILE
                 : e instanceof NeutralMob ? NEUTRAL : PASSIVE;
@@ -190,9 +206,9 @@ public final class HoloMap {
                 : kind == NEUTRAL ? 0xFFE08A : 0x9FB8AA;
             Boolean seen = LOS.get(e.getId());
             if (seen == null) {
-                seen = level.clip(new net.minecraft.world.level.ClipContext(eye, e.getEyePosition(),
-                    net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, player))
-                    .getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+                seen = level.clip(new ClipContext(eye, e.getEyePosition(),
+                    ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))
+                    .getType() == HitResult.Type.MISS;
                 LOS.put(e.getId(), seen);
             }
             double dx = e.getX() - player.getX(), dy = e.getY() - player.getY(), dz = e.getZ() - player.getZ();
@@ -242,8 +258,8 @@ public final class HoloMap {
         KILLS.removeIf(k -> wall - k.at > KILL_MS);
         if (beep && wall - lastPingMs > 1000 && FcsClientConfig.quantumFx() > 0) {
             lastPingMs = wall;
-            net.minecraft.client.Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BIT.value(), 1.9F, 0.25F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
+                SoundEvents.NOTE_BLOCK_BIT.value(), 1.9F, 0.25F));
         }
     }
 
@@ -320,7 +336,7 @@ public final class HoloMap {
                     int idx = (iy * sx + iz) * sx + ix;
                     boolean water = !s.getFluidState().isEmpty();
                     occ[idx] = (byte) (water ? 2 : solid(level, m) ? 1 : 3);
-                    if (water && s.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) lava[idx] = true;
+                    if (water && s.getFluidState().is(FluidTags.LAVA)) lava[idx] = true;
                     MapColor mc = s.getMapColor(level, m);
                     col[idx] = mc == MapColor.NONE ? 0x6A7680 : mc.col;
                 }
@@ -535,7 +551,7 @@ public final class HoloMap {
 
         // panel
         FcsDraw.panel(g, (int) (cx - half), (int) (cy - panelH / 2), (int) size, (int) panelH,
-            net.minecraft.network.chat.Component.translatable("hud.mio_icif.holo.title", SIDE, TALL, SIDE).getString(), primary);
+            Component.translatable("hud.mio_icif.holo.title", SIDE, TALL, SIDE).getString(), primary);
         if (mk2) {
             // 0.1.11.338: Mk.II gold corner marks
             int gold = FcsDraw.argb(0xFFC94D, 0.95F);
@@ -588,7 +604,7 @@ public final class HoloMap {
             keys[nv++] = ((long) Float.floatToIntBits(pz) << 32) | i;
         }
         if (!sameView) {
-            java.util.Arrays.sort(keys, 0, nv);
+            Arrays.sort(keys, 0, nv);
             sortedFaces = f; sortedCount = n; sortedVisible = nv;
             sortedView[0] = rightX; sortedView[1] = rightZ; sortedView[2] = fwdX; sortedView[3] = fwdZ;
             sortedView[4] = sinT; sortedView[5] = cosT; sortedView[6] = dist;
@@ -741,10 +757,10 @@ public final class HoloMap {
             }
         }
         // ores of the last scan: with the ore scanner unit (0.1.11.5), or the Ore Hologram synergy as before
-        var wearer = net.minecraft.client.Minecraft.getInstance().player;
-        if (FcsState.active(com.miophas.singularity_iteration.common.suit.SuitModuleType.ORE_SCANNER)
-                || wearer != null && com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.active(wearer,
-                com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.ORE_HOLO)) {
+        var wearer = Minecraft.getInstance().player;
+        if (FcsState.active(SuitModuleType.ORE_SCANNER)
+                || wearer != null && QuantumLinks.active(wearer,
+                QuantumSynergy.ORE_HOLO)) {
             oreVoxels(g, now, a, b);
         }
         // self: a chevron at the centre of the centre block, pointing forward (into the box), and a
@@ -766,7 +782,7 @@ public final class HoloMap {
         // read-outs: the wearer's height, the roof cut, hostiles / all
         float ty = cy + panelH / 2 - 8;
         float ts = detail ? 0.7F : 0.5F;
-        FcsDraw.text(g, String.format(java.util.Locale.ROOT, "Y%+d", centreY) + (cutFrom <= ABOVE ? "  " + tr("hud.mio_icif.holo.roof", cutFrom) : ""),
+        FcsDraw.text(g, String.format(Locale.ROOT, "Y%+d", centreY) + (cutFrom <= ABOVE ? "  " + tr("hud.mio_icif.holo.roof", cutFrom) : ""),
             cx - half + 5, ty, FcsDraw.argb(primary, 0.9F), ts);
         long hostile = contacts.stream().filter(ct -> ct.kind == HOSTILE).count();
         FcsDraw.textRight(g, tr("hud.mio_icif.holo.hostile", hostile, contacts.size()), cx + half - 4, ty,
@@ -801,7 +817,7 @@ public final class HoloMap {
     }
 
     private static String tr(String key, Object... args) {
-        return net.minecraft.network.chat.Component.translatable(key, args).getString();
+        return Component.translatable(key, args).getString();
     }
 
     /** 0.1.11.5: the contact marker of a kind; hollow without line of sight. (x, y) is the centre. */

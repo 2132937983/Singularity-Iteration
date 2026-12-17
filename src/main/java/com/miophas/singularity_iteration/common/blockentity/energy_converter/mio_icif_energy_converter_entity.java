@@ -26,6 +26,12 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
+import com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage;
+import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
+import com.mojang.logging.LogUtils;
+import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * 0.1.11.1: the grid-tie interface (block id {@code energy_converter}, the Energy Converter until 0.1.11.0). It is the
@@ -52,7 +58,7 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
         implements IEnergyConverter, GridExchangePort, IEnergyPacketSource {
 
     /** FE per EU (the one ratio of the mod). */
-    public static final int EU_TO_FE_RATE = com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage.FE_PER_EU;
+    public static final int EU_TO_FE_RATE = ILongEnergyStorage.FE_PER_EU;
     /** The buffer in EU (until 0.1.11.0: 100,000 EU and a separate buffer of 400,000 FE). */
     public static final long CAPACITY = 200_000;
     /** The limits in EU/t, in cycle order. */
@@ -65,7 +71,7 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
         EXPORT, IMPORT, BIDIRECTIONAL;
 
         @Override
-        public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
+        public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
     }
 
     private Mode mode = Mode.EXPORT;
@@ -77,7 +83,7 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
     private IEnergyStorage frontPort;
 
     public mio_icif_energy_converter_entity(BlockPos pos, BlockState state) {
-        this(pos, state, com.miophas.singularity_iteration.common.registry.mio_icif_block_entities.ENERGY_CONVERTER_ENTITY_TYPE.get());
+        this(pos, state, mio_icif_block_entities.ENERGY_CONVERTER_ENTITY_TYPE.get());
     }
 
     public mio_icif_energy_converter_entity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
@@ -114,7 +120,7 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
             case EXPORT -> setMode(Mode.IMPORT, band);
             case IMPORT -> setMode(Mode.BIDIRECTIONAL, BANDS[0]);
             case BIDIRECTIONAL -> {
-                int index = java.util.Arrays.binarySearch(BANDS, band);
+                int index = Arrays.binarySearch(BANDS, band);
                 if (index >= 0 && index + 1 < BANDS.length) setMode(Mode.BIDIRECTIONAL, BANDS[index + 1]);
                 else setMode(Mode.EXPORT, band);
             }
@@ -219,7 +225,7 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
 
     /** The EU capability of a face: the SI faces only (the front is FE only). */
     @SuppressWarnings("deprecation")
-    public @Nullable com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage siPort(@Nullable Direction side) {
+    public @Nullable CustomEUEnergyStorage siPort(@Nullable Direction side) {
         return side != null && side == getFrontFacing() ? null : getEnergyStorageCapability(side);
     }
 
@@ -231,7 +237,7 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
      */
     /** 0.1.11.3: ticks the front waits after a foreign failure (an exception, or a receipt out of range). */
     static final int FRONT_FAULT_PAUSE = 200;
-    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
     /** Game time until which the front rests after a failure (not saved: a reload tries again at once). */
     private long frontFaultUntil = Long.MIN_VALUE;
     private boolean frontFaultLogged;

@@ -20,13 +20,23 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
+import com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 @SuppressWarnings("null")
-public class mio_icif_item_distributor_elc extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements net.minecraft.world.MenuProvider, IItemDistributor, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, PriorityDistributor {
+public class mio_icif_item_distributor_elc extends StatefulBlockEntity implements MenuProvider, IItemDistributor, BlockEntityCapabilities.ItemOwner, PriorityDistributor {
 
     public static final int BUFFER_SLOT_COUNT = 9;
 
-    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(BUFFER_SLOT_COUNT) {
+    private final StoredItems itemHandler = new StoredItems(BUFFER_SLOT_COUNT) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             return true;
@@ -64,8 +74,8 @@ public class mio_icif_item_distributor_elc extends com.miophas.singularity_itera
 
     public Direction getFacing() {
         BlockState state = getBlockState();
-        if (state.hasProperty(com.miophas.singularity_iteration.common.block.mio_icif_entity_block.FACING)) {
-            return state.getValue(com.miophas.singularity_iteration.common.block.mio_icif_entity_block.FACING);
+        if (state.hasProperty(mio_icif_entity_block.FACING)) {
+            return state.getValue(mio_icif_entity_block.FACING);
         }
         return Direction.NORTH;
     }
@@ -89,7 +99,7 @@ public class mio_icif_item_distributor_elc extends com.miophas.singularity_itera
     public void setChanged() {
         super.setChanged();
         // 0.1.10.10 (D4): throttled (was: one block update for every change, e.g. each item moved)
-        if (level != null && !level.isClientSide) com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle.request(this);
+        if (level != null && !level.isClientSide) ClientSyncThrottle.request(this);
     }
 
     @Nullable
@@ -141,13 +151,13 @@ public class mio_icif_item_distributor_elc extends com.miophas.singularity_itera
     
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.item_distributor_elc");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.item_distributor_elc");
     }
 
     @org.jetbrains.annotations.Nullable
     @Override
-    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int containerId, net.minecraft.world.entity.player.Inventory playerInventory, net.minecraft.world.entity.player.Player player) {
+    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         return new ItemDistributorElcMenu(containerId, playerInventory, this);
     }
 

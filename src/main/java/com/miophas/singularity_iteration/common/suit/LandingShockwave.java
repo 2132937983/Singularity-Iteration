@@ -17,6 +17,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import com.miophas.singularity_iteration.common.armory.WingmanLinkage;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.OwnableEntity;
 
 /**
  * 0.1.11.69 (quantum flight phase R3, decision four B: push only): the shockwave of a hard landing. A player who flew in
@@ -86,7 +90,7 @@ public final class LandingShockwave {
             e.setDeltaMovement(e.getDeltaMovement().add(dir.scale(push[0] * (1 - resist))).add(0, push[1] * (1 - resist), 0));
             e.hasImpulse = true;
             e.hurtMarked = true;
-            com.miophas.singularity_iteration.common.armory.WingmanLinkage.mark(player, e);   // 0.1.11.311 (P11)
+            WingmanLinkage.mark(player, e);   // 0.1.11.311 (P11)
             moved++;
         }
         return moved;
@@ -106,7 +110,7 @@ public final class LandingShockwave {
         for (LivingEntity e : player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r, 3.2, r),
                 e -> e != player && e.isAlive() && !(e instanceof Player) && !(e instanceof ArmorStand) && !e.isSpectator()
                     && !player.isAlliedTo(e)
-                    && !(e instanceof net.minecraft.world.entity.OwnableEntity own && player.getUUID().equals(own.getOwnerUUID()))
+                    && !(e instanceof OwnableEntity own && player.getUUID().equals(own.getOwnerUUID()))
                     && !(e instanceof WingmanEntity w && player.getUUID().equals(w.owner())))) {
             Vec3 away = e.position().subtract(at);
             Vec3 flat = new Vec3(away.x, 0, away.z);
@@ -118,14 +122,14 @@ public final class LandingShockwave {
             e.setDeltaMovement(e.getDeltaMovement().add(dir.scale(push[0] * (1 - resist))).add(0, push[1] * (1 - resist), 0));
             e.hasImpulse = true;
             e.hurtMarked = true;
-            com.miophas.singularity_iteration.common.armory.WingmanLinkage.mark(player, e);
+            WingmanLinkage.mark(player, e);
             moved++;
         }
         player.resetFallDistance();
         ManeuverMode.broadcastTransitCue(player, new Vec3(0, -1, 0), ManeuverRules.CUE_GRAVITON_SLAM);
         player.serverLevel().playSound(null, at.x, at.y, at.z,
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.RESONANCE_BURST.get(),
-            net.minecraft.sounds.SoundSource.PLAYERS, 1.3F, 0.65F);
+            mio_icif_sounds.RESONANCE_BURST.get(),
+            SoundSource.PLAYERS, 1.3F, 0.65F);
         return moved;
     }
 

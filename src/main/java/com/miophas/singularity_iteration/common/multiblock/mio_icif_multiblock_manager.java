@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import java.util.*;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Live state of one builtin multiblock structure around one controller.
@@ -244,7 +245,7 @@ public class mio_icif_multiblock_manager<T extends mio_icif_multiblock_validator
     /** Calls the validator callback, then posts a {@code MultiblockFormedEvent}. */
     protected void onStructureFormed(Level level) {
         validator.onStructureFormed(level, controllerPos, this);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+        NeoForge.EVENT_BUS.post(
             new MultiblockFormedEvent(level, controllerPos, this, validator.getStructureName()));
     }
 
@@ -256,7 +257,7 @@ public class mio_icif_multiblock_manager<T extends mio_icif_multiblock_validator
     protected void onStructureBroken(Level level) {
         Set<BlockPos> formerBlocks = new HashSet<>(structureBlocks);
         validator.onStructureBroken(level, controllerPos, this);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+        NeoForge.EVENT_BUS.post(
             new MultiblockBrokenEvent(level, controllerPos, validator.getStructureName(), formerBlocks));
     }
 

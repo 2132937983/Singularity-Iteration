@@ -11,6 +11,7 @@ import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.miophas.singularity_iteration.common.client.compat.geckolib.GeckoWingman;
 
 /**
  * 0.1.11.225 (Wingman motion A0): the optional keyframe animations of the Wingman. GeckoLib is an optional dependency; with
@@ -45,7 +46,7 @@ public final class WingmanKeyframes {
             return;
         }
         try {
-            driver = com.miophas.singularity_iteration.common.client.compat.geckolib.GeckoWingman.create();
+            driver = GeckoWingman.create();
             LOG.info("GeckoLib found: Wingman keyframe animations on");
         } catch (Throwable t) {
             LOG.warn("GeckoLib found, but the Wingman keyframe driver failed to start; code-driven poses stay", t);

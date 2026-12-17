@@ -22,6 +22,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.item.ArmorCapacityBonus;
+import com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
+import com.miophas.singularity_iteration.core.runtime.energy.SolarHelmetCharging;
 
 /**
  * Rules and passive effects of the frame cores (0.1.9.0).
@@ -152,11 +156,11 @@ public final class FrameCores {
     public static synchronized void bootstrap() {
         if (bootstrapped) return;
         bootstrapped = true;
-        com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.registerExtension(FrameCores::features);
-        com.miophas.singularity_iteration.core.api.item.ArmorCapacityBonus.register(FrameCores::capacityBonus);
-        com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController.THRUST_SCALE =
+        ArmorFeatures.registerExtension(FrameCores::features);
+        ArmorCapacityBonus.register(FrameCores::capacityBonus);
+        JetpackFlightController.THRUST_SCALE =
             stack -> core(stack) == FrameCore.PROPULSION ? PROPULSION_THRUST : 1.0;
-        com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController.NO_CEILING =
+        JetpackFlightController.NO_CEILING =
             stack -> core(stack) == FrameCore.PROPULSION;
     }
 
@@ -204,9 +208,9 @@ public final class FrameCores {
         if (!(head.getItem() instanceof IBatteryItem battery)) return;
         int rate = solarRate(player.level(), player, core);
         if (feature(head, FrameCore.KEY_SOLAR_ALL)) {
-            com.miophas.singularity_iteration.core.runtime.energy.SolarHelmetCharging.tick(head, battery, player.level(), player, rate, core.transferLimit());
+            SolarHelmetCharging.tick(head, battery, player.level(), player, rate, core.transferLimit());
         } else {
-            com.miophas.singularity_iteration.core.runtime.energy.SolarHelmetCharging.tickArmorOnly(head, battery, player.level(), player, rate, core.transferLimit());
+            SolarHelmetCharging.tickArmorOnly(head, battery, player.level(), player, rate, core.transferLimit());
         }
     }
 

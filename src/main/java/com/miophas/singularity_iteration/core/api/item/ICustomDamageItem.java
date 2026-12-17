@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.core.api.item;
 
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Interface for items with custom durability.
@@ -35,7 +36,7 @@ public interface ICustomDamageItem {
      * @param entity the entity that uses the item (can be null)
      * @return true if the damage was applied
      */
-    default boolean applyCustomDamage(ItemStack stack, int damage, net.minecraft.world.entity.LivingEntity entity) {
+    default boolean applyCustomDamage(ItemStack stack, int damage, LivingEntity entity) {
         setCustomDamage(stack, getCustomDamage(stack) + damage);
         return true;
     }

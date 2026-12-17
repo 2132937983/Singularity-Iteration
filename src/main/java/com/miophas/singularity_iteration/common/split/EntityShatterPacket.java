@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import java.util.Arrays;
 
 /**
  * 0.1.11.241 (SlashBlade collab R3): entities whose models break up into small tiles that drift off and glow in {@code rgb},
@@ -24,7 +25,7 @@ public record EntityShatterPacket(int[] ids, int rgb) implements CustomPacketPay
 
     public static final StreamCodec<RegistryFriendlyByteBuf, EntityShatterPacket> CODEC = StreamCodec.of(
         (buf, p) -> {
-            buf.writeVarIntArray(p.ids.length <= EntitySplitPacket.MAX ? p.ids : java.util.Arrays.copyOf(p.ids, EntitySplitPacket.MAX));
+            buf.writeVarIntArray(p.ids.length <= EntitySplitPacket.MAX ? p.ids : Arrays.copyOf(p.ids, EntitySplitPacket.MAX));
             buf.writeInt(p.rgb);
         },
         buf -> new EntityShatterPacket(buf.readVarIntArray(EntitySplitPacket.MAX), buf.readInt()));

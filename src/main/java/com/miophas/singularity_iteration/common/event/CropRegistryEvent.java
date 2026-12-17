@@ -13,6 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import java.util.Arrays;
+import net.minecraft.world.item.Items;
 
 /** Independent registration of the 54 observed SI crop types and 28 base seeds. */
 public class CropRegistryEvent {
@@ -88,8 +90,8 @@ public class CropRegistryEvent {
             throw new IllegalArgumentException("Observed crop growth time is not level-aligned: " + id);
         }
         return new PlantGenericCrop(id, foundBy, traits, stats, max, harvest, optimal,
-            java.util.Arrays.stream(drops).map(CropRegistryEvent::stack).toArray(ItemStack[]::new),
-            java.util.Arrays.stream(specialDrops(id)).map(CropRegistryEvent::stack).toArray(ItemStack[]::new), after, growthTime / Math.max(1, stats.getLevel()));
+            Arrays.stream(drops).map(CropRegistryEvent::stack).toArray(ItemStack[]::new),
+            Arrays.stream(specialDrops(id)).map(CropRegistryEvent::stack).toArray(ItemStack[]::new), after, growthTime / Math.max(1, stats.getLevel()));
     }
 
     private static String[] specialDrops(String id) {
@@ -144,8 +146,8 @@ public class CropRegistryEvent {
             PlantType plant = registry.getPlant("mio_icif", (String)row[1]);
             if (plant == null) throw new IllegalStateException("Missing registered plant " + row[1]);
             ItemStack baseSeed = stack((String)row[0]);
-            if (baseSeed.is(net.minecraft.world.item.Items.POPPY) || baseSeed.is(net.minecraft.world.item.Items.DANDELION)
-                    || baseSeed.is(net.minecraft.world.item.Items.BROWN_MUSHROOM) || baseSeed.is(net.minecraft.world.item.Items.RED_MUSHROOM)) baseSeed.setCount(4);
+            if (baseSeed.is(Items.POPPY) || baseSeed.is(Items.DANDELION)
+                    || baseSeed.is(Items.BROWN_MUSHROOM) || baseSeed.is(Items.RED_MUSHROOM)) baseSeed.setCount(4);
             registry.registerBaseSeed(baseSeed, plant,
                 (int)row[2], (int)row[3], (int)row[4], (int)row[5], (int)row[6]);
         }

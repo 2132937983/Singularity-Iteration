@@ -24,6 +24,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
+import com.miophas.singularity_iteration.common.client.suit.SelfRepairClient;
 
 /** Maps the suit's synced actions and local sensor readings to indicator intensities. */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
@@ -85,7 +86,7 @@ final class NanoModuleSignals {
         return switch (type) {
             case MYOFIBER, EMP_EMITTER, OPTICAL_CAMO, RECON_CLOUD, KINETIC_MESH, SHOCK_GEL -> 0;
             // 0.1.11.330: a soft steady light while the repair is under way (each step still flashes it)
-            case SELF_REPAIR -> com.miophas.singularity_iteration.common.client.suit.SelfRepairClient.repairing(player) ? .45F : 0;
+            case SELF_REPAIR -> SelfRepairClient.repairing(player) ? .45F : 0;
             case BLAST_WARNING -> {
                 if (!local || SensorTracker.blasts().isEmpty()) yield .17F;
                 float seconds = Float.MAX_VALUE;

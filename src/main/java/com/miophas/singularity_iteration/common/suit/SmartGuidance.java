@@ -32,6 +32,19 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.fcs.MobTrack;
+import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
+import java.util.Arrays;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.phys.EntityHitResult;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 
 /**
  * Smart Trajectory Guidance, server side (0.1.8.0).
@@ -101,7 +114,7 @@ public final class SmartGuidance {
 
     static void setLocks(ServerPlayer player, int[] ids) {
         if (ids.length == 0) LOCKS.remove(player.getUUID());
-        else LOCKS.put(player.getUUID(), ids.length > maxLocks(player) ? java.util.Arrays.copyOf(ids, maxLocks(player)) : ids);
+        else LOCKS.put(player.getUUID(), ids.length > maxLocks(player) ? Arrays.copyOf(ids, maxLocks(player)) : ids);
     }
 
     /**
@@ -110,15 +123,15 @@ public final class SmartGuidance {
      */
     public static int maxLocks(Player player) {
         int base = SuitModules.tier(player, SuitModuleType.SMART_GUIDANCE) >= 2 ? 10 : MAX_LOCKS;
-        return base + (com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.active(player,
-            com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.PREDICTIVE_GUIDANCE) ? 2 : 0);
+        return base + (QuantumLinks.active(player,
+            QuantumSynergy.PREDICTIVE_GUIDANCE) ? 2 : 0);
     }
 
     /** 0.1.10.1: degrees a guided shot may turn per tick: {@link #TURN_DEGREES}, 20 with Mk.II, +4 with Predictive Guidance. */
     public static double turnDegrees(Player player) {
         double base = SuitModules.tier(player, SuitModuleType.SMART_GUIDANCE) >= 2 ? 20 : TURN_DEGREES;
-        return base + (com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.active(player,
-            com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.PREDICTIVE_GUIDANCE) ? 4 : 0);
+        return base + (QuantumLinks.active(player,
+            QuantumSynergy.PREDICTIVE_GUIDANCE) ? 4 : 0);
     }
 
     /**
@@ -126,8 +139,8 @@ public final class SmartGuidance {
      * ({@code fcs.MobTrack}): 20, 40 with a Mk.II unit.
      */
     public static int lockMemory(Player player) {
-        return SuitModules.tier(player, SuitModuleType.SMART_GUIDANCE) >= 2 ? com.miophas.singularity_iteration.common.fcs.MobTrack.MEMORY_MK2
-            : com.miophas.singularity_iteration.common.fcs.MobTrack.MEMORY_MK1;
+        return SuitModules.tier(player, SuitModuleType.SMART_GUIDANCE) >= 2 ? MobTrack.MEMORY_MK2
+            : MobTrack.MEMORY_MK1;
     }
 
     /** 0.1.10.0: the entity ids the client of {@code player} has locked (a copy; may hold stale ids: check each with {@link #valid}). */
@@ -144,12 +157,12 @@ public final class SmartGuidance {
         if (target instanceof OwnableEntity own && player.getUUID().equals(own.getOwnerUUID())) return false;
         if (target instanceof Player other && (!player.server.isPvpAllowed() || other.isCreative())) return false;
         // 0.1.8.5: a nano EMP breaks the locks on its wearer for a few seconds
-        if (target instanceof Player other && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.lockJammed(other)) return false;
+        if (target instanceof Player other && NanoSuit.lockJammed(other)) return false;
         // 0.1.8.6: a worn jammer keeps the lock off its wearer
-        if (target instanceof Player other && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.jammerBlocksLock(other)) return false;
+        if (target instanceof Player other && NanoSuit.jammerBlocksLock(other)) return false;
         // 0.1.11.340: nor on a player under optical camouflage (when the camouflage works against players)
-        if (target instanceof Player other && com.miophas.singularity_iteration.common.suit.nano.NanoConfig.camoVsPlayers()
-            && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.camoActive(other)) return false;
+        if (target instanceof Player other && NanoConfig.camoVsPlayers()
+            && NanoSuit.camoActive(other)) return false;
         return true;
     }
 
@@ -160,7 +173,7 @@ public final class SmartGuidance {
         int[] locks = LOCKS.get(player.getUUID());
         if (locks == null || locks.length == 0 || !SuitModules.isActive(player, SuitModuleType.SMART_GUIDANCE)) return;
         // 0.1.8.5: a nano EMP in range scrambles the guidance of other players for a few seconds
-        if (com.miophas.singularity_iteration.common.suit.nano.NanoSuit.guidanceJammed(player)) return;
+        if (NanoSuit.guidanceJammed(player)) return;
         Vec3 v = p.getDeltaMovement();
         double speed = v.length();
         double damage = shotDamage(p, speed);
@@ -183,13 +196,13 @@ public final class SmartGuidance {
         GUIDED.add(new Guided(p, target.getId(), p.tickCount, turnDegrees(player), predictive, law, gravity, expected, mk2));
         if (GUIDED.size() > 512) GUIDED.remove(0);
         // 0.1.11.332: the players near draw its trail (the projectile itself may reach them a tick later)
-        com.miophas.singularity_iteration.common.suit.nano.NanoPackets.broadcast(p, mark(p, player, target, mk2), MARK_RANGE);
+        NanoPackets.broadcast(p, mark(p, player, target, mk2), MARK_RANGE);
     }
 
     /** 0.1.11.332: the mark of a guided shot ({@code FX_GUIDED}): the projectile, a = tier, b = shooter id, c = target id. */
-    static com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx mark(Projectile p, ServerPlayer shooter, LivingEntity target, boolean mk2) {
-        return com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx.simple(p,
-            com.miophas.singularity_iteration.common.suit.nano.NanoPackets.FX_GUIDED, mk2 ? 2 : 1, shooter.getId(), target.getId());
+    static NanoPackets.Fx mark(Projectile p, ServerPlayer shooter, LivingEntity target, boolean mk2) {
+        return NanoPackets.Fx.simple(p,
+            NanoPackets.FX_GUIDED, mk2 ? 2 : 1, shooter.getId(), target.getId());
     }
 
     /**
@@ -201,8 +214,8 @@ public final class SmartGuidance {
         for (Guided g : GUIDED) {
             if (g.projectile() != p) continue;
             Vec3 c = struck.getBoundingBox().getCenter();
-            com.miophas.singularity_iteration.common.suit.SuitPackets.send(shooter, new com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx(
-                struck.getId(), com.miophas.singularity_iteration.common.suit.nano.NanoPackets.FX_GUIDE_HIT, (float) c.x, (float) c.y, (float) c.z,
+            SuitPackets.send(shooter, new NanoPackets.Fx(
+                struck.getId(), NanoPackets.FX_GUIDE_HIT, (float) c.x, (float) c.y, (float) c.z,
                 g.mk2() ? 2 : 1, struck.getId() == g.target() ? 1 : 0, 0, new int[0], new float[0]));
             return true;
         }
@@ -210,9 +223,9 @@ public final class SmartGuidance {
     }
 
     @SubscribeEvent
-    static void onImpact(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
+    static void onImpact(ProjectileImpactEvent event) {
         if (GUIDED.isEmpty() || event.getProjectile().level().isClientSide()) return;
-        if (event.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult eh) hit(event.getProjectile(), eh.getEntity());
+        if (event.getRayTraceResult() instanceof EntityHitResult eh) hit(event.getProjectile(), eh.getEntity());
     }
 
     /**
@@ -247,16 +260,16 @@ public final class SmartGuidance {
 
     /** 0.1.10.23: ticks to the attack the server can see coming (a drawn bow, a swelling creeper), else -1. */
     static double attackTicks(LivingEntity e) {
-        if (e instanceof net.minecraft.world.entity.monster.Creeper c && c.getSwellDir() > 0)
+        if (e instanceof Creeper c && c.getSwellDir() > 0)
             return Math.max(0, (1 - c.getSwelling(1.0F)) * 30);
-        if (e.isUsingItem() && e.getUseItem().getItem() instanceof net.minecraft.world.item.BowItem)
+        if (e.isUsingItem() && e.getUseItem().getItem() instanceof BowItem)
             return Math.max(0, 20 - e.getTicksUsingItem());
         return -1;
     }
 
     /** 0.1.10.23: the damage of one shot: an arrow's base damage x speed (the vanilla hit), 4 for other projectiles. */
     static double shotDamage(Projectile p, double speed) {
-        if (p instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) return Math.max(1, Math.ceil(arrow.getBaseDamage() * speed));
+        if (p instanceof AbstractArrow arrow) return Math.max(1, Math.ceil(arrow.getBaseDamage() * speed));
         return 4;
     }
 
@@ -340,8 +353,8 @@ public final class SmartGuidance {
     }
 
     static boolean predictive(Player player) {
-        return com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.active(player,
-            com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.PREDICTIVE_GUIDANCE);
+        return QuantumLinks.active(player,
+            QuantumSynergy.PREDICTIVE_GUIDANCE);
     }
 
     /**
@@ -365,7 +378,7 @@ public final class SmartGuidance {
     static Vec3 predictedFeet(LivingEntity target, double ticks) {
         Vec3 vel = target.getDeltaMovement();
         double ground = Math.sqrt(vel.x * vel.x + vel.z * vel.z);
-        if (target instanceof net.minecraft.world.entity.Mob mob && ground > 0.01) {
+        if (target instanceof Mob mob && ground > 0.01) {
             var path = mob.getNavigation().getPath();
             if (path != null && !path.isDone()) {
                 Vec3 at = target.position();

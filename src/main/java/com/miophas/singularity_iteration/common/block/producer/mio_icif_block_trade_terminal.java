@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.Direction;
 
 /**
  * 0.1.10.27 (X2): the Trade Terminal block ({@link TradeTerminalBlockEntity}). The placer owns it; players without access
@@ -41,7 +42,7 @@ public class mio_icif_block_trade_terminal extends BaseEntityBlock {
 
     public mio_icif_block_trade_terminal(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     @Override

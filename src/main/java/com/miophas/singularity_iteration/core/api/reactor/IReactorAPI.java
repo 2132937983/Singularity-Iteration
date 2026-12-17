@@ -6,6 +6,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.Collection;
 import java.util.List;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Nuclear reactor API.
@@ -88,7 +89,7 @@ public interface IReactorAPI {
     /**
      * Gets the IDs of all registered reactor components.
      */
-    Collection<net.minecraft.resources.ResourceLocation> getAllReactorComponentIds();
+    Collection<ResourceLocation> getAllReactorComponentIds();
 
     // ========== Reactor monitoring API ==========
 

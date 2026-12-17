@@ -13,6 +13,9 @@ import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
+import com.miophas.singularity_iteration.common.menu.MergedSlots;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 装罐机界面. 0.1.11.116 (processing overhaul M9): the instrument screen (docs/gui_processing_machines.md). The headline is
@@ -45,8 +48,8 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
     private static final int TANK_IN_X = 34, TANK_OUT_X = 152, TANK_Y = 20, TANK_W = 12, TANK_H = 70;
     private static final int PIPE_Y = 26, FILL_Y = 44, ELBOW_X = 62;
     // 0.1.11.176: the bolt stands right on the battery slot (no gap), as in every merged screen
-    private static final int MERGED_BOLT_X = com.miophas.singularity_iteration.common.menu.MergedSlots.BOLT_X,
-        MERGED_BOLT_Y = com.miophas.singularity_iteration.common.menu.MergedSlots.BOLT_Y, MERGED_ARROW_X = 100, MERGED_ARROW_Y = 56;
+    private static final int MERGED_BOLT_X = MergedSlots.BOLT_X,
+        MERGED_BOLT_Y = MergedSlots.BOLT_Y, MERGED_ARROW_X = 100, MERGED_ARROW_Y = 56;
 
     @Override protected boolean merged() { return true; }
     @Override protected int boltX() { return MERGED_BOLT_X; }
@@ -153,9 +156,9 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
         modes[MODES.length] = Component.translatable("gui.mio_icif.canner." + MODES[mode()]);
         iconButton(g, CannerElcMenu.BUTTON_SWITCH_MODE, ICON_CYCLE, false, CannerElcMenu.BUTTON_SWITCH_MODE, mouseX, mouseY,
             List.of(Component.translatable(K + "switch_mode"),
-                Component.translatable("gui.mio_icif.canner.tip.switch_mode", (Object[]) modes).withStyle(net.minecraft.ChatFormatting.GRAY)));
+                Component.translatable("gui.mio_icif.canner.tip.switch_mode", (Object[]) modes).withStyle(ChatFormatting.GRAY)));
         iconButton(g, CannerElcMenu.BUTTON_SWAP_TANKS, ICON_SWAP, false, CannerElcMenu.BUTTON_SWAP_TANKS, mouseX, mouseY,
-            List.of(Component.translatable(K + "swap"), Component.translatable("gui.mio_icif.canner.swap_fluids").withStyle(net.minecraft.ChatFormatting.GRAY)));
+            List.of(Component.translatable(K + "swap"), Component.translatable("gui.mio_icif.canner.swap_fluids").withStyle(ChatFormatting.GRAY)));
         iconButton(g, CannerElcMenu.BUTTON_CLEAR_INPUT, ICON_CLEAR_TANK, false, CannerElcMenu.BUTTON_CLEAR_INPUT, mouseX, mouseY,
             List.of(Component.translatable("gui.mio_icif.canner.clear_input_tank")));
         iconButton(g, CannerElcMenu.BUTTON_CLEAR_OUTPUT, ICON_CLEAR_TANK, false, CannerElcMenu.BUTTON_CLEAR_OUTPUT, mouseX, mouseY,
@@ -190,7 +193,7 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
     // ---- 0.1.11.142: what goes in each slot (the empty slots were all alike); the battery is the base class's ----
 
     @Override
-    protected net.minecraft.world.item.ItemStack slotGhost(Slot slot) {
+    protected ItemStack slotGhost(Slot slot) {
         int m = mode();
         return switch (slot.index) {
             case CannerElcMenu.INPUT_SLOT -> itemOf(switch (m) {
@@ -198,7 +201,7 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
                 case 1 -> "mio_icif:cell/item_cell_water";
                 default -> "mio_icif:cell/item_cell_empty";
             });
-            case CannerElcMenu.MATERIAL_SLOT -> m == 0 ? itemOf("minecraft:bread") : net.minecraft.world.item.ItemStack.EMPTY;
+            case CannerElcMenu.MATERIAL_SLOT -> m == 0 ? itemOf("minecraft:bread") : ItemStack.EMPTY;
             // 0.1.11.175: the battery moved off the furnace block's place, where the base screen looks for it
             case CannerElcMenu.BATTERY_SLOT -> itemOf("mio_icif:normal/item_chargebat_lev0");
             default -> super.slotGhost(slot);

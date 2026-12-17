@@ -14,6 +14,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 /**
  * 0.1.10.12: the reactor blackbox. A failed reactor drops it at the site; it carries the id of the
@@ -54,7 +56,7 @@ public class ReactorBlackboxItem extends Item {
         if (tag.contains(ReactorIncidents.ITEM_CAUSE))
             tooltip.add(Component.translatable("reactor_audit.cause." + tag.getString(ReactorIncidents.ITEM_CAUSE)).withStyle(ChatFormatting.RED));
         if (tag.contains(ReactorIncidents.ITEM_TIME))
-            tooltip.add(Component.literal(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date(tag.getLong(ReactorIncidents.ITEM_TIME))))
+            tooltip.add(Component.literal(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(tag.getLong(ReactorIncidents.ITEM_TIME))))
                 .withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("tooltip.mio_icif.reactor_blackbox.use").withStyle(ChatFormatting.GRAY));
     }

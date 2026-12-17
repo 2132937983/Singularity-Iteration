@@ -19,6 +19,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
+import com.miophas.singularity_iteration.core.api.item.EnergySaving;
+import java.util.Set;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.effect.MobEffect;
 
 /**
  * mio_icif 内部电力护甲基类。
@@ -65,7 +71,7 @@ public class mio_icif_armor_elc extends AbstractElectricArmor {
      */
     @Override
     public boolean isEnchantable(ItemStack stack) {
-        return super.isEnchantable(stack) || stack.is(net.minecraft.tags.ItemTags.ARMOR_ENCHANTABLE);
+        return super.isEnchantable(stack) || stack.is(ItemTags.ARMOR_ENCHANTABLE);
     }
 
     /**
@@ -73,7 +79,7 @@ public class mio_icif_armor_elc extends AbstractElectricArmor {
      * {@code textures/models/armor/<set>_<piece>.png}, the same file the baked model uses.
      * 0.1.8.3: the advanced quantum and heavy quantum chestplates joined.
      */
-    public static final java.util.Set<String> BAKED_SETS = java.util.Set.of("quantum", "advanced_quantum", "heavy_quantum");
+    public static final Set<String> BAKED_SETS = Set.of("quantum", "advanced_quantum", "heavy_quantum");
 
     @Override
     @Nullable
@@ -90,7 +96,7 @@ public class mio_icif_armor_elc extends AbstractElectricArmor {
                 default -> "boots";
             };
             // 0.1.10.30: the palette layers (plating, accent) of the quantum suit, the original texture without a palette
-            return com.miophas.singularity_iteration.common.suit.SuitPalette.texture(stack, "textures/models/armor/" + path + "_" + piece,
+            return SuitPalette.texture(stack, "textures/models/armor/" + path + "_" + piece,
                 MioIcifArmorMaterials.isAccentLayer(layer));
         }
         return ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/armor/" + path + suffix + ".png");
@@ -103,7 +109,7 @@ public class mio_icif_armor_elc extends AbstractElectricArmor {
     @Override
     public Holder<SoundEvent> getEquipSound() {
         Holder<SoundEvent> sound = super.getEquipSound();
-        return sound != null ? sound : net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_IRON;
+        return sound != null ? sound : SoundEvents.ARMOR_EQUIP_IRON;
     }
 
     @Override
@@ -142,7 +148,7 @@ public class mio_icif_armor_elc extends AbstractElectricArmor {
      * Renews a passive armor effect only when missing, weaker, or below {@code threshold} ticks remaining.
      * Avoids sending {@code ClientboundUpdateMobEffectPacket} and firing advancement triggers every tick.
      */
-    public static void renewEffect(Player player, Holder<net.minecraft.world.effect.MobEffect> effect,
+    public static void renewEffect(Player player, Holder<MobEffect> effect,
                                    int duration, int amplifier, int threshold,
                                    boolean ambient, boolean visible, boolean showIcon) {
         MobEffectInstance current = player.getEffect(effect);
@@ -154,12 +160,12 @@ public class mio_icif_armor_elc extends AbstractElectricArmor {
 
     public boolean hasEnoughEnergy(ItemStack stack, long amount) {
         // 0.1.10.5: the cost after Energy Saving, as the debit takes it
-        return getEnergy(stack) >= com.miophas.singularity_iteration.core.api.item.EnergySaving.maxCost(stack, amount);
+        return getEnergy(stack) >= EnergySaving.maxCost(stack, amount);
     }
 
     public boolean consumeEnergy(ItemStack stack) {
         if (hasEnoughEnergy(stack)) {
-            extractEnergy(stack, com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(stack, getEnergyPerTick()));
+            extractEnergy(stack, EnergySaving.apply(stack, getEnergyPerTick()));
             return true;
         }
         return false;

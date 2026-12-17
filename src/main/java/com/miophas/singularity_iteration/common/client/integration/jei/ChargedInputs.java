@@ -31,6 +31,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.neoforged.fml.ModList;
 
 /**
  * 0.1.10.14: charged batteries, crystals, energy tools and armor and charged storage blocks match
@@ -52,7 +53,7 @@ public final class ChargedInputs {
      * JEI 19.27 and later match with the Recipe context, where charge does not count: the extension then stays out of the way,
      * so a recipe slot shows only the empty stack (mio_icif:electric) and pattern encoders record that, never the charged one.
      */
-    static final boolean OLD_JEI = net.neoforged.fml.ModList.get().getModContainerById("jei")
+    static final boolean OLD_JEI = ModList.get().getModContainerById("jei")
         .map(c -> c.getModInfo().getVersion().compareTo(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("19.27")) < 0)
         .orElse(false);
 
@@ -103,7 +104,7 @@ public final class ChargedInputs {
     }
 
     /** 0.1.11.194: already given a subtype interpreter here. */
-    static boolean isRegistered(net.minecraft.world.item.Item item) {
+    static boolean isRegistered(Item item) {
         return ITEMS.contains(item);
     }
 

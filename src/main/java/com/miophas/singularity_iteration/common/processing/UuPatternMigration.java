@@ -10,6 +10,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
 /** Prepare a crystal replacement without mutating caller-owned inventory or trusting legacy costs. */
 public final class UuPatternMigration {
@@ -36,11 +39,11 @@ public final class UuPatternMigration {
         return Double.compare(original.buckets(),quote.buckets())==0?original:new StoredPattern(original.item(),quote.buckets(),original.energy());
     }
     /** All-or-nothing recovery of known legacy pattern records; unknown fields or identities retain the whole list. */
-    public static java.util.List<StoredPattern> recover(ListTag records,HolderLookup.Provider registries,Function<ItemStack,UuQuoteBook.Quote> quotes){
+    public static List<StoredPattern> recover(ListTag records,HolderLookup.Provider registries,Function<ItemStack,UuQuoteBook.Quote> quotes){
         if(records.size()>64)return null;
-        var result=new java.util.ArrayList<StoredPattern>();
+        var result=new ArrayList<StoredPattern>();
         for(var raw:records){
-            if(!(raw instanceof CompoundTag tag)||!java.util.Set.of("scex_pattern_version","item","uu_matter_cost_buckets","energy_cost").containsAll(tag.getAllKeys())
+            if(!(raw instanceof CompoundTag tag)||!Set.of("scex_pattern_version","item","uu_matter_cost_buckets","energy_cost").containsAll(tag.getAllKeys())
                 ||!tag.contains("item",Tag.TAG_COMPOUND)||!tag.contains("uu_matter_cost_buckets",Tag.TAG_DOUBLE)||!tag.contains("energy_cost",Tag.TAG_LONG)
                 ||tag.getLong("energy_cost")<0||tag.contains("scex_pattern_version")&&(!tag.contains("scex_pattern_version",Tag.TAG_INT)||tag.getInt("scex_pattern_version")!=1))return null;
             ItemStack item;
@@ -50,6 +53,6 @@ public final class UuPatternMigration {
             var quote=quotes.apply(item.copy());if(quote==null||!StoredPattern.validCosts(quote.buckets(),tag.getLong("energy_cost")))return null;
             result.add(new StoredPattern(item,quote.buckets(),tag.getLong("energy_cost")));
         }
-        return java.util.List.copyOf(result);
+        return List.copyOf(result);
     }
 }

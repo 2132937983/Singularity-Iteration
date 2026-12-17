@@ -12,6 +12,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.HashMap;
 import java.util.Map;
+import com.miophas.singularity_iteration.common.client.ClientPacketHandlers;
 
 /**
  * OD扫描器扫描结果数据包
@@ -71,7 +72,7 @@ public record ODScannerResultPacket(Map<String, Integer> scanResults) implements
         }
 
         context.enqueueWork(() -> {
-            com.miophas.singularity_iteration.common.client.ClientPacketHandlers.handleODScannerResult(packet);
+            ClientPacketHandlers.handleODScannerResult(packet);
         });
     }
 }

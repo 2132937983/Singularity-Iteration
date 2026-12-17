@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.core.api.item;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.world.item.ItemStack;
+import java.util.Objects;
 
 /**
  * <p><b>EN:</b> Extra EU capacity of one electric armor piece from its own data (0.1.8.5), for
@@ -28,7 +29,7 @@ public final class ArmorCapacityBonus {
 
     /** EN: Registers a provider once during mod construction. ZH: 在模组构造期间注册一次。JA: MOD 構築中に 1 回登録する。 */
     public static void register(Provider provider) {
-        PROVIDERS.add(java.util.Objects.requireNonNull(provider));
+        PROVIDERS.add(Objects.requireNonNull(provider));
     }
 
     /** EN: Sum of all providers for {@code stack} (0 for an empty stack). ZH: {@code stack} 的所有提供者之和。JA: {@code stack} に対する全プロバイダーの合計。 */

@@ -14,6 +14,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.mojang.logging.LogUtils;
+import java.util.UUID;
+import net.minecraft.nbt.IntTag;
 
 /**
  * Global futures market data. This class is the database layer.
@@ -28,7 +31,7 @@ import java.util.Map;
  */
 @SuppressWarnings("null")
 public class FutureMarketData extends SavedData {
-    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
 
     private static final String DATA_NAME = "mio_icif_future_market";
     private static final int HISTORY_DAYS = 20;
@@ -66,7 +69,7 @@ public class FutureMarketData extends SavedData {
     private long countersDay = Long.MIN_VALUE;
 
     /** 0.1.10.20: items each player bought or sold today, over all futures machines (the daily limit). */
-    private final Map<java.util.UUID, Integer> playerVolume = new HashMap<>();
+    private final Map<UUID, Integer> playerVolume = new HashMap<>();
 
     /** 0.1.10.20: items of each commodity that the market bought from all players today (the daily buy budget). */
     private final Map<String, Integer> systemBought = new HashMap<>();
@@ -115,7 +118,7 @@ public class FutureMarketData extends SavedData {
         for (String key : volumeTag.getAllKeys()) {
             if (data.playerVolume.size() >= MAX_COUNTER_ENTRIES) break;
             try {
-                data.playerVolume.put(java.util.UUID.fromString(key), Math.max(0, volumeTag.getInt(key)));
+                data.playerVolume.put(UUID.fromString(key), Math.max(0, volumeTag.getInt(key)));
             } catch (IllegalArgumentException notUuid) {
                 badPlayers++;   // 0.1.11.367: counted and logged below (was silent)
             }
@@ -196,7 +199,7 @@ public class FutureMarketData extends SavedData {
         for (Map.Entry<String, List<Integer>> entry : priceHistory.entrySet()) {
             ListTag list = new ListTag();
             for (Integer price : entry.getValue()) {
-                list.add(net.minecraft.nbt.IntTag.valueOf(price));
+                list.add(IntTag.valueOf(price));
             }
             historyTag.put(entry.getKey(), list);
         }
@@ -316,13 +319,13 @@ public class FutureMarketData extends SavedData {
     }
 
     /** Items that {@code player} bought or sold today on all futures machines of the server. */
-    public int getPlayerVolume(java.util.UUID player) {
+    public int getPlayerVolume(UUID player) {
         rollCounters();
         return playerVolume.getOrDefault(player, 0);
     }
 
     /** Adds a trade of {@code items} to the daily count of {@code player}. */
-    public void addPlayerVolume(java.util.UUID player, int items) {
+    public void addPlayerVolume(UUID player, int items) {
         rollCounters();
         if (items <= 0 || !playerVolume.containsKey(player) && playerVolume.size() >= MAX_COUNTER_ENTRIES) return;
         playerVolume.merge(player, items, (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));

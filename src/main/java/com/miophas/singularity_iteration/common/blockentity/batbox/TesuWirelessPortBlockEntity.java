@@ -5,6 +5,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import java.util.Objects;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
  * 0.1.11.158: the TESU wireless output port. In a port slot of a formed TESU it is the centre of a wireless field
@@ -20,13 +22,13 @@ public class TesuWirelessPortBlockEntity extends BlockEntity {
     }
 
     /** 0.1.11.206: for the wireless induction port, a wireless output port of its own type. */
-    protected TesuWirelessPortBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+    protected TesuWirelessPortBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
 
     /** Bound to a controller, or let go ({@code null}). */
     public void bind(@Nullable BlockPos pos) {
-        if (java.util.Objects.equals(controller, pos)) return;
+        if (Objects.equals(controller, pos)) return;
         controller = pos == null ? null : pos.immutable();
         setChanged();
     }

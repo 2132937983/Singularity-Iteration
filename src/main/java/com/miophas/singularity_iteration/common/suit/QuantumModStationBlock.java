@@ -19,6 +19,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.Direction;
 
 /** Quantum modification station block: a work pad with an emitter frame. */
 @SuppressWarnings("null")
@@ -28,10 +29,10 @@ public class QuantumModStationBlock extends mio_icif_entity_block {
     /** Emitter frame at the back (model faces north, back = south). */
     private static final VoxelShape[] SHAPES = new VoxelShape[4];
     static {
-        SHAPES[net.minecraft.core.Direction.NORTH.get2DDataValue()] = Shapes.or(BASE, box(1, 7, 12, 15, 16, 15));
-        SHAPES[net.minecraft.core.Direction.SOUTH.get2DDataValue()] = Shapes.or(BASE, box(1, 7, 1, 15, 16, 4));
-        SHAPES[net.minecraft.core.Direction.EAST.get2DDataValue()] = Shapes.or(BASE, box(1, 7, 1, 4, 16, 15));
-        SHAPES[net.minecraft.core.Direction.WEST.get2DDataValue()] = Shapes.or(BASE, box(12, 7, 1, 15, 16, 15));
+        SHAPES[Direction.NORTH.get2DDataValue()] = Shapes.or(BASE, box(1, 7, 12, 15, 16, 15));
+        SHAPES[Direction.SOUTH.get2DDataValue()] = Shapes.or(BASE, box(1, 7, 1, 15, 16, 4));
+        SHAPES[Direction.EAST.get2DDataValue()] = Shapes.or(BASE, box(1, 7, 1, 4, 16, 15));
+        SHAPES[Direction.WEST.get2DDataValue()] = Shapes.or(BASE, box(12, 7, 1, 15, 16, 15));
     }
 
     public QuantumModStationBlock(Properties properties) {

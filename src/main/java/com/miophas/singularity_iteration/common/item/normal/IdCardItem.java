@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
+import java.util.Locale;
 
 /**
  * 0.1.10.28 (X4): the ID card of the exchange ({@link IdCards}). Blank: using it makes it the user's personal card. Personal
@@ -60,7 +61,7 @@ public class IdCardItem extends Item {
         }
         if (!level.isClientSide && player instanceof ServerPlayer sp) {
             IdCardRules.Check check = IdCards.check(sp.server, c, sp.getUUID());
-            sp.displayClientMessage(Component.translatable("message.mio_icif.card.status." + check.name().toLowerCase(java.util.Locale.ROOT),
+            sp.displayClientMessage(Component.translatable("message.mio_icif.card.status." + check.name().toLowerCase(Locale.ROOT),
                 c.issuerName(), Component.translatable("gui.mio_icif.terminal.level." + c.level()), c.expiry() - ExchangeService.today(sp.server) + 1), false);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

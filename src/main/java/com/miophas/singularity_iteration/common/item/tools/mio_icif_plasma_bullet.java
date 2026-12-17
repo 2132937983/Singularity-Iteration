@@ -25,6 +25,14 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 
 /**
  * 等离子弹 - 对齐 IC2 1.7.10 的 {@code EntityParticle}（{@code PlasmaLauncher} 的发射物）。
@@ -65,7 +73,7 @@ public class mio_icif_plasma_bullet extends IndependentElectricProjectile {
     public void tick() {
         // 0.1.10.4: only a player who may build melts the path (a Wingman's bolt leaves the terrain)
         if (!level().isClientSide && !isRemoved() && terrainAllowed()
-                && com.miophas.singularity_iteration.common.Singularity_Iteration_Config.weaponsDamageTerrain()) {   // 0.1.11.197 (D6)
+                && Singularity_Iteration_Config.weaponsDamageTerrain()) {   // 0.1.11.197 (D6)
             Vec3 start = position();
             Vec3 end = start.add(getDeltaMovement());
             meltAlongPath(start, end);
@@ -80,14 +88,14 @@ public class mio_icif_plasma_bullet extends IndependentElectricProjectile {
         for (int i = 0; i < 5; i++) {
             Vec3 at = p.subtract(v.scale(random.nextDouble()));
             if (at.distanceToSqr(from) < 9) continue;            // keep the shooter's view clear
-            level().addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, at.x + (random.nextDouble() - 0.5) * 0.3,
+            level().addParticle(ParticleTypes.ELECTRIC_SPARK, at.x + (random.nextDouble() - 0.5) * 0.3,
                 at.y + (random.nextDouble() - 0.5) * 0.3, at.z + (random.nextDouble() - 0.5) * 0.3,
                 (random.nextDouble() - 0.5) * 0.12, (random.nextDouble() - 0.5) * 0.12, (random.nextDouble() - 0.5) * 0.12);
         }
         for (int i = 0; i < 2; i++) {
             Vec3 at = p.subtract(v.scale(random.nextDouble()));
             if (at.distanceToSqr(from) < 9) continue;
-            level().addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.72F, 0.38F, 1.0F), 1.3F),
+            level().addParticle(new DustParticleOptions(new org.joml.Vector3f(0.72F, 0.38F, 1.0F), 1.3F),
                 at.x, at.y, at.z, 0, 0.02, 0);
         }
     }
@@ -118,13 +126,13 @@ public class mio_icif_plasma_bullet extends IndependentElectricProjectile {
     /** 0.1.10.4: impact flash: a white core flash, a ring of violet sparks and rising embers. */
     private void impact(Vec3 at) {
         if (!(level() instanceof ServerLevel level)) return;
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 36, 0.35, 0.35, 0.35, 0.45);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, 0.12);
-        level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.72F, 0.38F, 1.0F), 1.6F),
+        level.sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 36, 0.35, 0.35, 0.35, 0.45);
+        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, 0.12);
+        level.sendParticles(new DustParticleOptions(new org.joml.Vector3f(0.72F, 0.38F, 1.0F), 1.6F),
             at.x, at.y, at.z, 24, 0.5, 0.5, 0.5, 0.05);
-        level.playSound(null, at.x, at.y, at.z, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ENERGY_HIT.get(),
-            net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.6F + random.nextFloat() * 0.15F);
+        level.playSound(null, at.x, at.y, at.z, mio_icif_sounds.ENERGY_HIT.get(),
+            SoundSource.PLAYERS, 1.0F, 0.6F + random.nextFloat() * 0.15F);
     }
 
     /**
@@ -150,7 +158,7 @@ public class mio_icif_plasma_bullet extends IndependentElectricProjectile {
 
         level.explode(this, level.damageSources().explosion(this, player), new HeatExplosionCalculator(player),
             center.x, center.y, center.z, EXPLOSION_POWER, false,
-            com.miophas.singularity_iteration.common.Singularity_Iteration_Config.weaponsDamageTerrain()
+            Singularity_Iteration_Config.weaponsDamageTerrain()
                 ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);   // 0.1.11.197 (D6)
         return true;
     }
@@ -219,7 +227,7 @@ public class mio_icif_plasma_bullet extends IndependentElectricProjectile {
     }
 
     /** Smelting result per block type for this bolt; {@link #NOT_SMELTABLE} marks a block without one. */
-    private final java.util.Map<Block, BlockState> smeltCache = new java.util.IdentityHashMap<>();
+    private final Map<Block, BlockState> smeltCache = new IdentityHashMap<>();
     private static final BlockState NOT_SMELTABLE = Blocks.AIR.defaultBlockState();
 
     /** The block a smelting recipe turns {@code state} into, or null (0.1.11.193, W-19: cached). */
@@ -258,21 +266,21 @@ public class mio_icif_plasma_bullet extends IndependentElectricProjectile {
     private static final float VANILLA_CENTRE_DAMAGE = 7.0F * 2.0F * EXPLOSION_POWER + 1.0F;
 
     private static final class HeatExplosionCalculator extends ExplosionDamageCalculator {
-        private final net.minecraft.world.entity.Entity shooter;
+        private final Entity shooter;
 
-        HeatExplosionCalculator(net.minecraft.world.entity.Entity shooter) {
+        HeatExplosionCalculator(Entity shooter) {
             this.shooter = shooter;
         }
 
         /** 0.1.11.193 (T0, W-01): the blast spares the one who fired it. */
         @Override
-        public boolean shouldDamageEntity(Explosion explosion, net.minecraft.world.entity.Entity entity) {
+        public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
             return entity != shooter && super.shouldDamageEntity(explosion, entity);
         }
 
         /** 0.1.11.193 (T0, W-01): scaled so the centre deals {@link #ENTITY_DAMAGE_CAP}. */
         @Override
-        public float getEntityDamageAmount(Explosion explosion, net.minecraft.world.entity.Entity entity) {
+        public float getEntityDamageAmount(Explosion explosion, Entity entity) {
             return super.getEntityDamageAmount(explosion, entity) * (ENTITY_DAMAGE_CAP / VANILLA_CENTRE_DAMAGE);
         }
 

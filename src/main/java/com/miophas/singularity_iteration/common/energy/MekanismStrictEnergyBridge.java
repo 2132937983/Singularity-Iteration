@@ -19,6 +19,12 @@ import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.capabilities.ItemCapability;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess;
+import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * Optional Mekanism strict-energy view. The class has no Mekanism link at
@@ -49,7 +55,7 @@ public final class MekanismStrictEnergyBridge {
      * configuration reload applies from the next tick. Other threads read it every time, as before.
      */
     public static long joulesPerEu() {
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = ServerLifecycleHooks.getCurrentServer();
         if (server == null || !server.isSameThread()) return readJoulesPerEu();
         long tick = server.getTickCount();
         if (ratioServer == server && ratioTick == tick) return cachedRatio;
@@ -162,8 +168,8 @@ public final class MekanismStrictEnergyBridge {
      * 0.1.10.44 (I-4): one strict-energy view per FE port (a port belongs to one side of one machine). Each capability query
      * made a new {@code Proxy}. Weak keys and weakly held views: an entry goes when nobody holds its view.
      */
-    private static final java.util.Map<IEnergyStorage, java.lang.ref.WeakReference<Object>> BLOCK_VIEWS =
-        java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<IEnergyStorage, WeakReference<Object>> BLOCK_VIEWS =
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     private static Object handler(AbstractEnergyBlockEntity machine, Direction side) {
         // Match the FE bridge: side-restricted producers/converters expose no
@@ -175,7 +181,7 @@ public final class MekanismStrictEnergyBridge {
         Object view = known == null ? null : known.get();
         if (view == null) {
             view = proxy(new BlockView(machine, side, port));
-            if (view != null) BLOCK_VIEWS.put(port, new java.lang.ref.WeakReference<>(view));
+            if (view != null) BLOCK_VIEWS.put(port, new WeakReference<>(view));
         }
         return view;
     }
@@ -278,7 +284,7 @@ public final class MekanismStrictEnergyBridge {
             this.port = port;
         }
         private FeMachineBridge bridge() { return owner.scexFeBridge(); }
-        private com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess storage() {
+        private IEnergyStorageAccess storage() {
             return owner.getEnergyStorage();
         }
         @Override protected long eu() { return storage().getAmount(); }

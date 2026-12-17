@@ -9,6 +9,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 0.1.11.16: the condenser's mimic: steam from its tank through the cooled tubes, the vents' fans on top, the distilled water
@@ -35,9 +39,9 @@ public class CondenserScreen extends MimicScreen<CondenserMenu> {
 
     /** 0.1.11.151: the four vent slots show a vent's silhouette; the others their type's (the battery). */
     @Override
-    protected net.minecraft.world.item.ItemStack slotGhost(net.minecraft.world.inventory.Slot slot) {
-        return slot.index < 4 ? new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "reactor/item_reactor_vent"))) : super.slotGhost(slot);
+    protected ItemStack slotGhost(Slot slot) {
+        return slot.index < 4 ? new ItemStack(BuiltInRegistries.ITEM.get(
+            ResourceLocation.fromNamespaceAndPath("mio_icif", "reactor/item_reactor_vent"))) : super.slotGhost(slot);
     }
 
     @Override

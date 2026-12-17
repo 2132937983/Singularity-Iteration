@@ -9,6 +9,8 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import java.util.OptionalInt;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Powder recipe.
@@ -77,7 +79,7 @@ public class mio_icif_PowderRecipe implements Recipe<mio_icif_SingleItemRecipeIn
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.PISTON);
+        return new ItemStack(Blocks.PISTON);
     }
 
     /**
@@ -96,8 +98,8 @@ public class mio_icif_PowderRecipe implements Recipe<mio_icif_SingleItemRecipeIn
      * 0.1.11.108 (processing overhaul M1): a time the recipe sets for the macerator, which then runs it for that many
      * ticks at its own power; empty when the recipe gives none (the time follows the material's work index).
      */
-    public java.util.OptionalInt processingTimeOverride() {
-        return processingTime > 0 ? java.util.OptionalInt.of(processingTime) : java.util.OptionalInt.empty();
+    public OptionalInt processingTimeOverride() {
+        return processingTime > 0 ? OptionalInt.of(processingTime) : OptionalInt.empty();
     }
 
     /**

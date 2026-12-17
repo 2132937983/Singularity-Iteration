@@ -21,6 +21,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.client.Minecraft;
 
 /**
  * 0.1.11.217: the native EMI pages of the processing machines (macerator, ore washer, thermal centrifuge, extractor,
@@ -52,7 +53,7 @@ public final class SiEmiMachines {
         each(registry, "compressor", recipes.getAllRecipesFor(mio_icif_ModRecipes.COMPRESSOR_TYPE.get()),
             h -> itemMachine(MioIcifEmiPlugin.COMPRESSOR, id(h), MachineRecipeViews.compressor(h.value())));
         // 0.1.10.29: the wood recipe is shown once per planks recipe
-        var level = net.minecraft.client.Minecraft.getInstance().level;
+        var level = Minecraft.getInstance().level;
         each(registry, "blockCutter", mio_icif_BlockCutterRecipe.displays(recipes, level == null ? null : level.registryAccess(),
                 recipes.getAllRecipesFor(mio_icif_ModRecipes.BLOCK_CUTTER_TYPE.get())),
             h -> itemMachine(MioIcifEmiPlugin.BLOCK_CUTTER, id(h), MachineRecipeViews.blockCutter(h.value())));

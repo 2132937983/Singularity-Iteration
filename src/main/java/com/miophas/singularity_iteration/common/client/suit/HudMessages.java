@@ -19,6 +19,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
+import java.util.Locale;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 
 /**
  * 0.1.11.5: the situational messages of the passive suit HUD. Each source posts a message while its situation holds
@@ -90,16 +94,16 @@ public final class HudMessages {
         double vs = (player.getY() - player.yo) * 20;
         if (vs < -6 && mc.level != null) {
             var from = player.position();
-            var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(from, from.add(0, -64, 0),
-                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, player));
-            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+            var hit = mc.level.clip(new ClipContext(from, from.add(0, -64, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
+            if (hit.getType() != HitResult.Type.MISS) {
                 double drop = from.y - hit.getLocation().y, seconds = drop / -vs;
                 if (seconds < 3) post("ground", P_GROUND, seconds < 1.5 ? CRIT : WARN, Component.translatable("hud.mio_icif.msg.ground"),
-                    Component.translatable("hud.mio_icif.msg.ground.detail", Math.round(drop), String.format(java.util.Locale.ROOT, "%.1f", seconds)));
+                    Component.translatable("hud.mio_icif.msg.ground.detail", Math.round(drop), String.format(Locale.ROOT, "%.1f", seconds)));
             }
         }
         var chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (chest.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) {
+        if (chest.getItem() instanceof AbstractElectricArmor armor) {
             long max = armor.getMaxEnergy(chest);
             float f = max <= 0 ? 1 : SuitModules.energy(chest) / (float) max;
             if (f < 0.2F) post("flight_energy", P_ENERGY + 1, f < 0.08F ? CRIT : WARN, Component.translatable("hud.mio_icif.msg.flight_energy"),
@@ -138,7 +142,7 @@ public final class HudMessages {
         }
         post("incoming", P_INCOMING, hits > 0 ? CRIT : WARN, Component.translatable("hud.mio_icif.msg.incoming"),
             Component.translatable("hud.mio_icif.msg.incoming.detail", from == null ? Component.empty() : direction(player, from),
-                alerts.size(), String.format(java.util.Locale.ROOT, "%.1f", soonest)));
+                alerts.size(), String.format(Locale.ROOT, "%.1f", soonest)));
     }
 
     private static void blasts(LocalPlayer player) {
@@ -152,12 +156,12 @@ public final class HudMessages {
         boolean inside = dist <= worst.radius();
         post("blast", P_BLAST, inside ? CRIT : WARN, Component.translatable("hud.mio_icif.msg.blast"),
             Component.translatable(inside ? "hud.mio_icif.msg.blast.inside" : "hud.mio_icif.msg.blast.detail",
-                direction(player, worst.entity().position()), Math.round(dist), String.format(java.util.Locale.ROOT, "%.1f", worst.seconds())));
+                direction(player, worst.entity().position()), Math.round(dist), String.format(Locale.ROOT, "%.1f", worst.seconds())));
     }
 
     private static void energy(LocalPlayer player) {
         var helmet = player.getItemBySlot(EquipmentSlot.HEAD);
-        if (!(helmet.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor)) return;
+        if (!(helmet.getItem() instanceof AbstractElectricArmor armor)) return;
         long max = armor.getMaxEnergy(helmet);
         if (max <= 0) return;
         float f = SuitModules.energy(helmet) / (float) max;

@@ -15,6 +15,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.suit.SuitEnergyPool;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
 
 /**
  * Entanglement links (0.1.10.1). The worn quantum chestplate is the link hub: its component
@@ -101,8 +103,8 @@ public final class QuantumLinks {
 
     private static CoreState coreState(Player player, ItemStack piece) {
         SuitModuleType core = SuitModuleType.COMPUTE_CORE;
-        return !com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState.isEnabled(piece, core.featureKey()) ? CoreState.OFF
-            : !com.miophas.singularity_iteration.common.suit.SuitEnergyPool.canPay(player, piece, Math.max(1, core.drainPerTick())) ? CoreState.NO_POWER
+        return !ArmorFeatureState.isEnabled(piece, core.featureKey()) ? CoreState.OFF
+            : !SuitEnergyPool.canPay(player, piece, Math.max(1, core.drainPerTick())) ? CoreState.NO_POWER
             : CoreState.ACTIVE;
     }
 

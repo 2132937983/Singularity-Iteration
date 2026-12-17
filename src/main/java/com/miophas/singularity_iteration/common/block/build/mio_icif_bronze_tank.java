@@ -36,6 +36,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.level.LevelAccessor;
 
 @SuppressWarnings("null")
 public class mio_icif_bronze_tank extends mio_icif_entity_block {
@@ -73,7 +76,7 @@ public class mio_icif_bronze_tank extends mio_icif_entity_block {
 
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-                                  net.minecraft.world.level.LevelAccessor level, BlockPos currentPos, BlockPos neighborPos) {
+                                  LevelAccessor level, BlockPos currentPos, BlockPos neighborPos) {
         if (direction == Direction.UP) {
             state = state.setValue(CONNECTED_UP, neighborState.getBlock() instanceof mio_icif_bronze_tank);
         } else if (direction == Direction.DOWN) {
@@ -143,7 +146,7 @@ public class mio_icif_bronze_tank extends mio_icif_entity_block {
         ItemStack dropStack = new ItemStack(this);
         BlockEntity blockEntity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (blockEntity instanceof mio_icif_bronze_tank_entity tankEntity) {
-            net.minecraft.core.HolderLookup.Provider registries = tankEntity.getLevel() != null ? tankEntity.getLevel().registryAccess() : null;
+            HolderLookup.Provider registries = tankEntity.getLevel() != null ? tankEntity.getLevel().registryAccess() : null;
             if (registries != null) {
                 CompoundTag blockEntityTag = tankEntity.saveWithId(registries);
                 dropStack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(blockEntityTag));
@@ -165,15 +168,15 @@ public class mio_icif_bronze_tank extends mio_icif_entity_block {
                 if (!fluidStack.isEmpty()) {
                     tooltip.add(Component.translatable("tooltip.mio_icif.tank.fluid",
                             fluidStack.getHoverName(), fluidStack.getAmount(), mio_icif_bronze_tank_entity.TANK_CAPACITY)
-                            .withStyle(net.minecraft.ChatFormatting.GRAY));
+                            .withStyle(ChatFormatting.GRAY));
                 } else {
                     tooltip.add(Component.translatable("tooltip.mio_icif.tank.empty")
-                            .withStyle(net.minecraft.ChatFormatting.GRAY));
+                            .withStyle(ChatFormatting.GRAY));
                 }
             }
         }
         tooltip.add(Component.translatable("tooltip.mio_icif.tank.capacity", mio_icif_bronze_tank_entity.TANK_CAPACITY)
-                .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                .withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Nullable

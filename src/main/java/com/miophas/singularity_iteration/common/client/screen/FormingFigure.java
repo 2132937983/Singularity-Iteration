@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.menu.MergedSlots;
 
 /**
  * 0.1.11.115 (processing overhaul M8): the metal formers' figure, by mode, from the side. Rolling: two rolls turning the
@@ -119,7 +120,7 @@ final class FormingFigure {
                 }
             }
         }
-        MachineArt.tray(g, com.miophas.singularity_iteration.common.menu.MergedSlots.Former.OUT_X,
-            com.miophas.singularity_iteration.common.menu.MergedSlots.Former.OUT_Y);
+        MachineArt.tray(g, MergedSlots.Former.OUT_X,
+            MergedSlots.Former.OUT_Y);
     }
 }

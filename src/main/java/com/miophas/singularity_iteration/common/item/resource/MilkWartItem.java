@@ -10,6 +10,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.neoforged.neoforge.common.EffectCures;
 
 /**
  * <p><b>EN:</b> Milk Wart (0.1.10.6). Eaten like food, it works like a bucket of milk: it removes the
@@ -33,13 +35,13 @@ public class MilkWartItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         ItemStack result = super.finishUsingItem(stack, level, entity);
-        if (!level.isClientSide) entity.removeEffectsCuredBy(net.neoforged.neoforge.common.EffectCures.MILK);
+        if (!level.isClientSide) entity.removeEffectsCuredBy(EffectCures.MILK);
         return result;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.mio_icif.milk_wart").withStyle(net.minecraft.ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.mio_icif.milk_wart").withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, context, tooltip, flag);
     }
 }

@@ -12,6 +12,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyTally;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 @SuppressWarnings("null")
 public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAccess {
@@ -39,7 +47,7 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
     /** 0.1.11.399: the last network commit that listed this storage (finds one listed twice). */
     private Object scexTransaction;
     private long scexFraction;
-    private final com.miophas.singularity_iteration.core.runtime.energy.InternalPaymentLedger scexPayments = new com.miophas.singularity_iteration.core.runtime.energy.InternalPaymentLedger();
+    private final InternalPaymentLedger scexPayments = new InternalPaymentLedger();
 
     /**
      * Pay from this storage before invoking an effect with foreign callbacks.
@@ -52,12 +60,12 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         if (!(level instanceof ServerLevel world) || pos == null) return null;
         if (!world.getServer().isSameThread()) throw new IllegalStateException("Payment requires server thread");
         var chunk = world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        if (chunk == null || !world.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(pos))) return null;
-        var tile = chunk.getBlockEntity(pos, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK);
-        boolean owns = tile instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity machine
+        if (chunk == null || !world.shouldTickBlocksAt(ChunkPos.asLong(pos))) return null;
+        var tile = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
+        boolean owns = tile instanceof AbstractEnergyBlockEntity machine
             && machine.getEnergyStorageInternal() == this
             || tile instanceof EnergyComponentHost host && host.energyComponent().internalStorage() == this
-            || tile instanceof com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource demand && demand.ownedEnergy() == this;
+            || tile instanceof DemandEnergySource demand && demand.ownedEnergy() == this;
         if (!owns || tile.isRemoved()) return null;
         var ticket = scexPayments.reserve(energy, amount);
         if (ticket == null) return null;
@@ -67,9 +75,9 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
 
     public static final class InternalPayment {
         private final CustomEUEnergyStorage storage;
-        private final com.miophas.singularity_iteration.core.runtime.energy.InternalPaymentLedger.Ticket ticket;
+        private final InternalPaymentLedger.Ticket ticket;
         private final ServerLevel world;
-        private InternalPayment(CustomEUEnergyStorage storage, com.miophas.singularity_iteration.core.runtime.energy.InternalPaymentLedger.Ticket ticket, ServerLevel world) {
+        private InternalPayment(CustomEUEnergyStorage storage, InternalPaymentLedger.Ticket ticket, ServerLevel world) {
             this.storage = storage; this.ticket = ticket; this.world = world;
         }
         public long amount() { return ticket.amount(); }
@@ -143,7 +151,7 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         var last = scexQuote;
         if (last != null && last.cell == cellQuote && last.amount == energy && last.capacity == room && last.maxReceive == maxReceive
                 && last.maxExtract == maxExtract && last.output == powerOutput && last.source == isPowerSource && last.outputEnabled == outputEnabled
-                && last.ownerLevel == level && java.util.Objects.equals(last.ownerPosition, pos)) return last;
+                && last.ownerLevel == level && Objects.equals(last.ownerPosition, pos)) return last;
         return scexQuote = new NetworkQuote(level, pos == null ? null : pos.immutable(), energy, room, maxReceive, maxExtract, powerOutput, isPowerSource, outputEnabled, cellQuote);
     }
 
@@ -153,9 +161,9 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
      * assigns primitive fields; dirty marking follows the complete commit.
      * No old grid/API method is invoked and nominal capacity is not a clamp.
      */
-    public static boolean scexCommitNetwork(java.util.List<NetworkWrite> requested,
-                                            long dissipated, java.util.function.BooleanSupplier current) {
-        return scexCommitNetwork(requested, java.util.List.of(), dissipated, current);
+    public static boolean scexCommitNetwork(List<NetworkWrite> requested,
+                                            long dissipated, BooleanSupplier current) {
+        return scexCommitNetwork(requested, List.of(), dissipated, current);
     }
 
     /**
@@ -164,20 +172,20 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
      * NetworkCell additionally enforces thread ownership and revision validity.
      * No extra cell is wrapped through a legacy energy interface or setter.
      */
-    public static boolean scexCommitNetwork(java.util.List<NetworkWrite> requested,
-                                            java.util.List<NetworkCell.Write> additional,
-                                            long dissipated, java.util.function.BooleanSupplier current) {
+    public static boolean scexCommitNetwork(List<NetworkWrite> requested,
+                                            List<NetworkCell.Write> additional,
+                                            long dissipated, BooleanSupplier current) {
         return scexCommitNetwork(requested, additional, EnergyAmount.of(dissipated), current);
     }
-    public static boolean scexCommitNetwork(java.util.List<NetworkWrite> requested,
-                                            java.util.List<NetworkCell.Write> additional,
-                                            EnergyAmount dissipated, java.util.function.BooleanSupplier current) {
-        var writes = java.util.List.copyOf(requested);
-        var extraWrites = java.util.List.copyOf(additional);
+    public static boolean scexCommitNetwork(List<NetworkWrite> requested,
+                                            List<NetworkCell.Write> additional,
+                                            EnergyAmount dissipated, BooleanSupplier current) {
+        var writes = List.copyOf(requested);
+        var extraWrites = List.copyOf(additional);
         var transaction = new Object();
         var balance = new EnergyTally().add(dissipated);
         for (var write : writes) {
-            var storage = java.util.Objects.requireNonNull(write.storage());
+            var storage = Objects.requireNonNull(write.storage());
             if (storage.scexTransaction == transaction) throw new IllegalArgumentException("Duplicate storage");
             storage.scexTransaction = transaction;
             if (storage.pos == null || !(storage.level instanceof ServerLevel serverLevel) || !serverLevel.getServer().isSameThread())
@@ -192,15 +200,15 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
                     || !write.storage().scexNetworkQuote().equals(write.expected())) return false;
             var storage = write.storage(); var world = (ServerLevel) storage.level;
             var chunk = world.getChunkSource().getChunkNow(storage.pos.getX() >> 4, storage.pos.getZ() >> 4);
-            if (chunk == null || !world.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(storage.pos))) return false;
-            var tile = chunk.getBlockEntity(storage.pos, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK);
-            boolean owns = tile instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity machine
+            if (chunk == null || !world.shouldTickBlocksAt(ChunkPos.asLong(storage.pos))) return false;
+            var tile = chunk.getBlockEntity(storage.pos, LevelChunk.EntityCreationType.CHECK);
+            boolean owns = tile instanceof AbstractEnergyBlockEntity machine
                 && machine.getEnergyStorageInternal() == storage
                 || tile instanceof EnergyComponentHost host && host.energyComponent().internalStorage() == storage
-                || tile instanceof com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource demand && demand.ownedEnergy() == storage;
+                || tile instanceof DemandEnergySource demand && demand.ownedEnergy() == storage;
             if (!owns || tile.isRemoved()) return false;
         }
-        var cellWrites = new java.util.ArrayList<NetworkCell.Write>(writes.size() + extraWrites.size());
+        var cellWrites = new ArrayList<NetworkCell.Write>(writes.size() + extraWrites.size());
         for (var write : writes) cellWrites.add(new NetworkCell.Write(write.expected().cell(), write.next()));
         cellWrites.addAll(extraWrites);
         if (!NetworkCell.commit(cellWrites, dissipated, () -> true)) return false;
@@ -228,7 +236,7 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
 
     /** ABI-compatible capability shell: reads an existing balance but never owns one. */
     protected CustomEUEnergyStorage(CustomEUEnergyStorage viewedStorage) {
-        this.scexViewedStorage = java.util.Objects.requireNonNull(viewedStorage);
+        this.scexViewedStorage = Objects.requireNonNull(viewedStorage);
         this.cableTier = viewedStorage.getCableTier();
     }
 
@@ -248,7 +256,7 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
     }
 
     public void setBlockContext(Level level, BlockPos pos) {
-        if (this.level != level || !java.util.Objects.equals(this.pos, pos)) scexRequireNoPayment("Owner context change");
+        if (this.level != level || !Objects.equals(this.pos, pos)) scexRequireNoPayment("Owner context change");
         this.level = level;
         this.pos = pos;
     }
@@ -324,7 +332,7 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
             }
 
             level.removeBlock(pos, false);
-            com.miophas.singularity_iteration.core.api.advancement.MioAchievements
+            MioAchievements
                 .at(level, pos, "industrial_accident", "machine_exploded");
         }
     }
@@ -456,7 +464,7 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
     /** Exact standard FE adjustment; the bridge owns admission, rate and sided checks. */
     public final void scexTransferFe(int fe, boolean receive) {
         scexRequireOwnedStorage();
-        var value = com.miophas.singularity_iteration.core.runtime.energy.FeLedger.eu(fe);
+        var value = FeLedger.eu(fe);
         if (receive && scexPayments.reserved() != 0 && value.compareTo(scexExactAmount().roomBelow(getCapacity())) > 0)
             throw new IllegalStateException("FE input would consume internal payment escrow");
         scexReplaceEnergy(receive ? scexExactAmount().add(value) : scexExactAmount().subtract(value));

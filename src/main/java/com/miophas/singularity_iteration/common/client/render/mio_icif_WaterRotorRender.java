@@ -15,6 +15,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 
 /**
  * 水力动能发生机转子渲染器
@@ -56,7 +58,7 @@ public class mio_icif_WaterRotorRender implements BlockEntityRenderer<mio_icif_W
         float rotorHeight = (texturePixelHeight / 3.0f) * PIXEL_SCALE;
 
         Direction facing = blockEntity.getBlockState().getValue(
-                net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+                BlockStateProperties.FACING);
 
         // 在转子实际位置采样光照（IC2对齐：转子在发电机前方一格）
         int rotorPackedLight = getRotorPackedLight(blockEntity.getLevel(), blockEntity.getBlockPos(), facing);
@@ -166,11 +168,11 @@ public class mio_icif_WaterRotorRender implements BlockEntityRenderer<mio_icif_W
 
     /** 0.1.11.22: the whole rotor (the default box is the machine's block, so a large rotor vanished at the screen's edge). */
     @Override
-    public net.minecraft.world.phys.AABB getRenderBoundingBox(mio_icif_Water_Kinetic_Generator blockEntity) {
+    public AABB getRenderBoundingBox(mio_icif_Water_Kinetic_Generator blockEntity) {
         ItemStack stack = blockEntity.getRotorStack();
         if (!(stack.getItem() instanceof IKineticRotor rotor)) return BlockEntityRenderer.super.getRenderBoundingBox(blockEntity);
         double reach = Math.ceil(getTexturePixelHeight(rotor.getDiameter(stack)) / 3.0f * PIXEL_SCALE) + 1;
-        return new net.minecraft.world.phys.AABB(blockEntity.getBlockPos()).inflate(reach);
+        return new AABB(blockEntity.getBlockPos()).inflate(reach);
     }
 
     @Override

@@ -13,6 +13,11 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets;
+import com.miophas.singularity_iteration.common.util.PacketLimits;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
+import net.minecraft.core.BlockPos;
 
 /**
  * Payloads of the suit sensors (threat sensor, deflector, grid telemetry) and of the Special
@@ -75,10 +80,10 @@ public final class SuitPackets {
         public static final int MAX = 256;
         public static final Type<Threats> TYPE = new Type<>(id("suit_threats"));
         public static final StreamCodec<FriendlyByteBuf, Threats> CODEC = StreamCodec.of((b, p) -> {
-            int count = com.miophas.singularity_iteration.common.util.PacketLimits.writeCount(b, Math.min(p.ids.length, p.levels.length), MAX);
+            int count = PacketLimits.writeCount(b, Math.min(p.ids.length, p.levels.length), MAX);
             for (int i = 0; i < count; i++) { b.writeVarInt(p.ids[i]); b.writeByte(p.levels[i]); }
         }, b -> {
-            int n = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(b, MAX, "threat");
+            int n = PacketLimits.readCount(b, MAX, "threat");
             int[] ids = new int[n];
             byte[] levels = new byte[n];
             for (int i = 0; i < n; i++) { ids[i] = b.readVarInt(); levels[i] = b.readByte(); }
@@ -322,7 +327,7 @@ public final class SuitPackets {
         public static final int MAX = 8, MAX_NODES = 6;
         public static final Type<PathNodes> TYPE = new Type<>(id("suit_path_nodes"));
         public static final StreamCodec<FriendlyByteBuf, PathNodes> CODEC = StreamCodec.of((b, p) -> {
-            int count = com.miophas.singularity_iteration.common.util.PacketLimits.writeCount(b, Math.min(p.ids.length, p.nodes.length), MAX);
+            int count = PacketLimits.writeCount(b, Math.min(p.ids.length, p.nodes.length), MAX);
             for (int i = 0; i < count; i++) {
                 b.writeVarInt(p.ids[i]);
                 int[] n = p.nodes[i];
@@ -332,13 +337,13 @@ public final class SuitPackets {
                 while (keep < nodes && fits(n, keep)) keep++;
                 b.writeByte(keep);
                 if (keep == 0) continue;
-                b.writeLong(net.minecraft.core.BlockPos.asLong(n[0], n[1], n[2]));
+                b.writeLong(BlockPos.asLong(n[0], n[1], n[2]));
                 for (int k = 1; k < keep; k++) {
                     b.writeByte(n[3 * k] - n[3 * k - 3]); b.writeByte(n[3 * k + 1] - n[3 * k - 2]); b.writeByte(n[3 * k + 2] - n[3 * k - 1]);
                 }
             }
         }, b -> {
-            int count = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(b, MAX, "path node list");
+            int count = PacketLimits.readCount(b, MAX, "path node list");
             int[] ids = new int[count];
             int[][] nodes = new int[count][];
             for (int i = 0; i < count; i++) {
@@ -348,7 +353,7 @@ public final class SuitPackets {
                 int[] n = new int[3 * keep];
                 if (keep > 0) {
                     long first = b.readLong();
-                    n[0] = net.minecraft.core.BlockPos.getX(first); n[1] = net.minecraft.core.BlockPos.getY(first); n[2] = net.minecraft.core.BlockPos.getZ(first);
+                    n[0] = BlockPos.getX(first); n[1] = BlockPos.getY(first); n[2] = BlockPos.getZ(first);
                     for (int k = 1; k < keep; k++) {
                         n[3 * k] = n[3 * k - 3] + b.readByte(); n[3 * k + 1] = n[3 * k - 2] + b.readByte(); n[3 * k + 2] = n[3 * k - 1] + b.readByte();
                     }
@@ -377,13 +382,13 @@ public final class SuitPackets {
     public static void register(PayloadRegistrar registrar) {
         // Client values: reject NaN and infinity here. relayState clamps the ranges.
         registrar.playToServer(ManeuverInput.TYPE, ManeuverInput.CODEC, (p, c) -> c.enqueueWork(() -> {
-            if (c.player() instanceof ServerPlayer player && com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.MANEUVER_INPUT) && Float.isFinite(p.throttle()) && Float.isFinite(p.forward()) && Float.isFinite(p.sideways()))
+            if (c.player() instanceof ServerPlayer player && PacketRateLimit.allow(player, PacketRateLimit.MANEUVER_INPUT) && Float.isFinite(p.throttle()) && Float.isFinite(p.forward()) && Float.isFinite(p.sideways()))
                 ManeuverMode.relayState(player, p.throttle(), p.forward(), p.sideways(), p.locked());
         }));
         registrar.playToClient(ManeuverState.TYPE, ManeuverState.CODEC, (p, c) -> client(c, () -> SuitSensorData.acceptManeuver(p)));
         registrar.playToServer(ManeuverControl.TYPE, ManeuverControl.CODEC, (p, c) -> c.enqueueWork(() -> {
             if (c.player() instanceof ServerPlayer player
-                    && com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.MANEUVER_CONTROL)
+                    && PacketRateLimit.allow(player, PacketRateLimit.MANEUVER_CONTROL)
                     && Float.isFinite(p.speed()) && Float.isFinite(p.bankRoll())) {
                 ManeuverMode.handleControl(player, p.flags(), p.speed(), p.bankRoll());
             }
@@ -402,8 +407,8 @@ public final class SuitPackets {
         }));
         // 0.1.8.0 tactical structure scanner: request (holomap unit check and rate limit on the server) and result
         registrar.playToServer(TacticalScan.Request.TYPE, TacticalScan.Request.CODEC, (p, c) -> c.enqueueWork(() -> {
-            if (c.player() instanceof ServerPlayer player && com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player,
-                    com.miophas.singularity_iteration.common.util.PacketRateLimit.TACTICAL_SCAN)) TacticalScan.answer(player);
+            if (c.player() instanceof ServerPlayer player && PacketRateLimit.allow(player,
+                    PacketRateLimit.TACTICAL_SCAN)) TacticalScan.answer(player);
         }));
         registrar.playToClient(TacticalScan.Result.TYPE, TacticalScan.Result.CODEC, (p, c) -> client(c, () -> {
             TacticalScan.LAST = p;
@@ -412,18 +417,18 @@ public final class SuitPackets {
         }));
         // 0.1.8.0 Smart Trajectory Guidance: locked target ids; the server checks each one when it uses it.
         registrar.playToServer(SmartGuidance.Locks.TYPE, SmartGuidance.Locks.CODEC, (p, c) -> c.enqueueWork(() -> {
-            if (c.player() instanceof ServerPlayer player && com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player,
-                    com.miophas.singularity_iteration.common.util.PacketRateLimit.SMART_GUIDANCE)) SmartGuidance.setLocks(player, p.ids());
+            if (c.player() instanceof ServerPlayer player && PacketRateLimit.allow(player,
+                    PacketRateLimit.SMART_GUIDANCE)) SmartGuidance.setLocks(player, p.ids());
         }));
         // 0.1.11.338: the holomap detail view state (others see a hologram cube)
         registrar.playToServer(HoloView.View.TYPE, HoloView.View.CODEC, (p, c) -> c.enqueueWork(() -> {
-            if (c.player() instanceof ServerPlayer player && com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player,
-                    com.miophas.singularity_iteration.common.util.PacketRateLimit.HOLO_VIEW)) HoloView.view(player, p.on());
+            if (c.player() instanceof ServerPlayer player && PacketRateLimit.allow(player,
+                    PacketRateLimit.HOLO_VIEW)) HoloView.view(player, p.on());
         }));
         // 0.1.8.5 nano suit: burst keys, key assignment, core state and burst effects
-        com.miophas.singularity_iteration.common.suit.nano.NanoPackets.register(registrar);
+        NanoPackets.register(registrar);
         // 0.1.10.0 quantum core state (the action keys and effects share the nano payloads)
-        com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets.register(registrar);
+        QuantumPackets.register(registrar);
     }
 
     /**

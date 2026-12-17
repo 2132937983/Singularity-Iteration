@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.machine;
 
+import net.minecraft.nbt.CompoundTag;
+
 /**
  * 0.1.11.255: the range of the miners, as a radius in blocks round the machine. The scanner sets the largest one, the
  * slider of the screen chooses one up to it.
@@ -27,7 +29,7 @@ public final class MinerRange {
     public static int choice(int radius, int max) { return radius >= max ? FULL : Math.max(1, radius); }
 
     /** A choice from a save; without one the machine is older than the choice. */
-    public static int load(net.minecraft.nbt.CompoundTag tag) {
+    public static int load(CompoundTag tag) {
         return tag.contains("scex_range_choice") ? Math.clamp(tag.getInt("scex_range_choice"), OLD, 128) : OLD;
     }
 

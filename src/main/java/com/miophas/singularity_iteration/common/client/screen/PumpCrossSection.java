@@ -12,6 +12,8 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import java.util.Random;
+import java.util.function.DoubleUnaryOperator;
 
 /**
  * 0.1.11.7: the pump screen's cross-section of the body of fluid it works on, seen from the side along the pump's
@@ -33,7 +35,7 @@ public final class PumpCrossSection {
     private final float[] h = new float[N], v = new float[N];
     private long lastNanos;
     private int lastPaid = -1;
-    private final java.util.Random rnd = new java.util.Random();
+    private final Random rnd = new Random();
 
     private static final int AIR = 0xFFEEF0F1, GRID = 0xFFE4E6E8, EARTH = 0xFF7B5B3E, EARTH_DARK = 0xFF5E4430, BED = 0xFF4A3727;
     private static final int INK = 0x2A2E33, DIM = 0x80868D, RED = 0xC8423C, AMBER = 0xD2902A;
@@ -77,7 +79,7 @@ public final class PumpCrossSection {
         float py = (h - 2F) / (top - bottom);
         float colW = (w - 10F) / PumpSurvey.COLUMNS;                // 10 px on the right for the staff gauge
         final int topRel = top;
-        java.util.function.DoubleUnaryOperator yOf = rel -> y + 1 + (topRel - rel) * py;
+        DoubleUnaryOperator yOf = rel -> y + 1 + (topRel - rel) * py;
 
         // the level: the volume under it matches the share still there (or already filled)
         double share;

@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.util.PacketLimits;
 
 /**
  * Server to client: the contents of the Armory section of the Equipment Console. The contents
@@ -74,7 +75,7 @@ public record ArmoryConsoleSyncPacket(boolean hasRemote, @Nullable ArmorySnapsho
             if (p.snapshot != null) p.snapshot.write(buf);
             // Contract: at most MAX_SHOWCASES entries, each with exactly COLUMNS.length stacks.
             // The decoder rejects a larger count, so the encoder must cap it (0.1.7.36).
-            int count = com.miophas.singularity_iteration.common.util.PacketLimits.writeCount(buf, p.showcases.size(), MAX_SHOWCASES);
+            int count = PacketLimits.writeCount(buf, p.showcases.size(), MAX_SHOWCASES);
             for (int i = 0; i < count; i++) {
                 var v = p.showcases.get(i);
                 buf.writeBlockPos(v.pos());
@@ -85,7 +86,7 @@ public record ArmoryConsoleSyncPacket(boolean hasRemote, @Nullable ArmorySnapsho
                     ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, s);
                 }
             }
-            int wingmen = com.miophas.singularity_iteration.common.util.PacketLimits.writeCount(buf, p.wingmen.size(), MAX_WINGMEN);
+            int wingmen = PacketLimits.writeCount(buf, p.wingmen.size(), MAX_WINGMEN);
             for (int i = 0; i < wingmen; i++) p.wingmen.get(i).write(buf);
             buf.writeVarInt(Math.max(0, p.wingmanCount)); buf.writeVarInt(Math.max(0, p.wingmanLimit));   // 0.1.11.39
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, p.message);
@@ -93,7 +94,7 @@ public record ArmoryConsoleSyncPacket(boolean hasRemote, @Nullable ArmorySnapsho
         buf -> {
             boolean has = buf.readBoolean();
             ArmorySnapshot snapshot = buf.readBoolean() ? ArmorySnapshot.read(buf) : null;
-            int n = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(buf, MAX_SHOWCASES, "showcase");
+            int n = PacketLimits.readCount(buf, MAX_SHOWCASES, "showcase");
             List<ArmoryRemoteService.ShowcaseView> views = new ArrayList<>();
             for (int i = 0; i < n; i++) {
                 BlockPos pos = buf.readBlockPos();
@@ -102,7 +103,7 @@ public record ArmoryConsoleSyncPacket(boolean hasRemote, @Nullable ArmorySnapsho
                 for (int j = 0; j < ArmoryPiece.COLUMNS.length; j++) items.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
                 views.add(new ArmoryRemoteService.ShowcaseView(pos, label, items));
             }
-            int w = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(buf, MAX_WINGMEN, "wingman");
+            int w = PacketLimits.readCount(buf, MAX_WINGMEN, "wingman");
             List<WingmanService.View> wingmen = new ArrayList<>();
             for (int i = 0; i < w; i++) wingmen.add(WingmanService.View.read(buf));
             int count = buf.readVarInt(), limit = buf.readVarInt();

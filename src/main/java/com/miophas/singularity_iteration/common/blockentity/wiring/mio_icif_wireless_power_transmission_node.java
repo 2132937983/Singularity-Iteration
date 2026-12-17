@@ -13,10 +13,20 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyPacketSource;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractWireBlockEntity;
+import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 @SuppressWarnings("null")
 public class mio_icif_wireless_power_transmission_node extends GenericEnergyBlockEntity
-        implements IWirelessPowerNode, IEnergyConductiveEndpoint, com.miophas.singularity_iteration.core.api.energy.IEnergyPacketSource {
+        implements IWirelessPowerNode, IEnergyConductiveEndpoint, IEnergyPacketSource {
 
     /** The limits before 0.1.10.38 (now the floor of the config value). */
     public static final long TRANSFER_SPEED = 32768L;
@@ -29,9 +39,9 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
 
     static long configuredTransfer() {
         try {
-            return com.miophas.singularity_iteration.common.Singularity_Iteration_Config.WIRELESS_NODE_TRANSFER.get();
+            return Singularity_Iteration_Config.WIRELESS_NODE_TRANSFER.get();
         } catch (IllegalStateException notLoaded) {
-            return com.miophas.singularity_iteration.common.Singularity_Iteration_Config.WIRELESS_NODE_TRANSFER.getDefault();
+            return Singularity_Iteration_Config.WIRELESS_NODE_TRANSFER.getDefault();
         }
     }
 
@@ -56,9 +66,9 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
         blockEntity.refreshPacket();
         blockEntity.wirelessTransfer();
 
-        boolean lit = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);
+        boolean lit = state.getValue(StandardMachineBlock.LIT);
         if (blockEntity.isActive != lit) {
-            BlockState newState = state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT, blockEntity.isActive);
+            BlockState newState = state.setValue(StandardMachineBlock.LIT, blockEntity.isActive);
             level.setBlockAndUpdate(pos, newState);
             // 额外推送方块实体数据：客户端渲染器需要 IsActive 与 TargetPosition，
             // 只靠 setBlockAndUpdate 不会带上 BE 负载（getUpdatePacket 未实现时客户端永远收不到）。
@@ -79,7 +89,7 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
         else setAsConsumer();
         setOutputRate(transferSpeed);
         setChanged();
-        com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);   // republish faces
+        IndependentSiEnergy.changed(this);   // republish faces
     }
 
     // ------------------------------------------------------------------ receiver packet size
@@ -101,16 +111,16 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
         if (level == null) return 32;
         long packet = Long.MAX_VALUE;
         boolean attached = false;
-        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+        for (Direction side : Direction.values()) {
             BlockPos at = worldPosition.relative(side);
             if (!level.isLoaded(at)) continue;
             var be = level.getBlockEntity(at);
-            if (be instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractWireBlockEntity wire && wire.getCableTier() != null) {
+            if (be instanceof AbstractWireBlockEntity wire && wire.getCableTier() != null) {
                 attached = true;
                 packet = Math.min(packet, Math.max(1, wire.getCableTier().getPowerRating()));
-            } else if (be instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity machine
+            } else if (be instanceof AbstractEnergyBlockEntity machine
                     && !(be instanceof mio_icif_wireless_power_transmission_node) && !machine.isPowerSource()) {
-                double power = com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal.getPowerFromTier(machine.getSinkTier());
+                double power = EnergyNetGlobal.getPowerFromTier(machine.getSinkTier());
                 if (power >= 1) {
                     attached = true;
                     packet = Math.min(packet, (long) Math.min(power, Long.MAX_VALUE));
@@ -126,15 +136,15 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
         long next = neighbourPacket();
         if (next != outputPacket) {
             outputPacket = next;
-            if (isPowerSource()) com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
+            if (isPowerSource()) IndependentSiEnergy.changed(this);
         }
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy getEnergyPacketPolicy() {
+    public EnergyPacketPolicy getEnergyPacketPolicy() {
         long packet = Math.max(1, outputPacket);
-        int count = (int) Math.max(1, Math.min(com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND, transferSpeed / packet));
-        return new com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy(packet, count, true);
+        int count = (int) Math.max(1, Math.min(EnergyPacketPolicy.MAX_PACKETS_PER_ROUND, transferSpeed / packet));
+        return new EnergyPacketPolicy(packet, count, true);
     }
 
     /** Receiver nodes have no target: true when this node emits into the network. */
@@ -153,9 +163,9 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
             IEnergyStorageAccess storage = getEnergyStorage();
             // whatever is buffered moves (it used to wait for a full 32768 EU, so a weakly fed node never sent)
             if (storage.getAmount() > 0) {
-                net.minecraft.world.level.block.entity.BlockEntity targetBE = level.getBlockEntity(targetPosition);
+                BlockEntity targetBE = level.getBlockEntity(targetPosition);
                 if (targetBE != null && targetBE != this) {
-                    if (targetBE instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity absBE) {
+                    if (targetBE instanceof AbstractEnergyBlockEntity absBE) {
                         var targetStorage = absBE.getEnergyStorage();
                         long targetCurrent = targetStorage.getAmount();
                         long targetMax = targetStorage.getCapacity();

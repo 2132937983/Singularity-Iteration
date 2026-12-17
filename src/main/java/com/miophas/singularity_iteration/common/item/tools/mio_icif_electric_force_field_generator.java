@@ -14,6 +14,9 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.tool.IToolModeProvider;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 
 /**
  * 电力伤害吸收仪
@@ -22,7 +25,7 @@ import java.util.List;
  * 消耗一次电量提供5个吸收之心（10点吸收值），持续30秒
  */
 @SuppressWarnings("null")
-public class mio_icif_electric_force_field_generator extends mio_icif_tool_elc implements PassiveDeviceRules.WornDevice, com.miophas.singularity_iteration.core.api.tool.IToolModeProvider {
+public class mio_icif_electric_force_field_generator extends mio_icif_tool_elc implements PassiveDeviceRules.WornDevice, IToolModeProvider {
 
     private static final int MAX_ENERGY = 1000000;
     private static final int TRANSFER_SPEED = 512;
@@ -66,7 +69,7 @@ public class mio_icif_electric_force_field_generator extends mio_icif_tool_elc i
         // (which holds the absorption cap) runs out. Before, a shield shot away waited about 25 s for the effect to expire,
         // and a refill cut a golden apple's larger absorption down to 10.
         if (!PassiveDeviceRules.onInterval(player, PassiveDeviceRules.FIRST_AID_INTERVAL)) return;
-        net.minecraft.world.effect.MobEffectInstance existingEffect = player.getEffect(net.minecraft.world.effect.MobEffects.ABSORPTION);
+        MobEffectInstance existingEffect = player.getEffect(MobEffects.ABSORPTION);
         boolean effectHolds = existingEffect != null && existingEffect.getDuration() > MIN_EFFECT_DURATION;
         if (effectHolds && player.getAbsorptionAmount() >= MAX_ABSORPTION) return;
         if (!PassiveDeviceRules.isActingCopy(player, stack, s -> getAutoSupplement(s) && hasEnoughEnergy(s, ENERGY_COST))) return;
@@ -74,8 +77,8 @@ public class mio_icif_electric_force_field_generator extends mio_icif_tool_elc i
         if (consumeEnergy(stack, ENERGY_COST)) {   // 0.1.11.194 (T1, I-09): shared atomic debit
             float before = player.getAbsorptionAmount();
             if (!effectHolds || existingEffect.getAmplifier() < 2) {
-                player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.ABSORPTION, EFFECT_DURATION, 2, false, false, true));
+                player.addEffect(new MobEffectInstance(
+                    MobEffects.ABSORPTION, EFFECT_DURATION, 2, false, false, true));
             }
             player.setAbsorptionAmount(Math.max(before, MAX_ABSORPTION));
         }
@@ -125,8 +128,8 @@ public class mio_icif_electric_force_field_generator extends mio_icif_tool_elc i
     }
 
     // ---- equipment console (IToolModeProvider)
-    @Override public java.util.List<net.minecraft.network.chat.Component> toolModes(ItemStack stack) {
-        return java.util.List.of(net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.auto_off"), net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.auto_on"));
+    @Override public List<Component> toolModes(ItemStack stack) {
+        return List.of(Component.translatable("tool_mode.mio_icif.auto_off"), Component.translatable("tool_mode.mio_icif.auto_on"));
     }
     @Override public int toolModeIndex(ItemStack stack) { return getAutoSupplement(stack) ? 1 : 0; }
 }

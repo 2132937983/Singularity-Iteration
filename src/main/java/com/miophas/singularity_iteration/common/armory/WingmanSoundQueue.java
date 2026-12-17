@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * 0.1.11.317 (Wingman review 3, T11): sounds played a few ticks later. The Wingmen of a salvo are launched in one tick and
@@ -44,5 +45,5 @@ public final class WingmanSoundQueue {
 
     /** 0.1.11.320 (review 4): the queue held levels of a stopped server into the next one. */
     @SubscribeEvent
-    static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) { PENDING.clear(); }
+    static void onServerStopped(ServerStoppedEvent event) { PENDING.clear(); }
 }

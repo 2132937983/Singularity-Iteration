@@ -12,6 +12,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.core.api.item.EnergySaving;
 
 @SuppressWarnings("null")
 public class mio_icif_electric_boat extends mio_icif_boat {
@@ -104,7 +105,7 @@ public class mio_icif_electric_boat extends mio_icif_boat {
         if (api.isElectricArmor(stack)) {
             long energy = api.getElectricArmorStored(stack);
             if (energy >= EU_CONSUME) {
-                api.dischargeElectricArmor(stack, com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(stack, (long) EU_CONSUME), false);
+                api.dischargeElectricArmor(stack, EnergySaving.apply(stack, (long) EU_CONSUME), false);
                 return true;
             }
         } else if (api.isBattery(stack)) {

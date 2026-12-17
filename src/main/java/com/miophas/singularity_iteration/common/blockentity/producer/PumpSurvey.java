@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import java.util.Arrays;
+import java.util.Comparator;
 
 /**
  * 0.1.11.7: the pump's survey of the body of fluid it works on, run a few hundred blocks per tick so it never stalls a
@@ -226,8 +228,8 @@ public final class PumpSurvey {
         resultInfinite = infinite;
         resultCapped = capped;
         resultDeepest = deepest == Integer.MAX_VALUE ? pump.getY() : deepest;
-        java.util.Arrays.fill(resultLow, (byte) NONE);
-        java.util.Arrays.fill(resultHigh, (byte) NONE);
+        Arrays.fill(resultLow, (byte) NONE);
+        Arrays.fill(resultHigh, (byte) NONE);
         if (!colMin.isEmpty()) {
             int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
             for (int a : colMin.keySet()) { lo = Math.min(lo, a); hi = Math.max(hi, a); }
@@ -261,7 +263,7 @@ public final class PumpSurvey {
             // lowest first, then nearest to the pump: the basin fills from the bottom like real water
             Long[] boxed = new Long[cells.length];
             for (int i = 0; i < cells.length; i++) boxed[i] = cells[i];
-            java.util.Arrays.sort(boxed, java.util.Comparator.<Long>comparingInt(p -> BlockPos.getY(p))
+            Arrays.sort(boxed, Comparator.<Long>comparingInt(p -> BlockPos.getY(p))
                 .thenComparingLong(p -> BlockPos.of(p).distManhattan(pump)));
             plan = new long[boxed.length];
             for (int i = 0; i < boxed.length; i++) plan[i] = boxed[i];

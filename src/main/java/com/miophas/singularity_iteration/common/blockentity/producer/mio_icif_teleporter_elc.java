@@ -30,6 +30,18 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
+import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
+import com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * 传送机方块实体
@@ -81,15 +93,15 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
-            com.miophas.singularity_iteration.common.tuning.SiTuningValues.TELEPORTER_COOLDOWN.get(),       // datapack: si_tuning/teleporter.json
+            SiTuningValues.TELEPORTER_COOLDOWN.get(),       // datapack: si_tuning/teleporter.json
             LAYOUT,
             DEFAULT_ENERGY_PER_TICK,
             CableTier.HV);
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.teleporter_elc");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.teleporter_elc");
     }
 
     @Override
@@ -195,10 +207,10 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
      * 生成粒子效果
      */
     /** 0.1.10.18: the particle colours (cooling down: green, ready: blue), built once. */
-    private static final net.minecraft.core.particles.DustParticleOptions COOLING_DUST =
-        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.0F, 1.0F, 0.0F), 1.0F);
-    private static final net.minecraft.core.particles.DustParticleOptions READY_DUST =
-        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.0F, 0.0F, 1.0F), 1.0F);
+    private static final DustParticleOptions COOLING_DUST =
+        new DustParticleOptions(new org.joml.Vector3f(0.0F, 1.0F, 0.0F), 1.0F);
+    private static final DustParticleOptions READY_DUST =
+        new DustParticleOptions(new org.joml.Vector3f(0.0F, 0.0F, 1.0F), 1.0F);
 
     private void spawnParticles(Level level, BlockPos pos, float r, float g, float b) {
         if (level.random.nextInt(5) != 0) return;
@@ -317,10 +329,10 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
 
         if (entity instanceof ServerPlayer player) {
             player.teleportTo(targetX, targetY, targetZ);
-            if (distance >= FAR_TELEPORT) com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "far_teleport", "far");   // 0.1.11.79
+            if (distance >= FAR_TELEPORT) SiAdvancements.grant(player, "far_teleport", "far");   // 0.1.11.79
             // 发送传送成功消息
             player.displayClientMessage(
-                net.minecraft.network.chat.Component.translatable("block.mio_icif.teleporter_elc.success",
+                Component.translatable("block.mio_icif.teleporter_elc.success",
                     String.format("%,d", (int)distance), String.format("%,d", energyCost)),
                 true);
         } else {
@@ -347,7 +359,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
     private void sendMessageToEntity(Entity entity, String translationKey, Object... args) {
         if (entity instanceof ServerPlayer player) {
             player.displayClientMessage(
-                net.minecraft.network.chat.Component.translatable(translationKey, args),
+                Component.translatable(translationKey, args),
                 true);
         }
     }
@@ -356,7 +368,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
      * 当有其他传送机传送到此机器时调用
      */
     private void onTeleportFrom(mio_icif_teleporter_elc from) {
-        this.cooldown = com.miophas.singularity_iteration.common.tuning.SiTuningValues.TELEPORTER_COOLDOWN.get();
+        this.cooldown = SiTuningValues.TELEPORTER_COOLDOWN.get();
         setChanged();
         syncParticleState();
     }
@@ -366,8 +378,8 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
      */
     private void spawnTeleportEffects(ServerLevel level, BlockPos pos) {
         // 播放传送声音
-        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,
-            net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
+        level.playSound(null, pos, SoundEvents.ENDERMAN_TELEPORT,
+            SoundSource.BLOCKS, 1.0f, 1.0f);
 
         // 播放传送粒子
         for (int i = 0; i < 20; i++) {
@@ -375,7 +387,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
             double y = pos.getY() + 1.0 + level.random.nextDouble();
             double z = pos.getZ() + 0.5 + (level.random.nextDouble() - 0.5) * 2.0;
 
-            level.sendParticles(net.minecraft.core.particles.DustParticleOptions.REDSTONE,
+            level.sendParticles(DustParticleOptions.REDSTONE,
                 x, y, z, 1, 0.0, 0.0, 1.0, 0.0);
         }
     }
@@ -429,7 +441,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
         } else if (entity instanceof Monster) {
             // 怪物
             weight += 500;
-        } else if (entity instanceof net.minecraft.world.entity.LivingEntity) {
+        } else if (entity instanceof LivingEntity) {
             // 其他生物
             weight += 500;
         }
@@ -468,7 +480,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
      * particles. At most one packet per 5 ticks; the last state always arrives.
      */
     private void syncParticleState() {
-        if (level != null && !level.isClientSide()) com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle.request(this);
+        if (level != null && !level.isClientSide()) ClientSyncThrottle.request(this);
     }
 
     /** 0.1.10.18: the update tag also carries the particle state (for a chunk load). */
@@ -481,8 +493,8 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
 
     /** 0.1.10.18: the teleporter sends a packet with its particle state (two values) when it changes. */
     @Override
-    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this, (be, registries) -> particleTag());
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this, (be, registries) -> particleTag());
     }
 
     /** The particle state: active (redstone and a linked target) and the cooldown in ticks. */
@@ -498,7 +510,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
      * loadAdditional on the update tag and reset client fields that the tag does not carry.
      */
     @Override
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet,
                              HolderLookup.Provider registries) {
         CompoundTag tag = packet.getTag();
         if (tag.contains("isActive")) isActive = tag.getBoolean("isActive");

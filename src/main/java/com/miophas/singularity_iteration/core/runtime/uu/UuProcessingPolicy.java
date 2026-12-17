@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Set;
+import java.math.BigDecimal;
 
 /** Strict bounded external processing-price policy; metadata never participates in arithmetic. */
 public final class UuProcessingPolicy {
@@ -34,7 +35,7 @@ public final class UuProcessingPolicy {
         JsonObject root = parsed.getAsJsonObject();
         if (!FIELDS.containsAll(root.keySet()) || !root.has("schema") || !root.get("schema").isJsonPrimitive()
                 || !root.getAsJsonPrimitive("schema").isNumber()
-                || root.get("schema").getAsBigDecimal().compareTo(java.math.BigDecimal.ONE) != 0)
+                || root.get("schema").getAsBigDecimal().compareTo(BigDecimal.ONE) != 0)
             throw new IllegalArgumentException("Unknown processing policy schema");
         if (!root.has("raw_overheads") || !root.get("raw_overheads").isJsonObject())
             throw new IllegalArgumentException("Processing overhead map required");

@@ -26,6 +26,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import net.minecraft.util.RandomSource;
 
 
 /**
@@ -37,7 +41,7 @@ import java.util.List;
  * 使用服务器线程来计算缩放散列数和区域形态来检查卡顿
  */
 @SuppressWarnings("null")
-public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider {
+public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity implements WorkAreaProvider {
 
     // 槽位和索引
     public static final int TEMPLATE_SLOT = 0;  // 模板槽
@@ -265,8 +269,8 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
         isWorking = true;
         tickCounter++;
         // 0.1.11.79: after 60 s of work in the End, players nearby get "The End as Paradise" (again every 5 s for late comers)
-        if (serverLevel.dimension() == net.minecraft.world.level.Level.END && ++endWorkTicks >= END_PARADISE_TICKS && endWorkTicks % 100 == 0)
-            com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(serverLevel, worldPosition, "end_paradise", "end_terraform");
+        if (serverLevel.dimension() == Level.END && ++endWorkTicks >= END_PARADISE_TICKS && endWorkTicks % 100 == 0)
+            MioAchievements.at(serverLevel, worldPosition, "end_paradise", "end_terraform");
 
         // 执行螺旋地形转换，从机器位置开始螺旋扩散
         performSpiralTransformation(serverLevel);
@@ -322,7 +326,7 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
         int processed = 0;
 
         // 使用level的随机数生成器来做有序螺旋的确定性随机
-        net.minecraft.util.RandomSource random = serverLevel.getRandom();
+        RandomSource random = serverLevel.getRandom();
 
         // 每tick处理多个位置
         for (int i = 0; i < blocksPerTick; i++) {
@@ -714,7 +718,7 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
     }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
-        return java.util.List.of(com.miophas.singularity_iteration.common.area.WorkArea.cube(worldPosition, Math.max(1, getRange()), com.miophas.singularity_iteration.common.area.WorkArea.TERRAFORM));
+    public List<WorkArea> workAreas() {
+        return List.of(WorkArea.cube(worldPosition, Math.max(1, getRange()), WorkArea.TERRAFORM));
     }
 }

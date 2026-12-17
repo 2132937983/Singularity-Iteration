@@ -20,6 +20,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Data-driven base values of machines and tools (0.1.7.36, pilot).
@@ -185,9 +187,9 @@ public final class SiTuning extends SimpleJsonResourceReloadListener {
 
     /** Warns about unknown keys and values out of range. It changes nothing. */
     private static void check(Map<ResourceLocation, Map<String, Double>> next) {
-        Map<ResourceLocation, java.util.Set<String>> known = new HashMap<>();
+        Map<ResourceLocation, Set<String>> known = new HashMap<>();
         for (Value v : declared()) {
-            known.computeIfAbsent(v.file, k -> new java.util.HashSet<>()).add(v.key);
+            known.computeIfAbsent(v.file, k -> new HashSet<>()).add(v.key);
             Map<String, Double> file = next.get(v.file);
             Double d = file == null ? null : file.get(v.key);
             if (d != null && (d < v.min || d > v.max)) {

@@ -18,6 +18,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * 0.1.11.79: the advancements granted from game events rather than from a machine or an item:
@@ -56,7 +57,7 @@ public final class AdvancementEvents {
 
     /** True for a mob (not a player) in netherite helmet, chestplate, leggings and boots, holding any sword. */
     public static boolean fullNetheriteSwordsman(LivingEntity e) {
-        return !(e instanceof net.minecraft.world.entity.player.Player)
+        return !(e instanceof Player)
             && e.getItemBySlot(EquipmentSlot.HEAD).is(Items.NETHERITE_HELMET)
             && e.getItemBySlot(EquipmentSlot.CHEST).is(Items.NETHERITE_CHESTPLATE)
             && e.getItemBySlot(EquipmentSlot.LEGS).is(Items.NETHERITE_LEGGINGS)

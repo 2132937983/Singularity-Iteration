@@ -14,6 +14,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.tool.IToolModeProvider;
 
 /**
  * 电力营养供应器
@@ -21,7 +22,7 @@ import java.util.List;
  * G键切换自动补充模式
  */
 @SuppressWarnings("null")
-public class mio_icif_electric_nutrition_supply extends mio_icif_tool_elc implements PassiveDeviceRules.WornDevice, com.miophas.singularity_iteration.core.api.tool.IToolModeProvider {
+public class mio_icif_electric_nutrition_supply extends mio_icif_tool_elc implements PassiveDeviceRules.WornDevice, IToolModeProvider {
 
     private static final int MAX_ENERGY = 10000;
     private static final int TRANSFER_SPEED = 32;
@@ -114,8 +115,8 @@ public class mio_icif_electric_nutrition_supply extends mio_icif_tool_elc implem
     }
 
     // ---- equipment console (IToolModeProvider)
-    @Override public java.util.List<net.minecraft.network.chat.Component> toolModes(ItemStack stack) {
-        return java.util.List.of(net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.auto_off"), net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.auto_on"));
+    @Override public List<Component> toolModes(ItemStack stack) {
+        return List.of(Component.translatable("tool_mode.mio_icif.auto_off"), Component.translatable("tool_mode.mio_icif.auto_on"));
     }
     @Override public int toolModeIndex(ItemStack stack) { return getAutoSupplement(stack) ? 1 : 0; }
 }

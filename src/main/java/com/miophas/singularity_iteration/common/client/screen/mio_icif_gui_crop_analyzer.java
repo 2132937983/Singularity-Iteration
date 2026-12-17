@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem;
+import com.miophas.singularity_iteration.common.menu.tool.CropScannerState;
 
 /**
  * <p><b>EN:</b> Screen of the Advanced Crop Scanner (0.1.8.2). Code-drawn in the SI theme (no
@@ -242,11 +244,11 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         SiGuiTheme.slot(g, x + 7, y + 62);
         if (menu.getSlot(CropAnalyzerMenu.SLOT_CATALYST).getItem().isEmpty()) DspUi.small(g, font, "UU", x + 11, y + 68, 0x80585D63);
         // 0.1.10.6: UU tank gauge under the catalyst slot (cells and buckets fill it)
-        int uu = Math.min(menu.uuStored(), com.miophas.singularity_iteration.common.menu.tool.CropScannerState.UU_CAPACITY);
+        int uu = Math.min(menu.uuStored(), CropScannerState.UU_CAPACITY);
         g.fill(x + UU_GAUGE_X - 1, y + UU_GAUGE_Y - 1, x + UU_GAUGE_X + UU_GAUGE_W + 1, y + UU_GAUGE_Y + 3, SiGuiTheme.SLOT_SHADOW);
         g.fill(x + UU_GAUGE_X, y + UU_GAUGE_Y, x + UU_GAUGE_X + UU_GAUGE_W, y + UU_GAUGE_Y + 2, SiGuiTheme.PAPER);
         if (uu > 0) {
-            int w = Math.max(1, uu * UU_GAUGE_W / com.miophas.singularity_iteration.common.menu.tool.CropScannerState.UU_CAPACITY);
+            int w = Math.max(1, uu * UU_GAUGE_W / CropScannerState.UU_CAPACITY);
             g.fill(x + UU_GAUGE_X, y + UU_GAUGE_Y, x + UU_GAUGE_X + w, y + UU_GAUGE_Y + 2, 0xFFB04ADB);
         }
         int[] cur = menu.geneCurrent(), tgt = menu.geneTarget();
@@ -479,7 +481,7 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         List<Component> tip = new ArrayList<>();
         if (rx >= ENERGY_X - 1 && rx <= ENERGY_X + ENERGY_W + 1 && ry >= ENERGY_Y - 1 && ry <= ENERGY_Y + 14) {
             tip.add(Component.translatable(K + "tip.energy", DspUi.compact(menu.energy()), DspUi.compact(menu.capacity())));
-            tip.add(Component.translatable(K + "tip.energy_charge", com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem.CHARGE_RATE)
+            tip.add(Component.translatable(K + "tip.energy_charge", CropAnalyzerItem.CHARGE_RATE)
                 .withStyle(ChatFormatting.GRAY));
         } else if (rx >= 26 && rx <= 42 && ry >= 88 && ry <= 106) {
             tip.add(Component.translatable(K + "tip.oc", menu.data(CropAnalyzerMenu.D_OC), ScannerMath.MAX_OVERCLOCKERS));
@@ -561,7 +563,7 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
     /** 0.1.10.6: UU tank lines (amount, how to fill it). */
     private void uuTankTip(List<Component> tip) {
         tip.add(Component.translatable(K + "tip.uu_tank", menu.uuStored(),
-            com.miophas.singularity_iteration.common.menu.tool.CropScannerState.UU_CAPACITY));
+            CropScannerState.UU_CAPACITY));
         tip.add(Component.translatable(K + "tip.uu_tank_hint").withStyle(ChatFormatting.GRAY));
     }
 }

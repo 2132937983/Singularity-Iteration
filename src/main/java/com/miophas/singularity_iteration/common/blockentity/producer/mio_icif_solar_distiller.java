@@ -38,6 +38,22 @@ import net.neoforged.neoforge.items.IItemHandler;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_solar_distiller;
+import com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess;
+import com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats;
+import com.miophas.singularity_iteration.core.api.machine.IProducerBlock;
+import com.miophas.singularity_iteration.core.api.machine.IWorkCompleteCallback;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Optional;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * Block entity for the solar distiller.
@@ -52,22 +68,22 @@ import org.jetbrains.annotations.Nullable;
  * Every 80 ticks (4 seconds), the machine uses 1 mB of water and makes 1 mB of distilled water.
  */
 @SuppressWarnings("null")
-public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, com.miophas.singularity_iteration.core.api.machine.IProducerBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
-    private final com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent fluidAutomation =
-        new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent(
-            new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent.Host() {
+public class mio_icif_solar_distiller extends StatefulBlockEntity implements MenuProvider, IProducerBlock, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner {
+    private final FluidAutomationComponent fluidAutomation =
+        new FluidAutomationComponent(
+            new FluidAutomationComponent.Host() {
                 @Override public Level level() { return level; }
                 @Override public BlockPos worldPosition() { return worldPosition; }
                 @Override public IFluidHandler ownFluidHandler() { return getFluidHandlerCapability(null); }
                 @Override public IFluidHandler adjacentFluidHandler(BlockPos pos, Direction side) {
                     return getAdjacentFluidHandler(pos, side);
                 }
-                @Override public com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats upgradeStats() {
+                @Override public IMachineUpgradeStats upgradeStats() {
                     return upgradeStats;
                 }
                 @Override public void markUnsaved() { ContainerToTank.markUnsaved(mio_icif_solar_distiller.this); }
                 @Override public void markNeighborUnsaved(BlockPos pos) {
-                    com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent
+                    FluidAutomationComponent
                         .markNeighborUnsaved(level, pos);
                 }
             });
@@ -183,7 +199,7 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
      * Updates the machine logic one time each tick.
      */
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_solar_distiller blockEntity) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)
+        if (!(level instanceof ServerLevel server)
                 || !server.getServer().isSameThread() || blockEntity.isRemoved()) return;
 
         blockEntity.recalculateUpgradeStats();
@@ -213,7 +229,7 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
         blockEntity.handleFluidUpgrades();
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /**
@@ -249,7 +265,7 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
     /**
      * Prepares one cycle of distilled water production.
      */
-    private java.util.Optional<OwnedFluidConversion.Prepared> prepareDistillation() {
+    private Optional<OwnedFluidConversion.Prepared> prepareDistillation() {
         return OwnedFluidConversion.prepare(waterTank, new FluidStack(Fluids.WATER, FLUID_PER_CYCLE),
             distilledTank, new FluidStack(mio_icif_fluids.DISTILLEDWATER.get(), FLUID_PER_CYCLE), itemHandler, -1, ItemStack.EMPTY);
     }
@@ -271,7 +287,7 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
         boolean cell = mio_icif_cells.isCellContainingFluid(input, Fluids.WATER);
         if (!cell && !input.is(Items.WATER_BUCKET)) {
             // 0.1.10.6: partly filled cells and water containers of other mods
-            if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, WATER_INPUT_SLOT, WATER_OUTPUT_SLOT, pooled() ? group.water() : waterTank, Fluids.WATER)) setChanged();
+            if (FluidContainerSlots.emptyInto(itemHandler, WATER_INPUT_SLOT, WATER_OUTPUT_SLOT, pooled() ? group.water() : waterTank, Fluids.WATER)) setChanged();
             return;
         }
         var single = input.copyWithCount(1);
@@ -306,9 +322,9 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
     private void updateBlockState(boolean working) {
         if (level == null || level.isClientSide()) return;
         BlockState state = getBlockState();
-        if (state.hasProperty(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_solar_distiller.LIT)) {
+        if (state.hasProperty(mio_icif_block_solar_distiller.LIT)) {
             level.setBlock(worldPosition, state.setValue(
-                com.miophas.singularity_iteration.common.block.producer.mio_icif_block_solar_distiller.LIT, working), 3);
+                mio_icif_block_solar_distiller.LIT, working), 3);
         }
     }
 
@@ -318,7 +334,7 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
         }
         return switch (slot) {
             case WATER_INPUT_SLOT -> stack.is(Items.WATER_BUCKET) || mio_icif_cells.isCellContainingFluid(stack, Fluids.WATER)
-                || com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(stack, Fluids.WATER);
+                || FluidContainerSlots.holds(stack, Fluids.WATER);
             case DISTILLED_INPUT_SLOT -> stack.is(Items.BUCKET) || mio_icif_cells.isEmptyCell(stack);
             case WATER_OUTPUT_SLOT -> false; // Output only. Manual insertion is not permitted.
             case DISTILLED_OUTPUT_SLOT -> false; // Output only. Manual insertion is not permitted.
@@ -334,7 +350,7 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu(id, playerInventory, this);
+        return new SolarDistillerMenu(id, playerInventory, this);
     }
 
 
@@ -376,12 +392,12 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
     private IFluidHandler target() {
         DistillerGroup g = group;
         if (g == null || !g.valid() || g.size() < 2) {
-            if (ownHandler == null) ownHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.inputOutput(waterTank, distilledTank);
+            if (ownHandler == null) ownHandler = FluidTankGroup.inputOutput(waterTank, distilledTank);
             return ownHandler;
         }
         if (handlerGroup != g) {
             handlerGroup = g;
-            groupHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.inputOutput(g.water(), g.distilled());
+            groupHandler = FluidTankGroup.inputOutput(g.water(), g.distilled());
         }
         return groupHandler;
     }
@@ -400,7 +416,7 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
     /** 0.1.11.266: map cells: nothing, a member at rest, one at work, one with no open sky above. */
     public static final int CELL_NONE = 0, CELL_IDLE = 1, CELL_WORKING = 2, CELL_COVERED = 3;
     private long mapAt = Long.MIN_VALUE;
-    private final int[] mapWords = new int[1 + com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.MAP_WORDS];
+    private final int[] mapWords = new int[1 + SolarDistillerMenu.MAP_WORDS];
 
     /**
      * The map of the group for the screen, worked out once a tick: word 0 is this one's cell (x + 16 y), then two bits a
@@ -412,8 +428,8 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
         long now = level == null ? 0 : level.getGameTime();
         if (now == mapAt) return mapWords;
         mapAt = now;
-        java.util.Arrays.fill(mapWords, 0);
-        int mw = com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.MAP_W, mh = com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.MAP_H;
+        Arrays.fill(mapWords, 0);
+        int mw = SolarDistillerMenu.MAP_W, mh = SolarDistillerMenu.MAP_H;
         DistillerGroup g = group;
         List<mio_icif_solar_distiller> all = g != null && g.valid() ? g.members() : List.of(this);
         int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
@@ -536,8 +552,8 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
     }
 
     @Override
-    public java.util.List<ItemStack> getUpgrades() {
-        java.util.List<ItemStack> upgrades = new java.util.ArrayList<>();
+    public List<ItemStack> getUpgrades() {
+        List<ItemStack> upgrades = new ArrayList<>();
         for (int i = UPGRADE_SLOT_1; i <= UPGRADE_SLOT_2; i++) {
             ItemStack stack = itemHandler.getStackInSlot(i);
             if (!stack.isEmpty()) {
@@ -568,12 +584,12 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess getEnergyStorage() {
+    public IEnergyStorageAccess getEnergyStorage() {
         return null;
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.IWorkCompleteCallback getWorkCompleteCallback() {
+    public IWorkCompleteCallback getWorkCompleteCallback() {
         return null;
     }
 

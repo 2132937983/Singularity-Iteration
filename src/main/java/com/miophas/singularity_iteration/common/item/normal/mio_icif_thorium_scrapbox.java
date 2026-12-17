@@ -16,6 +16,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.DispenserBlock;
 
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
+import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
+import net.minecraft.world.item.crafting.RecipeType;
 
 @SuppressWarnings("null")
 public class mio_icif_thorium_scrapbox extends Item {
@@ -96,7 +98,7 @@ public class mio_icif_thorium_scrapbox extends Item {
             }
 
             stack.shrink(1);
-            com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "scrap_box", "opened");   // 0.1.11.79
+            SiAdvancements.grant(player, "scrap_box", "opened");   // 0.1.11.79
         }
 
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -117,7 +119,7 @@ public class mio_icif_thorium_scrapbox extends Item {
     }
 
     @Override
-    public int getBurnTime(ItemStack stack, net.minecraft.world.item.crafting.RecipeType<?> recipeType) {
+    public int getBurnTime(ItemStack stack, RecipeType<?> recipeType) {
         return 1600;
     }
 

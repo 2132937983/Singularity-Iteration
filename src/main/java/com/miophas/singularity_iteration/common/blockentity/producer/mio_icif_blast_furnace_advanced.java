@@ -26,12 +26,22 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceAdvancedMenu;
+import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
+import java.util.List;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.items.IItemHandler;
 
 @SuppressWarnings("null")
-public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
+public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity implements BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner, BlockEntityCapabilities.HeatOwner {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput, com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe> recipeCache1 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput, com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
+    private final RecipeLookupCache<mio_icif_BlastFurnaceRecipeInput, mio_icif_BlastFurnaceRecipe> recipeCache1 = new RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
+    private final RecipeLookupCache<mio_icif_BlastFurnaceRecipeInput, mio_icif_BlastFurnaceRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -94,7 +104,7 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
 
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (isUpgradeSlot(slot)) {
-            return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+            return stack.getItem() instanceof mio_icif_upgrade;
         }
         return switch (slot) {
             case INPUT_SLOT -> isValidBlastFurnaceInput(stack);
@@ -108,14 +118,14 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
     private boolean isValidBlastFurnaceInput(ItemStack stack) {
         if (level == null || stack.isEmpty()) return false;
         var recipeManager = level.getRecipeManager();
-        var input = new com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput(stack);
+        var input = new mio_icif_BlastFurnaceRecipeInput(stack);
         return recipeCache1.find(level, input).isPresent();
     }
 
     private Direction getFrontSide() {
         BlockState state = getBlockState();
-        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)) {
-            return state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        if (state.hasProperty(BlockStateProperties.FACING)) {
+            return state.getValue(BlockStateProperties.FACING);
         }
         return Direction.NORTH;
     }
@@ -167,7 +177,7 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         blockEntity.handleAutomationUpgrades();
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     private void heatup() {
@@ -260,7 +270,7 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         }
 
         var recipeManager = level.getRecipeManager();
-        var recipeInput = new com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput(input);
+        var recipeInput = new mio_icif_BlastFurnaceRecipeInput(input);
         return recipeCache2.find(level, recipeInput).map(r -> r.value()).orElse(null);
     }
 
@@ -270,19 +280,19 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         }
 
         // 0.1.11.375: item and components, the slot limit and the input count, as the settlement below checks them
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUTS, results(recipe));
+        return RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUTS, results(recipe));
     }
 
     private static final int[] OUTPUTS = {OUTPUT_SLOT_1, OUTPUT_SLOT_2};
 
-    private static java.util.List<ItemStack> results(mio_icif_BlastFurnaceRecipe recipe) {
-        return java.util.List.of(recipe.getResult(), recipe.getSecondaryResult());
+    private static List<ItemStack> results(mio_icif_BlastFurnaceRecipe recipe) {
+        return List.of(recipe.getResult(), recipe.getSecondaryResult());
     }
 
     private void operate(mio_icif_BlastFurnaceRecipe recipe) {
         // 0.1.11.375: input and both outputs in one commit. Before, an output of the same item with other components (a
         // renamed stack, say) was grown, so the steel took that stack's name.
-        var operation = com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.prepare(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUTS, results(recipe));
+        var operation = RecipeSlots.prepare(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUTS, results(recipe));
         if (operation.isPresent() && operation.get().commit()) setChanged();
     }
 
@@ -327,7 +337,7 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         return isWorking;
     }
 
-    public net.neoforged.neoforge.items.IItemHandler getItemHandlerCapability(@Nullable Direction side) {
+    public IItemHandler getItemHandlerCapability(@Nullable Direction side) {
         return new SidedItemHandler(side);
     }
 
@@ -370,7 +380,7 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         return airTank;
     }
 
-    private class SidedItemHandler implements net.neoforged.neoforge.items.IItemHandler {
+    private class SidedItemHandler implements IItemHandler {
         private final Direction side;
 
         public SidedItemHandler(@Nullable Direction side) {
@@ -432,6 +442,6 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceAdvancedMenu(containerId, playerInventory, this);
+        return new BlastFurnaceAdvancedMenu(containerId, playerInventory, this);
     }
 }

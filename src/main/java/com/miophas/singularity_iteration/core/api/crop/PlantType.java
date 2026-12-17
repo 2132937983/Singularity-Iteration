@@ -7,6 +7,8 @@ import java.util.Objects;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * <p><b>EN:</b> A plant species of the crop-stick system. Identity is "modId:typeId" (equals and hashCode
@@ -63,8 +65,8 @@ public abstract class PlantType {
     public boolean usesIc2CropCycle() { return false; }
     public int getStageAfterHarvest(IPlanter planter) { return getStageAfterHarvest(); }
     public boolean onLeftClick(IPlanter planter, Player player) { return planter.pick(); }
-    public boolean onCollision(IPlanter planter, net.minecraft.world.entity.Entity entity) {
-        return entity instanceof net.minecraft.world.entity.LivingEntity && entity.isSprinting();
+    public boolean onCollision(IPlanter planter, Entity entity) {
+        return entity instanceof LivingEntity && entity.isSprinting();
     }
     public int getRedstoneSignal(IPlanter planter) { return 0; }
     public int getLightEmission(IPlanter planter) { return 0; }

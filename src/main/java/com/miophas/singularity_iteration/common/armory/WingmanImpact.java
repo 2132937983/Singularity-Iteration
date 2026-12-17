@@ -20,6 +20,20 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.Nullable;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
  * 0.1.11.302 (Wingman combat batch 1, the feel): what a Wingman's blows tell the clients near it. A melee blow that lands
@@ -112,7 +126,7 @@ public final class WingmanImpact {
     }
 
     /** 0.1.11.304: an event of {@code w} for its owner alone ({@link #HURT}, {@link #HELP}); {@code value} 0 to 100. */
-    public static void sendOwner(WingmanEntity w, net.minecraft.server.level.ServerPlayer owner, byte kind, int value) {
+    public static void sendOwner(WingmanEntity w, ServerPlayer owner, byte kind, int value) {
         if (owner.connection == null || !owner.connection.hasChannel(Packet.TYPE)) return;
         Vec3 at = w.position().add(0, w.getBbHeight() * 0.6, 0);
         PacketDistributor.sendToPlayer(owner, new Packet(w.getId(), w.getId(), kind, (byte) Math.max(0, Math.min(100, value)),
@@ -131,27 +145,27 @@ public final class WingmanImpact {
     // ---- 0.1.11.303 (Wingman combat batch 2)
 
     /** True when {@code owner} hit {@code victim} at most {@link #COMBO_TICKS} ago (a Wingman's blow on it is a combo). */
-    public static boolean combo(@Nullable net.minecraft.server.level.ServerPlayer owner, LivingEntity victim) {
+    public static boolean combo(@Nullable ServerPlayer owner, LivingEntity victim) {
         return owner != null && owner.getLastHurtMob() == victim && owner.tickCount - owner.getLastHurtMobTimestamp() <= COMBO_TICKS;
     }
 
     /** Staggered mobs and the game tick their stagger ends (server). */
-    private static final java.util.Map<LivingEntity, Long> STAGGERED = new java.util.WeakHashMap<>();
+    private static final Map<LivingEntity, Long> STAGGERED = new WeakHashMap<>();
     /** 0.1.11.308 (audit C6): mobs that cannot be staggered before the game tick given (the stagger and a grace after it). */
-    private static final java.util.Map<LivingEntity, Long> IMMUNE = new java.util.WeakHashMap<>();
+    private static final Map<LivingEntity, Long> IMMUNE = new WeakHashMap<>();
     /** Ticks after a stagger ends in which the mob cannot be staggered again. */
     public static final int STAGGER_GRACE = 50;
 
     /** 0.1.11.308 (audit C7): a staggered creeper's fuse keeps going back every tick (its AI would light it again). */
     @SubscribeEvent
-    static void onCreeperTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
-        if (STAGGERED.isEmpty() || !(event.getEntity() instanceof net.minecraft.world.entity.monster.Creeper c) || c.level().isClientSide) return;
+    static void onCreeperTick(EntityTickEvent.Post event) {
+        if (STAGGERED.isEmpty() || !(event.getEntity() instanceof Creeper c) || c.level().isClientSide) return;
         if (!c.isIgnited() && staggered(c)) c.setSwellDir(-1);
     }
 
     /** True for a mob a blow cannot stagger: a boss, or one of 100 health or more. */
     public static boolean unshaken(LivingEntity e) {
-        return e.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES) || e.getMaxHealth() >= 100;
+        return e.getType().is(Tags.EntityTypes.BOSSES) || e.getMaxHealth() >= 100;
     }
 
     /**
@@ -169,10 +183,10 @@ public final class WingmanImpact {
         long until = now + ticks;
         STAGGERED.put(victim, until);
         IMMUNE.put(victim, until + STAGGER_GRACE);
-        victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, ticks, 4,
+        victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 4,
             false, false, false));
-        if (victim instanceof net.minecraft.world.entity.Mob m) m.getNavigation().stop();
-        if (victim instanceof net.minecraft.world.entity.monster.Creeper c) c.setSwellDir(-1);
+        if (victim instanceof Mob m) m.getNavigation().stop();
+        if (victim instanceof Creeper c) c.setSwellDir(-1);
         if (victim.isUsingItem()) victim.stopUsingItem();
         send(w, victim, STAGGER, ticks, victim.position().add(0, victim.getBbHeight(), 0));
         WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_STAGGER * w.modules().charge());
@@ -192,11 +206,11 @@ public final class WingmanImpact {
      * #COMBO_FACTOR} (flashed, and a tone for the owner); a heavy gun's shot {@link #HEAVY_SHOT_FACTOR}.
      */
     @SubscribeEvent
-    static void onIncoming(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+    static void onIncoming(LivingIncomingDamageEvent event) {
         Entity attacker = event.getSource().getEntity(), direct = event.getSource().getDirectEntity();
         // 0.1.11.308 (audit C7): only its blows; a blast (a creeper lit before the stagger) still hurts
-        if (attacker instanceof LivingEntity mob && direct == mob && !(mob instanceof net.minecraft.world.entity.player.Player)
-            && !event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && staggered(mob)) {
+        if (attacker instanceof LivingEntity mob && direct == mob && !(mob instanceof Player)
+            && !event.getSource().is(DamageTypeTags.IS_EXPLOSION) && staggered(mob)) {
             event.setCanceled(true);
             return;
         }
@@ -212,7 +226,7 @@ public final class WingmanImpact {
             return;
         }
         // 0.1.11.304 (C2): an idle mob a Wingman hits turns on the Wingman
-        if (victim instanceof net.minecraft.world.entity.Mob m && m instanceof net.minecraft.world.entity.monster.Enemy && m.getTarget() == null
+        if (victim instanceof Mob m && m instanceof Enemy && m.getTarget() == null
             && !m.isNoAi() && !w.modules().stealth()) m.setTarget(w);   // 0.1.11.312 (P6): optical camouflage stays unseen
         float amount = event.getAmount();
         boolean shot = shot(w, event.getSource());
@@ -249,23 +263,23 @@ public final class WingmanImpact {
         }
         // 0.1.11.305 (A2): a suppressor's hit slows
         if (w.role() == WingmanRole.SUPPRESSOR && victim.isAlive())
-            victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,
+            victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                 WingmanRole.SUPPRESS_TICKS, 0, false, true, false));
     }
 
     /** 0.1.11.308 (audit C19): ticks between two hit sparks of one Wingman's shots. */
     public static final int SHOT_GAP = 4;
-    private static final java.util.Map<WingmanEntity, Long> LAST_SHOT = new java.util.WeakHashMap<>();
+    private static final Map<WingmanEntity, Long> LAST_SHOT = new WeakHashMap<>();
 
     /**
      * 0.1.11.308 (audit C11): a hit by a Wingman's shot: a projectile, or the blast of its heavy gun (a rocket explodes in the
      * Wingman's name, so its direct entity is the Wingman).
      */
-    static boolean shot(WingmanEntity w, net.minecraft.world.damagesource.DamageSource source) {
+    static boolean shot(WingmanEntity w, DamageSource source) {
         Entity direct = source.getDirectEntity();
         if (direct == null) return false;
         if (direct != w) return true;
-        return source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && WingmanEntity.heavyGun(w.getMainHandItem());
+        return source.is(DamageTypeTags.IS_EXPLOSION) && WingmanEntity.heavyGun(w.getMainHandItem());
     }
 
     /** 0.1.11.305 (A2): {@code w} is behind {@code victim} (more than 100 degrees off where it looks). */

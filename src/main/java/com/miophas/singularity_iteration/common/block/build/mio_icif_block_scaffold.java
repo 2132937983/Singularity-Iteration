@@ -31,6 +31,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.context.BlockPlaceContext;
 
 /**
  * 脚手架方块基类 - 对齐 IC2 1.12.2 原版 {@code ic2.core.block.BlockScaffold}。
@@ -106,9 +109,9 @@ public class mio_icif_block_scaffold extends Block {
     /** 基础悬空强度（格）。 */
     /** An iron-class scaffold gives way to a cable placed into it (the cable keeps the scaffold, see mio_icif_block_wire). */
     @Override
-    public boolean canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context) {
-        if (getStrength() >= 3 && context.getItemInHand().getItem() instanceof net.minecraft.world.item.BlockItem item
-                && item.getBlock() instanceof com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire) return true;
+    public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+        if (getStrength() >= 3 && context.getItemInHand().getItem() instanceof BlockItem item
+                && item.getBlock() instanceof mio_icif_block_wire) return true;
         return super.canBeReplaced(state, context);
     }
 

@@ -21,6 +21,20 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.block.generator.SolarFootprint;
+import com.miophas.singularity_iteration.common.energy.Recorder;
+import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
+import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import net.minecraft.world.Containers;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
  * Every solar panel. 0.1.11.14: one implementation for the basic solar generator, the four advanced solar panels and the
@@ -96,7 +110,7 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     public mio_icif_solar_generator(BlockPos pos, BlockState state, BlockEntityType<?> type, CableTier cableTier) {
         // the basic panel keeps the independent network's 2 EU buffer (its fractional output is taken every tick)
         this(pos, state, type, cableTier, (int) ENERGY_GENERATION_RATE, 0,
-            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.controls(state) ? 2L : ENERGY_CAPACITY, MAX_EXTRACT, 1, 1, true);
+            IndependentSiEnergy.controls(state) ? 2L : ENERGY_CAPACITY, MAX_EXTRACT, 1, 1, true);
     }
 
     /**
@@ -124,7 +138,7 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
         this.corePower = corePower;
         this.chargeSlots = Math.max(1, Math.min(slots, chargeSlots));
         this.clampBasicBuffer = clampBasicBuffer;
-        this.profile = java.util.Objects.requireNonNull(profile, "solar profile");
+        this.profile = Objects.requireNonNull(profile, "solar profile");
         this.baseExtract = maxExtract;
         this.baseCapacity = capacity;
         setAsPowerSource(maxExtract);
@@ -235,7 +249,7 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
         boolean pooled = be.grid.size() > 1;
         // the basic panel's 2 EU buffer; in a grid it holds the grid's pool (0.1.11.155)
         if (be.clampBasicBuffer && !pooled && be.output > 0
-                && be.energyStorage.scexExactAmount().compareTo(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.of(2)) > 0)
+                && be.energyStorage.scexExactAmount().compareTo(EnergyAmount.of(2)) > 0)
             be.energyStorage.setEnergy(2);
         // 0.1.11.155: a panel in a grid stops when the grid is full
         boolean full = pooled ? be.grid.full() : be.energyStorage.getAmount() >= be.energyStorage.getCapacity();
@@ -255,14 +269,14 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
         if (wasGenerating != be.isGenerating || dimNow) {
             BlockState now = level.getBlockState(pos);
             for (String name : new String[]{"active", "lit"}) {
-                if (now.getBlock().getStateDefinition().getProperty(name) instanceof net.minecraft.world.level.block.state.properties.BooleanProperty flag
+                if (now.getBlock().getStateDefinition().getProperty(name) instanceof BooleanProperty flag
                         && now.getValue(flag) != lit) {
                     level.setBlock(pos, now.setValue(flag, lit), 3);
                     break;
                 }
             }
         }
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(be);
+        TickMarks.saved(be);
     }
 
     /** 0.1.11.299: ticks a panel stays lit after it stopped making power. */
@@ -273,8 +287,8 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     private void record(long dayTime, double made) {
         long day = Math.floorDiv(dayTime, 24000L);
         if (day != recordDay) {
-            java.util.Arrays.fill(recordG, (byte) 0);
-            java.util.Arrays.fill(recordOut, (byte) 0);
+            Arrays.fill(recordG, (byte) 0);
+            Arrays.fill(recordOut, (byte) 0);
             recordDay = day;
             recordIndex = -1;
             sumG = sumOut = 0;
@@ -306,7 +320,7 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
 
     @Override
     protected void chargeItems() {
-        if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.charge(itemHandler, chargeSlots, energyStorage, getItemAPI())) setChanged();
+        if (SolarItemCharging.charge(itemHandler, chargeSlots, energyStorage, getItemAPI())) setChanged();
     }
 
     /** Items left in hidden slots (the METS generators' old discharge slot) are dropped so nothing is lost. */
@@ -316,7 +330,7 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
             ItemStack stack = itemHandler.getStackInSlot(i);
             if (stack.isEmpty()) continue;
             itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-            net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, stack);
+            Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, stack);
             setChanged();
         }
     }
@@ -363,11 +377,11 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     @Override
     public int getPacketCount() {
         SolarGrid g = grid;
-        return g == null ? profile.packets() : g.packets(profile.packets(), com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND);
+        return g == null ? profile.packets() : g.packets(profile.packets(), EnergyPacketPolicy.MAX_PACKETS_PER_ROUND);
     }
 
     /** 0.1.11.154: the storage the grid spreads energy over. */
-    com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage gridStorage() { return energyStorage; }
+    CustomEUEnergyStorage gridStorage() { return energyStorage; }
 
     /** 0.1.11.155: the panel's own capacity (alone). */
     long baseCapacity() { return baseCapacity; }
@@ -408,15 +422,15 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     }
 
     private static Direction facing(BlockState state) {
-        return state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
-            ? state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) : Direction.NORTH;
+        return state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+            ? state.getValue(BlockStateProperties.HORIZONTAL_FACING) : Direction.NORTH;
     }
 
     /** This panel's grid and those of the neighbours it ties to in {@code state} are looked for again on their next tick. */
     private void regrid(BlockState state) {
         if (grid != null) grid.invalidate();
         grid = null;
-        for (Direction side : com.miophas.singularity_iteration.common.block.generator.SolarFootprint.gridSides(state)) {
+        for (Direction side : SolarFootprint.gridSides(state)) {
             BlockPos next = worldPosition.relative(side);
             if (level.isLoaded(next) && level.getBlockEntity(next) instanceof mio_icif_solar_generator other && other.grid != null) other.grid.invalidate();
         }
@@ -437,7 +451,7 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
     /** The night core works. */
     public boolean isCoreActive() { return coreActive; }
     /** Light and output through the day, see {@link com.miophas.singularity_iteration.common.energy.Recorder#pack}. */
-    public int[] dayRecord() { return com.miophas.singularity_iteration.common.energy.Recorder.pack(recordG, recordOut); }
+    public int[] dayRecord() { return Recorder.pack(recordG, recordOut); }
 
     /** 0.1.11.267: what this panel makes now and its rating, EU/t. */
     public double ratedNow() { return dayPower * outputScale(); }
@@ -463,9 +477,9 @@ public class mio_icif_solar_generator extends AbstractGeneratorBlockEntity {
         long now = level == null ? 0 : level.getGameTime();
         if (now == mapAt) return mapInts;
         mapAt = now;
-        java.util.Arrays.fill(mapInts, 0);
+        Arrays.fill(mapInts, 0);
         SolarGrid g = grid;
-        java.util.List<mio_icif_solar_generator> all = g != null && g.valid() ? g.panels() : java.util.List.of(this);
+        List<mio_icif_solar_generator> all = g != null && g.valid() ? g.panels() : List.of(this);
         int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (var p : all) {
             minX = Math.min(minX, p.worldPosition.getX()); maxX = Math.max(maxX, p.worldPosition.getX());

@@ -29,6 +29,13 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 /**
  * Tactical map (0.1.8.0): full-screen 3D view of the terrain around the wearer with the
@@ -292,8 +299,8 @@ public class TacticalMapScreen extends Screen {
      */
     private void drawOres(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.active(mc.player,
-                com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.ORE_HOLO)) return;
+        if (mc.player == null || !QuantumLinks.active(mc.player,
+                QuantumSynergy.ORE_HOLO)) return;
         long now = System.currentTimeMillis();
         // corner i: x = bit 0, y = bit 1, z = bit 2; the top face is 2-3-7-6
         int[][] faces = {{2, 3, 7, 6}, {0, 1, 5, 4}, {0, 1, 3, 2}, {4, 5, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
@@ -323,10 +330,10 @@ public class TacticalMapScreen extends Screen {
             var at = e.getPosition(partial);
             project(at.x, at.y + e.getBbHeight() * 0.5, at.z, p);
             int col = e instanceof Player ? 0xFF4DE1FF : e instanceof Enemy ? 0xFFFF4D4D
-                : e instanceof com.miophas.singularity_iteration.common.armory.WingmanEntity ? 0xFF5CEBFF : 0xFF7CFFB2;
+                : e instanceof WingmanEntity ? 0xFF5CEBFF : 0xFF7CFFB2;
             g.fill((int) p[0] - 1, (int) p[1] - 1, (int) p[0] + 2, (int) p[1] + 2, col);
             // 0.1.10.2 data link: the creatures the Wingmen see get a ring
-            if (com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient.datalinkSeen().contains(e.getId())) {
+            if (QuantumClient.datalinkSeen().contains(e.getId())) {
                 FcsDraw.circle(g, p[0] + 0.5F, p[1] + 0.5F, 4.5F, 1F, 0xFF6FF3D6);
             }
         }
@@ -441,8 +448,8 @@ public class TacticalMapScreen extends Screen {
         if (site.chests().isEmpty()) FcsDraw.text(g, Component.translatable("gui.mio_icif.tactical_map.no_loot").getString(), x0 + 6, iy, 0xFF8FA3B0, 0.55F);
         if (!hover.isEmpty()) {
             List<Component> tip = new ArrayList<>(getTooltipFromItem(Minecraft.getInstance(), hover));
-            tip.add(Component.translatable("gui.mio_icif.tactical_map.chance", hoverPercent).withStyle(net.minecraft.ChatFormatting.GOLD));
-            if (RecipeLookup.available()) tip.add(Component.translatable("gui.mio_icif.tactical_map.jei").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            tip.add(Component.translatable("gui.mio_icif.tactical_map.chance", hoverPercent).withStyle(ChatFormatting.GOLD));
+            if (RecipeLookup.available()) tip.add(Component.translatable("gui.mio_icif.tactical_map.jei").withStyle(ChatFormatting.DARK_GRAY));
             g.renderComponentTooltip(font, tip, mx, my);
         }
     }
@@ -539,8 +546,8 @@ public class TacticalMapScreen extends Screen {
             case 7 -> { slice = (slice == null ? baseY : slice) + 4; resample(); }
             default -> { }
         }
-        if (minecraft != null) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.6F, 0.25F));
+        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
+            SoundEvents.UI_BUTTON_CLICK.value(), 1.6F, 0.25F));
     }
 
     /** Selects the structure whose label or box centre is nearest to the click (within 24 px). */

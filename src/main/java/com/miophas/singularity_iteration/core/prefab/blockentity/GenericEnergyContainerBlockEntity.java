@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.Level;
 
 /**
  * Generic energy storage block entity (internal implementation). The API builder and the internal energy storage boxes use it.
@@ -47,8 +48,8 @@ public class GenericEnergyContainerBlockEntity extends AbstractEnergyStorageBloc
         super(pos, state, type);
     }
 
-    public static void containerTick(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
-                                     net.minecraft.world.level.block.state.BlockState state,
+    public static void containerTick(Level level, BlockPos pos,
+                                     BlockState state,
                                      GenericEnergyContainerBlockEntity blockEntity) {
         AbstractEnergyStorageBlockEntity.tick(level, pos, state, blockEntity);
     }

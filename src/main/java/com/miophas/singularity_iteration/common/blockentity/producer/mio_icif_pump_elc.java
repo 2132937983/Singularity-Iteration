@@ -46,13 +46,22 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
 
 /**
  * Independent pump. R49 establishes the unupgraded adjacent-water 20 paid steps / next-step output.
  * Bounded connected search, lava, automation and miner requests are SI candidate behavior.
  * The excluded predecessor was archived without inspecting its implementation.
  */
-public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity implements WorkAreaProvider, BlockEntityCapabilities.FluidOwner {
     public static final int SLOT_BATTERY = 0, SLOT_UPGRADE_START = 1, SLOT_UPGRADE_COUNT = 4,
         SLOT_UPGRADE_END = 5, SLOT_EMPTY_CONTAINER = 5, SLOT_OUTPUT = 6, TOTAL_SLOTS = 7;
     public static final long DEFAULT_CAPACITY = 20, DEFAULT_MAX_RECEIVE = 32, DEFAULT_MAX_EXTRACT = 0,
@@ -145,9 +154,9 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
     private boolean hasHeldState() { return hasUnmappedLegacy() || hasUncertainRemoval(); }
     protected long currentTick() { return level == null ? 0 : level.getGameTime(); }
     protected Direction getFacing() {
-        var property = net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
+        var property = BlockStateProperties.FACING;
         if (getBlockState().hasProperty(property)) return getBlockState().getValue(property);
-        var horizontal = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+        var horizontal = BlockStateProperties.HORIZONTAL_FACING;
         return getBlockState().hasProperty(horizontal) ? getBlockState().getValue(horizontal) : Direction.DOWN;
     }
     protected BlockState sourceState(BlockPos pos) {
@@ -168,8 +177,8 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
     }
     /** 0.1.11.7: waterlogged blocks (stairs, slabs, ...) count only while the switch allows them. */
     private boolean fluidBlockAllowed(BlockState state) {
-        return includeWaterlogged || state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock
-            || !state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED);
+        return includeWaterlogged || state.getBlock() instanceof LiquidBlock
+            || !state.hasProperty(BlockStateProperties.WATERLOGGED);
     }
     /**
      * 复刻 IC2 {@code PumpUtil.getFlowDecay}：水源/可抽取流体方块 = 0，流动液按液位换算为 1..7，
@@ -255,7 +264,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
      * 落在范围之外、但与范围内流体连通的源仍会被取到：{@link #traceToSource} 会顺着流动液溯源命中
      * （例如泵朝上时，正上方的整片岩浆一边被抽走、一边流入这一层，于是被逐个溯源抽干）。
      */
-    private net.minecraft.world.phys.AABB forwardRangeBox() {
+    private AABB forwardRangeBox() {
         Direction facing = getFacing();
         BlockPos front = worldPosition.relative(facing);
         int r = PUMP_RANGE_RADIUS;
@@ -274,7 +283,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
             y2 = y1;
             x1 -= r; x2 += r; z1 -= r; z2 += r;
         }
-        return new net.minecraft.world.phys.AABB(
+        return new AABB(
             Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2),
             Math.max(x1, x2) + 1, Math.max(y1, y2) + 1, Math.max(z1, z2) + 1);
     }
@@ -296,7 +305,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
     private BlockPos findSourceInRange() {
         if (!(level instanceof ServerLevel server)) return null;
         Fluid held = tank.isEmpty() ? Fluids.EMPTY : tank.getFluid().getFluid();
-        net.minecraft.world.phys.AABB box = forwardRangeBox();
+        AABB box = forwardRangeBox();
         BlockPos min = BlockPos.containing(box.minX, box.minY, box.minZ);
         BlockPos max = BlockPos.containing(box.maxX - 1.0E-4, box.maxY - 1.0E-4, box.maxZ - 1.0E-4);
         BlockPos bestSource = null;
@@ -660,7 +669,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
         BlockState state = server.getBlockState(p);
         var fs = state.getFluidState();
         if (!fs.isEmpty()) return fs.getType().isSame(fluid) && !fs.isSource();
-        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) return false;
+        if (state.hasProperty(BlockStateProperties.WATERLOGGED)) return false;
         return state.isAir() || state.canBeReplaced(fluid);
     }
 
@@ -669,7 +678,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
         if (!(level instanceof ServerLevel server) || !(fluid.getBucket() instanceof BucketItem bucket)) return false;
         var actor = FakePlayerFactory.get(server, actionOwner.actorProfile());
         if (server.getServer().isUnderSpawnProtection(server, cell, actor)) return false;
-        var snapshot = net.neoforged.neoforge.common.util.BlockSnapshot.create(server.dimension(), server, cell);
+        var snapshot = BlockSnapshot.create(server.dimension(), server, cell);
         var event = new BlockEvent.EntityPlaceEvent(snapshot, server.getBlockState(cell.below()), actor);
         if (NeoForge.EVENT_BUS.post(event).isCanceled()) return false;
         var oldPosition = actor.position();
@@ -798,17 +807,17 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
 
     // 将方块实体的完整数据序列化为网络同步标签，供客户端渲染/显示使用
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
-        java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> out = new java.util.ArrayList<>();
+    public List<WorkArea> workAreas() {
+        List<WorkArea> out = new ArrayList<>();
         // 主区域：泵正面前方的抽取空间（沿朝向延伸 L 格、横截面 ±R），供区域预览显示。
-        out.add(new com.miophas.singularity_iteration.common.area.WorkArea(
+        out.add(new WorkArea(
             forwardRangeBox(),
-            com.miophas.singularity_iteration.common.area.WorkArea.FLUID,
-            com.miophas.singularity_iteration.common.area.WorkArea.PRIMARY));
+            WorkArea.FLUID,
+            WorkArea.PRIMARY));
         // 标记：当前正在抽取的源方块。
         if (cachedSource != null) {
-            out.add(com.miophas.singularity_iteration.common.area.WorkArea.cell(
-                cachedSource, com.miophas.singularity_iteration.common.area.WorkArea.FLUID));
+            out.add(WorkArea.cell(
+                cachedSource, WorkArea.FLUID));
         }
         return out;
     }

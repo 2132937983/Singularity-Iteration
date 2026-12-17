@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.SteamGeneratorMenu;
 
 /**
  * 蒸汽机方块类
@@ -107,7 +108,7 @@ public class mio_icif_block_steam_generator extends mio_icif_entity_block {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof mio_icif_steam_generator generator) {
             MenuProvider menuProvider = new SimpleMenuProvider(
-                (containerId, playerInventory, playerEntity) -> new com.miophas.singularity_iteration.common.menu.producer.SteamGeneratorMenu(containerId, playerInventory, generator),
+                (containerId, playerInventory, playerEntity) -> new SteamGeneratorMenu(containerId, playerInventory, generator),
                 Component.translatable("container.mio_icif.steam_generator")
             );
             player.openMenu(menuProvider);

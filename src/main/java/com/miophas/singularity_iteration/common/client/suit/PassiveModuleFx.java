@@ -47,6 +47,11 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * 0.1.11.331 (quantum module look, the five passives, all as recommended in the demo): each module shows itself only in the
@@ -168,7 +173,7 @@ public final class PassiveModuleFx {
         if (what == NanoPackets.THERMO_FROST) {
             level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.25F, 1.8F, false);
             if (!show) return;
-            var ice = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.ICE.defaultBlockState());
+            var ice = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState());
             for (int i = 0; i < (mk2 ? 18 : 12); i++) {              // the shell cracks off the body
                 double a = RANDOM.nextDouble() * Math.PI * 2, y = 0.3 + RANDOM.nextDouble() * (p.getBbHeight() - 0.4);
                 level.addParticle(ice, p.getX() + Math.cos(a) * 0.35, p.getY() + y, p.getZ() + Math.sin(a) * 0.35,
@@ -193,7 +198,7 @@ public final class PassiveModuleFx {
         if (strength() <= 0) return;
         boolean fp = firstPersonSelf(p);
         int puffs = (mk2 ? 7 : 4) + (what == NanoPackets.THERMO_LAVA ? 2 : 0);
-        var orange = new net.minecraft.core.particles.DustParticleOptions(mk2 ? STEAM_WARM : STEAM_ORANGE, 0.8F);
+        var orange = new DustParticleOptions(mk2 ? STEAM_WARM : STEAM_ORANGE, 0.8F);
         for (int side = -1; side <= 1; side += 2) {
             Vec3 at = chest(p, side * 0.32, fp ? 0.35 : 0.05);
             double rx = (at.x - p.getX()) * 0.25, rz = (at.z - p.getZ()) * 0.25;   // out to the side, then up
@@ -206,7 +211,7 @@ public final class PassiveModuleFx {
             if (mk2) level.addParticle(ParticleTypes.CLOUD, at.x, at.y, at.z, rx * 0.5, 0.03, rz * 0.5);
         }
         if (mk2 && !fp) {                                            // Mk.II: a pale blue cold ring opens at the chest
-            var blue = new net.minecraft.core.particles.DustParticleOptions(FROST_BLUE, 0.7F);
+            var blue = new DustParticleOptions(FROST_BLUE, 0.7F);
             Vec3 c = chest(p, 0, 0);
             for (int i = 0; i < 16; i++) {
                 double a = i * Math.PI * 2 / 16;
@@ -218,9 +223,9 @@ public final class PassiveModuleFx {
     /** 0.1.11.344: own heat is shed with the membrane on; a faint haze over the chest (third person only, own heat known). */
     private static void heatHaze(ClientLevel level, Player self) {
         if (strength() <= 0 || firstPersonSelf(self) || self.tickCount % 6 != 0) return;
-        var sync = com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.sync();
+        var sync = NanoClient.sync();
         if (sync == null || sync.heat() <= 0.5F) return;
-        if (com.miophas.singularity_iteration.common.suit.nano.NanoSuit.level(self, SuitModuleType.THERMOREGULATOR) <= 0) return;
+        if (NanoSuit.level(self, SuitModuleType.THERMOREGULATOR) <= 0) return;
         float frac = Mth.clamp(sync.heat() / Math.max(1F, sync.heatCap()), 0F, 1F);
         if (RANDOM.nextFloat() > 0.35F + frac) return;
         Vec3 at = chest(self, (RANDOM.nextDouble() - 0.5) * 0.4, 0.05);

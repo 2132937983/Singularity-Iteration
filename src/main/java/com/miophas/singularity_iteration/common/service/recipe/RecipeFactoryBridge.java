@@ -16,6 +16,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.fluids.FluidStack;
+import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipe;
+import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 /**
  * 配方工厂内部类型的集中适配层。
@@ -74,9 +80,9 @@ final class RecipeFactoryBridge {
     }
 
     static Recipe<?> fermenter(String group, FluidStack input, int heat, FluidStack output) {
-        return new com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipe(group,
-            net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient.of(input), heat, output.copy(), ItemStack.EMPTY,
-            com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipe.DEFAULT_BYPRODUCT_INTERVAL);
+        return new FermenterRecipe(group,
+            SizedFluidIngredient.of(input), heat, output.copy(), ItemStack.EMPTY,
+            FermenterRecipe.DEFAULT_BYPRODUCT_INTERVAL);
     }
 
     static Recipe<?> mix(String group, FluidStack fluidInput, Ingredient itemInput, int itemInputCount,
@@ -133,11 +139,11 @@ final class RecipeFactoryBridge {
         return new mio_icif_RollingRecipe(group, input, output, processTime, energyPerTick, ingredientCount);
     }
 
-    static Recipe<?> fluidRefining(String group, Ingredient ingredient, net.minecraft.world.level.material.Fluid inputFluid, net.neoforged.neoforge.fluids.FluidStack outputFluid, int processTime, int energyPerTick) {
-        return new com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe(group, ingredient, inputFluid, null, outputFluid, processTime, energyPerTick);
+    static Recipe<?> fluidRefining(String group, Ingredient ingredient, Fluid inputFluid, FluidStack outputFluid, int processTime, int energyPerTick) {
+        return new FluidRefiningRecipe(group, ingredient, inputFluid, null, outputFluid, processTime, energyPerTick);
     }
 
-    static Recipe<?> fluidRefining(String group, Ingredient ingredient, net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> inputFluidTag, net.neoforged.neoforge.fluids.FluidStack outputFluid, int processTime, int energyPerTick) {
-        return new com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe(group, ingredient, net.minecraft.world.level.material.Fluids.EMPTY, inputFluidTag, outputFluid, processTime, energyPerTick);
+    static Recipe<?> fluidRefining(String group, Ingredient ingredient, TagKey<Fluid> inputFluidTag, FluidStack outputFluid, int processTime, int energyPerTick) {
+        return new FluidRefiningRecipe(group, ingredient, Fluids.EMPTY, inputFluidTag, outputFluid, processTime, energyPerTick);
     }
 }

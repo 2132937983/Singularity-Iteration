@@ -12,6 +12,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import java.util.List;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
  * 0.1.11.371 (architecture audit P3): everything about one machine block in one place, so a new machine is one entry
@@ -45,7 +47,7 @@ public record MachineDefinition<E extends BlockEntity>(
     @Nullable Supplier<SoundEvent> loopSound,
     @Nullable Menu<E> menu,
     boolean sendsPos,
-    java.util.List<net.minecraft.world.level.block.state.properties.BooleanProperty> states,
+    List<BooleanProperty> states,
     DirectionProperty facing,
     @Nullable Spill<E> spills) {
 
@@ -76,7 +78,7 @@ public record MachineDefinition<E extends BlockEntity>(
     public static <E extends BlockEntity> MachineDefinition<E> of(String id, float strength,
             Supplier<? extends BlockEntityType<E>> type, Factory<E> factory, BlockEntityTicker<E> ticker) {
         return new MachineDefinition<>(id, strength, type, factory, ticker, null, null,
-            machine -> machine instanceof MenuProvider provider ? provider : null, false, java.util.List.of(StandardMachineBlock.LIT),
+            machine -> machine instanceof MenuProvider provider ? provider : null, false, List.of(StandardMachineBlock.LIT),
             StandardMachineBlock.FACING, null);
     }
 
@@ -102,12 +104,12 @@ public record MachineDefinition<E extends BlockEntity>(
 
     /** No on/off state: the block has only its facing. */
     public MachineDefinition<E> noStates() {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, java.util.List.of(), facing, spills);
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, List.of(), facing, spills);
     }
 
     /** Uses these on/off states instead of {@code lit}. */
-    public MachineDefinition<E> states(net.minecraft.world.level.block.state.properties.BooleanProperty... on) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, java.util.List.of(on), facing, spills);
+    public MachineDefinition<E> states(BooleanProperty... on) {
+        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, List.of(on), facing, spills);
     }
 
     /** The machine can face up and down too; placed, its front is toward the player's look. */

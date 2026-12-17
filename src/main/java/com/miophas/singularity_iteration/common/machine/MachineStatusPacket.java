@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.util.PacketLimits;
 
 /**
  * Server to client: status lamp states of machines in one chunk.
@@ -45,11 +46,11 @@ public record MachineStatusPacket(long[] positions, byte[] states) implements Cu
 
     public static final StreamCodec<FriendlyByteBuf, MachineStatusPacket> CODEC = StreamCodec.of(
         (buf, p) -> {
-            int count = com.miophas.singularity_iteration.common.util.PacketLimits.writeCount(buf, Math.min(p.positions.length, p.states.length), MAX_ENTRIES);
+            int count = PacketLimits.writeCount(buf, Math.min(p.positions.length, p.states.length), MAX_ENTRIES);
             for (int i = 0; i < count; i++) { buf.writeLong(p.positions[i]); buf.writeByte(p.states[i]); }
         },
         buf -> {
-            int n = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(buf, MAX_ENTRIES, "machine status");
+            int n = PacketLimits.readCount(buf, MAX_ENTRIES, "machine status");
             long[] pos = new long[n]; byte[] st = new byte[n];
             for (int i = 0; i < n; i++) { pos[i] = buf.readLong(); st[i] = buf.readByte(); }
             return new MachineStatusPacket(pos, st);

@@ -6,6 +6,9 @@ import net.minecraft.core.BlockPos;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Machine API (aggregate interface).
@@ -194,7 +197,7 @@ public interface IMachineAPI
 
         @Override
         public String getName() {
-            return name().toLowerCase(java.util.Locale.ROOT);
+            return name().toLowerCase(Locale.ROOT);
         }
 
         @Override
@@ -229,10 +232,10 @@ public interface IMachineAPI
     interface IMultiblockInfo {
         boolean isStructureValid();
         int getStructureBlockCount();
-        java.util.Set<BlockPos> getStructureBlocks();
+        Set<BlockPos> getStructureBlocks();
         long getFormationTime();
-        java.util.Map<String, Object> getStructureData();
-        java.util.Set<BlockPos> getRedstonePorts();
+        Map<String, Object> getStructureData();
+        Set<BlockPos> getRedstonePorts();
     }
 
     /**
@@ -319,8 +322,8 @@ public interface IMachineAPI
          * @param id type ID
          * @return the type information, or an empty Optional if the ID is not registered
          */
-        public static java.util.Optional<MachineTypeInfo> get(String id) {
-            return java.util.Optional.ofNullable(REGISTRY.get(id));
+        public static Optional<MachineTypeInfo> get(String id) {
+            return Optional.ofNullable(REGISTRY.get(id));
         }
 
         /**

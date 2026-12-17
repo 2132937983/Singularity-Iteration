@@ -3,6 +3,17 @@ package com.miophas.singularity_iteration.common.client.screen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * 0.1.11.118: the vanilla container look drawn in code: the light grey panel with its black rounded outline, white upper
@@ -18,7 +29,7 @@ public final class VanillaFrame {
     /** RGB of the vanilla container title. */
     public static final int TITLE = 0x404040;
 
-    private static void rect(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m,
+    private static void rect(VertexConsumer vc, org.joml.Matrix4f m,
                              int x1, int y1, int x2, int y2, int color) {
         if (x2 <= x1 || y2 <= y1) return;
         vc.addVertex(m, x1, y1, 0).setColor(color);
@@ -29,7 +40,7 @@ public final class VanillaFrame {
 
     public static void panel(GuiGraphics g, int x, int y, int w, int h) {
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         rect(vc, m, x + 2, y, x + w - 2, y + 1, OUTLINE);
         rect(vc, m, x + 2, y + h - 1, x + w - 2, y + h, OUTLINE);
         rect(vc, m, x, y + 2, x + 1, y + h - 2, OUTLINE);
@@ -50,7 +61,7 @@ public final class VanillaFrame {
     /** A window sunk into the panel, filled with {@code fill}; (x, y, w, h) is its outer edge. */
     public static void inset(GuiGraphics g, int x, int y, int w, int h, int fill) {
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         rect(vc, m, x, y, x + w - 1, y + 1, SLOT_DARK);
         rect(vc, m, x, y, x + 1, y + h - 1, SLOT_DARK);
         rect(vc, m, x + 1, y + h - 1, x + w, y + h, LIGHT);
@@ -67,7 +78,7 @@ public final class VanillaFrame {
     /** 0.1.11.401: the frames of many slots in one batch; {@code at} holds the x, y of each item, relative to (x, y). */
     public static void slots(GuiGraphics g, int x, int y, int[] at, int count) {
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         for (int i = 0; i < count; i++) {
             int sx = x + at[2 * i] - 1, sy = y + at[2 * i + 1] - 1;
             rect(vc, m, sx, sy, sx + 17, sy + 1, SLOT_DARK);
@@ -83,7 +94,7 @@ public final class VanillaFrame {
     public static void arrow(GuiGraphics g, int x, int y, double fraction) {
         int fill = (int) Math.round(22 * Math.max(0, Math.min(1, fraction)));
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         for (int j = 0; j < 15; j++) {
             int d = Math.abs(j - 7);
             int x1 = 15 + 8 - d;                       // the head narrows to the tip
@@ -104,7 +115,7 @@ public final class VanillaFrame {
     public static void flame(GuiGraphics g, int x, int y, double fraction) {
         int dark = 14 - (int) Math.ceil(14 * Math.max(0, Math.min(1, fraction)));
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         for (int j = 0; j < 14; j++) {
             String row = FLAME_ROWS[j];
             for (int i = 0; i < row.length(); i++) {
@@ -125,7 +136,7 @@ public final class VanillaFrame {
     public static void bolt(GuiGraphics g, int x, int y, double fraction) {
         int h = BOLT_ROWS.length, filledFrom = h - (int) Math.round(h * Math.max(0, Math.min(1, fraction)));
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         for (int j = 0; j < h; j++) {
             String row = BOLT_ROWS[j];
             int c = j >= filledFrom ? BOLT : SLOT;
@@ -143,9 +154,9 @@ public final class VanillaFrame {
      * 0.1.11.121: a strip line in the vanilla font: {@code label}, a furnace-style bar (sunk grey, filled white) and
      * {@code right} at the right end, across {@code w} pixels from x.
      */
-    public static int[] labelledBar(GuiGraphics g, int x, int y, int w, net.minecraft.network.chat.Component label, double share,
-                                   net.minecraft.network.chat.Component right) {
-        net.minecraft.client.gui.Font font = net.minecraft.client.Minecraft.getInstance().font;
+    public static int[] labelledBar(GuiGraphics g, int x, int y, int w, Component label, double share,
+                                   Component right) {
+        Font font = Minecraft.getInstance().font;
         g.drawString(font, label, x, y + 2, TITLE, false);
         int rw = font.width(right);
         g.drawString(font, right, x + w - rw, y + 2, TITLE, false);
@@ -169,20 +180,20 @@ public final class VanillaFrame {
      * 0.1.11.141: a fluid's still texture, tinted, tiled from the bottom over (x, y, w, h) (16 x 16 a tile, as in the
      * slots), clipped to the rectangle. Call it outside a pixel canvas (the canvas is drawn later and would cover it).
      */
-    public static void fluid(GuiGraphics g, int x, int y, int w, int h, net.neoforged.neoforge.fluids.FluidStack fluid) {
+    public static void fluid(GuiGraphics g, int x, int y, int w, int h, FluidStack fluid) {
         if (fluid.isEmpty() || w <= 0 || h <= 0) return;
-        var ext = net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid.getFluidType());
-        var sprite = net.minecraft.client.Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS)
+        var ext = IClientFluidTypeExtensions.of(fluid.getFluidType());
+        var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
             .apply(ext.getStillTexture(fluid));
         int tint = ext.getTintColor(fluid);
         float a = ((tint >>> 24) & 255) / 255F;
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((tint >> 16) & 255) / 255F, ((tint >> 8) & 255) / 255F, (tint & 255) / 255F, a == 0 ? 1F : a);
+        RenderSystem.enableBlend();
+        RenderSystem.setShaderColor(((tint >> 16) & 255) / 255F, ((tint >> 8) & 255) / 255F, (tint & 255) / 255F, a == 0 ? 1F : a);
         g.enableScissor(x, y, x + w, y + h);
         for (int ty = y + h - 16; ty > y - 16; ty -= 16)
             for (int tx = x; tx < x + w; tx += 16) g.blit(tx, ty, 0, 16, 16, sprite);
         g.disableScissor();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
     }
 
     /**
@@ -190,9 +201,9 @@ public final class VanillaFrame {
      * silhouette when it has one ({@link SlotSilhouettes}), an outline as vanilla's armour slots draw; else the item under a wash
      * of the slot's grey (vanilla items: no silhouette is made from vanilla textures).
      */
-    public static void ghost(GuiGraphics g, net.minecraft.world.item.ItemStack stack, int x, int y) {
+    public static void ghost(GuiGraphics g, ItemStack stack, int x, int y) {
         if (stack.isEmpty()) return;
-        net.minecraft.resources.ResourceLocation sprite = SlotSilhouettes.sprite(stack);
+        ResourceLocation sprite = SlotSilhouettes.sprite(stack);
         if (sprite != null) {
             g.blitSprite(sprite, x, y, 16, 16);
             return;
@@ -205,11 +216,11 @@ public final class VanillaFrame {
     }
 
     /** 0.1.11.146: text twice the vanilla font size (the main readout of the calm layout). */
-    public static void bigText(GuiGraphics g, net.minecraft.network.chat.Component c, int x, int y, int rgb) {
+    public static void bigText(GuiGraphics g, Component c, int x, int y, int rgb) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(2F, 2F, 1F);
-        g.drawString(net.minecraft.client.Minecraft.getInstance().font, c, 0, 0, rgb, false);
+        g.drawString(Minecraft.getInstance().font, c, 0, 0, rgb, false);
         g.pose().popPose();
     }
 }

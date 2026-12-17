@@ -44,6 +44,33 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc;
+import com.miophas.singularity_iteration.common.machine.ClientRunState;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
+import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.Containers;
+import net.minecraft.world.level.block.AbstractCauldronBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
  * Blueprint Builder (0.1.8.0): autonomous builder drones place a blueprint block by block.
@@ -87,7 +114,7 @@ import org.jetbrains.annotations.Nullable;
  */
 @SuppressWarnings("null")
 public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockEntity
-        implements com.miophas.singularity_iteration.common.machine.ClientRunState {
+        implements ClientRunState {
     /** EN: 0.1.8.1: drone-bay loop sound; "Running" is in the update tag. ZH: 0.1.8.1：无人机舱循环音效，“Running”在更新标签中。JA: 0.1.8.1：ドローン格納庫の音。「Running」は更新タグに含まれる。 */
     @Override public boolean clientRunning() { return running; }
     public static final int BATTERY_SLOT = 0, SCHEMATIC_SLOT = 1, SLOT_COUNT = 2;
@@ -237,7 +264,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     public boolean mayAdjust(Player player) {
         if (level == null) return false;
         boolean own = owner == null || owner.equals(player.getUUID()) || player.hasPermissions(2) || sameTeam(player);
-        return own && com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, worldPosition, null, net.minecraft.world.item.ItemStack.EMPTY);
+        return own && BlockEditPermission.canEdit(player, level, worldPosition, null, ItemStack.EMPTY);
     }
 
     /** 0.1.11.383: players of the owner's scoreboard team build together. */
@@ -480,7 +507,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
      */
     boolean selectStructure(Player player, ResourceLocation id) {
         if (running || !(level instanceof ServerLevel)
-            || com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry.get(id) == null) return false;
+            || StructureBlueprintRegistry.get(id) == null) return false;
         keptKey = null;
         stop();
         useCreate = false;
@@ -501,7 +528,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
      * 0.1.11.184: the plan's version, raised by each rebuild and sent in the update tag: a client whose block hologram holds
      * another version asks for the plan again ({@link BuilderPlanPackets}).
      */
-    private int planVersion = java.util.concurrent.ThreadLocalRandom.current().nextInt(1 << 24);   // a new builder at the same place is another plan
+    private int planVersion = ThreadLocalRandom.current().nextInt(1 << 24);   // a new builder at the same place is another plan
 
     public int planVersion() { return planVersion; }
 
@@ -535,7 +562,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     /** Stops: claims are released, drones bring their cargo back. */
     private void stop() {
         running = false;
-        if (plan != null) java.util.Arrays.fill(claimed, false);
+        if (plan != null) Arrays.fill(claimed, false);
         for (int i = 0; i < DRONES; i++) {
             Agent a = agents[i];
             a.tasks = new int[0];
@@ -576,7 +603,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
                 running = false;
                 status = DONE;
                 checkFrom = -1;
-                world.playSound(null, worldPosition, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ARMORY_COMPLETE.get(),
+                world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_COMPLETE.get(),
                     SoundSource.BLOCKS, 1.0F, 1.0F);
                 markSync();
             }
@@ -629,7 +656,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     }
 
     private static boolean clearing() {
-        return com.miophas.singularity_iteration.common.Singularity_Iteration_Config.BUILDER_CLEAR_OBSTRUCTIONS.get();
+        return Singularity_Iteration_Config.BUILDER_CLEAR_OBSTRUCTIONS.get();
     }
 
     /**
@@ -643,8 +670,8 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
 
     /** Claim and protection checks for taking a block away, with the owner identity. */
     private boolean mayBreak(ServerLevel world, BlockPos pos, BlockState here) {
-        var event = new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(world, pos, here, placer(world));
-        return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
+        var event = new BlockEvent.BreakEvent(world, pos, here, placer(world));
+        return !NeoForge.EVENT_BUS.post(event).isCanceled();
     }
 
     /**
@@ -652,18 +679,18 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
      * Interface (what does not fit falls there; an infinite interface's drones keep nothing), with the breaking sound and dust.
      */
     private void clear(ServerLevel world, BlockPos pos, BlockState here) {
-        List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(here, world, pos, null, placer(world), new ItemStack(Items.NETHERITE_PICKAXE));
-        world.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(here));
+        List<ItemStack> drops = Block.getDrops(here, world, pos, null, placer(world), new ItemStack(Items.NETHERITE_PICKAXE));
+        world.levelEvent(2001, pos, Block.getId(here));
         boolean infinite = false;
         for (ItemStack drop : drops) {
             ItemStack rest = drop;
             for (BlockPos p : interfaces) {
                 if (rest.isEmpty()) break;
-                net.minecraft.world.level.block.entity.BlockEntity be = world.getBlockEntity(p);
+                BlockEntity be = world.getBlockEntity(p);
                 if (be instanceof MaterialInterfaceBlockEntity mi) rest = mi.insert(rest);
                 else if (be instanceof InfiniteMaterialInterfaceBlockEntity) infinite = true;
             }
-            if (!rest.isEmpty() && !infinite) net.minecraft.world.level.block.Block.popResource(world, pos, rest);
+            if (!rest.isEmpty() && !infinite) Block.popResource(world, pos, rest);
         }
         cleared++;
     }
@@ -676,7 +703,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
                 if (!a.cargo.isEmpty()) {
                     ItemStack rest = a.source != null && world.getBlockEntity(a.source) instanceof MaterialSource mi ? mi.insert(a.cargo) : a.cargo;
                     if (!rest.isEmpty() && !interfaces.isEmpty() && world.getBlockEntity(interfaces.get(0)) instanceof MaterialSource near) rest = near.insert(rest);
-                    if (!rest.isEmpty()) net.minecraft.world.Containers.dropItemStack(world, a.to.x, a.to.y, a.to.z, rest);
+                    if (!rest.isEmpty()) Containers.dropItemStack(world, a.to.x, a.to.y, a.to.z, rest);
                     a.cargo = ItemStack.EMPTY;
                 }
                 if (!claim(world, i, a)) leg(a, Agent.TO_DOCK, dock(i));
@@ -754,7 +781,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         for (int t : a.tasks) need += amount(target(plan.get(t).state()));
         var sourceEntity = a.source == null || item == null ? null : world.getBlockEntity(a.source);
         ItemStack got = sourceEntity instanceof MaterialSource mi ? mi.extract(item, need)   // 0.1.11.187: or the infinite one
-            : sourceEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc rep ? rep.takeOutput(item, need) : ItemStack.EMPTY;
+            : sourceEntity instanceof mio_icif_replicator_elc rep ? rep.takeOutput(item, need) : ItemStack.EMPTY;
         if (got.isEmpty()) {
             release(a);
             if (item != null) { missing.merge(item, need, Integer::sum); missingUntil.put(item, world.getGameTime() + 100); }
@@ -763,7 +790,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
             return;
         }
         if (item != null && missing.remove(item) != null) markSync();
-        if (item != null && sourceEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc rep && rep.orderLeft(item) == 0 && replicating.remove(item) != null) markSync();
+        if (item != null && sourceEntity instanceof mio_icif_replicator_elc rep && rep.orderLeft(item) == 0 && replicating.remove(item) != null) markSync();
         a.cargo = got;
         leg(a, Agent.PLACING, approach(plan.get(a.tasks[0]).pos()));
     }
@@ -824,11 +851,11 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     private void afterBatch(ServerLevel world, int i, Agent a) {
         a.tasks = new int[0];
         a.taskIndex = 0;
-        if (!a.cargo.isEmpty() && a.source != null && world.getBlockEntity(a.source) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc) {
+        if (!a.cargo.isEmpty() && a.source != null && world.getBlockEntity(a.source) instanceof mio_icif_replicator_elc) {
             a.source = interfaces.isEmpty() ? null : interfaces.get(0);          // leftovers: nearest interface, else the dock
         }
         if (!a.cargo.isEmpty() && a.source != null) { leg(a, Agent.RETURNING, approach(a.source)); return; }
-        if (!a.cargo.isEmpty()) { net.minecraft.world.Containers.dropItemStack(world, a.to.x, a.to.y, a.to.z, a.cargo); a.cargo = ItemStack.EMPTY; }
+        if (!a.cargo.isEmpty()) { Containers.dropItemStack(world, a.to.x, a.to.y, a.to.z, a.cargo); a.cargo = ItemStack.EMPTY; }
         if (!claim(world, i, a)) leg(a, Agent.TO_DOCK, dock(i));
     }
 
@@ -867,7 +894,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
                     }
                 }
             }
-            found.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(worldPosition)));
+            found.sort(Comparator.comparingDouble(p -> p.distSqr(worldPosition)));
             interfaces = List.copyOf(found);
             replicators = supplyEnabled() ? scanReplicators(world) : List.of();
         }
@@ -875,29 +902,29 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
             if (world.getBlockEntity(p) instanceof MaterialSource mi && mi.hasAny(item)) return p;
         }
         for (BlockPos p : replicators) {
-            if (world.getBlockEntity(p) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc rep && rep.outputCount(item) > 0) return p;
+            if (world.getBlockEntity(p) instanceof mio_icif_replicator_elc rep && rep.outputCount(item) > 0) return p;
         }
         return null;
     }
 
     // ------------------------------------------------------------------ 0.1.8.4 UU supply
     private static boolean supplyEnabled() {
-        return com.miophas.singularity_iteration.common.Singularity_Iteration_Config.BUILDER_REPLICATOR_SUPPLY.get();
+        return Singularity_Iteration_Config.BUILDER_REPLICATOR_SUPPLY.get();
     }
 
     /** Replicators within the supply range, nearest first (loaded chunks only). */
     private List<BlockPos> scanReplicators(ServerLevel world) {
-        int r = com.miophas.singularity_iteration.common.Singularity_Iteration_Config.BUILDER_REPLICATOR_RANGE.get();
+        int r = Singularity_Iteration_Config.BUILDER_REPLICATOR_RANGE.get();
         List<BlockPos> found = new ArrayList<>();
         for (int cx = (worldPosition.getX() - r) >> 4; cx <= (worldPosition.getX() + r) >> 4; cx++) {
             for (int cz = (worldPosition.getZ() - r) >> 4; cz <= (worldPosition.getZ() + r) >> 4; cz++) {
                 if (!world.hasChunk(cx, cz)) continue;
                 for (var be : world.getChunk(cx, cz).getBlockEntities().values()) {
-                    if (be instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc && be.getBlockPos().closerThan(worldPosition, r + 0.5)) found.add(be.getBlockPos());
+                    if (be instanceof mio_icif_replicator_elc && be.getBlockPos().closerThan(worldPosition, r + 0.5)) found.add(be.getBlockPos());
                 }
             }
         }
-        found.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(worldPosition)));
+        found.sort(Comparator.comparingDouble(p -> p.distSqr(worldPosition)));
         return List.copyOf(found);
     }
 
@@ -911,7 +938,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         ItemStack want = new ItemStack(item);
         int open = 0;
         for (BlockPos p : replicators) {
-            if (world.getBlockEntity(p) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc rep) open += rep.orderLeft(item);
+            if (world.getBlockEntity(p) instanceof mio_icif_replicator_elc rep) open += rep.orderLeft(item);
         }
         int rest = 0;
         int scanEnd = Math.min(plan.size(), from + 4096);
@@ -923,7 +950,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         rest = Math.min(64, rest);
         if (open >= rest && open > 0) { replicating.put(item, open); return true; }   // enough already on order
         for (BlockPos p : replicators) {
-            if (world.getBlockEntity(p) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc rep && rep.canTakeOrder(want) && rep.placeOrder(want, rest - open)) {
+            if (world.getBlockEntity(p) instanceof mio_icif_replicator_elc rep && rep.canTakeOrder(want) && rep.placeOrder(want, rest - open)) {
                 replicating.put(item, rest);
                 missing.remove(item);
                 return true;
@@ -933,19 +960,19 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     }
 
     /** The builder's owner as the player who places the blocks (claims, protection, 0.1.11.188: the placed block's owner). */
-    private net.neoforged.neoforge.common.util.FakePlayer placer(ServerLevel world) {
+    private FakePlayer placer(ServerLevel world) {
         GameProfile profile = new GameProfile(owner != null ? owner : UUID.nameUUIDFromBytes("mio_icif_builder".getBytes()),
             ownerName.isEmpty() ? "[Blueprint Builder]" : ownerName);
-        return net.neoforged.neoforge.common.util.FakePlayerFactory.get(world, profile);
+        return FakePlayerFactory.get(world, profile);
     }
 
     /** Claim and protection checks with the owner identity. */
     private boolean mayPlace(ServerLevel world, BlockPos pos, BlockState state) {
         var fake = placer(world);
         if (world.getServer().isUnderSpawnProtection(world, pos, fake)) return false;
-        var snapshot = net.neoforged.neoforge.common.util.BlockSnapshot.create(world.dimension(), world, pos);
-        var event = new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(snapshot, world.getBlockState(pos.below()), fake);
-        return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
+        var snapshot = BlockSnapshot.create(world.dimension(), world, pos);
+        var event = new BlockEvent.EntityPlaceEvent(snapshot, world.getBlockState(pos.below()), fake);
+        return !NeoForge.EVENT_BUS.post(event).isCanceled();
     }
 
     // ------------------------------------------------------------------ material rules
@@ -955,29 +982,29 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
      * a potted plant, a ripe crop or a bush with berries cost one plain item but gave bone meal, honey, a bucket of
      * lava, the plant or the harvest when broken; they are placed empty (or unripe).
      */
-    private static final java.util.concurrent.ConcurrentHashMap<BlockState, BlockState> TARGET_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<BlockState, BlockState> TARGET_CACHE = new ConcurrentHashMap<>();
 
     static BlockState target(BlockState s) {
         return TARGET_CACHE.computeIfAbsent(s, BlueprintBuilderBlockEntity::computeTarget);
     }
 
     private static BlockState computeTarget(BlockState s) {
-        if (s.getBlock() instanceof net.minecraft.world.level.block.AbstractCauldronBlock && !s.is(net.minecraft.world.level.block.Blocks.CAULDRON))
-            return net.minecraft.world.level.block.Blocks.CAULDRON.defaultBlockState();
-        if (s.getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock && !s.is(net.minecraft.world.level.block.Blocks.FLOWER_POT))
-            return net.minecraft.world.level.block.Blocks.FLOWER_POT.defaultBlockState();
+        if (s.getBlock() instanceof AbstractCauldronBlock && !s.is(Blocks.CAULDRON))
+            return Blocks.CAULDRON.defaultBlockState();
+        if (s.getBlock() instanceof FlowerPotBlock && !s.is(Blocks.FLOWER_POT))
+            return Blocks.FLOWER_POT.defaultBlockState();
         if (s.hasProperty(BlockStateProperties.WATERLOGGED)) s = s.setValue(BlockStateProperties.WATERLOGGED, false);
         if (s.hasProperty(BlockStateProperties.LEVEL_COMPOSTER)) s = s.setValue(BlockStateProperties.LEVEL_COMPOSTER, 0);
         if (s.hasProperty(BlockStateProperties.LEVEL_HONEY)) s = s.setValue(BlockStateProperties.LEVEL_HONEY, 0);
         if (s.hasProperty(BlockStateProperties.RESPAWN_ANCHOR_CHARGES)) s = s.setValue(BlockStateProperties.RESPAWN_ANCHOR_CHARGES, 0);
         if (s.hasProperty(BlockStateProperties.BERRIES)) s = s.setValue(BlockStateProperties.BERRIES, false);
-        for (net.minecraft.world.level.block.state.properties.Property<?> p : s.getProperties()) {
-            if (p instanceof net.minecraft.world.level.block.state.properties.IntegerProperty age && "age".equals(age.getName()))
-                s = s.setValue(age, java.util.Collections.min(age.getPossibleValues()));
+        for (Property<?> p : s.getProperties()) {
+            if (p instanceof IntegerProperty age && "age".equals(age.getName()))
+                s = s.setValue(age, Collections.min(age.getPossibleValues()));
         }
         if (Blueprint.ours(s)) {   // 0.1.11.188: a state the blueprint caught at work is placed as the block's default (the block sets it)
             BlockState plain = s.getBlock().defaultBlockState();
-            for (net.minecraft.world.level.block.state.properties.Property<?> p : s.getProperties())
+            for (Property<?> p : s.getProperties())
                 if (RUNTIME.contains(p.getName())) s = copy(s, plain, p);
         }
         return s;
@@ -988,10 +1015,10 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
      * redstone signal...), not how it was built. A blueprint saved while a machine ran had it running for ever when nothing
      * set it back (a machine changes the state only when its work starts or stops); these go back to the block's default.
      */
-    static final java.util.Set<String> RUNTIME = java.util.Set.of("lit", "active", "working", "spinning", "charging", "discharging",
+    static final Set<String> RUNTIME = Set.of("lit", "active", "working", "spinning", "charging", "discharging",
         "scanning", "replicating", "formed", "complete", "has_fluid", "powered");
 
-    private static <T extends Comparable<T>> BlockState copy(BlockState to, BlockState from, net.minecraft.world.level.block.state.properties.Property<T> p) {
+    private static <T extends Comparable<T>> BlockState copy(BlockState to, BlockState from, Property<T> p) {
         return to.setValue(p, from.getValue(p));
     }
 
@@ -1016,7 +1043,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         if (s.hasProperty(BlockStateProperties.PICKLES)) return s.getValue(BlockStateProperties.PICKLES);
         if (s.hasProperty(BlockStateProperties.EGGS)) return s.getValue(BlockStateProperties.EGGS);
         if (s.hasProperty(BlockStateProperties.FLOWER_AMOUNT)) return s.getValue(BlockStateProperties.FLOWER_AMOUNT);
-        if (s.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock) return s.getValue(BlockStateProperties.LAYERS);
+        if (s.getBlock() instanceof SnowLayerBlock) return s.getValue(BlockStateProperties.LAYERS);
         return 1;
     }
 
@@ -1030,7 +1057,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     /** Drops the cargo of all drones (the block is broken). */
     void dropCargo(Level world) {
         for (Agent a : agents) {
-            if (!a.cargo.isEmpty()) net.minecraft.world.Containers.dropItemStack(world, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, a.cargo);
+            if (!a.cargo.isEmpty()) Containers.dropItemStack(world, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, a.cargo);
             a.cargo = ItemStack.EMPTY;
         }
     }
@@ -1104,7 +1131,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         if (!s.loading()) return;
         if (BlueprintUploads.resolve(upload) == null) upload = "";
         ResourceLocation saved = ResourceLocation.tryParse(structure);
-        structure = saved != null && com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry.get(saved) != null ? saved.toString() : "";
+        structure = saved != null && StructureBlueprintRegistry.get(saved) != null ? saved.toString() : "";
         if (off.length == 3) { offX = clampOffset(off[0]); offY = clampOffset(off[1]); offZ = clampOffset(off[2]); }
         ListTag list = s.tag().getList("BuilderDrones", Tag.TAG_COMPOUND);
         for (int i = 0; i < DRONES; i++) {
@@ -1161,14 +1188,14 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     }
 
     @Override
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet,
                              HolderLookup.Provider registries) {
         readClient(packet.getTag());
     }
 
     @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     // ---- client read-only drone view (renderer)
@@ -1185,7 +1212,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     public double droneArrivalIn(int i, double time) { return agents[i].legStart + agents[i].legTicks - time; }
 
     /** Client copies for the renderer: drone legs, cargo item and work position. */
-    final List<String> clientCargo = new ArrayList<>(java.util.Collections.nCopies(DRONES, ""));
+    final List<String> clientCargo = new ArrayList<>(Collections.nCopies(DRONES, ""));
     final long[] clientWork = new long[DRONES];
 
     private void readClient(CompoundTag tag) {

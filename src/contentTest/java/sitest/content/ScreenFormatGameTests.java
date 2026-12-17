@@ -243,7 +243,7 @@ public final class ScreenFormatGameTests {
         return out;
     }
 
-    private static CompoundTag read(String file) throws Exception {
+    static CompoundTag read(String file) throws Exception {
         try (var in = ScreenFormatGameTests.class.getClassLoader().getResourceAsStream(file)) {
             return in == null ? new CompoundTag() : TagParser.parseTag(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
         }
@@ -275,9 +275,7 @@ public final class ScreenFormatGameTests {
         h.getLevel().getServer().getPlayerList().remove(player);
         h.killAllEntities();
         if ("write".equals(System.getenv("SI_GOLDEN"))) {
-            Path file = Path.of(System.getProperty("user.dir"));
-            while (!Files.exists(file.resolve("build.gradle"))) file = file.getParent();
-            file = file.resolve("src/contentTest/resources").resolve(FILE);
+            Path file = SaveFormatGameTests.source(FILE);
             Files.writeString(file, new SnbtPrinterTagVisitor("  ", 0, new ArrayList<>()).visit(all) + "\n");
             h.fail("wrote " + file + " with " + all.size() + " screens; run the tests again without SI_GOLDEN");
         }

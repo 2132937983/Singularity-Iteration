@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.List;
 
 /** The liquid fuel heat generator: its tank, the heat that goes out and the most this fuel gives, the millibucket at work. */
 @OnlyIn(Dist.CLIENT)
@@ -18,7 +19,7 @@ public class FluidHeatGeneratorScreen extends CalmScreen<FluidHeatGeneratorMenu>
         tank(70, 20, 20, 52, menu.fuel);
         wants(FluidHeatGeneratorMenu.FUEL_BUCKET_SLOT, "mio_icif:cell/item_cell_biogas");
         wants(FluidHeatGeneratorMenu.EMPTY_BUCKET_SLOT, "mio_icif:cell/item_cell_empty");
-        hover(TEXT_X, 56, 70, 7, () -> java.util.List.of(Component.translatable("gui.mio_icif.gauge.fuel", percent(fuelLeft()))));
+        hover(TEXT_X, 56, 70, 7, () -> List.of(Component.translatable("gui.mio_icif.gauge.fuel", percent(fuelLeft()))));
     }
 
     /** What is left of the millibucket that burns now. */

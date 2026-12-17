@@ -20,6 +20,13 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 
 /**
  * Armory Material Interface (0.1.8.0): the material source of the builder drones.
@@ -31,17 +38,17 @@ import org.jetbrains.annotations.Nullable;
  * Material Interfaces and Blueprint Builders are skipped (no loops).
  */
 @SuppressWarnings("null")
-public class MaterialInterfaceBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, MaterialSource {
+public class MaterialInterfaceBlockEntity extends StatefulBlockEntity implements MenuProvider, MaterialSource {
     public static final int SLOTS = 27;
 
     private final SimpleContainer items = new SimpleContainer(SLOTS) {
         @Override public void setChanged() { super.setChanged(); MaterialInterfaceBlockEntity.this.setChanged(); }
-        @Override public boolean stillValid(Player player) { return net.minecraft.world.Container.stillValidBlockEntity(MaterialInterfaceBlockEntity.this, player); }   // 0.1.11.385
+        @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(MaterialInterfaceBlockEntity.this, player); }   // 0.1.11.385
     };
     private final IItemHandler handler = new InvWrapper(items);
     @SuppressWarnings("unchecked")
-    private final net.neoforged.neoforge.capabilities.BlockCapabilityCache<IItemHandler, Direction>[] neighbourCaches =
-        new net.neoforged.neoforge.capabilities.BlockCapabilityCache[6];
+    private final BlockCapabilityCache<IItemHandler, Direction>[] neighbourCaches =
+        new BlockCapabilityCache[6];
 
     public MaterialInterfaceBlockEntity(BlockPos pos, BlockState state) {
         super(BuilderRegistry.MATERIAL_INTERFACE_ENTITY.get(), pos, state);
@@ -131,10 +138,10 @@ public class MaterialInterfaceBlockEntity extends com.miophas.singularity_iterat
         return rest;
     }
 
-    private java.util.List<IItemHandler> neighbours() {
-        java.util.List<IItemHandler> out = new java.util.ArrayList<>(6);
+    private List<IItemHandler> neighbours() {
+        List<IItemHandler> out = new ArrayList<>(6);
         if (level == null) return out;
-        net.minecraft.server.level.ServerLevel server = level instanceof net.minecraft.server.level.ServerLevel sl ? sl : null;
+        ServerLevel server = level instanceof ServerLevel sl ? sl : null;
         for (Direction d : Direction.values()) {
             BlockPos at = worldPosition.relative(d);
             if (!level.isLoaded(at)) continue;
@@ -144,7 +151,7 @@ public class MaterialInterfaceBlockEntity extends com.miophas.singularity_iterat
             if (server != null) {
                 var cache = neighbourCaches[d.ordinal()];
                 if (cache == null || cache.level() != server) {
-                    cache = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(
+                    cache = BlockCapabilityCache.create(
                         Capabilities.ItemHandler.BLOCK, server, at, d.getOpposite());
                     neighbourCaches[d.ordinal()] = cache;
                 }
@@ -173,7 +180,7 @@ public class MaterialInterfaceBlockEntity extends com.miophas.singularity_iterat
     protected void state(StateIO s) {
         super.state(s);
         s.beside(tag -> tag.put("Items", items.createTag(s.registries())),
-            tag -> items.fromTag(tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND), s.registries()));
+            tag -> items.fromTag(tag.getList("Items", Tag.TAG_COMPOUND), s.registries()));
     }
 
 }

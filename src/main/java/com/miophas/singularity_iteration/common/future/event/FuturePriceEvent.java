@@ -1,6 +1,8 @@
 package com.miophas.singularity_iteration.common.future.event;
 
 import net.minecraft.nbt.CompoundTag;
+import java.util.Random;
+import java.util.function.DoubleSupplier;
 
 /**
  * 期货价格事件基类
@@ -72,9 +74,9 @@ protected final int duration;        // 事件持续天数
      * 0.1.10.21: the same with the random numbers (uniform in [0, 1)) from {@code random}, so that the futures pricing
      * can simulate the event on its own random source ({@code FuturePriceModel}).
      */
-    public abstract int applyEffect(int currentPrice, int basePrice, int dayOffset, java.util.function.DoubleSupplier random);
+    public abstract int applyEffect(int currentPrice, int basePrice, int dayOffset, DoubleSupplier random);
 
-    private static final java.util.Random SHARED_RANDOM = new java.util.Random();
+    private static final Random SHARED_RANDOM = new Random();
     
     /**
      * 检查事件在指定天数是否有效

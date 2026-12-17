@@ -8,6 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.Tag;
 import net.neoforged.neoforge.common.util.INBTSerializable;
+import net.minecraft.nbt.IntTag;
 
 /**
  * Reference implementation of KU (Kinetic Units) storage.
@@ -140,7 +141,7 @@ public class KineticStorage implements IKineticStorage, INBTSerializable<Tag> {
     public void deserializeNBT(HolderLookup.Provider provider, Tag nbt) {
         if (nbt instanceof LongTag longNbt) {
             setKinetic(longNbt.getAsLong());
-        } else if (nbt instanceof net.minecraft.nbt.IntTag intNbt) {
+        } else if (nbt instanceof IntTag intNbt) {
             setKinetic(intNbt.getAsInt());
         }
     }

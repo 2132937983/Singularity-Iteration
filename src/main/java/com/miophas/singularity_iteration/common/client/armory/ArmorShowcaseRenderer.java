@@ -30,6 +30,22 @@ import org.joml.Matrix4f;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import com.miophas.singularity_iteration.common.client.render.FxBudget;
+import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.suit.CoreAttachmentLayer;
+import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.ArmorStandArmorModel;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Holo display projector (0.1.8.0, was the Armor Showcase pedestal).
@@ -97,11 +113,11 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
         for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
             ItemStack want = showcase.display().get(piece.column());
             any |= !want.isEmpty();
-            hash = hash * 31 + (want.isEmpty() ? 0 : net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(want.getItem()) + 1);
+            hash = hash * 31 + (want.isEmpty() ? 0 : BuiltInRegistries.ITEM.getId(want.getItem()) + 1);
             if (!ItemStack.matches(want, stand.getItemBySlot(piece.slot))) stand.setItemSlot(piece.slot, want.copy());
-            if (want.isEmpty() || piece.slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) continue;
+            if (want.isEmpty() || piece.slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
             if (accentPath.isEmpty() || piece == ArmoryPiece.CHEST)
-                accentPath = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(want.getItem()).getPath();
+                accentPath = BuiltInRegistries.ITEM.getKey(want.getItem()).getPath();
             float f = ArmoryItemEnergy.fraction(want);
             if (f >= 0) { charge += f; charged++; }
         }
@@ -161,21 +177,21 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
             Holo holo = new Holo(new org.joml.Matrix4f(pose.last().pose()).invert(), f, time, any ? buildY : -1F, slices(seed, time));
             renderer().render(stand, yaw, partialTick, pose, new HoloSource(buffers, holo, false), LightTexture.FULL_BRIGHT);
             // 0.1.10.32 (P-3): the grid is a whole-body pass within the frame budget (the body always draws)
-            if (com.miophas.singularity_iteration.common.client.render.FxBudget.allow(-1 - (int) (showcase.getBlockPos().asLong() & 0x3FFFFFFF),
-                    net.minecraft.world.phys.Vec3.atCenterOf(showcase.getBlockPos())))
+            if (FxBudget.allow(-1 - (int) (showcase.getBlockPos().asLong() & 0x3FFFFFFF),
+                    Vec3.atCenterOf(showcase.getBlockPos())))
                 renderer().render(stand, yaw, partialTick, pose, new HoloSource(buffers, holo, true), LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
-        int tier = com.miophas.singularity_iteration.common.client.render.FxBudget.tier(net.minecraft.world.phys.Vec3.atCenterOf(showcase.getBlockPos()));
+        int tier = FxBudget.tier(Vec3.atCenterOf(showcase.getBlockPos()));
         int above = LevelRenderer.getLightColor(showcase.getLevel(), showcase.getBlockPos().above(2));
         float open = ArmoryRenderer.hatchAt(showcase.getLevel(), showcase.launchTop(), partialTick);
         ArmoryRenderer.irisAt(pose, buffers, POD_TOP + 0.002F, open, above, tier);
         glass(pose, buffers, state, LevelRenderer.getLightColor(showcase.getLevel(), showcase.getBlockPos().above()));
         strips(pose, buffers, state, any, accent, leds);
         pod(pose, buffers, state, time, flicker, any, physical, showcase.docked(), accent, leds);
-        if (any && !physical && buildY >= 0 && !com.miophas.singularity_iteration.common.client.render.IrisCompat.isShadowPass()) {
+        if (any && !physical && buildY >= 0 && !IrisCompat.isShadowPass()) {
             // the build-up scan line
-            VertexConsumer vc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
+            VertexConsumer vc = SiFxBuffers.glow(buffers);
             ring(vc, pose.last().pose(), 0.5F, figureY + buildY * scale, 0.5F, 0.0F, 0.32F, 0.6F, 0.95F, 1F, 0.9F * flicker);
         }
 
@@ -190,7 +206,7 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
      * 0.1.11.292: the four glass panes between the posts (drawn here, not in the block model: a translucent block layer would
      * paint the pod over its light strips).
      */
-    private static void glass(PoseStack pose, MultiBufferSource buffers, net.minecraft.world.level.block.state.BlockState state, int light) {
+    private static void glass(PoseStack pose, MultiBufferSource buffers, BlockState state, int light) {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(GLASS));
         PoseStack.Pose p = pose.last();
         float y0 = 9F / 16F, y1 = POD_TOP - 1.6F / 16F, a = 0.1F, b = 0.9F, in = 0.8F / 16F, out = 1F - in;
@@ -209,7 +225,7 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
                 float[] v = c[side == 0 ? k : 3 - k];
                 float s = side == 0 ? 1 : -1;
                 vc.addVertex(p, v[0], v[1], v[2]).setColor(0xFFFFFFFF).setUv(v[3], v[4])
-                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx * s, ny * s, nz * s);
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx * s, ny * s, nz * s);
             }
         }
     }
@@ -225,7 +241,7 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
         if (powered) return rest + time * 360F / ShowcasePodRules.SPIN_TICKS;
         float target = rest;
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        var center = net.minecraft.world.phys.Vec3.atBottomCenterOf(showcase.getBlockPos());
+        var center = Vec3.atBottomCenterOf(showcase.getBlockPos());
         double dx = camera.x - center.x, dz = camera.z - center.z;
         if (dx * dx + dz * dz <= ShowcasePodRules.FACE_RANGE * ShowcasePodRules.FACE_RANGE && dx * dx + dz * dz > 0.01)
             target = (float) (Math.atan2(dz, dx) * 180 / Math.PI) - 90F;
@@ -239,10 +255,10 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
      * 0.1.11.292: the light of the pod in the suit colour (additive): edge strips on the four posts, the base and the top cap,
      * the turntable ring, a faint glow inside the glass, rising scan rings and the charge lights on the front.
      */
-    private static void pod(PoseStack pose, MultiBufferSource buffers, net.minecraft.world.level.block.state.BlockState state, float time,
+    private static void pod(PoseStack pose, MultiBufferSource buffers, BlockState state, float time,
                             float flicker, boolean any, boolean physical, boolean docked, int accent, int leds) {
-        if (com.miophas.singularity_iteration.common.client.render.IrisCompat.isShadowPass()) return;
-        VertexConsumer vc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
+        if (IrisCompat.isShadowPass()) return;
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         float r = ((accent >> 16) & 255) / 255F, g = ((accent >> 8) & 255) / 255F, b = (accent & 255) / 255F;
         float strength = any ? 1F : 0.55F;
         float fy = ShowcasePodRules.FIGURE_Y;
@@ -276,15 +292,15 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
     static final ResourceLocation STRIP = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory/armory_pod_strip.png");
 
     /** 0.1.11.292: the light strips and the charge lights, solid and full bright in the suit colour (model space, front north). */
-    private static void strips(PoseStack pose, MultiBufferSource buffers, net.minecraft.world.level.block.state.BlockState state,
+    private static void strips(PoseStack pose, MultiBufferSource buffers, BlockState state,
                                boolean any, int accent, int leds) {
         float r = ((accent >> 16) & 255) / 255F, g = ((accent >> 8) & 255) / 255F, b = (accent & 255) / 255F;
         if (!any) { r *= 0.6F; g *= 0.6F; b *= 0.6F; }
         // model space (front = north) for the strips and the charge lights
-        var facing = state.hasProperty(ArmorShowcaseBlock.FACING) ? state.getValue(ArmorShowcaseBlock.FACING) : net.minecraft.core.Direction.NORTH;
+        var facing = state.hasProperty(ArmorShowcaseBlock.FACING) ? state.getValue(ArmorShowcaseBlock.FACING) : Direction.NORTH;
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
-        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-(facing.toYRot() + 180F)));
+        pose.mulPose(Axis.YP.rotationDegrees(-(facing.toYRot() + 180F)));
         pose.translate(-0.5, 0, -0.5);
         Matrix4f m = pose.last().pose();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(STRIP));
@@ -355,7 +371,7 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
 
     private static void solid(VertexConsumer vc, Matrix4f m, float x, float y, float z, float r, float g, float b) {
         vc.addVertex(m, x, y, z).setColor(r, g, b, 1F).setUv(0.5F, 0.5F)
-            .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
     }
 
     private static ArmorStand mannequin(ArmorShowcaseBlockEntity showcase) {
@@ -539,31 +555,31 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
      * grip in the fist, the tip along the item's up axis (as the handheld display transform puts
      * a sword), with the same size as the Armory flight ({@link SlashBladeResharpedBridge#MODEL_SCALE}).
      */
-    static final class BladeHandLayer extends net.minecraft.client.renderer.entity.layers.RenderLayer<ArmorStand, net.minecraft.client.model.ArmorStandArmorModel> {
-        BladeHandLayer(net.minecraft.client.renderer.entity.RenderLayerParent<ArmorStand, net.minecraft.client.model.ArmorStandArmorModel> parent) {
+    static final class BladeHandLayer extends RenderLayer<ArmorStand, ArmorStandArmorModel> {
+        BladeHandLayer(RenderLayerParent<ArmorStand, ArmorStandArmorModel> parent) {
             super(parent);
         }
 
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, ArmorStand stand, float limbSwing, float limbSwingAmount,
                            float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            renderHand(pose, buffers, light, stand.getMainHandItem(), net.minecraft.world.entity.HumanoidArm.RIGHT);
-            renderHand(pose, buffers, light, stand.getOffhandItem(), net.minecraft.world.entity.HumanoidArm.LEFT);
+            renderHand(pose, buffers, light, stand.getMainHandItem(), HumanoidArm.RIGHT);
+            renderHand(pose, buffers, light, stand.getOffhandItem(), HumanoidArm.LEFT);
         }
 
-        private void renderHand(PoseStack pose, MultiBufferSource buffers, int light, ItemStack stack, net.minecraft.world.entity.HumanoidArm arm) {
+        private void renderHand(PoseStack pose, MultiBufferSource buffers, int light, ItemStack stack, HumanoidArm arm) {
             if (!SlashBladeResharpedBridge.isBlade(stack)) return;
             pose.pushPose();
             // the frame of a held item, as vanilla ItemInHandLayer sets it up
             getParentModel().translateToHand(arm, pose);
-            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90.0F));
-            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
-            pose.translate((arm == net.minecraft.world.entity.HumanoidArm.LEFT ? -1 : 1) / 16.0F, 0.125F, -0.625F);
+            pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
+            pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+            pose.translate((arm == HumanoidArm.LEFT ? -1 : 1) / 16.0F, 0.125F, -0.625F);
             // where the handheld display transform puts the grip of a sword, then the blade:
             // tip (-x of blade.obj) onto +y, leaning 10 degrees like a held sword
             pose.translate(0.0F, -0.19F, 0.11F);
-            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-10.0F));
-            pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-90.0F));
+            pose.mulPose(Axis.XP.rotationDegrees(-10.0F));
+            pose.mulPose(Axis.ZP.rotationDegrees(-90.0F));
             float s = SlashBladeResharpedBridge.MODEL_SCALE;
             pose.scale(s, s, s);
             pose.translate(-SlashBladeResharpedBridge.GRIP_X, 0, 0);
@@ -577,9 +593,9 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
         MannequinRenderer(EntityRendererProvider.Context context) {
             super(context);
             // 0.1.9.0: frame core attachments are part of the projected outfit
-            addLayer(new com.miophas.singularity_iteration.common.client.suit.CoreAttachmentLayer<>(this));
+            addLayer(new CoreAttachmentLayer<>(this));
             // 0.1.10.30: the light of a displayed nano or quantum suit
-            addLayer(new com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer<>(this));
+            addLayer(new SuitGlowLayer<>(this));
             // 0.1.10.6: SlashBlade blades (their hand render contexts draw nothing on a non-player)
             addLayer(new BladeHandLayer(this));
         }

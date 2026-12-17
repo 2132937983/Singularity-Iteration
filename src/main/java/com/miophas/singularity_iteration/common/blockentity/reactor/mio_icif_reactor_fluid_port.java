@@ -33,6 +33,12 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_fluid_reactor_handler;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_reactor_mode;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * 流体核反应堆流体端口方块实体
@@ -45,7 +51,7 @@ import org.jetbrains.annotations.Nullable;
  * - 实现 IFluidHandler 接口，允许外部管道连
  */
 @SuppressWarnings("null")
-public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, IFluidHandler, IFluidPort, ReactorFluidPortMenu.Host {
+public class mio_icif_reactor_fluid_port extends StatefulBlockEntity implements MenuProvider, IFluidHandler, IFluidPort, ReactorFluidPortMenu.Host {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(1)
@@ -90,7 +96,7 @@ public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iterati
     private long lastReactorScanTick = -1000L;   // game time is never negative: the first scan runs at once (MIN_VALUE overflowed the age check)
 
     public mio_icif_reactor_fluid_port(BlockPos pos, BlockState state) {
-        super(com.miophas.singularity_iteration.common.registry.mio_icif_block_entities.REACTOR_FLUID_PORT_ENTITY_TYPE.get(), pos, state);
+        super(mio_icif_block_entities.REACTOR_FLUID_PORT_ENTITY_TYPE.get(), pos, state);
         // 对齐 IC2 TileEntityReactorFluidPort：插件槽只接受声明了流体属性的升级
         itemHandler.setValidator((slot, stack, slotType) -> isSuitablePlugin(stack));
     }
@@ -136,7 +142,7 @@ public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iterati
         // no reactor nearby: the 125-block search runs once a second, not every tick
         if (connectedReactorPos == null && now - lastReactorScanTick < 20) return;
         if (now - lastReactorScanTick < 20 && connectedReactorPos != null
-                && level.getBlockEntity(connectedReactorPos) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator cached
+                && level.getBlockEntity(connectedReactorPos) instanceof mio_icif_nuclear_reactor_generator cached
                 && isFluidCooled(cached)) {
             lastReactorScanTick = now;
             return;
@@ -162,7 +168,7 @@ public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iterati
                 for (int z = -2; z <= 2; z++) {
                     BlockPos checkPos = worldPosition.offset(x, y, z);
                     if(!level.getChunkSource().hasChunk(checkPos.getX()>>4,checkPos.getZ()>>4))continue;
-                    if (level.getBlockEntity(checkPos) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor
+                    if (level.getBlockEntity(checkPos) instanceof mio_icif_nuclear_reactor_generator reactor
                             && isFluidCooled(reactor)) {
                         return checkPos;
                     }
@@ -173,8 +179,8 @@ public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iterati
     }
 
     /** IC2 {@code TileEntityNuclearReactorElectric#isFluidCooled()} 的等价判定：反应堆处于流体模式。 */
-    private static boolean isFluidCooled(com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor) {
-        return reactor.getReactorMode() == com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_reactor_mode.FLUID;
+    private static boolean isFluidCooled(mio_icif_nuclear_reactor_generator reactor) {
+        return reactor.getReactorMode() == mio_icif_reactor_mode.FLUID;
     }
 
     /**
@@ -184,11 +190,11 @@ public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iterati
      */
     private void ensureFluidMode(Level level) {
         if (connectedReactorPos == null) return;
-        if (level.getBlockEntity(connectedReactorPos) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor) {
+        if (level.getBlockEntity(connectedReactorPos) instanceof mio_icif_nuclear_reactor_generator reactor) {
             var structure = reactor.getFluidReactorMultiblock();
             if (structure != null && structure.isValid()
-                    && reactor.getReactorMode() != com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_reactor_mode.FLUID) {
-                reactor.setReactorMode(com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_reactor_mode.FLUID);
+                    && reactor.getReactorMode() != mio_icif_reactor_mode.FLUID) {
+                reactor.setReactorMode(mio_icif_reactor_mode.FLUID);
             }
         }
     }
@@ -211,15 +217,15 @@ public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iterati
      * 获取关联的核反应
  */
     @Nullable
-    public com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator getReactor() {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)||!server.getServer().isSameThread()||isRemoved())return null;
+    public mio_icif_nuclear_reactor_generator getReactor() {
+        if (!(level instanceof ServerLevel server)||!server.getServer().isSameThread()||isRemoved())return null;
         var ownChunk=server.getChunkSource().getChunkNow(worldPosition.getX()>>4,worldPosition.getZ()>>4);
-        if(ownChunk==null||ownChunk.getBlockEntity(worldPosition,net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK)!=this)return null;
+        if(ownChunk==null||ownChunk.getBlockEntity(worldPosition,LevelChunk.EntityCreationType.CHECK)!=this)return null;
 
         // 优先使用 tick 缓存的连接；缓存失效（方块没了或不再是流体模式）时才重新扫描
-        com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator cached = null;
+        mio_icif_nuclear_reactor_generator cached = null;
         if (connectedReactorPos != null
-                && level.getBlockEntity(connectedReactorPos) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor) {
+                && level.getBlockEntity(connectedReactorPos) instanceof mio_icif_nuclear_reactor_generator reactor) {
             cached = reactor;
         }
         // a stale link is rescanned at most once a second (pipes query several times per tick)
@@ -230,14 +236,14 @@ public class mio_icif_reactor_fluid_port extends com.miophas.singularity_iterati
             return null;
         }
         if (connectedReactorPos == null) return null;
-        return level.getBlockEntity(connectedReactorPos) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor ? reactor : null;
+        return level.getBlockEntity(connectedReactorPos) instanceof mio_icif_nuclear_reactor_generator reactor ? reactor : null;
     }
 
     /**
      * 获取反应堆的流体处理
  */
     @Nullable
-    public com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_fluid_reactor_handler getFluidHandler() {
+    public mio_icif_fluid_reactor_handler getFluidHandler() {
         var reactor = getReactor();
         if (reactor != null) {
             return reactor.getFluidHandler();

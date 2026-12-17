@@ -12,6 +12,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.Locale;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 洗矿机界面. 0.1.11.114 (processing overhaul M7): the instrument screen (docs/gui_processing_machines.md). The figure is
@@ -75,7 +78,7 @@ public class mio_icif_gui_washer_elc extends ProcessInstrumentScreen<WasherElcMe
     @Override
     protected List<Component> mergedTooltip(int rx, int ry) {
         if (inside(rx, ry, TANK_X - 2, TANK_Y - 2, TANK_W + 4, TANK_H + 4))
-            return List.of(Component.translatable(K + "tank", String.format(java.util.Locale.ROOT, "%,d", menu.fluidAmount.get())));
+            return List.of(Component.translatable(K + "tank", String.format(Locale.ROOT, "%,d", menu.fluidAmount.get())));
         return super.mergedTooltip(rx, ry);
     }
 
@@ -104,7 +107,7 @@ public class mio_icif_gui_washer_elc extends ProcessInstrumentScreen<WasherElcMe
 
     @Override
     protected Component headline() {
-        return Component.translatable(K + "tank", String.format(java.util.Locale.ROOT, "%,d", menu.fluidAmount.get()));
+        return Component.translatable(K + "tank", String.format(Locale.ROOT, "%,d", menu.fluidAmount.get()));
     }
 
     @Override
@@ -133,14 +136,14 @@ public class mio_icif_gui_washer_elc extends ProcessInstrumentScreen<WasherElcMe
 
     // 0.1.11.143: the bucket slots say what goes in and what comes out
     @Override
-    protected net.minecraft.world.item.ItemStack slotGhost(net.minecraft.world.inventory.Slot slot) {
+    protected ItemStack slotGhost(Slot slot) {
         if (slot.index == WasherElcMenu.WATER_BUCKET_SLOT) return itemOf("minecraft:water_bucket");
         if (slot.index == WasherElcMenu.EMPTY_BUCKET_SLOT) return itemOf("minecraft:bucket");
         return super.slotGhost(slot);
     }
 
     @Override
-    protected Component slotHint(net.minecraft.world.inventory.Slot slot) {
+    protected Component slotHint(Slot slot) {
         if (slot.index == WasherElcMenu.WATER_BUCKET_SLOT) return Component.translatable(K + "slot.water");
         if (slot.index == WasherElcMenu.EMPTY_BUCKET_SLOT) return Component.translatable(K + "slot.empty_bucket");
         return super.slotHint(slot);

@@ -11,6 +11,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.suit.ResonanceFieldClient;
+import java.util.Arrays;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
  * 0.1.11.329 (quantum module look, the demo choice "resonance shell"): what the resonance field did this tick, for the players
@@ -54,7 +58,7 @@ public record ResonancePulse(int wearer, boolean mk2, long[] blocks, int[] state
 
     /** Sends the pulse of {@code wearer} to the players near it that can take it. */
     public static void send(ServerLevel level, ServerPlayer wearer, boolean mk2, long[] blocks, int[] states, int n) {
-        ResonancePulse pulse = new ResonancePulse(wearer.getId(), mk2, java.util.Arrays.copyOf(blocks, n), java.util.Arrays.copyOf(states, n));
+        ResonancePulse pulse = new ResonancePulse(wearer.getId(), mk2, Arrays.copyOf(blocks, n), Arrays.copyOf(states, n));
         for (ServerPlayer sp : level.players()) {
             // a client without this mod (or a test's mock player) has no channel for it
             if (sp.distanceToSqr(wearer) > RANGE * RANGE || sp.connection == null || !sp.connection.hasChannel(TYPE)) continue;
@@ -63,8 +67,8 @@ public record ResonancePulse(int wearer, boolean mk2, long[] blocks, int[] state
     }
 
     public static void handle(ResonancePulse pulse, IPayloadContext context) {
-        if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return;
-        context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.suit.ResonanceFieldClient.play(pulse));
+        if (FMLEnvironment.dist != Dist.CLIENT) return;
+        context.enqueueWork(() -> ResonanceFieldClient.play(pulse));
     }
 
     /**

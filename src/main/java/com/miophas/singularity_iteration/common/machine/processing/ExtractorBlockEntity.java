@@ -18,6 +18,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
 
 
 /**
@@ -28,17 +32,17 @@ import org.jetbrains.annotations.Nullable;
 = 7
  */
 @SuppressWarnings("null")
-public class ExtractorBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_ExtractorRecipe> {
+public class ExtractorBlockEntity extends SingleInputMachineBlockEntity<mio_icif_ExtractorRecipe> {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipeInput, com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ModRecipes.EXTRACTOR_TYPE);
+    private final RecipeLookupCache<mio_icif_ExtractorRecipeInput, mio_icif_ExtractorRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_ModRecipes.EXTRACTOR_TYPE);
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle); one item per operation. */
-    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_ExtractorRecipe> recipeLogic =
-        new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+    private final SingleInputRecipe<mio_icif_ExtractorRecipe> recipeLogic =
+        new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
             (lvl, input) -> recipeCache2.find(lvl, new mio_icif_ExtractorRecipeInput(input)),
             recipe -> 1, (recipe, registries) -> recipe.getResultItem(registries));
 
     @Override
-    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_ExtractorRecipe> recipeLogic() {
+    protected SingleInputRecipe<mio_icif_ExtractorRecipe> recipeLogic() {
         return recipeLogic;
     }
 
@@ -115,7 +119,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
         if (getItemAPI().isUpgrade(stack)) return false;
         if (level == null) return true;
 
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_ModRecipes.EXTRACTOR_TYPE.get(), stack, mio_icif_ExtractorRecipeInput::new);   // 0.1.11.300: shared, any count
+        return RecipeProbe.has(level, mio_icif_ModRecipes.EXTRACTOR_TYPE.get(), stack, mio_icif_ExtractorRecipeInput::new);   // 0.1.11.300: shared, any count
     }
 
     // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.
@@ -177,15 +181,15 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
      * One extraction runs as the recipe writes it (most 100 t × 10 EU/t; gravel, gunpowder and the sulfur ones
      * 150 t × 12 EU/t; tin cans 50 t × 5 EU/t); what it leaves out, the stock 300 t at 2 EU/t.
      */
-    public static com.miophas.singularity_iteration.core.api.machine.ProcessCost costOf(@Nullable mio_icif_ExtractorRecipe recipe) {
-        if (recipe == null) return com.miophas.singularity_iteration.core.api.machine.ProcessCost.fixed(DEFAULT_WORK_TIME, DEFAULT_ENERGY_PER_TICK);
+    public static ProcessCost costOf(@Nullable mio_icif_ExtractorRecipe recipe) {
+        if (recipe == null) return ProcessCost.fixed(DEFAULT_WORK_TIME, DEFAULT_ENERGY_PER_TICK);
         int ticks = recipe.processingTimeOverride().orElse(DEFAULT_WORK_TIME);
         long power = recipe.energyPerTickOverride().isPresent() ? recipe.energyPerTickOverride().getAsInt() : DEFAULT_ENERGY_PER_TICK;
-        return com.miophas.singularity_iteration.core.api.machine.ProcessCost.fixed(ticks, power);
+        return ProcessCost.fixed(ticks, power);
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.ProcessCost processCost() {
+    public ProcessCost processCost() {
         return costOf(findRecipe());
     }
 
@@ -216,7 +220,7 @@ tick 更新逻辑
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
 
         // 更新方块状态（运行/停止
-    blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+    blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     @Override
@@ -227,6 +231,6 @@ tick 更新逻辑
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.machine.processing.ExtractorMenu(containerId, playerInventory, this);
+        return new ExtractorMenu(containerId, playerInventory, this);
     }
 }

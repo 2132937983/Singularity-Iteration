@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
  * Buffer source that draws a whole entity (body, armour, held items) with one effect render
@@ -28,7 +29,7 @@ final class RemapBuffers implements MultiBufferSource {
 
     @Override
     public VertexConsumer getBuffer(RenderType type) {
-        if (type.format() != DefaultVertexFormat.NEW_ENTITY || type.mode() != com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS) return NoOp.INSTANCE;
+        if (type.format() != DefaultVertexFormat.NEW_ENTITY || type.mode() != VertexFormat.Mode.QUADS) return NoOp.INSTANCE;
         return new Tint(delegate.getBuffer(target), r, g, b, a);
     }
 

@@ -22,9 +22,23 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.energy.Recorder;
+import com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass;
+import com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch;
+import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
+import com.miophas.singularity_iteration.core.runtime.energy.StoredFuelGeneration;
+import com.miophas.singularity_iteration.core.runtime.energy.WorldFuelCollection;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 @SuppressWarnings("null")
-public class mio_icif_experience_generator extends AbstractEnergyBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, com.miophas.singularity_iteration.common.area.WorkAreaProvider, IGeneratorBlock {
+public class mio_icif_experience_generator extends AbstractEnergyBlockEntity implements IComparatorSource, IGridDispatch, WorkAreaProvider, IGeneratorBlock {
 
     /**
      * 0.1.11.13: the numbers of a model. The basic and the advanced generator were two copies of the same class; the
@@ -37,23 +51,23 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
 
     protected int fuel = 0;
     private long scexFuelCredit;
-    private final com.miophas.singularity_iteration.core.runtime.energy.WorldFuelCollection scexCollector = new com.miophas.singularity_iteration.core.runtime.energy.WorldFuelCollection();
+    private final WorldFuelCollection scexCollector = new WorldFuelCollection();
     private boolean isWorking = false;
 
     public mio_icif_experience_generator(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.EXPERIENCE_GENERATOR_ENTITY_TYPE.get(), BASIC);
     }
 
-    protected mio_icif_experience_generator(BlockPos pos, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<?> type, Profile profile) {
+    protected mio_icif_experience_generator(BlockPos pos, BlockState state, BlockEntityType<?> type, Profile profile) {
         super(pos, state, type, profile.capacity(), MAX_ENERGY_RECEIVE, profile.maxExtract(), profile.tier());
         this.profile = profile;
         setAsPowerSource(profile.production());
     }
 
     /** 0.1.11.19: the chart of the output for the screen (EU/t, marked when orbs were taken) and the last tick's EU. */
-    private final com.miophas.singularity_iteration.common.energy.Recorder chart = new com.miophas.singularity_iteration.common.energy.Recorder();
+    private final Recorder chart = new Recorder();
     private long lastEu;
-    public com.miophas.singularity_iteration.common.energy.Recorder getChart() { return chart; }
+    public Recorder getChart() { return chart; }
     public long getLastEu() { return lastEu; }
     public int getScanRange() { return profile.scanRange(); }
     public long getProduction() { return profile.production(); }
@@ -79,14 +93,14 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
     }
 
     private void scexTickStoredFuel(Level level, BlockPos pos) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || !server.getServer().isSameThread()) return;
+        if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()) return;
         int previousFuel = fuel;
         long previousCredit = scexFuelCredit;
-        if (com.miophas.singularity_iteration.common.energy.GeneratorOutput.multiplier(this) == 0) return;                      // 0.1.8.4: switched off in the config
+        if (GeneratorOutput.multiplier(this) == 0) return;                      // 0.1.8.4: switched off in the config
         fuel = scexCollector.experience(server, pos, profile.scanRange(), fuel, fuelLimit());
         int collected = fuel;
-        var step = com.miophas.singularity_iteration.core.runtime.energy.StoredFuelGeneration.tick(energyStorage, fuel, scexFuelCredit,
-            com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, profile.production()));   // 0.1.8.4 output multiplier
+        var step = StoredFuelGeneration.tick(energyStorage, fuel, scexFuelCredit,
+            GeneratorOutput.rate(this, profile.production()));   // 0.1.8.4 output multiplier
         fuel = Math.toIntExact(step.fuelRemaining());
         scexFuelCredit = step.bufferedEnergy();
         boolean wasWorking = isWorking;
@@ -102,7 +116,7 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
             return;
         }
         BlockState currentState = level.getBlockState(worldPosition);
-        if (currentState.getBlock().getStateDefinition().getProperty("active") instanceof net.minecraft.world.level.block.state.properties.BooleanProperty active
+        if (currentState.getBlock().getStateDefinition().getProperty("active") instanceof BooleanProperty active
                 && currentState.getValue(active) != working) {
             level.setBlock(worldPosition, currentState.setValue(active, working), 3);
         }
@@ -143,10 +157,10 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
         if (s.loading()) {
             CompoundTag tag = s.tag();
             fuel = Math.max(0, fuel);
-            scexFuelCredit = com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(scexFuelCredit, profile.production() - 1);
+            scexFuelCredit = BoundedUnits.clamp(scexFuelCredit, profile.production() - 1);
             // The parent's lowercase energy + fraction is authoritative in the controlled format.
-            if (tag.contains("Energy", net.minecraft.nbt.Tag.TAG_LONG)
-                    && !tag.contains("energy", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
+            if (tag.contains("Energy", Tag.TAG_LONG)
+                    && !tag.contains("energy", Tag.TAG_ANY_NUMERIC)) {
                 energyStorage.setEnergy(tag.getLong("Energy"));
                 energyStorage.scexLoadFraction(tag.getLong("scex_energy_fraction"));
             }
@@ -219,17 +233,17 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
     }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
-        return java.util.List.of(com.miophas.singularity_iteration.common.area.WorkArea.cube(worldPosition, profile.scanRange(), com.miophas.singularity_iteration.common.area.WorkArea.COLLECT));
+    public List<WorkArea> workAreas() {
+        return List.of(WorkArea.cube(worldPosition, profile.scanRange(), WorkArea.COLLECT));
     }
 
     /** 0.1.10.22 (G3): burns fuel only while the grid takes its energy, so the merit order uses it after the must-run sources. */
     @Override
-    public com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass dispatchClass() { return com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass.DISPATCHABLE; }
+    public DispatchClass dispatchClass() { return DispatchClass.DISPATCHABLE; }
 
     /** 0.1.11.13: comparator by the share of the energy storage filled. */
     @Override
     public int comparatorSignal() {
-        return com.miophas.singularity_iteration.core.api.machine.IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
+        return IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
     }
 }

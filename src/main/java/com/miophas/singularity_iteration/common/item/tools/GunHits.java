@@ -22,6 +22,9 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.render.HitMarkerOverlay;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
  * 0.1.11.326 (gun audit G-11, bow audit B-11): what a player's shot does when it lands.
@@ -82,8 +85,8 @@ public final class GunHits {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
         public static void handle(Marker marker, IPayloadContext context) {
-            if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return;
-            context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.render.HitMarkerOverlay.hit(marker.kill()));
+            if (FMLEnvironment.dist != Dist.CLIENT) return;
+            context.enqueueWork(() -> HitMarkerOverlay.hit(marker.kill()));
         }
     }
 }

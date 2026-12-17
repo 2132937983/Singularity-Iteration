@@ -12,6 +12,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import java.util.function.Function;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ExplosionDamageCalculator;
+import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 
 /**
  * Shared projectile lifecycle; all mutations are server authoritative and chunk bounded.
@@ -23,10 +31,10 @@ import net.minecraft.world.phys.Vec3;
  * update pulled it back. The client now keeps the exact direction and ignores the clamped motion
  * packets (both sides apply the same drag).
  */
-abstract class IndependentElectricProjectile extends ThrowableProjectile implements net.neoforged.neoforge.entity.IEntityWithComplexSpawn {
+abstract class IndependentElectricProjectile extends ThrowableProjectile implements IEntityWithComplexSpawn {
     /** 0.1.11.193 (T0, W-13): passes through the shooter's allies and a Wingman's owner. */
     @Override
-    protected boolean canHitEntity(net.minecraft.world.entity.Entity target) {
+    protected boolean canHitEntity(Entity target) {
         return super.canHitEntity(target) && !ProjectileFriendlyFire.spares(getOwner(), target);
     }
 
@@ -54,21 +62,21 @@ abstract class IndependentElectricProjectile extends ThrowableProjectile impleme
     public Vec3 origin() { return origin; }
 
     @Override
-    public void writeSpawnData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+    public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
         Vec3 v = getDeltaMovement();
         buffer.writeDouble(v.x); buffer.writeDouble(v.y); buffer.writeDouble(v.z);
         buffer.writeDouble(origin.x); buffer.writeDouble(origin.y); buffer.writeDouble(origin.z);
     }
 
     @Override
-    public void readSpawnData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+    public void readSpawnData(RegistryFriendlyByteBuf buffer) {
         Vec3 v = new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
         origin = new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
         if (!Double.isFinite(v.x) || !Double.isFinite(v.y) || !Double.isFinite(v.z)) return;
         setDeltaMovement(v);
         double flat = v.horizontalDistance();
-        setYRot((float) (net.minecraft.util.Mth.atan2(v.x, v.z) * (180F / Math.PI)));
-        setXRot((float) (net.minecraft.util.Mth.atan2(v.y, flat) * (180F / Math.PI)));
+        setYRot((float) (Mth.atan2(v.x, v.z) * (180F / Math.PI)));
+        setXRot((float) (Mth.atan2(v.y, flat) * (180F / Math.PI)));
         yRotO = getYRot();
         xRotO = getXRot();
         exactMotion = true;
@@ -118,9 +126,9 @@ abstract class IndependentElectricProjectile extends ThrowableProjectile impleme
     }
 
     protected final boolean explode(Vec3 center, float strength, boolean terrain,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.particles.ParticleOptions small,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.particles.ParticleOptions large,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound) {
+            @org.jetbrains.annotations.Nullable ParticleOptions small,
+            @org.jetbrains.annotations.Nullable ParticleOptions large,
+            @org.jetbrains.annotations.Nullable Holder<SoundEvent> sound) {
         return explode(center, strength, terrain, small, large, sound, null);
     }
 
@@ -130,10 +138,10 @@ abstract class IndependentElectricProjectile extends ThrowableProjectile impleme
      * calculator (null: vanilla); it only takes effect with the custom particles and sound.
      */
     protected final boolean explode(Vec3 center, float strength, boolean terrain,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.particles.ParticleOptions small,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.particles.ParticleOptions large,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
-            @org.jetbrains.annotations.Nullable java.util.function.Function<Entity, net.minecraft.world.level.ExplosionDamageCalculator> damage) {
+            @org.jetbrains.annotations.Nullable ParticleOptions small,
+            @org.jetbrains.annotations.Nullable ParticleOptions large,
+            @org.jetbrains.annotations.Nullable Holder<SoundEvent> sound,
+            @org.jetbrains.annotations.Nullable Function<Entity, ExplosionDamageCalculator> damage) {
         if (!(level() instanceof ServerLevel level) || !(getOwner() instanceof ServerPlayer player)
                 || !player.mayBuild() || strength <= 0.0F) return false;
         BlockPos pos = BlockPos.containing(center);

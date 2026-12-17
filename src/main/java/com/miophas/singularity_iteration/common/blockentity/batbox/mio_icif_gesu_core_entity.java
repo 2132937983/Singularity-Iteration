@@ -20,17 +20,29 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.multiblock.mio_icif_gesu_validator;
+import com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
+import com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging;
+import java.util.Map;
+import net.minecraft.core.NonNullList;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 @SuppressWarnings("null")
-public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements net.minecraft.world.Container,
-        com.miophas.singularity_iteration.core.api.machine.IStorageMember {
+public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements Container,
+        IStorageMember {
 
-    @Override public net.minecraft.world.level.block.entity.BlockEntity storageOwner() { return this; }
+    @Override public BlockEntity storageOwner() { return this; }
 
     /** Charge slot (items filled from the core) and discharge slot (batteries / redstone emptied into it). */
     public static final int CHARGE_SLOT = 0, DISCHARGE_SLOT = 1;
-    private final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items =
-        net.minecraft.core.NonNullList.withSize(2, net.minecraft.world.item.ItemStack.EMPTY);
+    private final NonNullList<ItemStack> items =
+        NonNullList.withSize(2, ItemStack.EMPTY);
 
     private static final long DEFAULT_CAPACITY = 2147483647L;
     private static final ICableTier MAX_TIER =
@@ -64,8 +76,8 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
         if (blockEntity.tickCounter >= 20) {
             blockEntity.tickCounter = 0;
             if (blockEntity.isStructureComplete()) {
-                com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager<?> manager =
-                    com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager.getStructureByController(level, pos);
+                mio_icif_multiblock_manager<?> manager =
+                    mio_icif_multiblock_manager.getStructureByController(level, pos);
                 if (manager != null) {
                     manager.validateStructure(level);
                 } else {
@@ -86,13 +98,13 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
         boolean changed = false;
         var charge = items.get(CHARGE_SLOT);
         if (!charge.isEmpty() && storage.getAmount() > 0) {
-            long moved = com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging.charge(charge, Math.min(itemRate(), storage.getAmount()));
+            long moved = DirectItemCharging.charge(charge, Math.min(itemRate(), storage.getAmount()));
             if (moved > 0) { storage.useEnergy(moved, false); changed = true; }
         }
         var discharge = items.get(DISCHARGE_SLOT);
         long room = storage.getCapacity() - storage.getAmount();
         if (!discharge.isEmpty() && room > 0) {
-            long moved = com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging.discharge(discharge, Math.min(itemRate(), room));
+            long moved = DirectItemCharging.discharge(discharge, Math.min(itemRate(), room));
             if (moved > 0) { storage.generateEnergy(moved, false); changed = true; }
         }
         if (changed) setChanged();
@@ -100,42 +112,42 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
 
     // ------------------------------------------------------------------ Container (2 slots)
     @Override public int getContainerSize() { return items.size(); }
-    @Override public boolean isEmpty() { return items.stream().allMatch(net.minecraft.world.item.ItemStack::isEmpty); }
-    @Override public net.minecraft.world.item.ItemStack getItem(int slot) {
-        return slot >= 0 && slot < items.size() ? items.get(slot) : net.minecraft.world.item.ItemStack.EMPTY;
+    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
+    @Override public ItemStack getItem(int slot) {
+        return slot >= 0 && slot < items.size() ? items.get(slot) : ItemStack.EMPTY;
     }
-    @Override public net.minecraft.world.item.ItemStack removeItem(int slot, int amount) {
-        var out = net.minecraft.world.ContainerHelper.removeItem(items, slot, amount);
+    @Override public ItemStack removeItem(int slot, int amount) {
+        var out = ContainerHelper.removeItem(items, slot, amount);
         if (!out.isEmpty()) setChanged();
         return out;
     }
-    @Override public net.minecraft.world.item.ItemStack removeItemNoUpdate(int slot) {
-        return net.minecraft.world.ContainerHelper.takeItem(items, slot);
+    @Override public ItemStack removeItemNoUpdate(int slot) {
+        return ContainerHelper.takeItem(items, slot);
     }
-    @Override public void setItem(int slot, net.minecraft.world.item.ItemStack stack) {
+    @Override public void setItem(int slot, ItemStack stack) {
         if (slot < 0 || slot >= items.size()) return;
         items.set(slot, stack);
         stack.limitSize(getMaxStackSize(stack));
         setChanged();
     }
-    @Override public boolean canPlaceItem(int slot, net.minecraft.world.item.ItemStack stack) {
-        return slot == CHARGE_SLOT ? com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging.canCharge(stack)
-            : slot == DISCHARGE_SLOT && com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging.canDischarge(stack);
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        return slot == CHARGE_SLOT ? DirectItemCharging.canCharge(stack)
+            : slot == DISCHARGE_SLOT && DirectItemCharging.canDischarge(stack);
     }
-    @Override public boolean stillValid(Player player) { return net.minecraft.world.Container.stillValidBlockEntity(this, player); }
+    @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
     @Override public void clearContent() { items.clear(); setChanged(); }
 
     private void revalidateAfterLoad(Level level, BlockPos pos) {
-        com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager<?> existing =
-            com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager.getStructureByController(level, pos);
+        mio_icif_multiblock_manager<?> existing =
+            mio_icif_multiblock_manager.getStructureByController(level, pos);
         if (existing != null && existing.isValid()) {
             return;
         }
 
-        com.miophas.singularity_iteration.common.multiblock.mio_icif_gesu_validator validator =
-            new com.miophas.singularity_iteration.common.multiblock.mio_icif_gesu_validator();
-        com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager<com.miophas.singularity_iteration.common.multiblock.mio_icif_gesu_validator> manager =
-            new com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager<>(pos, validator);
+        mio_icif_gesu_validator validator =
+            new mio_icif_gesu_validator();
+        mio_icif_multiblock_manager<mio_icif_gesu_validator> manager =
+            new mio_icif_multiblock_manager<>(pos, validator);
         if (manager.tryForm(level)) {
             setChanged();
         } else {
@@ -149,9 +161,9 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
         // 0.1.11.79: a newly built GESU (not one re-validated after a chunk load) grants "Mad Energy Hoarder" nearby
         boolean fresh = !isStructureComplete();
         this.setStructureComplete(true);
-        if (fresh && level != null && !level.isClientSide()) com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(level, worldPosition, "gesu", "formed");
+        if (fresh && level != null && !level.isClientSide()) MioAchievements.at(level, worldPosition, "gesu", "formed");
 
-        java.util.Map<String, Object> data = structure.getStructureData();
+        Map<String, Object> data = structure.getStructureData();
 
         Object inputObj = data.get("inputModuleCount");
         Object outputIvObj = data.get("outputIvModuleCount");
@@ -221,8 +233,8 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.gesu_core");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.gesu_core");
     }
 
     @Nullable
@@ -240,7 +252,7 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
         if (s.loading()) {
             CompoundTag tag = s.tag();
             items.clear();
-            net.minecraft.world.ContainerHelper.loadAllItems(tag, items, s.registries());
+            ContainerHelper.loadAllItems(tag, items, s.registries());
             if (isStructureComplete()) {
                 updateEnergyRates();
                 needsRevalidation = true;
@@ -248,7 +260,7 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
         }
         if (s.saving()) {
             CompoundTag tag = s.tag();
-            net.minecraft.world.ContainerHelper.saveAllItems(tag, items, s.registries());
+            ContainerHelper.saveAllItems(tag, items, s.registries());
         }
     }
 

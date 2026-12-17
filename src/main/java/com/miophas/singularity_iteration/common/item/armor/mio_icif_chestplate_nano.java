@@ -5,6 +5,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorMaterial;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
+import net.minecraft.resources.ResourceLocation;
 
 @SuppressWarnings("null")
 public class mio_icif_chestplate_nano extends mio_icif_armor_elc {
@@ -27,8 +29,8 @@ public class mio_icif_chestplate_nano extends mio_icif_armor_elc {
 
     /** 0.1.7.34: per-piece texture of the Blockbench nano suit model. */
     @Override
-    public net.minecraft.resources.ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
-                                                                  net.minecraft.world.item.ArmorMaterial.Layer layer, boolean innerModel) {
-        return com.miophas.singularity_iteration.common.suit.SuitPalette.texture(stack, "textures/models/armor/nano_chestplate", MioIcifArmorMaterials.isAccentLayer(layer));
+    public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
+                                                                  ArmorMaterial.Layer layer, boolean innerModel) {
+        return SuitPalette.texture(stack, "textures/models/armor/nano_chestplate", MioIcifArmorMaterials.isAccentLayer(layer));
     }
 }

@@ -10,6 +10,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.miophas.singularity_iteration.common.client.suit.SuitKeyframes;
+import net.minecraft.util.Mth;
 
 /**
  * Special Maneuver Mode: limb pose of a flyer (arms swept back, lead arm forward at speed).
@@ -37,8 +39,8 @@ public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
             HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
             ManeuverModeClient.applyLimbPose(model, player);
             // 0.1.11.229 (AN1 part 3): the suit's keyframe moments (third person; GeckoLib only), smoothly blended
-            if (com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.pose(player, model,
-                    net.minecraft.util.Mth.clamp(age - player.tickCount, 0, 1))) {
+            if (SuitKeyframes.pose(player, model,
+                    Mth.clamp(age - player.tickCount, 0, 1))) {
                 ManeuverModeClient.markRigTouched(player);
             }
             ManeuverModeClient.finishPoseAndCaptureAfterimage(model, player);

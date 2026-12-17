@@ -5,9 +5,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import com.miophas.singularity_iteration.core.api.item.IKineticRotor;
+import net.minecraft.util.RandomSource;
 
 @SuppressWarnings("null")
-public class mio_icif_rotor extends Item implements com.miophas.singularity_iteration.core.api.item.IKineticRotor {
+public class mio_icif_rotor extends Item implements IKineticRotor {
 
     private final int maxDurability;
     private final int diameter;
@@ -56,8 +58,8 @@ public class mio_icif_rotor extends Item implements com.miophas.singularity_iter
     }
 
     @Override
-    public boolean isAcceptedType(ItemStack stack, com.miophas.singularity_iteration.core.api.item.IKineticRotor.GearboxType type) {
-        return type == com.miophas.singularity_iteration.core.api.item.IKineticRotor.GearboxType.WATER ? waterCompatible : true;
+    public boolean isAcceptedType(ItemStack stack, IKineticRotor.GearboxType type) {
+        return type == IKineticRotor.GearboxType.WATER ? waterCompatible : true;
     }
 
     public boolean isWaterCompatible() {
@@ -105,7 +107,7 @@ public class mio_icif_rotor extends Item implements com.miophas.singularity_iter
         for (int i = 0; i < amount; i++) {
             if (!stack.isDamageableItem()) break;
 
-            if (net.minecraft.util.RandomSource.create().nextInt(unbreakingLevel + 1) > 0) {
+            if (RandomSource.create().nextInt(unbreakingLevel + 1) > 0) {
                 continue;
             }
             effectiveDamage++;

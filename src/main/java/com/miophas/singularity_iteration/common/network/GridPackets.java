@@ -11,6 +11,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 0.1.10.22 (G4 / G5 / G7): grid packets.
@@ -57,7 +59,7 @@ public final class GridPackets {
             if (!level.isLoaded(p.pos) || player.distanceToSqr(p.pos.getX() + 0.5, p.pos.getY() + 0.5, p.pos.getZ() + 0.5) > 64.0) return;
             if (!(level.getBlockEntity(p.pos) instanceof IndependentSpecialCableBlockEntity cable) || !cable.protective()) return;
             // 0.1.11.359: the screen opens on the client alone, so claims did not stop anyone in reach changing another's breaker
-            if (!com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, p.pos, null, net.minecraft.world.item.ItemStack.EMPTY)) return;
+            if (!BlockEditPermission.canEdit(player, level, p.pos, null, ItemStack.EMPTY)) return;
             if (p.reset) cable.resetProtection();
             else cable.configure(p.ratedFlow, p.ratedVoltage, p.delay, p.autoReclose);
         });

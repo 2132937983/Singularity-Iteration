@@ -13,6 +13,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.level.ChunkPos;
+import net.neoforged.neoforge.capabilities.BlockCapability;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 
 /**
  * Live sided capability adapter. It never retains a capability beyond a transaction.
@@ -43,14 +52,14 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * the log. The wires use the same property.
  */
 public final class FECompatTile implements IEnergySink, ILocatableTile, IEnergyStorage {
-    private static final int FE_PER_EU = com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage.FE_PER_EU;
+    private static final int FE_PER_EU = ILongEnergyStorage.FE_PER_EU;
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(FECompatTile.class);
     /** Shares the JVM property with the wires: -Dsingularity_iteration.wireConnectDebug=true */
     private static final boolean DEBUG =
         Boolean.parseBoolean(System.getProperty("singularity_iteration.wireConnectDebug", "false"));
     /** Debug keys already logged. The set is cleared when it passes 512 entries, to bound memory. */
-    private static final java.util.Set<String> DEBUG_ONCE =
-        java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    private static final Set<String> DEBUG_ONCE =
+        Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private final Level world;
     private final BlockPos pos;
@@ -61,9 +70,9 @@ public final class FECompatTile implements IEnergySink, ILocatableTile, IEnergyS
 
     /** direction is the existing SI caller's direction from its wire to the receiver. */
     public FECompatTile(Level world, BlockPos pos, Direction direction) {
-        this.world = java.util.Objects.requireNonNull(world);
+        this.world = Objects.requireNonNull(world);
         this.pos = pos.immutable();
-        this.input = java.util.Objects.requireNonNull(direction).getOpposite();
+        this.input = Objects.requireNonNull(direction).getOpposite();
     }
 
     /**
@@ -102,7 +111,7 @@ public final class FECompatTile implements IEnergySink, ILocatableTile, IEnergyS
     public boolean loaded() {
         if (!(world instanceof ServerLevel level) || !level.getServer().isSameThread()) return false;
         return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null
-            && level.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(pos));
+            && level.shouldTickBlocksAt(ChunkPos.asLong(pos));
     }
     // Call only after the public entry has checked thread/chunk availability.
     // Returns the first present storage layer, or null.
@@ -120,8 +129,8 @@ public final class FECompatTile implements IEnergySink, ILocatableTile, IEnergyS
      * 0.1.10.39: capability lookups through NeoForge's {@code BlockCapabilityCache} (invalidated by the game when the block or
      * its capabilities change). Each public call made up to four uncached lookups before.
      */
-    private final java.util.Map<net.neoforged.neoforge.capabilities.BlockCapability<?, ?>,
-        net.neoforged.neoforge.capabilities.BlockCapabilityCache<?, Direction>> caches = new java.util.IdentityHashMap<>(4);
+    private final Map<BlockCapability<?, ?>,
+        BlockCapabilityCache<?, Direction>> caches = new IdentityHashMap<>(4);
     /**
      * 0.1.10.44 (P-5): true once the owner keeps this adapter ({@link #retain}). Only then do the lookups go through the
      * caches: each cache registers a capability listener in the level, and the discovery probe of every free face next to
@@ -134,10 +143,10 @@ public final class FECompatTile implements IEnergySink, ILocatableTile, IEnergyS
     public FECompatTile retain() { retained = true; return this; }
 
     @SuppressWarnings("unchecked")
-    private <T> T cap(net.neoforged.neoforge.capabilities.BlockCapability<T, Direction> capability) {
-        if (!retained || !(world instanceof net.minecraft.server.level.ServerLevel server)) return world.getCapability(capability, pos, input);
-        var cache = (net.neoforged.neoforge.capabilities.BlockCapabilityCache<T, Direction>) caches.computeIfAbsent(capability,
-            c -> net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(capability, server, pos, input));
+    private <T> T cap(BlockCapability<T, Direction> capability) {
+        if (!retained || !(world instanceof ServerLevel server)) return world.getCapability(capability, pos, input);
+        var cache = (BlockCapabilityCache<T, Direction>) caches.computeIfAbsent(capability,
+            c -> BlockCapabilityCache.create(capability, server, pos, input));
         return cache.getCapability();
     }
     // Call only after the public entry has checked thread/chunk availability.

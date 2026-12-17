@@ -36,6 +36,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.HumanoidArm;
 
 /**
  * 0.1.10.30: the light of the worn nano and quantum suits (S-1 of the visuals proposal).
@@ -230,7 +234,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
      */
     public static void drawArm(PoseStack pose, MultiBufferSource buffers, LivingEntity entity, ModelPart arm, boolean right, boolean hand) {
         if (!FcsClientConfig.suitGlow()) return;
-        float partial = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         Light light = light(entity, EquipmentSlot.CHEST, partial);
         if (light == null) return;
         var geometry = model(light.model()).wornGeometry(entity, partial);
@@ -244,7 +248,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
 
     /** 0.1.10.31 (S-9): an energy weapon shot of {@code shooter} (from the shot effect, every client). */
     public static void fired(LivingEntity shooter, boolean mainHand, int colour, float power) {
-        boolean right = mainHand == (shooter.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT);
+        boolean right = mainHand == (shooter.getMainArm() == HumanoidArm.RIGHT);
         long now = System.nanoTime();
         if (SHOTS.size() > 32) SHOTS.values().removeIf(s -> now - s[3] > 1_000_000_000L);
         SHOTS.put(shooter.getId(), new long[]{right ? 1 : 0, colour & 0xFFFFFF, Math.round(power * 1000), now});
@@ -265,8 +269,8 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
      * slid out), additive, in the light colour, flickering a little.
      */
     private static void ventLight(PoseStack pose, MultiBufferSource buffers, ModelPart body, Light light, float vent, float ticks) {
-        if (com.miophas.singularity_iteration.common.client.render.IrisCompat.isShadowPass()) return;
-        VertexConsumer vc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
+        if (IrisCompat.isShadowPass()) return;
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         pose.pushPose();
         body.translateAndRotate(pose);
         org.joml.Matrix4f m = pose.last().pose();

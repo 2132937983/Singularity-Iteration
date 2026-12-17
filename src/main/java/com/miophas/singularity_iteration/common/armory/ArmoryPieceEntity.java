@@ -19,6 +19,21 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.UUID;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.core.api.armory.ArmoryEvent;
+import java.util.List;
+import java.util.function.BiFunction;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.Explosion;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * One flying suit piece.
@@ -94,7 +109,7 @@ public class ArmoryPieceEntity extends Entity {
      * A deliver piece for a companion of {@code owner} (0.1.8.0, remote equip). The piece flies to
      * {@code wearer} and is equipped there; the old piece of that slot flies home to the Armory.
      */
-    public static ArmoryPieceEntity deliverTo(ServerLevel level, ServerPlayer owner, net.minecraft.world.entity.LivingEntity wearer, ItemStack item,
+    public static ArmoryPieceEntity deliverTo(ServerLevel level, ServerPlayer owner, LivingEntity wearer, ItemStack item,
                                               ArmoryPiece piece, Vec3 start, GlobalPos armory, int suit, int delayTicks, int durationTicks) {
         ArmoryPieceEntity e = deliver(level, owner, item, piece, start, armory, suit, delayTicks, durationTicks);
         e.companion = wearer.getUUID();
@@ -205,8 +220,8 @@ public class ArmoryPieceEntity extends Entity {
     }
 
     public static float bodyYaw(Entity target, float partialTick) {
-        return target instanceof net.minecraft.world.entity.LivingEntity living
-            ? net.minecraft.util.Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot) : target.getYRot();
+        return target instanceof LivingEntity living
+            ? Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot) : target.getYRot();
     }
 
     public Vec3 flightPosition(float partialTick) {
@@ -244,7 +259,7 @@ public class ArmoryPieceEntity extends Entity {
 
     /** Pressurise in the hatch: rises out of the Armory top, shaking, before launch. */
     private Vec3 hatchPosition(float a) {
-        double k = net.minecraft.util.Mth.clamp(1 + a / ArmoryFlight.HATCH_TICKS, 0, 1);
+        double k = Mth.clamp(1 + a / ArmoryFlight.HATCH_TICKS, 0, 1);
         double rise = -0.55 * Math.pow(1 - k, 2);
         double shake = k > 0.5 ? Math.sin(a * 13.0) * 0.015 * k : 0;
         return start().add(shake, rise, Math.cos(a * 11.0) * shake);
@@ -260,19 +275,19 @@ public class ArmoryPieceEntity extends Entity {
     private Vec3 returnPosition(float partialTick) {
         float age = age(partialTick);
         if (isStraight()) {
-            double u = net.minecraft.util.Mth.clamp(age / Math.max(1.0, duration()), 0, 1);
+            double u = Mth.clamp(age / Math.max(1.0, duration()), 0, 1);
             return start().add(destination(partialTick).subtract(start()).scale(u * u));   // straight, faster and faster
         }
         Entity target = target();
         if (age < ArmoryFlight.PURGE_TICKS) {
             if (target == null) return start();
-            float yaw = target instanceof net.minecraft.world.entity.LivingEntity living
-                ? net.minecraft.util.Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot) : target.getYRot();
+            float yaw = target instanceof LivingEntity living
+                ? Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot) : target.getYRot();
             return ArmoryFlight.dockPoint(target, partialTick, piece()).add(burstOffset(yaw, ArmoryFlight.burstCurve(Math.max(0, age))));
         }
         if (purgeEnd == null) {
             if (target != null) {
-                float yaw = target instanceof net.minecraft.world.entity.LivingEntity living ? living.yBodyRot : target.getYRot();
+                float yaw = target instanceof LivingEntity living ? living.yBodyRot : target.getYRot();
                 purgeEnd = ArmoryFlight.dockPoint(target, 1.0F, piece()).add(burstOffset(yaw, ArmoryFlight.burstCurve(ArmoryFlight.PURGE_TICKS)));
             } else {
                 purgeEnd = start();
@@ -299,8 +314,8 @@ public class ArmoryPieceEntity extends Entity {
             return;
         }
         ServerPlayer player = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
-        net.minecraft.world.entity.LivingEntity wearer = companion == null ? player
-            : level.getEntity(companion) instanceof net.minecraft.world.entity.LivingEntity l ? l : null;
+        LivingEntity wearer = companion == null ? player
+            : level.getEntity(companion) instanceof LivingEntity l ? l : null;
         boolean present = wearer != null && wearer.isAlive() && wearer.level() == level;
         if (present && entityData.get(DATA_TARGET) != wearer.getId()) entityData.set(DATA_TARGET, wearer.getId());
         if (!present) {
@@ -316,7 +331,7 @@ public class ArmoryPieceEntity extends Entity {
     }
 
     /** An item that the Armory cannot take: owner inventory, else dropped at the wearer. */
-    private static void handOver(ItemStack rest, net.minecraft.world.entity.LivingEntity wearer, @Nullable ServerPlayer player) {
+    private static void handOver(ItemStack rest, LivingEntity wearer, @Nullable ServerPlayer player) {
         if (rest.isEmpty()) return;
         if (player != null && player.getInventory().add(rest)) return;
         if (wearer instanceof ServerPlayer p) p.drop(rest, false);
@@ -324,14 +339,14 @@ public class ArmoryPieceEntity extends Entity {
     }
 
     /** The piece worn in this slot unlocks and is flown home ahead of the new one. */
-    private void purge(net.minecraft.world.entity.LivingEntity wearer, @Nullable ServerPlayer player) {
+    private void purge(LivingEntity wearer, @Nullable ServerPlayer player) {
         purged = true;
         ArmoryPiece piece = piece();
         ItemStack old = wearer.getItemBySlot(piece.slot);
         if (old.isEmpty() || old.getItem() instanceof ArmoryRemoteItem) return;   // the remote is stashed on docking instead
         boolean creative = wearer instanceof Player p && p.isCreative();
-        if (!creative && net.minecraft.world.item.enchantment.EnchantmentHelper.has(old,
-                net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) return;
+        if (!creative && EnchantmentHelper.has(old,
+                EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) return;
         ItemStack copy = old.copy();
         wearer.setItemSlot(piece.slot, ItemStack.EMPTY);
         ServerLevel level = (ServerLevel) level();
@@ -344,7 +359,7 @@ public class ArmoryPieceEntity extends Entity {
         level.addFreshEntity(echo(level, wearer, copy, piece, at, homeTarget(level, armory, at)));
     }
 
-    private void dock(net.minecraft.world.entity.LivingEntity wearer, @Nullable ServerPlayer player) {
+    private void dock(LivingEntity wearer, @Nullable ServerPlayer player) {
         if (finished) return;
         finished = true;
         ArmoryPiece piece = piece();
@@ -356,14 +371,14 @@ public class ArmoryPieceEntity extends Entity {
         entityData.set(DATA_ITEM, ItemStack.EMPTY);
         if (player != null) {
             // 0.1.8.0 public API
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.miophas.singularity_iteration.core.api.armory.ArmoryEvent.PieceDocked(
+            NeoForge.EVENT_BUS.post(new ArmoryEvent.PieceDocked(
                 player, wearer, piece.slot, wearer.getItemBySlot(piece.slot)));
         }
         ServerLevel level = (ServerLevel) level();
         Vec3 at = ArmoryFlight.dockPoint(wearer, 1.0F, piece);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 8, 0.25, 0.2, 0.25, 0.05);
-        level.playSound(null, at.x, at.y, at.z, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ARMORY_SEAL.get(),
-            net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.94F + level.random.nextFloat() * 0.12F);
+        level.playSound(null, at.x, at.y, at.z, mio_icif_sounds.ARMORY_SEAL.get(),
+            SoundSource.PLAYERS, 1.0F, 0.94F + level.random.nextFloat() * 0.12F);
         // the remote stays with its owner: it moves to a free inventory slot instead of flying home
         if (old.getItem() instanceof ArmoryRemoteItem && wearer instanceof ServerPlayer sp) {
             stash(sp, old);
@@ -388,7 +403,7 @@ public class ArmoryPieceEntity extends Entity {
      * attributes, fires {@code LivingEquipmentChangeEvent} and sends the equipment to the clients.
      * Only {@code setItemSlot} plays the armor equip sound.
      */
-    static void equipSilently(ServerPlayer player, net.minecraft.world.entity.EquipmentSlot slot, ItemStack stack) {
+    static void equipSilently(ServerPlayer player, EquipmentSlot slot, ItemStack stack) {
         var inv = player.getInventory();
         switch (slot) {
             case HEAD, CHEST, LEGS, FEET -> inv.armor.set(slot.getIndex(), stack);
@@ -426,16 +441,16 @@ public class ArmoryPieceEntity extends Entity {
      * (an Armory or an Armor Showcase), where {@code store} puts them away. Pieces that do not
      * fit go to the inventory instead. Returns the number of pieces purged.
      */
-    public static int burstPurge(ServerPlayer player, java.util.List<ArmoryPiece> pieces, GlobalPos home,
-                                 java.util.function.BiFunction<ArmoryPiece, ItemStack, ItemStack> store) {
+    public static int burstPurge(ServerPlayer player, List<ArmoryPiece> pieces, GlobalPos home,
+                                 BiFunction<ArmoryPiece, ItemStack, ItemStack> store) {
         ServerLevel level = (ServerLevel) player.level();
         int purged = 0;
         for (ArmoryPiece piece : pieces) {
             ItemStack old = player.getItemBySlot(piece.slot);
             if (old.isEmpty() || !ArmoryRules.isSummonable(old)) continue;
             if (old.getItem() instanceof ArmoryRemoteItem) continue;      // the remote never flies away from its owner
-            if (!player.isCreative() && net.minecraft.world.item.enchantment.EnchantmentHelper.has(old,
-                    net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) continue;
+            if (!player.isCreative() && EnchantmentHelper.has(old,
+                    EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) continue;
             ItemStack copy = old.copy();
             player.setItemSlot(piece.slot, ItemStack.EMPTY);
             ItemStack rest = store.apply(piece, copy.copy());
@@ -451,8 +466,8 @@ public class ArmoryPieceEntity extends Entity {
         }
         if (purged > 0) {
             Vec3 c = player.position().add(0, player.getBbHeight() * 0.55, 0);
-            level.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.BREEZE_WIND_CHARGE_BURST.value(),
-                net.minecraft.sounds.SoundSource.PLAYERS, 0.9F, 0.8F);
+            level.playSound(null, c.x, c.y, c.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(),
+                SoundSource.PLAYERS, 0.9F, 0.8F);
             level.sendParticles(ParticleTypes.POOF, c.x, c.y, c.z, 18, 0.35, 0.5, 0.35, 0.12);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 14, 0.3, 0.5, 0.3, 0.25);
         }
@@ -506,10 +521,10 @@ public class ArmoryPieceEntity extends Entity {
 
     @Override public boolean isPickable() { return false; }
     @Override public boolean isPushable() { return false; }
-    @Override public boolean ignoreExplosion(net.minecraft.world.level.Explosion explosion) { return true; }
+    @Override public boolean ignoreExplosion(Explosion explosion) { return true; }
     @Override public boolean fireImmune() { return true; }
-    @Override public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
-        return !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+    @Override public boolean isInvulnerableTo(DamageSource source) {
+        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
     @Override public boolean shouldRenderAtSqrDistance(double distance) { return distance < 256 * 256; }
 

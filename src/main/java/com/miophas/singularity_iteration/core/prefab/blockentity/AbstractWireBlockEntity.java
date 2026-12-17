@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import java.util.List;
+import net.minecraft.core.Direction;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
 @SuppressWarnings("null")
 public abstract class AbstractWireBlockEntity extends AbstractEnergyBlockEntity implements ICableEnergyNode {
@@ -31,7 +33,7 @@ public abstract class AbstractWireBlockEntity extends AbstractEnergyBlockEntity 
      * interface. From 0.1.10.39 to 0.1.11.0 every face took the FE pushed into it (an inbox per contact).
      */
     @Override
-    public net.neoforged.neoforge.energy.IEnergyStorage scexFeCapability(@org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
+    public IEnergyStorage scexFeCapability(@org.jetbrains.annotations.Nullable Direction side) {
         return null;
     }
 

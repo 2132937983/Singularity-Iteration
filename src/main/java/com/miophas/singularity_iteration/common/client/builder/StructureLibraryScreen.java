@@ -30,6 +30,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import java.util.Locale;
 
 /**
  * 0.1.11.189: the Blueprint Builder's structure catalog, opened from its screen (the builder's menu stays open behind it, as
@@ -248,7 +249,7 @@ public final class StructureLibraryScreen extends Screen {
     }
 
     private static String compact(int n) {
-        return n < 1000 ? Integer.toString(n) : n < 10_000 ? String.format(java.util.Locale.ROOT, "%.1fk", n / 1000.0) : (n / 1000) + "k";
+        return n < 1000 ? Integer.toString(n) : n < 10_000 ? String.format(Locale.ROOT, "%.1fk", n / 1000.0) : (n / 1000) + "k";
     }
 
     private void tooltips(GuiGraphics g, int mouseX, int mouseY, int hover) {

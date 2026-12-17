@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint.BlockRef;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
 import net.minecraft.resources.ResourceLocation;
+import com.miophas.singularity_iteration.common.fusion.FusionStructure;
 
 /**
  * 0.1.10.19: the build plans of the SI multiblocks and placement rules for the JEI category "Multiblock
@@ -215,13 +216,13 @@ public final class BuiltinStructureBlueprints {
      */
     private static void fusionReactor() {
         StructureBlueprint.Builder plan = StructureBlueprint.builder(id("fusion_reactor"));
-        for (String[] rows : com.miophas.singularity_iteration.common.fusion.FusionStructure.tokamak().layers()) plan.layer(rows);
+        for (String[] rows : FusionStructure.tokamak().layers()) plan.layer(rows);
         register(plan
             .key('K', block("fusion/block_fusion_controller").with("facing", "east"))
             .key('S', KEY + "fusion_reactor.solenoid", block("fusion/block_fusion_central_solenoid"))
             // 0.1.11.94: the coil blocks face along their coil (the legend merges the two lines of the same block)
             .key('T', KEY + "fusion_reactor.toroidal", block("fusion/block_fusion_toroidal_coil").with("facing", "east"))
-            .key(com.miophas.singularity_iteration.common.fusion.FusionStructure.COIL_NORTH_SOUTH, KEY + "fusion_reactor.toroidal",
+            .key(FusionStructure.COIL_NORTH_SOUTH, KEY + "fusion_reactor.toroidal",
                 block("fusion/block_fusion_toroidal_coil").with("facing", "north"))
             .key('P', KEY + "fusion_reactor.poloidal", block("fusion/block_fusion_poloidal_coil"))
             .key('V', KEY + "fusion_reactor.vessel", block("fusion/block_fusion_vacuum_vessel"))

@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * 车床配方
@@ -35,6 +36,6 @@ public class LatheRecipe extends AbstractSingleInputRecipe<mio_icif_SingleItemRe
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.GRINDSTONE);
+        return new ItemStack(Blocks.GRINDSTONE);
     }
 }

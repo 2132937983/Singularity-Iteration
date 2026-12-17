@@ -14,6 +14,7 @@ import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_st
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /**
  * Every {@link MachineConversion} the mod's machines publish: the outputs that come from machine code
@@ -28,7 +29,7 @@ public final class MachineConversions {
     }
 
     /** {@link #all()} plus any registered recycler and fabrication recipes when {@code recipes} is given. */
-    public static List<MachineConversion> all(@org.jetbrains.annotations.Nullable net.minecraft.world.item.crafting.RecipeManager recipes) {
+    public static List<MachineConversion> all(@org.jetbrains.annotations.Nullable RecipeManager recipes) {
         List<MachineConversion> all = new ArrayList<>();
         all.addAll(mio_icif_steam_generator.conversions());
         all.addAll(mio_icif_steam_repressurizer.conversions());

@@ -12,9 +12,15 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.core.api.item.BallisticProfile;
+import com.miophas.singularity_iteration.core.api.item.IBallisticWeapon;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("null")
-public class mio_icif_rocket_launcher extends mio_icif_tool_elc implements IWeaponItem, com.miophas.singularity_iteration.core.api.item.IBallisticWeapon {
+public class mio_icif_rocket_launcher extends mio_icif_tool_elc implements IWeaponItem, IBallisticWeapon {
     /**
      * 0.1.11.3: blocks per tick. The rocket used to move twice per tick at 2.5 (about 5 blocks); it now moves once, with
      * every block of the way checked, so the launch speed is 5 to keep its range and flight time.
@@ -70,7 +76,7 @@ public class mio_icif_rocket_launcher extends mio_icif_tool_elc implements IWeap
             rocket.setDamage(0);
             rocket.setExplosionPower(EXPLOSION_POWER);
             // 0.1.11.325 (G-05): straight along the view, without the shooter's motion
-            net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+            Vec3 look = player.getLookAngle();
             rocket.shoot(look.x, look.y, look.z, ROCKET_SPEED, 0.0F);
             level.addFreshEntity(rocket);
         }
@@ -78,7 +84,7 @@ public class mio_icif_rocket_launcher extends mio_icif_tool_elc implements IWeap
         // 0.1.11.325 (G-03, G-06): the launch at once on the shooter's screen, now with a flash and the camera kick of a
         // heavy shot (it had neither)
         WeaponChargeFx.shot(level, player, hand, FX_ENERGY, FX_COLOR,
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ROCKET_LAUNCH.get(), 1.0F, 0.95F);
+            mio_icif_sounds.ROCKET_LAUNCH.get(), 1.0F, 0.95F);
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
         return InteractionResultHolder.consume(stack);   // 0.1.11.325 (G-08): no arm swing
     }
@@ -130,8 +136,8 @@ public class mio_icif_rocket_launcher extends mio_icif_tool_elc implements IWeap
 
     /** 0.1.8.0 ballistic calculator profile (see IBallisticWeapon). */
     @Override
-    public com.miophas.singularity_iteration.core.api.item.BallisticProfile ballistics(ItemStack stack, net.minecraft.world.entity.LivingEntity shooter, int useTicks) {
-        return com.miophas.singularity_iteration.core.api.item.BallisticProfile.thrown("ROCKET", ROCKET_SPEED, canShoot(stack));   // 0.1.11.3: the real speed
+    public BallisticProfile ballistics(ItemStack stack, LivingEntity shooter, int useTicks) {
+        return BallisticProfile.thrown("ROCKET", ROCKET_SPEED, canShoot(stack));   // 0.1.11.3: the real speed
     }
 
     /**
@@ -139,7 +145,7 @@ public class mio_icif_rocket_launcher extends mio_icif_tool_elc implements IWeap
      * launcher charge. The blast hurts entities but breaks no blocks.
      */
     @Override
-    public int fireFrom(ItemStack stack, net.minecraft.world.entity.LivingEntity shooter, net.minecraft.world.phys.Vec3 direction, boolean mainHand) {
+    public int fireFrom(ItemStack stack, LivingEntity shooter, Vec3 direction, boolean mainHand) {
         if (shooter.level().isClientSide || ROCKET_ENTITY == null || direction.lengthSqr() < 1.0E-6) return -1;
         if (!hasEnoughEnergy(stack, ENERGY_PER_SHOT) || !consumeEnergy(stack, ENERGY_PER_SHOT)) return -1;
         mio_icif_rocket_entity rocket = new mio_icif_rocket_entity(ROCKET_ENTITY, shooter, shooter.level());
@@ -150,7 +156,7 @@ public class mio_icif_rocket_launcher extends mio_icif_tool_elc implements IWeap
         rocket.shoot(d.x, d.y, d.z, ROCKET_SPEED, 0.0F);
         shooter.level().addFreshEntity(rocket);
         shooter.level().playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(),
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ROCKET_LAUNCH.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F);
+            mio_icif_sounds.ROCKET_LAUNCH.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         return COOLDOWN_TICKS * 3;
     }
 

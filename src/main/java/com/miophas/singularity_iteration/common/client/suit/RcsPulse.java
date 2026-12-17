@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.suit.PhaseRules;
 import com.miophas.singularity_iteration.common.suit.RcsPulseRules;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Matrix4f;
+import java.util.HashMap;
 
 /**
  * 0.1.11.127 (armour and flight overhaul E4): one electromagnetic attitude pulse ({@link RcsPulseRules}) at a firing port of
@@ -18,7 +19,7 @@ public final class RcsPulse {
     private static final float[] ARC = {0.78F, 0.72F, 1F};
 
     /** The last firing of each port: key (flyer, port) to {tick, power bits}. */
-    private static final java.util.HashMap<Long, long[]> FIRED = new java.util.HashMap<>();
+    private static final HashMap<Long, long[]> FIRED = new HashMap<>();
 
     /**
      * Notes the output of a port this tick and returns the age of its last pulse in ticks (NaN when it has none running)

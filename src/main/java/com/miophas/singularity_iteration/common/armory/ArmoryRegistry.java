@@ -24,6 +24,15 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.miophas.singularity_iteration.common.block.MachineBlockItem;
+import java.util.function.Supplier;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /** All registrations of the Armory system in one place; {@link #register} is called from the mod constructor. */
 @SuppressWarnings("null")
@@ -36,30 +45,30 @@ public final class ArmoryRegistry {
         DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, Singularity_Iteration.MOD_ID);
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(BuiltInRegistries.MENU, Singularity_Iteration.MOD_ID);
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, Singularity_Iteration.MOD_ID);
-    public static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES =
+    public static final DeferredRegister<ParticleType<?>> PARTICLES =
         DeferredRegister.create(BuiltInRegistries.PARTICLE_TYPE, Singularity_Iteration.MOD_ID);
 
     /** Thruster exhaust behind flying suit pieces (glowing, fades blue). */
-    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> THRUST =
-        PARTICLES.register("armory_thrust", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> THRUST =
+        PARTICLES.register("armory_thrust", () -> new SimpleParticleType(false));
     /** White-hot shock-diamond core right at the nozzle. */
-    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> CORE =
-        PARTICLES.register("armory_core", () -> new net.minecraft.core.particles.SimpleParticleType(true));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CORE =
+        PARTICLES.register("armory_core", () -> new SimpleParticleType(true));
     /** Thin compressed-air vapour trail left behind a flying piece. */
-    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> TRAIL =
-        PARTICLES.register("armory_trail", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL =
+        PARTICLES.register("armory_trail", () -> new SimpleParticleType(false));
 
     public static final DeferredBlock<ArmoryBlock> ARMORY = BLOCKS.register("producer/block_armory",
         () -> new ArmoryBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(4.0F, 30.0F)
             .sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops().noOcclusion()
-            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+            .pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> ARMORY_ITEM = ITEMS.register("producer/block_armory",
-        () -> new com.miophas.singularity_iteration.common.block.MachineBlockItem(ARMORY.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
+        () -> new MachineBlockItem(ARMORY.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     public static final DeferredBlock<ArmorShowcaseBlock> SHOWCASE = BLOCKS.register("producer/block_armor_showcase",
         () -> new ArmorShowcaseBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(2.5F, 12.0F)
-            .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion().lightLevel(state -> 7)
-            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+            .sound(SoundType.METAL).noOcclusion().lightLevel(state -> 7)
+            .pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> SHOWCASE_ITEM = ITEMS.register("producer/block_armor_showcase",
         () -> new BlockItem(SHOWCASE.get(), new Item.Properties()));
 
@@ -67,17 +76,17 @@ public final class ArmoryRegistry {
     public static final DeferredBlock<ArmoryHangarBlock> HANGAR = BLOCKS.register("producer/block_armory_hangar",
         () -> new ArmoryHangarBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(4.0F, 30.0F)
             .sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops().lightLevel(state -> 4)
-            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+            .pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> HANGAR_ITEM = ITEMS.register("producer/block_armory_hangar",
         () -> new BlockItem(HANGAR.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final DeferredBlock<ArmoryHangarPartBlock> HANGAR_DECK = BLOCKS.register("producer/block_armory_hangar_deck",
         () -> new ArmoryHangarPartBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 20.0F)
-            .sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), false));
+            .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), false));
     public static final DeferredItem<BlockItem> HANGAR_DECK_ITEM = ITEMS.register("producer/block_armory_hangar_deck",
         () -> new BlockItem(HANGAR_DECK.get(), new Item.Properties()));
     public static final DeferredBlock<ArmoryHangarPostBlock> HANGAR_POST = BLOCKS.register("producer/block_armory_hangar_post",
         () -> new ArmoryHangarPostBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 20.0F)
-            .sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
+            .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredItem<BlockItem> HANGAR_POST_ITEM = ITEMS.register("producer/block_armory_hangar_post",
         () -> new BlockItem(HANGAR_POST.get(), new Item.Properties()));
 
@@ -114,15 +123,15 @@ public final class ArmoryRegistry {
             .sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10).updateInterval(1).noSummon().build("wingman"));
 
     /** NeoForge data attachments of the Armory system (0.1.8.0). */
-    public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =
-        DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Singularity_Iteration.MOD_ID);
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+        DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Singularity_Iteration.MOD_ID);
 
     /**
      * Player attachment: the holo projector that the worn suit came from. The "return" action
      * sends the suit back there (auto return). It is saved with the player and copied on death.
      */
-    public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<ArmoryOrigin>> ORIGIN =
-        ATTACHMENTS.register("armory_origin", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> ArmoryOrigin.NONE)
+    public static final Supplier<AttachmentType<ArmoryOrigin>> ORIGIN =
+        ATTACHMENTS.register("armory_origin", () -> AttachmentType.builder(() -> ArmoryOrigin.NONE)
             .serialize(ArmoryOrigin.CODEC).copyOnDeath().build());
 
     public static void register(IEventBus modBus) {
@@ -138,7 +147,7 @@ public final class ArmoryRegistry {
         modBus.addListener(ArmoryRegistry::attributes);
     }
 
-    private static void attributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
+    private static void attributes(EntityAttributeCreationEvent event) {
         event.put(WINGMAN.get(), WingmanEntity.createAttributes().build());
     }
 

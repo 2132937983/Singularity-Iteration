@@ -17,6 +17,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.reactor.ChamberTopology;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
 
 /** One-core reactor chamber with normal placement, item drop and block-entity lifecycle. */
 @SuppressWarnings("null")
@@ -37,13 +41,13 @@ public class mio_icif_Block_Reactor_Chamber extends BaseEntityBlock {
     }
 
     @Override
-    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
-        return com.miophas.singularity_iteration.common.reactor.ChamberTopology.nearbyCores(context.getLevel(),context.getClickedPos(),steamChamber())==1
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return ChamberTopology.nearbyCores(context.getLevel(),context.getClickedPos(),steamChamber())==1
             ?super.getStateForPlacement(context):null;
     }
     @Override
-    public boolean canSurvive(BlockState state,net.minecraft.world.level.LevelReader world,BlockPos at){
-        return com.miophas.singularity_iteration.common.reactor.ChamberTopology.nearbyCores(world,at,steamChamber())==1;
+    public boolean canSurvive(BlockState state,LevelReader world,BlockPos at){
+        return ChamberTopology.nearbyCores(world,at,steamChamber())==1;
     }
     /** 0.1.10.36: true for the steam reactor chamber (it joins steam reactors only). */
     protected boolean steamChamber(){
@@ -53,7 +57,7 @@ public class mio_icif_Block_Reactor_Chamber extends BaseEntityBlock {
     public void onPlace(BlockState state,Level level,BlockPos pos,BlockState oldState,boolean moving){
         super.onPlace(state,level,pos,oldState,moving);
         if(!level.isClientSide()){
-            com.miophas.singularity_iteration.common.reactor.ChamberTopology.checkAndDrop(level,pos);
+            ChamberTopology.checkAndDrop(level,pos);
             mio_icif_multiblock_manager.notifyBlockChanged(level,pos);
         }
     }
@@ -64,9 +68,9 @@ public class mio_icif_Block_Reactor_Chamber extends BaseEntityBlock {
     }
 
     @Override
-    public void neighborChanged(BlockState state,Level level,BlockPos pos,net.minecraft.world.level.block.Block neighbor,BlockPos neighborPos,boolean moving){
+    public void neighborChanged(BlockState state,Level level,BlockPos pos,Block neighbor,BlockPos neighborPos,boolean moving){
         super.neighborChanged(state,level,pos,neighbor,neighborPos,moving);
-        com.miophas.singularity_iteration.common.reactor.ChamberTopology.checkAndDrop(level,pos);
+        ChamberTopology.checkAndDrop(level,pos);
     }
 
     @Nullable

@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 
 /**
  * Tool toggle packet.
@@ -35,8 +36,8 @@ public record ToolTogglePacket() implements CustomPacketPayload {
         context.enqueueWork(() -> {
             // 0.1.11.194 (T1, I-12): each toggle sends a message or a sound, so it is rate-limited like the other tool packets
             if (context.player() instanceof ServerPlayer serverPlayer
-                    && com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(serverPlayer,
-                        com.miophas.singularity_iteration.common.util.PacketRateLimit.TOOL_TOGGLE)) {
+                    && PacketRateLimit.allow(serverPlayer,
+                        PacketRateLimit.TOOL_TOGGLE)) {
                 ItemStack mainHand = serverPlayer.getMainHandItem();
                 ItemStack offHand = serverPlayer.getOffhandItem();
 

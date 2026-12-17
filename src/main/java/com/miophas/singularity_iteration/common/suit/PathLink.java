@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.pathfinder.Path;
+import java.util.Arrays;
 
 /**
  * 0.1.10.23 (FCS P2, data link): the server tells a Behavior Predictor Mk.II wearer where the nearby creatures are
@@ -67,7 +68,7 @@ public final class PathLink {
             ids[i] = entries.get(i).mob().getId();
             nodes[i] = entries.get(i).nodes();
             hash = 31 * hash + ids[i];
-            hash = 31 * hash + java.util.Arrays.hashCode(nodes[i]);
+            hash = 31 * hash + Arrays.hashCode(nodes[i]);
         }
         long now = player.serverLevel().getGameTime();
         long[] last = SENT.get(player.getUUID());

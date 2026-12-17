@@ -11,6 +11,10 @@ import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_reactor_mode;
+import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_heat_source_fluid;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
 
 /**
  * Jade provider for blocks with two fluid tanks.
@@ -95,18 +99,18 @@ public enum DualFluidStorageProvider implements IBlockComponentProvider, IServer
     @Nullable
     private DualFluidHandler getDualFluidHandler(BlockEntity blockEntity) {
         // 检查是否是热交换机
-        if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_heat_source_fluid heatSource) {
+        if (blockEntity instanceof mio_icif_heat_source_fluid heatSource) {
             return new HeatSourceFluidHandler(heatSource);
         }
         
         // 检查是否是斯特林动能机
-        if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator stirling) {
+        if (blockEntity instanceof mio_icif_Stirling_Kinetic_Generator stirling) {
             return new StirlingFluidHandler(stirling);
         }
 
         // 检查是否是核反应堆（流体模式）
-        if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor) {
-            if (reactor.getReactorMode() == com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_reactor_mode.FLUID) {
+        if (blockEntity instanceof mio_icif_nuclear_reactor_generator reactor) {
+            if (reactor.getReactorMode() == mio_icif_reactor_mode.FLUID) {
                 return new NuclearReactorFluidHandler(reactor);
             }
         }
@@ -133,9 +137,9 @@ public enum DualFluidStorageProvider implements IBlockComponentProvider, IServer
      * 热交换机的流体处理器实现
      */
     private static class HeatSourceFluidHandler implements DualFluidHandler {
-        private final com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_heat_source_fluid heatSource;
+        private final mio_icif_heat_source_fluid heatSource;
 
-        public HeatSourceFluidHandler(com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_heat_source_fluid heatSource) {
+        public HeatSourceFluidHandler(mio_icif_heat_source_fluid heatSource) {
             this.heatSource = heatSource;
         }
 
@@ -164,9 +168,9 @@ public enum DualFluidStorageProvider implements IBlockComponentProvider, IServer
      * 斯特林动能机的流体处理器实现
      */
     private static class StirlingFluidHandler implements DualFluidHandler {
-        private final com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator stirling;
+        private final mio_icif_Stirling_Kinetic_Generator stirling;
 
-        public StirlingFluidHandler(com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator stirling) {
+        public StirlingFluidHandler(mio_icif_Stirling_Kinetic_Generator stirling) {
             this.stirling = stirling;
         }
 
@@ -195,9 +199,9 @@ public enum DualFluidStorageProvider implements IBlockComponentProvider, IServer
      * 核反应堆（流体模式）的流体处理器实现
      */
     private static class NuclearReactorFluidHandler implements DualFluidHandler {
-        private final com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor;
+        private final mio_icif_nuclear_reactor_generator reactor;
 
-        public NuclearReactorFluidHandler(com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor) {
+        public NuclearReactorFluidHandler(mio_icif_nuclear_reactor_generator reactor) {
             this.reactor = reactor;
         }
 

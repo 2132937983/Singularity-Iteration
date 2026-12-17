@@ -14,6 +14,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 
 /** Explicit client request to toggle the worn jetpack's hover mode. */
 public record JetpackModeSwitchPacket() implements CustomPacketPayload {
@@ -30,7 +31,7 @@ public record JetpackModeSwitchPacket() implements CustomPacketPayload {
     public static void handle(JetpackModeSwitchPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)
-                || !com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.ARMOR_FEATURE)) return;   // 0.1.11.359
+                || !PacketRateLimit.allow(player, PacketRateLimit.ARMOR_FEATURE)) return;   // 0.1.11.359
             ItemStack stack = findModeTarget(player);
             if (!(stack.getItem() instanceof IJetpackItem jetpack)) return;
             if (!ArmorFeatures.cycleMode(stack, IJetpackItem.FEATURE_MODE_KEY)) return;

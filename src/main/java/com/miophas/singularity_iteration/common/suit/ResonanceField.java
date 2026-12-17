@@ -27,6 +27,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraft.world.level.block.LiquidBlock;
 
 /**
  * Resonance Deconstruction Field, server side (0.1.8.0).
@@ -101,7 +102,7 @@ public final class ResonanceField {
             if (broken >= limit) break;
             BlockPos pos = feet.offset(off);
             BlockState state = level.getBlockState(pos);
-            if (state.isAir() || !state.getFluidState().isEmpty() && state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) continue;
+            if (state.isAir() || !state.getFluidState().isEmpty() && state.getBlock() instanceof LiquidBlock) continue;
             float hardness = state.getDestroySpeed(level, pos);
             if (hardness < 0 || hardness > MAX_HARDNESS || state.hasBlockEntity() || state.is(IMMUNE)) continue;
             long cost = BASE_EU + (long) Math.ceil(hardness * EU_PER_HARDNESS);

@@ -4,6 +4,11 @@ import com.miophas.singularity_iteration.core.api.machine.builder.IMachineBuilde
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 
 /**
@@ -212,7 +217,7 @@ public interface IElectricMachineBuilder {
      * @param machineType the machine type
      * @return this builder
      */
-    IElectricMachineBuilder setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType);
+    IElectricMachineBuilder setMachineType(IMachineAPI.MachineType machineType);
 
     // ========== Event callbacks ==========
 
@@ -266,7 +271,7 @@ public interface IElectricMachineBuilder {
      * @param entityType the registered BlockEntityType
      * @return this builder
      */
-    IElectricMachineBuilder withEntityType(net.minecraft.world.level.block.entity.BlockEntityType<?> entityType);
+    IElectricMachineBuilder withEntityType(BlockEntityType<?> entityType);
 
     /**
      * Builds the machine definition.
@@ -302,18 +307,18 @@ public interface IElectricMachineBuilder {
     /** Called when the machine starts work. Runs on the logical server. */
     @FunctionalInterface
     interface MachineWorkCallback {
-        void onWorkStart(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos);
+        void onWorkStart(Level world, BlockPos pos);
     }
 
     /** Called when the machine completes one operation and makes {@code output}. */
     @FunctionalInterface
     interface MachineWorkCompleteCallback {
-        void onWorkComplete(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack output);
+        void onWorkComplete(Level world, BlockPos pos, ItemStack output);
     }
 
     /** Called each tick. {@code progress} and {@code maxProgress} are in ticks. */
     @FunctionalInterface
     interface MachineTickCallback {
-        void onTick(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, int progress, int maxProgress);
+        void onTick(Level world, BlockPos pos, int progress, int maxProgress);
     }
 }

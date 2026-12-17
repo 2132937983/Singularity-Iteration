@@ -14,6 +14,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.minecraft.Util;
 
 /**
  * 0.1.11.326 (gun audit G-11): the hit marker. A shot of the player's that lands draws four short white strokes around the
@@ -34,7 +35,7 @@ public final class HitMarkerOverlay {
 
     public static void hit(boolean killed) {
         Minecraft mc = Minecraft.getInstance();
-        long now = net.minecraft.Util.getMillis();
+        long now = Util.getMillis();
         // a kill keeps its red marker over the hits that land right after it
         if (killed || !kill || now - shownAt > KILL_MS / 2) {
             kill = killed;
@@ -60,7 +61,7 @@ public final class HitMarkerOverlay {
         if (shownAt < 0) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || !mc.options.getCameraType().isFirstPerson()) return;
-        long age = net.minecraft.Util.getMillis() - shownAt;
+        long age = Util.getMillis() - shownAt;
         int life = kill ? KILL_MS : HIT_MS;
         if (age > life) { shownAt = -1; return; }
         float t = age / (float) life;

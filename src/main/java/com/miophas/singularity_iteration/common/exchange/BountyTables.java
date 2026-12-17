@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Predicate;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * 0.1.10.26 (X3): the bounty tables and reward pools of the {@code si_exchange} datapacks, parsed from JSON (pure Java
@@ -211,7 +212,7 @@ public final class BountyTables {
             if (value < 0 || !Double.isFinite(value)) throw new IllegalArgumentException("value must be 0 or more");
             // 0.1.10.36: "tag" - the accepted items besides the item itself (without it: the item's material tags)
             String tag = string(r, "tag", "");
-            if (!tag.isEmpty() && net.minecraft.resources.ResourceLocation.tryParse(tag.startsWith("#") ? tag.substring(1) : tag) == null)
+            if (!tag.isEmpty() && ResourceLocation.tryParse(tag.startsWith("#") ? tag.substring(1) : tag) == null)
                 throw new IllegalArgumentException("bad tag " + tag);
             list.add(new Requirement(item, count, value, tag));
         }

@@ -20,6 +20,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Arrays;
+import net.minecraft.world.item.Item;
 
 /**
  * Client-side energy flow statistics of everything the player wears and holds (armor, back
@@ -42,7 +44,7 @@ public final class EquipmentEnergyMonitor {
     /** One item's contribution over the averaging window. */
     public record Source(String id, ItemStack stack, double drainPerSecond, double incomePerSecond, long stored, long capacity) { }
 
-    private record Sample(net.minecraft.world.item.Item item, long energy) { }
+    private record Sample(Item item, long energy) { }
 
     private static final Map<String, Sample> last = new HashMap<>();
     private static final Map<String, double[]> secondFlow = new LinkedHashMap<>();   // id -> {gain, loss} this second
@@ -71,7 +73,7 @@ public final class EquipmentEnergyMonitor {
     private static void reset() {
         if (last.isEmpty() && filled == 0) return;
         last.clear(); secondFlow.clear(); stacks.clear(); seconds.clear();
-        java.util.Arrays.fill(incomeHistory, 0); java.util.Arrays.fill(drainHistory, 0); java.util.Arrays.fill(storedHistory, 0);
+        Arrays.fill(incomeHistory, 0); Arrays.fill(drainHistory, 0); Arrays.fill(storedHistory, 0);
         head = filled = tick = 0;
         rankingTick = -1;
     }

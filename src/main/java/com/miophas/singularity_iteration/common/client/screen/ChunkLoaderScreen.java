@@ -17,6 +17,16 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
+import com.miophas.singularity_iteration.common.network.ChunkLoaderAreaPacket;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.core.BlockPos;
 
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
@@ -48,7 +58,7 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
     public ChunkLoaderScreen(ChunkLoaderMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title, 176, ChunkLoaderMenu.GUI_HEIGHT);
         energy(12, 126, menu.energy, menu.maxEnergy);
-        hover(6, CHUNK_COUNT_Y, 18, 28, () -> java.util.List.of(statusText(menu.status.get()),
+        hover(6, CHUNK_COUNT_Y, 18, 28, () -> List.of(statusText(menu.status.get()),
             Component.translatable("gui.mio_icif.chunk_loader.granted", menu.forcedChunkCount.get(), menu.loadedChunkCount.get(), menu.maxChunks.get()),
             Component.translatable("gui.mio_icif.chunk_loader.cost", menu.energyPerTick.get())));
     }
@@ -65,17 +75,17 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
         }
         // 0.1.11.38 (chunk loader audit C2): select the whole 9 x 9 (nearest first, up to the limit) / clear all but the own chunk
         int x = (this.width - this.imageWidth) / 2, y = (this.height - this.imageHeight) / 2;
-        var all = addRenderableWidget(new com.miophas.singularity_iteration.common.client.screen.widget.SiButton(x + 7, y + 64, 18, 14,
+        var all = addRenderableWidget(new SiButton(x + 7, y + 64, 18, 14,
             Component.literal("+"), b -> area(true)));
-        all.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("gui.mio_icif.chunk_loader.select_all")));
-        var none = addRenderableWidget(new com.miophas.singularity_iteration.common.client.screen.widget.SiButton(x + 7, y + 82, 18, 14,
+        all.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.chunk_loader.select_all")));
+        var none = addRenderableWidget(new SiButton(x + 7, y + 82, 18, 14,
             Component.literal("−"), b -> area(false)));
-        none.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("gui.mio_icif.chunk_loader.clear")));
+        none.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.chunk_loader.clear")));
     }
 
     private void area(boolean select) {
         if (menu.blockPos != null)
-            PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.network.ChunkLoaderAreaPacket(
+            PacketDistributor.sendToServer(new ChunkLoaderAreaPacket(
                 menu.blockPos, -MAP_RADIUS, -MAP_RADIUS, MAP_RADIUS, MAP_RADIUS, select));
     }
 
@@ -119,7 +129,7 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
         int minY = minecraft.level.getMinBuildHeight();
         // 0.1.11.38 (chunk loader audit C2): the height of each column, for relief shading as on a vanilla map
         int[] colour = new int[MAP_SIZE * MAP_SIZE], height = new int[MAP_SIZE * MAP_SIZE];
-        var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
+        var cursor = new BlockPos.MutableBlockPos();
         for (int ci = -MAP_RADIUS; ci <= MAP_RADIUS; ci++) {
             for (int cj = -MAP_RADIUS; cj <= MAP_RADIUS; cj++) {
                 ChunkPos chunkPos = new ChunkPos(selfChunk.x + ci, selfChunk.z + cj);
@@ -214,7 +224,7 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
                 if (i == 0 && j == 0) frame(guiGraphics, cellX, cellY, cellX + MAP_CELL_SIZE, cellY + MAP_CELL_SIZE, SELF_FRAME);
             }
         }
-        if (dragButton >= 0 && dragEnd != null && !java.util.Arrays.equals(dragStart, dragEnd)) {
+        if (dragButton >= 0 && dragEnd != null && !Arrays.equals(dragStart, dragEnd)) {
             int x0 = x + MAP_CENTER_X + Math.min(dragStart[0], dragEnd[0]) * MAP_CELL_SIZE, x1 = x + MAP_CENTER_X + (Math.max(dragStart[0], dragEnd[0]) + 1) * MAP_CELL_SIZE;
             int y0 = y + MAP_CENTER_Y + Math.min(dragStart[1], dragEnd[1]) * MAP_CELL_SIZE, y1 = y + MAP_CENTER_Y + (Math.max(dragStart[1], dragEnd[1]) + 1) * MAP_CELL_SIZE;
             frame(guiGraphics, x0, y0, x1, y1, dragButton == 0 ? 0xFFFFFFFF : 0xFFFF6060);
@@ -255,10 +265,10 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
         if (dragButton >= 0 && button == dragButton) {
             int[] end = dragEnd != null ? dragEnd : dragStart;
             if (menu.blockPos != null) {
-                if (button == 0 && java.util.Arrays.equals(dragStart, end))
+                if (button == 0 && Arrays.equals(dragStart, end))
                     PacketDistributor.sendToServer(new ChunkLoaderTogglePacket(menu.blockPos, end[0], end[1]));
                 else
-                    PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.network.ChunkLoaderAreaPacket(
+                    PacketDistributor.sendToServer(new ChunkLoaderAreaPacket(
                         menu.blockPos, dragStart[0], dragStart[1], end[0], end[1], button == 0));
             }
             dragButton = -1; dragStart = null; dragEnd = null;
@@ -270,24 +280,24 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
     /** 0.1.10.11: why the loader does not load (all) its chunks, as a band over the top of the map. */
     private void drawStatus(GuiGraphics guiGraphics, int x, int y) {
         int status = menu.status.get();
-        if (status != com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader.STATUS_ACTIVE
-                && status != com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader.STATUS_STARTING) {
+        if (status != mio_icif_chunk_loader.STATUS_ACTIVE
+                && status != mio_icif_chunk_loader.STATUS_STARTING) {
             int left = x + MAP_CENTER_X - MAP_RADIUS * MAP_CELL_SIZE, width = MAP_SIZE;
             int top = y + MAP_CENTER_Y - MAP_RADIUS * MAP_CELL_SIZE;
             guiGraphics.fill(left, top, left + width, top + 12, 0xB0000000);
             Component text = statusText(status);
             int drawn = Math.min(font.width(text), width - 6);
-            int color = status == com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader.STATUS_LIMITED ? 0xFFFFD27A : 0xFFFF8A80;
+            int color = status == mio_icif_chunk_loader.STATUS_LIMITED ? 0xFFFFD27A : 0xFFFF8A80;
             drawFitted(guiGraphics, font, text, left + (width - drawn) / 2, top + 2, width - 6, color, false);
         }
     }
 
     private Component statusText(int status) {
-        String[] names = com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader.STATUS_NAMES;
+        String[] names = mio_icif_chunk_loader.STATUS_NAMES;
         String name = status >= 0 && status < names.length ? names[status] : "starting";
-        if (status == com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader.STATUS_GRACE) {   // 0.1.11.37
+        if (status == mio_icif_chunk_loader.STATUS_GRACE) {   // 0.1.11.37
             int left = menu.graceSecondsLeft.get();
-            return Component.translatable("gui.mio_icif.chunk_loader.status.grace", String.format(java.util.Locale.ROOT, "%d:%02d", left / 60, left % 60));
+            return Component.translatable("gui.mio_icif.chunk_loader.status.grace", String.format(Locale.ROOT, "%d:%02d", left / 60, left % 60));
         }
         return Component.translatable("gui.mio_icif.chunk_loader.status." + name, menu.forcedChunkCount.get(), menu.loadedChunkCount.get());
     }
@@ -299,11 +309,11 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
             ChunkPos selfChunk = menu.getSelfChunkPos();
             ChunkPos chunk = new ChunkPos(selfChunk.x + cell[0], selfChunk.z + cell[1]);
             String state = new String[] {"held", "waiting", "ring", "unselected"}[cellState(cell[0], cell[1])];
-            var lines = new java.util.ArrayList<Component>();
+            var lines = new ArrayList<Component>();
             lines.add(Component.translatable("gui.mio_icif.chunk_loader.cell." + state, chunk.x, chunk.z));
-            if (cell[0] == 0 && cell[1] == 0) lines.add(Component.translatable("gui.mio_icif.chunk_loader.cell.own").withStyle(net.minecraft.ChatFormatting.YELLOW));
-            if (state.equals("waiting")) lines.add(statusText(menu.status.get()).copy().withStyle(net.minecraft.ChatFormatting.GOLD));
-            lines.add(Component.translatable("gui.mio_icif.chunk_loader.cell.help").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            if (cell[0] == 0 && cell[1] == 0) lines.add(Component.translatable("gui.mio_icif.chunk_loader.cell.own").withStyle(ChatFormatting.YELLOW));
+            if (state.equals("waiting")) lines.add(statusText(menu.status.get()).copy().withStyle(ChatFormatting.GOLD));
+            lines.add(Component.translatable("gui.mio_icif.chunk_loader.cell.help").withStyle(ChatFormatting.DARK_GRAY));
             guiGraphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
             return true;
         }

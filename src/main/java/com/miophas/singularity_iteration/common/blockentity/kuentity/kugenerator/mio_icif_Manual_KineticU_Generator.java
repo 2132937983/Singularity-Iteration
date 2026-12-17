@@ -14,6 +14,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * 手动动能发电机方块实
@@ -80,13 +82,13 @@ public class mio_icif_Manual_KineticU_Generator extends AbstractKineticGenerator
      * @return 是否成功产生动能
      */
     public boolean onPlayerClick(Player player) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || !server.getServer().isSameThread()
+        if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()
                 || player.level() != level || !player.isAlive() || player.isSpectator()
                 || !player.canInteractWithBlock(worldPosition, 0) || !level.mayInteract(player, worldPosition)
                 || !hasEnoughHunger(player) || isRemoved()) return false;
         long remaining = KINETIC_PER_CLICK;
         for (var direction : Direction.values()) {
-            remaining -= com.miophas.singularity_iteration.core.runtime.energy.KineticOutput.offer(com.miophas.singularity_iteration.core.runtime.energy.KineticOutput.at(this, direction), remaining, MAX_RPM);
+            remaining -= KineticOutput.offer(KineticOutput.at(this, direction), remaining, MAX_RPM);
             if (remaining == 0) break;
         }
         boolean emitted = remaining < KINETIC_PER_CLICK;

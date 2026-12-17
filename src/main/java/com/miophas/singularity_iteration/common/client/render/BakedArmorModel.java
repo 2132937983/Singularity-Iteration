@@ -20,6 +20,15 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
+import com.miophas.singularity_iteration.common.client.suit.SuitFxRules;
+import com.miophas.singularity_iteration.common.client.suit.SuitGimmicks;
+import java.util.IdentityHashMap;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 /**
  * Humanoid armor model whose geometry comes from a baked Blockbench export
@@ -63,20 +72,20 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     }
 
     /** 0.1.10.32: the back fins (vents) of the quantum chestplate, right and left of the spine (body pixels, quad centres). */
-    static final java.util.function.Predicate<float[]> FINS_POS = c -> c[0] >= 1.1F && c[0] <= 2.3F && c[2] >= 3.8F && c[2] <= 7.3F
+    static final Predicate<float[]> FINS_POS = c -> c[0] >= 1.1F && c[0] <= 2.3F && c[2] >= 3.8F && c[2] <= 7.3F
         && c[1] >= -1.5F && c[1] <= 8.2F;
-    static final java.util.function.Predicate<float[]> FINS_NEG = c -> c[0] <= -1.1F && c[0] >= -2.3F && c[2] >= 3.8F && c[2] <= 7.3F
+    static final Predicate<float[]> FINS_NEG = c -> c[0] <= -1.1F && c[0] >= -2.3F && c[2] >= 3.8F && c[2] <= 7.3F
         && c[1] >= -1.5F && c[1] <= 8.2F;
-    static final java.util.function.Predicate<float[]> BODY_REST = c -> !FINS_POS.test(c) && !FINS_NEG.test(c);
+    static final Predicate<float[]> BODY_REST = c -> !FINS_POS.test(c) && !FINS_NEG.test(c);
     /** 0.1.10.32: the upper shoulder plates of the quantum chestplate arms (arm pixels, quad centres above the shoulder line). */
-    static final java.util.function.Predicate<float[]> PAULDRON = c -> c[1] < -1.0F;
-    static final java.util.function.Predicate<float[]> ARM_REST = c -> c[1] >= -1.0F;
+    static final Predicate<float[]> PAULDRON = c -> c[1] < -1.0F;
+    static final Predicate<float[]> ARM_REST = c -> c[1] >= -1.0F;
 
     /**
      * 0.1.11.27: models whose file says {@code "gimmicks": false} (the GeckoLib suits of 0.1.11.27: their vents and shoulder
      * plates are not separate parts, and the quad filters below would tear them).
      */
-    private static final java.util.Set<ResourceLocation> STILL = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<ResourceLocation> STILL = ConcurrentHashMap.newKeySet();
 
     public boolean supportsChestGimmicks() {
         if (!source.getPath().endsWith("/quantum_chestplate.json")) return false;
@@ -88,7 +97,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     public Map<String, float[][]> wornGeometry(@org.jetbrains.annotations.Nullable LivingEntity entity, float partial) {
         var complete = geometry();
         return entity == null ? complete
-            : com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts.stationaryGeometry(source, complete, entity, partial);
+            : QuantumWornMounts.stationaryGeometry(source, complete, entity, partial);
     }
 
     /** Baked quads per part ("head", "body", "right_arm", ...), each float[23]: 4 x (x y z u v) + normal. */
@@ -146,11 +155,11 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
         if (geo.isEmpty()) return;
         draw(pose, vc, head, geo.get("head"), light, overlay, color);
         // 0.1.10.32 (S-8): the vents slide out in flight, the shoulder plates slide back while sprinting
-        boolean moving = wearer != null && supportsChestGimmicks() && com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.suitGimmicks();
-        float vent = moving ? com.miophas.singularity_iteration.common.client.suit.SuitGimmicks.vent(wearer, partial) : 0F;
-        float shoulder = moving ? com.miophas.singularity_iteration.common.client.suit.SuitGimmicks.shoulder(wearer, partial) : 0F;
+        boolean moving = wearer != null && supportsChestGimmicks() && FcsClientConfig.suitGimmicks();
+        float vent = moving ? SuitGimmicks.vent(wearer, partial) : 0F;
+        float shoulder = moving ? SuitGimmicks.shoulder(wearer, partial) : 0F;
         if (vent > 0.001F && geo.get("body") != null) {
-            float slide = com.miophas.singularity_iteration.common.client.suit.SuitFxRules.VENT_SLIDE * vent;
+            float slide = SuitFxRules.VENT_SLIDE * vent;
             drawOffset(pose, vc, body, filtered(geo.get("body"), BODY_REST), 0, 0, 0, light, overlay, color);
             drawOffset(pose, vc, body, filtered(geo.get("body"), FINS_POS), slide, 0, 0.2F * slide, light, overlay, color);
             drawOffset(pose, vc, body, filtered(geo.get("body"), FINS_NEG), -slide, 0, 0.2F * slide, light, overlay, color);
@@ -158,8 +167,8 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
             draw(pose, vc, body, geo.get("body"), light, overlay, color);
         }
         if (shoulder > 0.001F && geo.get("right_arm") != null && geo.get("left_arm") != null) {
-            float up = -com.miophas.singularity_iteration.common.client.suit.SuitFxRules.SHOULDER_UP * shoulder;
-            float back = com.miophas.singularity_iteration.common.client.suit.SuitFxRules.SHOULDER_BACK * shoulder;
+            float up = -SuitFxRules.SHOULDER_UP * shoulder;
+            float back = SuitFxRules.SHOULDER_BACK * shoulder;
             for (ModelPart arm : new ModelPart[]{rightArm, leftArm}) {
                 float[][] quads = geo.get(arm == rightArm ? "right_arm" : "left_arm");
                 drawOffset(pose, vc, arm, filtered(quads, ARM_REST), 0, 0, 0, light, overlay, color);
@@ -170,7 +179,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
             draw(pose, vc, leftArm, geo.get("left_arm"), light, overlay, color);
         }
         // 0.1.8.0: hand cover (gauntlet below the wrist), drawn with the arm transform. Optional.
-        if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.handArmorThirdPerson()) {
+        if (FcsClientConfig.handArmorThirdPerson()) {
             draw(pose, vc, rightArm, geo.get("right_hand"), light, overlay, color);
             draw(pose, vc, leftArm, geo.get("left_hand"), light, overlay, color);
         }
@@ -185,7 +194,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
      * (pixels): {x, y, z}.
      */
     public static void drawFiltered(PoseStack pose, VertexConsumer vc, ModelPart part, float[][] quads,
-                                    java.util.function.Predicate<float[]> filter, int light, int overlay, int color) {
+                                    Predicate<float[]> filter, int light, int overlay, int color) {
         if (quads == null || quads.length == 0) return;
         float[][] kept = filtered(quads, filter);
         boolean visible = part.visible;
@@ -195,16 +204,16 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     }
 
     /** 0.1.10.31: the kept quads of {@code filter} (as {@link #drawFiltered} draws them), for the seam light of the Armory. */
-    public static float[][] segment(float[][] quads, java.util.function.Predicate<float[]> filter) {
+    public static float[][] segment(float[][] quads, Predicate<float[]> filter) {
         return quads == null ? null : filtered(quads, filter);
     }
 
     /** 0.1.10.30: the quads of {@code filter} per geometry array (a weak key: a reload drops them with the old geometry). */
-    private static final java.util.Map<float[][], java.util.Map<java.util.function.Predicate<float[]>, float[][]>> FILTERED = new java.util.WeakHashMap<>();
+    private static final Map<float[][], Map<Predicate<float[]>, float[][]>> FILTERED = new WeakHashMap<>();
 
-    static synchronized float[][] filtered(float[][] quads, java.util.function.Predicate<float[]> filter) {
-        return FILTERED.computeIfAbsent(quads, q -> new java.util.IdentityHashMap<>()).computeIfAbsent(filter, f -> {
-            java.util.List<float[]> kept = new java.util.ArrayList<>(quads.length);
+    static synchronized float[][] filtered(float[][] quads, Predicate<float[]> filter) {
+        return FILTERED.computeIfAbsent(quads, q -> new IdentityHashMap<>()).computeIfAbsent(filter, f -> {
+            List<float[]> kept = new ArrayList<>(quads.length);
             float[] centre = new float[3];
             for (float[] q : quads) {
                 centre[0] = (q[0] + q[5] + q[10] + q[15]) / 4F;

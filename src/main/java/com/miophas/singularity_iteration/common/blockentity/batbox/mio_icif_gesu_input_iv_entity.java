@@ -10,9 +10,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
+import net.minecraft.network.chat.Component;
 
 @SuppressWarnings("null")
-public class mio_icif_gesu_input_iv_entity extends MultiblockEnergyPart implements com.miophas.singularity_iteration.core.api.machine.IStorageMember {
+public class mio_icif_gesu_input_iv_entity extends MultiblockEnergyPart implements IStorageMember {
 
     /** The formed GESU core this port relays for (terminal storage reading). */
     @Override
@@ -85,7 +87,7 @@ public class mio_icif_gesu_input_iv_entity extends MultiblockEnergyPart implemen
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.gesu_input_iv");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.gesu_input_iv");
     }
 }

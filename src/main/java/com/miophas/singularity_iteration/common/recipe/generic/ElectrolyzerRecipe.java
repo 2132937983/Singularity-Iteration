@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * 电解机配方
@@ -35,6 +36,6 @@ public class ElectrolyzerRecipe extends AbstractSingleInputRecipe<mio_icif_Singl
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.LIGHTNING_ROD);
+        return new ItemStack(Blocks.LIGHTNING_ROD);
     }
 }

@@ -39,6 +39,37 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipe;
+import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipeSerializer;
+import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.BlenderRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.BlenderRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.ElectricFurnaceRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.ElectricFurnaceRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.FusionReactorRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.FusionReactorRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.LaserEngraverRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.LaserEngraverRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.LatheRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.LatheRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.PlasmaFurnaceRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.PlasmaFurnaceRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.PrecisionAssemblerRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.PrecisionAssemblerRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.ReplicatorRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.ReplicatorRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.ScannerRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.ScannerRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.VacuumFreezerRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.VacuumFreezerRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.WelderRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.WelderRecipes;
 
 /**
  * 配方注册器
@@ -171,94 +202,94 @@ public static final DeferredHolder<RecipeType<?>, RecipeType<mio_icif_RollingRec
         mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_SERIALIZER;
 
  // 注册电炉配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.ElectricFurnaceRecipe>> ELECTRIC_FURNACE_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.ElectricFurnaceRecipes.ELECTRIC_FURNACE_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<ElectricFurnaceRecipe>> ELECTRIC_FURNACE_TYPE =
+        ElectricFurnaceRecipes.ELECTRIC_FURNACE_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> ELECTRIC_FURNACE_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.ElectricFurnaceRecipes.ELECTRIC_FURNACE_SERIALIZER;
+        ElectricFurnaceRecipes.ELECTRIC_FURNACE_SERIALIZER;
 
     // 注册回收机配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipe>> RECYCLER_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipes.RECYCLER_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<RecyclerRecipe>> RECYCLER_TYPE =
+        RecyclerRecipes.RECYCLER_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> RECYCLER_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipes.RECYCLER_SERIALIZER;
+        RecyclerRecipes.RECYCLER_SERIALIZER;
 
     // 注册搅拌机配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.BlenderRecipe>> BLENDER_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.BlenderRecipes.BLENDER_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<BlenderRecipe>> BLENDER_TYPE =
+        BlenderRecipes.BLENDER_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> BLENDER_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.BlenderRecipes.BLENDER_SERIALIZER;
+        BlenderRecipes.BLENDER_SERIALIZER;
 
     // 注册发酵机配方（流体配方，data/<ns>/recipe/*.json，"type": "mio_icif:fermenter"）
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipe>> FERMENTER_TYPE =
-        com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes.FERMENTER_TYPE;
-    public static final DeferredHolder<RecipeSerializer<?>, com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipeSerializer> FERMENTER_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes.FERMENTER_SERIALIZER;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<FermenterRecipe>> FERMENTER_TYPE =
+        FermenterRecipes.FERMENTER_TYPE;
+    public static final DeferredHolder<RecipeSerializer<?>, FermenterRecipeSerializer> FERMENTER_SERIALIZER =
+        FermenterRecipes.FERMENTER_SERIALIZER;
 
     // 注册电解机配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipe>> ELECTROLYZER_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipes.ELECTROLYZER_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<ElectrolyzerRecipe>> ELECTROLYZER_TYPE =
+        ElectrolyzerRecipes.ELECTROLYZER_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> ELECTROLYZER_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipes.ELECTROLYZER_SERIALIZER;
+        ElectrolyzerRecipes.ELECTROLYZER_SERIALIZER;
 
     // 注册车床配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.LatheRecipe>> LATHE_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.LatheRecipes.LATHE_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<LatheRecipe>> LATHE_TYPE =
+        LatheRecipes.LATHE_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> LATHE_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.LatheRecipes.LATHE_SERIALIZER;
+        LatheRecipes.LATHE_SERIALIZER;
 
     // 注册焊接机配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.WelderRecipe>> WELDER_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.WelderRecipes.WELDER_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<WelderRecipe>> WELDER_TYPE =
+        WelderRecipes.WELDER_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> WELDER_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.WelderRecipes.WELDER_SERIALIZER;
+        WelderRecipes.WELDER_SERIALIZER;
 
     // 注册激光雕刻机配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.LaserEngraverRecipe>> LASER_ENGRAVER_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.LaserEngraverRecipes.LASER_ENGRAVER_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<LaserEngraverRecipe>> LASER_ENGRAVER_TYPE =
+        LaserEngraverRecipes.LASER_ENGRAVER_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> LASER_ENGRAVER_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.LaserEngraverRecipes.LASER_ENGRAVER_SERIALIZER;
+        LaserEngraverRecipes.LASER_ENGRAVER_SERIALIZER;
 
     // 注册精密组装机配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.PrecisionAssemblerRecipe>> PRECISION_ASSEMBLER_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.PrecisionAssemblerRecipes.PRECISION_ASSEMBLER_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<PrecisionAssemblerRecipe>> PRECISION_ASSEMBLER_TYPE =
+        PrecisionAssemblerRecipes.PRECISION_ASSEMBLER_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> PRECISION_ASSEMBLER_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.PrecisionAssemblerRecipes.PRECISION_ASSEMBLER_SERIALIZER;
+        PrecisionAssemblerRecipes.PRECISION_ASSEMBLER_SERIALIZER;
 
     // 注册真空冷冻机配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.VacuumFreezerRecipe>> VACUUM_FREEZER_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.VacuumFreezerRecipes.VACUUM_FREEZER_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<VacuumFreezerRecipe>> VACUUM_FREEZER_TYPE =
+        VacuumFreezerRecipes.VACUUM_FREEZER_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> VACUUM_FREEZER_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.VacuumFreezerRecipes.VACUUM_FREEZER_SERIALIZER;
+        VacuumFreezerRecipes.VACUUM_FREEZER_SERIALIZER;
 
     // 注册等离子炉配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.PlasmaFurnaceRecipe>> PLASMA_FURNACE_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.PlasmaFurnaceRecipes.PLASMA_FURNACE_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<PlasmaFurnaceRecipe>> PLASMA_FURNACE_TYPE =
+        PlasmaFurnaceRecipes.PLASMA_FURNACE_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> PLASMA_FURNACE_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.PlasmaFurnaceRecipes.PLASMA_FURNACE_SERIALIZER;
+        PlasmaFurnaceRecipes.PLASMA_FURNACE_SERIALIZER;
 
     // 注册物质生成机配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipe>> MASS_FABRICATOR_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes.MASS_FABRICATOR_TYPE;
-    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipe>> MASS_FABRICATOR_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes.MASS_FABRICATOR_SERIALIZER;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<MassFabricatorRecipe>> MASS_FABRICATOR_TYPE =
+        MassFabricatorRecipes.MASS_FABRICATOR_TYPE;
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<MassFabricatorRecipe>> MASS_FABRICATOR_SERIALIZER =
+        MassFabricatorRecipes.MASS_FABRICATOR_SERIALIZER;
 
     // 注册复制机配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.ReplicatorRecipe>> REPLICATOR_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.ReplicatorRecipes.REPLICATOR_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<ReplicatorRecipe>> REPLICATOR_TYPE =
+        ReplicatorRecipes.REPLICATOR_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> REPLICATOR_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.ReplicatorRecipes.REPLICATOR_SERIALIZER;
+        ReplicatorRecipes.REPLICATOR_SERIALIZER;
 
     // 注册扫描机配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.ScannerRecipe>> SCANNER_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.ScannerRecipes.SCANNER_TYPE;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<ScannerRecipe>> SCANNER_TYPE =
+        ScannerRecipes.SCANNER_TYPE;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>>> SCANNER_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.ScannerRecipes.SCANNER_SERIALIZER;
+        ScannerRecipes.SCANNER_SERIALIZER;
 
     // 注册聚变反应堆配方
-    public static final DeferredHolder<RecipeType<?>, RecipeType<com.miophas.singularity_iteration.common.recipe.generic.FusionReactorRecipe>> FUSION_REACTOR_TYPE =
-        com.miophas.singularity_iteration.common.recipe.generic.FusionReactorRecipes.FUSION_REACTOR_TYPE;
-    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<com.miophas.singularity_iteration.common.recipe.generic.FusionReactorRecipe>> FUSION_REACTOR_SERIALIZER =
-        com.miophas.singularity_iteration.common.recipe.generic.FusionReactorRecipes.FUSION_REACTOR_SERIALIZER;
+    public static final DeferredHolder<RecipeType<?>, RecipeType<FusionReactorRecipe>> FUSION_REACTOR_TYPE =
+        FusionReactorRecipes.FUSION_REACTOR_TYPE;
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FusionReactorRecipe>> FUSION_REACTOR_SERIALIZER =
+        FusionReactorRecipes.FUSION_REACTOR_SERIALIZER;
 
     public static final DeferredHolder<RecipeType<?>, RecipeType<ChargeCarryingRecipe>> CHARGE_CARRYING_TYPE =
         ChargeCarryingRecipes.CHARGE_CARRYING_TYPE;
@@ -299,24 +330,24 @@ public static final DeferredHolder<RecipeType<?>, RecipeType<mio_icif_RollingRec
         FluidRefiningRecipes.RECIPE_TYPES.register(eventBus);
         FluidRefiningRecipes.RECIPE_SERIALIZERS.register(eventBus);
         // 注册发酵机配方
-        com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes.register(eventBus);
+        FermenterRecipes.register(eventBus);
         // 注册电量传递合成配方
         ChargeCarryingRecipes.register(eventBus);
         // The generic types behind the recipe API (registerWelderRecipe, findBlenderRecipe, ...). Unregistered,
         // their recipes failed on getType() and took the whole runtime recipe sync down with them.
-        com.miophas.singularity_iteration.common.recipe.generic.BlenderRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.ElectricFurnaceRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.FusionReactorRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.LaserEngraverRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.LatheRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.PlasmaFurnaceRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.PrecisionAssemblerRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.ReplicatorRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.ScannerRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.VacuumFreezerRecipes.register(eventBus);
-        com.miophas.singularity_iteration.common.recipe.generic.WelderRecipes.register(eventBus);
+        BlenderRecipes.register(eventBus);
+        ElectricFurnaceRecipes.register(eventBus);
+        ElectrolyzerRecipes.register(eventBus);
+        FusionReactorRecipes.register(eventBus);
+        LaserEngraverRecipes.register(eventBus);
+        LatheRecipes.register(eventBus);
+        MassFabricatorRecipes.register(eventBus);
+        PlasmaFurnaceRecipes.register(eventBus);
+        PrecisionAssemblerRecipes.register(eventBus);
+        RecyclerRecipes.register(eventBus);
+        ReplicatorRecipes.register(eventBus);
+        ScannerRecipes.register(eventBus);
+        VacuumFreezerRecipes.register(eventBus);
+        WelderRecipes.register(eventBus);
     }
 }

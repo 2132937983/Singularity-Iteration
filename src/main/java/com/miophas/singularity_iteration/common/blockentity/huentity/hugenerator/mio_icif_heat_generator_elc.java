@@ -26,11 +26,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
+import com.miophas.singularity_iteration.core.runtime.processing.LostReceipt;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Independent R106 adapter. R102 normal fixed-binary observations specify 1 EU/HU and 10 HU/coil/tick.
  * R104 public SI ABI specifies inventory/menu integration. The predecessor body was never opened. */
 public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockEntity
-        implements IHeatGeneratorBlock, IMioIcifCapabilities.IHeatStorage, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
+        implements IHeatGeneratorBlock, IMioIcifCapabilities.IHeatStorage, BlockEntityCapabilities.HeatOwner {
     public static final int BATTERY_SLOT=0, COIL_SLOT_START=1, COIL_SLOT_COUNT=10, TOTAL_SLOTS=11;
     /** IC2 getMaxHeatEmittedPerTick() 的绝对上限：10 枚线圈 × 10 HU/t。 */
     private static final int MAX_HEAT=100;
@@ -38,7 +43,7 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
     private static final int BATTERY_MAX_TIER=4;
     private long heat,uncertainHeat;
     private String transferFailure="";
-    private final com.miophas.singularity_iteration.core.runtime.processing.LostReceipt lost=new com.miophas.singularity_iteration.core.runtime.processing.LostReceipt("heat-generator-push","Electric heat generator output");   // 0.1.11.384
+    private final LostReceipt lost=new LostReceipt("heat-generator-push","Electric heat generator output");   // 0.1.11.384
     private boolean transferring;
     /** IC2 TileEntityHeatSourceInventory#transmitHeat：最近一次真正被抽走的 HU。 */
     private int transmitHeat;
@@ -98,7 +103,7 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         var chunk=server.getChunkSource().getChunkNow(worldPosition.getX()>>4,worldPosition.getZ()>>4);
         return chunk!=null && chunk.getBlockEntity(worldPosition,LevelChunk.EntityCreationType.CHECK)==this;
     }
-    private Direction front() { return getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING); }
+    private Direction front() { return getBlockState().getValue(BlockStateProperties.FACING); }
     private void frame() {
         long now=level==null ? 0 : level.getGameTime();
         if(now!=outputFrame){outputFrame=now;frameExtracted=0;}
@@ -123,8 +128,8 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         boolean bufferFull=generation>0 && m.heat>=generation;
         m.isWorking=generation>0 && (made>0||bufferFull);m.progress=m.isWorking?1:0;
         var actual=m.getBlockState();
-        if(actual.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)!=m.isWorking)
-            level.setBlock(pos,actual.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,m.isWorking),3);
+        if(actual.getValue(StandardMachineBlock.ACTIVE)!=m.isWorking)
+            level.setBlock(pos,actual.setValue(StandardMachineBlock.ACTIVE,m.isWorking),3);
     }
     /** One reserved transfer. After an invalid receipt the amount is written off and the front rests (LostReceipt). */
     private void pushFront() {
@@ -190,7 +195,7 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
      * （对照液体热交换机：过热检查已移除），因此这里只按缓冲占空比给一个不会触发过热的读数；
      * 此前用 20..1000 线性映射，导致缓冲一满就恒报“过热”。
      */
-    @Override public int getTemperature(){return com.miophas.singularity_iteration.core.api.util.BoundedUnits.gauge(heat,Math.max(1,getMaxHeatStored()),20,700);}
+    @Override public int getTemperature(){return BoundedUnits.gauge(heat,Math.max(1,getMaxHeatStored()),20,700);}
     @Override public boolean isOverheated(){return false;}
     @Override public long getHeatLossPerTick(){return 0;}
     @Override public long getMaxReceive(){return 0;}

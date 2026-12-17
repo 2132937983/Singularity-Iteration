@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.ChatFormatting;
 
 /**
  * 0.1.11.131: the quantum generator screen in the vanilla-frame generator layout (248 x 244, docs/gui_processing_machines.md).
@@ -197,7 +198,7 @@ public class mio_icif_gui_quantum_generator extends MimicScreen<QuantumGenerator
 
     private static List<Component> tips(String key) {
         return List.of(Component.translatable(K + key + ".title"),
-            Component.translatable(K + key).withStyle(net.minecraft.ChatFormatting.GRAY));
+            Component.translatable(K + key).withStyle(ChatFormatting.GRAY));
     }
 
     @Override

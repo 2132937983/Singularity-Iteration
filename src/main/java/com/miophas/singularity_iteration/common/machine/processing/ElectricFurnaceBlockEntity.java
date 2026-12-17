@@ -26,23 +26,29 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.processing.ProcessStatus;
+import com.miophas.singularity_iteration.common.processing.StoredExperience;
+import com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting;
+import com.miophas.singularity_iteration.common.util.RecipeResults;
+import net.minecraft.core.component.DataComponents;
 
 /**
  * 电方块实体
  * 使用电力进行冶炼，不需要燃
  */
 @SuppressWarnings("null")
-public class ElectricFurnaceBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<SmeltingRecipe> {
+public class ElectricFurnaceBlockEntity extends SingleInputMachineBlockEntity<SmeltingRecipe> {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     // electric_furnace recipes (recipe API, datapacks) first, then vanilla smelting
-    private final com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting recipeCache2 = new com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting();
+    private final ElectricSmelting recipeCache2 = new ElectricSmelting();
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle); one item per operation. */
-    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<SmeltingRecipe> recipeLogic = new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+    private final SingleInputRecipe<SmeltingRecipe> recipeLogic = new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
         (lvl, input) -> findRecipe(), recipe -> 1,
-        (recipe, registries) -> com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe, registries));
+        (recipe, registries) -> RecipeResults.of(recipe, registries));
 
     @Override
-    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<SmeltingRecipe> recipeLogic() {
+    protected SingleInputRecipe<SmeltingRecipe> recipeLogic() {
         return recipeLogic;
     }
 
@@ -82,7 +88,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 3L; // 每tick消
     // 记录已使用的配方及其次数（用于经验计算）
     private final Object2IntOpenHashMap<ResourceLocation> recipesUsed = new Object2IntOpenHashMap<>();
     /** Banked smelting XP, collected straight into the player's experience bar. */
-    private final com.miophas.singularity_iteration.common.processing.StoredExperience storedXp = new com.miophas.singularity_iteration.common.processing.StoredExperience();
+    private final StoredExperience storedXp = new StoredExperience();
     /** Saves from before 0.1.7.21 kept XP only as recipe counts: convert them once on first collection. */
     private boolean legacyXp;
 
@@ -181,7 +187,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 3L; // 每tick消
         if (level == null || stack.isEmpty()) {
             return false;
         }
-        return com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting.smeltable(level, stack);   // 0.1.11.300: shared
+        return ElectricSmelting.smeltable(level, stack);   // 0.1.11.300: shared
     }
 
     private Optional<RecipeHolder<SmeltingRecipe>> findRecipe() {
@@ -225,7 +231,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 3L; // 每tick消
 
     /** Records the recipe and banks its experience, for one operation or a parallel batch. */
     @Override
-    protected void onOperationsFinished(com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe.Operation<SmeltingRecipe> operation, int count) {
+    protected void onOperationsFinished(SingleInputRecipe.Operation<SmeltingRecipe> operation, int count) {
         recipesUsed.addTo(operation.recipe().id(), count);
         storedXp.add(operation.recipe().value().getExperience() * count);
     }
@@ -272,8 +278,8 @@ tick 更新逻辑
         if (level == null) return SMELT_TEMPERATURE;
         var recipe = findRecipe();
         if (recipe.isEmpty()) return SMELT_TEMPERATURE;
-        ItemStack result = com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe.get().value(), level.registryAccess());
-        return result.has(net.minecraft.core.component.DataComponents.FOOD) ? FOOD_TEMPERATURE : SMELT_TEMPERATURE;
+        ItemStack result = RecipeResults.of(recipe.get().value(), level.registryAccess());
+        return result.has(DataComponents.FOOD) ? FOOD_TEMPERATURE : SMELT_TEMPERATURE;
     }
 
     /** 0.1.11.286: several operations a tick only in a hot enough chamber; a cold one heats first as before. */
@@ -318,7 +324,7 @@ tick 更新逻辑
     /** 0.1.11.113: a working furnace below the recipe's temperature is heating. */
     @Override
     protected int readyStatus() {
-        if (isWorking() && temperature() < requiredTemperature()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.HEATING;
+        if (isWorking() && temperature() < requiredTemperature()) return ProcessStatus.HEATING;
         return super.readyStatus();
     }
 
@@ -337,7 +343,7 @@ tick 更新逻辑
         blockEntity.heat();   // 0.1.11.113: the chamber temperature
 
         // 更新方块状态（运行/停止
-    blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+    blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     @Override
@@ -423,6 +429,6 @@ tick 更新逻辑
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.machine.processing.ElectricFurnaceMenu(id, playerInventory, this);
+        return new ElectricFurnaceMenu(id, playerInventory, this);
     }
 }

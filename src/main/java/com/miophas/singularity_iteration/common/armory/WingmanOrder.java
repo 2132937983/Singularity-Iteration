@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import java.util.Locale;
+
 /**
  * Orders of the quantum command (0.1.10.2). An order overrides the tactical mode of a Wingman
  * until the owner gives "form up". An anchored order (move, hold, suppress) frees the Wingman from
@@ -30,6 +32,6 @@ public enum WingmanOrder {
     }
 
     public String key() {
-        return "gui.mio_icif.wingman.order." + name().toLowerCase(java.util.Locale.ROOT);
+        return "gui.mio_icif.wingman.order." + name().toLowerCase(Locale.ROOT);
     }
 }

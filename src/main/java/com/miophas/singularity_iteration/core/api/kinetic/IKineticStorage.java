@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.api.kinetic;
 
+import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
+
 /**
  * KU (Kinetic Units) storage interface.
  * Kinetic system in IndustrialCraft 2 style. It is fully independent of FE energy and HU heat.
@@ -58,7 +60,7 @@ public interface IKineticStorage {
      * Used for display and by some special machines.
      */
     default int getRPM() {
-        return com.miophas.singularity_iteration.core.api.util.BoundedUnits.gauge(getKineticStored(), getMaxKineticStored(), 0, 10000);
+        return BoundedUnits.gauge(getKineticStored(), getMaxKineticStored(), 0, 10000);
     }
     
     /**

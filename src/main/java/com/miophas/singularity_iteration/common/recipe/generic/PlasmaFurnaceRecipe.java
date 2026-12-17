@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Plasma furnace recipe.
@@ -35,6 +36,6 @@ public class PlasmaFurnaceRecipe extends AbstractSingleInputRecipe<mio_icif_Sing
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.FURNACE);
+        return new ItemStack(Blocks.FURNACE);
     }
 }

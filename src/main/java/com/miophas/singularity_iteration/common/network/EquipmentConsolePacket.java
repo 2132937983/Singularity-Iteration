@@ -11,6 +11,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.item.tuning.ITunableItem;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Client to server: one edit in the Equipment Console for one item that the player wears or
@@ -80,7 +83,7 @@ public record EquipmentConsolePacket(String slot, int action, int value) impleme
      * The back slot and the accessory slots are in the Curios container. The handler writes an
      * edited stack back to such a slot, so that Curios stores and syncs the change.
      */
-    public static ItemStack resolve(net.minecraft.world.entity.player.Player player, String slot) {
+    public static ItemStack resolve(Player player, String slot) {
         if (MAINHAND.equals(slot)) return player.getMainHandItem();
         if (OFFHAND.equals(slot)) return player.getOffhandItem();
         return ArmorFeatureSlots.stackById(player, slot);
@@ -90,8 +93,8 @@ public record EquipmentConsolePacket(String slot, int action, int value) impleme
     public static void handle(EquipmentConsolePacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-            if (packet.action != SET_TUNING && !com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(
-                    player, com.miophas.singularity_iteration.common.util.PacketRateLimit.EQUIPMENT_CONSOLE)) return;
+            if (packet.action != SET_TUNING && !PacketRateLimit.allow(
+                    player, PacketRateLimit.EQUIPMENT_CONSOLE)) return;
             // Only the sender's own slots. An unknown slot id gives an empty stack.
             ItemStack stack = resolve(player, packet.slot);
             if (stack.isEmpty()) return;
@@ -110,11 +113,11 @@ public record EquipmentConsolePacket(String slot, int action, int value) impleme
                 case SET_TUNING -> {
                     // value = (spec index << 16) | slider value. The unsigned shift gives an index of
                     // 0 or more. The low 16 bits become a signed short. The spec clamps that value.
-                    if (!(stack.getItem() instanceof com.miophas.singularity_iteration.common.item.tuning.ITunableItem tunable)) return;
+                    if (!(stack.getItem() instanceof ITunableItem tunable)) return;
                     var specs = tunable.tuningSpecs(stack);
                     int index = packet.value >>> 16;
                     if (index >= specs.size()) return;
-                    com.miophas.singularity_iteration.common.item.tuning.ITunableItem.set(stack, specs.get(index), (short) (packet.value & 0xFFFF));
+                    ITunableItem.set(stack, specs.get(index), (short) (packet.value & 0xFFFF));
                     if (!MAINHAND.equals(packet.slot) && !OFFHAND.equals(packet.slot)) ArmorFeatureSlots.write(player, packet.slot, stack);
                 }
                 default -> { }

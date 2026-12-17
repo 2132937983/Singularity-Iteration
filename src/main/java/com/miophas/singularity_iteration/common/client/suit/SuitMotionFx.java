@@ -27,6 +27,10 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.render.StarStreams;
+import com.miophas.singularity_iteration.common.item.armor.mio_icif_boots_quantum;
+import com.miophas.singularity_iteration.common.suit.PhaseRules;
 
 /**
  * 0.1.10.31 (S-4): the quantum suit in normal mode, on every client and for every nearby player.
@@ -51,7 +55,7 @@ public final class SuitMotionFx {
     private static final Map<Player, State> STATES = new WeakHashMap<>();
 
     static {
-        com.miophas.singularity_iteration.common.item.armor.mio_icif_boots_quantum.BOOST_JUMP = SuitMotionFx::ownBoostJump;
+        mio_icif_boots_quantum.BOOST_JUMP = SuitMotionFx::ownBoostJump;
     }
 
     private static ResourceLocation id(String path) {
@@ -179,21 +183,21 @@ public final class SuitMotionFx {
             for (Map.Entry<Player, State> e : STATES.entrySet()) {
                 State s = e.getValue();
                 if (s.streakCount < 2 || s.streakAlpha <= 0.3F || e.getKey() == mc.player && firstPerson) continue;
-                if (vc == null) vc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
+                if (vc == null) vc = SiFxBuffers.glow(buffers);
                 double[] a = s.streak[0], b = s.streak[s.streakCount - 1];
                 for (int k = 0; k < 4; k += 2)
-                    com.miophas.singularity_iteration.common.client.render.StarStreams.streak(vc, new org.joml.Matrix4f(), new Vec3(a[k * 3], a[k * 3 + 1], a[k * 3 + 2]).subtract(cam),
-                        new Vec3(b[k * 3], b[k * 3 + 1], b[k * 3 + 2]).subtract(cam), 0.05F, com.miophas.singularity_iteration.common.suit.PhaseRules.WHITE,
-                        com.miophas.singularity_iteration.common.suit.PhaseRules.CYAN, 0.8F * s.streakAlpha);
+                    StarStreams.streak(vc, new org.joml.Matrix4f(), new Vec3(a[k * 3], a[k * 3 + 1], a[k * 3 + 2]).subtract(cam),
+                        new Vec3(b[k * 3], b[k * 3 + 1], b[k * 3 + 2]).subtract(cam), 0.05F, PhaseRules.WHITE,
+                        PhaseRules.CYAN, 0.8F * s.streakAlpha);
             }
-            if (vc != null) com.miophas.singularity_iteration.common.client.render.SiFxBuffers.endGlow(buffers);
+            if (vc != null) SiFxBuffers.endGlow(buffers);
             pose.popPose();
             return;
         }
         for (Map.Entry<Player, State> e : STATES.entrySet()) {
             State s = e.getValue();
             if (s.streakCount < 2 || s.streakAlpha <= 0F || e.getKey() == mc.player && firstPerson) continue;
-            if (vc == null) vc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.translucent(buffers);
+            if (vc == null) vc = SiFxBuffers.translucent(buffers);
             for (int k = 0; k < 4; k++) {
                 for (int i = 0; i + 1 < s.streakCount; i++) {
                     double[] a = s.streak[i], b = s.streak[i + 1];
@@ -204,7 +208,7 @@ public final class SuitMotionFx {
                 }
             }
         }
-        if (vc != null) com.miophas.singularity_iteration.common.client.render.SiFxBuffers.endTranslucent(buffers);
+        if (vc != null) SiFxBuffers.endTranslucent(buffers);
         pose.popPose();
     }
 

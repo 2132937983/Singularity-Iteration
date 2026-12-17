@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 
 /**
  * Unlimited generator block.
@@ -36,7 +38,7 @@ public class mio_icif_block_unlimit_generator extends mio_icif_entity_block {
         super(properties);
         // 设置默认状态为活跃
         this.registerDefaultState(this.stateDefinition.any()
-            .setValue(FACING, net.minecraft.core.Direction.NORTH)
+            .setValue(FACING, Direction.NORTH)
             .setValue(ACTIVE, true));
     }
 
@@ -95,7 +97,7 @@ public class mio_icif_block_unlimit_generator extends mio_icif_entity_block {
      * 无限发电机始终发生
  */
     @Override
-    public int getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
         return 15; // Maximum light level.
 }
 }

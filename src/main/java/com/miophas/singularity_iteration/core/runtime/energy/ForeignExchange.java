@@ -22,6 +22,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import com.miophas.singularity_iteration.core.runtime.PerfCounters;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
 
 /**
  * 0.1.11.400: the blocks of other mods on SI cables (FE). It finds them, reads what they offer and take, and moves their energy
@@ -68,7 +72,7 @@ final class ForeignExchange {
      *
      * @return the query result, or {@code false} when the contact is blocked or the query threw
      */
-    boolean foreignQuery(WorldGrid grid, ForeignContact contact, java.util.function.BooleanSupplier query) {
+    boolean foreignQuery(WorldGrid grid, ForeignContact contact, BooleanSupplier query) {
         if (grid.queryTick != engine.server.getTickCount()) {
             grid.queryTick = engine.server.getTickCount(); grid.failedQueries.clear();
         }
@@ -197,9 +201,9 @@ final class ForeignExchange {
         var contact = new ForeignContact(at.immutable(), side.getOpposite());
         if (grid.foreign.containsKey(contact) || grid.foreign.size() >= 4096) return true;
         Long retry = grid.foreignMisses.get(contact);
-        if (retry != null && retry > engine.server.getTickCount()) { com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.FE_PROBES_SKIPPED); return true; }
+        if (retry != null && retry > engine.server.getTickCount()) { PerfCounters.add(PerfCounters.Kind.FE_PROBES_SKIPPED); return true; }
         var adapter = new FECompatTile(level, at, side);
-        com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.FE_PROBES);
+        PerfCounters.add(PerfCounters.Kind.FE_PROBES);
         boolean valid = foreignQuery(grid, contact, adapter::isValid);
         if (!engine.currentWorld(level, grid)) return false;
         if (valid) { grid.markChunk(at); grid.foreign.putIfAbsent(contact, adapter.retain()); grid.foreignMisses.remove(contact); }
@@ -322,15 +326,15 @@ final class ForeignExchange {
             var contact = new ForeignContact(endpoint.at, Direction.values()[first]);
             long stored = foreignAmount(grid, contact, adapter::getEnergyStored);
             long capacity = foreignAmount(grid, contact, adapter::getMaxEnergyStored);
-            boolean idle = endpoint.role == com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.CHARGE ? !took && stored > 0
-                : endpoint.role == com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.DISCHARGE && !gave && stored < capacity;
+            boolean idle = endpoint.role == StorageHysteresis.Role.CHARGE ? !took && stored > 0
+                : endpoint.role == StorageHysteresis.Role.DISCHARGE && !gave && stored < capacity;
             endpoint.idleFrames = idle ? endpoint.idleFrames + 1 : 0;
-            if (endpoint.role == null) endpoint.role = com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.initial(stored, capacity);
+            if (endpoint.role == null) endpoint.role = StorageHysteresis.initial(stored, capacity);
             else if (endpoint.idleFrames >= FOREIGN_IDLE_FRAMES) {
-                endpoint.role = endpoint.role == com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.CHARGE ? com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.DISCHARGE : com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.CHARGE;
+                endpoint.role = endpoint.role == StorageHysteresis.Role.CHARGE ? StorageHysteresis.Role.DISCHARGE : StorageHysteresis.Role.CHARGE;
                 endpoint.idleFrames = 0;
             }
-            boolean charging = endpoint.role == com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis.Role.CHARGE;
+            boolean charging = endpoint.role == StorageHysteresis.Role.CHARGE;
             endpoint.inputs = charging ? receive : 0;
             endpoint.outputs = charging ? 0 : extract;
         } else {
@@ -418,7 +422,7 @@ final class ForeignExchange {
         if (taken == 0) return;
         endpoint.extractedFe += taken;
         foreignTakenFe += taken;
-        com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.FE_IMPORTED, taken);
+        PerfCounters.add(PerfCounters.Kind.FE_IMPORTED, taken);
         var got = FeLedger.eu(taken);
         // a callback removed the port (a chunk unload): the FE has no cell to go to
         if (endpoint.retired) { foreignDropped = foreignDropped.add(got); return; }
@@ -447,7 +451,7 @@ final class ForeignExchange {
         if (handed == 0) return;
         endpoint.deliveredFe += handed;
         foreignHandedFe += handed;
-        com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.FE_EXPORTED, handed);
+        PerfCounters.add(PerfCounters.Kind.FE_EXPORTED, handed);
         var paid = FeLedger.eu(handed);
         // a callback removed the port (a chunk unload): its cell was counted as dropped; this part reached the block
         if (endpoint.retired) { foreignDropped = foreignDropped.subtract(foreignDropped.min(paid)); return; }
@@ -476,7 +480,7 @@ final class ForeignExchange {
     }
 
     /** 0.1.11.1: one foreign call that returns an amount; a failure or a blocked contact gives 0 (see {@link #foreignQuery}). */
-    int foreignAmount(WorldGrid grid, ForeignContact contact, java.util.function.IntSupplier call) {
+    int foreignAmount(WorldGrid grid, ForeignContact contact, IntSupplier call) {
         int[] amount = {0};
         if (!foreignQuery(grid, contact, () -> { amount[0] = call.getAsInt(); return true; })) return 0;
         return Math.max(0, amount[0]);

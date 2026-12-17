@@ -20,6 +20,20 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
+import com.miophas.singularity_iteration.common.energy.TickPhase;
+import com.miophas.singularity_iteration.common.machine.ClientRunState;
+import com.miophas.singularity_iteration.common.menu.generator.WindKineticGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
  * 风力动能发生机方块实体
@@ -40,7 +54,7 @@ import javax.annotation.Nullable;
  */
 @SuppressWarnings("null")
 public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlockEntity
-        implements com.miophas.singularity_iteration.common.machine.ClientRunState, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
+        implements ClientRunState, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.KineticOwner {
     /** EN: 0.1.8.1: rotor loop sound; "IsGenerating" is already in the update tag. ZH: 0.1.8.1：转子循环音效，“IsGenerating”已在更新标签中。JA: 0.1.8.1：ローター音。「IsGenerating」は更新タグに含まれる。 */
     @Override public boolean clientRunning() { return isGenerating; }
 
@@ -123,7 +137,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
      * 完整构造函数
      */
     public mio_icif_Wind_Kinetic_Generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(type != null ? type : com.miophas.singularity_iteration.common.registry.mio_icif_block_entities.WIND_KINETIC_GENERATOR_ENTITY_TYPE.get(),
+        super(type != null ? type : mio_icif_block_entities.WIND_KINETIC_GENERATOR_ENTITY_TYPE.get(),
               pos, state, SlotLayout.builder().rotor().build(), 0, 0, MAX_RPM);
     }
 
@@ -172,7 +186,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         int length = onlyRotor ? 1 : diameter * 3;
         if (!onlyRotor) box *= 2;
 
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         // 与朝向垂直的两个基准轴：水平朝向以世界向上为“上”，垂直朝向以北方为“上”
         Direction upDir = facing.getAxis().isVertical() ? Direction.NORTH : Direction.UP;
         Direction rightDir = switch (facing) {
@@ -188,7 +202,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         if (!onlyRotor) nearestTurbine = -1;
         // 0.1.11.22: one mutable cursor instead of three BlockPos per cell, and the block entity is only looked up when
         // the block is a wind kinetic generator (0.1.11.9 looked it up on every cell, ~15,000 for a diameter-11 rotor)
-        net.minecraft.world.level.block.Block turbineBlock = com.miophas.singularity_iteration.common.registry.mio_icif_blocks.WIND_KINETIC_GENERATOR.get();
+        Block turbineBlock = mio_icif_blocks.WIND_KINETIC_GENERATOR.get();
         BlockPos.MutableBlockPos checkPos = new BlockPos.MutableBlockPos();
         int fx = facing.getStepX(), fy = facing.getStepY(), fz = facing.getStepZ();
         int ux = upDir.getStepX(), uy = upDir.getStepY(), uz = upDir.getStepZ();
@@ -242,7 +256,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
      * 被其它风力动能发生机完全阻塞时风力为 0。
      */
     private void updateWindStrength() {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
+        if (!(level instanceof ServerLevel server)) {
             windStrength = 0;
             lastObstruction = 0;
             return;
@@ -294,8 +308,8 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     }
 
     private Direction facing() {
-        return getBlockState().hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)
-            ? getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING) : Direction.NORTH;
+        return getBlockState().hasProperty(BlockStateProperties.FACING)
+            ? getBlockState().getValue(BlockStateProperties.FACING) : Direction.NORTH;
     }
 
     private void sampleRose() {
@@ -406,7 +420,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         if (!blockEntity.phased) {
             blockEntity.phased = true;
             blockEntity.ticksUntilUpdate = Math.min(blockEntity.ticksUntilUpdate,
-                1 + com.miophas.singularity_iteration.common.energy.TickPhase.of(pos, UPDATE_INTERVAL));
+                1 + TickPhase.of(pos, UPDATE_INTERVAL));
         }
         blockEntity.ticksUntilUpdate--;
 
@@ -469,7 +483,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     @Override
     public IMioIcifCapabilities.IKineticStorage getKineticStorageCapability(@Nullable Direction side) {
         if (side == null) return this;
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         return side == facing.getOpposite() ? this : kineticStorage;
     }
 
@@ -495,8 +509,8 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     }
 
     @Override
-    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -528,7 +542,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         lastVisualMCU = currentMCU;
         lastVisualOutput = currentKineticOutput;
         lastVisualGenerating = isGenerating;
-        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
     // Getter方法供GUI使用
@@ -567,8 +581,8 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         return Math.max(0, Math.min(100, percent));
     }
 
-    public net.neoforged.neoforge.items.IItemHandler createItemHandler() {
-        return new net.neoforged.neoforge.items.IItemHandlerModifiable() {
+    public IItemHandler createItemHandler() {
+        return new IItemHandlerModifiable() {
             @Override
             public int getSlots() { return itemHandler.getSlots(); }
 
@@ -623,7 +637,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     }
 
     @Nullable
-    public net.neoforged.neoforge.items.IItemHandler getItemHandlerCapability(@Nullable Direction side) {
+    public IItemHandler getItemHandlerCapability(@Nullable Direction side) {
         return createItemHandler();
     }
 
@@ -635,6 +649,6 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.WindKineticGeneratorMenu(containerId, playerInventory, this);
+        return new WindKineticGeneratorMenu(containerId, playerInventory, this);
     }
 }

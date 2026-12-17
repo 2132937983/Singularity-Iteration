@@ -11,6 +11,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import java.util.IdentityHashMap;
+import java.util.WeakHashMap;
 
 /**
  * 0.1.11.213 (MT1 X1): the atoms of each item, read once from the texture of the item's model (its particle sprite: the
@@ -21,9 +23,9 @@ public final class MolecularAtomCache {
 
     private static final Map<ResourceLocation, List<MolecularAtoms.Atom>> CACHE = new HashMap<>();
     /** 0.1.11.298: by the stack itself (kept as long as the machine shows it), so a frame does not look up the model. */
-    private static final Map<ItemStack, List<MolecularAtoms.Atom>> STACKS = new java.util.WeakHashMap<>();
+    private static final Map<ItemStack, List<MolecularAtoms.Atom>> STACKS = new WeakHashMap<>();
     /** 0.1.11.298: the "Fast" lists, so they are the same list each frame (and the shuffles made of them are kept). */
-    private static final Map<List<MolecularAtoms.Atom>, List<MolecularAtoms.Atom>> THIN = new java.util.IdentityHashMap<>();
+    private static final Map<List<MolecularAtoms.Atom>, List<MolecularAtoms.Atom>> THIN = new IdentityHashMap<>();
 
     public static synchronized void invalidate() {
         CACHE.clear();

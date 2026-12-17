@@ -20,6 +20,9 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * Base block entity for KU kinetic generators.
@@ -111,7 +114,7 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
     protected boolean hasKineticConsumerInFront() {
         if (level == null) return false;
 
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
 
         IMioIcifCapabilities.IKineticStorage frontKinetic = KineticOutput.neighbour(this, facing);
 
@@ -167,7 +170,7 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
 
         // Mark the block entity as changed
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /**
@@ -183,7 +186,7 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
         // 0.1.11.386: a generator without a buffer has no RPM of its own (always 0), so it never gave anything away
         int myRPM = kineticStorage.getMaxKineticStored() <= 0 ? Integer.MAX_VALUE : kineticStorage.getRPM();
 
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         IMioIcifCapabilities.IKineticStorage frontKinetic = KineticOutput.neighbour(this, facing);
 
         if (frontKinetic != null && frontKinetic.canReceiveKinetic()) {
@@ -218,7 +221,7 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
                 }
             }
         }
-        com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.turned(this, kineticGenerationRate - remainingKinetic);   // 0.1.11.386
+        MachineEvents.turned(this, kineticGenerationRate - remainingKinetic);   // 0.1.11.386
     }
 
     /**

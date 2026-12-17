@@ -19,6 +19,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import java.util.function.Consumer;
 
 /**
  * 0.1.11.60 (gaze and Iron Man phase P8, decisions A / A): remote piloting. The owner flies one Wingman directly, seeing
@@ -85,7 +86,7 @@ public final class WingmanPilot {
     }
 
     /** Client hook (set by the client setup). */
-    public static volatile java.util.function.Consumer<State> HOOK;
+    public static volatile Consumer<State> HOOK;
 
     /** The Wingman {@code player} pilots, or null. */
     @Nullable

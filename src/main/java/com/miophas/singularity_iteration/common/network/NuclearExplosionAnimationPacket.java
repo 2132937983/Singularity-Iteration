@@ -8,6 +8,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.ClientPacketHandlers;
+import com.miophas.singularity_iteration.core.runtime.reactor.BlastInput;
+import net.minecraft.network.codec.ByteBufCodecs;
 
 /**
  * 核爆炸蘑菇云动画数据包
@@ -19,7 +22,7 @@ public record NuclearExplosionAnimationPacket(double centerX, double centerY, do
     public NuclearExplosionAnimationPacket {
         if (explosionRadius < 1 || explosionRadius > 2000)
             throw new IllegalArgumentException("Invalid nuclear animation radius");
-        com.miophas.singularity_iteration.core.runtime.reactor.BlastInput.nuke(
+        BlastInput.nuke(
             centerX, centerY, centerZ, 1, explosionRadius);
     }
 
@@ -28,10 +31,10 @@ public record NuclearExplosionAnimationPacket(double centerX, double centerY, do
 
     public static final StreamCodec<FriendlyByteBuf, NuclearExplosionAnimationPacket> CODEC = 
         StreamCodec.composite(
-            net.minecraft.network.codec.ByteBufCodecs.DOUBLE, NuclearExplosionAnimationPacket::centerX,
-            net.minecraft.network.codec.ByteBufCodecs.DOUBLE, NuclearExplosionAnimationPacket::centerY,
-            net.minecraft.network.codec.ByteBufCodecs.DOUBLE, NuclearExplosionAnimationPacket::centerZ,
-            net.minecraft.network.codec.ByteBufCodecs.INT, NuclearExplosionAnimationPacket::explosionRadius,
+            ByteBufCodecs.DOUBLE, NuclearExplosionAnimationPacket::centerX,
+            ByteBufCodecs.DOUBLE, NuclearExplosionAnimationPacket::centerY,
+            ByteBufCodecs.DOUBLE, NuclearExplosionAnimationPacket::centerZ,
+            ByteBufCodecs.INT, NuclearExplosionAnimationPacket::explosionRadius,
             NuclearExplosionAnimationPacket::new
         );
 
@@ -49,7 +52,7 @@ public record NuclearExplosionAnimationPacket(double centerX, double centerY, do
         }
 
         context.enqueueWork(() -> {
-            com.miophas.singularity_iteration.common.client.ClientPacketHandlers.handleNuclearExplosionAnimation(
+            ClientPacketHandlers.handleNuclearExplosionAnimation(
                 packet.centerX(), packet.centerY(), packet.centerZ(), packet.explosionRadius());
         });
     }

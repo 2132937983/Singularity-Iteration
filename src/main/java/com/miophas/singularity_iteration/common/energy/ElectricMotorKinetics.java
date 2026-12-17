@@ -11,6 +11,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
+import com.miophas.singularity_iteration.core.runtime.processing.LostReceipt;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** R110/R111: one paid 1000 KU source buffer; 4 KU per EU; 100 KU/t per installed motor. */
 public final class ElectricMotorKinetics {
@@ -18,7 +20,7 @@ public final class ElectricMotorKinetics {
     private long ku,uncertain,frame=Long.MIN_VALUE,extracted,lastExtracted,activeAt=Long.MIN_VALUE;
     private boolean transferring;
     private String failure="";
-    private final com.miophas.singularity_iteration.core.runtime.processing.LostReceipt lost=new com.miophas.singularity_iteration.core.runtime.processing.LostReceipt("electric-motor-push","Electric kinetic generator output");   // 0.1.11.384
+    private final LostReceipt lost=new LostReceipt("electric-motor-push","Electric kinetic generator output");   // 0.1.11.384
     private CompoundTag hold=new CompoundTag();
     private final Port[] sides=new Port[6];
     private final Port aggregate=new Port(null);
@@ -28,7 +30,7 @@ public final class ElectricMotorKinetics {
         var p=owner.getBlockPos();var chunk=world.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4);
         return chunk!=null&&chunk.getBlockEntity(p,LevelChunk.EntityCreationType.CHECK)==owner;
     }
-    private Direction front(){return owner.getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);}
+    private Direction front(){return owner.getBlockState().getValue(BlockStateProperties.FACING);}
     private void dirty(){owner.setChanged();if(live())ContainerToTank.markUnsaved(owner);}
     private void frame(){long now=owner.getLevel()==null?0:owner.getLevel().getGameTime();if(frame!=now){lastExtracted=frame==now-1?extracted:0;frame=now;extracted=0;}}
     /** KU handed to consumers (pushed or pulled) in the last finished tick, for the GUI. */

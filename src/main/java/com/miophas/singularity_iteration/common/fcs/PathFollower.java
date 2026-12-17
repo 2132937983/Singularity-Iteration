@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.fcs;
 
+import java.util.Arrays;
+
 /**
  * 0.1.10.23 (FCS P2, data link): the predicted path of a creature along the next nodes of its navigation path, which
  * the server sends to a Behavior Predictor Mk.II wearer. Pure arithmetic over a flat array of node positions (x, y, z
@@ -41,6 +43,6 @@ public final class PathFollower {
             }
             if (t % 2 == 0) { out[n++] = x; out[n++] = y; out[n++] = z; }
         }
-        return java.util.Arrays.copyOf(out, n);
+        return Arrays.copyOf(out, n);
     }
 }

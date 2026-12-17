@@ -8,6 +8,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
 
 @SuppressWarnings("null")
 public final class RadiationProtectionUtil {
@@ -77,10 +80,10 @@ public final class RadiationProtectionUtil {
     public static boolean isWearingFilteredNanoSet(LivingEntity entity) {
         if (!(entity instanceof Player player)) return false;
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            if (!com.miophas.singularity_iteration.common.suit.SuitModules.isNanoPiece(player.getItemBySlot(slot))) return false;
+            if (!SuitModules.isNanoPiece(player.getItemBySlot(slot))) return false;
         }
-        return com.miophas.singularity_iteration.common.suit.nano.NanoSuit.level(player,
-            com.miophas.singularity_iteration.common.suit.SuitModuleType.TOXIN_FILTER) > 0;
+        return NanoSuit.level(player,
+            SuitModuleType.TOXIN_FILTER) > 0;
     }
 
     /**

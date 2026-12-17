@@ -16,6 +16,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 
 @SuppressWarnings("null")
 public class mio_icif_plasma_air_cannon extends mio_icif_tool_elc implements IAirCannonItem {
@@ -68,8 +72,8 @@ public class mio_icif_plasma_air_cannon extends mio_icif_tool_elc implements IAi
         int charged = getUseDuration(stack, entity) - remainingUseDuration;
         if (!level.isClientSide && charged % 8 == 0 && charged <= 120 && charged <= MAX_CHARGE) {
             float p = 0.7F + Math.min(1F, charged / 120F) * 0.9F;
-            level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.AIR_CANNON_CHARGE.get(),
-                net.minecraft.sounds.SoundSource.PLAYERS, 0.45F, p);
+            level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), mio_icif_sounds.AIR_CANNON_CHARGE.get(),
+                SoundSource.PLAYERS, 0.45F, p);
         }
     }
 
@@ -138,14 +142,14 @@ public class mio_icif_plasma_air_cannon extends mio_icif_tool_elc implements IAi
 
                 target.push(lookDirection.x * velocity, lookDirection.y * velocity, lookDirection.z * velocity);
                 target.hurt(level.damageSources().playerAttack(player), (float) damage);
-                level.playSound(null, target.getX(), target.getY(), target.getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.AIR_CANNON_HIT.get(),
-                    net.minecraft.sounds.SoundSource.PLAYERS, 0.9F, 0.9F + level.random.nextFloat() * 0.2F);
+                level.playSound(null, target.getX(), target.getY(), target.getZ(), mio_icif_sounds.AIR_CANNON_HIT.get(),
+                    SoundSource.PLAYERS, 0.9F, 0.9F + level.random.nextFloat() * 0.2F);
             }
 
             consumeEnergy(stack, BASE_COST);
 
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                com.miophas.singularity_iteration.common.registry.mio_icif_sounds.AIR_CANNON_BLAST.get(), net.minecraft.sounds.SoundSource.PLAYERS, 
+                mio_icif_sounds.AIR_CANNON_BLAST.get(), SoundSource.PLAYERS, 
                 Math.min(3.0F, 1.0F + expandSize / 60.0F), 1.05F - Math.min(0.3F, expandSize / 600.0F));
 
             for (int i = 0; i < 15; i++) {
@@ -157,8 +161,8 @@ public class mio_icif_plasma_air_cannon extends mio_icif_tool_elc implements IAi
                     Mth.cos(newYaw * 0.0174F) * Mth.cos(newPitch * 0.0174F)
                 );
                 // server side: sendParticles reaches every client (addParticle on the server is a no-op)
-                if (level instanceof net.minecraft.server.level.ServerLevel server) {
-                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD,
+                if (level instanceof ServerLevel server) {
+                    server.sendParticles(ParticleTypes.CLOUD,
                         player.getX() + lookDirection.x, player.getEyeY() - 0.2, player.getZ() + lookDirection.z, 0,
                         shootDirection.x, shootDirection.y, shootDirection.z, Math.min(2.0, 0.3 + velocity * 0.1));
                 }

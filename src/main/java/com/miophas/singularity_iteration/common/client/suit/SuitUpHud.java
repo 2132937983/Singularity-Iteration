@@ -25,6 +25,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 
 /**
  * 0.1.11.289: the first-person suit-up, for any way a suit piece goes on (the Armory, the inventory, a dispenser).
@@ -112,8 +114,8 @@ public final class SuitUpHud {
                 if (seq.lids) {
                     FcsHud.boot();
                     SuitBoot.visor(player);
-                    mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        com.miophas.singularity_iteration.common.registry.mio_icif_sounds.VISOR_BOOT.get(), 1.0F, 0.5F));
+                    mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                        mio_icif_sounds.VISOR_BOOT.get(), 1.0F, 0.5F));
                 }
             }
             if (age > SuitUpRules.end(seq.full, seq.units.size())) seq = null;

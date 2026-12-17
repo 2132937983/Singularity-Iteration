@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.ClientPacketHandlers;
 
 /** Server -> client: one second of terminal telemetry for an open terminal GUI. */
 @SuppressWarnings("null")
@@ -26,6 +27,6 @@ public record EnergyTerminalSyncPacket(int containerId, EnergyNetworkSnapshot sn
     public static void handle(EnergyTerminalSyncPacket packet, IPayloadContext context) {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
         context.enqueueWork(() ->
-            com.miophas.singularity_iteration.common.client.ClientPacketHandlers.handleEnergyTerminalSync(packet));
+            ClientPacketHandlers.handleEnergyTerminalSync(packet));
     }
 }

@@ -19,6 +19,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.render.GunImpactClient;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
  * 0.1.11.327 (gun audit, batch B, the demo choice "restrained at the hand, force at the target"): where a shot lands. The
@@ -83,7 +87,7 @@ public final class GunImpact {
         if (!(projectile.level() instanceof ServerLevel level)) return;
         Vec3 v = projectile.getDeltaMovement();
         Vec3 dir = v.lengthSqr() < 1.0E-8 ? new Vec3(0, 0, 1) : v.normalize();
-        Entity owner = projectile instanceof net.minecraft.world.entity.projectile.Projectile p ? p.getOwner() : null;
+        Entity owner = projectile instanceof Projectile p ? p.getOwner() : null;
         Hit hit = new Hit(at, dir.toVector3f(), tier, color & 0xFFFFFF, victim, kill, face, block, owner == null ? -1 : owner.getId());
         for (ServerPlayer sp : level.players()) {
             // a client without this mod (or a test's mock player) has no channel for it
@@ -125,8 +129,8 @@ public final class GunImpact {
         @Nullable public Direction direction() { return face < 0 ? null : Direction.from3DDataValue(face); }
 
         public static void handle(Hit hit, IPayloadContext context) {
-            if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return;
-            context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.render.GunImpactClient.play(hit));
+            if (FMLEnvironment.dist != Dist.CLIENT) return;
+            context.enqueueWork(() -> GunImpactClient.play(hit));
         }
     }
 }

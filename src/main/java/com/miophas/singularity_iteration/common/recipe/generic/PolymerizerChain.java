@@ -11,6 +11,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.crafting.RecipeType;
 
 /**
  * 0.1.11.8: chain polymerization. From an input item the Particle Polymerizer follows its own recipes (iron ingot →
@@ -33,7 +34,7 @@ public final class PolymerizerChain {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Stage step(Level level, ItemStack input) {
         if (level == null || input.isEmpty()) return null;
-        var found = level.getRecipeManager().getRecipeFor((net.minecraft.world.item.crafting.RecipeType) NeutronPolymerizerRecipes.NEUTRON_POLYMERIZER_TYPE.get(),
+        var found = level.getRecipeManager().getRecipeFor((RecipeType) NeutronPolymerizerRecipes.NEUTRON_POLYMERIZER_TYPE.get(),
             new mio_icif_SingleItemRecipeInput(input), level);
         if (found.isEmpty()) return null;
         Recipe<?> r = ((RecipeHolder<?>) found.get()).value();

@@ -9,6 +9,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.sounds.SoundManager;
 
 /**
  * The button of a light panel: a raised grey key (white upper left, dark lower right), lighter under the mouse; a chosen one
@@ -86,9 +89,9 @@ public class SiButton extends Button {
 
     /** Precision key click (original synthesized UI sound) instead of the vanilla button click. */
     @Override
-    public void playDownSound(net.minecraft.client.sounds.SoundManager sounds) {
-        sounds.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.55F));
+    public void playDownSound(SoundManager sounds) {
+        sounds.play(SimpleSoundInstance.forUI(
+            mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.55F));
     }
 
     @Override

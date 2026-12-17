@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelBlockEntity;
 
 /**
  * 0.1.10.41: a Steam Turbine Rotor, in six tiers (bronze, iron, refined iron, titanium, iridium, netherite). Up to three go into the hollow inside of a Steam Tunnel; each adds its
@@ -85,14 +86,14 @@ public class mio_icif_block_steam_turbine_rotor extends Block {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean movedByPiston) {
         super.onPlace(state, level, pos, old, movedByPiston);
-        if (!old.is(this)) com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelBlockEntity.partRemoved(level, pos);
+        if (!old.is(this)) SteamTunnelBlockEntity.partRemoved(level, pos);
     }
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         boolean replaced = !state.is(newState.getBlock());
         super.onRemove(state, level, pos, newState, movedByPiston);
-        if (replaced) com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelBlockEntity.partRemoved(level, pos);
+        if (replaced) SteamTunnelBlockEntity.partRemoved(level, pos);
     }
 
     @Override

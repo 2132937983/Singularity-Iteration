@@ -20,6 +20,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_nuke;
+import net.minecraft.core.particles.DustParticleOptions;
 
 /**
  * 核弹点燃实体
@@ -182,7 +184,7 @@ private List<ItemStack> containedItems = new ArrayList<>();
                 double offsetZ = (this.level().random.nextDouble() - 0.5) * 1.2;
 
                 this.level().addParticle(
-                    new net.minecraft.core.particles.DustParticleOptions(
+                    new DustParticleOptions(
                         new org.joml.Vector3f(1.0F, 0.0F, 0.0F),
                         1.5F
                     ),
@@ -249,11 +251,11 @@ private List<ItemStack> containedItems = new ArrayList<>();
     protected void explode() { tryExplode(); }
 
     protected boolean tryExplode() {
-        var tempNuke = new com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_nuke(
+        var tempNuke = new mio_icif_reactor_nuke(
             this.blockPosition(), mio_icif_blocks.NUKE.get().defaultBlockState());
         for (int i = 0; i < containedItems.size() && i < CONTAINED_SLOT_COUNT; i++)
             tempNuke.setItem(i, containedItems.get(i).copy());
-        return com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_nuke.tryTriggerExplosion(
+        return mio_icif_reactor_nuke.tryTriggerExplosion(
             this.level(), this.blockPosition(), mio_icif_blocks.NUKE.get().defaultBlockState(), tempNuke);
     }
 

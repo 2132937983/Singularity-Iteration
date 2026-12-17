@@ -13,6 +13,12 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.item.tuning.ITunableItem;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 @SuppressWarnings("null")
 /**
@@ -21,7 +27,7 @@ import java.util.List;
  * weapon). Melee: +30 while a hit can be paid (1,500 EU a hit), a sword's attack speed; the +30 was a constant that needed
  * no energy, at attack speed 4.
  */
-public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements com.miophas.singularity_iteration.common.item.tuning.ITunableItem {
+public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements ITunableItem {
     public static final int MAX_ENERGY = 400000000;
     public static final int CHARGE_RATE = 8192;
     public static final int TIER = 5;
@@ -34,8 +40,8 @@ public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements com
     public static final float MELEE_DAMAGE = 30.0F;
     public static final int MELEE_COST = 1500;
 
-    private static final net.minecraft.world.item.component.ItemAttributeModifiers MELEE = meleeAttributes(MELEE_DAMAGE);
-    private static final net.minecraft.world.item.component.ItemAttributeModifiers MELEE_FLAT = meleeAttributes(0);
+    private static final ItemAttributeModifiers MELEE = meleeAttributes(MELEE_DAMAGE);
+    private static final ItemAttributeModifiers MELEE_FLAT = meleeAttributes(0);
 
     public static EntityType<mio_icif_energy_bullet> RIFLE_BULLET_ENTITY;
 
@@ -46,7 +52,7 @@ public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements com
     public mio_icif_tachyon_disruptor(Properties properties) {
         super(properties, MAX_ENERGY, CHARGE_RATE, TIER, ENERGY_PER_SHOT,
             new AbstractEnergyGun.Spec("tachyon_disruptor", "TACHYON", 0xC77DFF, BULLET_DAMAGE, BULLET_SPEED, BULLET_MAX_LIFE, COOLDOWN_TICKS,
-                () -> com.miophas.singularity_iteration.common.registry.mio_icif_sounds.TACHYON_SHOT.get(), 1.0F, 1.0F));
+                () -> mio_icif_sounds.TACHYON_SHOT.get(), 1.0F, 1.0F));
     }
 
     @Override protected EntityType<mio_icif_energy_bullet> bulletType() { return RIFLE_BULLET_ENTITY; }
@@ -55,7 +61,7 @@ public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements com
     protected void configure(mio_icif_energy_bullet bullet, ItemStack stack) {
         bullet.setPierceCount(PIERCE_COUNT + 2 * tuning(stack, "pierce"));
         bullet.setTachyon(tuning(stack, "multi"), 2 * tuning(stack, "pierce"), tuning(stack, "true_damage") / 100F);
-        bullet.setPotionEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 600, 2));
+        bullet.setPotionEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 2));
     }
 
     /** A heavier (tuned) shot sounds louder and lower. */
@@ -66,12 +72,12 @@ public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements com
     }
 
     // ---- tuning: baseline (100%) is the stock disruptor; every upgrade multiplies the EU per shot
-    private static final java.util.List<com.miophas.singularity_iteration.common.item.tuning.ITunableItem.Spec> SPECS = java.util.List.of(
-        new com.miophas.singularity_iteration.common.item.tuning.ITunableItem.Spec("output", 100, 300, 25, 100, "%"),
-        new com.miophas.singularity_iteration.common.item.tuning.ITunableItem.Spec("multi", 0, 4, 1, 0, ""),
-        new com.miophas.singularity_iteration.common.item.tuning.ITunableItem.Spec("pierce", 0, 5, 1, 0, ""),
-        new com.miophas.singularity_iteration.common.item.tuning.ITunableItem.Spec("true_damage", 0, 100, 25, 0, "%"));
-    @Override public java.util.List<com.miophas.singularity_iteration.common.item.tuning.ITunableItem.Spec> tuningSpecs(ItemStack stack) { return SPECS; }
+    private static final List<ITunableItem.Spec> SPECS = List.of(
+        new ITunableItem.Spec("output", 100, 300, 25, 100, "%"),
+        new ITunableItem.Spec("multi", 0, 4, 1, 0, ""),
+        new ITunableItem.Spec("pierce", 0, 5, 1, 0, ""),
+        new ITunableItem.Spec("true_damage", 0, 100, 25, 0, "%"));
+    @Override public List<ITunableItem.Spec> tuningSpecs(ItemStack stack) { return SPECS; }
 
     /** Damage of one hit: base x output. */
     @Override
@@ -92,10 +98,10 @@ public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements com
     }
 
     @Override
-    public java.util.List<Component> tuningSummary(ItemStack stack) {
+    public List<Component> tuningSummary(ItemStack stack) {
         long cost = shotCost(stack);
         int hits = 1 + tuning(stack, "multi");
-        return java.util.List.of(
+        return List.of(
             Component.translatable("tuning.mio_icif.tachyon.damage", String.format("%.0f", damage(stack)), hits,
                 tuning(stack, "true_damage")),
             Component.translatable("tuning.mio_icif.tachyon.pierce", PIERCE_COUNT + 2 * tuning(stack, "pierce"), 2 * tuning(stack, "pierce")),
@@ -105,7 +111,7 @@ public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements com
     }
 
     @Override
-    public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
+    public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
         return hasEnoughEnergy(stack, MELEE_COST) ? MELEE : MELEE_FLAT;
     }
 
@@ -120,8 +126,8 @@ public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements com
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        for (Component line : tuningSummary(stack)) tooltip.add(line.copy().withStyle(net.minecraft.ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mio_icif.tuning_hint").withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
+        for (Component line : tuningSummary(stack)) tooltip.add(line.copy().withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.mio_icif.tuning_hint").withStyle(ChatFormatting.DARK_AQUA));
     }
 
     @Override public boolean isEnchantable(ItemStack stack) { return true; }

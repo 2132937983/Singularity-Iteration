@@ -11,6 +11,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
+import net.minecraft.world.level.block.Blocks;
 
 @SuppressWarnings("null")
 public class DynamicCanningRecipe implements Recipe<CanningRecipeInput>, IRecipeProcessingInfo {
@@ -115,7 +116,7 @@ private final Ingredient foodIngredient;     // 食物（任意食物）
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.CAULDRON);
+        return new ItemStack(Blocks.CAULDRON);
     }
 
     // Getters

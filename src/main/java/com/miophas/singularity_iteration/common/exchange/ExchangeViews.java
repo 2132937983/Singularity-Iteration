@@ -13,6 +13,10 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import com.miophas.singularity_iteration.common.menu.producer.FutureElcMenu;
+import java.util.UUID;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
 
 /** 0.1.10.21 (futures M4): builds the {@link ExchangeView} of one player (server thread). */
 public final class ExchangeViews {
@@ -163,7 +167,7 @@ public final class ExchangeViews {
         long allowance = ExchangeService.allowanceLeft(server, d, player.getUUID(), day);
         List<ExchangeView.BoxLine> boxLines = new ArrayList<>();
         ExchangeView.SettleView settle = ExchangeView.SettleView.NONE;
-        if (player.containerMenu instanceof com.miophas.singularity_iteration.common.menu.producer.FutureElcMenu menu) {
+        if (player.containerMenu instanceof FutureElcMenu menu) {
             boxLines = quoteLines(player, d, ExchangeService.boxContents(player, menu.sellBox()), day, ExchangeView.MAX_BOX);
             // 0.1.10.27 (X2): the settlement slot
             settle = settleView(player, d, menu.settlementSlot(), day);
@@ -224,7 +228,7 @@ public final class ExchangeViews {
     }
 
     /** 0.1.10.29: adds the curve of {@code id} for {@code player} (once; datapack commodities only). */
-    static void addCurve(List<ExchangeView.CurveLine> out, MinecraftServer server, ExchangeData d, java.util.UUID player, String id, long day) {
+    static void addCurve(List<ExchangeView.CurveLine> out, MinecraftServer server, ExchangeData d, UUID player, String id, long day) {
         if (out.size() >= ExchangeView.MAX_CURVES || ExchangeView.CurveLine.find(out, id) != null) return;
         ExchangeService.Market m = ExchangeService.market(server, id);
         if (m == null || !m.system()) return;
@@ -286,7 +290,7 @@ public final class ExchangeViews {
     }
 
     /** 0.1.10.27 (X2): the view of the container in a settlement slot ({@link ExchangeView.SettleView#NONE} when empty). */
-    public static ExchangeView.SettleView settleView(ServerPlayer player, ExchangeData d, net.minecraft.world.Container slot, long day) {
+    public static ExchangeView.SettleView settleView(ServerPlayer player, ExchangeData d, Container slot, long day) {
         if (slot == null || slot.getItem(0).isEmpty()) return ExchangeView.SettleView.NONE;
         SettlementStorage st = SettlementStorages.open(slot, 0);
         if (st == null) return ExchangeView.SettleView.NONE;
@@ -301,7 +305,7 @@ public final class ExchangeViews {
             String first = "";
             for (int i = 0; i < b.needs.size(); i++) {
                 BountyBoard.Need need = b.needs.get(i);
-                net.minecraft.world.item.Item item = ExchangeService.item(need.item);
+                Item item = ExchangeService.item(need.item);
                 if (item == null || need.left() <= 0) continue;
                 long can = Math.min(d.board.canDeliver(b, i, player.getUUID(), day, mp), st.plain(item));
                 if (can > 0 && first.isEmpty()) first = need.item;
@@ -312,7 +316,7 @@ public final class ExchangeViews {
         for (ExchangeData.Commission c : d.commissions) {
             if (targets.size() >= ExchangeView.MAX_SETTLE_TARGETS) break;
             if (player.getUUID().equals(c.requester)) continue;
-            net.minecraft.world.item.Item item = ExchangeService.item(c.item);
+            Item item = ExchangeService.item(c.item);
             if (item == null) continue;
             // 0.1.10.33: whole reward lots (CommissionLots)
             long left = c.quantity - c.delivered;
@@ -321,7 +325,7 @@ public final class ExchangeViews {
             if (n > 0) targets.add(new ExchangeView.SettleTarget(1, c.id, c.item, n));
         }
         return new ExchangeView.SettleView(st.kind(), lines, Settlement.otherItems(player, st), st.uu(), targets,
-            st.plain(com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.COIN.get()));
+            st.plain(mio_icif_normal.COIN.get()));
     }
 
     /** Closing prices for the sparkline: the 20-day history of a datapack commodity, the daily bars of a listing. */

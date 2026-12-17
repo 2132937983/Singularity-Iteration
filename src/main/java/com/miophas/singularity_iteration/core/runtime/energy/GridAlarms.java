@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import java.util.HashMap;
 
 /**
  * <p><b>EN:</b> 0.1.10.22 (G7): the alarm log of the grid of one dimension for the monitoring panel of the energy
@@ -49,7 +50,7 @@ public final class GridAlarms {
 
     /** 0.1.11.277: as {@link #shortfall(ServerLevel, BlockPos, double)}, with the reason (a {@code PowerDiagnosis.Reason} ordinal). */
     public static void shortfall(ServerLevel level, BlockPos pos, int reason, double missing) {
-        Map<Long, Long> last = SHORTFALLS.computeIfAbsent(level, l -> new java.util.HashMap<>());
+        Map<Long, Long> last = SHORTFALLS.computeIfAbsent(level, l -> new HashMap<>());
         long now = level.getGameTime();
         Long before = last.get(pos.asLong());
         if (before != null && now - before < SHORTFALL_INTERVAL && now >= before) return;

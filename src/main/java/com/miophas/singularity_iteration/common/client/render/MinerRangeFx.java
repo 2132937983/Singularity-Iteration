@@ -29,6 +29,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 import org.joml.Matrix4f;
+import net.minecraft.Util;
 
 /**
  * 0.1.11.255: the range of a miner as a hologram that follows the ground (it was a yellow and black band one block high,
@@ -69,7 +70,7 @@ public final class MinerRangeFx {
     public static void preview(BlockPos at, int radius) {
         previewAt = at;
         previewRadius = radius;
-        previewUntil = net.minecraft.Util.getMillis() + 250;
+        previewUntil = Util.getMillis() + 250;
     }
 
     private static boolean holds(LocalPlayer player) {
@@ -99,7 +100,7 @@ public final class MinerRangeFx {
         BlockPos at = be.getBlockPos();
         Entry entry = bound == level ? ALL.get(at) : null;
         if (entry != null && entry.visible > 0) return true;
-        if (at.equals(previewAt) && net.minecraft.Util.getMillis() < previewUntil) return true;
+        if (at.equals(previewAt) && Util.getMillis() < previewUntil) return true;
         int radius = miner.getMiningRangeRadius();
         if (radius <= 0) return false;
         if (wanted(level, at, miner, radius)) return true;
@@ -138,7 +139,7 @@ public final class MinerRangeFx {
         float dt = Double.isNaN(entry.last) ? 0 : (float) Mth.clamp(now - entry.last, 0, 0.25);
         entry.last = now;
 
-        boolean preview = at.equals(previewAt) && net.minecraft.Util.getMillis() < previewUntil;
+        boolean preview = at.equals(previewAt) && Util.getMillis() < previewUntil;
         int radius = preview ? previewRadius : miner.getMiningRangeRadius();
         boolean on = preview || wanted(level, at, miner, radius);
         // another range that shows and overlaps this one brings it up faintly

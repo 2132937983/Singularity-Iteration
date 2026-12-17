@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.client.screen.ProtectionSettingsScreen;
 
 /**
  * 0.1.10.22 (G5): EU Breaker Cable. An IV cable with a circuit breaker: it opens for an overload (inverse time), a
@@ -81,7 +82,7 @@ public class mio_icif_block_wire_breaker extends mio_icif_block_wire {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof IndependentSpecialCableBlockEntity cable) || !cable.protective())
             return super.useWithoutItem(state, level, pos, player, hit);
-        if (level.isClientSide) com.miophas.singularity_iteration.common.client.screen.ProtectionSettingsScreen.open(pos);
+        if (level.isClientSide) ProtectionSettingsScreen.open(pos);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

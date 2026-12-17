@@ -20,6 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * Painter: an IC2-style building tool.
@@ -85,7 +89,7 @@ public enum PainterColor {
             return InteractionResult.sidedSuccess(true);
         }
         // 0.1.11.193 (T0, M-13): repainting changes the block, so it is asked for as any edit is (claims, adventure mode)
-        if (player != null && !com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(
+        if (player != null && !BlockEditPermission.canEdit(
                 player, level, pos, context.getClickedFace(), context.getItemInHand())) {
             return InteractionResult.FAIL;
         }
@@ -105,7 +109,7 @@ public enum PainterColor {
                         Component.translatable("item.mio_icif.build.item_painter_" + color.name))
                         .withStyle(ChatFormatting.GREEN), true);
             }
-            com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "painter", "painted");   // 0.1.11.79
+            SiAdvancements.grant(player, "painter", "painted");   // 0.1.11.79
             return InteractionResult.sidedSuccess(false);
         } else if (targetBlock == clickedBlock) {
             if (player != null) {
@@ -119,7 +123,7 @@ public enum PainterColor {
         // Construction foam becomes concrete of the painter color.
         if (clickedBlock == mio_icif_blocks.CONSTRUCTION_FOAM.get()) {
             level.setBlockAndUpdate(pos, getConcreteForColor(color).defaultBlockState());
-            com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "painter", "painted");   // 0.1.11.79
+            SiAdvancements.grant(player, "painter", "painted");   // 0.1.11.79
             level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
             if (player != null) {
                 player.displayClientMessage(
@@ -211,7 +215,7 @@ public enum PainterColor {
         }
         // 0.1.11.3: the block entity data (a banner's patterns and custom name) moves to the new block; it was lost.
         var oldEntity = level.getBlockEntity(pos);
-        net.minecraft.nbt.CompoundTag data = oldEntity == null ? null : oldEntity.saveCustomOnly(level.registryAccess());
+        CompoundTag data = oldEntity == null ? null : oldEntity.saveCustomOnly(level.registryAccess());
         var oldType = oldEntity == null ? null : oldEntity.getType();
         level.setBlockAndUpdate(pos, finalState);
         if (data != null && !data.isEmpty()) {
@@ -219,13 +223,13 @@ public enum PainterColor {
             if (newEntity != null && newEntity.getType() == oldType) {
                 newEntity.loadCustomOnly(data, level.registryAccess());
                 newEntity.setChanged();
-                level.sendBlockUpdated(pos, finalState, finalState, net.minecraft.world.level.block.Block.UPDATE_ALL);
+                level.sendBlockUpdated(pos, finalState, finalState, Block.UPDATE_ALL);
             }
         }
     }
 
     private static <T extends Comparable<T>> BlockState copyProperty(BlockState from, BlockState to,
-            net.minecraft.world.level.block.state.properties.Property<T> property) {
+            Property<T> property) {
         return to.setValue(property, from.getValue(property));
     }
 

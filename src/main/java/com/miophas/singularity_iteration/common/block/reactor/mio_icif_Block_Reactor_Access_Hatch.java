@@ -93,7 +93,7 @@ public class mio_icif_Block_Reactor_Access_Hatch extends Block implements Entity
             return null;
         }
         return createTickerHelper(blockEntityType,
-            com.miophas.singularity_iteration.common.registry.mio_icif_block_entities.REACTOR_ACCESS_HATCH_ENTITY_TYPE.get(),
+            mio_icif_block_entities.REACTOR_ACCESS_HATCH_ENTITY_TYPE.get(),
             mio_icif_reactor_access_hatch::tick);
     }
 

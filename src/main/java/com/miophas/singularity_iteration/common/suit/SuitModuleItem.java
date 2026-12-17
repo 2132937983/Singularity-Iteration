@@ -9,6 +9,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
+import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
+import com.miophas.singularity_iteration.core.api.suit.SuitClass;
+import java.util.Locale;
+import java.util.function.Supplier;
 
 /**
  * An upgrade unit item. The Universal Suit Modification Station installs it into a suit piece.
@@ -21,7 +27,7 @@ public class SuitModuleItem extends Item {
      * 0.1.10.4: names of the two action keys for the tooltips ("V/B" until the client sets the
      * bound keys; the key mappings exist on the client only).
      */
-    public static java.util.function.Supplier<String> ACTION_KEYS = () -> "V/B";
+    public static Supplier<String> ACTION_KEYS = () -> "V/B";
 
     public SuitModuleItem(SuitModuleType type, Properties properties) {
         this(type, 1, properties);
@@ -74,8 +80,8 @@ public class SuitModuleItem extends Item {
         }
         tooltip.add(Component.translatable("module.mio_icif.tooltip.slots", slots).withStyle(ChatFormatting.DARK_AQUA));
         // 0.1.8.5: which suit classes take the unit, and its lattice points on a nano piece
-        boolean quantum = type.allows(com.miophas.singularity_iteration.core.api.suit.SuitClass.QUANTUM);
-        boolean nano = type.allows(com.miophas.singularity_iteration.core.api.suit.SuitClass.NANO);
+        boolean quantum = type.allows(SuitClass.QUANTUM);
+        boolean nano = type.allows(SuitClass.NANO);
         String classKey = quantum && nano ? "shared" : nano ? "nano" : "quantum";
         tooltip.add(Component.translatable("module.mio_icif.tooltip.class." + classKey, type.latticePoints())
             .withStyle(nano && !quantum ? ChatFormatting.AQUA : quantum && !nano ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GREEN));
@@ -83,27 +89,27 @@ public class SuitModuleItem extends Item {
             tooltip.add(Component.translatable("module.mio_icif.tooltip.deflector_cost",
                 SuitShield.maxFor(Math.max(1, tier)), SuitShield.euPerPoint(tier))
                 .withStyle(ChatFormatting.DARK_AQUA));
-        } else if (type.drainPerTick() > 0 || type.burst() == null && com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.kind(UnitRef.of(type)) == null
+        } else if (type.drainPerTick() > 0 || type.burst() == null && QuantumActions.kind(UnitRef.of(type)) == null
                 && type != SuitModuleType.COHERENCE_CAPACITOR) {
             double drain = tier >= 2 ? SuitModules.drainPerSecond(type, 2) / (double) SuitModules.DRAIN_INTERVAL : type.drainPerTick();
             tooltip.add(Component.translatable("module.mio_icif.tooltip.drain", drain == Math.rint(drain) ? String.valueOf((long) drain)
-                : String.format(java.util.Locale.ROOT, "%.1f", drain)).withStyle(ChatFormatting.DARK_AQUA));
+                : String.format(Locale.ROOT, "%.1f", drain)).withStyle(ChatFormatting.DARK_AQUA));
         }
-        var burst = com.miophas.singularity_iteration.common.suit.nano.NanoConfig.burst(type);
+        var burst = NanoConfig.burst(type);
         if (burst != null) {
             tooltip.add(Component.translatable("module.mio_icif.tooltip.burst." + (burst.sustained() ? "sustained" : "single"),
-                burst.reserveCost(), burst.heat(), String.format(java.util.Locale.ROOT, "%.1f", burst.cooldownTicks() / 20F))
+                burst.reserveCost(), burst.heat(), String.format(Locale.ROOT, "%.1f", burst.cooldownTicks() / 20F))
                 .withStyle(ChatFormatting.GOLD));
         }
         // 0.1.10.0: the quantum action of the unit (the deflector and the predictor: Mk.II only)
-        var kind = com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.kind(UnitRef.of(type));
+        var kind = QuantumActions.kind(UnitRef.of(type));
         if (kind != null) {
-            var spec = com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.spec(UnitRef.of(type));
+            var spec = QuantumActions.spec(UnitRef.of(type));
             Component name = Component.translatable(kind.nameKey());
             if (tier < kind.minTier) {
                 tooltip.add(Component.translatable("module.mio_icif.tooltip.action_mk2", name).withStyle(ChatFormatting.DARK_PURPLE));
             } else if (spec != null) {
-                String cd = String.format(java.util.Locale.ROOT, "%.1f", spec.cooldownTicks() / 20F);
+                String cd = String.format(Locale.ROOT, "%.1f", spec.cooldownTicks() / 20F);
                 String keys = ACTION_KEYS.get();                   // 0.1.10.4: the keys as bound now
                 tooltip.add((spec.sustained()
                     ? Component.translatable("module.mio_icif.tooltip.action.sustained", name, spec.coherenceCost(), spec.sustainPerSecond(), cd, keys)
@@ -113,7 +119,7 @@ public class SuitModuleItem extends Item {
         if (type == SuitModuleType.COMPUTE_CORE) {
             tooltip.add(Component.translatable("module.mio_icif.tooltip.compute_core_boost").withStyle(ChatFormatting.AQUA));
         }
-        for (var syn : com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.VALUES) {
+        for (var syn : QuantumSynergy.VALUES) {
             SuitModuleType other = syn.a == type ? syn.b : syn.b == type ? syn.a : null;
             if (other == null) continue;
             tooltip.add(Component.translatable("module.mio_icif.tooltip.auto_synergy", Component.translatable(syn.nameKey()),

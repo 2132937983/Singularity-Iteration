@@ -16,6 +16,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.Arrays;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 /**
  * Interactive reactor simulator of the manual (0.1.8.0). The guide page shows it through the
@@ -53,8 +56,8 @@ public class ReactorSimulatorWidget extends AbstractWidget {
     }
 
     private void load() {
-        java.util.Arrays.fill(layout, null);
-        java.util.Arrays.fill(keys, null);
+        Arrays.fill(layout, null);
+        Arrays.fill(keys, null);
         int[] cols = {3};
         Profile[] parsed = ReactorSimulation.parse(preset, cols);
         String[] rows = preset.isBlank() ? new String[0] : preset.trim().split("/");
@@ -169,7 +172,7 @@ public class ReactorSimulatorWidget extends AbstractWidget {
             if (hit(mx, x0 + 70, 10)) { columns = Math.max(3, columns - 1); changed(); return true; }
             if (hit(mx, x0 + 82, 10)) { columns = Math.min(9, columns + 1); changed(); return true; }
             if (hit(mx, x0 + 96, buttonWidth(font, Component.translatable("guide.mio_icif.simulator.clear").getString()))) {
-                java.util.Arrays.fill(layout, null); java.util.Arrays.fill(keys, null); changed(); return true;
+                Arrays.fill(layout, null); Arrays.fill(keys, null); changed(); return true;
             }
             if (hit(mx, x0 + 128, buttonWidth(font, Component.translatable("guide.mio_icif.simulator.reset").getString()))) { load(); changed(); return true; }
         }
@@ -195,8 +198,8 @@ public class ReactorSimulatorWidget extends AbstractWidget {
     }
 
     private static void click() {
-        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.2F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
+            SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.2F));
     }
 
     @Override

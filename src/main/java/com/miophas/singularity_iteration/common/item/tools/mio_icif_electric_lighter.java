@@ -17,6 +17,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 
 /**
  * 电力光源产生器
@@ -61,7 +67,7 @@ public class mio_icif_electric_lighter extends mio_icif_tool_elc implements ILig
         // clicking an existing electric light switches it off (removes it); 0.1.11.193 (T0, U-11): needs no charge,
         // but needs the right to change the block
         if (clickedState.is(mio_icif_blocks.ELECTRIC_LIGHT.get())) {
-            if (!com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, pos, context.getClickedFace(), stack)) return InteractionResult.FAIL;
+            if (!BlockEditPermission.canEdit(player, level, pos, context.getClickedFace(), stack)) return InteractionResult.FAIL;
             level.removeBlock(pos, false);
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.BLOCKS, 0.8F, 1.6F);
             return InteractionResult.SUCCESS;
@@ -75,7 +81,7 @@ public class mio_icif_electric_lighter extends mio_icif_tool_elc implements ILig
             placePos = pos.relative(context.getClickedFace());
         }
 
-        if (!com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, placePos, context.getClickedFace(), stack)) {
+        if (!BlockEditPermission.canEdit(player, level, placePos, context.getClickedFace(), stack)) {
             return InteractionResult.FAIL;
         }
 
@@ -102,11 +108,11 @@ public class mio_icif_electric_lighter extends mio_icif_tool_elc implements ILig
 
     /** Shift + right-click (on a block or in the air): removes every electric light within 8 blocks. */
     @Override
-    public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, Player player, net.minecraft.world.InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!player.isShiftKeyDown()) return net.minecraft.world.InteractionResultHolder.pass(stack);
+        if (!player.isShiftKeyDown()) return InteractionResultHolder.pass(stack);
         if (!level.isClientSide) clearArea(level, player);
-        return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     public static int clearArea(Level level, Player player) {
@@ -114,7 +120,7 @@ public class mio_icif_electric_lighter extends mio_icif_tool_elc implements ILig
         int removed = 0;
         for (BlockPos p : BlockPos.betweenClosed(center.offset(-CLEAR_RADIUS, -CLEAR_RADIUS, -CLEAR_RADIUS),
                 center.offset(CLEAR_RADIUS, CLEAR_RADIUS, CLEAR_RADIUS))) {
-            if (level.getBlockState(p).is(mio_icif_blocks.ELECTRIC_LIGHT.get()) && com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, p, null, ItemStack.EMPTY)) {
+            if (level.getBlockState(p).is(mio_icif_blocks.ELECTRIC_LIGHT.get()) && BlockEditPermission.canEdit(player, level, p, null, ItemStack.EMPTY)) {
                 level.removeBlock(p, false);
                 removed++;
             }
@@ -125,15 +131,15 @@ public class mio_icif_electric_lighter extends mio_icif_tool_elc implements ILig
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, net.neoforged.neoforge.common.ItemAbility itemAbility) {
+    public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
         // 0.1.11.198 (T5, U-10): a fire starter only; it answered yes to every ability (shears, axe stripping, hoe tilling)
-        return net.neoforged.neoforge.common.ItemAbilities.DEFAULT_FLINT_ACTIONS.contains(itemAbility);
+        return ItemAbilities.DEFAULT_FLINT_ACTIONS.contains(itemAbility);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
         tooltipComponents.add(Component.translatable("tooltip.mio_icif.electric_lighter.desc"));
-        tooltipComponents.add(Component.translatable("tooltip.mio_icif.electric_lighter.remove").withStyle(net.minecraft.ChatFormatting.GRAY));
+        tooltipComponents.add(Component.translatable("tooltip.mio_icif.electric_lighter.remove").withStyle(ChatFormatting.GRAY));
     }
 }

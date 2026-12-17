@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * 扫描机配方
@@ -35,6 +36,6 @@ public class ScannerRecipe extends AbstractSingleInputRecipe<mio_icif_SingleItem
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.EMERALD_BLOCK);
+        return new ItemStack(Blocks.EMERALD_BLOCK);
     }
 }

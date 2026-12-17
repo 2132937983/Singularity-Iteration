@@ -19,6 +19,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
 import net.minecraft.util.Mth;
+import com.miophas.singularity_iteration.common.client.suit.ShockGelFx;
+import com.miophas.singularity_iteration.common.client.suit.SolarSkinFx;
+import com.miophas.singularity_iteration.common.suit.core.CoreConfig;
+import com.miophas.singularity_iteration.common.suit.core.CoreEvents;
+import com.miophas.singularity_iteration.common.suit.core.FrameCore;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
+import java.util.Random;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Curved Helmet-Visor Nano HUD (Plan E + F):
@@ -101,10 +111,10 @@ public final class NanoHud {
         }
         VisorHudPrimitives.curvedBar(g, cx, yBase, lxFill, lx1, curveH, spanRef, 3.0F, CYAN, 0.92F * a, 16);
         // 0.1.11.352: the solar skin quickens the refill: a gold flow at the rising end of the reserve
-        if (res < 0.995F && com.miophas.singularity_iteration.common.client.suit.SolarSkinFx.working()) {
+        if (res < 0.995F && SolarSkinFx.working()) {
             float flow = 0.55F + 0.45F * Mth.sin(t * 0.35F);
             VisorHudPrimitives.curvedBar(g, cx, yBase, lxFill, Math.min(lx1, lxFill + 9F), curveH, spanRef, 3.0F,
-                com.miophas.singularity_iteration.common.client.suit.SolarSkinFx.GOLD_RGB, 0.85F * a * flow, 4);
+                SolarSkinFx.GOLD_RGB, 0.85F * a * flow, 4);
         }
 
         String vk = NanoClient.keyLabel(NanoClient.PRIMARY_KEY, "V"), bk = NanoClient.keyLabel(NanoClient.SECONDARY_KEY, "B");
@@ -114,7 +124,7 @@ public final class NanoHud {
         AsciiHud.left(g, "hud.mio_icif.nano.reserve", lx0 + 2F, lyLbl, FcsDraw.argb(CYAN, 0.92F * a), 0.60F,
             String.format(Locale.ROOT, "%d%%", Math.round(shownReserve)));
         // 0.1.11.350: under the reserve wing, the part of a fall protection cost the shock gel saved
-        com.miophas.singularity_iteration.common.client.suit.ShockGelFx.hud(g, (lx0 + lx1) / 2F, yBase + 20F, a, partial);
+        ShockGelFx.hud(g, (lx0 + lx1) / 2F, yBase + 20F, a, partial);
 
         // ---- Right Curved Wing: Thermodynamic Heat + Projected Thermal Ghost + Caution/Resume Notches
         float shownHeat = NanoClient.SHOWN_HEAT.get(partial, s.heat());
@@ -145,11 +155,11 @@ public final class NanoHud {
         AsciiHud.right(g, s.overheated() ? "hud.mio_icif.nano.vent" : "hud.mio_icif.nano.heat", rx1 - 2F, ryLbl,
             FcsDraw.argb(heatCol, 0.92F * a * pulse), 0.60F, String.format(Locale.ROOT, "%d%%", Math.round(heat * 100F)));
         // 0.1.11.344: the thermoregulator speeds the heat shedding; a small orange x2 (Mk.II x2.5) just left of the label
-        int thermo = mc.player == null ? 0 : com.miophas.singularity_iteration.common.suit.nano.NanoSuit.level(mc.player,
-            com.miophas.singularity_iteration.common.suit.SuitModuleType.THERMOREGULATOR);
+        int thermo = mc.player == null ? 0 : NanoSuit.level(mc.player,
+            SuitModuleType.THERMOREGULATOR);
         if (thermo > 0) {
             String tag = thermo >= 2 ? "\u00d72.5" : "\u00d72";
-            float lblW = AsciiHud.width(net.minecraft.network.chat.Component.translatable(s.overheated() ? "hud.mio_icif.nano.vent" : "hud.mio_icif.nano.heat",
+            float lblW = AsciiHud.width(Component.translatable(s.overheated() ? "hud.mio_icif.nano.vent" : "hud.mio_icif.nano.heat",
                 String.format(Locale.ROOT, "%d%%", Math.round(heat * 100F))), 0.60F);
             float tagW = AsciiHud.width(tag, 0.55F);
             FcsDraw.text(g, AsciiHud.t(tag), rx1 - 5F - lblW - tagW, ryLbl + 0.5F, FcsDraw.argb(AMBER, 0.85F * a), 0.55F);
@@ -194,8 +204,8 @@ public final class NanoHud {
         if (s.generated() > 0) {
             // 0.1.11.352: a gold sun before it while the solar skin works
             Component gen = Component.literal("+" + s.generated() + " EU/s");
-            if (com.miophas.singularity_iteration.common.client.suit.SolarSkinFx.working()) {
-                gen = Component.literal("\u2600 ").withStyle(st -> st.withColor(com.miophas.singularity_iteration.common.client.suit.SolarSkinFx.GOLD_RGB)).append(gen);
+            if (SolarSkinFx.working()) {
+                gen = Component.literal("\u2600 ").withStyle(st -> st.withColor(SolarSkinFx.GOLD_RGB)).append(gen);
             }
             line = appendSep(line, gen);
         }
@@ -228,7 +238,7 @@ public final class NanoHud {
     }
 
     /** 0.1.11.345: fine ticks across the fin share of the heat bar (dark where hot, faint where cool) and a divider per piece. */
-    private static void finSegments(GuiGraphics g, net.minecraft.world.entity.player.Player player, float cx, float yBase, float rx0, float rx1,
+    private static void finSegments(GuiGraphics g, Player player, float cx, float yBase, float rx0, float rx1,
                                     float curveH, float spanRef, float cap, float heat, int heatCol, float a) {
         float base = NanoSuit.HEAT_CAP / cap;
         float x0 = Mth.lerp(base, rx0, rx1);
@@ -241,8 +251,8 @@ public final class NanoHud {
         }
         heatNotch(g, cx, yBase, rx0, rx1, curveH, spanRef, base, 0xE9EDF2, 0.75F * a);
         if (player == null) return;
-        float chest = NanoSuit.finCap(NanoSuit.finTier(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)));
-        float legs = NanoSuit.finCap(NanoSuit.finTier(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS)));
+        float chest = NanoSuit.finCap(NanoSuit.finTier(player.getItemBySlot(EquipmentSlot.CHEST)));
+        float legs = NanoSuit.finCap(NanoSuit.finTier(player.getItemBySlot(EquipmentSlot.LEGS)));
         if (chest > 0 && legs > 0) heatNotch(g, cx, yBase, rx0, rx1, curveH, spanRef, (NanoSuit.HEAT_CAP + chest) / cap, 0xE9EDF2, 0.45F * a);
     }
 
@@ -268,7 +278,7 @@ public final class NanoHud {
         SuitModuleType type = SuitModuleType.byId(key);
         if (type == SuitModuleType.DEFLECTOR) return 0x5AB8FF;
         if (type == SuitModuleType.BEHAVIOR_PREDICTOR) return 0xC77DFF;
-        if (type != null && com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.isActionKey(key)) return type.color();
+        if (type != null && QuantumActions.isActionKey(key)) return type.color();
         if (type == SuitModuleType.KINETIC_MESH) return 0xFFB300;
         if (type == SuitModuleType.RECON_CLOUD) return 0x64FFDA;
         return type == SuitModuleType.EMP_EMITTER ? ELECTRIC : type == SuitModuleType.OPTICAL_CAMO ? 0xBFF6FF
@@ -281,7 +291,7 @@ public final class NanoHud {
         float x0 = x - w / 2F, y0 = y - hgt / 2F;
         boolean empty = key.isEmpty();
         int col = empty ? 0x6A7A86 : color(key);
-        boolean quantum = com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.isActionKey(key);
+        boolean quantum = QuantumActions.isActionKey(key);
         boolean activeToggle = SuitModuleType.byId(key) == SuitModuleType.OPTICAL_CAMO && s != null && NanoClient.camoNow() > 0
             || quantum && QuantumClient.togglesOff(key);
         boolean meshOn = SuitModuleType.byId(key) == SuitModuleType.KINETIC_MESH && s != null && NanoClient.meshNow() > 0;
@@ -364,11 +374,11 @@ public final class NanoHud {
                 case NanoBursts.DENY_OFF -> "hud.mio_icif.deny.offline";
                 case NanoBursts.DENY_CONFLICT -> "hud.mio_icif.deny.conflict";
                 case NanoBursts.DENY_MOUNTED -> "hud.mio_icif.deny.mounted";
-                case com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_DECOHERENT -> "hud.mio_icif.deny.decoherent";
-                case com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_COHERENCE -> "hud.mio_icif.deny.coherence";
-                case com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_BLOCKED -> "hud.mio_icif.deny.blocked";
-                case com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_NO_TARGET -> "hud.mio_icif.deny.no_target";
-                case com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_NO_WINGMAN -> "hud.mio_icif.deny.no_wingman";
+                case QuantumActions.DENY_DECOHERENT -> "hud.mio_icif.deny.decoherent";
+                case QuantumActions.DENY_COHERENCE -> "hud.mio_icif.deny.coherence";
+                case QuantumActions.DENY_BLOCKED -> "hud.mio_icif.deny.blocked";
+                case QuantumActions.DENY_NO_TARGET -> "hud.mio_icif.deny.no_target";
+                case QuantumActions.DENY_NO_WINGMAN -> "hud.mio_icif.deny.no_wingman";
                 default -> "hud.mio_icif.deny.no_unit";
             };
             AsciiHud.centred(g, why, x + shake, y0 - 8F, FcsDraw.argb(RED, k * a), 0.56F);
@@ -403,7 +413,7 @@ public final class NanoHud {
         }
         if (NanoClient.dashTick >= 0) {
             float k = 1 - NanoClient.dashTick / 7F;
-            java.util.Random r = new java.util.Random(NanoClient.ticks * 17L);
+            Random r = new Random(NanoClient.ticks * 17L);
             float cx = w / 2F, cy = h / 2F;
             for (int i = 0; i < 36; i++) {
                 double ang = r.nextDouble() * Math.PI * 2;
@@ -433,12 +443,12 @@ public final class NanoHud {
 
     /** Advanced propulsion core burst pill neatly positioned above the two bottom skill cards. */
     private static void coreBurstChip(GuiGraphics g, LocalPlayer player, float t, int w, int h) {
-        var chest = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-        if (com.miophas.singularity_iteration.common.suit.core.FrameCores.core(chest) != com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION) return;
+        var chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (FrameCores.core(chest) != FrameCore.PROPULSION) return;
         float cx = w / 2F + PARALLAX[0], y = h - 84F + PARALLAX[1];
         int col = 0xFFB74D;
         float cw = 48F, ch = 12F, x0 = cx - cw / 2F;
-        int cd = NanoClient.dischargeCooldownLeft(), cdMax = Math.max(1, com.miophas.singularity_iteration.common.suit.core.CoreConfig.dischargeCooldown());
+        int cd = NanoClient.dischargeCooldownLeft(), cdMax = Math.max(1, CoreConfig.dischargeCooldown());
         float sinceDeny = t - NanoClient.coreDeniedAt;
         VisorHudPrimitives.glassCard(g, x0, y, cw, ch, sinceDeny < 10 ? RED : col, cd <= 0 ? 0.80F : 0.35F, 0.62F);
         String key = NanoClient.coreKeyLabel();   // 0.1.11.230: V or B when the panel put the core burst there
@@ -453,8 +463,8 @@ public final class NanoHud {
         }
         if (sinceDeny < 16) {
             String why = switch (NanoClient.coreDeniedReason) {
-                case com.miophas.singularity_iteration.common.suit.core.CoreEvents.DENY_COOLDOWN -> "hud.mio_icif.deny.cooldown";
-                case com.miophas.singularity_iteration.common.suit.core.CoreEvents.DENY_ENERGY -> "hud.mio_icif.deny.reserve";
+                case CoreEvents.DENY_COOLDOWN -> "hud.mio_icif.deny.cooldown";
+                case CoreEvents.DENY_ENERGY -> "hud.mio_icif.deny.reserve";
                 default -> "hud.mio_icif.deny.no_unit";
             };
             AsciiHud.centred(g, why, cx, y - 8F, FcsDraw.argb(RED, 1 - sinceDeny / 16F), 0.52F);

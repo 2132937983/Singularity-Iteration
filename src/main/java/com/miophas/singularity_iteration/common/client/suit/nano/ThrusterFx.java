@@ -16,6 +16,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
+import com.miophas.singularity_iteration.common.client.legacy.flight.FlameRules;
+import com.miophas.singularity_iteration.common.client.render.PhaseBursts;
 
 /**
  * Propulsion effects (0.1.10.2, client option {@code flight.thruster_fx}).
@@ -68,7 +71,7 @@ public final class ThrusterFx {
         var random = mc.level.random;
         for (Jet j : JETS.values()) {
             if (now - j.at > 60) continue;
-            float n = com.miophas.singularity_iteration.common.client.legacy.flight.FlameRules.sparks(j.throttle);
+            float n = FlameRules.sparks(j.throttle);
             if (n <= 0) continue;
             Vec3 axis = j.b.subtract(j.a);
             double len = axis.length();
@@ -78,7 +81,7 @@ public final class ThrusterFx {
                 Vec3 v = dir.scale(0.25 + random.nextDouble() * 0.25).add((random.nextDouble() - 0.5) * 0.12,
                     (random.nextDouble() - 0.5) * 0.12, (random.nextDouble() - 0.5) * 0.12);
                 Vec3 at = j.a.add(axis.scale(0.6 + random.nextDouble() * 0.5));
-                mc.level.addParticle(random.nextInt(3) == 0 ? com.miophas.singularity_iteration.common.armory.ArmoryRegistry.CORE.get()
+                mc.level.addParticle(random.nextInt(3) == 0 ? ArmoryRegistry.CORE.get()
                     : ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, v.x, v.y, v.z);
             }
         }
@@ -98,7 +101,7 @@ public final class ThrusterFx {
         var level = e.level();
         if (!FcsClientConfig.classicFlightFx()) {
             // 0.1.11.74 (W4): the phase take-off and landing: a ring of light on the ground (and the sound), no dust or sparks
-            com.miophas.singularity_iteration.common.client.render.PhaseBursts.ground(at, strength, takeoff);
+            PhaseBursts.ground(at, strength, takeoff);
             level.playLocalSound(at.x, at.y, at.z, takeoff ? mio_icif_sounds.ARMORY_PULSE.get() : mio_icif_sounds.THRUSTER_LAND.get(), SoundSource.PLAYERS,
                 (takeoff ? 0.45F + 0.35F * strength : 0.5F + 0.5F * strength), (takeoff ? 0.7F : 0.9F) + level.random.nextFloat() * 0.1F, false);
             return;

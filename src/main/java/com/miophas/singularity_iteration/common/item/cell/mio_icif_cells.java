@@ -224,7 +224,7 @@ public class mio_icif_cells {
             int fillAmount = Math.min(amount, cell.getCapacity());
             if (fillAmount < cell.getCapacity()) {
                 // 部分填充：写入 NBT
-                cell.writeFluidToNBT(stack, new net.neoforged.neoforge.fluids.FluidStack(fluid, fillAmount));
+                cell.writeFluidToNBT(stack, new FluidStack(fluid, fillAmount));
             }
             return stack;
         }
@@ -232,7 +232,7 @@ public class mio_icif_cells {
         if (CELL_EMPTY.get() instanceof mio_icif_dynamic_cell dynamicCell) {
             ItemStack stack = new ItemStack(dynamicCell);
             int fillAmount = Math.min(amount, dynamicCell.getCapacity());
-            dynamicCell.writeFluidToNBT(stack, new net.neoforged.neoforge.fluids.FluidStack(fluid, fillAmount));
+            dynamicCell.writeFluidToNBT(stack, new FluidStack(fluid, fillAmount));
             return stack;
         }
         

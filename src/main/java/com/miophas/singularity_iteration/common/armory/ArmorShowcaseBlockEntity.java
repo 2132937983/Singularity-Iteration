@@ -26,13 +26,30 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.MioIcifAPI;
+import com.miophas.singularity_iteration.core.api.item.IItemAPI;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * Holds the showcase's own outfit, or mirrors a suit stored in a linked Armory.
  * Items are kept in {@link ArmoryPiece#COLUMNS} order (helmet ... off hand).
  */
 @SuppressWarnings("null")
-public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
+public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
     public static final int SLOTS = ArmoryPiece.COLUMNS.length;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
@@ -47,7 +64,7 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
      * 0.1.11.3 have none until then). Only the owner can summon its outfit with the Armory remote: the remote reached
      * any showcase near the player or the Armory, through walls and around claim protection.
      */
-    @Nullable private java.util.UUID owner;
+    @Nullable private UUID owner;
 
     public ArmorShowcaseBlockEntity(BlockPos pos, BlockState state) {
         super(ArmoryRegistry.SHOWCASE_ENTITY.get(), pos, state);
@@ -125,15 +142,15 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
         if (!(level instanceof ServerLevel world)) return;
         BlockPos found = null;
         int depth = 0;
-        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
-        java.util.Map<BlockPos, Integer> seen = new java.util.HashMap<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        Map<BlockPos, Integer> seen = new HashMap<>();
         queue.add(worldPosition);
         seen.put(worldPosition, 1);
         search:
         while (!queue.isEmpty()) {
             BlockPos at = queue.poll();
             int d = seen.get(at);
-            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            for (Direction side : Direction.values()) {
                 BlockPos next = at.relative(side);
                 if (seen.containsKey(next) || !world.isLoaded(next)) continue;
                 BlockEntity be = world.getBlockEntity(next);
@@ -145,7 +162,7 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
             }
         }
         int index = found == null ? 0 : depth;
-        boolean changedState = !java.util.Objects.equals(found, dockedArmory) || index != dockIndex;
+        boolean changedState = !Objects.equals(found, dockedArmory) || index != dockIndex;
         dockedArmory = found;
         dockIndex = index;
         if (changedState) changed(null);
@@ -159,14 +176,14 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
      */
     void chargeOutfit(ServerLevel world) {
         if (link != null) return;
-        com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity source = null;
+        AbstractEnergyBlockEntity source = null;
         BlockEntity below = world.getBlockEntity(worldPosition.below());
-        if (below instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity storage
+        if (below instanceof AbstractEnergyStorageBlockEntity storage
                 && storage.getEnergyStorage().getAmount() > 0) source = storage;
         else if (dockedArmory != null && world.getBlockEntity(dockedArmory) instanceof mio_icif_armory armory && armory.storedEnergy() > 0)
             source = armory;
         if (source == null) return;
-        var api = com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getItemAPI();
+        var api = MioIcifAPI.instance().getItemAPI();
         boolean any = false;
         for (int i = 0; i < SLOTS; i++) {
             ItemStack stack = items.get(i);
@@ -189,7 +206,7 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
         if (any) changed(null);
     }
 
-    private static long charge(com.miophas.singularity_iteration.core.api.item.IItemAPI api, ItemStack stack, long amount, boolean simulate) {
+    private static long charge(IItemAPI api, ItemStack stack, long amount, boolean simulate) {
         if (api.isElectricArmor(stack)) return api.chargeElectricArmor(stack, amount, simulate);
         if (api.isElectricTool(stack)) return api.chargeElectricTool(stack, amount, simulate);
         if (api.isBattery(stack)) return api.chargeBattery(stack, amount, simulate);
@@ -218,9 +235,9 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
     }
 
     /** Top of the mannequin, where summoned pieces launch from and purged pieces land. */
-    public net.minecraft.world.phys.Vec3 launchTop() {
+    public Vec3 launchTop() {
         // 0.1.11.292: the iris in the top cap of the pod
-        return net.minecraft.world.phys.Vec3.atCenterOf(worldPosition).add(0, 1.55, 0);
+        return Vec3.atCenterOf(worldPosition).add(0, 1.55, 0);
     }
 
     /** Server: takes the piece off the mannequin (to fly it to a player). */
@@ -252,7 +269,7 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
             return true;
         }
         // 0.1.8.0: a named name tag names the projector (individual naming)
-        if (held.is(net.minecraft.world.item.Items.NAME_TAG) && held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
+        if (held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)) {
             String name = held.getHoverName().getString().strip();
             if (name.length() > NAME_LENGTH) name = name.substring(0, NAME_LENGTH);
             customName = name;
@@ -276,12 +293,12 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
 
     /** Takes the first player who places or uses the showcase by hand as its owner (those uses pass claim protection). */
     void claim(Player player) {
-        if (owner != null || player instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
+        if (owner != null || player instanceof FakePlayer) return;
         owner = player.getUUID();
         setChanged();
     }
 
-    @Nullable public java.util.UUID owner() { return owner; }
+    @Nullable public UUID owner() { return owner; }
 
     /** True when this player may summon the outfit from afar (0.1.11.3: the owner only). */
     public boolean remoteUsableBy(Player player) {
@@ -345,7 +362,7 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
         return slot == EquipmentSlot.OFFHAND ? ArmoryPiece.OFFHAND : ArmoryPiece.MAINHAND;
     }
 
-    private void changed(@Nullable net.minecraft.sounds.SoundEvent sound) {
+    private void changed(@Nullable SoundEvent sound) {
         if (level != null && sound != null) level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.8F, 1.0F);
         if (link == null) for (int i = 0; i < SLOTS; i++) display.set(i, items.get(i).copy());
         setChanged();
@@ -411,7 +428,7 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
         int charged = 0;
         for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
             ItemStack stack = display.get(piece.column());
-            if (stack.isEmpty() || piece.slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) continue;
+            if (stack.isEmpty() || piece.slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
             float f = ArmoryItemEnergy.fraction(stack);
             if (f >= 0) { charge += f; charged++; }
         }
@@ -448,8 +465,8 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
         if (s.loading() && link == null) label = "";
     }
 
-    private static net.minecraft.nbt.ListTag writeList(List<ItemStack> list, HolderLookup.Provider registries) {
-        net.minecraft.nbt.ListTag out = new net.minecraft.nbt.ListTag();
+    private static ListTag writeList(List<ItemStack> list, HolderLookup.Provider registries) {
+        ListTag out = new ListTag();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = new CompoundTag();
             entry.putByte("Slot", (byte) i);
@@ -459,7 +476,7 @@ public class ArmorShowcaseBlockEntity extends com.miophas.singularity_iteration.
         return out;
     }
 
-    private static void readList(net.minecraft.nbt.ListTag in, NonNullList<ItemStack> list, HolderLookup.Provider registries) {
+    private static void readList(ListTag in, NonNullList<ItemStack> list, HolderLookup.Provider registries) {
         list.replaceAll(s -> ItemStack.EMPTY);
         for (int i = 0; i < in.size(); i++) {
             CompoundTag entry = in.getCompound(i);

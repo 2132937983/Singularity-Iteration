@@ -37,6 +37,26 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.client.suit.EntanglementScreen;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen;
+import com.miophas.singularity_iteration.common.client.suit.OreScanner;
+import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
+import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
+import com.miophas.singularity_iteration.common.network.SuitPalettePacket;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
+import com.miophas.singularity_iteration.common.suit.UnitRef;
+import com.miophas.singularity_iteration.common.suit.core.FrameCore;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
+import java.util.stream.IntStream;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.entity.EquipmentSlot;
 
 /**
  * Equipment console (opened with the armor-feature key).
@@ -112,7 +132,7 @@ public class mio_icif_gui_armor_features extends Screen {
         }
         addRenderableWidget(new SiButton(left + W - 64, top + H + 3, 64, 12,
             Component.translatable("gui.mio_icif.armor_features.hud_layout"),
-            b -> minecraft.setScreen(new com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen(this))));
+            b -> minecraft.setScreen(new HudLayoutScreen(this))));
         refreshEntries();
         if (preselect != null) {
             for (int i = 0; i < entries.size(); i++) if (entries.get(i).id().equals(preselect)) selected = i;
@@ -145,8 +165,8 @@ public class mio_icif_gui_armor_features extends Screen {
         }
         if (tab == TAB_ARMORY && refreshTimer-- <= 0) {
             refreshTimer = 20;
-            PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.armory.ArmoryConsolePacket(
-                com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.REQUEST, 0));
+            PacketDistributor.sendToServer(new ArmoryConsolePacket(
+                ArmoryRemoteService.REQUEST, 0));
         }
     }
 
@@ -205,7 +225,7 @@ public class mio_icif_gui_armor_features extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         SiGuiTheme.panel(g, left, top, W, H);
         // 0.1.8.0: the title stops before the tab strip (long translations of the panel name)
-        com.miophas.singularity_iteration.common.client.screen.mio_icif_screen.drawFitted(g, font, title, left + 8, top + 6, tabX(0) - left - 12, SiGuiTheme.INK, false);
+        mio_icif_screen.drawFitted(g, font, title, left + 8, top + 6, tabX(0) - left - 12, SiGuiTheme.INK, false);
         renderTabs(g, mouseX, mouseY);
         switch (tab) {
             case TAB_ENERGY -> renderEnergy(g, mouseX, mouseY);
@@ -322,7 +342,7 @@ public class mio_icif_gui_armor_features extends Screen {
                     if (hot) g.fill(x - 2, ry - 1, x + PW - 8, ry + FEATURE_ROW - 2, 0x263A6EA5);
                     g.drawString(font, font.plainSubstrByWidth(Component.translatable("gui.mio_icif.equipment_console.ore_filter").getString(), 70),
                         x, ry + 1, SiGuiTheme.INK, false);
-                    String label = "\u25C0 " + com.miophas.singularity_iteration.common.client.suit.OreScanner.filterName() + " \u25B6";
+                    String label = "\u25C0 " + OreScanner.filterName() + " \u25B6";
                     g.drawString(font, label, x + PW - 10 - font.width(label), ry + 1, SiGuiTheme.ACCENT, false);
                 }
             }
@@ -351,7 +371,7 @@ public class mio_icif_gui_armor_features extends Screen {
             for (int i = 0; i < modes.size(); i++) rows.add(new Row(Kind.MODE, i, modes.get(i)));
         }
         // 0.1.8.5 nano lattice: LP bar, nano core gauges and the two burst keys
-        if (com.miophas.singularity_iteration.common.suit.SuitModules.isNanoPiece(stack)) {
+        if (SuitModules.isNanoPiece(stack)) {
             rows.add(new Row(Kind.HEADER, 0, Component.translatable("gui.mio_icif.equipment_console.nano")));
             rows.add(new Row(Kind.LATTICE, 0, null));
             rows.add(new Row(Kind.CORE, 0, null));
@@ -359,18 +379,18 @@ public class mio_icif_gui_armor_features extends Screen {
             rows.add(new Row(Kind.BURST, 1, null));
         }
         // 0.1.10.0 quantum core: unit slots with the expansion bay, coherence and the two action keys
-        if (com.miophas.singularity_iteration.common.suit.SuitModules.isQuantumPiece(stack)) {
+        if (SuitModules.isQuantumPiece(stack)) {
             rows.add(new Row(Kind.HEADER, 0, Component.translatable("gui.mio_icif.equipment_console.quantum")));
             rows.add(new Row(Kind.QSLOTS, 0, null));
             rows.add(new Row(Kind.QCORE, 0, null));
             // 0.1.10.1: the chestplate is the link hub; the row opens the Entanglement Matrix
-            if (com.miophas.singularity_iteration.common.suit.SuitModules.slotOf(stack) == net.minecraft.world.entity.EquipmentSlot.CHEST)
+            if (SuitModules.slotOf(stack) == EquipmentSlot.CHEST)
                 rows.add(new Row(Kind.QLINKS, 0, null));
             rows.add(new Row(Kind.BURST, 0, null));
             rows.add(new Row(Kind.BURST, 1, null));
         }
         // 0.1.10.1: the ore tag filter of a Mk.II ore scanner (client side: what the HUD shows)
-        if (com.miophas.singularity_iteration.common.suit.SuitModules.tier(stack, "ore_scanner") >= 2) rows.add(new Row(Kind.ORE_FILTER, 0, null));
+        if (SuitModules.tier(stack, "ore_scanner") >= 2) rows.add(new Row(Kind.ORE_FILTER, 0, null));
         if (stack.getItem() instanceof ITunableItem tunable) {
             List<ITunableItem.Spec> specs = tunable.tuningSpecs(stack);
             if (!specs.isEmpty()) rows.add(new Row(Kind.HEADER, 0, Component.translatable("gui.mio_icif.equipment_console.tuning")));
@@ -432,9 +452,9 @@ public class mio_icif_gui_armor_features extends Screen {
     // ------------------------------------------------------------------ nano lattice rows (0.1.8.5)
 
     private void drawLattice(GuiGraphics g, ItemStack stack, int x, int ry) {
-        var units = com.miophas.singularity_iteration.common.suit.SuitModules.installed(stack).units();
-        int cap = com.miophas.singularity_iteration.common.suit.SuitModules.latticeCapacity(stack);
-        int used = com.miophas.singularity_iteration.common.suit.SuitModules.latticeUsed(stack);
+        var units = SuitModules.installed(stack).units();
+        int cap = SuitModules.latticeCapacity(stack);
+        int used = SuitModules.latticeUsed(stack);
         small(g, Component.translatable("gui.mio_icif.equipment_console.lattice", used, cap).getString(), x, ry + 3, SiGuiTheme.INK);
         int bx = x + 62, bw = PW - 82, by = ry + 3;
         g.fill(bx - 1, by - 1, bx + bw + 1, by + 6, SiGuiTheme.OUTLINE);
@@ -443,8 +463,8 @@ public class mio_icif_gui_armor_features extends Screen {
         for (var u : units) for (int k = 0; k < u.latticePoints() && at < cap; k++, at++)
             g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 5, 0xFF000000 | u.color());
         for (; at < cap; at++) g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 5, SiGuiTheme.PAPER_GRID);
-        int level = com.miophas.singularity_iteration.common.suit.SuitModules.latticeLevel(stack);
-        for (int k = 0; k < com.miophas.singularity_iteration.common.suit.SuitModules.LATTICE_MAX_LEVEL; k++) {
+        int level = SuitModules.latticeLevel(stack);
+        for (int k = 0; k < SuitModules.LATTICE_MAX_LEVEL; k++) {
             int dx = x + PW - 15 + k * 5, dy = ry + 5;
             int c = k < level ? 0xFFE0A21B : 0x60E0A21B;
             g.fill(dx - 1, dy - 2, dx + 1, dy + 2, c);
@@ -453,7 +473,7 @@ public class mio_icif_gui_armor_features extends Screen {
     }
 
     private void drawCore(GuiGraphics g, int x, int ry) {
-        var sync = com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.sync();
+        var sync = NanoClient.sync();
         if (sync == null || !sync.online()) {
             small(g, Component.translatable("gui.mio_icif.equipment_console.nano_offline").getString(), x, ry + 3, SiGuiTheme.DIM);
             return;
@@ -466,10 +486,10 @@ public class mio_icif_gui_armor_features extends Screen {
 
     private void drawBurst(GuiGraphics g, int slot, int x, int ry, boolean hot) {
         if (hot) g.fill(x - 2, ry - 1, x + PW - 8, ry + FEATURE_ROW - 2, 0x263A6EA5);
-        var sync = com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.sync();
+        var sync = NanoClient.sync();
         String key = slot == 0 ? "V" : "B";
-        net.minecraft.client.KeyMapping mapping = slot == 0 ? com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.PRIMARY_KEY
-            : com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.SECONDARY_KEY;
+        KeyMapping mapping = slot == 0 ? NanoClient.PRIMARY_KEY
+            : NanoClient.SECONDARY_KEY;
         if (mapping != null) key = mapping.getTranslatedKeyMessage().getString();
         g.drawString(font, font.plainSubstrByWidth(Component.translatable("gui.mio_icif.equipment_console.burst_" + (slot == 0 ? "primary" : "secondary"), key).getString(), 70),
             x, ry + 1, SiGuiTheme.INK, false);
@@ -478,9 +498,9 @@ public class mio_icif_gui_armor_features extends Screen {
         String name = effective.isEmpty() ? Component.translatable("gui.mio_icif.equipment_console.burst_none").getString()
             : Component.translatable(burstNameKey(effective)).getString();
         // 0.1.11.230 (key consolidation): the frame core's arc discharge on this key
-        if (com.miophas.singularity_iteration.common.suit.nano.NanoSuit.CORE_BURST.equals(choice))
+        if (NanoSuit.CORE_BURST.equals(choice))
             name = Component.translatable("gui.mio_icif.equipment_console.burst_core").getString();
-        if (com.miophas.singularity_iteration.common.suit.nano.NanoSuit.SQUAD_FINISHER.equals(choice))   // 0.1.11.311 (P8)
+        if (NanoSuit.SQUAD_FINISHER.equals(choice))   // 0.1.11.311 (P8)
             name = Component.translatable("gui.mio_icif.equipment_console.burst_finisher").getString();
         if (choice.isEmpty() && !effective.isEmpty()) name = name + " " + Component.translatable("gui.mio_icif.equipment_console.burst_auto").getString();
         String label = "\u25C0 " + font.plainSubstrByWidth(name, PW - 96) + " \u25B6";
@@ -488,19 +508,19 @@ public class mio_icif_gui_armor_features extends Screen {
     }
 
     private static String burstNameKey(String key) {
-        var unit = com.miophas.singularity_iteration.common.suit.UnitRef.byKey(key);
+        var unit = UnitRef.byKey(key);
         if (unit == null) return key;
         // 0.1.10.0: a quantum action shows its action name (Force Field rather than Quantum Deflector)
-        return com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.isAction(unit)
-            ? com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.nameKey(unit) : unit.nameKey();
+        return QuantumActions.isAction(unit)
+            ? QuantumActions.nameKey(unit) : unit.nameKey();
     }
 
     // ------------------------------------------------------------------ quantum core rows (0.1.10.0)
 
     private void drawQuantumSlots(GuiGraphics g, ItemStack stack, int x, int ry) {
-        int used = com.miophas.singularity_iteration.common.suit.SuitModules.installed(stack).units().size();
-        int cap = com.miophas.singularity_iteration.common.suit.SuitModules.capacity(stack);
-        int bays = com.miophas.singularity_iteration.common.suit.SuitModules.bayLevel(stack);
+        int used = SuitModules.installed(stack).units().size();
+        int cap = SuitModules.capacity(stack);
+        int bays = SuitModules.bayLevel(stack);
         small(g, Component.translatable("gui.mio_icif.equipment_console.quantum_slots", used, cap).getString(), x, ry + 3, SiGuiTheme.INK);
         int base = cap - bays;
         for (int i = 0; i < cap; i++) {
@@ -513,7 +533,7 @@ public class mio_icif_gui_armor_features extends Screen {
     }
 
     private void drawQuantumCore(GuiGraphics g, int x, int ry) {
-        var q = com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient.sync();
+        var q = QuantumClient.sync();
         if (q == null || !q.online()) {
             small(g, Component.translatable("gui.mio_icif.equipment_console.quantum_offline").getString(), x, ry + 3, SiGuiTheme.DIM);
             return;
@@ -531,19 +551,19 @@ public class mio_icif_gui_armor_features extends Screen {
         if (hot) g.fill(x - 2, ry - 1, x + PW - 8, ry + FEATURE_ROW - 2, 0x263A6EA5);
         var player = minecraft == null ? null : minecraft.player;
         if (player == null) return;
-        int cap = com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.capacity(player);
-        int on = com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient.activeLinks().size();
-        int load = com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth.load(player);
-        int budget = com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth.budget(player);
+        int cap = QuantumLinks.capacity(player);
+        int on = QuantumClient.activeLinks().size();
+        int load = QuantumBandwidth.load(player);
+        int budget = QuantumBandwidth.budget(player);
         small(g, Component.translatable("gui.mio_icif.equipment_console.links", on, cap).getString(), x, ry + 3, SiGuiTheme.INK);
         String qb = load + "/" + budget + " QB";
         small(g, qb, x + 52, ry + 3, load > budget ? SiGuiTheme.BAD : SiGuiTheme.DIM);
         // 0.1.10.4: compute core marker: CPU (working), CPU- (switched off), CPU! (no suit energy)
-        var core = com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.computeCoreState(player);
-        if (core != com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.CoreState.NONE) {
-            boolean coreOn = core == com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.CoreState.ACTIVE;
-            int cores = com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.activeComputeCores(player);
-            String tag = coreOn ? (cores > 1 ? "CPU×" + cores : "CPU") : core == com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.CoreState.OFF ? "CPU-" : "CPU!";
+        var core = QuantumLinks.computeCoreState(player);
+        if (core != QuantumLinks.CoreState.NONE) {
+            boolean coreOn = core == QuantumLinks.CoreState.ACTIVE;
+            int cores = QuantumLinks.activeComputeCores(player);
+            String tag = coreOn ? (cores > 1 ? "CPU×" + cores : "CPU") : core == QuantumLinks.CoreState.OFF ? "CPU-" : "CPU!";
             small(g, tag, x + 52 + (int) (font.width(qb) * 0.75F) + 4, ry + 3, coreOn ? SiGuiTheme.ACCENT : SiGuiTheme.BAD);
         }
         String open = Component.translatable("gui.mio_icif.equipment_console.links_open").getString() + " \u25B6";
@@ -553,20 +573,20 @@ public class mio_icif_gui_armor_features extends Screen {
     /** Cycles burst key {@code slot} through: automatic, each worn burst unit, nothing. */
     private void cycleBurst(int slot, int direction) {
         if (minecraft == null || minecraft.player == null) return;
-        var sync = com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.sync();
+        var sync = NanoClient.sync();
         List<String> options = new ArrayList<>();
         options.add("");
-        for (var unit : com.miophas.singularity_iteration.common.suit.nano.NanoSuit.availableBursts(minecraft.player)) options.add(unit.key());
+        for (var unit : NanoSuit.availableBursts(minecraft.player)) options.add(unit.key());
         // 0.1.11.230 (key consolidation): the core burst, with a propulsion core in the chestplate
-        var chest = minecraft.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-        if (com.miophas.singularity_iteration.common.suit.core.FrameCores.core(chest) == com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION)
-            options.add(com.miophas.singularity_iteration.common.suit.nano.NanoSuit.CORE_BURST);
-        options.add(com.miophas.singularity_iteration.common.suit.nano.NanoSuit.SQUAD_FINISHER);   // 0.1.11.311 (P8)
+        var chest = minecraft.player.getItemBySlot(EquipmentSlot.CHEST);
+        if (FrameCores.core(chest) == FrameCore.PROPULSION)
+            options.add(NanoSuit.CORE_BURST);
+        options.add(NanoSuit.SQUAD_FINISHER);   // 0.1.11.311 (P8)
         options.add("-");
         String current = sync == null ? "" : slot == 0 ? sync.primaryChoice() : sync.secondaryChoice();
         int i = Math.max(0, options.indexOf(current));
         String next = options.get(Math.floorMod(i + direction, options.size()));
-        com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.assign(slot, next);
+        NanoClient.assign(slot, next);
         sound(true);
     }
 
@@ -605,7 +625,7 @@ public class mio_icif_gui_armor_features extends Screen {
             ITunableItem.Spec spec = (ITunableItem.Spec) hover.ref();
             List<Component> lines = new ArrayList<>();
             lines.add(spec.label().copy().withStyle(ChatFormatting.AQUA));
-            for (var seq : font.getSplitter().splitLines(spec.hint(), 200, net.minecraft.network.chat.Style.EMPTY))
+            for (var seq : font.getSplitter().splitLines(spec.hint(), 200, Style.EMPTY))
                 lines.add(Component.literal(seq.getString()).withStyle(ChatFormatting.GRAY));
             lines.add(Component.translatable("gui.mio_icif.equipment_console.tuning_tip").withStyle(ChatFormatting.DARK_GRAY));
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
@@ -676,13 +696,13 @@ public class mio_icif_gui_armor_features extends Screen {
             case TUNE -> { draggingTune = row.index(); setTuneFromMouse(row, mouseX); return true; }
             case BURST -> { cycleBurst(row.index(), mouseX < left + PX + 4 + PW / 2 + 10 ? -1 : 1); return true; }
             case ORE_FILTER -> {
-                com.miophas.singularity_iteration.common.client.suit.OreScanner.cycleFilter(mouseX < left + PX + 4 + PW / 2 + 10 ? -1 : 1);
+                OreScanner.cycleFilter(mouseX < left + PX + 4 + PW / 2 + 10 ? -1 : 1);
                 sound(true);
                 return true;
             }
             case QLINKS -> {
                 sound(false);
-                if (minecraft != null) minecraft.setScreen(new com.miophas.singularity_iteration.common.client.suit.EntanglementScreen(this));
+                if (minecraft != null) minecraft.setScreen(new EntanglementScreen(this));
                 return true;
             }
             default -> { return false; }
@@ -857,7 +877,7 @@ public class mio_icif_gui_armor_features extends Screen {
             List<String> feats = activeFeatures(top.stack());
             String f = feats.isEmpty() ? Component.translatable("gui.mio_icif.energy_stats.passive").getString() : String.join(" · ", feats);
             int ly = by + 32;
-            for (var line : font.getSplitter().splitLines(f, (int) ((bw - 10) / 0.75F), net.minecraft.network.chat.Style.EMPTY)) {
+            for (var line : font.getSplitter().splitLines(f, (int) ((bw - 10) / 0.75F), Style.EMPTY)) {
                 if (ly > by + bh - 7) break;
                 DspUi.small(g, font, line.getString(), bx + 5, ly, DspUi.TEXT_DIM);
                 ly += 7;
@@ -1038,12 +1058,12 @@ public class mio_icif_gui_armor_features extends Screen {
         if (!data.hasRemote() || data.snapshot() == null) {
             String key = data.hasRemote() ? "gui.mio_icif.armory_console.unpaired" : "gui.mio_icif.armory_console.no_remote";
             int ly = y0 + 12;
-            for (var line : font.getSplitter().splitLines(Component.translatable(key).getString(), EW - 16, net.minecraft.network.chat.Style.EMPTY)) {
+            for (var line : font.getSplitter().splitLines(Component.translatable(key).getString(), EW - 16, Style.EMPTY)) {
                 g.drawString(font, line.getString(), x0 + 8, ly, DspUi.ORANGE, false);
                 ly += 10;
             }
             ly += 4;
-            for (var line : font.getSplitter().splitLines(Component.translatable("gui.mio_icif.armory_console.howto").getString(), (int) ((EW - 16) / 0.75F), net.minecraft.network.chat.Style.EMPTY)) {
+            for (var line : font.getSplitter().splitLines(Component.translatable("gui.mio_icif.armory_console.howto").getString(), (int) ((EW - 16) / 0.75F), Style.EMPTY)) {
                 DspUi.small(g, font, line.getString(), x0 + 8, ly, DspUi.TEXT_DIM);
                 ly += 8;
             }
@@ -1232,8 +1252,8 @@ public class mio_icif_gui_armor_features extends Screen {
     private List<ItemStack> wornArmor() {
         List<ItemStack> out = new ArrayList<>();
         if (minecraft == null || minecraft.player == null) return out;
-        for (var slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
-            net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) out.add(minecraft.player.getItemBySlot(slot));
+        for (var slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+            EquipmentSlot.LEGS, EquipmentSlot.FEET}) out.add(minecraft.player.getItemBySlot(slot));
         return out;
     }
 
@@ -1328,7 +1348,7 @@ public class mio_icif_gui_armor_features extends Screen {
     private void tipText(GuiGraphics g, int mouseX, int mouseY, Component title, String body) {
         List<Component> lines = new ArrayList<>();
         lines.add(title);
-        for (var line : font.getSplitter().splitLines(body, 220, net.minecraft.network.chat.Style.EMPTY))
+        for (var line : font.getSplitter().splitLines(body, 220, Style.EMPTY))
             lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
         g.renderComponentTooltip(font, lines, mouseX, mouseY);
     }
@@ -1408,7 +1428,7 @@ public class mio_icif_gui_armor_features extends Screen {
                         var mode = WingmanMode.byId(wingmanMode);
                         List<Component> lines = new ArrayList<>();
                         lines.add(Component.translatable(mode.key()).withStyle(ChatFormatting.GREEN));
-                        for (var line : font.getSplitter().splitLines(Component.translatable(mode.key() + ".tip").getString(), 200, net.minecraft.network.chat.Style.EMPTY))
+                        for (var line : font.getSplitter().splitLines(Component.translatable(mode.key() + ".tip").getString(), 200, Style.EMPTY))
                             lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
                         lines.add(Component.translatable("gui.mio_icif.wingman.mode.cycle").withStyle(ChatFormatting.DARK_GRAY));
                         g.renderComponentTooltip(font, lines, mouseX, mouseY);
@@ -1457,8 +1477,8 @@ public class mio_icif_gui_armor_features extends Screen {
         // 0.1.10.24: the texture style cards (Default / Experimental) are gone with the built-in experimental resource pack
         // 0.1.8.0: hand cover of the nano / quantum gauntlets
         DspUi.small(g, font, Component.translatable("gui.mio_icif.equipment_console.appearance.hands").getString(), x0 + 6, handY() - 9, DspUi.CYAN);
-        boolean[] states = {com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.handArmorFirstPerson(),
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.handArmorThirdPerson()};
+        boolean[] states = {FcsClientConfig.handArmorFirstPerson(),
+            FcsClientConfig.handArmorThirdPerson()};
         String[] keys = {"first_person", "third_person"};
         for (int i = 0; i < 2; i++) {
             int bx = x0 + 6 + i * 140, by = handY();
@@ -1469,17 +1489,17 @@ public class mio_icif_gui_armor_features extends Screen {
         // 0.1.9.0: frame core attachments
         int cy = coreToggleY();
         g.renderOutline(x0 + 6, cy, 9, 9, DspUi.FRAME);
-        if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.coreAttachments()) g.fill(x0 + 8, cy + 2, x0 + 13, cy + 7, DspUi.CYAN);
+        if (FcsClientConfig.coreAttachments()) g.fill(x0 + 8, cy + 2, x0 + 13, cy + 7, DspUi.CYAN);
         DspUi.small(g, font, Component.translatable("gui.mio_icif.equipment_console.appearance.core_attachments").getString(), x0 + 19, cy + 2, DspUi.TEXT);
         // 0.1.10.30: suit glow
         int gy = glowToggleY();
         g.renderOutline(x0 + 6, gy, 9, 9, DspUi.FRAME);
-        if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.suitGlow()) g.fill(x0 + 8, gy + 2, x0 + 13, gy + 7, DspUi.CYAN);
+        if (FcsClientConfig.suitGlow()) g.fill(x0 + 8, gy + 2, x0 + 13, gy + 7, DspUi.CYAN);
         DspUi.small(g, font, Component.translatable("gui.mio_icif.equipment_console.appearance.suit_glow").getString(), x0 + 19, gy + 2, DspUi.TEXT);
         // 0.1.10.31: visor glass (off by default)
         int vy = visorToggleY();
         g.renderOutline(x0 + 6, vy, 9, 9, DspUi.FRAME);
-        if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.visorGlass()) g.fill(x0 + 8, vy + 2, x0 + 13, vy + 7, DspUi.CYAN);
+        if (FcsClientConfig.visorGlass()) g.fill(x0 + 8, vy + 2, x0 + 13, vy + 7, DspUi.CYAN);
         DspUi.small(g, font, Component.translatable("gui.mio_icif.equipment_console.appearance.visor_glass").getString(), x0 + 19, vy + 2, DspUi.TEXT);
     }
 
@@ -1501,28 +1521,28 @@ public class mio_icif_gui_armor_features extends Screen {
         if (appearancePage == 1) return paletteClick(mouseX, mouseY);
         for (int i = 0; i < 2; i++) {
             if (in(mouseX, mouseY, left + AX + 6 + i * 140, handY(), 130, 9)) {
-                boolean first = com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.handArmorFirstPerson();
-                boolean third = com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.handArmorThirdPerson();
+                boolean first = FcsClientConfig.handArmorFirstPerson();
+                boolean third = FcsClientConfig.handArmorThirdPerson();
                 if (i == 0) first = !first; else third = !third;
-                com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.setHandArmor(first, third);
+                FcsClientConfig.setHandArmor(first, third);
                 sound(true);
                 return true;
             }
         }
         if (in(mouseX, mouseY, left + AX + 6, coreToggleY(), 200, 9)) {
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.setCoreAttachments(
-                !com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.coreAttachments());
+            FcsClientConfig.setCoreAttachments(
+                !FcsClientConfig.coreAttachments());
             sound(true);
             return true;
         }
         if (in(mouseX, mouseY, left + AX + 6, visorToggleY(), 200, 9)) {
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.setVisorGlass(!com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.visorGlass());
+            FcsClientConfig.setVisorGlass(!FcsClientConfig.visorGlass());
             sound(true);
             return true;
         }
         if (in(mouseX, mouseY, left + AX + 6, glowToggleY(), 200, 9)) {
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.setSuitGlow(
-                !com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.suitGlow());
+            FcsClientConfig.setSuitGlow(
+                !FcsClientConfig.suitGlow());
             sound(true);
             return true;
         }
@@ -1574,25 +1594,25 @@ public class mio_icif_gui_armor_features extends Screen {
                 SuitPreview.figure(g, box, player, preview, null);
             }
         } finally {
-            com.miophas.singularity_iteration.common.suit.SuitPalette.PREVIEW.clear();
+            SuitPalette.PREVIEW.clear();
         }
     }
 
     /** Shows the working colours on the selected piece (or every piece with "apply to all") in the preview render only. */
     private void previewPalette(int primary, int accent) {
-        com.miophas.singularity_iteration.common.suit.SuitPalette.PREVIEW.clear();
+        SuitPalette.PREVIEW.clear();
         for (int i = 0; i < 4; i++) {
             if (!paletteAll && i != palettePiece) continue;
             ItemStack stack = paletteStack(i);
-            if (com.miophas.singularity_iteration.common.suit.SuitPalette.supports(stack)) com.miophas.singularity_iteration.common.suit.SuitPalette.PREVIEW.put(stack, new com.miophas.singularity_iteration.common.suit.SuitPalette(primary, accent));
+            if (SuitPalette.supports(stack)) SuitPalette.PREVIEW.put(stack, new SuitPalette(primary, accent));
         }
     }
 
     // ================================================================== APPEARANCE: suit palette (0.1.8.0)
     private static final String[] PALETTE_SLOTS = {"head", "chest", "legs", "feet"};
-    private static final net.minecraft.world.entity.EquipmentSlot[] PALETTE_EQUIP = {
-        net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
-        net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+    private static final EquipmentSlot[] PALETTE_EQUIP = {
+        EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+        EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final int PAL_ROW = 17, PAL_LIST_W = 106, PAL_RX = 116, PAL_TRACK = 120;
     private int palettePiece;
     /** 0 = plates (primary), 1 = light strips (accent). */
@@ -1611,8 +1631,8 @@ public class mio_icif_gui_armor_features extends Screen {
     private void paletteLoad() {
         if (paletteLoadedFor == palettePiece) return;
         paletteLoadedFor = palettePiece;
-        var palette = com.miophas.singularity_iteration.common.suit.SuitPalette.of(paletteStack(palettePiece));
-        var first = com.miophas.singularity_iteration.common.suit.SuitPalette.PRESETS.get(0);
+        var palette = SuitPalette.of(paletteStack(palettePiece));
+        var first = SuitPalette.PRESETS.get(0);
         paletteWork[0] = palette == null ? first.primary() : palette.primary();
         paletteWork[1] = palette == null ? first.accent() : palette.accent();
     }
@@ -1630,7 +1650,7 @@ public class mio_icif_gui_armor_features extends Screen {
         for (int i = 0; i < 4; i++) {
             int x = x0 + 6, y = y0 + 24 + i * PAL_ROW;
             ItemStack stack = paletteStack(i);
-            boolean ok = com.miophas.singularity_iteration.common.suit.SuitPalette.supports(stack);
+            boolean ok = SuitPalette.supports(stack);
             boolean on = palettePiece == i, hot = ok && in(mouseX, mouseY, x, y, PAL_LIST_W, PAL_ROW - 2);
             g.fill(x, y, x + PAL_LIST_W, y + PAL_ROW - 2, on ? 0xFF15293A : hot ? 0xFF112130 : DspUi.BG_HI);
             g.renderOutline(x, y, PAL_LIST_W, PAL_ROW - 2, on ? DspUi.CYAN : DspUi.FRAME);
@@ -1644,7 +1664,7 @@ public class mio_icif_gui_armor_features extends Screen {
             String label = Component.translatable("gui.mio_icif.palette.piece." + PALETTE_SLOTS[i]).getString();
             DspUi.small(g, font, label, x + 17, y + 3, ok ? DspUi.TEXT : DspUi.TEXT_DIM);
             if (ok) {
-                var palette = com.miophas.singularity_iteration.common.suit.SuitPalette.of(stack);
+                var palette = SuitPalette.of(stack);
                 int p = palette == null ? 0xFF555A60 : 0xFF000000 | palette.primary(), a = palette == null ? 0xFF555A60 : 0xFF000000 | palette.accent();
                 g.fill(x + PAL_LIST_W - 22, y + 3, x + PAL_LIST_W - 13, y + 11, p);
                 g.fill(x + PAL_LIST_W - 12, y + 3, x + PAL_LIST_W - 3, y + 11, a);
@@ -1669,7 +1689,7 @@ public class mio_icif_gui_armor_features extends Screen {
             DspUi.small(g, font, Component.translatable(t == 0 ? "gui.mio_icif.palette.primary" : "gui.mio_icif.palette.accent").getString(),
                 bx + 12, by + 3, on ? DspUi.TEXT : DspUi.TEXT_DIM);
         }
-        var presets = com.miophas.singularity_iteration.common.suit.SuitPalette.PRESETS;
+        var presets = SuitPalette.PRESETS;
         for (int i = 0; i < presets.size(); i++) {
             int px = rx + i * 20, py = y0 + 42;
             var preset = presets.get(i);
@@ -1712,7 +1732,7 @@ public class mio_icif_gui_armor_features extends Screen {
         int x0 = left + AX, y0 = top + AY, rx = x0 + PAL_RX;
         for (int i = 0; i < 4; i++) {
             if (in(mouseX, mouseY, x0 + 6, y0 + 24 + i * PAL_ROW, PAL_LIST_W, PAL_ROW - 2)
-                    && com.miophas.singularity_iteration.common.suit.SuitPalette.supports(paletteStack(i))) {
+                    && SuitPalette.supports(paletteStack(i))) {
                 if (palettePiece != i) { palettePiece = i; sound(false); }
                 return true;
             }
@@ -1722,7 +1742,7 @@ public class mio_icif_gui_armor_features extends Screen {
         for (int t = 0; t < 2; t++) {
             if (in(mouseX, mouseY, rx + t * 82, y0 + 24, 80, 12)) { paletteTarget = t; sound(false); return true; }
         }
-        var presets = com.miophas.singularity_iteration.common.suit.SuitPalette.PRESETS;
+        var presets = SuitPalette.PRESETS;
         for (int i = 0; i < presets.size(); i++) {
             if (in(mouseX, mouseY, rx + i * 20, y0 + 42, 18, 14)) {
                 paletteWork[0] = presets.get(i).primary();
@@ -1753,25 +1773,25 @@ public class mio_icif_gui_armor_features extends Screen {
         paletteWork[paletteTarget] = (color & ~(255 << shift)) | (value << shift);
         // Live preview on the client copy; the server copy follows when the drag ends.
         for (int i : paletteTargets()) {
-            com.miophas.singularity_iteration.common.suit.SuitPalette.set(paletteStack(i),
-                new com.miophas.singularity_iteration.common.suit.SuitPalette(paletteWork[0], paletteWork[1]));
+            SuitPalette.set(paletteStack(i),
+                new SuitPalette(paletteWork[0], paletteWork[1]));
         }
     }
 
     private int[] paletteTargets() {
         if (!paletteAll) return new int[]{palettePiece};
-        return java.util.stream.IntStream.range(0, 4)
-            .filter(i -> com.miophas.singularity_iteration.common.suit.SuitPalette.supports(paletteStack(i))).toArray();
+        return IntStream.range(0, 4)
+            .filter(i -> SuitPalette.supports(paletteStack(i))).toArray();
     }
 
     /** Sends the working palette (or a reset) for the selected piece, or all nano pieces. */
     private void paletteSend(boolean clear) {
         for (int i : paletteTargets()) {
             ItemStack stack = paletteStack(i);
-            if (!com.miophas.singularity_iteration.common.suit.SuitPalette.supports(stack)) continue;
-            com.miophas.singularity_iteration.common.suit.SuitPalette.set(stack,
-                clear ? null : new com.miophas.singularity_iteration.common.suit.SuitPalette(paletteWork[0], paletteWork[1]));
-            PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.network.SuitPalettePacket(
+            if (!SuitPalette.supports(stack)) continue;
+            SuitPalette.set(stack,
+                clear ? null : new SuitPalette(paletteWork[0], paletteWork[1]));
+            PacketDistributor.sendToServer(new SuitPalettePacket(
                 PALETTE_SLOTS[i], paletteWork[0], paletteWork[1], clear));
         }
         if (clear) paletteLoadedFor = -1;

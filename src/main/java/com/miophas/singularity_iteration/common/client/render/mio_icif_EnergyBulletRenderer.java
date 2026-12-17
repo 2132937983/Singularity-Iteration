@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.culling.Frustum;
 
 /**
  * Energy bolt of the rifles, the plasma gun and the tachyon disruptor (0.1.8.3 rewrite).
@@ -52,7 +53,7 @@ public class mio_icif_EnergyBulletRenderer extends EntityRenderer<mio_icif_energ
     }
 
     @Override
-    public boolean shouldRender(mio_icif_energy_bullet entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+    public boolean shouldRender(mio_icif_energy_bullet entity, Frustum frustum, double x, double y, double z) {
         // the beam reaches back to the muzzle: test a box that covers the tail too
         return entity.shouldRender(x, y, z) && frustum.isVisible(entity.getBoundingBox().inflate(MAX_LENGTH));
     }

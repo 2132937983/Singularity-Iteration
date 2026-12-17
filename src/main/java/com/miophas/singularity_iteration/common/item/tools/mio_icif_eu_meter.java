@@ -22,9 +22,15 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyTerminalBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
+import com.miophas.singularity_iteration.core.api.tool.IToolModeProvider;
+import java.util.Arrays;
+import java.util.Locale;
 
 @SuppressWarnings("null")
-public class mio_icif_eu_meter extends Item implements IEUMeterItem, com.miophas.singularity_iteration.core.api.tool.IToolModeProvider {
+public class mio_icif_eu_meter extends Item implements IEUMeterItem, IToolModeProvider {
 
     /**
      * 0.1.11.200 (T5c, decision D7): the multimeter's probe. The EU meter, the wind meter and the geomagnetic detector were
@@ -36,26 +42,26 @@ public class mio_icif_eu_meter extends Item implements IEUMeterItem, com.miophas
     private static final String TAG_PROBE = "MeterProbe";
 
     public static Probe getProbe(ItemStack stack) {
-        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        var data = stack.get(DataComponents.CUSTOM_DATA);
         int i = data == null ? 0 : data.copyTag().getInt(TAG_PROBE);
         return Probe.values()[Math.max(0, Math.min(Probe.values().length - 1, i))];
     }
 
     private static Component probeName(Probe probe) {
-        return Component.translatable("item.mio_icif.item_tool_meter.probe." + probe.name().toLowerCase(java.util.Locale.ROOT));
+        return Component.translatable("item.mio_icif.item_tool_meter.probe." + probe.name().toLowerCase(Locale.ROOT));
     }
 
     @Override
     public void toggleActive(ItemStack stack, Player player) {
         Probe next = Probe.values()[(getProbe(stack).ordinal() + 1) % Probe.values().length];
-        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, stack,
+        CustomData.update(DataComponents.CUSTOM_DATA, stack,
             tag -> tag.putInt(TAG_PROBE, next.ordinal()));
         player.displayClientMessage(Component.translatable("item.mio_icif.item_tool_meter.probe_switched", probeName(next)), true);
     }
 
     @Override
     public List<Component> toolModes(ItemStack stack) {
-        return java.util.Arrays.stream(Probe.values()).map(mio_icif_eu_meter::probeName).toList();
+        return Arrays.stream(Probe.values()).map(mio_icif_eu_meter::probeName).toList();
     }
 
     @Override
@@ -88,7 +94,7 @@ public class mio_icif_eu_meter extends Item implements IEUMeterItem, com.miophas
         if (probe != Probe.ENERGY) {
             if (!level.isClientSide) {
                 if (probe == Probe.WIND) {
-                    if (level.getBlockEntity(context.getClickedPos()) instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator generator) {
+                    if (level.getBlockEntity(context.getClickedPos()) instanceof mio_icif_Wind_Kinetic_Generator generator) {
                         MeterReadings.windOf(player, generator);
                     } else {
                         MeterReadings.windHere(player);
@@ -111,9 +117,9 @@ public class mio_icif_eu_meter extends Item implements IEUMeterItem, com.miophas
         BlockPos pos = context.getClickedPos();
         IEnergyTile energyTile = resolveEnergyTile(level, pos);
         var targetBe = level.getBlockEntity(pos);
-        boolean networkTarget = com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.isConductor(targetBe)
-            || com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.isTransformer(targetBe)
-            || targetBe instanceof com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyTerminalBlockEntity;
+        boolean networkTarget = NetworkWalker.isConductor(targetBe)
+            || NetworkWalker.isTransformer(targetBe)
+            || targetBe instanceof EnergyTerminalBlockEntity;
 
         if (energyTile == null && !networkTarget) {
             if (!level.isClientSide) {

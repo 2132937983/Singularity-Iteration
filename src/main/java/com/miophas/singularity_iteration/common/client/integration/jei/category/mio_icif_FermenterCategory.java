@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
+import java.util.Arrays;
 
 /**
  * Fermenter (mio_icif:fermenter JSON recipes): input fluid and heat give the output fluid, plus the
@@ -51,7 +52,7 @@ public class mio_icif_FermenterCategory extends AbstractJeiRecipeCategory<Fermen
     @Override
     protected void setRecipeFor(IRecipeLayoutBuilder builder, FermenterRecipe recipe, IFocusGroup focuses) {
         SiJei.fluids(builder, RecipeIngredientRole.INPUT, IN_X, ROW_Y,
-            java.util.Arrays.stream(recipe.getInput().getFluids()).map(FluidStack::getFluid).distinct().toList(), recipe.getInput().amount());
+            Arrays.stream(recipe.getInput().getFluids()).map(FluidStack::getFluid).distinct().toList(), recipe.getInput().amount());
         SiJei.fluid(builder, RecipeIngredientRole.OUTPUT, OUT_X, ROW_Y, recipe.getOutput());
         ItemStack byproduct = recipe.getByproduct();
         if (!byproduct.isEmpty()) SiJei.output(builder, OUT_X + 18, ROW_Y).addItemStack(byproduct);

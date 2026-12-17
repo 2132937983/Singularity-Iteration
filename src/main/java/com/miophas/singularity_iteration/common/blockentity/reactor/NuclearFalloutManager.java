@@ -15,6 +15,8 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import net.minecraft.core.BlockPos;
 
 /** Deferred fallout resumes on chunk load without force-loading terrain or replaying pressure damage. */
 @EventBusSubscriber(modid=Singularity_Iteration.MOD_ID)
@@ -27,7 +29,7 @@ public final class NuclearFalloutManager {
         var data=NuclearFalloutState.get(level);var region=new NuclearFalloutState.Region(center,radius,radiusY,System.currentTimeMillis());
         region.transmute=true;   // 0.1.10.36: deepslate ores in the blast become deepslate iridium ore
         // 0.1.10.37: a share of them (0.02 % by default), the config value at the moment of the blast
-        region.transmuteChance=com.miophas.singularity_iteration.common.Singularity_Iteration_Config.NUKE_IRIDIUM_ORE_CHANCE.get();
+        region.transmuteChance=Singularity_Iteration_Config.NUKE_IRIDIUM_ORE_CHANCE.get();
         data.regions.put(id,region);data.setDirty();
     }
     public static void ready(ServerLevel level,UUID id){
@@ -67,7 +69,7 @@ public final class NuclearFalloutManager {
         }
     }
     @SubscribeEvent public static void tick(ServerTickEvent.Pre event){
-        if(!com.miophas.singularity_iteration.common.Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get())return;
+        if(!Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get())return;
         // A load event does not guarantee immediate FULL availability, and an address can
         // remain tracked while its chunk waits for deferred unloading. Rotate retries so
         // those addresses cannot monopolize the bounded probe budget as players travel.
@@ -82,7 +84,7 @@ public final class NuclearFalloutManager {
             if(chunk==null){retry.add(key);continue;}
             if(!ExplosionWorkScheduler.hasCapacity(key.level)){retry.add(key);break;}
             var task=new NuclearFalloutChunkTask(key.level,region,chunk,data,()->data.regions.get(key.region)==region);
-            if(ExplosionWorkScheduler.trySubmitCleanup(key.level,net.minecraft.core.BlockPos.containing(region.center),NuclearFalloutManager.class,task,()->{
+            if(ExplosionWorkScheduler.trySubmitCleanup(key.level,BlockPos.containing(region.center),NuclearFalloutManager.class,task,()->{
                 try{boolean done=task.getAsBoolean();if(done){ACTIVE.remove(key);if(!region.chunkDone(key.chunk)&&LOADED.getOrDefault(key.level,Set.of()).contains(key.chunk))PENDING.add(key);}return done;}
                 catch(RuntimeException failure){ACTIVE.remove(key);throw failure;}
             })){ACTIVE.add(key);}else retry.add(key);

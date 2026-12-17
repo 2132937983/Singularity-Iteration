@@ -13,6 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.client.area.AreaPreviewClient;
 
 /**
  * Server -> client: work areas of one or more machines for the Area Preview.
@@ -64,6 +65,6 @@ public record AreaPreviewPacket(List<Entry> entries, boolean toggle, int ticks) 
     public static void handle(AreaPreviewPacket packet, IPayloadContext context) {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
         context.enqueueWork(() ->
-            com.miophas.singularity_iteration.common.client.area.AreaPreviewClient.accept(packet));
+            AreaPreviewClient.accept(packet));
     }
 }

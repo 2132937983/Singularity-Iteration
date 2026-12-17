@@ -10,7 +10,7 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
  * It gives the cable tier query with the return type {@link CableTier}.
  * New code should use {@link com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock}.
  */
-public interface IGeneratorBlockEntity extends com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock {
+public interface IGeneratorBlockEntity extends IGeneratorBlock {
 
     /**
      * Gets the cable tier (as the internal type).

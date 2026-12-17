@@ -9,6 +9,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.SolarProfile;
+import com.miophas.singularity_iteration.common.energy.SolarRoutes;
+import net.minecraft.network.chat.Component;
 
 @SuppressWarnings("null")
 public class mio_icif_PhotonResonanceSolarGenerator extends mio_icif_MetsSolarGeneratorBase {
@@ -19,10 +22,10 @@ public class mio_icif_PhotonResonanceSolarGenerator extends mio_icif_MetsSolarGe
     /** 0.1.11.103: HV like the ultimate hybrid of the same rank (was EV); a lower voltage is safe for old cabling. */
     public static final int TIER = 3;
     public static final int SKY_UPDATE_INTERVAL = 128;
-    public static final float NIGHT_SHARE = com.miophas.singularity_iteration.common.energy.SolarRoutes.PHOTON_NIGHT;
+    public static final float NIGHT_SHARE = SolarRoutes.PHOTON_NIGHT;
     /** 0.1.11.102: route B, photon resonance (see SolarRoutes). */
-    public static final com.miophas.singularity_iteration.common.energy.SolarProfile PROFILE =
-        com.miophas.singularity_iteration.common.energy.SolarRoutes.PHOTON;
+    public static final SolarProfile PROFILE =
+        SolarRoutes.PHOTON;
 
     public mio_icif_PhotonResonanceSolarGenerator(BlockPos pos, BlockState state) {
         super(pos, state, DAY_POWER, CAPACITY, TIER, NIGHT_SHARE, mio_icif_block_entities.PHOTON_RESONANCE_SOLAR_GENERATOR_ENTITY_TYPE.get(), PROFILE);
@@ -34,7 +37,7 @@ public class mio_icif_PhotonResonanceSolarGenerator extends mio_icif_MetsSolarGe
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.photon_resonance_solar_generator");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.photon_resonance_solar_generator");
     }
 }

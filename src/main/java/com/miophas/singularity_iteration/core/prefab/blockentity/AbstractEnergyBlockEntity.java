@@ -28,6 +28,28 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.Set;
+import com.miophas.singularity_iteration.core.api.energy.EnergyProductionListeners;
+import com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable;
+import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyConductor;
+import com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority;
+import com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority;
+import com.miophas.singularity_iteration.core.api.energy.storage.IEUEnergyStorage;
+import com.miophas.singularity_iteration.core.api.machine.IEnergyBlock;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.runtime.PerfCounters;
+import com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource;
+import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
+import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
+import java.util.ArrayList;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * <p><b>EN:</b> Base class of every EU block entity (machines, generators, storage, transformers).
@@ -47,14 +69,14 @@ import java.util.Set;
 @SuppressWarnings("null")
 public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity implements MenuProvider,
         IEnergySource, IEnergySink,
-        com.miophas.singularity_iteration.core.api.machine.IEnergyBlock,
-        IUpgradableBlock, IWrenchable, com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable,
-        com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority {
+        IEnergyBlock,
+        IUpgradableBlock, IWrenchable, IRemoteSwitchable,
+        ILoadPriority {
     /** 0.1.10.10 (D7): counts server-side setChanged() calls for /mio_icif perf. */
     @Override
     public void setChanged() {
         if (level != null && !level.isClientSide)
-            com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.SET_CHANGED);
+            PerfCounters.add(PerfCounters.Kind.SET_CHANGED);
         super.setChanged();
     }
 
@@ -69,23 +91,23 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
      */
     protected double produce(double eu) {
         if (!(eu > 0)) return 0;
-        double stored = energyStorage.scexGenerateEnergy(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.fromDouble(eu), false).toDouble();
-        com.miophas.singularity_iteration.core.api.energy.EnergyProductionListeners.fire(this, stored);   // 0.1.11.80
+        double stored = energyStorage.scexGenerateEnergy(EnergyAmount.fromDouble(eu), false).toDouble();
+        EnergyProductionListeners.fire(this, stored);   // 0.1.11.80
         return stored;
     }
 
     protected final CustomEUEnergyStorage energyStorage;
-    private com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge scexFe;
+    private FeMachineBridge scexFe;
     private CustomEUEnergyStorage[] scexEuPorts;
     // The wrapper is a live view over this block entity; reuse it on hot API paths
     // instead of allocating a new adapter for every upgrade/energy query.
     private IEnergyTileAccess energyApi;
     @org.jetbrains.annotations.ApiStatus.Internal
-    public final com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge scexFeBridge() {
-        if (scexFe == null) scexFe = new com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge(this);
+    public final FeMachineBridge scexFeBridge() {
+        if (scexFe == null) scexFe = new FeMachineBridge(this);
         return scexFe;
     }
-    public net.neoforged.neoforge.energy.IEnergyStorage scexFeCapability(@Nullable Direction side) {
+    public IEnergyStorage scexFeCapability(@Nullable Direction side) {
         // Conductors, transformers and converter/multiblock proxy ports retain their own interfaces.
         if (!(this instanceof AbstractProcessingMachineBlockEntity) && !(this instanceof AbstractEnergyStorageBlockEntity)
                 && !supportsFeCapability()) return null;
@@ -99,15 +121,15 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
     /** Cut from the grid by a remote switch (energy management terminal). */
     private boolean remoteDisabled;
     /** 0.1.10.22 (G4): priority of this load or storage block when the grid has too little energy. */
-    private com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority loadPriority =
-        com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority.NORMAL;
+    private LoadPriority loadPriority =
+        LoadPriority.NORMAL;
 
     @Override
-    public com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority loadPriority() { return loadPriority; }
+    public LoadPriority loadPriority() { return loadPriority; }
 
     /** 0.1.10.22 (G4): a new priority takes effect in the next grid round (it is an input of the round, not a topology change). */
     @Override
-    public void setLoadPriority(com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority priority) {
+    public void setLoadPriority(LoadPriority priority) {
         if (priority == null || priority == loadPriority) return;
         loadPriority = priority;
         setChanged();
@@ -122,8 +144,8 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
         remoteDisabled = disabled;
         setChanged();
         // Ports change: revoke routes now and republish the endpoint's faces.
-        com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.conductorPortsChanged(this);
-        com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
+        IndependentSiEnergy.conductorPortsChanged(this);
+        IndependentSiEnergy.changed(this);
     }
     
 
@@ -135,14 +157,14 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
                                  long capacity, long maxReceive, long maxExtract, CableTier cableTier) {
         super(type, pos, state);
         this.energyStorage = new CustomEUEnergyStorage(capacity, maxReceive, maxExtract, cableTier);
-        this.energyStorage.scexSetNetworkControlled(com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.controls(state));
+        this.energyStorage.scexSetNetworkControlled(IndependentSiEnergy.controls(state));
     }
 
     public AbstractEnergyBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type,
                                  long capacity, long maxReceive, long maxExtract, ICableTier cableTier) {
         super(type, pos, state);
         this.energyStorage = new CustomEUEnergyStorage(capacity, maxReceive, maxExtract, CableTier.fromICableTier(cableTier));
-        this.energyStorage.scexSetNetworkControlled(com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.controls(state));
+        this.energyStorage.scexSetNetworkControlled(IndependentSiEnergy.controls(state));
     }
     
     @Override
@@ -163,18 +185,18 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
      * {@code true} when this machine loads and {@code false} when it is removed / unloaded.
      */
     @Nullable
-    public static volatile java.util.function.BiConsumer<AbstractEnergyBlockEntity, Boolean> STATUS_LIFECYCLE;
+    public static volatile BiConsumer<AbstractEnergyBlockEntity, Boolean> STATUS_LIFECYCLE;
 
-    private com.miophas.singularity_iteration.core.api.machine.MachineStatus clientMachineStatus =
-        com.miophas.singularity_iteration.core.api.machine.MachineStatus.OFF;
+    private MachineStatus clientMachineStatus =
+        MachineStatus.OFF;
 
     /**
      * Server: the current lamp state. Default: green while the block's run flag (lit / active /
      * working / running) is set, dark otherwise. Machines and generators refine this.
      */
-    public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus() {
-        return runFlag() ? com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING
-            : com.miophas.singularity_iteration.core.api.machine.MachineStatus.OFF;
+    public MachineStatus machineStatus() {
+        return runFlag() ? MachineStatus.RUNNING
+            : MachineStatus.OFF;
     }
 
     /** True when the block state carries a set run flag (lit / active / working / running). */
@@ -188,27 +210,27 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
     }
 
     /** The boolean properties named lit / active / working / running of each block. */
-    private static final java.util.concurrent.ConcurrentHashMap<net.minecraft.world.level.block.Block,
-        net.minecraft.world.level.block.state.properties.BooleanProperty[]> RUN_FLAGS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Block,
+        BooleanProperty[]> RUN_FLAGS = new ConcurrentHashMap<>();
 
-    private static net.minecraft.world.level.block.state.properties.BooleanProperty[] runFlagsOf(net.minecraft.world.level.block.Block block) {
-        var found = new java.util.ArrayList<net.minecraft.world.level.block.state.properties.BooleanProperty>();
+    private static BooleanProperty[] runFlagsOf(Block block) {
+        var found = new ArrayList<BooleanProperty>();
         for (var property : block.getStateDefinition().getProperties()) {
-            if (property instanceof net.minecraft.world.level.block.state.properties.BooleanProperty flag) {
+            if (property instanceof BooleanProperty flag) {
                 String name = flag.getName();
                 if (name.equals("lit") || name.equals("active") || name.equals("working") || name.equals("running")) found.add(flag);
             }
         }
-        return found.toArray(new net.minecraft.world.level.block.state.properties.BooleanProperty[0]);
+        return found.toArray(new BooleanProperty[0]);
     }
 
     /** Client: lamp state last received from the server. */
-    public com.miophas.singularity_iteration.core.api.machine.MachineStatus clientMachineStatus() {
+    public MachineStatus clientMachineStatus() {
         return clientMachineStatus;
     }
 
     /** Client: applies a synced lamp state and re-meshes the block (only when it changed). */
-    public void acceptClientMachineStatus(com.miophas.singularity_iteration.core.api.machine.MachineStatus status) {
+    public void acceptClientMachineStatus(MachineStatus status) {
         if (status == null || status == clientMachineStatus) return;
         clientMachineStatus = status;
         if (level != null && level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 8);
@@ -222,14 +244,14 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
         // 0.1.11.272: a block that is not network owned (only the two zero-capacity fluid distributors) no longer posts
         // the old grid's tile events
         if (level != null && !isClient && energyStorage.scexNetworkControlled())
-            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
+            IndependentSiEnergy.changed(this);
     }
     
     @Override
     public void setRemoved() {
         if (level != null && !level.isClientSide && STATUS_LIFECYCLE != null) STATUS_LIFECYCLE.accept(this, false);
         if (level != null && !level.isClientSide && energyStorage.scexNetworkControlled()) {
-            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
+            IndependentSiEnergy.changed(this);
             energyStorage.scexRetireNetworkCell();
         }
         if (scexFe != null) scexFe.clear();
@@ -241,11 +263,11 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
         super.clearRemoved();
         boolean isClient = level != null && level.isClientSide;
         if (level != null && !isClient && energyStorage.scexNetworkControlled())
-            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
+            IndependentSiEnergy.changed(this);
     }
 
     public void refreshRegistration() {
-        if (energyStorage.scexNetworkControlled()) com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
+        if (energyStorage.scexNetworkControlled()) IndependentSiEnergy.changed(this);
     }
     
     protected void setAsPowerSource(long powerOutput) {
@@ -300,14 +322,14 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
 
     /** The stored energy with the part below one EU. */
     @org.jetbrains.annotations.ApiStatus.Internal
-    public final com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount exactEnergy() {
+    public final EnergyAmount exactEnergy() {
         return energyStorage.scexExactAmount();
     }
 
     /** Takes an exact amount (with the part below one EU); returns what was taken. */
     @org.jetbrains.annotations.ApiStatus.Internal
-    public final com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount useExactEnergy(
-            com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount amount, boolean simulate) {
+    public final EnergyAmount useExactEnergy(
+            EnergyAmount amount, boolean simulate) {
         return energyStorage.scexConsumeEnergy(amount, simulate);
     }
 
@@ -343,7 +365,7 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
 
     protected long apiGenerateEnergy(long amount, boolean simulate) {
         long stored = energyStorage.generateEnergyInternal(amount, simulate);
-        if (!simulate) com.miophas.singularity_iteration.core.api.energy.EnergyProductionListeners.fire(this, stored);   // 0.1.11.80
+        if (!simulate) EnergyProductionListeners.fire(this, stored);   // 0.1.11.80
         return stored;
     }
     
@@ -493,7 +515,7 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
         isPowerSource = s.io("is_power_source", isPowerSource, StateIO.SYNC, StateIO.PLACE);
         powerOutput = s.io("power_output", powerOutput, StateIO.SYNC, StateIO.PLACE);
         remoteDisabled = s.opt("remote_disabled", remoteDisabled, false, StateIO.PLACE);
-        loadPriority = s.opt("load_priority", loadPriority, com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority.NORMAL);
+        loadPriority = s.opt("load_priority", loadPriority, LoadPriority.NORMAL);
     }
 
     @Override
@@ -508,7 +530,7 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
     }
 
     /** Public transfer port sharing direction checks and the native/FE ledger. */
-    public com.miophas.singularity_iteration.core.api.energy.storage.IEUEnergyStorage euPort(@Nullable Direction side) {
+    public IEUEnergyStorage euPort(@Nullable Direction side) {
         return getEnergyStorageCapability(side);
     }
 
@@ -534,17 +556,17 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
 
         private boolean live() {
             if (!energyStorage.scexNetworkControlled() || isRemoved()
-                    || !(AbstractEnergyBlockEntity.this.level instanceof net.minecraft.server.level.ServerLevel world)
+                    || !(AbstractEnergyBlockEntity.this.level instanceof ServerLevel world)
                     || !world.getServer().isSameThread()) return false;
             var pos = worldPosition;
             var chunk = world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-            return chunk != null && world.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(pos))
-                && chunk.getBlockEntity(pos, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK)
+            return chunk != null && world.shouldTickBlocksAt(ChunkPos.asLong(pos))
+                && chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK)
                     == AbstractEnergyBlockEntity.this;
         }
 
         private boolean accepts() {
-            if (!live() || AbstractEnergyBlockEntity.this instanceof com.miophas.singularity_iteration.core.api.energy.grid.IEnergyConductor
+            if (!live() || AbstractEnergyBlockEntity.this instanceof IEnergyConductor
                     || !AbstractEnergyBlockEntity.this.canConnect(side)) return false;
             if (AbstractEnergyBlockEntity.this instanceof AbstractEnergyStorageBlockEntity box)
                 // Legacy wireless input queries the aggregate (null) EU port.
@@ -553,11 +575,11 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
         }
 
         private boolean emits() {
-            if (!live() || AbstractEnergyBlockEntity.this instanceof com.miophas.singularity_iteration.core.api.energy.grid.IEnergyConductor
+            if (!live() || AbstractEnergyBlockEntity.this instanceof IEnergyConductor
                     || !AbstractEnergyBlockEntity.this.canConnect(side)) return false;
             if (AbstractEnergyBlockEntity.this instanceof AbstractEnergyStorageBlockEntity box)
                 return side == null || box.canProvidePowerFromSide(side);
-            if (AbstractEnergyBlockEntity.this instanceof com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource demand
+            if (AbstractEnergyBlockEntity.this instanceof DemandEnergySource demand
                     && (demand.outputFaces() & (side == null ? 63 : 1 << side.ordinal())) == 0) return false;
             return AbstractEnergyBlockEntity.this.isPowerSource();
         }
@@ -670,7 +692,7 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
     }
 
     @Override
-    public net.minecraft.world.level.block.state.BlockState getBlockState() {
+    public BlockState getBlockState() {
         return super.getBlockState();
     }
 }

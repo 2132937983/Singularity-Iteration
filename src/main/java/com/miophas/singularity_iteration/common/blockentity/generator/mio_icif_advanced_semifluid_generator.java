@@ -30,6 +30,18 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.EngineGovernor;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.ConsumableGeneration;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 @SuppressWarnings("null")
 public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBlockEntity implements EngineMachine {
@@ -66,7 +78,7 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
         // 0.1.11.12: every semifluid fuel (it took only biogas)
         this.fuelTank = new FluidTank(FUEL_CAPACITY, fluidStack -> SemifluidFuels.accepts(fluidStack.getFluid())) {
             @Override protected void onContentsChanged() {
-                com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_advanced_semifluid_generator.this);
+                ContainerToTank.markUnsaved(mio_icif_advanced_semifluid_generator.this);
             }
         };
     }
@@ -75,7 +87,7 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
         // 0.1.10.6: also partly filled cells and containers of other mods (through the fluid capability)
         if (isKnownFuelBucket(stack)) return true;
         for (var fluid : SemifluidFuels.acceptedFluids())
-            if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(stack, fluid)) return true;
+            if (FluidContainerSlots.holds(stack, fluid)) return true;
         return false;
     }
 
@@ -84,8 +96,8 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
     }
 
     /** 0.1.11.12: the fuel in one of this mod's buckets or cells (null for anything else). */
-    private static net.minecraft.world.level.material.Fluid knownFuelFluid(ItemStack stack) {
-        if (stack.getItem() instanceof net.minecraft.world.item.BucketItem bucket && SemifluidFuels.accepts(bucket.content)) return bucket.content;
+    private static Fluid knownFuelFluid(ItemStack stack) {
+        if (stack.getItem() instanceof BucketItem bucket && SemifluidFuels.accepts(bucket.content)) return bucket.content;
         var cell = mio_icif_cells.getCellFluid(stack);
         return !cell.isEmpty() && SemifluidFuels.accepts(cell.getFluid()) ? cell.getFluid() : null;
     }
@@ -94,7 +106,7 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
      * 0.1.11.12: EU per mB of a fuel: the basic semifluid generator's value x 1.25 (biogas 40, diesel 160, crude oil 20,
      * biomass 10). It burnt biogas only, at 24 EU/mB, less than the basic generator's 32.
      */
-    public static long euPerMb(net.minecraft.world.level.material.Fluid fluid) {
+    public static long euPerMb(Fluid fluid) {
         var value = SemifluidFuels.generatorValue(fluid);
         return value == null ? 0 : value.energyPerMb() * 5 / 4;
     }
@@ -110,7 +122,7 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
     private void handleFuelBucketSlot() {
         ItemStack held = itemHandler.getStackInSlot(FUEL_BUCKET_SLOT);
         if (!held.isEmpty() && !isKnownFuelBucket(held)) {
-            if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, SemifluidFuels::accepts)) setChanged();
+            if (FluidContainerSlots.emptyInto(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, SemifluidFuels::accepts)) setChanged();
             return;
         }
         scexFillFuelContainer();
@@ -168,7 +180,7 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
 
     @Override
     protected void chargeItems() {
-        if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
+        if (SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_advanced_semifluid_generator blockEntity) {
@@ -273,7 +285,7 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
         return new EngineMenu<>(mio_icif_menus.ADVANCED_SEMIFLUID_GENERATOR_MENU_TYPE.get(), containerId, playerInventory, this, SemifluidFuels::accepts);   // 0.1.11.15
     }
 
-    public static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
             Capabilities.FluidHandler.BLOCK,
             mio_icif_block_entities.ADVANCED_SEMIFLUID_GENERATOR_ENTITY_TYPE.get(),
@@ -292,14 +304,14 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
             : new FluidStack(fluid, FUEL_PER_BUCKET);
         var empty = cell ? api.getFluidCellEmptyContainer(input.copyWithCount(1)) : new ItemStack(Items.BUCKET);
         if (contents.isEmpty() || contents.getFluid() != fluid || empty.isEmpty()) return;
-        if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.transfer(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, contents, empty)) setChanged();
+        if (ContainerToTank.transfer(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, contents, empty)) setChanged();
     }
 
     private void scexReadFuelCredit(CompoundTag tag) {
-        if (tag.contains("scex_fuel_credit_eu", net.minecraft.nbt.Tag.TAG_LONG)) {
+        if (tag.contains("scex_fuel_credit_eu", Tag.TAG_LONG)) {
             scexFuelCredit = Math.clamp(tag.getLong("scex_fuel_credit_eu"), 0L, ENERGY_PER_BUCKET);
         } else {
-            scexFuelCredit = com.miophas.singularity_iteration.core.runtime.energy.engine.ConsumableGeneration.legacyCredit(currentFuelBurning,
+            scexFuelCredit = ConsumableGeneration.legacyCredit(currentFuelBurning,
                 currentFuelEnergyGenerated, ENERGY_PER_BUCKET / FUEL_PER_BUCKET, FUEL_PER_BUCKET);
             currentFuelBurning = 0;
             currentFuelEnergyGenerated = 0;
@@ -309,12 +321,12 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
     /** 0.1.11.13: comparator by the fuel in the tank. */
     @Override
     public int comparatorSignal() {
-        return com.miophas.singularity_iteration.core.api.machine.IComparatorSource.fill(fuelTank.getFluidAmount(), fuelTank.getCapacity());
+        return IComparatorSource.fill(fuelTank.getFluidAmount(), fuelTank.getCapacity());
     }
 
     // ---- 0.1.11.15: the engine -----------------------------------------------------------------------------------------
 
-    protected final com.miophas.singularity_iteration.common.energy.EngineGovernor engine = new com.miophas.singularity_iteration.common.energy.EngineGovernor(6);
+    protected final EngineGovernor engine = new EngineGovernor(6);
 
     /** Full output in EU/t of the fuel in the tank (multiplier included); 0 without fuel. */
     public double engineRated() {
@@ -328,7 +340,7 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
 
     public FluidTank getFuelTank() { return fuelTank; }
 
-    public com.miophas.singularity_iteration.common.energy.EngineGovernor getEngine() { return engine; }
+    public EngineGovernor getEngine() { return engine; }
 
     private void engineTick(Level level, BlockPos pos) {
         boolean wasBurning = burnTime > 0;
@@ -340,10 +352,10 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
         burnDuration = 1;
         if (wasBurning != burnTime > 0) {
             BlockState now = level.getBlockState(pos);
-            if (now.getBlock().getStateDefinition().getProperty("active") instanceof net.minecraft.world.level.block.state.properties.BooleanProperty active
+            if (now.getBlock().getStateDefinition().getProperty("active") instanceof BooleanProperty active
                     && now.getValue(active) != burnTime > 0)
                 level.setBlock(pos, now.setValue(active, burnTime > 0), 3);
         }
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        TickMarks.saved(this);
     }
 }

@@ -11,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import java.util.function.Function;
 
 /**
  * 通用单输入配方序列化器。The sixth factory argument is one optional float: {@code "experience"} by
@@ -21,7 +22,7 @@ public class GenericSingleInputRecipeSerializer implements RecipeSerializer<Abst
     private final RecipeFactory factory;
     private final String extraField;
     private final float extraDefault;
-    private final java.util.function.Function<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>, Float> extra;
+    private final Function<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>, Float> extra;
 
     public GenericSingleInputRecipeSerializer() {
         this(ElectricFurnaceRecipe::new);
@@ -33,7 +34,7 @@ public class GenericSingleInputRecipeSerializer implements RecipeSerializer<Abst
 
     /** {@code extraField}: the JSON name of the sixth factory argument; {@code extra} reads it back from a recipe. */
     public GenericSingleInputRecipeSerializer(RecipeFactory factory, String extraField, float extraDefault,
-                                              java.util.function.Function<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>, Float> extra) {
+                                              Function<AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput>, Float> extra) {
         this.factory = factory;
         this.extraField = extraField;
         this.extraDefault = extraDefault;

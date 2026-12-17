@@ -13,6 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.entity.TntMinecartRenderer;
 
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
@@ -50,7 +51,7 @@ public class mio_icif_IC_TNT_Renderer extends EntityRenderer<mio_icif_Entity_IC_
         }
 
         // 使用TntMinecartRenderer的渲染方法来渲染白色闪烁效果
-        net.minecraft.client.renderer.entity.TntMinecartRenderer.renderWhiteSolidBlock(
+        TntMinecartRenderer.renderWhiteSolidBlock(
             this.blockRenderer,
             blockState,
             poseStack,

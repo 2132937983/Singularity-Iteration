@@ -20,6 +20,14 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /**
  * 模式存储机方块类
@@ -57,23 +65,23 @@ public class mio_icif_block_pattern_storage extends mio_icif_entity_block {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof mio_icif_pattern_storage storage
-                && com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess.valid(player, storage)) player.openMenu(storage);
+                && MachineMenuAccess.valid(player, storage)) player.openMenu(storage);
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         var drops = super.getDrops(state, params);
-        var tile = params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY);
+        var tile = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (tile instanceof mio_icif_pattern_storage storage) {
             for (var stack : drops) if (stack.is(this.asItem())) {
-                var data = stack.getOrDefault(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
-                data.putString("id", net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(storage.getType()).toString());
+                var data = stack.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY).copyTag();
+                data.putString("id", BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(storage.getType()).toString());
                 data.putLong("energy", storage.getEnergyStorage().getAmount());
                 data.putLong("scex_energy_fraction", storage.savedEnergyFraction());
                 storage.savePatternData(data, params.getLevel().registryAccess());
                 // The memory slot drops separately through the normal Container removal path.
-                stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.of(data));
+                stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(data));
             }
         }
         return drops;

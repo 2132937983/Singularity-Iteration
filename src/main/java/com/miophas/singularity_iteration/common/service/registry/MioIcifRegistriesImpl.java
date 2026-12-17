@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.Locale;
 
 /**
  * mio_icif 注册表 API 实现
@@ -411,7 +412,7 @@ public class MioIcifRegistriesImpl implements IMioIcifRegistries {
      */
     public Collection<Block> searchBlocks(String keyword) {
         if (keyword == null || keyword.isEmpty()) return Collections.emptyList();
-        String lowerKeyword = keyword.toLowerCase(java.util.Locale.ROOT);
+        String lowerKeyword = keyword.toLowerCase(Locale.ROOT);
         return getAllBlocks().entrySet().stream()
             .filter(entry -> entry.getKey().getPath().contains(lowerKeyword))
             .map(Map.Entry::getValue)
@@ -426,7 +427,7 @@ public class MioIcifRegistriesImpl implements IMioIcifRegistries {
      */
     public Collection<Item> searchItems(String keyword) {
         if (keyword == null || keyword.isEmpty()) return Collections.emptyList();
-        String lowerKeyword = keyword.toLowerCase(java.util.Locale.ROOT);
+        String lowerKeyword = keyword.toLowerCase(Locale.ROOT);
         return getAllItems().entrySet().stream()
             .filter(entry -> entry.getKey().getPath().contains(lowerKeyword))
             .map(Map.Entry::getValue)

@@ -9,6 +9,8 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import java.util.OptionalInt;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Compressor recipe.
@@ -77,7 +79,7 @@ public class mio_icif_CompressorRecipe implements Recipe<mio_icif_CompressorReci
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.PISTON);
+        return new ItemStack(Blocks.PISTON);
     }
 
     /**
@@ -94,13 +96,13 @@ public class mio_icif_CompressorRecipe implements Recipe<mio_icif_CompressorReci
     public int getEnergyPerTickRaw() { return energyPerTick; }
 
     /** 0.1.11.112 (processing overhaul M5): the time the recipe sets, if any. */
-    public java.util.OptionalInt processingTimeOverride() {
-        return processingTime > 0 ? java.util.OptionalInt.of(processingTime) : java.util.OptionalInt.empty();
+    public OptionalInt processingTimeOverride() {
+        return processingTime > 0 ? OptionalInt.of(processingTime) : OptionalInt.empty();
     }
 
     /** 0.1.11.112 (processing overhaul M5): the EU/t the recipe sets, if any. */
-    public java.util.OptionalInt energyPerTickOverride() {
-        return energyPerTick > 0 ? java.util.OptionalInt.of(energyPerTick) : java.util.OptionalInt.empty();
+    public OptionalInt energyPerTickOverride() {
+        return energyPerTick > 0 ? OptionalInt.of(energyPerTick) : OptionalInt.empty();
     }
 
     /**

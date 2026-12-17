@@ -28,6 +28,9 @@ import com.mojang.serialization.MapCodec;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.block.ConnectedFaces;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
 
 /**
  * MFE (Multi-Functional Energy Storage Unit) 多功能储能单元，中等容量的能量存储方块
@@ -42,12 +45,12 @@ public class mio_icif_mfe extends mio_icif_entity_block {
     public mio_icif_mfe(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
-        this.registerDefaultState(com.miophas.singularity_iteration.common.block.ConnectedFaces.none(this.defaultBlockState()));   // 0.1.11.269
+        this.registerDefaultState(ConnectedFaces.none(this.defaultBlockState()));   // 0.1.11.269
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        com.miophas.singularity_iteration.common.block.ConnectedFaces.add(builder);   // 0.1.11.269
+        ConnectedFaces.add(builder);   // 0.1.11.269
         builder.add(FACING);
     }
 
@@ -55,7 +58,7 @@ public class mio_icif_mfe extends mio_icif_entity_block {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         // The front faces the player (as a vanilla dispenser).
         Direction direction = context.getNearestLookingDirection().getOpposite();
-        return com.miophas.singularity_iteration.common.block.ConnectedFaces.of(this.defaultBlockState().setValue(FACING, direction), context.getLevel(), context.getClickedPos());
+        return ConnectedFaces.of(this.defaultBlockState().setValue(FACING, direction), context.getLevel(), context.getClickedPos());
     }
 
     @Override
@@ -123,23 +126,23 @@ public class mio_icif_mfe extends mio_icif_entity_block {
     }
     
     @Override
-    protected int getSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (blockEntity instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity container) {
+        if (blockEntity instanceof AbstractEnergyStorageBlockEntity container) {
             return container.getRedstoneSignalStrength();
         }
         return 0;
     }
     
     @Override
-    protected int getDirectSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
+    protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return getSignal(state, level, pos, direction);
     }
 
     /** 0.1.11.269: a face follows the block beside it (connected textures). */
     @Override
-    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighborState,
-            net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, net.minecraft.core.BlockPos neighborPos) {
-        return com.miophas.singularity_iteration.common.block.ConnectedFaces.update(super.updateShape(state, direction, neighborState, level, pos, neighborPos), direction, neighborState);
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
+            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return ConnectedFaces.update(super.updateShape(state, direction, neighborState, level, pos, neighborPos), direction, neighborState);
     }
 }

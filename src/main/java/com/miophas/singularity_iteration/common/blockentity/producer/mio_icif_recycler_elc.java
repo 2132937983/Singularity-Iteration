@@ -26,6 +26,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.producer.RecyclerElcMenu;
+import com.miophas.singularity_iteration.common.processing.ProcessStatus;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 @SuppressWarnings("null")
 public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity {
@@ -56,10 +64,10 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     private static final int ITEMS_PER_SCRAP = 8;
     private static final double RECYCLE_CHANCE = 1.0 / ITEMS_PER_SCRAP;
     /** recycler recipes (recipe API, datapacks): their own product and chance for matching items */
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<
-        com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput,
+    private final RecipeLookupCache<
+        mio_icif_SingleItemRecipeInput,
         RecyclerRecipe> recipes =
-        new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(
+        new RecipeLookupCache<>(
             RecyclerRecipes.RECYCLER_TYPE);
     /**
      * 0.1.11.116 (processing overhaul M9): the yield is counted, not rolled. Each item adds its share (the recipe's chance,
@@ -97,7 +105,7 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
             case INPUT_SLOT -> true;
             case BATTERY_SLOT -> isBattery(stack);
             case OUTPUT_SLOT -> false;
-            case UPGRADE_SLOT_1, UPGRADE_SLOT_2, UPGRADE_SLOT_3, UPGRADE_SLOT_4 -> stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+            case UPGRADE_SLOT_1, UPGRADE_SLOT_2, UPGRADE_SLOT_3, UPGRADE_SLOT_4 -> stack.getItem() instanceof mio_icif_upgrade;
             default -> false;
         };
     }
@@ -161,14 +169,14 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     private boolean hasOutputSpace() {
         ItemStack product = product();
         return product.isEmpty() || RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS,
-            java.util.List.of(product));
+            List.of(product));
     }
 
     /** The recycler recipe for the input item, if any. */
     private @Nullable RecyclerRecipe recipe() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty() || level == null) return null;
-        return recipes.findValue(level, new com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput(input.copyWithCount(1)));
+        return recipes.findValue(level, new mio_icif_SingleItemRecipeInput(input.copyWithCount(1)));
     }
 
     /** What a successful recycle gives: the recipe's result, else scrap. */
@@ -228,18 +236,18 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     }
 
     private static String productKey(ItemStack product) {
-        return product.isEmpty() ? "" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(product.getItem()).toString();
+        return product.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(product.getItem()).toString();
     }
 
     /** Why the recycler runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
-        if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!hasOutputSpace()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
-        if (isWorking) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
+        if (level == null) return ProcessStatus.NO_INPUT;
+        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return ProcessStatus.NO_INPUT;
+        if (!hasOutputSpace()) return ProcessStatus.OUTPUT_FULL;
+        if (isWorking) return ProcessStatus.RUNNING;
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
+        return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
     }
 
     @Override
@@ -292,7 +300,7 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
         }
         if (done <= 0) return 0;
         var batch = made > 0 && !product.isEmpty()
-            ? RecipeSlots.prepare(itemHandler, INPUT_SLOT, done, new int[]{OUTPUT_SLOT}, java.util.List.of(product.copyWithCount(product.getCount() * made)))
+            ? RecipeSlots.prepare(itemHandler, INPUT_SLOT, done, new int[]{OUTPUT_SLOT}, List.of(product.copyWithCount(product.getCount() * made)))
             : RecipeSlots.consumeOnly(itemHandler, INPUT_SLOT, done);
         if (batch.isEmpty() || !batch.get().commit()) return 0;
         yieldCarry = carry;
@@ -311,7 +319,7 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
         boolean yields = carry >= 1 - 1e-9;   // 0.1.11.116: counted (exactly one in eight), not rolled
         if (yields) carry = Math.max(0, carry - 1);
         var operation = yields && !product.isEmpty() ? RecipeSlots.prepare(itemHandler, INPUT_SLOT, 1,
-            new int[]{OUTPUT_SLOT}, java.util.List.of(product))
+            new int[]{OUTPUT_SLOT}, List.of(product))
             : RecipeSlots.consumeOnly(itemHandler, INPUT_SLOT, 1);
         if (operation.isEmpty()) { stopWork(); return; }
         int completed = progress;
@@ -336,7 +344,7 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.RecyclerElcMenu(containerId, playerInventory, this);
+        return new RecyclerElcMenu(containerId, playerInventory, this);
     }
 
 
@@ -375,10 +383,10 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
         int wasProgress = blockEntity.progress;
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
         if (blockEntity.isWorking != wasWorking) blockEntity.setChanged();
-        else if (blockEntity.isWorking || blockEntity.progress != wasProgress) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        else if (blockEntity.isWorking || blockEntity.progress != wasProgress) TickMarks.saved(blockEntity);
 
         // 更新方块状态（运行/停止）
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+        blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     public int getProgress() {

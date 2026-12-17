@@ -28,9 +28,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
+import net.minecraft.util.Mth;
 
 @SuppressWarnings("null")
-public class mio_icif_item_buffer_elc extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements WorldlyContainer, MenuProvider, IItemBuffer, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
+public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements WorldlyContainer, MenuProvider, IItemBuffer, BlockEntityCapabilities.ItemOwner {
 
     private static final List<Direction> ALL_DIRECTIONS = List.of(Direction.values());
 
@@ -48,7 +52,7 @@ public class mio_icif_item_buffer_elc extends com.miophas.singularity_iteration.
     private MachineUpgradeStats rightUpgradeStats = MachineUpgradeStats.empty();
     private boolean upgradeStatsDirty = true;
 
-    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(SLOT_COUNT) {
+    private final StoredItems itemHandler = new StoredItems(SLOT_COUNT) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             // 升级槽(48,49): 仅接受 ItemProducing 适用升级 (对齐IC2 getUpgradableProperties={ItemProducing})
@@ -194,7 +198,7 @@ public class mio_icif_item_buffer_elc extends com.miophas.singularity_iteration.
             fill += stack.getCount() / (float) Math.min(itemHandler.getSlotLimit(slot), stack.getMaxStackSize());
             any = true;
         }
-        return net.minecraft.util.Mth.floor(fill / ALL_CONTENT_SLOTS.length * 14.0F) + (any ? 1 : 0);
+        return Mth.floor(fill / ALL_CONTENT_SLOTS.length * 14.0F) + (any ? 1 : 0);
     }
 
     @Override

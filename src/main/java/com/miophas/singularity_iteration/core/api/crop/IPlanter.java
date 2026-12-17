@@ -7,6 +7,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 import java.util.List;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * <p><b>EN:</b> Block entity of a crop planter (crop sticks). Plant types, machines (Crop Harvester,
@@ -128,7 +129,7 @@ public interface IPlanter {
      * <p><b>JA:</b> {@code player} のために手で収穫する（0.1.8.2 以降）。ドロップはプレイヤーのインベントリに入り、入らない分は足元に落ちる。
      * アイテムが出ない収穫は何もしない（植物は段階を保つ）。既定の実装は {@link #doManualHarvest()} を呼ぶ。
      */
-    default boolean doManualHarvest(net.minecraft.world.entity.player.Player player) {
+    default boolean doManualHarvest(Player player) {
         return doManualHarvest();
     }
     /**

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import java.util.Locale;
 
 /**
  * Server bridge to <b>SlashBlade: Resharped</b> for non-player wielders (0.1.8.4, Armory Wingman).
@@ -157,7 +158,7 @@ public final class SlashBladeCombat {
         if (state != UNKNOWN) return;
         try {
             var mod = ModList.get().getModContainerById(MOD_ID);
-            if (mod.isEmpty() || !mod.get().getModInfo().getDisplayName().toLowerCase(java.util.Locale.ROOT).contains(FORK_MARK)) {
+            if (mod.isEmpty() || !mod.get().getModInfo().getDisplayName().toLowerCase(Locale.ROOT).contains(FORK_MARK)) {
                 state = OFF;
                 return;
             }

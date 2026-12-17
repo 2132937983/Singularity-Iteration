@@ -12,6 +12,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.Locale;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 0.1.11.21: the reactor's control room (generator mode), 300 x 284: the 9 x 6 grid with the three hottest parts
@@ -48,7 +51,7 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
         this.card = new ReactorCardPanel(menu, new int[][] {{10, CARD_Y}, {28, CARD_Y}, {46, CARD_Y}}, 0xA0A8ACB1);
     }
 
-    private static String f(String p, Object... a) { return String.format(java.util.Locale.ROOT, p, a); }
+    private static String f(String p, Object... a) { return String.format(Locale.ROOT, p, a); }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
@@ -168,7 +171,7 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
         long delta = menu.hullChange.get();
         long target = sp < mio_icif_nuclear_reactor_generator.MAX_SETPOINT ? (long) max * sp / 100 : max;
         Component eta = delta > 0 ? Component.translatable(K + "eta", Math.max(0, (target - heat) / delta)) : Component.translatable(K + "eta_none");
-        net.minecraft.network.chat.MutableComponent balance = Component.translatable(K + "line_balance", f("%,d", menu.generated.get()), f("%,d", menu.emitted.get()),
+        MutableComponent balance = Component.translatable(K + "line_balance", f("%,d", menu.generated.get()), f("%,d", menu.emitted.get()),
             (delta >= 0 ? "+" : "") + f("%,d", delta)).append(" \u00B7 ").append(eta);
         if (menu.hottest.get(0) >= 0 && menu.hottestShare.get(0) > 0)
             balance.append(" \u00B7 ").append(Component.translatable(K + "hottest", menu.hottest.get(0) / 9 + 1, menu.hottest.get(0) % 9 + 1, Math.round(menu.hottestShare.get(0) / 10.0) + "%"));
@@ -203,7 +206,7 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
     }
 
     @Override
-    protected List<Component> getTooltipFromContainerItem(net.minecraft.world.item.ItemStack stack) {
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         return card.withMismatch(super.getTooltipFromContainerItem(stack), hoveredSlot);
     }
 

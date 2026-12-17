@@ -11,6 +11,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.menu.producer.ChunkLoaderMenu;
+import net.minecraft.network.chat.Component;
 
 @SuppressWarnings("null")
 public record ChunkLoaderTogglePacket(BlockPos pos, int dx, int dz) implements CustomPacketPayload {
@@ -41,12 +43,12 @@ public record ChunkLoaderTogglePacket(BlockPos pos, int dx, int dz) implements C
     static mio_icif_chunk_loader editable(ServerPlayer serverPlayer, BlockPos pos) {
         Level level = serverPlayer.level();
         if (!level.isLoaded(pos) || serverPlayer.isSpectator()
-            || !(serverPlayer.containerMenu instanceof com.miophas.singularity_iteration.common.menu.producer.ChunkLoaderMenu menu)
+            || !(serverPlayer.containerMenu instanceof ChunkLoaderMenu menu)
             || !pos.equals(menu.blockPos) || !menu.stillValid(serverPlayer)) return null;
         if (!(level.getBlockEntity(pos) instanceof mio_icif_chunk_loader loader) || menu.blockEntity != loader
             || serverPlayer.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) return null;
         if (!loader.mayEdit(serverPlayer)) {
-            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+            serverPlayer.displayClientMessage(Component.translatable(
                 "message.mio_icif.chunk_loader.not_owner", loader.ownerName()), true);
             return null;
         }
@@ -60,7 +62,7 @@ public record ChunkLoaderTogglePacket(BlockPos pos, int dx, int dz) implements C
                 BlockPos pos = packet.pos;
 
                 if (!level.isLoaded(pos) || serverPlayer.isSpectator()
-                    || !(serverPlayer.containerMenu instanceof com.miophas.singularity_iteration.common.menu.producer.ChunkLoaderMenu menu)
+                    || !(serverPlayer.containerMenu instanceof ChunkLoaderMenu menu)
                     || !pos.equals(menu.blockPos) || !menu.stillValid(serverPlayer)) return;
 
                 BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -69,7 +71,7 @@ public record ChunkLoaderTogglePacket(BlockPos pos, int dx, int dz) implements C
                     if (!loader.isChunkInRange(packet.dx, packet.dz)) return;
                     // 0.1.10.11: config ChunkLoaders.ownerOnlyEdit
                     if (!loader.mayEdit(serverPlayer)) {
-                        serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                        serverPlayer.displayClientMessage(Component.translatable(
                             "message.mio_icif.chunk_loader.not_owner", loader.ownerName()), true);
                         return;
                     }

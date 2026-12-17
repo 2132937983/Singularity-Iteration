@@ -19,6 +19,7 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import java.util.Objects;
 
 /**
  * 0.1.10.26 (X3): {@code /mio_icif bounty} for operators and pack makers (permission level 2).
@@ -44,7 +45,7 @@ public final class BountyCommand {
             .then(Commands.literal("post")
                 .then(Commands.argument("table", ResourceLocationArgument.id())
                     .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
-                        ExchangeTables.tables().tables().keySet().stream().map(ResourceLocation::tryParse).filter(java.util.Objects::nonNull), b))
+                        ExchangeTables.tables().tables().keySet().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull), b))
                     .executes(c -> post(c.getSource(), ResourceLocationArgument.getId(c, "table").toString()))))
             .then(Commands.literal("cancel")
                 .then(Commands.argument("id", LongArgumentType.longArg(1))

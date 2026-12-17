@@ -28,6 +28,12 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import com.mojang.logging.LogUtils;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Keeps the conductor index of the energy network up to date from public NeoForge world events.
@@ -187,7 +193,7 @@ public final class PlatformTopology implements AutoCloseable {
     }
     private static final Observer NO_OBSERVER = new Observer() { };
     /** All open topologies, by server. Guarded by the {@code PlatformTopology.class} lock. */
-    private static final Map<MinecraftServer, ArrayList<PlatformTopology>> INSTANCES = new java.util.IdentityHashMap<>();
+    private static final Map<MinecraftServer, ArrayList<PlatformTopology>> INSTANCES = new IdentityHashMap<>();
 
     /**
      * Forwards one chunk block-state write to the observer of every open topology of the server.
@@ -339,26 +345,26 @@ public final class PlatformTopology implements AutoCloseable {
     private final LinkedHashMap<Key, Change> pending = new LinkedHashMap<>();
     // Readiness is queried at every transaction boundary. Keep the level count
     // beside the ordered queue instead of scanning other dimensions each time.
-    private final Map<ServerLevel, Integer> pendingByLevel = new java.util.IdentityHashMap<>();
+    private final Map<ServerLevel, Integer> pendingByLevel = new IdentityHashMap<>();
     // Count of queued changes per level that block readiness. A DEFERRED_LOAD
     // is not counted. Only a load already observed missing, with its old indexes
     // revoked, may wait without blocking unrelated loaded networks in the same dimension.
-    private final Map<ServerLevel, Integer> blockingByLevel = new java.util.IdentityHashMap<>();
+    private final Map<ServerLevel, Integer> blockingByLevel = new IdentityHashMap<>();
     // Count of dequeued changes per level that drain has not finished yet.
-    private final Map<ServerLevel, Integer> processingByLevel = new java.util.IdentityHashMap<>();
+    private final Map<ServerLevel, Integer> processingByLevel = new IdentityHashMap<>();
     // Blocking counts per chunk key: queued changes, and dequeued changes that are not finished.
     private final Map<Key, Integer> pendingChunks = new HashMap<>(), processingChunks = new HashMap<>();
     // Chunks that this topology saw load and not yet unload, per level. A rebuild replays them.
-    private final Map<ServerLevel, java.util.LinkedHashSet<Long>> knownChunks = new java.util.IdentityHashMap<>();
+    private final Map<ServerLevel, LinkedHashSet<Long>> knownChunks = new IdentityHashMap<>();
     // Levels in rebuild, with the cursor over the chunks to replay.
-    private final Map<ServerLevel, Recovery> recovering = new java.util.IdentityHashMap<>();
+    private final Map<ServerLevel, Recovery> recovering = new IdentityHashMap<>();
     /**
      * 0.1.11.32 (cable audit E-1/E-2): back-off of error rebuilds per level: {count, last rebuild tick, next allowed tick}.
      * A rebuild asked for before the next allowed tick waits in {@code heldRebuilds} (the level does not settle meanwhile);
      * the wait doubles from 20 ticks up to 1200 and starts over after 6000 ticks without a rebuild.
      */
-    private final Map<ServerLevel, long[]> rebuildBackoff = new java.util.IdentityHashMap<>();
-    private final Map<ServerLevel, String> heldRebuilds = new java.util.IdentityHashMap<>();
+    private final Map<ServerLevel, long[]> rebuildBackoff = new IdentityHashMap<>();
+    private final Map<ServerLevel, String> heldRebuilds = new IdentityHashMap<>();
     // Chunk key to the server tick of the next retry. A chunk is here after a callback or sample failed.
     private final Map<Key, Long> quarantined = new HashMap<>();
     private long recoveries, isolatedFailures, readinessRevision, filteredSignals;
@@ -373,7 +379,7 @@ public final class PlatformTopology implements AutoCloseable {
     /** Replay cursor of one level rebuild. {@code chunks} is a copy of the known chunks at rebuild start. */
     private static final class Recovery {
         final long[] chunks; int next;
-        Recovery(java.util.Set<Long> chunks) { this.chunks = chunks.stream().mapToLong(Long::longValue).toArray(); }
+        Recovery(Set<Long> chunks) { this.chunks = chunks.stream().mapToLong(Long::longValue).toArray(); }
     }
     /** Diagnostic counters of rebuilds and quarantine. */
     public record RecoveryMetrics(long rebuilds, long isolatedFailures, int recoveringLevels, int quarantinedChunks, String lastReason) { }
@@ -406,7 +412,7 @@ public final class PlatformTopology implements AutoCloseable {
         // Retry time: 20 server ticks (1 second) from now. Log only the first failure of a chunk.
         if (quarantined.put(key, (long) server.getTickCount() + 20) == null) {
             isolatedFailures++;
-            com.mojang.logging.LogUtils.getLogger().warn("Energy topology isolated chunk {} in {}: {}",
+            LogUtils.getLogger().warn("Energy topology isolated chunk {} in {}: {}",
                 key.coordinate, key.level.dimension().location(), error.toString());
         }
         lastRecovery = error.toString();
@@ -424,11 +430,11 @@ public final class PlatformTopology implements AutoCloseable {
      * <p>Precondition: the caller holds the lock of this object and has removed the queued changes of
      * these levels.
      */
-    private void beginRecovery(java.util.Set<ServerLevel> levels) {
+    private void beginRecovery(Set<ServerLevel> levels) {
         readinessRevision++;
         for (var level : levels) {
             // Drop indexes, never block-entity balances. Rebuild from public loaded-chunk observations.
-            recovering.put(level, new Recovery(knownChunks.getOrDefault(level, new java.util.LinkedHashSet<>())));
+            recovering.put(level, new Recovery(knownChunks.getOrDefault(level, new LinkedHashSet<>())));
             var previous = worlds.remove(level); if (previous != null) previous.close();
             members.remove(level);
             observer.levelRemoved(level);
@@ -446,7 +452,7 @@ public final class PlatformTopology implements AutoCloseable {
      */
     private void pumpRecovery() {
         // 0.1.11.32: a held rebuild starts when its back-off ends
-        if (!heldRebuilds.isEmpty()) for (var held : java.util.List.copyOf(heldRebuilds.entrySet())) {
+        if (!heldRebuilds.isEmpty()) for (var held : List.copyOf(heldRebuilds.entrySet())) {
             long[] backoff = rebuildBackoff.get(held.getKey());
             if (backoff == null || server.getTickCount() >= backoff[2]) rebuild(held.getKey(), held.getValue());
         }
@@ -461,7 +467,7 @@ public final class PlatformTopology implements AutoCloseable {
                 enqueue(new Change(new Key(entry.getKey(), Scope.CHUNK, chunk), Kind.LOAD_CHUNK, BlockPos.ZERO), true);
             }
         }
-        for (var entry : java.util.List.copyOf(quarantined.entrySet())) {
+        for (var entry : List.copyOf(quarantined.entrySet())) {
             if (pending.size() >= maximumQueued) break;
             if (entry.getValue() <= server.getTickCount()) {
                 // Set the next retry time before the retry, so that a failed retry waits 20 ticks again.
@@ -502,7 +508,7 @@ public final class PlatformTopology implements AutoCloseable {
             var change = iterator.next();
             if (change.key.level == level) { iterator.remove(); removedPending(change); }
         }
-        beginRecovery(java.util.Set.of(level)); lastRecovery = reason;
+        beginRecovery(Set.of(level)); lastRecovery = reason;
     }
     private volatile boolean closed;
     /** A failure text. An empty text means no failure. A non-empty text stops all work. */
@@ -574,7 +580,7 @@ public final class PlatformTopology implements AutoCloseable {
         } else if (change.kind == Kind.LOAD_CHUNK || change.kind == Kind.SAMPLE
                 && change.key.level.getChunkSource().getChunkNow(change.position.getX() >> 4, change.position.getZ() >> 4) != null) {
             // A SAMPLE adds its chunk only if the chunk is loaded now. The && binds before the ||.
-            knownChunks.computeIfAbsent(change.key.level, ignored -> new java.util.LinkedHashSet<>()).add(chunkKey(change).coordinate);
+            knownChunks.computeIfAbsent(change.key.level, ignored -> new LinkedHashSet<>()).add(chunkKey(change).coordinate);
         }
         if (retry && pending.containsKey(change.key)) { return; }
         readinessRevision++;
@@ -587,7 +593,7 @@ public final class PlatformTopology implements AutoCloseable {
             compactChange(compacted, change);
             if (compacted.size() > maximumQueued) {
                 // Too many distinct chunks. A level rebuild has a bounded queue cost.
-                var levels = new java.util.HashSet<ServerLevel>();
+                var levels = new HashSet<ServerLevel>();
                 for (var key : compacted.keySet()) levels.add(key.level);
                 clearPending(); beginRecovery(levels); queueCompactions++; return;
             }
@@ -706,7 +712,7 @@ public final class PlatformTopology implements AutoCloseable {
         synchronized (this) { chunkUnloads++; }
         if (event.getChunk() instanceof LevelChunk chunk) {
             try { observer.chunkUnloading(level, chunk); }
-            catch (RuntimeException error) { com.mojang.logging.LogUtils.getLogger().warn("Energy chunk unload callback failed", error); }
+            catch (RuntimeException error) { LogUtils.getLogger().warn("Energy chunk unload callback failed", error); }
         }
         queueChunkRemoval(level, event.getChunk().getPos().toLong());
     }
@@ -826,7 +832,7 @@ public final class PlatformTopology implements AutoCloseable {
                     if (change.key.scope == Scope.CHUNK && !pending.containsKey(change.key)) quarantined.remove(change.key);
                 } catch (RuntimeException error) {
                     if (change.key.scope != Scope.LEVEL) quarantine(chunkKey(change), error);
-                    else { lastRecovery = error.toString(); beginRecovery(java.util.Set.of(change.key.level)); }
+                    else { lastRecovery = error.toString(); beginRecovery(Set.of(change.key.level)); }
                 }
             }
         } finally {

@@ -4,6 +4,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * State storage for equipment features (on/off type).
@@ -24,7 +26,7 @@ public final class ArmorFeatureState {
     private ArmorFeatureState() {
     }
 
-    private static final java.util.Map<String, Boolean> DEFAULTS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, Boolean> DEFAULTS = new ConcurrentHashMap<>();
 
     /** A feature that starts switched off (for behaviour a player has to opt into). */
     public static void registerDefault(String featureKey, boolean enabled) {
@@ -35,7 +37,7 @@ public final class ArmorFeatureState {
         return featureKey == null ? DEFAULT_ENABLED : DEFAULTS.getOrDefault(featureKey, DEFAULT_ENABLED);
     }
 
-    private static final java.util.Map<String, String> KEYS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, String> KEYS = new ConcurrentHashMap<>();
 
     /** "feat_" + key, built once per feature (checks run every tick and every frame). */
     static String storageKey(String featureKey) {

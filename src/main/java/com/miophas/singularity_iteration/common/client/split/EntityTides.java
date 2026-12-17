@@ -18,6 +18,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 /**
  * 0.1.11.242 (SlashBlade collab R4): entities stretched by a black hole's tidal force. While it lasts the entity is recorded
@@ -50,7 +53,7 @@ public final class EntityTides {
         final List<SplitMesh.Face> faces = new ArrayList<>();
     }
 
-    private static final java.util.Map<Entity, Cut> CUTS = new java.util.IdentityHashMap<>();
+    private static final Map<Entity, Cut> CUTS = new IdentityHashMap<>();
 
     public static boolean hides(Entity entity) { return !HIDDEN.isEmpty() && HIDDEN.contains(entity); }
 
@@ -109,7 +112,7 @@ public final class EntityTides {
     }
 
     private static void cut(SplitMesh mesh, Cut cut, float size) {
-        mesh.faces.sort(java.util.Comparator.comparingInt(f -> System.identityHashCode(f.type())));
+        mesh.faces.sort(Comparator.comparingInt(f -> System.identityHashCode(f.type())));
         boolean fine = mesh.faces.size() < 500;   // a long face can only bend where it has corners
         cut.tiles.clear();
         cut.faces.clear();

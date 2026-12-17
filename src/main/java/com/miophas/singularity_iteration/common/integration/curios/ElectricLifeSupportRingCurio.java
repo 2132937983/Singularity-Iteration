@@ -9,8 +9,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import top.theillusivec4.curios.api.SlotContext;
+import com.miophas.singularity_iteration.common.item.tuning.ITunableItem;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.item.TooltipFlag;
 
-public class ElectricLifeSupportRingCurio extends MioIcifTrinketBase implements com.miophas.singularity_iteration.common.item.tuning.ITunableItem {
+public class ElectricLifeSupportRingCurio extends MioIcifTrinketBase implements ITunableItem {
 
     private static final int STORAGE_ENERGY = 100000000;
     private static final int TIER = 5;
@@ -24,10 +31,10 @@ public class ElectricLifeSupportRingCurio extends MioIcifTrinketBase implements 
     }
 
     // ---- efficiency slider: 500% = the original every-tick behaviour, 100% (default) = one fifth of it
-    private static final java.util.List<Spec> SPECS = java.util.List.of(new Spec("efficiency", 100, 500, 25, 100, "%"));
-    private static final java.util.Map<java.util.UUID, Float> PULSE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final List<Spec> SPECS = List.of(new Spec("efficiency", 100, 500, 25, 100, "%"));
+    private static final Map<UUID, Float> PULSE = new ConcurrentHashMap<>();
 
-    @Override public java.util.List<Spec> tuningSpecs(ItemStack stack) { return SPECS; }
+    @Override public List<Spec> tuningSpecs(ItemStack stack) { return SPECS; }
 
     /** Fraction of ticks that run a support pulse (500% -> every tick). */
     public static float rate(int efficiency) { return efficiency / 500F; }
@@ -38,20 +45,20 @@ public class ElectricLifeSupportRingCurio extends MioIcifTrinketBase implements 
     private long cost(int base, int efficiency) { return Math.max(1, Math.round(base * costFactor(efficiency))); }
 
     @Override
-    public java.util.List<Component> tuningSummary(ItemStack stack) {
+    public List<Component> tuningSummary(ItemStack stack) {
         int e = tuning(stack, "efficiency");
         float pulsesPerSecond = 20 * rate(e);
         double euPerSecondFull = pulsesPerSecond * (HEAL_COST + FOOD_COST + ABSORB_COST) * costFactor(e);
-        return java.util.List.of(
+        return List.of(
             Component.translatable("tuning.mio_icif.ring.heal", String.format("%.1f", pulsesPerSecond * 0.5F)),
             Component.translatable("tuning.mio_icif.ring.cost", String.format("%,.0f", euPerSecondFull)));
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("tuning.mio_icif.ring.current", tuning(stack, "efficiency")).withStyle(net.minecraft.ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mio_icif.tuning_hint").withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
+        tooltip.add(Component.translatable("tuning.mio_icif.ring.current", tuning(stack, "efficiency")).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.mio_icif.tuning_hint").withStyle(ChatFormatting.DARK_AQUA));
     }
 
     @Override

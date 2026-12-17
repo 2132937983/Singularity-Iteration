@@ -14,6 +14,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jetbrains.annotations.Nullable;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * 0.1.11.56 (gaze and Iron Man phase P4, decisions A / A / A): emergency rescue. Every tick the server checks each owner
@@ -65,8 +70,8 @@ public final class WingmanRescue {
     }
 
     /** Last position of each owner, and the vertical move of the last tick (the server does not keep a player's velocity). */
-    private static final java.util.Map<java.util.UUID, Vec3> LAST = new java.util.HashMap<>();
-    private static final java.util.Map<java.util.UUID, Double> MOVED_Y = new java.util.HashMap<>();
+    private static final Map<UUID, Vec3> LAST = new HashMap<>();
+    private static final Map<UUID, Double> MOVED_Y = new HashMap<>();
 
     /** The owner's vertical speed: the measured move of the last tick, or the server velocity when that is lower (tests). */
     static double sinkSpeed(ServerPlayer p) {
@@ -126,13 +131,13 @@ public final class WingmanRescue {
     }
 
     @SubscribeEvent
-    static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         LAST.remove(event.getEntity().getUUID());
         MOVED_Y.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
-    static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+    static void onServerStopped(ServerStoppedEvent event) {
         LAST.clear();
         MOVED_Y.clear();
     }

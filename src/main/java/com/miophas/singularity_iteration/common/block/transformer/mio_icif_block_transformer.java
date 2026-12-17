@@ -25,6 +25,8 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.platform.neoforge.energy.PlatformTopology;
+import net.minecraft.server.level.ServerLevel;
 
 @SuppressWarnings("null")
 public abstract class mio_icif_block_transformer extends mio_icif_entity_block {
@@ -88,9 +90,9 @@ public abstract class mio_icif_block_transformer extends mio_icif_entity_block {
      * 放置/移除/状态变化时上报——SCEX 网络只索引本模组的导线与变压器，因此覆盖等价。
      */
     protected void notifyTopology(Level level, BlockPos pos, BlockState before, BlockState after) {
-        if (level instanceof net.minecraft.server.level.ServerLevel server
+        if (level instanceof ServerLevel server
                 && before != null && before.getBlock() != after.getBlock()) {
-            com.miophas.singularity_iteration.core.platform.neoforge.energy.PlatformTopology
+            PlatformTopology
                 .physicalBlockChanged(server, pos, before, after);
         }
     }

@@ -11,12 +11,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
 
 public abstract class AbstractStandardMachineBlockEntity extends AbstractProcessingMachineBlockEntity {
     private StandardProcessingTiming timing;
     private int previousOverclockers = -1;
     /** 0.1.11.107: the cost the timing was made for (a machine whose cost depends on its input recomputes on a change). */
-    private com.miophas.singularity_iteration.core.api.machine.ProcessCost timedCost;
+    private ProcessCost timedCost;
     private boolean paidForThisTick;
     /** 0.1.11.286: ticks of one operation with the overclock, before the cycle factor (not rounded). */
     private double operationTicks = 1;
@@ -32,8 +33,8 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
      * EU/t the machine was built with; a machine whose cost depends on its input (its material) overrides it, and the
      * timing follows when it changes. The power stays the machine's draw; the energy sets the time.
      */
-    protected com.miophas.singularity_iteration.core.api.machine.ProcessCost processCost() {
-        return com.miophas.singularity_iteration.core.api.machine.ProcessCost.fixed(baseMaxProgress, energyPerTick);
+    protected ProcessCost processCost() {
+        return ProcessCost.fixed(baseMaxProgress, energyPerTick);
     }
 
     @Override

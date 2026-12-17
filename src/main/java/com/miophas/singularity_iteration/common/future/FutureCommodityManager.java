@@ -4,6 +4,13 @@ package com.miophas.singularity_iteration.common.future;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 
 /**
  * Futures commodity manager.
@@ -17,10 +24,10 @@ public class FutureCommodityManager {
 
     private static Snapshot build(List<FutureCommodity> commodities) {
         List<FutureCommodity> all = new ArrayList<>();
-        Map<CommodityCategory, List<FutureCommodity>> map = new java.util.EnumMap<>(CommodityCategory.class);
+        Map<CommodityCategory, List<FutureCommodity>> map = new EnumMap<>(CommodityCategory.class);
         for (CommodityCategory category : CommodityCategory.values()) map.put(category, new ArrayList<>());
         for (FutureCommodity commodity : commodities) {
-            if (commodity.getItem() == null || commodity.getItem() == net.minecraft.world.item.Items.AIR) continue;
+            if (commodity.getItem() == null || commodity.getItem() == Items.AIR) continue;
             all.add(commodity);
             map.get(commodity.getCategory()).add(commodity);
         }
@@ -45,15 +52,15 @@ public class FutureCommodityManager {
 
     // ------------------------------------------------------------------ unlocks
     /** Client: commodities the local player has not unlocked (sent with the sync packet). */
-    private static final java.util.Set<String> CLIENT_LOCKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<String> CLIENT_LOCKED = ConcurrentHashMap.newKeySet();
 
-    public static void setClientLocked(java.util.Collection<String> ids) {
+    public static void setClientLocked(Collection<String> ids) {
         CLIENT_LOCKED.clear();
         CLIENT_LOCKED.addAll(ids);
     }
 
     /** Server: has {@code player} completed the commodity's unlock advancement (always true without one)? */
-    public static boolean isUnlocked(net.minecraft.server.level.ServerPlayer player, FutureCommodity commodity) {
+    public static boolean isUnlocked(ServerPlayer player, FutureCommodity commodity) {
         var id = commodity.getUnlockAdvancement();
         if (id == null) return true;
         var holder = player.server.getAdvancements().get(id);
@@ -61,8 +68,8 @@ public class FutureCommodityManager {
     }
 
     /** Either side: locked for this player (server checks advancements, client uses the synced set). */
-    public static boolean isLocked(net.minecraft.world.entity.player.Player player, FutureCommodity commodity) {
-        if (player instanceof net.minecraft.server.level.ServerPlayer sp) return !isUnlocked(sp, commodity);
+    public static boolean isLocked(Player player, FutureCommodity commodity) {
+        if (player instanceof ServerPlayer sp) return !isUnlocked(sp, commodity);
         return CLIENT_LOCKED.contains(commodity.getItemId());
     }
 

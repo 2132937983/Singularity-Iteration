@@ -19,6 +19,9 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass;
+import com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch;
+import com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority;
 
 /**
  * 0.1.11.400: turns the ports of one settlement window into the sources and receivers of the fair round
@@ -80,8 +83,8 @@ final class FairInputs {
                 continue;
             }
             boolean storage = isStorage(source);
-            boolean fuel = !storage && source.transformer() == null && source.tile() instanceof com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch dispatch
-                && dispatch.dispatchClass() == com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass.DISPATCHABLE;
+            boolean fuel = !storage && source.transformer() == null && source.tile() instanceof IGridDispatch dispatch
+                && dispatch.dispatchClass() == DispatchClass.DISPATCHABLE;
             int rank = switch (mode) {
                 case MERIT -> storage ? 2 : fuel ? 1 : 0;
                 case ECONOMIC -> storage ? 1 : fuel ? 2 : 0;
@@ -100,7 +103,7 @@ final class FairInputs {
      */
     static int bankGroup(Port port) {
         if (port.foreign() != null || port.transformer() != null
-                || !(port.tile() instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity box)) return -1;
+                || !(port.tile() instanceof AbstractEnergyStorageBlockEntity box)) return -1;
         var bank = box.getBank();
         return bank != null && bank.valid() && bank.size() > 1 ? System.identityHashCode(bank) & Integer.MAX_VALUE : -1;
     }
@@ -178,7 +181,7 @@ final class FairInputs {
             var relay = storage ? relayDemand(sink) : EnergyAmount.ZERO;
             if (!relay.isZero() && !feedsReceivers(grid, sink)) relay = EnergyAmount.ZERO;
             // 0.1.10.22 (G4): the load priority of the endpoint (transformers stay normal)
-            int tier = sink.transformer() == null && sink.tile() instanceof com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority prioritized
+            int tier = sink.transformer() == null && sink.tile() instanceof ILoadPriority prioritized
                 ? prioritized.loadPriority().ordinal() : FairShareDistributor.NORMAL_TIER;
             fairReceivers.add(new FairShareDistributor.Receiver(room.get(r), ratedInput(grid, sink),
                 storage ? 1 : 0, relay, tier, true, bankGroup(sink), storage ? bus(grid, sink) : -1, storage ? fill(sink) : 0));

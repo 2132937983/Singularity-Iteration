@@ -24,6 +24,26 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.miophas.singularity_iteration.common.armory.WingmanCommandState;
+import com.miophas.singularity_iteration.common.block.MachineBlockItem;
+import com.miophas.singularity_iteration.common.suit.core.FrameCore;
+import com.miophas.singularity_iteration.common.suit.core.FrameCoreItem;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.core.LegacyConversionRecipe;
+import com.miophas.singularity_iteration.common.suit.nano.EmpStunEffect;
+import com.miophas.singularity_iteration.common.suit.nano.LatticeDensifierItem;
+import com.miophas.singularity_iteration.common.suit.nano.NanoCoreState;
+import com.miophas.singularity_iteration.common.suit.quantum.LivingNanoLiningItem;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumBayItem;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumCoreState;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /** Registrations of the quantum suit upgrade system; {@link #register} runs in the mod constructor. */
 @SuppressWarnings("null")
@@ -40,7 +60,7 @@ public final class SuitRegistry {
         () -> new QuantumModStationBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(4.0F, 30.0F)
             .sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 6)));
     public static final DeferredItem<BlockItem> STATION_ITEM = ITEMS.register("producer/block_quantum_modification_station",
-        () -> new com.miophas.singularity_iteration.common.block.MachineBlockItem(STATION.get(), new Item.Properties().rarity(Rarity.EPIC)));
+        () -> new MachineBlockItem(STATION.get(), new Item.Properties().rarity(Rarity.EPIC)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<QuantumModStationBlockEntity>> STATION_ENTITY =
         BLOCK_ENTITIES.register("quantum_modification_station",
@@ -74,7 +94,7 @@ public final class SuitRegistry {
 
     /** Every unit item: Mk.I in enum order, then Mk.II. */
     public static Iterable<DeferredItem<SuitModuleItem>> units() {
-        java.util.List<DeferredItem<SuitModuleItem>> all = new java.util.ArrayList<>(UNITS.values());
+        List<DeferredItem<SuitModuleItem>> all = new ArrayList<>(UNITS.values());
         all.addAll(UNITS_MK2.values());
         return all;
     }
@@ -82,72 +102,72 @@ public final class SuitRegistry {
     // ---------------------------------------------------------------- nano suit (0.1.8.5)
 
     /** Lattice densifier: +2 LP for a nano piece in the station. */
-    public static final DeferredItem<com.miophas.singularity_iteration.common.suit.nano.LatticeDensifierItem> LATTICE_DENSIFIER =
+    public static final DeferredItem<LatticeDensifierItem> LATTICE_DENSIFIER =
         ITEMS.register("module/item_nano_lattice_densifier",
-            () -> new com.miophas.singularity_iteration.common.suit.nano.LatticeDensifierItem(new Item.Properties()));
+            () -> new LatticeDensifierItem(new Item.Properties()));
 
-    public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =
-        DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Singularity_Iteration.MOD_ID);
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+        DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Singularity_Iteration.MOD_ID);
 
     /** Player attachment: nano core (reserve, heat, burst keys); saved and copied on death. */
-    public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<com.miophas.singularity_iteration.common.suit.nano.NanoCoreState>> NANO_CORE =
-        ATTACHMENTS.register("nano_core", () -> net.neoforged.neoforge.attachment.AttachmentType
-            .builder(com.miophas.singularity_iteration.common.suit.nano.NanoCoreState::new)
-            .serialize(com.miophas.singularity_iteration.common.suit.nano.NanoCoreState.CODEC).copyOnDeath().build());
+    public static final Supplier<AttachmentType<NanoCoreState>> NANO_CORE =
+        ATTACHMENTS.register("nano_core", () -> AttachmentType
+            .builder(NanoCoreState::new)
+            .serialize(NanoCoreState.CODEC).copyOnDeath().build());
 
     /** 0.1.10.0 player attachment: quantum core (coherence); saved and copied on death. */
-    public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<com.miophas.singularity_iteration.common.suit.quantum.QuantumCoreState>> QUANTUM_CORE =
-        ATTACHMENTS.register("quantum_core", () -> net.neoforged.neoforge.attachment.AttachmentType
-            .builder(com.miophas.singularity_iteration.common.suit.quantum.QuantumCoreState::new)
-            .serialize(com.miophas.singularity_iteration.common.suit.quantum.QuantumCoreState.CODEC).copyOnDeath().build());
+    public static final Supplier<AttachmentType<QuantumCoreState>> QUANTUM_CORE =
+        ATTACHMENTS.register("quantum_core", () -> AttachmentType
+            .builder(QuantumCoreState::new)
+            .serialize(QuantumCoreState.CODEC).copyOnDeath().build());
 
     /** 0.1.10.2 player attachment: quantum command settings (data link, squad mode); saved and copied on death. */
-    public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<com.miophas.singularity_iteration.common.armory.WingmanCommandState>> WINGMAN_COMMAND =
-        ATTACHMENTS.register("wingman_command", () -> net.neoforged.neoforge.attachment.AttachmentType
-            .builder(com.miophas.singularity_iteration.common.armory.WingmanCommandState::new)
-            .serialize(com.miophas.singularity_iteration.common.armory.WingmanCommandState.CODEC).copyOnDeath().build());
+    public static final Supplier<AttachmentType<WingmanCommandState>> WINGMAN_COMMAND =
+        ATTACHMENTS.register("wingman_command", () -> AttachmentType
+            .builder(WingmanCommandState::new)
+            .serialize(WingmanCommandState.CODEC).copyOnDeath().build());
 
     /** 0.1.10.0: quantum bay expander: +1 unit slot for a quantum piece in the station. */
-    public static final DeferredItem<com.miophas.singularity_iteration.common.suit.quantum.QuantumBayItem> BAY_EXPANDER =
+    public static final DeferredItem<QuantumBayItem> BAY_EXPANDER =
         ITEMS.register("module/item_quantum_bay_expander",
-            () -> new com.miophas.singularity_iteration.common.suit.quantum.QuantumBayItem(new Item.Properties()));
+            () -> new QuantumBayItem(new Item.Properties()));
 
     /** Living nano lining: awakens a quantum piece's internal nano undersuit layer in the station. */
-    public static final DeferredItem<com.miophas.singularity_iteration.common.suit.quantum.LivingNanoLiningItem> LIVING_NANO_LINING =
+    public static final DeferredItem<LivingNanoLiningItem> LIVING_NANO_LINING =
         ITEMS.register("module/item_living_nano_lining",
-            () -> new com.miophas.singularity_iteration.common.suit.quantum.LivingNanoLiningItem(new Item.Properties()));
+            () -> new LivingNanoLiningItem(new Item.Properties()));
 
-    public static final DeferredRegister<net.minecraft.world.effect.MobEffect> EFFECTS =
+    public static final DeferredRegister<MobEffect> EFFECTS =
         DeferredRegister.create(BuiltInRegistries.MOB_EFFECT, Singularity_Iteration.MOD_ID);
 
     /** EMP stun: no target, no walking, creeper fuse falls back. */
-    public static final DeferredHolder<net.minecraft.world.effect.MobEffect, com.miophas.singularity_iteration.common.suit.nano.EmpStunEffect> EMP_STUN =
-        EFFECTS.register("emp_stun", com.miophas.singularity_iteration.common.suit.nano.EmpStunEffect::new);
+    public static final DeferredHolder<MobEffect, EmpStunEffect> EMP_STUN =
+        EFFECTS.register("emp_stun", EmpStunEffect::new);
 
     // ---------------------------------------------------------------- frame cores (0.1.9.0)
 
-    private static final Map<com.miophas.singularity_iteration.common.suit.core.FrameCore, DeferredItem<com.miophas.singularity_iteration.common.suit.core.FrameCoreItem>> CORES = new EnumMap<>(com.miophas.singularity_iteration.common.suit.core.FrameCore.class);
+    private static final Map<FrameCore, DeferredItem<FrameCoreItem>> CORES = new EnumMap<>(FrameCore.class);
     static {
-        for (com.miophas.singularity_iteration.common.suit.core.FrameCore core : com.miophas.singularity_iteration.common.suit.core.FrameCore.values()) {
-            CORES.put(core, ITEMS.register(core.itemPath(), () -> new com.miophas.singularity_iteration.common.suit.core.FrameCoreItem(core, new Item.Properties())));
+        for (FrameCore core : FrameCore.values()) {
+            CORES.put(core, ITEMS.register(core.itemPath(), () -> new FrameCoreItem(core, new Item.Properties())));
         }
     }
 
-    public static com.miophas.singularity_iteration.common.suit.core.FrameCoreItem coreItem(com.miophas.singularity_iteration.common.suit.core.FrameCore core) {
+    public static FrameCoreItem coreItem(FrameCore core) {
         return CORES.get(core).get();
     }
 
-    public static Iterable<DeferredItem<com.miophas.singularity_iteration.common.suit.core.FrameCoreItem>> cores() {
+    public static Iterable<DeferredItem<FrameCoreItem>> cores() {
         return CORES.values();
     }
 
-    public static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> SERIALIZERS =
+    public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
         DeferredRegister.create(BuiltInRegistries.RECIPE_SERIALIZER, Singularity_Iteration.MOD_ID);
     /** One legacy shell in the crafting grid becomes its conversion. */
-    public static final DeferredHolder<net.minecraft.world.item.crafting.RecipeSerializer<?>,
-        net.minecraft.world.item.crafting.RecipeSerializer<com.miophas.singularity_iteration.common.suit.core.LegacyConversionRecipe>> LEGACY_CONVERSION =
+    public static final DeferredHolder<RecipeSerializer<?>,
+        RecipeSerializer<LegacyConversionRecipe>> LEGACY_CONVERSION =
         SERIALIZERS.register("legacy_armor_conversion",
-            () -> new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(com.miophas.singularity_iteration.common.suit.core.LegacyConversionRecipe::new));
+            () -> new SimpleCraftingRecipeSerializer<>(LegacyConversionRecipe::new));
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
@@ -157,7 +177,7 @@ public final class SuitRegistry {
         ATTACHMENTS.register(modBus);
         EFFECTS.register(modBus);
         SERIALIZERS.register(modBus);
-        com.miophas.singularity_iteration.common.suit.core.FrameCores.bootstrap();
+        FrameCores.bootstrap();
         modBus.addListener(SuitRegistry::capabilities);
         SuitModules.bootstrap();
     }

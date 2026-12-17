@@ -25,6 +25,15 @@ import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.ui.BoxStyle;
 import snownee.jade.api.ui.IElementHelper;
 import snownee.jade.api.ui.ProgressStyle;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
+import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
+import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
+import com.miophas.singularity_iteration.common.util.EuText;
+import java.util.List;
+import java.util.Locale;
+import java.util.NoSuchElementException;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * Jade provider for the EU energy storage display.
@@ -67,15 +76,15 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
 
         // 0.1.11.277: the supply in one line
         if (data.contains("PowerReason")) {
-            var reasons = com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.values();
+            var reasons = PowerDiagnosis.Reason.values();
             int i = data.getInt("PowerReason");
-            if (i >= 0 && i < reasons.length && reasons[i] != com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.MEASURING) {
-                var r = new com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result(reasons[i], data.getFloat("PowerGot"),
-                    data.getFloat("PowerWanted"), net.minecraft.core.BlockPos.ZERO, data.getInt("PowerDetail"), 0, 0, 0, 0, java.util.List.of());
-                var line = com.miophas.singularity_iteration.common.client.energy.PowerReasonText.line(r);
-                if (r.reason() == com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.OK)
-                    line = line.copy().append(" · " + com.miophas.singularity_iteration.common.client.energy.PowerReasonText.eu(r.got()) + " EU/t");
-                tooltip.add(line.withColor(com.miophas.singularity_iteration.common.client.energy.PowerReasonText.color(r) & 0xFFFFFF));
+            if (i >= 0 && i < reasons.length && reasons[i] != PowerDiagnosis.Reason.MEASURING) {
+                var r = new PowerDiagnosis.Result(reasons[i], data.getFloat("PowerGot"),
+                    data.getFloat("PowerWanted"), BlockPos.ZERO, data.getInt("PowerDetail"), 0, 0, 0, 0, List.of());
+                var line = PowerReasonText.line(r);
+                if (r.reason() == PowerDiagnosis.Reason.OK)
+                    line = line.copy().append(" · " + PowerReasonText.eu(r.got()) + " EU/t");
+                tooltip.add(line.withColor(PowerReasonText.color(r) & 0xFFFFFF));
             }
         }
 
@@ -85,7 +94,7 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
 
         // 0.1.11.36 (chunk loader audit L-9): chunks held now, selected, the state and the EU it pays per tick
         if (data.contains("ChunkLoaderStatus")) {
-            String[] names = com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader.STATUS_NAMES;
+            String[] names = mio_icif_chunk_loader.STATUS_NAMES;
             int status = data.getInt("ChunkLoaderStatus");
             String name = status >= 0 && status < names.length ? names[status] : "starting";
             tooltip.add(Component.translatable("jade.mio_icif.chunk_loader", data.getInt("ChunkLoaderHeld"), data.getInt("ChunkLoaderSelected"),
@@ -114,7 +123,7 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
      * 将能量数值格式化为带 K/M/B/G 单位的短字符串，与 EU 电表显示风格保持一致。
      */
     private static String formatEnergy(long energy) {
-        return com.miophas.singularity_iteration.common.util.EuText.compact(energy);   // 0.1.11.367: was G for trillions, B, K
+        return EuText.compact(energy);   // 0.1.11.367: was G for trillions, B, K
     }
 
     /**
@@ -123,7 +132,7 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
      * discharge rate, and an ordinary machine reports its effective per-tick consumption.
      */
     private static void appendPower(CompoundTag data, BlockEntity blockEntity) {
-        if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader loader) {
+        if (blockEntity instanceof mio_icif_chunk_loader loader) {
             data.putInt("ChunkLoaderStatus", loader.status());
             data.putInt("ChunkLoaderHeld", loader.getForcedChunkCount());
             data.putInt("ChunkLoaderSelected", loader.getLoadedChunkCount());
@@ -161,8 +170,8 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
             return;
         }
         // 0.1.11.277: why the machine has the power it has
-        if (accessor.getLevel() instanceof net.minecraft.server.level.ServerLevel server) {
-            var power = com.miophas.singularity_iteration.common.energy.PowerDiagnosis.diagnose(server, blockEntity.getBlockPos());
+        if (accessor.getLevel() instanceof ServerLevel server) {
+            var power = PowerDiagnosis.diagnose(server, blockEntity.getBlockPos());
             if (power != null) {
                 data.putInt("PowerReason", power.reason().ordinal());
                 data.putFloat("PowerGot", power.got());
@@ -238,14 +247,14 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
     }
 
     /** "1 · LV (packets up to 32 EU)"; the name alone when the number is missing; "∞" for an unlimited tier. */
-    private static String tierText(net.minecraft.nbt.CompoundTag data, String levelKey, String nameKey, String ratingKey) {
+    private static String tierText(CompoundTag data, String levelKey, String nameKey, String ratingKey) {
         String name = data.getString(nameKey);
         String shown = name;
-        try { shown = CableTier.getTier(name).getDisplayName(); } catch (java.util.NoSuchElementException unknown) { /* the stored name */ }
+        try { shown = CableTier.getTier(name).getDisplayName(); } catch (NoSuchElementException unknown) { /* the stored name */ }
         String text = data.contains(levelKey) ? data.getInt(levelKey) + " · " + shown : shown;
         if (data.contains(ratingKey)) {
             long rating = data.getLong(ratingKey);
-            String packet = rating >= Long.MAX_VALUE / 2 ? "∞" : String.format(java.util.Locale.ROOT, "%,d", rating);
+            String packet = rating >= Long.MAX_VALUE / 2 ? "∞" : String.format(Locale.ROOT, "%,d", rating);
             text += " " + Component.translatable("jade.mio_icif.tier_packet", packet).getString();
         }
         return text;

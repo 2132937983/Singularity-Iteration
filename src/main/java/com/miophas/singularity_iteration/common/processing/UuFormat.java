@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.processing;
 
 import java.util.Locale;
+import com.miophas.singularity_iteration.common.util.EuText;
 
 /** 0.1.11.260: UU-matter and EU as the Scanner, the pattern storage and the crystals write them. */
 public final class UuFormat {
@@ -21,6 +22,6 @@ public final class UuFormat {
 
     /** The short EU form ({@link com.miophas.singularity_iteration.common.util.EuText#precise(long)}). */
     public static String eu(long eu) {
-        return com.miophas.singularity_iteration.common.util.EuText.precise(eu);   // 0.1.11.367: G and T, was B
+        return EuText.precise(eu);   // 0.1.11.367: G and T, was B
     }
 }

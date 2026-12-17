@@ -16,8 +16,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import java.lang.reflect.Field;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import net.minecraft.client.color.item.ItemColor;
 
-public class DynamicCellColorProvider implements net.minecraft.client.color.item.ItemColor {
+public class DynamicCellColorProvider implements ItemColor {
 
     private static final int SAMPLE_X = 6;
     private static final int SAMPLE_Y = 8;

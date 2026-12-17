@@ -20,6 +20,13 @@ import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.client.armory.CommandFx;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
+import java.util.List;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 
 /**
  * Client controller of the quantum core (0.1.10.0): the synced coherence state, the local cues of
@@ -43,7 +50,7 @@ public final class QuantumClient {
 
     /** 0.1.11.339: the direction of the nearest of the points (x, y, z triples) to the view. */
     static void fieldHit(float[] p) {
-        var player = net.minecraft.client.Minecraft.getInstance().player;
+        var player = Minecraft.getInstance().player;
         if (player == null || p.length < 3) return;
         double best = Double.MAX_VALUE;
         for (int i = 0; i + 2 < p.length; i += 3) {
@@ -51,7 +58,7 @@ public final class QuantumClient {
             if (d >= best) continue;
             best = d;
             float yawTo = (float) Math.toDegrees(Math.atan2(-dx, dz));
-            fieldHitAngle = net.minecraft.util.Mth.wrapDegrees(yawTo - player.getYRot());
+            fieldHitAngle = Mth.wrapDegrees(yawTo - player.getYRot());
         }
         fieldHitAt = NanoClient.ticks;
     }
@@ -61,8 +68,8 @@ public final class QuantumClient {
 
     // ---------------------------------------------------------------- 0.1.10.1
     /** Bandwidth load and budget of the local wearer (refreshed each tick), and the synergies that work. */
-    static int bandwidthLoad, bandwidthBudget = com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth.BASE_BUDGET;
-    static java.util.List<String> activeLinks = java.util.List.of();
+    static int bandwidthLoad, bandwidthBudget = QuantumBandwidth.BASE_BUDGET;
+    static List<String> activeLinks = List.of();
     /** Last combo (kind, client tick) for the banner. */
     static int comboKind = -1, comboAt = -1000;
     /** Fleet Datalink: the marked creature and the creatures the Wingmen see (client tick of the last packet). */
@@ -123,9 +130,9 @@ public final class QuantumClient {
         // 0.1.11.335: a spent Mk.II blink charge is back: a light chime, the pip flashes (QuantumHud)
         if (old != null && s.blinkMax() >= 2 && old.blinkMax() == s.blinkMax() && s.blinkCharges() > old.blinkCharges()) {
             chargeBackAt = NanoClient.ticks;
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.45F));
+            var mc = Minecraft.getInstance();
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.45F));
         }
         if (s.dilationTicks() > 0 && (old == null || old.dilationTicks() <= 0)) dilationOnAt = NanoClient.ticks;
         if (s.dilationTicks() <= 0 && old != null && old.dilationTicks() > 0) dilationOffAt = NanoClient.ticks;
@@ -143,7 +150,7 @@ public final class QuantumClient {
         linkResult = r.result();
         linkResultAt = NanoClient.ticks;
         var mc = Minecraft.getInstance();
-        if (mc.player != null && r.result() > com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.UNLINKED) {
+        if (mc.player != null && r.result() > QuantumLinks.UNLINKED) {
             NanoClient.play(mio_icif_sounds.NANO_DENIED.get(), 1.0F, 0.5F);
         }
     }
@@ -151,9 +158,9 @@ public final class QuantumClient {
     /** 0.1.10.1: each client tick, the bandwidth and the working synergies of the local wearer. */
     static void tick(Minecraft mc) {
         if (mc.player == null) return;
-        bandwidthLoad = com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth.load(mc.player);
-        bandwidthBudget = com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth.budget(mc.player);
-        activeLinks = com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.activeKeys(mc.player);
+        bandwidthLoad = QuantumBandwidth.load(mc.player);
+        bandwidthBudget = QuantumBandwidth.budget(mc.player);
+        activeLinks = QuantumLinks.activeKeys(mc.player);
         if (NanoClient.ticks - datalinkAt > 40) { DATALINK.clear(); datalinkMarked = -1; }
     }
 
@@ -174,8 +181,8 @@ public final class QuantumClient {
             case QuantumPackets.FX_DECOY_END -> QuantumActionFx.decoyEnd(fx.entityId());
             case QuantumPackets.FX_BARRAGE -> QuantumActionFx.barrage(fx);
             // 0.1.10.2 quantum command
-            case QuantumPackets.FX_ORDER -> { if (self) com.miophas.singularity_iteration.common.client.armory.CommandFx.order(fx); }
-            case QuantumPackets.FX_RECALL -> com.miophas.singularity_iteration.common.client.armory.CommandFx.recall(fx);
+            case QuantumPackets.FX_ORDER -> { if (self) CommandFx.order(fx); }
+            case QuantumPackets.FX_RECALL -> CommandFx.recall(fx);
             case QuantumPackets.FX_BLINK -> {
                 if (self) { blinkAt = NanoClient.ticks; NanoClient.usedAt[NanoClient.lastSlot] = NanoClient.ticks; }
                 QuantumActionFx.blink(fx, self);
@@ -190,7 +197,7 @@ public final class QuantumClient {
                 if (self) {
                     volleyHits = (int) fx.a();
                     volleyHitAt = NanoClient.ticks;
-                    if (fx.b() > 0) NanoClient.play(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.25F, 0.7F);
+                    if (fx.b() > 0) NanoClient.play(SoundEvents.AMETHYST_BLOCK_CHIME, 1.25F, 0.7F);
                 }
             }
             case QuantumPackets.FX_FIELD_ON -> {
@@ -296,7 +303,7 @@ public final class QuantumClient {
         sync = null;
         DATALINK.clear();
         datalinkMarked = -1;
-        activeLinks = java.util.List.of();
+        activeLinks = List.of();
         bandwidthLoad = 0;
         QuantumActionFx.clear();
     }
@@ -307,7 +314,7 @@ public final class QuantumClient {
     }
 
     /** 0.1.10.1: the working synergies of the local wearer (HUD, panel). */
-    public static java.util.List<String> activeLinks() {
+    public static List<String> activeLinks() {
         return activeLinks;
     }
 

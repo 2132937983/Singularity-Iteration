@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.Container;
 
 /**
  * 工具箱容器菜单。
@@ -111,7 +112,7 @@ public class mio_icif_toolbox_menu extends AbstractContainerMenu {
 
     /** A player slot that keeps the held toolbox where it is. */
     private final class LockedSlot extends Slot {
-        LockedSlot(net.minecraft.world.Container container, int index, int x, int y) { super(container, index, x, y); }
+        LockedSlot(Container container, int index, int x, int y) { super(container, index, x, y); }
         private boolean locked() { return getContainerSlot() == lockedSlot; }
         @Override public boolean mayPickup(Player player) { return !locked() && super.mayPickup(player); }
         @Override public boolean mayPlace(ItemStack stack) { return !locked() && super.mayPlace(stack); }
@@ -167,7 +168,7 @@ public class mio_icif_toolbox_menu extends AbstractContainerMenu {
      * 包装 inventory[] 数组的内部容器，
      * 对齐 IC2 的 HandHeldInventory（每次变更即标记，关闭/保存时写回 NBT）。
      */
-    private class ToolboxInventory implements net.minecraft.world.Container {
+    private class ToolboxInventory implements Container {
         @Override
         public int getContainerSize() { return inventorySize; }
 

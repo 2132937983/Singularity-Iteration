@@ -11,6 +11,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindPhysics;
 
 /**
  * The wind and geomagnetic readings, 0.1.11.200 (tool overhaul T5c, decision D7). The multimeter (the EU meter's wind and
@@ -48,7 +50,7 @@ public final class MeterReadings {
     }
 
     private static void wind(Player player, double strength) {
-        com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "wind_meter", "used");
+        SiAdvancements.grant(player, "wind_meter", "used");
         MutableComponent line = Component.translatable("message.mio_icif.windmeter.info", String.format("%.2f", Math.max(0.0, strength)))
             .withStyle(ChatFormatting.AQUA);
         if (player.level() instanceof ServerLevel server) {
@@ -56,7 +58,7 @@ public final class MeterReadings {
             String weather = server.isThundering() ? "×1.50" : server.isRaining() ? "×1.25" : "×1.00";
             line.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
                 .append(Component.translatable("message.mio_icif.windmeter.direction", bearing,
-                    Component.translatable("gui.mio_icif.wind.point." + com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindPhysics.point(bearing)),
+                    Component.translatable("gui.mio_icif.wind.point." + WindPhysics.point(bearing)),
                     weather).withStyle(ChatFormatting.DARK_AQUA));
         }
         player.displayClientMessage(line, true);

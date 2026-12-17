@@ -13,6 +13,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_plasma_launcher;
+import net.minecraft.client.renderer.culling.Frustum;
 
 /**
  * Plasma bolt of the plasma launcher (0.1.10.4 rewrite).
@@ -92,8 +94,8 @@ public class mio_icif_PlasmaBullet extends EntityRenderer<mio_icif_plasma_bullet
     private static Vec3 tail(mio_icif_plasma_bullet bolt, Vec3 dir, float length, float age, float partial) {
         Vec3 natural = dir.scale(-length);
         if (!FcsClientConfig.beamTracers() || age >= TRACER_TICKS || !(bolt.getOwner() instanceof LivingEntity shooter)) return natural;
-        boolean main = shooter.getMainHandItem().getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_plasma_launcher
-            || !(shooter.getOffhandItem().getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_plasma_launcher);
+        boolean main = shooter.getMainHandItem().getItem() instanceof mio_icif_plasma_launcher
+            || !(shooter.getOffhandItem().getItem() instanceof mio_icif_plasma_launcher);
         Vec3 muzzle = BeamFx.muzzle(shooter, main, partial).subtract(bolt.getPosition(partial));
         if (muzzle.dot(dir) > 0) return null;                    // still inside the barrel
         float t = Mth.clamp(age / TRACER_TICKS, 0, 1);
@@ -212,7 +214,7 @@ public class mio_icif_PlasmaBullet extends EntityRenderer<mio_icif_plasma_bullet
     }
 
     @Override
-    public boolean shouldRender(mio_icif_plasma_bullet entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+    public boolean shouldRender(mio_icif_plasma_bullet entity, Frustum frustum, double x, double y, double z) {
         // the lance reaches back up to TRAIL blocks: test a box that covers it
         return entity.shouldRender(x, y, z) && frustum.isVisible(entity.getBoundingBox().inflate(TRAIL));
     }

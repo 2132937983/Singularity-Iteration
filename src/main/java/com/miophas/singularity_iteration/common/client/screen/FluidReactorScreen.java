@@ -9,6 +9,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 /** The fluid reactor and the steam reactor: the 6 x 9 grid between the cold and the hot tank, the heat line, SCRAM and the config card. */
 @OnlyIn(Dist.CLIENT)
@@ -48,10 +53,10 @@ public class FluidReactorScreen extends CalmScreen<FluidReactorMenu> {
     private static final int OUTPUT_INK = 0xFF8FE9FF;
 
     /** 按冷媒下标取冷/热流体（0 = 冷却液，1 = 水；其余按冷却液处理）。 */
-    private static net.minecraft.world.level.material.Fluid coolantFluid(int kind, boolean cold) {
+    private static Fluid coolantFluid(int kind, boolean cold) {
         return switch (kind) {
-            case 1 -> cold ? net.minecraft.world.level.material.Fluids.WATER : mio_icif_fluids.HOTWATER.get();
-            case 2 -> cold ? net.minecraft.world.level.material.Fluids.WATER : mio_icif_fluids.STEAM.get();   // 0.1.10.36: steam reactor
+            case 1 -> cold ? Fluids.WATER : mio_icif_fluids.HOTWATER.get();
+            case 2 -> cold ? Fluids.WATER : mio_icif_fluids.STEAM.get();   // 0.1.10.36: steam reactor
             default -> cold ? mio_icif_fluids.COOLANT.get() : mio_icif_fluids.HOTCOOLANT.get();
         };
     }
@@ -75,7 +80,7 @@ public class FluidReactorScreen extends CalmScreen<FluidReactorMenu> {
             return;
         }
         // 0.1.10.39: a reactor that makes nothing says why (off without a redstone signal, stopped, on hold) in place of the output
-        String statusKey = com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator.statusKey(menu.status.get());
+        String statusKey = mio_icif_nuclear_reactor_generator.statusKey(menu.status.get());
         Component outputLine = statusKey != null ? Component.translatable(statusKey)
             : Component.translatable("gui.mio_icif.reactor.heat_output", heatOutput);
         int outputMax = (PANEL_X1 - PANEL_X0) / 2 - 4;
@@ -89,14 +94,14 @@ public class FluidReactorScreen extends CalmScreen<FluidReactorMenu> {
 
     @Override
     protected boolean ownTooltip(GuiGraphics g, int mouseX, int mouseY) {
-        java.util.List<Component> lines = card.tooltip(leftPos, topPos, mouseX, mouseY, hoveredSlot);
+        List<Component> lines = card.tooltip(leftPos, topPos, mouseX, mouseY, hoveredSlot);
         if (lines == null) return false;
         g.renderComponentTooltip(this.font, lines, mouseX, mouseY);
         return true;
     }
 
     @Override
-    protected java.util.List<Component> getTooltipFromContainerItem(net.minecraft.world.item.ItemStack stack) {
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         return card.withMismatch(super.getTooltipFromContainerItem(stack), hoveredSlot);
     }
 
@@ -113,7 +118,7 @@ public class FluidReactorScreen extends CalmScreen<FluidReactorMenu> {
             else SiButton.draw(g, b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, Component.literal(text[i]), false, hover, true);
         }
         int sp = menu.setpoint.get();
-        Component spText = sp >= com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator.MAX_SETPOINT
+        Component spText = sp >= mio_icif_nuclear_reactor_generator.MAX_SETPOINT
             ? Component.translatable("gui.mio_icif.reactor.control.setpoint_off") : Component.translatable("gui.mio_icif.reactor.control.setpoint", sp + "%");
         drawFitted(g, this.font, spText, 133, SCRAM_Y + 1, 60, menu.tripped.on() ? SiGuiTheme.BAD : SiGuiTheme.INK, false);
     }

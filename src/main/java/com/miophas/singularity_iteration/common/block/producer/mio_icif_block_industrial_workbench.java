@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * 工业工作台方块类
@@ -87,12 +88,12 @@ public class mio_icif_block_industrial_workbench extends mio_icif_entity_block {
      * spilled them as well as the inputs, so breaking the workbench gave the result for free.
      */
     @Override
-    protected net.neoforged.neoforge.items.IItemHandler spilledInventory(net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
-        if (!(blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench owner))
+    protected IItemHandler spilledInventory(BlockEntity blockEntity) {
+        if (!(blockEntity instanceof mio_icif_industrial_workbench owner))
             return super.spilledInventory(blockEntity);
         var items = owner.getItemHandler();
-        items.setStackInSlot(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench.LEFT_OUTPUT_SLOT, ItemStack.EMPTY);
-        items.setStackInSlot(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench.RIGHT_OUTPUT_SLOT, ItemStack.EMPTY);
+        items.setStackInSlot(mio_icif_industrial_workbench.LEFT_OUTPUT_SLOT, ItemStack.EMPTY);
+        items.setStackInSlot(mio_icif_industrial_workbench.RIGHT_OUTPUT_SLOT, ItemStack.EMPTY);
         return items;
     }
 }

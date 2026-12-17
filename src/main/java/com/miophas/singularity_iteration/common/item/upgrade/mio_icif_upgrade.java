@@ -20,6 +20,10 @@ import net.minecraft.world.item.context.UseOnContext;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI;
+import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.Tag;
 
 @SuppressWarnings("null")
 public class mio_icif_upgrade extends Item implements IUpgradeItem {
@@ -43,17 +47,17 @@ public class mio_icif_upgrade extends Item implements IUpgradeItem {
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType getApiUpgradeType() {
+    public IUpgradeAPI.UpgradeType getApiUpgradeType() {
         return switch (type) {
-            case OVERCLOCKER -> com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.OVERCLOCKER;
-            case TRANSFORMER -> com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.TRANSFORMER;
-            case ENERGY_STORAGE -> com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.ENERGY_STORAGE;
-            case EJECTOR -> com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.EJECTOR;
-            case PULLING -> com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.IMPORT;
-            case FLUID_EJECTOR -> com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.FLUID_EJECTOR;
-            case FLUID_PULLING -> com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.FLUID_IMPORT;
-            case REDSTONE_INVERTER -> com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.REDSTONE_SIGNAL;
-            default -> com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.CUSTOM;
+            case OVERCLOCKER -> IUpgradeAPI.UpgradeType.OVERCLOCKER;
+            case TRANSFORMER -> IUpgradeAPI.UpgradeType.TRANSFORMER;
+            case ENERGY_STORAGE -> IUpgradeAPI.UpgradeType.ENERGY_STORAGE;
+            case EJECTOR -> IUpgradeAPI.UpgradeType.EJECTOR;
+            case PULLING -> IUpgradeAPI.UpgradeType.IMPORT;
+            case FLUID_EJECTOR -> IUpgradeAPI.UpgradeType.FLUID_EJECTOR;
+            case FLUID_PULLING -> IUpgradeAPI.UpgradeType.FLUID_IMPORT;
+            case REDSTONE_INVERTER -> IUpgradeAPI.UpgradeType.REDSTONE_SIGNAL;
+            default -> IUpgradeAPI.UpgradeType.CUSTOM;
         };
     }
 
@@ -84,18 +88,18 @@ public class mio_icif_upgrade extends Item implements IUpgradeItem {
     @Override
     public int getUpgradeTier(ItemStack stack) {
         try {
-            var customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            var customData = stack.get(DataComponents.CUSTOM_DATA);
             if (customData != null) {
                 var nbt = customData.copyTag();
-                if (nbt.contains("tier", net.minecraft.nbt.Tag.TAG_BYTE)) {
+                if (nbt.contains("tier", Tag.TAG_BYTE)) {
                     return nbt.getByte("tier");
                 }
-                if (nbt.contains("tier", net.minecraft.nbt.Tag.TAG_INT)) {
+                if (nbt.contains("tier", Tag.TAG_INT)) {
                     return nbt.getInt("tier");
                 }
             }
         } catch (Exception e) {
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("upgrade-tier", "Reading an upgrade's tier", e);
+            QuietFailures.report("upgrade-tier", "Reading an upgrade's tier", e);
         }
         return 1;
     }
@@ -143,7 +147,7 @@ public class mio_icif_upgrade extends Item implements IUpgradeItem {
         if (type == UpgradeType.TRANSFORMER) {
             // 0.1.10.14: the machine slots keep it unless the Safety Key is held (mio_icif_KeyboardManager.mayTakeTransformerUpgrade).
             tooltipComponents.add(Component.translatable("item.mio_icif.upgrade.transformer.safety", Component.keybind("key.mio_icif.safety"))
-                .withStyle(net.minecraft.ChatFormatting.GRAY));
+                .withStyle(ChatFormatting.GRAY));
         }
 
         if (type.directional) {

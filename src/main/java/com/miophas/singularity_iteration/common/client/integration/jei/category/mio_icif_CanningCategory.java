@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
+import java.util.List;
 
 /**
  * Canner: the container and its content make the filled item; the recipe sets time and energy.
@@ -49,8 +50,8 @@ public class mio_icif_CanningCategory extends AbstractJeiRecipeCategory<CanningR
         if (!view.can().isEmpty()) SiJei.input(builder, CAN_X, ROW_Y).addIngredients(view.can());
         if (!view.material().isEmpty()) SiJei.input(builder, FOOD_X, ROW_Y).addIngredients(view.material());
         SiJei.mainOutput(builder, OUT_X, ROW_Y).addItemStack(view.result());
-        for (var ingredient : recipe.getIngredients()) SiJei.contents(builder, mezz.jei.api.recipe.RecipeIngredientRole.INPUT, java.util.List.of(ingredient.getItems()));
-        SiJei.contents(builder, mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, java.util.List.of(view.result()));
+        for (var ingredient : recipe.getIngredients()) SiJei.contents(builder, mezz.jei.api.recipe.RecipeIngredientRole.INPUT, List.of(ingredient.getItems()));
+        SiJei.contents(builder, mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, List.of(view.result()));
     }
 
     @Override

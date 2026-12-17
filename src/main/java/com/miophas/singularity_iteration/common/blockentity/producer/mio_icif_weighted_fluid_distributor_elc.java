@@ -19,9 +19,19 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.prefab.fluid.SidedFluidHandler;
+import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.neoforged.neoforge.items.IItemHandler;
 
 @SuppressWarnings("null")
-public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, PriorityDistributor {
+public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingMachineBlockEntity implements BlockEntityCapabilities.FluidOwner, PriorityDistributor {
 
     /**
  * 加权流体分配机方块实体
@@ -72,8 +82,8 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
 
     public Direction getFacing() {
         BlockState state = getBlockState();
-        if (state.hasProperty(com.miophas.singularity_iteration.common.block.mio_icif_entity_block.FACING)) {
-            return state.getValue(com.miophas.singularity_iteration.common.block.mio_icif_entity_block.FACING);
+        if (state.hasProperty(mio_icif_entity_block.FACING)) {
+            return state.getValue(mio_icif_entity_block.FACING);
         }
         return Direction.NORTH;
     }
@@ -83,10 +93,10 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
         if (side == null) return fluidTank;
         Direction facing = getFacing();
         if (side == facing) {
-            return new com.miophas.singularity_iteration.core.prefab.fluid.SidedFluidHandler(fluidTank, true, false);
+            return new SidedFluidHandler(fluidTank, true, false);
         }
         if (priority.contains(side)) {
-            return new com.miophas.singularity_iteration.core.prefab.fluid.SidedFluidHandler(fluidTank, false, true);
+            return new SidedFluidHandler(fluidTank, false, true);
         }
         return null;
     }
@@ -125,7 +135,7 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
     }
 
     private boolean hasFluidContainerToProcess() {
-        net.neoforged.neoforge.items.IItemHandler handler = getItemHandler();
+        IItemHandler handler = getItemHandler();
         ItemStack inputStack = handler.getStackInSlot(WeightedFluidDistributorElcMenu.FLUID_INPUT_SLOT);
         if (inputStack.isEmpty()) return false;
         return inputStack.getCapability(Capabilities.FluidHandler.ITEM) != null;
@@ -135,7 +145,7 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
     private void processFluidContainer() {
         var container = itemHandler.getStackInSlot(WeightedFluidDistributorElcMenu.FLUID_INPUT_SLOT).getCapability(Capabilities.FluidHandler.ITEM);
         if (container == null || !container.getFluidInTank(0).isEmpty()) return;
-        com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.fillOne(itemHandler,
+        ContainerToTank.fillOne(itemHandler,
             WeightedFluidDistributorElcMenu.FLUID_INPUT_SLOT, WeightedFluidDistributorElcMenu.FLUID_OUTPUT_SLOT, fluidTank);
     }
 
@@ -164,10 +174,10 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
             }
         }
 
-        if (getBlockState().getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT) != didWork) {
+        if (getBlockState().getValue(StandardMachineBlock.LIT) != didWork) {
             if (level != null && !level.isClientSide) {
                 BlockState oldState = getBlockState();
-                BlockState newState = oldState.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT, didWork);
+                BlockState newState = oldState.setValue(StandardMachineBlock.LIT, didWork);
                 level.setBlockAndUpdate(worldPosition, newState);
                 level.sendBlockUpdated(worldPosition, oldState, newState, 3);
             }
@@ -179,13 +189,13 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.weighted_fluid_distributor_elc");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.weighted_fluid_distributor_elc");
     }
 
     @org.jetbrains.annotations.Nullable
     @Override
-    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int containerId, net.minecraft.world.entity.player.Inventory playerInventory, net.minecraft.world.entity.player.Player player) {
+    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         return new WeightedFluidDistributorElcMenu(containerId, playerInventory, this);
     }
 

@@ -27,6 +27,19 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import com.miophas.singularity_iteration.common.client.input.SharedGKeyContext;
+import com.miophas.singularity_iteration.common.network.mio_icif_Network;
+import com.miophas.singularity_iteration.core.api.block.IChargepadBlock;
+import com.miophas.singularity_iteration.core.api.util.IItemHudInfo;
+import com.miophas.singularity_iteration.core.prefab.flight.JetpackKeyHandler;
+import java.util.List;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 
 /**
  * 客户端事件处理器
@@ -84,7 +97,7 @@ public class mio_icif_ClientEvents {
         // 0.1.11.230 (key consolidation): unbound by default; the command wheel's gear fan switches the mode
         JETPACK_MODE_KEY = new KeyMapping(
             "key.mio_icif.jetpack_mode",
-            net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
+            KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             InputConstants.UNKNOWN.getValue(),
             "key.category.mio_icif"
@@ -94,8 +107,8 @@ public class mio_icif_ClientEvents {
         // 0.1.10.2: G is shared with the quantum command wheel by context (see SharedGKeyContext)
         TOOL_TOGGLE_KEY = new KeyMapping(
             "key.mio_icif.tool_toggle",
-            com.miophas.singularity_iteration.common.client.input.SharedGKeyContext.INSTANCE,
-            com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
+            SharedGKeyContext.INSTANCE,
+            InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_G,
             "key.category.mio_icif"
         );
@@ -105,7 +118,7 @@ public class mio_icif_ClientEvents {
         // 0.1.11.230: unbound by default (it was left Control, the sprint key's default): the sprint key boosts as well
         BOOST_KEY = new KeyMapping(
             "key.mio_icif.boost",
-            net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
+            KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             InputConstants.UNKNOWN.getValue(),
             "key.category.mio_icif"
@@ -116,7 +129,7 @@ public class mio_icif_ClientEvents {
         // 0.1.11.230: a tap opens the panel, a hold shows the suit's detail view (the detail key is unbound by default)
         ARMOR_FEATURES_KEY = new KeyMapping(
             "key.mio_icif.armor_features",
-            net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
+            KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_LEFT_ALT,
             "key.category.mio_icif"
@@ -144,7 +157,7 @@ public class mio_icif_ClientEvents {
         Player player = minecraft.player;
 
         if (player != lastInputPlayer) {
-            com.miophas.singularity_iteration.core.prefab.flight.JetpackKeyHandler.clearClientStates();
+            JetpackKeyHandler.clearClientStates();
             lastInputPlayer = player;
             lastKeyState = -1;
             modeKeyWasDown = false;
@@ -154,7 +167,7 @@ public class mio_icif_ClientEvents {
 
         boolean modeDown = JETPACK_MODE_KEY != null && JETPACK_MODE_KEY.isDown();
         if (modeDown && !modeKeyWasDown && minecraft.screen == null) {
-            com.miophas.singularity_iteration.common.network.mio_icif_Network.sendJetpackModeSwitch();
+            mio_icif_Network.sendJetpackModeSwitch();
         }
         modeKeyWasDown = modeDown;
 
@@ -286,13 +299,13 @@ public class mio_icif_ClientEvents {
         ItemStack heldItem = player.getMainHandItem();
         if (heldItem.isEmpty()) return;
 
-        if (heldItem.getItem() instanceof com.miophas.singularity_iteration.core.api.util.IItemHudInfo hudInfo) {
+        if (heldItem.getItem() instanceof IItemHudInfo hudInfo) {
             GuiGraphics gui = event.getGuiGraphics();
             int screenWidth = minecraft.getWindow().getGuiScaledWidth();
             int screenHeight = minecraft.getWindow().getGuiScaledHeight();
 
-            boolean extended = net.minecraft.client.gui.screens.Screen.hasShiftDown();
-            java.util.List<String> lines = hudInfo.getHudInfo(heldItem, extended);
+            boolean extended = Screen.hasShiftDown();
+            List<String> lines = hudInfo.getHudInfo(heldItem, extended);
             int y = screenHeight / 2 + 10;
             for (String line : lines) {
                 int x = screenWidth / 2 - minecraft.font.width(line) / 2;
@@ -300,7 +313,7 @@ public class mio_icif_ClientEvents {
                 y += 10;
             }
 
-            if (heldItem.getItem() instanceof com.miophas.singularity_iteration.core.api.util.IItemHudInfo.IItemHudBarProvider barProvider) {
+            if (heldItem.getItem() instanceof IItemHudInfo.IItemHudBarProvider barProvider) {
                 int barWidth = 80;
                 int barHeight = 5;
                 int barX = screenWidth / 2 - barWidth / 2;
@@ -349,13 +362,13 @@ public class mio_icif_ClientEvents {
     }
 
     private static final org.joml.Vector3f CHARGE_PARTICLE_COLOR = new org.joml.Vector3f(0.2F, 0.2F, 1.0F);
-    private static final net.minecraft.core.particles.DustParticleOptions CHARGE_EFFECT =
-        new net.minecraft.core.particles.DustParticleOptions(CHARGE_PARTICLE_COLOR, 1.0F);
+    private static final DustParticleOptions CHARGE_EFFECT =
+        new DustParticleOptions(CHARGE_PARTICLE_COLOR, 1.0F);
 
     private static void spawnChargerParticles(Minecraft minecraft) {
         if (minecraft.level == null) return;
-        net.minecraft.world.level.Level level = minecraft.level;
-        net.minecraft.util.RandomSource rnd = level.random;
+        Level level = minecraft.level;
+        RandomSource rnd = level.random;
 
         if (rnd.nextInt(8) != 0) return;
 
@@ -367,9 +380,9 @@ public class mio_icif_ClientEvents {
 
         for (int cx = playerChunkX - 2; cx <= playerChunkX + 2; cx++) {
             for (int cz = playerChunkZ - 2; cz <= playerChunkZ + 2; cz++) {
-                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunk(cx, cz);
-                for (net.minecraft.world.level.block.entity.BlockEntity be : chunk.getBlockEntities().values()) {
-                    if (be.getBlockState().getBlock() instanceof com.miophas.singularity_iteration.core.api.block.IChargepadBlock chargepad) {
+                LevelChunk chunk = level.getChunk(cx, cz);
+                for (BlockEntity be : chunk.getBlockEntities().values()) {
+                    if (be.getBlockState().getBlock() instanceof IChargepadBlock chargepad) {
                         BlockPos bePos = be.getBlockPos();
                         BlockState beState = be.getBlockState();
 

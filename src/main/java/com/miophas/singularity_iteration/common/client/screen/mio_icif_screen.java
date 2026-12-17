@@ -13,12 +13,33 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
+import com.miophas.singularity_iteration.common.client.machine.MachineRunState;
+import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
+import com.miophas.singularity_iteration.common.menu.base.ElectricMenu;
+import com.miophas.singularity_iteration.common.network.MachineOverclockPacket;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.function.Supplier;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * 能量发电机的GUI基类
  */
 @SuppressWarnings("null")
-public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.AbstractContainerMenu> extends AbstractContainerScreen<T> {
+public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
 
     // 引用全局常量
     protected static final ResourceLocation ATLAS_TEXTURE = mio_icif_gui_global_variables.ATLAS_TEXTURE;
@@ -201,11 +222,11 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
      * too long, then cut with an ellipsis. Returns the drawn width. Every label sitting next to a
      * slot, bar or panel edge goes through here so a longer translation cannot spill over it.
      */
-    public static int drawFitted(GuiGraphics g, net.minecraft.client.gui.Font font, Component text, int x, int y, int maxWidth, int color, boolean shadow) {
+    public static int drawFitted(GuiGraphics g, Font font, Component text, int x, int y, int maxWidth, int color, boolean shadow) {
         return drawFitted(g, font, text.getVisualOrderText(), text, x, y, maxWidth, color, shadow);
     }
 
-    private static int drawFitted(GuiGraphics g, net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence seq,
+    private static int drawFitted(GuiGraphics g, Font font, FormattedCharSequence seq,
                                   Component text, int x, int y, int maxWidth, int color, boolean shadow) {
         int w = font.width(seq);
         if (maxWidth <= 0 || w <= maxWidth) {
@@ -213,11 +234,11 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
             return w;
         }
         float scale = Math.max(0.7F, (float) maxWidth / w);
-        net.minecraft.util.FormattedCharSequence shown = seq;
+        FormattedCharSequence shown = seq;
         if (w * scale > maxWidth) {
             int room = (int) (maxWidth / scale) - font.width("…");
-            shown = net.minecraft.locale.Language.getInstance().getVisualOrder(
-                net.minecraft.network.chat.FormattedText.composite(font.substrByWidth(text, Math.max(0, room)), Component.literal("…")));
+            shown = Language.getInstance().getVisualOrder(
+                FormattedText.composite(font.substrByWidth(text, Math.max(0, room)), Component.literal("…")));
         }
         g.pose().pushPose();
         g.pose().translate(x, y + (8 - 8 * scale) / 2F, 0);
@@ -228,7 +249,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     }
 
     /** Right-aligned variant: the text ends at {@code right}. */
-    public static void drawFittedRight(GuiGraphics g, net.minecraft.client.gui.Font font, Component text, int right, int y, int maxWidth, int color, boolean shadow) {
+    public static void drawFittedRight(GuiGraphics g, Font font, Component text, int right, int y, int maxWidth, int color, boolean shadow) {
         int w = font.width(text);
         int drawn = w <= maxWidth ? w : Math.min(maxWidth, (int) Math.ceil(w * Math.max(0.7F, (float) maxWidth / w)));
         drawFitted(g, font, text, right - drawn, y, maxWidth, color, shadow);
@@ -254,7 +275,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
      */
     protected void renderSlotSilhouettes(GuiGraphics g) {
         for (Slot slot : this.menu.slots) {
-            if (slot.container instanceof net.minecraft.world.entity.player.Inventory || !slot.isActive() || slot.hasItem()) continue;
+            if (slot.container instanceof Inventory || !slot.isActive() || slot.hasItem()) continue;
             if (slot.x < 0 || slot.y < 0 || slot.x > this.imageWidth || slot.y > this.imageHeight || !slotShown(slot)) continue;
             VanillaFrame.ghost(g, slotGhost(slot), this.leftPos + slot.x, this.topPos + slot.y);
         }
@@ -265,9 +286,9 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
      * its type in the machine's slot layout (battery, cell, rotor, turbine, coil...: {@link SlotSilhouettes#forType}); a screen
      * names the others (vents, cans, blades...).
      */
-    protected net.minecraft.world.item.ItemStack slotGhost(Slot slot) {
+    protected ItemStack slotGhost(Slot slot) {
         return this.menu instanceof MachineMenu<?> machine
-            ? SlotSilhouettes.forType(machine.machineSlotType(slot)) : net.minecraft.world.item.ItemStack.EMPTY;
+            ? SlotSilhouettes.forType(machine.machineSlotType(slot)) : ItemStack.EMPTY;
     }
 
     /** 0.1.11.142 (0.1.11.151 here): whether a machine slot is drawn (a slot the current mode does not use can hide). */
@@ -282,7 +303,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
      */
     public interface DockIcon { void draw(GuiGraphics g, int x, int y, boolean hovered); }
 
-    public record DockButton(DockIcon icon, java.util.function.Supplier<List<Component>> tooltip, Runnable onClick) { }
+    public record DockButton(DockIcon icon, Supplier<List<Component>> tooltip, Runnable onClick) { }
 
     private final List<DockButton> dockButtons = new ArrayList<>();
     public static final int DOCK_W = 24, DOCK_BUTTON = 18;
@@ -358,8 +379,8 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         ocPendingAt = this.minecraft != null && this.minecraft.level != null ? this.minecraft.level.getGameTime() : 0;
         if (send) {
             int percent = (int) Math.round(k * 100.0 / info.installed());
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                new com.miophas.singularity_iteration.common.network.MachineOverclockPacket(this.menu.containerId, percent));
+            PacketDistributor.sendToServer(
+                new MachineOverclockPacket(this.menu.containerId, percent));
         }
     }
 
@@ -426,7 +447,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         else if (info.baseMilliTicks() > 0 && info.baseEnergyPerTick() > 0) lines.addAll(overclockPlan(info, k, approx));   // 0.1.11.287
         else {
             lines.add(Component.translatable("gui.mio_icif.overclock.speed", approx + perTick, approx + ticks));
-            lines.add(Component.translatable("gui.mio_icif.overclock.energy", approx + String.format(java.util.Locale.ROOT, "%.1f", energyFactor), approx + eu));
+            lines.add(Component.translatable("gui.mio_icif.overclock.energy", approx + String.format(Locale.ROOT, "%.1f", energyFactor), approx + eu));
         }
         lines.add(Component.translatable("gui.mio_icif.overclock.hint").withStyle(ChatFormatting.GRAY));
         g.renderComponentTooltip(this.font, lines, mouseX, mouseY);
@@ -441,21 +462,21 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         List<Component> lines = new ArrayList<>();
         double baseTicks = info.baseMilliTicks() / 1000.0, basePower = info.baseEnergyPerTick();
         double opTicks = baseTicks * Math.pow(0.7, k), rate = basePower * Math.pow(1.6, k), power;
-        java.util.Locale root = java.util.Locale.ROOT;
+        Locale root = Locale.ROOT;
         if (opTicks >= 1) {
             power = rate;
             lines.add(Component.translatable("gui.mio_icif.overclock.ticks", approx + String.format(root, "%,.1f", opTicks)));
         } else {
             double ops = 1 / opTicks, done = Math.min(64, ops);
             double perOperation = rate / Math.pow(ops,
-                com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity.PARALLEL_ENERGY_EXPONENT);
+                AbstractProcessingMachineBlockEntity.PARALLEL_ENERGY_EXPONENT);
             power = done * perOperation;
             lines.add(Component.translatable("gui.mio_icif.overclock.parallel", approx + String.format(root, "%.1f", done),
                 approx + String.format(root, "%,d", Math.round(done * 20)), String.format(root, "%,d", Math.round(perOperation))));
             if (ops > 64) lines.add(Component.translatable("gui.mio_icif.overclock.capped").withStyle(ChatFormatting.GOLD));
         }
         lines.add(Component.translatable("gui.mio_icif.overclock.power", approx + String.format(root, "%,d", Math.round(power))));
-        var tiers = com.miophas.singularity_iteration.core.api.energy.storage.CableTier.allTiers();
+        var tiers = CableTier.allTiers();
         int need = tiers.size() - 1;
         for (int i = 0; i < tiers.size(); i++) if (tiers.get(i).powerRating >= power) { need = i; break; }
         int transformers = Math.max(0, need - info.baseTier());
@@ -529,7 +550,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         for (int i = 0; i < dockButtons.size(); i++) {
             int by = dockButtonY(i);
             boolean hov = i == hovered;
-            com.miophas.singularity_iteration.common.client.screen.widget.SiButton.face(g, bx, by, DOCK_BUTTON, DOCK_BUTTON, false, hov, true);
+            SiButton.face(g, bx, by, DOCK_BUTTON, DOCK_BUTTON, false, hov, true);
             dockButtons.get(i).icon().draw(g, bx + 1, by + 1, hov);
         }
         renderOverclock(g, mouseX, mouseY);
@@ -566,8 +587,8 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     /** UI click sound used by dock buttons. */
     protected void playClick() {
         if (this.minecraft == null) return;
-        this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.6F));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
+            mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.6F));
     }
 
     /**
@@ -587,21 +608,21 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
 
     // ------------------------------------------------------------------ 0.1.11.277: why no power
 
-    private net.minecraft.world.level.block.entity.BlockEntity powerTarget;
+    private BlockEntity powerTarget;
     private boolean powerTargetResolved;
     private int powerTargetTries;
 
     /** The machine of this screen when it takes EU from the grid (else null). */
     @org.jetbrains.annotations.Nullable
-    private net.minecraft.world.level.block.entity.BlockEntity powerTarget() {
+    private BlockEntity powerTarget() {
         // the client menu learns its machine from the synced binding a few frames after opening: look until it is there
         if (powerTargetResolved || powerTargetTries > 400) return powerTarget;
         powerTargetTries++;
         Object be = powerTargetOverride();
         if (be == null && this.menu instanceof MachineMenu<?> base) be = base.boundBlockEntity();
-        if (be instanceof net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        if (be instanceof BlockEntity blockEntity) {
             powerTargetResolved = true;
-            if (com.miophas.singularity_iteration.common.energy.PowerDiagnosis.applies(blockEntity)) powerTarget = blockEntity;
+            if (PowerDiagnosis.applies(blockEntity)) powerTarget = blockEntity;
         }
         return powerTarget;
     }
@@ -622,22 +643,22 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
 
     /** The server's answer why this screen's machine has the power it has (null: no such machine, or no answer yet). */
     @org.jetbrains.annotations.Nullable
-    protected com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result powerReason() {
+    protected PowerDiagnosis.Result powerReason() {
         var be = powerTarget();
-        return be == null ? null : com.miophas.singularity_iteration.common.client.energy.PowerReasonText.poll(be.getBlockPos());
+        return be == null ? null : PowerReasonText.poll(be.getBlockPos());
     }
 
     /** The power lines for an energy tooltip (empty when there is no answer). */
-    protected java.util.List<Component> powerLines() {
+    protected List<Component> powerLines() {
         var r = powerReason();
-        return r == null ? java.util.List.of() : com.miophas.singularity_iteration.common.client.energy.PowerReasonText.lines(r);
+        return r == null ? List.of() : PowerReasonText.lines(r);
     }
 
     /** {@code lines} followed by the power lines. */
-    protected java.util.List<Component> withPowerLines(java.util.List<Component> lines) {
+    protected List<Component> withPowerLines(List<Component> lines) {
         var power = powerLines();
         if (power.isEmpty()) return lines;
-        var out = new java.util.ArrayList<Component>(lines);
+        var out = new ArrayList<Component>(lines);
         out.addAll(power);
         return out;
     }
@@ -655,14 +676,14 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
             int lx = leftPos + (int) l[0] - 8, ly = topPos + titleLabelY + 1;
             lampHover = (int) l[0] - 8 >= (hasUpgradeHint() ? 17 : 4) && mouseX >= lx - 1 && mouseX < lx + 7 && mouseY >= ly - 1 && mouseY < ly + 7;
         }
-        boolean show = alwaysShowPower() || r.missing() || r.reason() == com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.REMOTE_OFF;
+        boolean show = alwaysShowPower() || r.missing() || r.reason() == PowerDiagnosis.Reason.REMOTE_OFF;
         if (!show) return lampHover;
         int[] title = powerInTitle();
         if (title != null) {
             // 0.1.11.314: the answer in the screen's own title row, a lamp and one line in the vanilla font
             int tx = leftPos + title[0], ty = topPos + title[1];
-            SiGuiTheme.led(g, tx, ty + 1, com.miophas.singularity_iteration.common.client.energy.PowerReasonText.color(r));
-            String text = com.miophas.singularity_iteration.common.client.energy.PowerReasonText.line(r).getString();
+            SiGuiTheme.led(g, tx, ty + 1, PowerReasonText.color(r));
+            String text = PowerReasonText.line(r).getString();
             int room = (int) ((title[2] - 9) / 0.75F);
             if (this.font.width(text) > room) text = this.font.plainSubstrByWidth(text, room - this.font.width("…")) + "…";
             DspUi.small(g, this.font, text, tx + 9, ty + 1, SiGuiTheme.WARN);
@@ -678,12 +699,12 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         g.fill(x + 1, y + 1, x + 2, y + h - 1, VanillaFrame.LIGHT);
         g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, VanillaFrame.SHADOW);
         g.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, VanillaFrame.SHADOW);
-        SiGuiTheme.led(g, x + 5, y + 4, com.miophas.singularity_iteration.common.client.energy.PowerReasonText.color(r));
-        String text = com.miophas.singularity_iteration.common.client.energy.PowerReasonText.line(r).getString();
+        SiGuiTheme.led(g, x + 5, y + 4, PowerReasonText.color(r));
+        String text = PowerReasonText.line(r).getString();
         if (alwaysShowPower()) {
             text = Component.translatable("gui.mio_icif.power.meter", text).getString();
-            if (r.reason() == com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.OK)
-                text += " · " + com.miophas.singularity_iteration.common.client.energy.PowerReasonText.eu(r.got()) + " EU/t";
+            if (r.reason() == PowerDiagnosis.Reason.OK)
+                text += " · " + PowerReasonText.eu(r.got()) + " EU/t";
         }
         int room = w - 22;
         if (this.font.width(text) > room) text = this.font.plainSubstrByWidth(text, room - this.font.width("…")) + "…";
@@ -697,23 +718,23 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         Object be = null;
         Boolean working = null;
         int energy = -1, maxEnergy = -1;
-        if (this.menu instanceof com.miophas.singularity_iteration.common.menu.base.ElectricMenu<?> m) {
+        if (this.menu instanceof ElectricMenu<?> m) {
             be = m.boundBlockEntity(); working = m.working.on(); energy = m.energy.get(); maxEnergy = m.maxEnergy.get();
         } else if (this.menu instanceof MachineMenu<?> m) {
             be = m.boundBlockEntity();
         }
         Boolean active = null;
-        if (be instanceof net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
-            net.minecraft.world.level.block.state.BlockState state = blockEntity.getBlockState();
-            if (com.miophas.singularity_iteration.common.client.machine.MachineRunState.hasRunState(state)) {
-                active = com.miophas.singularity_iteration.common.client.machine.MachineRunState.isRunning(state);
+        if (be instanceof BlockEntity blockEntity) {
+            BlockState state = blockEntity.getBlockState();
+            if (MachineRunState.hasRunState(state)) {
+                active = MachineRunState.isRunning(state);
             }
         }
         if (active == null && working == null) return 0;
         if (Boolean.TRUE.equals(active) || (active == null && Boolean.TRUE.equals(working))) return SiGuiTheme.GOOD;
         var power = powerReason();   // 0.1.11.277: the lamp says what the grid says
-        if (power != null && (power.missing() || power.reason() == com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.REMOTE_OFF))
-            return com.miophas.singularity_iteration.common.client.energy.PowerReasonText.color(power);
+        if (power != null && (power.missing() || power.reason() == PowerDiagnosis.Reason.REMOTE_OFF))
+            return PowerReasonText.color(power);
         if (maxEnergy > 0 && energy == 0) return SiGuiTheme.WARN;
         return SiGuiTheme.LED_OFF;
     }
@@ -764,7 +785,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
 
         if (!hovered) return;
         guiGraphics.renderTooltip(this.font, buildUpgradeHintTooltip(machine),
-                java.util.Optional.empty(), mouseX, mouseY);
+                Optional.empty(), mouseX, mouseY);
     }
 
     /**
@@ -778,7 +799,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         if (!machine.isUpgradeSlot(this.hoveredSlot.index)) return;
 
         guiGraphics.renderTooltip(this.font, buildUpgradeHintTooltip(machine),
-                java.util.Optional.empty(), mouseX, mouseY);
+                Optional.empty(), mouseX, mouseY);
     }
 
     /**
@@ -790,12 +811,12 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         List<Component> tooltip = new ArrayList<>();
         tooltip.add(Component.translatable("gui.mio_icif.upgrades.compatible")
                 .withStyle(ChatFormatting.AQUA));
-        List<net.minecraft.world.item.ItemStack> compatible = machine.getCompatibleUpgradeHints();
+        List<ItemStack> compatible = machine.getCompatibleUpgradeHints();
         if (compatible.isEmpty()) {
             tooltip.add(Component.translatable("gui.mio_icif.upgrades.none")
                     .withStyle(ChatFormatting.GRAY));
         } else {
-            for (net.minecraft.world.item.ItemStack stack : compatible) {
+            for (ItemStack stack : compatible) {
                 tooltip.add(Component.literal(" • ").append(stack.getHoverName())
                         .withStyle(ChatFormatting.GRAY));
             }

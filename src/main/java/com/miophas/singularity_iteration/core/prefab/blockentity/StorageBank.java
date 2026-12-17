@@ -9,6 +9,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import java.util.Arrays;
 
 /**
  * 0.1.11.268: battery boxes of one tier next to each other (on any of the six faces) work as one bank, like the solar panels'
@@ -169,8 +170,8 @@ public final class StorageBank {
         if (outAt == null || outAt.length != members.size()) {
             outAt = new long[members.size()];
             inAt = new long[members.size()];
-            java.util.Arrays.fill(outAt, Long.MIN_VALUE / 2);
-            java.util.Arrays.fill(inAt, Long.MIN_VALUE / 2);
+            Arrays.fill(outAt, Long.MIN_VALUE / 2);
+            Arrays.fill(inAt, Long.MIN_VALUE / 2);
         }
         if (balancedAt == gameTime) return;
         balancedAt = gameTime;

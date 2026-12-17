@@ -11,6 +11,10 @@ import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.JouleSavings;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /** Standard NeoForge capability integration. No optional mod classes or global world caches. */
 public final class FeMachineBridge {
@@ -20,8 +24,8 @@ public final class FeMachineBridge {
     private BlockCapabilityCache<IEnergyStorage, Direction> outputCache;
     private int idle;
     /** 0.1.11.1: the Joules below one EU of the machine's Joule view (one per machine, all sides). */
-    private final com.miophas.singularity_iteration.core.runtime.energy.engine.JouleSavings joules =
-        new com.miophas.singularity_iteration.core.runtime.energy.engine.JouleSavings();
+    private final JouleSavings joules =
+        new JouleSavings();
     public FeMachineBridge(AbstractEnergyBlockEntity owner) {
         this.owner = owner;
         ledger = new FeLedger(owner.getEnergyStorageInternal(), () -> owner.getLevel() instanceof ServerLevel level ? level.getServer().getTickCount() : 0, this::active);
@@ -30,8 +34,8 @@ public final class FeMachineBridge {
         if (owner.isRemoved() || !(owner.getLevel() instanceof ServerLevel level) || !level.getServer().isSameThread()) return false;
         var pos = owner.getBlockPos();
         var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        return chunk != null && level.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(pos))
-            && chunk.getBlockEntity(pos, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) == owner;
+        return chunk != null && level.shouldTickBlocksAt(ChunkPos.asLong(pos))
+            && chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK) == owner;
     }
     private boolean input(@Nullable Direction side) {
         if (owner instanceof AbstractEnergyStorageBlockEntity box) return side != null && box.canConsumePowerFromSide(side);
@@ -53,7 +57,7 @@ public final class FeMachineBridge {
     /** 0.1.10.44 (I-3): the ledger of this machine; the engine shares its input budget with native EU. */
     public FeLedger ledger() { return ledger; }
     /** 0.1.11.1: the Joules below one EU that the machine's Joule view keeps between transfers. */
-    public com.miophas.singularity_iteration.core.runtime.energy.engine.JouleSavings joules() { return joules; }
+    public JouleSavings joules() { return joules; }
     public int uncertainOutput() { return ledger.uncertainOutput(); }
     public void loadUncertainOutput(int amount) { ledger.loadUncertainOutput(amount); }
     /** 0.1.11.3: see {@link FeLedger#writeOffUncertainOutput()}. */
@@ -88,7 +92,7 @@ public final class FeMachineBridge {
             if (amount == 0) idle = 7 + Math.floorMod(owner.getBlockPos().hashCode(), 5);
         } catch (RuntimeException failure) {
             // Unknown external commit: never sent a second time, written off after the pause.
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("fe-box-push", "FE output of an energy storage", failure);
+            QuietFailures.report("fe-box-push", "FE output of an energy storage", failure);
             idle = 20;
         }
     }

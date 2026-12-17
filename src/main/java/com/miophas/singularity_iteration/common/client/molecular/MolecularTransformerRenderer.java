@@ -15,6 +15,10 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 /**
  * 0.1.11.213 (MT1 X1): draws the inside of the molecular transformer's glass chamber: the input as its pixel atoms at the
@@ -40,7 +44,7 @@ public class MolecularTransformerRenderer implements BlockEntityRenderer<mio_ici
     public void render(mio_icif_molecular_transformer machine, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Level level = machine.getLevel();
         ItemStack input = machine.viewInput();
-        if (level == null || input.isEmpty() || com.miophas.singularity_iteration.common.client.render.IrisCompat.isShadowPass()) return;   // 0.1.11.298: light casts no shadow
+        if (level == null || input.isEmpty() || IrisCompat.isShadowPass()) return;   // 0.1.11.298: light casts no shadow
         boolean fast = Minecraft.getInstance().options.graphicsMode().get() == GraphicsStatus.FAST;
         List<MolecularAtoms.Atom> atoms = MolecularAtomCache.of(input, level);
         if (fast) atoms = MolecularAtomCache.thin(atoms, 24);
@@ -159,14 +163,14 @@ public class MolecularTransformerRenderer implements BlockEntityRenderer<mio_ici
     /** Writes glow {@code i} (grown when full): position, size, colour, strength, the molecule's centre (NaN: none). */
     private static float[] glow(float[] into, int i, float x, float y, float z, float size, float[] c, float a, float ax, float ay, float az) {
         int o = i * GLOW;
-        if (o + GLOW > into.length) into = java.util.Arrays.copyOf(into, into.length * 2);
+        if (o + GLOW > into.length) into = Arrays.copyOf(into, into.length * 2);
         into[o] = x; into[o + 1] = y; into[o + 2] = z; into[o + 3] = size;
         into[o + 4] = c[0]; into[o + 5] = c[1]; into[o + 6] = c[2]; into[o + 7] = a;
         into[o + 8] = ax; into[o + 9] = ay; into[o + 10] = az;
         return into;
     }
-    private static final java.util.Map<List<MolecularAtoms.Atom>, List<MolecularAtoms.Atom>> IN = new java.util.IdentityHashMap<>(),
-        OUT = new java.util.IdentityHashMap<>();
+    private static final Map<List<MolecularAtoms.Atom>, List<MolecularAtoms.Atom>> IN = new IdentityHashMap<>(),
+        OUT = new IdentityHashMap<>();
 
     private static List<MolecularAtoms.Atom> shuffledIn(List<MolecularAtoms.Atom> atoms) {
         if (IN.size() > 64) IN.clear();

@@ -18,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.sounds.SoundEvent;
 
 /**
  * Quantum command wheel (0.1.10.2; 0.1.11.313 rework). Opens while the wheel key is held; the slot under the mouse runs when
@@ -458,7 +459,7 @@ public final class CommandWheelScreen extends Screen {
         return mode >= 0 && mode < MODE_COLORS.length ? MODE_COLORS[mode] : 0xDDDDDD;
     }
 
-    private void play(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
+    private void play(SoundEvent sound, float pitch, float volume) {
         if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 }

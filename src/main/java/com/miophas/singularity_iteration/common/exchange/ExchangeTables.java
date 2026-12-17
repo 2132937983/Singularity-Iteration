@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 0.1.10.26 (X3): the {@code si_exchange} datapacks.
@@ -52,7 +53,7 @@ public final class ExchangeTables {
     static int maxStack(String id) {
         ResourceLocation rl = ResourceLocation.tryParse(id);
         if (rl == null || !BuiltInRegistries.ITEM.containsKey(rl)) return 64;
-        return Math.max(1, new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(rl)).getMaxStackSize());
+        return Math.max(1, new ItemStack(BuiltInRegistries.ITEM.get(rl)).getMaxStackSize());
     }
 
     static boolean itemExists(String id) {

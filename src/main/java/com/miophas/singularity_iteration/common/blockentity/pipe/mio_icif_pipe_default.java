@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Set;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 
 /**
  * 管道基类
@@ -25,7 +26,7 @@ import java.util.Set;
  * 继承BlockEntity，不包含能量系统
  */
 @SuppressWarnings("null")
-public abstract class mio_icif_pipe_default extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements IPipeBlock {
+public abstract class mio_icif_pipe_default extends StatefulBlockEntity implements IPipeBlock {
 
     /** Direction.values() allocates a fresh array; pipe connection checks run
      * on every dirty connection update and on neighbour notifications. */

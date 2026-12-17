@@ -38,10 +38,23 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock;
+import com.miophas.singularity_iteration.common.blockentity.pipe.FluidPipeBlockEntity;
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
+import com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo;
+import com.miophas.singularity_iteration.core.api.item.IFeatureToolItem;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureTooltip;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.TooltipFlag;
 
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
 @SuppressWarnings("null")
-public class mio_icif_wrench_elc extends mio_icif_tool_elc implements IWrenchItem, com.miophas.singularity_iteration.core.api.item.IFeatureToolItem {
+public class mio_icif_wrench_elc extends mio_icif_tool_elc implements IWrenchItem, IFeatureToolItem {
 
     public static final int WRENCH_ELC_MAX_ENERGY = 50000;
     public static final int WRENCH_ELC_ENERGY_PER_USE = 100;
@@ -111,7 +124,7 @@ public class mio_icif_wrench_elc extends mio_icif_tool_elc implements IWrenchIte
             return;
         }
         // spectators, adventure mode, spawn protection and claims: same checks as a vanilla edit
-        if (!com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, pos,
+        if (!BlockEditPermission.canEdit(player, level, pos,
                 event.getFace(), stack)) {
             return;
         }
@@ -167,7 +180,7 @@ public class mio_icif_wrench_elc extends mio_icif_tool_elc implements IWrenchIte
 
         // 0.1.11.171: the rules every SI wrench shares (WrenchRules). This wrench never dismantled a block without a facing (it
         // tried to turn it), and with front dismantle off it dismantled nothing; off now means: only a sneaking click dismantles.
-        boolean frontDismantle = com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.isEnabled(stack, FEATURE_FRONT_DISMANTLE);
+        boolean frontDismantle = ArmorFeatures.isEnabled(stack, FEATURE_FRONT_DISMANTLE);
         switch (WrenchRules.consult(level, pos, state, player, WrenchRules.action(state, clickedFace, player.isShiftKeyDown(), frontDismantle), clickedFace)) {
             case DISMANTLE -> {
                 if (ready(stack, player, getEnergyPerUse())) dismantleBlock(level, pos, state, player, stack, hand);
@@ -232,9 +245,9 @@ public class mio_icif_wrench_elc extends mio_icif_tool_elc implements IWrenchIte
             return;
         }
 
-        if (pipe instanceof com.miophas.singularity_iteration.common.blockentity.pipe.FluidPipeBlockEntity fluidPipe) {
+        if (pipe instanceof FluidPipeBlockEntity fluidPipe) {
             if (!ready(stack, player, WRENCH_ELC_PIPE_WIRE_ENERGY)) return;
-            fluidPipe.toggleConnection(com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock.hitSide(state, pos, hitVec, clickedFace));
+            fluidPipe.toggleConnection(FluidPipeBlock.hitSide(state, pos, hitVec, clickedFace));
             consumeEnergy(stack, WRENCH_ELC_PIPE_WIRE_ENERGY);
             return;
         }
@@ -321,16 +334,16 @@ public class mio_icif_wrench_elc extends mio_icif_tool_elc implements IWrenchIte
 
     private void dismantleBlock(Level level, BlockPos pos, BlockState state, Player player, ItemStack wrenchStack, InteractionHand hand) {
         mio_icif_wrench.dismantle(level, pos, state, player, wrenchStack,
-            com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.isEnabled(wrenchStack, FEATURE_KEEP_CONTENTS));
+            ArmorFeatures.isEnabled(wrenchStack, FEATURE_KEEP_CONTENTS));
         if (!player.isCreative()) {
             consumeEnergy(wrenchStack);
         }
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureTooltip.appendAll(tooltip, stack, getFeatures(stack));
+        ArmorFeatureTooltip.appendAll(tooltip, stack, getFeatures(stack));
     }
 
     // ---- equipment console traits
@@ -340,14 +353,14 @@ public class mio_icif_wrench_elc extends mio_icif_tool_elc implements IWrenchIte
     public static final String FEATURE_FRONT_DISMANTLE = "front_dismantle";
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo> getFeatures(ItemStack stack) {
-        return java.util.List.of(
-            new com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo(net.minecraft.world.entity.EquipmentSlot.MAINHAND, FEATURE_KEEP_CONTENTS, "tooltip.mio_icif.tool.feature_keep_contents"),
-            new com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo(net.minecraft.world.entity.EquipmentSlot.MAINHAND, FEATURE_FRONT_DISMANTLE, "tooltip.mio_icif.tool.feature_front_dismantle"));
+    public List<ArmorFeatureInfo> getFeatures(ItemStack stack) {
+        return List.of(
+            new ArmorFeatureInfo(EquipmentSlot.MAINHAND, FEATURE_KEEP_CONTENTS, "tooltip.mio_icif.tool.feature_keep_contents"),
+            new ArmorFeatureInfo(EquipmentSlot.MAINHAND, FEATURE_FRONT_DISMANTLE, "tooltip.mio_icif.tool.feature_front_dismantle"));
     }
 
     @Override
-    public <T extends net.minecraft.world.entity.LivingEntity> int damageItem(ItemStack stack, int amount, T entity, java.util.function.Consumer<net.minecraft.world.item.Item> onBroken) {
+    public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<Item> onBroken) {
         return 0;
     }
 

@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import com.miophas.singularity_iteration.core.runtime.machine.ChargepadHelper;
 
 
 /**
@@ -40,7 +41,7 @@ public class mio_icif_mfe_charger_entity extends mio_icif_mfe_entity {
             return;
         }
         AbstractEnergyStorageBlockEntity.tick(level, pos, state, blockEntity);
-        boolean isCharging = com.miophas.singularity_iteration.core.runtime.machine.ChargepadHelper.chargeNearbyPlayer(blockEntity, MAX_TRANSFER_PER_ITEM);
+        boolean isCharging = ChargepadHelper.chargeNearbyPlayer(blockEntity, MAX_TRANSFER_PER_ITEM);
         boolean currentLit = state.getValue(mio_icif_mfe_charger.LIT);
         if (isCharging != currentLit) {
             level.setBlock(pos, state.setValue(mio_icif_mfe_charger.LIT, isCharging), 3);

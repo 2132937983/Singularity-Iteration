@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.ClientPacketHandlers;
 
 /**
  * Laser tower combat event, sent to players tracking the tower's chunk.
@@ -61,6 +62,6 @@ public record LaserTowerBeamPacket(BlockPos pos, int style, int kind, int[] targ
     public static void handle(LaserTowerBeamPacket packet, IPayloadContext context) {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
         context.enqueueWork(() ->
-            com.miophas.singularity_iteration.common.client.ClientPacketHandlers.handleLaserTowerBeams(packet));
+            ClientPacketHandlers.handleLaserTowerBeams(packet));
     }
 }

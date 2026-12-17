@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
@@ -25,7 +26,7 @@ public class mio_icif_dynamite_renderer extends EntityRenderer<mio_icif_dynamite
     public mio_icif_dynamite_renderer(EntityRendererProvider.Context context) {
         super(context);
         this.itemRenderer = context.getItemRenderer();
-        this.dynamiteStack = new ItemStack(com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.DYNAMITE.get());
+        this.dynamiteStack = new ItemStack(mio_icif_normal.DYNAMITE.get());
     }
 
     @Override

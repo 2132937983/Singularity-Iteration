@@ -26,6 +26,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.nbt.NbtAccounterException;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 
 /**
  * Reads blueprints (0.1.8.0) without a dependency on the schematic mods.
@@ -98,7 +101,7 @@ public final class BlueprintReader {
         } catch (Blueprint.TooLarge e) {
             Singularity_Iteration.LOGGER.warn("Blueprint Builder: {} is too large for the free memory ({})", name, e.getMessage());
             throw e;
-        } catch (net.minecraft.nbt.NbtAccounterException e) {
+        } catch (NbtAccounterException e) {
             Singularity_Iteration.LOGGER.warn("Blueprint Builder: {} is too large for the free memory ({})", name, e.getMessage());
             throw new Blueprint.TooLarge(e.getMessage());
         } catch (Exception e) {
@@ -171,8 +174,8 @@ public final class BlueprintReader {
 
     // ------------------------------------------------------------------ Create schematic item
     /** A deployed Create schematic: the blueprint and how Create places it. */
-    public record CreatePlacement(Blueprint blueprint, BlockPos anchor, net.minecraft.world.level.block.Rotation rotation,
-                                  net.minecraft.world.level.block.Mirror mirror) { }
+    public record CreatePlacement(Blueprint blueprint, BlockPos anchor, Rotation rotation,
+                                  Mirror mirror) { }
 
     /** True when {@code stack} is a Create schematic with a file (deployed or not). */
     public static boolean isCreateSchematic(ItemStack stack) {
@@ -185,8 +188,8 @@ public final class BlueprintReader {
         if (!(component(stack, "schematic_file") instanceof String file) || !(component(stack, "schematic_owner") instanceof String owner)) return null;
         if (!Boolean.TRUE.equals(component(stack, "schematic_deployed"))) return null;
         if (!(component(stack, "schematic_anchor") instanceof BlockPos anchor)) return null;
-        var rotation = component(stack, "schematic_rotation") instanceof net.minecraft.world.level.block.Rotation r ? r : net.minecraft.world.level.block.Rotation.NONE;
-        var mirror = component(stack, "schematic_mirror") instanceof net.minecraft.world.level.block.Mirror m ? m : net.minecraft.world.level.block.Mirror.NONE;
+        var rotation = component(stack, "schematic_rotation") instanceof Rotation r ? r : Rotation.NONE;
+        var mirror = component(stack, "schematic_mirror") instanceof Mirror m ? m : Mirror.NONE;
         Path dir = FMLPaths.GAMEDIR.get().resolve("schematics").resolve("uploaded").toAbsolutePath().normalize();
         Path path = dir.resolve(owner).resolve(file).normalize();
         if (!path.startsWith(dir)) return null;

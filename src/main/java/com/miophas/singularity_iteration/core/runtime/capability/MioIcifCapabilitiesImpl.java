@@ -5,6 +5,13 @@ import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilitie
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.core.api.energy.tile.IEnergyConductor;
+import com.miophas.singularity_iteration.core.runtime.heat.HeatStorage;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 
 /**
@@ -166,7 +173,7 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
 
     private static class EUStorageImpl implements IEUStorage {
         private static final int MAX_CAS_RETRIES = 16;
-        private final java.util.concurrent.atomic.AtomicLong stored = new java.util.concurrent.atomic.AtomicLong();
+        private final AtomicLong stored = new AtomicLong();
         private final long capacity;
         private final long maxReceive;
         private final long maxExtract;
@@ -295,7 +302,7 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
 
     private static class HeatStorageImpl implements IHeatStorage {
         private static final int MAX_CAS_RETRIES = 16;
-        private final java.util.concurrent.atomic.AtomicLong stored = new java.util.concurrent.atomic.AtomicLong();
+        private final AtomicLong stored = new AtomicLong();
         private volatile long capacity;
         private final long maxReceive;
         private final long maxExtract;
@@ -432,7 +439,7 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
 
     private static class KineticStorageImpl implements IKineticStorage {
         private static final int MAX_CAS_RETRIES = 16;
-        private final java.util.concurrent.atomic.AtomicLong stored = new java.util.concurrent.atomic.AtomicLong();
+        private final AtomicLong stored = new AtomicLong();
         private final long capacity;
         private final long maxReceiveRate;
         private final long maxExtractRate;
@@ -744,8 +751,8 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
     private static class PipeImpl implements IPipeCapability {
         private final PipeType pipeType;
         private final int transferRate;
-        private final java.util.Set<Direction> connections = java.util.EnumSet.allOf(Direction.class);
-        private final java.util.Set<Direction> extracting = java.util.EnumSet.noneOf(Direction.class);
+        private final Set<Direction> connections = EnumSet.allOf(Direction.class);
+        private final Set<Direction> extracting = EnumSet.noneOf(Direction.class);
 
         PipeImpl(PipeType pipeType, int transferRate) {
             this.pipeType = pipeType;
@@ -753,7 +760,7 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
         }
 
         @Override public PipeType getPipeType() { return pipeType; }
-        @Override public java.util.Set<Direction> getConnections() { return java.util.Set.copyOf(connections); }
+        @Override public Set<Direction> getConnections() { return Set.copyOf(connections); }
         @Override public boolean isExtracting(Direction side) { return extracting.contains(side); }
         @Override public int getTransferRate() { return transferRate; }
     }
@@ -774,8 +781,8 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
         @Override public EnergyType getInputType() { return inputType; }
         @Override public EnergyType getOutputType() { return outputType; }
         @Override public double getConversionRatio() { return conversionRatio; }
-        @Override public ICableTier getInputCableTier() { return com.miophas.singularity_iteration.core.api.energy.tile.IEnergyConductor.LV_TIER; }
-        @Override public ICableTier getOutputCableTier() { return com.miophas.singularity_iteration.core.api.energy.tile.IEnergyConductor.LV_TIER; }
+        @Override public ICableTier getInputCableTier() { return IEnergyConductor.LV_TIER; }
+        @Override public ICableTier getOutputCableTier() { return IEnergyConductor.LV_TIER; }
         @Override public long getBufferAmount() { return 0; }
         @Override public long getBufferCapacity() { return 0; }
     }
@@ -839,25 +846,25 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
 
     private static class FluidCellImpl implements IFluidCellCapability {
         private final int capacity;
-        private net.neoforged.neoforge.fluids.FluidStack fluid = net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+        private FluidStack fluid = FluidStack.EMPTY;
 
         FluidCellImpl(int capacity) {
             this.capacity = capacity;
         }
 
         @Override public int getCapacity() { return capacity; }
-        @Override public net.neoforged.neoforge.fluids.FluidStack getFluid() { return fluid; }
-        @Override public boolean canHoldFluid(net.minecraft.world.level.material.Fluid f) { return true; }
+        @Override public FluidStack getFluid() { return fluid; }
+        @Override public boolean canHoldFluid(Fluid f) { return true; }
 
         @Override
-        public int fill(net.neoforged.neoforge.fluids.FluidStack fillStack, boolean simulate) {
+        public int fill(FluidStack fillStack, boolean simulate) {
             if (fillStack.isEmpty() || !canHoldFluid(fillStack.getFluid())) return 0;
             if (!fluid.isEmpty() && fluid.getFluid() != fillStack.getFluid()) return 0;
             int space = capacity - fluid.getAmount();
             int accepted = Math.min(space, fillStack.getAmount());
             if (!simulate && accepted > 0) {
                 if (fluid.isEmpty()) {
-                    fluid = new net.neoforged.neoforge.fluids.FluidStack(fillStack.getFluid(), accepted);
+                    fluid = new FluidStack(fillStack.getFluid(), accepted);
                 } else {
                     fluid.grow(accepted);
                 }
@@ -866,13 +873,13 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
         }
 
         @Override
-        public net.neoforged.neoforge.fluids.FluidStack drain(int drainAmount, boolean simulate) {
-            if (fluid.isEmpty() || drainAmount <= 0) return net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+        public FluidStack drain(int drainAmount, boolean simulate) {
+            if (fluid.isEmpty() || drainAmount <= 0) return FluidStack.EMPTY;
             int drained = Math.min(fluid.getAmount(), drainAmount);
-            net.neoforged.neoforge.fluids.FluidStack result = new net.neoforged.neoforge.fluids.FluidStack(fluid.getFluid(), drained);
+            FluidStack result = new FluidStack(fluid.getFluid(), drained);
             if (!simulate) {
                 fluid.shrink(drained);
-                if (fluid.isEmpty()) fluid = net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+                if (fluid.isEmpty()) fluid = FluidStack.EMPTY;
             }
             return result;
         }
@@ -902,11 +909,11 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
         @Override public long getHeatLossPerTick() { return target.getHeatLossPerTick(); }
         // Numeric storage exposes nominal limits; otherwise use the current simulated allowance.
         @Override public long getMaxReceive() {
-            return target instanceof com.miophas.singularity_iteration.core.runtime.heat.HeatStorage storage
+            return target instanceof HeatStorage storage
                 ? storage.getMaxReceive() : target.receiveHeat(Long.MAX_VALUE, true);
         }
         @Override public long getMaxExtract() {
-            return target instanceof com.miophas.singularity_iteration.core.runtime.heat.HeatStorage storage
+            return target instanceof HeatStorage storage
                 ? storage.getMaxExtract() : target.extractHeat(Long.MAX_VALUE, true);
         }
     }

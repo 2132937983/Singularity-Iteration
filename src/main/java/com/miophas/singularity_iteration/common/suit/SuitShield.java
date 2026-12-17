@@ -7,6 +7,7 @@ import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 
 /**
  * 0.1.11.288: the shield points of the deflector.
@@ -160,9 +161,9 @@ public final class SuitShield {
     /** 0.1.11.333: tells the players near (the wearer too) that the shield of {@code player} broke. */
     static void broken(ServerPlayer player) {
         int tier = Math.max(1, SuitModules.tier(SuitModules.wornPieceWith(player, SuitModuleType.DEFLECTOR), SuitModuleType.DEFLECTOR.id()));
-        com.miophas.singularity_iteration.common.suit.nano.NanoPackets.broadcast(player,
-            com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx.simple(player,
-                com.miophas.singularity_iteration.common.suit.nano.NanoPackets.FX_SHIELD_BREAK, tier, 0, 0), 32);
+        NanoPackets.broadcast(player,
+            NanoPackets.Fx.simple(player,
+                NanoPackets.FX_SHIELD_BREAK, tier, 0, 0), 32);
     }
 
     /** Share 0..1 of the pool of {@code player}. */

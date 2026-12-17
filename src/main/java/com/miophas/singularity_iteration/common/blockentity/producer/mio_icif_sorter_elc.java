@@ -21,6 +21,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.item.EnergyStackDiff;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_bat;
+import com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI;
+import com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponents;
+import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Items;
 
 @SuppressWarnings("null")
 public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
@@ -125,12 +136,12 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
     private static boolean ic2ItemEquality(ItemStack a, ItemStack b) {
         if (!ItemStack.isSameItem(a, b)) return false;
         // 0.1.9.1: an electric item matches its filter whatever its charge
-        var energy = com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponents.BATTERY_ENERGY.get();
+        var energy = CoreDataComponents.BATTERY_ENERGY.get();
         if (a.has(energy) || b.has(energy)) {
             ItemStack x = a.copy(), y = b.copy();
-            x.remove(net.minecraft.core.component.DataComponents.REPAIR_COST);
-            y.remove(net.minecraft.core.component.DataComponents.REPAIR_COST);
-            return com.miophas.singularity_iteration.common.item.EnergyStackDiff.sameIgnoringCharge(x, y);
+            x.remove(DataComponents.REPAIR_COST);
+            y.remove(DataComponents.REPAIR_COST);
+            return EnergyStackDiff.sameIgnoringCharge(x, y);
         }
         boolean aDamageable = a.isDamageableItem();
         boolean bDamageable = b.isDamageableItem();
@@ -142,8 +153,8 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
         // 忽略 RepairCost 差异，其余组件需一致
         var aPatch = a.copy();
         var bPatch = b.copy();
-        aPatch.remove(net.minecraft.core.component.DataComponents.REPAIR_COST);
-        bPatch.remove(net.minecraft.core.component.DataComponents.REPAIR_COST);
+        aPatch.remove(DataComponents.REPAIR_COST);
+        bPatch.remove(DataComponents.REPAIR_COST);
         return ItemStack.isSameItemSameComponents(aPatch, bPatch);
     }
 
@@ -222,14 +233,14 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
 
     /** Shared slot rule; callers supply their authoritative or synchronized upgrade state. */
     public static boolean acceptsSorterBattery(ItemStack stack, boolean transformerInstalled) {
-        if (stack.getItem() instanceof com.miophas.singularity_iteration.common.item.normal.mio_icif_bat) return true;
+        if (stack.getItem() instanceof mio_icif_bat) return true;
         return transformerInstalled && (MioIcifAPI.instance().getItemAPI().isBattery(stack)
-            || stack.getItem() == net.minecraft.world.item.Items.REDSTONE
-            || com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge.dischargeable(stack));
+            || stack.getItem() == Items.REDSTONE
+            || FeMachineBridge.dischargeable(stack));
     }
 
     private boolean isTransformerUpgrade(ItemStack stack) {
-        return MioIcifAPI.instance().getUpgradeAPI().getUpgradeType(stack) == com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.TRANSFORMER;
+        return MioIcifAPI.instance().getUpgradeAPI().getUpgradeType(stack) == IUpgradeAPI.UpgradeType.TRANSFORMER;
     }
 
     private boolean hasTransformerUpgrade() {
@@ -359,13 +370,13 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.sorter_elc");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.sorter_elc");
     }
 
     @org.jetbrains.annotations.Nullable
     @Override
-    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int containerId, net.minecraft.world.entity.player.Inventory playerInventory, net.minecraft.world.entity.player.Player player) {
+    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         return new SorterElcMenu(containerId, playerInventory, this);
     }
 }

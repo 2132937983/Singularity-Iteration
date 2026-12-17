@@ -38,6 +38,35 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
+import com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer;
+import com.miophas.singularity_iteration.common.client.armory.CommandFx;
+import com.miophas.singularity_iteration.common.client.armory.GateFx;
+import com.miophas.singularity_iteration.common.client.armory.HoloTable;
+import com.miophas.singularity_iteration.common.client.armory.WingmanFx;
+import com.miophas.singularity_iteration.common.client.armory.WingmanImpactFx;
+import com.miophas.singularity_iteration.common.client.mio_icif_ClientEvents;
+import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
+import com.miophas.singularity_iteration.common.fcs.Intercept;
+import com.miophas.singularity_iteration.common.fcs.TargetTracker;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.suit.HoloView;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
  * Client controller of the FCS: key bindings, per-tick sensor work, and the world pass
@@ -49,7 +78,7 @@ public final class FcsClient {
     private FcsClient() {}
 
     /** 0.1.11.230: switches the FCS HUD on or off (the HUD key, the command wheel). */
-    public static void toggleHud(net.minecraft.world.entity.player.Player player) {
+    public static void toggleHud(Player player) {
         boolean next = !FcsClientConfig.hudEnabled();
         if (FcsClientConfig.loaded()) {
             FcsClientConfig.HUD_ENABLED.set(next);
@@ -73,9 +102,9 @@ public final class FcsClient {
     public static void onKeys(RegisterKeyMappingsEvent event) {
         // 0.1.11.230 (key consolidation): unbound by default; the command wheel's gear fan has the HUD and its layout, and a
         // hold of the panel key (left Alt) shows the detail view
-        HUD_KEY = new KeyMapping("key.mio_icif.fcs_hud", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.category.mio_icif");
-        LAYOUT_KEY = new KeyMapping("key.mio_icif.hud_layout", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.category.mio_icif");
-        DETAIL_KEY = new KeyMapping("key.mio_icif.hud_detail", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.category.mio_icif");
+        HUD_KEY = new KeyMapping("key.mio_icif.fcs_hud", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.category.mio_icif");
+        LAYOUT_KEY = new KeyMapping("key.mio_icif.hud_layout", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.category.mio_icif");
+        DETAIL_KEY = new KeyMapping("key.mio_icif.hud_detail", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.category.mio_icif");
         event.register(HUD_KEY);
         event.register(LAYOUT_KEY);
         event.register(DETAIL_KEY);
@@ -85,14 +114,14 @@ public final class FcsClient {
     public static boolean detailHeld() {
         if (forceDetail) return true;
         return Minecraft.getInstance().screen == null
-            && (DETAIL_KEY != null && DETAIL_KEY.isDown() || com.miophas.singularity_iteration.common.client.mio_icif_ClientEvents.armorFeaturesHeld());
+            && (DETAIL_KEY != null && DETAIL_KEY.isDown() || mio_icif_ClientEvents.armorFeaturesHeld());
     }
 
     /** 0.1.11.5 (H3): the mouse wheel zooms the detail holomap (Shift + wheel: elevation) instead of changing the slot. */
     @SubscribeEvent
-    public static void onScroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
+    public static void onScroll(InputEvent.MouseScrollingEvent event) {
         if (!detailHeld() || !FcsState.active(SuitModuleType.HOLOMAP) || !FcsClientConfig.hudEnabled()) return;
-        HoloMap.scroll(event.getScrollDeltaY(), net.minecraft.client.gui.screens.Screen.hasShiftDown());
+        HoloMap.scroll(event.getScrollDeltaY(), Screen.hasShiftDown());
         event.setCanceled(true);
     }
 
@@ -104,8 +133,8 @@ public final class FcsClient {
 
     /** 0.1.8.0: projectiles of the local player feed the learned ballistic profiles. */
     @SubscribeEvent
-    public static void onEntityJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() && event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile p) {
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof Projectile p) {
             LearnedBallistics.onProjectile(p);
         }
     }
@@ -127,9 +156,9 @@ public final class FcsClient {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         // 0.1.9.1: Wingman and quantum suit effects (they read synced state; run before the HUD gates)
-        com.miophas.singularity_iteration.common.client.armory.WingmanFx.tick(mc);
-        com.miophas.singularity_iteration.common.client.armory.WingmanImpactFx.tick(mc);   // 0.1.11.302
-        com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.tick(mc);
+        WingmanFx.tick(mc);
+        WingmanImpactFx.tick(mc);   // 0.1.11.302
+        BladeFxRenderer.tick(mc);
         if (player != null && mc.level != null) QuantumFx.tick(mc);
         if (player == null || mc.level == null) {
             FcsState.clear();
@@ -152,11 +181,11 @@ public final class FcsClient {
         if (visor && !visorOn && FcsClientConfig.visorBoot() && !SuitUpHud.ownsBoot()) {
             FcsHud.boot();
             SuitBoot.visor(player);                                     // 0.1.10.32 the visor lights from its centre
-            play(mc, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.VISOR_BOOT.get(), 1.0F, 0.5F);
+            play(mc, mio_icif_sounds.VISOR_BOOT.get(), 1.0F, 0.5F);
         }
         visorOn = visor;
         // A decoherent quantum core refreshes the sensors at half rate (no hidden QB bandwidth throttle)
-        if (com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient.decoherent() && (tick & 1) == 1) return;
+        if (QuantumClient.decoherent() && (tick & 1) == 1) return;
         boolean esp = hud && FcsState.active(SuitModuleType.ENTITY_ESP);
         boolean predict = hud && FcsState.active(SuitModuleType.BEHAVIOR_PREDICTOR);
         boolean blast = hud && FcsState.active(SuitModuleType.BLAST_WARNING);
@@ -172,7 +201,7 @@ public final class FcsClient {
         HudMessages.tick(mc, player, hud && FcsState.anyHud());   // 0.1.11.5: the situational messages
 
         FcsState.ballistic = null;
-        FcsState.spread = java.util.List.of();
+        FcsState.spread = List.of();
         FcsState.leadTarget = null;
         FcsState.leadPoint = null;
         if (hud && FcsState.active(SuitModuleType.BALLISTIC)) solveBallistics(mc, player);
@@ -181,7 +210,7 @@ public final class FcsClient {
         if (hud && FcsState.active(SuitModuleType.GRID_TELEMETRY)) {
             telemetryPos = null;
             // 0.1.10.1 Mk.II: the sensor reads along the line of sight up to 36 blocks (Mk.I: the block in reach)
-            boolean mk2 = com.miophas.singularity_iteration.common.suit.SuitModules.tier(player, SuitModuleType.GRID_TELEMETRY) >= 2;
+            boolean mk2 = SuitModules.tier(player, SuitModuleType.GRID_TELEMETRY) >= 2;
             HitResult look = mk2 ? player.pick(36, 1.0F, false) : mc.hitResult;
             double reach = mk2 ? 36 : 24;
             if (look instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK
@@ -198,7 +227,7 @@ public final class FcsClient {
         boolean viewing = hud && FcsState.active(SuitModuleType.HOLOMAP) && detailHeld();
         if (viewing != holoViewing || viewing && tick % 40 == 0) {
             holoViewing = viewing;
-            send(new com.miophas.singularity_iteration.common.suit.HoloView.View(viewing));
+            send(new HoloView.View(viewing));
         }
     }
 
@@ -210,7 +239,7 @@ public final class FcsClient {
     /** Audio cues: lock chirp when the ballistic path first hits a creature, blast warning beeps. */
     private static void cues(Minecraft mc, LocalPlayer player, boolean blast) {
         boolean onTarget = FcsState.ballistic != null && FcsState.ballistic.target() != null;
-        if (onTarget && !wasOnTarget) play(mc, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.FCS_LOCK.get(), 1.0F, 0.45F);
+        if (onTarget && !wasOnTarget) play(mc, mio_icif_sounds.FCS_LOCK.get(), 1.0F, 0.45F);
         wasOnTarget = onTarget;
         if (beepCooldown > 0) beepCooldown--;
         if (!blast || beepCooldown > 0) return;
@@ -225,14 +254,14 @@ public final class FcsClient {
         if (!close) return;
         // cadence speeds up as the fuse burns: 12 ticks apart at 3 s, 2 ticks apart near zero
         beepCooldown = Math.max(2, Math.min(12, Math.round(soonest * 4)));
-        play(mc, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.FCS_BLAST_BEEP.get(), soonest < 1 ? 1.25F : 1.0F, 0.5F);
+        play(mc, mio_icif_sounds.FCS_BLAST_BEEP.get(), soonest < 1 ? 1.25F : 1.0F, 0.5F);
     }
 
-    private static void play(Minecraft mc, net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
-        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, volume));
+    private static void play(Minecraft mc, SoundEvent sound, float pitch, float volume) {
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 
-    private static void send(net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
+    private static void send(CustomPacketPayload payload) {
         var connection = Minecraft.getInstance().getConnection();
         if (connection != null && connection.hasChannel(payload.type())) PacketDistributor.sendToServer(payload);
     }
@@ -253,8 +282,8 @@ public final class FcsClient {
         }
         // 0.1.10.1 Threat Sight synergy: every creature that hunts the wearer glows red through walls, out of ESP range too
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.active(player,
-                com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.THREAT_SIGHT)) {
+        if (player != null && QuantumLinks.active(player,
+                QuantumSynergy.THREAT_SIGHT)) {
             for (var e : SuitSensorData.threats().int2ByteEntrySet()) {
                 if (e.getByteValue() < 2) continue;
                 FcsState.GLOW.add(e.getIntKey());
@@ -264,11 +293,11 @@ public final class FcsClient {
     }
 
     /** True when {@code stack} has the multishot enchantment. */
-    private static boolean multishot(LocalPlayer player, net.minecraft.world.item.ItemStack stack) {
+    private static boolean multishot(LocalPlayer player, ItemStack stack) {
         try {
-            var holder = player.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.MULTISHOT);
-            return net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(holder, stack) > 0;
+            var holder = player.level().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
+                .getHolderOrThrow(Enchantments.MULTISHOT);
+            return EnchantmentHelper.getItemEnchantmentLevel(holder, stack) > 0;
         } catch (RuntimeException e) {
             return false;
         }
@@ -284,9 +313,9 @@ public final class FcsClient {
         if (profile == null) return;
         FcsState.ballistic = BallisticSolver.solve(player, profile);
         // 0.1.10.1 Mk.II: the two side shots of a multishot weapon (vanilla spread: 10 degrees)
-        FcsState.spread = java.util.List.of();
-        if (com.miophas.singularity_iteration.common.suit.SuitModules.tier(player, SuitModuleType.BALLISTIC) >= 2 && multishot(player, stack)) {
-            FcsState.spread = java.util.List.of(BallisticSolver.solve(player, profile, -10F), BallisticSolver.solve(player, profile, 10F));
+        FcsState.spread = List.of();
+        if (SuitModules.tier(player, SuitModuleType.BALLISTIC) >= 2 && multishot(player, stack)) {
+            FcsState.spread = List.of(BallisticSolver.solve(player, profile, -10F), BallisticSolver.solve(player, profile, 10F));
         }
         // lead: the creature nearest the aim line within 8 degrees and 96 m
         Vec3 eye = player.getEyePosition(), look = player.getViewVector(1.0F);
@@ -319,9 +348,9 @@ public final class FcsClient {
     // ------------------------------------------------------------------ 0.1.10.20: fire control (P1, P3)
 
     /** The motion estimate of the lead target (one target; a new target starts a new estimate). */
-    private static com.miophas.singularity_iteration.common.fcs.TargetTracker leadTracker;
+    private static TargetTracker leadTracker;
     private static int leadTrackerId = Integer.MIN_VALUE;
-    private static com.miophas.singularity_iteration.common.fcs.Intercept.Solution leadSolution;
+    private static Intercept.Solution leadSolution;
 
     /**
      * The aim pipper: the point on the launch direction that hits {@code target} (the diamond "LEAD" of the HUD; put the
@@ -333,7 +362,7 @@ public final class FcsClient {
      */
     private static Vec3 aimPipper(LocalPlayer player, BallisticSolver.Profile profile, LivingEntity target) {
         if (leadTracker == null || leadTrackerId != target.getId()) {
-            leadTracker = new com.miophas.singularity_iteration.common.fcs.TargetTracker();
+            leadTracker = new TargetTracker();
             leadTrackerId = target.getId();
             leadSolution = null;
         }
@@ -346,15 +375,15 @@ public final class FcsClient {
         double vy = flying ? v[1] : 0;
         var tracker = leadTracker;
         double[] horizontal = new double[2];
-        com.miophas.singularity_iteration.common.fcs.Intercept.TargetPath path = (ticks, out) -> {
+        Intercept.TargetPath path = (ticks, out) -> {
             tracker.predictHorizontal(ticks, horizontal);
             out[0] = horizontal[0]; out[1] = y0 + vy * ticks; out[2] = horizontal[1];
         };
         Vec3 own = player.getDeltaMovement();
         double[] launch = {player.getX(), player.getEyeY() - 0.1, player.getZ()};
         double[] shooter = {own.x, player.onGround() ? 0.0 : own.y, own.z};
-        var solution = com.miophas.singularity_iteration.common.fcs.Intercept.solve(
-            new com.miophas.singularity_iteration.common.fcs.Intercept.Profile(profile.speed(), profile.gravity(), profile.drag()),
+        var solution = Intercept.solve(
+            new Intercept.Profile(profile.speed(), profile.gravity(), profile.drag()),
             launch, shooter, path, leadSolution);
         leadSolution = solution;
         if (solution == null) return null;
@@ -376,17 +405,17 @@ public final class FcsClient {
                 event.getCamera().getPosition());
             if (FcsClientConfig.hudEnabled() && !FcsState.activeSet().isEmpty()) renderSensors(event, mc);
         }
-        if (com.miophas.singularity_iteration.common.client.render.IrisCompat.isFxStage(event)) {
+        if (IrisCompat.isFxStage(event)) {
             ShieldFieldRenderer.render(event);
             ManeuverModeClient.renderWorld(event);
             SuitMotionFx.render(event);                                // 0.1.10.31 sprint streaks of the quantum leggings
-            com.miophas.singularity_iteration.common.client.armory.GateFx.render(event);      // 0.1.10.32 transfer gates
+            GateFx.render(event);      // 0.1.10.32 transfer gates
             QuantumFx.render(event);                                   // 0.1.9.1 photon barrier, active scan
-            com.miophas.singularity_iteration.common.client.armory.WingmanFx.render(event);   // 0.1.9.1 Wingman lock-on, flashes, jets
-            com.miophas.singularity_iteration.common.client.armory.WingmanImpactFx.render(event);   // 0.1.11.302 hits, kills, wind-ups
-            com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.render(event); // collab SlashBlade 3D FX
-            com.miophas.singularity_iteration.common.client.armory.CommandFx.render(event);   // 0.1.10.2 orders, markers, recall
-            com.miophas.singularity_iteration.common.client.armory.HoloTable.render(event);   // 0.1.10.2 3D holo table
+            WingmanFx.render(event);   // 0.1.9.1 Wingman lock-on, flashes, jets
+            WingmanImpactFx.render(event);   // 0.1.11.302 hits, kills, wind-ups
+            BladeFxRenderer.render(event); // collab SlashBlade 3D FX
+            CommandFx.render(event);   // 0.1.10.2 orders, markers, recall
+            HoloTable.render(event);   // 0.1.10.2 3D holo table
         }
     }
 

@@ -11,6 +11,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
+import java.util.Set;
 
 /**
  * Client to server: set or clear the colour palette of one worn suit piece (0.1.8.0).
@@ -45,9 +47,9 @@ public record SuitPalettePacket(String slot, int primary, int accent, boolean cl
     public static void handle(SuitPalettePacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-            if (!com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(
-                    player, com.miophas.singularity_iteration.common.util.PacketRateLimit.EQUIPMENT_CONSOLE)) return;
-            if (!java.util.Set.of("head", "chest", "legs", "feet").contains(packet.slot)) return;
+            if (!PacketRateLimit.allow(
+                    player, PacketRateLimit.EQUIPMENT_CONSOLE)) return;
+            if (!Set.of("head", "chest", "legs", "feet").contains(packet.slot)) return;
             ItemStack stack = ArmorFeatureSlots.stackById(player, packet.slot);
             if (!SuitPalette.supports(stack)) return;
             SuitPalette.set(stack, packet.clear ? null : new SuitPalette(packet.primary, packet.accent));

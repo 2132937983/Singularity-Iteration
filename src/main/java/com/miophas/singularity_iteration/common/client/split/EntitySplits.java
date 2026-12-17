@@ -30,6 +30,9 @@ import net.neoforged.neoforge.common.Tags;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
+import java.util.Comparator;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * 0.1.11.239 (SlashBlade collab R1): models split by a cut ({@link EntitySplitPacket}).
@@ -215,7 +218,7 @@ public final class EntitySplits {
         List<float[]> caps = SplitClip.caps(cuts, plane[0], plane[1], plane[2]);
         if (caps.isEmpty() || up < 0.05F || down < 0.05F) return false;
         // one draw call for each render type
-        mesh.faces.sort(java.util.Comparator.comparingInt(f -> System.identityHashCode(f.type())));
+        mesh.faces.sort(Comparator.comparingInt(f -> System.identityHashCode(f.type())));
         SPLITS.add(new Split(e, origin, mesh.faces, plane, up, down, caps));
         return true;
     }
@@ -240,7 +243,7 @@ public final class EntitySplits {
     }
 
     /** True when a model is being recorded into these buffers: what only looks right where it is drawn is left out. */
-    public static boolean records(net.minecraft.client.renderer.MultiBufferSource buffers) { return buffers instanceof SplitMesh; }
+    public static boolean records(MultiBufferSource buffers) { return buffers instanceof SplitMesh; }
 
     /** What the entity's renderer draws now, relative to the entity; null when there is nothing, too much, or it throws. */
     static <E extends Entity> SplitMesh record(Minecraft mc, E e, float partial) {
@@ -269,7 +272,7 @@ public final class EntitySplits {
             for (SplitMesh.Face f : mesh.faces) {
                 if (f.type() != last) {
                     last = f.type();
-                    skip = com.miophas.singularity_iteration.common.client.render.SiRenderTypes.isBladeGlow(last) || last.toString().startsWith("RenderType[eyes:");
+                    skip = SiRenderTypes.isBladeGlow(last) || last.toString().startsWith("RenderType[eyes:");
                 }
                 if (skip) continue;
                 int n = f.poly().length / SplitClip.STRIDE;
@@ -460,9 +463,9 @@ public final class EntitySplits {
     /** For the capture scene: which models are split, which seams glow, and the slowest frame since the last call. */
     public static String status() {
         StringBuilder out = new StringBuilder();
-        for (Split s : SPLITS) out.append(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(s.entity.getType()).getPath())
+        for (Split s : SPLITS) out.append(BuiltInRegistries.ENTITY_TYPE.getKey(s.entity.getType()).getPath())
             .append(" (").append(s.size).append(" faces, ").append(s.closed).append(" caps, ").append(s.loose.source.size()).append(" loose) ");
-        for (Seam s : SEAMS) out.append("seam:").append(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(s.entity.getType()).getPath()).append(' ');
+        for (Seam s : SEAMS) out.append("seam:").append(BuiltInRegistries.ENTITY_TYPE.getKey(s.entity.getType()).getPath()).append(' ');
         out.append("| slowest frame ").append(slowest / 1000).append(" us");
         slowest = 0;
         return out.toString().trim();

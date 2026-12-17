@@ -2,6 +2,10 @@ package com.miophas.singularity_iteration.core.api.machine.builder;
 
 import com.miophas.singularity_iteration.core.api.machine.builder.IMachineBuilderAPI.IMachineDefinition;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
  * Builder for heat machines.
@@ -93,7 +97,7 @@ public interface IHeatMachineBuilder {
     /**
      * Sets the machine type.
      */
-    IHeatMachineBuilder setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType);
+    IHeatMachineBuilder setMachineType(IMachineAPI.MachineType machineType);
 
     // ========== Event callbacks ==========
 
@@ -112,7 +116,7 @@ public interface IHeatMachineBuilder {
      * @param entityType the registered BlockEntityType
      * @return this builder
      */
-    IHeatMachineBuilder withEntityType(net.minecraft.world.level.block.entity.BlockEntityType<?> entityType);
+    IHeatMachineBuilder withEntityType(BlockEntityType<?> entityType);
 
     IMachineDefinition build();
 
@@ -141,12 +145,12 @@ public interface IHeatMachineBuilder {
     /** Run on the server by {@code AbstractHeatBlockEntity} when it makes heat ({@code amount} in HU; since 0.1.11.386). */
     @FunctionalInterface
     interface HeatCallback {
-        void onHeatGenerate(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, long amount);
+        void onHeatGenerate(Level world, BlockPos pos, long amount);
     }
 
     /** Run on the server by {@code AbstractHeatBlockEntity}, once each time the machine becomes too hot (since 0.1.11.386). */
     @FunctionalInterface
     interface OverheatCallback {
-        void onOverheat(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, long currentHeat, long maxHeat);
+        void onOverheat(Level world, BlockPos pos, long currentHeat, long maxHeat);
     }
 }

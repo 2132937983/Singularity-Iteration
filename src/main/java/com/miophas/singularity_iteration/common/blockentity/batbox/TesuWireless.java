@@ -55,7 +55,7 @@ public final class TesuWireless {
             NeoForge.EVENT_BUS.addListener((LevelEvent.Unload e) -> {
                 // 0.1.11.359: the server's levels only. A client level unloading (single player, a change of dimension)
                 // cleared the integrated server's nodes of that dimension, and the ports stopped feeding until reloaded.
-                if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) clearDimension(level.dimension());
+                if (e.getLevel() instanceof ServerLevel level) clearDimension(level.dimension());
             });
         }
     }

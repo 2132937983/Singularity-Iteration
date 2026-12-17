@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool;
 
 /**
  * 地磁探测器
@@ -27,7 +28,7 @@ import java.util.List;
  * wireless manager: charging batteries and machines charge it, and it is no longer a source a machine or another mod
  * drains (on the battery base alone it was a battery, so a charging battery skipped it).
  */
-public class mio_icif_geomagnetic_detector extends com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool {
+public class mio_icif_geomagnetic_detector extends AbstractElectricTool {
 
     private static final int MAX_ENERGY = 50000;
     private static final int TRANSFER_SPEED = 128;

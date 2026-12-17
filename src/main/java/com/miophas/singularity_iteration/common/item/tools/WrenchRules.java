@@ -5,6 +5,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.tool.IWrenchable;
+import java.util.Collection;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /**
  * 0.1.11.171: the one place that says what a wrench does to a block. Every SI wrench (the manual wrench, the electric wrench),
@@ -57,8 +63,8 @@ public final class WrenchRules {
      * (on the block or its block entity): a rotation it refuses ({@code canSetFacing}) and a removal it refuses
      * ({@code wrenchCanRemove}) do nothing. Before, no wrench asked the interface, so an addon block could not refuse.
      */
-    public static Action consult(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, BlockState state,
-                                 net.minecraft.world.entity.player.Player player, Action action, Direction clicked) {
+    public static Action consult(Level level, BlockPos pos, BlockState state,
+                                 Player player, Action action, Direction clicked) {
         var wrenchable = wrenchable(level, pos, state);
         if (wrenchable == null) return action;
         return switch (action) {
@@ -71,10 +77,10 @@ public final class WrenchRules {
 
     /** The block's {@code IWrenchable}, on the block or on its block entity, or null. */
     @Nullable
-    public static com.miophas.singularity_iteration.core.api.tool.IWrenchable wrenchable(net.minecraft.world.level.Level level,
-            net.minecraft.core.BlockPos pos, BlockState state) {
-        if (state.getBlock() instanceof com.miophas.singularity_iteration.core.api.tool.IWrenchable w) return w;
-        return level.getBlockEntity(pos) instanceof com.miophas.singularity_iteration.core.api.tool.IWrenchable w ? w : null;
+    public static IWrenchable wrenchable(Level level,
+            BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof IWrenchable w) return w;
+        return level.getBlockEntity(pos) instanceof IWrenchable w ? w : null;
     }
 
     /**
@@ -82,13 +88,13 @@ public final class WrenchRules {
      * or null for the usual loot. The default (the bare block) is not used: it would drop SI machines without their data.
      */
     @Nullable
-    public static java.util.Collection<net.minecraft.world.item.ItemStack> customDrops(net.minecraft.world.level.Level level,
-            net.minecraft.core.BlockPos pos, BlockState state) {
+    public static Collection<ItemStack> customDrops(Level level,
+            BlockPos pos, BlockState state) {
         var wrenchable = wrenchable(level, pos, state);
         if (wrenchable == null) return null;
         try {
-            var m = wrenchable.getClass().getMethod("getWrenchDrops", net.minecraft.world.level.Level.class, net.minecraft.core.BlockPos.class, BlockState.class);
-            if (m.getDeclaringClass() == com.miophas.singularity_iteration.core.api.tool.IWrenchable.class) return null;
+            var m = wrenchable.getClass().getMethod("getWrenchDrops", Level.class, BlockPos.class, BlockState.class);
+            if (m.getDeclaringClass() == IWrenchable.class) return null;
         } catch (NoSuchMethodException e) {
             return null;
         }

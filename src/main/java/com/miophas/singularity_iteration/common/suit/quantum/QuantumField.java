@@ -19,6 +19,12 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
+import com.miophas.singularity_iteration.common.armory.WingmanLinkage;
+import com.miophas.singularity_iteration.common.suit.ManeuverMode;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.monster.Enemy;
 
 /**
  * Force field (0.1.10.0), the action of a Mk.II deflector: a dome of {@link QuantumConfig#fieldRadius()}
@@ -43,7 +49,7 @@ public final class QuantumField {
         s.fieldLow = 0;
         s.pushFxAt.clear();
         s.sentHash = 0;
-        float kinetic = com.miophas.singularity_iteration.common.suit.ManeuverMode.consumeKineticDischarge(player);
+        float kinetic = ManeuverMode.consumeKineticDischarge(player);
         if (kinetic > 0F) {
             ServerLevel level = player.serverLevel();
             Vec3 c = centre(player), look = player.getViewVector(1.0F);
@@ -58,12 +64,12 @@ public final class QuantumField {
                 Vec3 dir = new Vec3(to.x + look.x * 1.5, 0, to.z + look.z * 1.5);
                 dir = dir.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : dir.normalize();
                 double shove = (1.15 + 0.65 * kinetic) * (1.0 - 0.35 * Math.sqrt(e.distanceToSqr(c)) / coneR);
-                if (!com.miophas.singularity_iteration.common.suit.core.FrameCores.anchored(e)) {
+                if (!FrameCores.anchored(e)) {
                     e.setDeltaMovement(e.getDeltaMovement().add(dir.x * shove, 0.36 + 0.15 * kinetic, dir.z * shove));
                     e.hurtMarked = true;
                 }
-                if (e instanceof net.minecraft.world.entity.monster.Enemy) {
-                    com.miophas.singularity_iteration.common.armory.WingmanLinkage.mark(player, e);
+                if (e instanceof Enemy) {
+                    WingmanLinkage.mark(player, e);
                 }
                 if (pushed.size() + 3 <= NanoPackets.Fx.MAX_POINTS) {
                     pushed.add((float) e.getX()); pushed.add((float) (e.getY() + e.getBbHeight() * 0.5)); pushed.add((float) e.getZ());
@@ -104,7 +110,7 @@ public final class QuantumField {
                 if (burst.size() < NanoPackets.Fx.MAX_POINTS) { burst.add((float) p.getX()); burst.add((float) p.getY()); burst.add((float) p.getZ()); }
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY(), p.getZ(), 10, 0.15, 0.15, 0.15, 0.25);
                 p.discard();
-                com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "force_field", "stopped");   // 0.1.11.79
+                SiAdvancements.grant(player, "force_field", "stopped");   // 0.1.11.79
                 continue;
             }
             boolean newlyCaught = false;
@@ -112,7 +118,7 @@ public final class QuantumField {
                 // only shots in flight: an arrow stuck in the ground or a resting projectile is left alone
                 if (p.getDeltaMovement().lengthSqr() < 0.01) continue;
                 s.frozen.put(p.getId(), p.isNoGravity());
-                com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "force_field", "stopped");   // 0.1.11.79: a shot in flight held by the field
+                SiAdvancements.grant(player, "force_field", "stopped");   // 0.1.11.79: a shot in flight held by the field
                 s.frozenVelocity.put(p.getId(), p.getDeltaMovement());       // 0.1.10.1 Static Barrage
                 if (caught.size() < NanoPackets.Fx.MAX_POINTS) { caught.add((float) p.getX()); caught.add((float) p.getY()); caught.add((float) p.getZ()); }
                 newlyCaught = true;
@@ -131,7 +137,7 @@ public final class QuantumField {
         if (!burst.isEmpty()) {
             NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), QuantumPackets.FX_FIELD_BURST, (float) c.x, (float) c.y, (float) c.z,
                 (float) r, 0, 0, new int[0], burst.toFloatArray()), 96);
-            level.playSound(null, burst.getFloat(0), burst.getFloat(1), burst.getFloat(2), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),
+            level.playSound(null, burst.getFloat(0), burst.getFloat(1), burst.getFloat(2), SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.PLAYERS, 0.45F, 1.5F);
         }
         // creatures inside are pushed out (every second tick)
@@ -154,7 +160,7 @@ public final class QuantumField {
             if (!pushed.isEmpty()) {
                 NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), QuantumPackets.FX_FIELD_PUSH, (float) c.x, (float) c.y, (float) c.z,
                     (float) r, 0, 0, new int[0], pushed.toFloatArray()), 96);
-                level.playSound(null, pushed.getFloat(0), pushed.getFloat(1), pushed.getFloat(2), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
+                level.playSound(null, pushed.getFloat(0), pushed.getFloat(1), pushed.getFloat(2), SoundEvents.SHIELD_BLOCK,
                     SoundSource.PLAYERS, 0.5F, 0.7F);
                 level.playSound(null, pushed.getFloat(0), pushed.getFloat(1), pushed.getFloat(2), mio_icif_sounds.FIELD_CATCH.get(),
                     SoundSource.PLAYERS, 0.3F, 1.7F);

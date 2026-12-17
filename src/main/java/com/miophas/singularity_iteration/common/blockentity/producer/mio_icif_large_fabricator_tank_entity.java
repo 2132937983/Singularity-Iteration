@@ -16,9 +16,11 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import net.minecraft.network.chat.Component;
 
 @SuppressWarnings("null")
-public class mio_icif_large_fabricator_tank_entity extends MultiblockEnergyPart implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_large_fabricator_tank_entity extends MultiblockEnergyPart implements BlockEntityCapabilities.FluidOwner {
 
     private static final long BUFFER_CAPACITY = 0L;
     private static final ICableTier MAX_TIER =
@@ -49,8 +51,8 @@ public class mio_icif_large_fabricator_tank_entity extends MultiblockEnergyPart 
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.large_fabricator_tank");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.large_fabricator_tank");
     }
 
     public IFluidHandler getFluidHandlerCapability(@Nullable Direction side) {

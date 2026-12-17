@@ -24,6 +24,7 @@ import com.mojang.serialization.MapCodec;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.world.level.BlockGetter;
 
 @SuppressWarnings("null")
 public class mio_icif_block_large_fabricator_tank extends mio_icif_Block_Fabricator_Multiblock_Base {
@@ -94,7 +95,7 @@ public class mio_icif_block_large_fabricator_tank extends mio_icif_Block_Fabrica
     }
 
     @Override
-    protected int getSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof IEnergyContainerBlock container) {
             return container.getRedstoneSignalStrength();
@@ -103,7 +104,7 @@ public class mio_icif_block_large_fabricator_tank extends mio_icif_Block_Fabrica
     }
 
     @Override
-    protected int getDirectSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
+    protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return getSignal(state, level, pos, direction);
     }
 }

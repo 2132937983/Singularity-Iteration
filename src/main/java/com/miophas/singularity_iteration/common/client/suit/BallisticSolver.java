@@ -26,6 +26,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.item.BallisticProfiles;
+import net.minecraft.core.BlockPos;
 
 /**
  * <p><b>EN:</b> Fire-control computer of the suit HUD. It predicts the path of the projectile that the held
@@ -129,7 +131,7 @@ public final class BallisticSolver {
         // 0.1.8.0 universal calculator: public API (IBallisticWeapon, BallisticProfiles providers),
         // then the profile learned from observed shots, then the built-in vanilla profiles
         int use = player.isUsingItem() && player.getUseItem() == stack ? player.getTicksUsingItem() : 0;
-        var api = com.miophas.singularity_iteration.core.api.item.BallisticProfiles.find(stack, player, use);
+        var api = BallisticProfiles.find(stack, player, use);
         if (api != null) return new Profile(api.name(), api.speed(), api.gravity(), api.drag(), api.waterDrag(), api.ready());
         Profile learned = LearnedBallistics.profile(stack, use);
         if (learned != null) return learned;
@@ -228,7 +230,7 @@ public final class BallisticSolver {
             pos = next;
             path.add(pos);
             // 2. drag: water drag when the new position is in a fluid source block
-            boolean water = level.getFluidState(net.minecraft.core.BlockPos.containing(pos)).isSource();
+            boolean water = level.getFluidState(BlockPos.containing(pos)).isSource();
             vel = vel.scale(water ? profile.waterDrag() : profile.drag());
             // 3. gravity
             vel = vel.subtract(0, profile.gravity(), 0);

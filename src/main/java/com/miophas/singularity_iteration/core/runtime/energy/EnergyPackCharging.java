@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import java.lang.ref.WeakReference;
 
 /**
  * SI equivalent of IC2 1.12.2 {@code ElectricItemManager.chargeFromArmor()}.
@@ -32,7 +33,7 @@ public final class EnergyPackCharging {
      * kept the player, whose inventory holds the key, so the entry never cleared: a player who logged out (or a
      * single-player world that was closed) with an electric tool in hand stayed in memory with the whole level.
      */
-    private static final Map<ItemStack, java.lang.ref.WeakReference<ServerPlayer>> HOLDERS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ItemStack, WeakReference<ServerPlayer>> HOLDERS = Collections.synchronizedMap(new WeakHashMap<>());
     /** Item in hand -> game tick of the last charge. It limits the charge to "one time per tick at most". */
     private static final Map<ItemStack, Long> LAST_PULL_TICK = Collections.synchronizedMap(new WeakHashMap<>());
     /** During a charge, an energy read on the target item starts a charge again. This guard stops the recursion. */
@@ -48,7 +49,7 @@ public final class EnergyPackCharging {
         if (!(entity instanceof ServerPlayer player) || stack.getCount() != 1) return;
         if (player.getMainHandItem() == stack || player.getOffhandItem() == stack) {
             var known = HOLDERS.get(stack);
-            if (known == null || known.get() != player) HOLDERS.put(stack, new java.lang.ref.WeakReference<>(player));
+            if (known == null || known.get() != player) HOLDERS.put(stack, new WeakReference<>(player));
         } else {
             HOLDERS.remove(stack);
         }

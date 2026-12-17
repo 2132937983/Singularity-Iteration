@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.core.api.item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.nbt.CompoundTag;
 
 /**
  * <p><b>EN:</b> Seed bag contract. The defaults read and write the SI seed data (custom data: PlantModId,
@@ -14,7 +15,7 @@ import net.minecraft.world.item.component.CustomData;
  * 読み書きする。アドオンは独自の保存形式のために上書きできる。次世代型作物スキャナー、作物収穫機、外部農場連携はこのインターフェースだけを使う。
  */
 public interface ICropSeedItem {
-    default net.minecraft.nbt.CompoundTag cropData(ItemStack stack) {
+    default CompoundTag cropData(ItemStack stack) {
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     }
     default String cropModId(ItemStack stack) { return cropData(stack).getString("PlantModId"); }

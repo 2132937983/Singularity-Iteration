@@ -11,6 +11,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 /**
  * Colour palette of one suit piece (0.1.8.0, data component {@code mio_icif:suit_palette}).
@@ -74,19 +77,19 @@ public record SuitPalette(int primary, int accent) {
             SuitPalette p = PREVIEW.get(stack);
             if (p != null) return p;
         }
-        return stack.get(com.miophas.singularity_iteration.common.registry.mio_icif_data_components.SUIT_PALETTE.get());
+        return stack.get(mio_icif_data_components.SUIT_PALETTE.get());
     }
 
     /**
      * 0.1.10.32: palettes shown instead of the stored ones while the Look page preview draws (keys: the worn stacks, by
      * identity). The client fills it right before the preview render and clears it right after; empty otherwise.
      */
-    public static final java.util.Map<ItemStack, SuitPalette> PREVIEW = new java.util.IdentityHashMap<>();
+    public static final Map<ItemStack, SuitPalette> PREVIEW = new IdentityHashMap<>();
 
     /** Sets or removes ({@code null}) the palette. Unsupported items are not changed. */
     public static void set(ItemStack stack, @Nullable SuitPalette palette) {
         if (!supports(stack)) return;
-        var type = com.miophas.singularity_iteration.common.registry.mio_icif_data_components.SUIT_PALETTE.get();
+        var type = mio_icif_data_components.SUIT_PALETTE.get();
         if (palette == null) stack.remove(type); else stack.set(type, palette);
     }
 

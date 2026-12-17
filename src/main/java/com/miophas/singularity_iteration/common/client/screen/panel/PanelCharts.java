@@ -4,6 +4,8 @@ package com.miophas.singularity_iteration.common.client.screen.panel;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * 0.1.10.21: chart pieces of the data panels (the exchange panel; the grid monitoring panel reuses them): candles with
@@ -20,7 +22,7 @@ public final class PanelCharts {
 
     private static int down() { return PanelStyle.down(); }
 
-    private static void rect(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m,
+    private static void rect(VertexConsumer vc, org.joml.Matrix4f m,
                              int x1, int y1, int x2, int y2, int color) {
         if (x2 <= x1 || y2 <= y1) return;
         vc.addVertex(m, x1, y1, 0).setColor(color);
@@ -29,7 +31,7 @@ public final class PanelCharts {
         vc.addVertex(m, x2, y1, 0).setColor(color);
     }
 
-    private static void segmentBatched(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m,
+    private static void segmentBatched(VertexConsumer vc, org.joml.Matrix4f m,
                                        int x0, int y0, int x1, int y1, int colour) {
         int dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), steps = Math.max(1, Math.max(dx, dy));
         for (int i = 0; i <= steps; i++) {
@@ -50,7 +52,7 @@ public final class PanelCharts {
         if (max == min) { max++; min = Math.max(0, min - 1); }
         int priceH = h * 4 / 5 - 2, volTop = y + h * 4 / 5;
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         for (int k = 1; k < 4; k++) rect(vc, m, x, y + priceH * k / 4, x + w, y + priceH * k / 4 + 1, GRID);
         double step = w / (double) n;
         int body = Math.max(1, (int) (step * 0.6));
@@ -74,7 +76,7 @@ public final class PanelCharts {
         if (n == 0 || max <= min) return;
         double step = w / (double) n;
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         for (int i = 1; i < n; i++) {
             if (Double.isNaN(values[i - 1]) || Double.isNaN(values[i])) continue;
             if (dashed && i % 2 == 0) continue;
@@ -95,7 +97,7 @@ public final class PanelCharts {
         int colour = values[n - 1] >= values[0] ? up() : down();
         double step = (w - 1) / (double) (n - 1);
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         for (int i = 1; i < n; i++)
             segmentBatched(vc, m, x + (int) (step * (i - 1)), y + h - 1 - (int) ((h - 1) * (values[i - 1] - min) / (double) (max - min)),
                 x + (int) (step * i), y + h - 1 - (int) ((h - 1) * (values[i] - min) / (double) (max - min)), colour);
@@ -116,7 +118,7 @@ public final class PanelCharts {
     /** A one-pixel line (stepped). */
     public static void segment(GuiGraphics g, int x0, int y0, int x1, int y1, int colour) {
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         segmentBatched(vc, m, x0, y0, x1, y1, colour);
         g.flush();
     }

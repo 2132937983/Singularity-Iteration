@@ -20,6 +20,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
+import com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem;
+import com.miophas.singularity_iteration.common.item.tools.WeedingTrowelItem;
+import com.miophas.singularity_iteration.core.api.item.ICropSeedItem;
+import net.minecraft.world.level.material.Fluids;
 
 public final class CropInteractions {
     private CropInteractions() {}
@@ -27,9 +32,9 @@ public final class CropInteractions {
             Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, hit.getDirection(), stack)
                 || !(level.getBlockEntity(pos) instanceof mio_icif_crop_entity crop)) return ItemInteractionResult.FAIL;
-        if (stack.getItem() instanceof com.miophas.singularity_iteration.core.api.item.ICropSeedItem
-                || stack.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem
-                || stack.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.WeedingTrowelItem)
+        if (stack.getItem() instanceof ICropSeedItem
+                || stack.getItem() instanceof CropAnalyzerItem
+                || stack.getItem() instanceof WeedingTrowelItem)
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (stack.getItem() instanceof BlockItem item && (item.getBlock() instanceof mio_icif_crop_stick
                 || item.getBlock() instanceof mio_icif_crop_stick_upgraded) && crop.getPlant() == null && !crop.isHybridBase()) {
@@ -52,8 +57,8 @@ public final class CropInteractions {
         var fluid = working.getCapability(Capabilities.FluidHandler.ITEM);
         if (fluid != null) {
             var contents = fluid.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE);
-            boolean weedEx = contents.getFluid().isSame(com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.WEED_EX.get());
-            if (!weedEx && !contents.getFluid().isSame(net.minecraft.world.level.material.Fluids.WATER))
+            boolean weedEx = contents.getFluid().isSame(mio_icif_fluids.WEED_EX.get());
+            if (!weedEx && !contents.getFluid().isSame(Fluids.WATER))
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             int needed = weedEx ? 100 - crop.getWeedControl() : 200 - crop.getWater();
             if (needed <= 0) return ItemInteractionResult.sidedSuccess(level.isClientSide);

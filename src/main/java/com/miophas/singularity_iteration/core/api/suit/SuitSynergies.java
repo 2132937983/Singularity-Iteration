@@ -8,6 +8,8 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * <p><b>EN:</b> Entanglement synergies of addon units (public API since 0.1.10.1). The wearer links
@@ -72,7 +74,7 @@ public final class SuitSynergies {
 
     /** EN: All registered synergies in registration order (a copy). ZH: 按注册顺序的全部协同（副本）。JA: 登録順のすべてのシナジー（コピー）。 */
     public static Collection<Entry> all() {
-        synchronized (ENTRIES) { return java.util.List.copyOf(ENTRIES.values()); }
+        synchronized (ENTRIES) { return List.copyOf(ENTRIES.values()); }
     }
 
     /**
@@ -85,5 +87,5 @@ public final class SuitSynergies {
     }
 
     /** EN: Called once by Singularity Iteration. ZH: 由奇点迭代调用一次。JA: 奇点迭代が 1 回だけ呼ぶ。 */
-    public static void setQuery(Query implementation) { query = java.util.Objects.requireNonNull(implementation); }
+    public static void setQuery(Query implementation) { query = Objects.requireNonNull(implementation); }
 }

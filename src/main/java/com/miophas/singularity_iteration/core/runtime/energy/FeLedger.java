@@ -6,10 +6,14 @@ import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
 
 /** One EU balance; output allowance is shared by native packets, items and FE. */
 public final class FeLedger {
-    public static final int FE_PER_EU = com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage.FE_PER_EU;
+    public static final int FE_PER_EU = ILongEnergyStorage.FE_PER_EU;
     private final CustomEUEnergyStorage storage;
     private final LongSupplier clock;
     private final BooleanSupplier active;
@@ -203,7 +207,7 @@ public final class FeLedger {
         private final OutputQuote quote;
         private final EnergyAmount nextSpent;
         public OutputDebit(OutputQuote quote, EnergyAmount amount) {
-            this.quote = java.util.Objects.requireNonNull(quote);
+            this.quote = Objects.requireNonNull(quote);
             if (amount.isZero() || amount.compareTo(quote.allowance) > 0)
                 throw new IllegalArgumentException("Native output exceeds the quoted allowance");
             nextSpent = quote.spent.add(amount);
@@ -221,9 +225,9 @@ public final class FeLedger {
      * before any balance writes, and run no foreign callbacks after that guard.
      * The successful publication below only assigns already prepared state.
      */
-    public static boolean commitNativeOutput(java.util.List<OutputDebit> requested,
-            java.util.function.Function<BooleanSupplier, Boolean> transaction) {
-        var debits = java.util.List.copyOf(requested);
+    public static boolean commitNativeOutput(List<OutputDebit> requested,
+            Function<BooleanSupplier, Boolean> transaction) {
+        var debits = List.copyOf(requested);
         var commit = new Object();
         for (var debit : debits) {
             if (debit.quote.owner.lastCommit == commit) throw new IllegalArgumentException("Duplicate native output owner");

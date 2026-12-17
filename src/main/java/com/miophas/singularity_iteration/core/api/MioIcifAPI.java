@@ -22,6 +22,7 @@ import com.miophas.singularity_iteration.core.api.registry.IMioIcifRegistries;
 import com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI;
 import com.miophas.singularity_iteration.core.api.world.IRubberTreeAPI;
 import com.miophas.singularity_iteration.core.api.world.IWindAPI;
+import com.miophas.singularity_iteration.core.api.machine.IMultiblockAccess;
 
 /**
  * <p><b>EN:</b> API entry point of Singularity Iteration (mod id {@code mio_icif}). Addon mods use this
@@ -88,7 +89,7 @@ public interface MioIcifAPI {
      * <p><b>ZH:</b> 返回多方块结构访问 API。
      * <p><b>JA:</b> マルチブロック構造アクセス API を返す。
      */
-    com.miophas.singularity_iteration.core.api.machine.IMultiblockAccess getMultiblockAPI();
+    IMultiblockAccess getMultiblockAPI();
 
     /**
      * <p><b>EN:</b> Returns the API instance (singleton).

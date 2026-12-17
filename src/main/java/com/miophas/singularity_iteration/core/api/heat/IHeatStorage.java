@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.api.heat;
 
+import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
+
 /**
  * Heat storage interface for HU (Heat Units).
  * This is an IC2-style heat system. It is fully independent of FE energy.
@@ -58,7 +60,7 @@ public interface IHeatStorage {
      * Use it for display and for some special machines.
      */
     default int getTemperature() {
-        return com.miophas.singularity_iteration.core.api.util.BoundedUnits.gauge(getHeatStored(), getMaxHeatStored(), 20, 1000);
+        return BoundedUnits.gauge(getHeatStored(), getMaxHeatStored(), 20, 1000);
     }
     
     /**

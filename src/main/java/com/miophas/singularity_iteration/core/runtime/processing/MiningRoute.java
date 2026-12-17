@@ -3,6 +3,8 @@ package com.miophas.singularity_iteration.core.runtime.processing;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import java.util.ArrayList;
+import java.util.List;
 
 /** One basic-miner operation: an X-then-Z tunnel, or one downward block, with a single paid budget. */
 public final class MiningRoute {
@@ -38,8 +40,8 @@ public final class MiningRoute {
         return cursor.offset(0, 0, Integer.compare(target.getZ(), cursor.getZ()));
     }
     /** 0.1.11.251: the cells of a route in order, without its start; empty when the ends do not make a route. */
-    public static java.util.List<BlockPos> cells(BlockPos from, BlockPos to, boolean zFirst) {
-        var cells = new java.util.ArrayList<BlockPos>();
+    public static List<BlockPos> cells(BlockPos from, BlockPos to, boolean zFirst) {
+        var cells = new ArrayList<BlockPos>();
         if (!validEndpoints(from, to)) return cells;
         for (BlockPos at = from; !at.equals(to); cells.add(at)) at = step(at, to, zFirst);
         return cells;

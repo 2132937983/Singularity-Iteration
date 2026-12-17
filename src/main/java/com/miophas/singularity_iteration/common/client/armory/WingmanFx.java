@@ -21,6 +21,24 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.common.armory.SlashBladeCombat;
+import com.miophas.singularity_iteration.common.armory.WingmanPose;
+import com.miophas.singularity_iteration.common.armory.WingmanTension;
+import com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx;
+import com.miophas.singularity_iteration.common.client.render.PhaseFx;
+import com.miophas.singularity_iteration.common.client.render.StarStreams;
+import com.miophas.singularity_iteration.common.client.suit.ArcNet;
+import com.miophas.singularity_iteration.common.client.suit.RcsPulse;
+import com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx;
+import com.miophas.singularity_iteration.common.suit.ArcNetRules;
+import com.miophas.singularity_iteration.common.suit.HoverFieldRules;
+import com.miophas.singularity_iteration.common.suit.ManeuverMode;
+import com.miophas.singularity_iteration.common.suit.PhaseRules;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.Level;
 
 /**
  * Wingman effects (0.1.9.1), drawn after the particles with additive light.
@@ -53,17 +71,17 @@ public final class WingmanFx {
     }
 
     private static final Int2ObjectOpenHashMap<State> STATES = new Int2ObjectOpenHashMap<>();
-    @org.jetbrains.annotations.Nullable private static net.minecraft.client.multiplayer.ClientLevel lastLevel;
+    @org.jetbrains.annotations.Nullable private static ClientLevel lastLevel;
 
-    private static final java.util.List<WingmanEntity> NEAR = new java.util.ArrayList<>();
-    private static net.minecraft.world.level.Level nearIn;
+    private static final List<WingmanEntity> NEAR = new ArrayList<>();
+    private static Level nearIn;
     private static long nearAt = Long.MIN_VALUE;
 
     /** 0.1.11.298: the Wingmen within 96 blocks of the player, found once a tick for this and {@link WingmanDeployFx}. */
     /** 0.1.11.317 (T10): the targets that got a marker this frame. */
     private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet MARKED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
 
-    public static java.util.List<WingmanEntity> near(Minecraft mc) {
+    public static List<WingmanEntity> near(Minecraft mc) {
         long now = mc.level.getGameTime();
         if (mc.level != nearIn || now != nearAt) {
             nearIn = mc.level;
@@ -214,7 +232,7 @@ public final class WingmanFx {
                             FxDraw.cone(vc, m, node, back, 0.12F, 0.07F - i * 0.012F, 1F, 0.95F, 1F, na, 8);
                             FxDraw.cone(vc, m, node, s.boostDir, 0.12F, 0.07F - i * 0.012F, 1F, 0.95F, 1F, na, 8);
                         }
-                        com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx.jet(w.getId() * 8L + 5 + side, nozzle,
+                        ThrusterFx.jet(w.getId() * 8L + 5 + side, nozzle,
                             nozzle.add(back.scale(len)), a);
                     }
                 }
@@ -231,13 +249,13 @@ public final class WingmanFx {
             Vec3 feet = pos.add(0, 0.9, 0).add(ahead.scale(-0.85 * Math.sin(pitch))).add(0, -0.85 * Math.cos(pitch), 0);
             Vec3 aft = ahead.scale(-Math.sin(pitch)).add(0, -Math.cos(pitch), 0);   // out of the soles
             float prone = w.proneBlend(partial);
-            boolean cut = w.lowPower() && com.miophas.singularity_iteration.common.armory.WingmanTension.flickerOff(w.tickCount, w.getId());   // 0.1.11.318 (T3)
+            boolean cut = w.lowPower() && WingmanTension.flickerOff(w.tickCount, w.getId());   // 0.1.11.318 (T3)
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 boot = feet.add(right.scale(0.13 * side));
                 if (cut) continue;
                 if (thrusterFx) {
                     float thrust = (float) Math.min(1, 0.3 + v.length() * 1.2 + Math.max(0, v.y) * 1.5);
-                    com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx.jet(w.getId() * 8L + 2 + side, boot,
+                    ThrusterFx.jet(w.getId() * 8L + 2 + side, boot,
                         boot.add(-v.x * 1.5, -0.55 - Math.max(0, v.y), -v.z * 1.5).add(aft.scale(0.2 * prone)), thrust * 0.6F);
                 }
                 if (prone > 0.05F) {
@@ -287,37 +305,37 @@ public final class WingmanFx {
         Vec3 feet = pos.add(0, 0.9, 0).add(ahead.scale(-0.85 * Math.sin(pitch))).add(0, -0.85 * Math.cos(pitch), 0);
         Vec3 aft = ahead.scale(-Math.sin(pitch)).add(0, -Math.cos(pitch), 0);
         float prone = w.proneBlend(partial);
-        float rate = com.miophas.singularity_iteration.common.suit.PhaseRules.rate(Math.min(1F, speed));
-        boolean cut = w.lowPower() && com.miophas.singularity_iteration.common.armory.WingmanTension.flickerOff(w.tickCount, w.getId());   // 0.1.11.318 (T3): the thrusters flicker
+        float rate = PhaseRules.rate(Math.min(1F, speed));
+        boolean cut = w.lowPower() && WingmanTension.flickerOff(w.tickCount, w.getId());   // 0.1.11.318 (T3): the thrusters flicker
         if (!w.landed() && !w.onFoot() && !cut) electromagnetic(vc, w, s, pos, feet, aft, right, ahead, pitch, speed, partial, cam);   // 0.1.11.129 (E6); 0.1.11.322 (C10): not while walking
-        if (com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx.ENABLED && !w.landed()) {   // 0.1.11.124 (E1): the sole cones are archived (electromagnetic flight)
-            float len = com.miophas.singularity_iteration.common.armory.WingmanPose.thrustLength(speed, prone, ticks) * 0.9F;
+        if (LegacyFlightFx.ENABLED && !w.landed()) {   // 0.1.11.124 (E1): the sole cones are archived (electromagnetic flight)
+            float len = WingmanPose.thrustLength(speed, prone, ticks) * 0.9F;
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 sole = feet.add(right.scale(0.13 * side)).subtract(cam);
-                com.miophas.singularity_iteration.common.client.render.PhaseFx.cone(vc, frame(sole, aft), len, 0.14F, seconds + side * 0.3F, rate, prone * 0.6F, 0.9F);
-                com.miophas.singularity_iteration.common.client.render.PhaseFx.blob(vc, sole, 0.14F, com.miophas.singularity_iteration.common.suit.PhaseRules.CYAN, 0.7F);
+                PhaseFx.cone(vc, frame(sole, aft), len, 0.14F, seconds + side * 0.3F, rate, prone * 0.6F, 0.9F);
+                PhaseFx.blob(vc, sole, 0.14F, PhaseRules.CYAN, 0.7F);
             }
         }
-        com.miophas.singularity_iteration.common.client.render.StarStreams.drawFor(vc, w, v, partial, cam);
-        float boostAge = now - s.boostTick, ring = com.miophas.singularity_iteration.common.armory.WingmanPose.boostRing(boostAge);
+        StarStreams.drawFor(vc, w, v, partial, cam);
+        float boostAge = now - s.boostTick, ring = WingmanPose.boostRing(boostAge);
         if (ring > 0) {
-            float k = boostAge / com.miophas.singularity_iteration.common.armory.WingmanPose.BOOST_CUT;
+            float k = boostAge / WingmanPose.BOOST_CUT;
             Vec3 centre = pos.add(0, 0.95, 0).subtract(cam);
-            if (com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx.ENABLED)   // 0.1.11.124 (E1): the boost cone is archived; its ring of light stays
-                com.miophas.singularity_iteration.common.client.render.PhaseFx.cone(vc, frame(centre, s.boostDir.scale(-1)), 2.2F * (1 - k) + 0.4F, 0.4F,
+            if (LegacyFlightFx.ENABLED)   // 0.1.11.124 (E1): the boost cone is archived; its ring of light stays
+                PhaseFx.cone(vc, frame(centre, s.boostDir.scale(-1)), 2.2F * (1 - k) + 0.4F, 0.4F,
                     seconds, rate * 2, 1F, 1F - 0.6F * k);
-            com.miophas.singularity_iteration.common.client.render.PhaseFx.ring(vc, centre, s.boostDir, ring, 0.07F,
-                com.miophas.singularity_iteration.common.suit.PhaseRules.CYAN, 1F - k);
+            PhaseFx.ring(vc, centre, s.boostDir, ring, 0.07F,
+                PhaseRules.CYAN, 1F - k);
         }
         double acc = s.accel.length();
-        if (com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx.ENABLED && acc > 0.03 && ((w.tickCount >> 1) & 1) == 0) {   // attitude jets blink on a pulse (0.1.11.124, E1: archived)
+        if (LegacyFlightFx.ENABLED && acc > 0.03 && ((w.tickCount >> 1) & 1) == 0) {   // attitude jets blink on a pulse (0.1.11.124, E1: archived)
             Vec3 jet = s.accel.normalize().scale(-1);
             float a = (float) Math.min(1, acc * 9);
             Vec3[] ports = {pos.add(right.scale(0.36)).add(0, 1.38, 0), pos.add(right.scale(-0.36)).add(0, 1.38, 0)};
             for (Vec3 p : ports) {
                 Vec3 at = p.subtract(cam);
-                com.miophas.singularity_iteration.common.client.render.PhaseFx.cone(vc, frame(at, jet), 0.18F + 0.3F * a, 0.08F, seconds, rate, 0F, 0.8F);
-                com.miophas.singularity_iteration.common.client.render.PhaseFx.blob(vc, at, 0.1F, com.miophas.singularity_iteration.common.suit.PhaseRules.CYAN, 0.8F);
+                PhaseFx.cone(vc, frame(at, jet), 0.18F + 0.3F * a, 0.08F, seconds, rate, 0F, 0.8F);
+                PhaseFx.blob(vc, at, 0.1F, PhaseRules.CYAN, 0.8F);
             }
         }
         float shotAge = now - s.shotTick;
@@ -326,11 +344,11 @@ public final class WingmanFx {
             float a = (1 - shotAge / 5F) * FcsClientConfig.flashScale();
             float[] mc = modeColour(w.mode());
             // High-impact muzzle flash: bright core blob + directional plasma cone + shock ring + short muzzle tracer
-            com.miophas.singularity_iteration.common.client.render.PhaseFx.blob(vc, mz, 0.42F * a + 0.10F, mc, a);
-            com.miophas.singularity_iteration.common.client.render.PhaseFx.cone(vc, frame(mz, look), 0.85F * a + 0.25F, 0.14F,
+            PhaseFx.blob(vc, mz, 0.42F * a + 0.10F, mc, a);
+            PhaseFx.cone(vc, frame(mz, look), 0.85F * a + 0.25F, 0.14F,
                 seconds, rate * 2, 0.4F, 0.9F * a);
-            com.miophas.singularity_iteration.common.client.render.PhaseFx.ring(vc, mz, look, 0.16F + shotAge * 0.13F, 0.045F,
-                com.miophas.singularity_iteration.common.suit.PhaseRules.WHITE, a);
+            PhaseFx.ring(vc, mz, look, 0.16F + shotAge * 0.13F, 0.045F,
+                PhaseRules.WHITE, a);
             if (shotAge < 3) {
                 float ta = (1 - shotAge / 3F) * FcsClientConfig.flashScale();
                 Vec3 tip = mz.add(look.scale(2.8 + shotAge * 0.9));
@@ -355,15 +373,15 @@ public final class WingmanFx {
         double t = (w.tickCount + partial) / 20.0;
         float hover = Mth.clamp(1F - speed / 0.35F, 0F, 1F);
         if (hover > 0.02F) {
-            float phase = com.miophas.singularity_iteration.common.suit.HoverFieldRules.phase(t), breath = com.miophas.singularity_iteration.common.suit.HoverFieldRules.soleBreath(t);
+            float phase = HoverFieldRules.phase(t), breath = HoverFieldRules.soleBreath(t);
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 sole = feet.add(right.scale(0.13 * side)).add(aft.scale(0.02)).subtract(cam);
-                com.miophas.singularity_iteration.common.client.render.PhaseFx.ring(vc, sole, aft, com.miophas.singularity_iteration.common.suit.HoverFieldRules.SOLE_RADIUS,
-                    com.miophas.singularity_iteration.common.suit.HoverFieldRules.SOLE_WIDTH, com.miophas.singularity_iteration.common.suit.PhaseRules.CYAN,
-                    com.miophas.singularity_iteration.common.suit.HoverFieldRules.SOLE_ALPHA * breath * hover);
-                com.miophas.singularity_iteration.common.client.render.PhaseFx.ring(vc, sole, aft, com.miophas.singularity_iteration.common.suit.HoverFieldRules.soleRippleRadius(phase),
-                    com.miophas.singularity_iteration.common.suit.HoverFieldRules.SOLE_WIDTH * 0.8F, com.miophas.singularity_iteration.common.suit.PhaseRules.CYAN,
-                    com.miophas.singularity_iteration.common.suit.HoverFieldRules.soleRippleAlpha(phase) * hover);
+                PhaseFx.ring(vc, sole, aft, HoverFieldRules.SOLE_RADIUS,
+                    HoverFieldRules.SOLE_WIDTH, PhaseRules.CYAN,
+                    HoverFieldRules.SOLE_ALPHA * breath * hover);
+                PhaseFx.ring(vc, sole, aft, HoverFieldRules.soleRippleRadius(phase),
+                    HoverFieldRules.SOLE_WIDTH * 0.8F, PhaseRules.CYAN,
+                    HoverFieldRules.soleRippleAlpha(phase) * hover);
             }
         }
         double acc = s.accel.length();
@@ -372,25 +390,25 @@ public final class WingmanFx {
             float power = (float) Math.min(1, acc * 9), age = (w.tickCount & 1) + partial;
             Vec3[] ports = {pos.add(right.scale(0.36)).add(0, 1.38, 0), pos.add(right.scale(-0.36)).add(0, 1.38, 0)};
             for (int i = 0; i < ports.length; i++)
-                com.miophas.singularity_iteration.common.client.suit.RcsPulse.draw(vc, frame(ports[i].subtract(cam), axis), power, age,
+                RcsPulse.draw(vc, frame(ports[i].subtract(cam), axis), power, age,
                     w.getId() * 1_000_003L + (w.tickCount >> 1) * 31L + i);
         }
         // 0.1.11.323 (escort B2): a hover correction snaps back on a shoulder jet of the side it drifted to
         float[] jolt = w.jolt(partial);
         if (jolt[2] > 0.05F) {
             Vec3 port = pos.add(right.scale(0.36 * jolt[3])).add(0, 1.38, 0);
-            com.miophas.singularity_iteration.common.client.suit.RcsPulse.draw(vc, frame(port.subtract(cam), right.scale(jolt[3])), jolt[2], 1 - jolt[2] + partial,
+            RcsPulse.draw(vc, frame(port.subtract(cam), right.scale(jolt[3])), jolt[2], 1 - jolt[2] + partial,
                 w.getId() * 1_000_003L + w.tickCount * 17L);
         }
-        float net = com.miophas.singularity_iteration.common.suit.ArcNetRules.level(com.miophas.singularity_iteration.common.suit.ManeuverMode.mach(speed));
+        float net = ArcNetRules.level(ManeuverMode.mach(speed));
         if (net > 0.02F) {
             Vec3 bodyUp = ahead.scale(Math.sin(pitch)).add(0, Math.cos(pitch), 0), back = ahead.scale(-Math.cos(pitch)).add(0, Math.sin(pitch), 0);
             Vec3 neck = pos.add(0, 0.9, 0).add(bodyUp.scale(0.6)).subtract(cam), down = bodyUp.scale(-1), side = down.cross(back);
             Matrix4f m = new Matrix4f((float) side.x, (float) side.y, (float) side.z, 0, (float) down.x, (float) down.y, (float) down.z, 0,
                 (float) back.x, (float) back.y, (float) back.z, 0, (float) neck.x, (float) neck.y, (float) neck.z, 1);
             long tick = w.tickCount;
-            com.miophas.singularity_iteration.common.client.suit.ArcNet.drawFrame(vc, m,
-                w.getId() * 0x5851F42D4C957F2DL + com.miophas.singularity_iteration.common.suit.ArcNetRules.generation(tick), tick, net);
+            ArcNet.drawFrame(vc, m,
+                w.getId() * 0x5851F42D4C957F2DL + ArcNetRules.generation(tick), tick, net);
         }
     }
 
@@ -413,7 +431,7 @@ public final class WingmanFx {
             float k = WingmanStrikes.sweep(a, since);
             return Float.isNaN(k) ? 0 : k;
         }
-        return com.miophas.singularity_iteration.common.armory.SlashBladeCombat.isBlade(w.getMainHandItem()) ? w.getAttackAnim(partial) : 0;
+        return SlashBladeCombat.isBlade(w.getMainHandItem()) ? w.getAttackAnim(partial) : 0;
     }
 
     /** The arc of the slash now: the strike's own ({@link WingmanStrikes#arc}), or the swing count for a SlashBlade. */
@@ -425,10 +443,10 @@ public final class WingmanFx {
     /** Weapon-specific {outerR, outerG, outerB, coreR, coreG, coreB} slash palette. */
     static float[] slashPalette(WingmanEntity w) {
         var weapon = w.getMainHandItem();
-        if (com.miophas.singularity_iteration.common.armory.SlashBladeCombat.isBlade(weapon)) {
+        if (SlashBladeCombat.isBlade(weapon)) {
             return new float[]{1.0F, 0.45F, 0.72F, 1.0F, 0.94F, 0.98F};
         }
-        String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(weapon.getItem()).getPath();
+        String path = BuiltInRegistries.ITEM.getKey(weapon.getItem()).getPath();
         if (path.contains("quantum")) {
             return new float[]{0.72F, 0.42F, 1.0F, 1.0F, 0.95F, 1.0F};
         }
@@ -487,7 +505,7 @@ public final class WingmanFx {
 
     /** 0.1.10.13: the same test as the combat logic and the arm pose ({@link com.miophas.singularity_iteration.common.armory.WingmanPose#ranged}). */
     private static boolean isRanged(WingmanEntity w) {
-        return com.miophas.singularity_iteration.common.armory.WingmanPose.ranged(w.getMainHandItem());
+        return WingmanPose.ranged(w.getMainHandItem());
     }
 
     /** Hologram marker on a locked target. */

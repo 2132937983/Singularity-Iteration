@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.armory;
 
 import net.minecraft.world.item.ItemStack;
+import java.util.function.Consumer;
 
 /**
  * Keeps stored suits battle-ready: repairs durability and recharges built-in batteries,
@@ -163,7 +164,7 @@ public final class ArmoryMaintenance {
      * 0.1.11.233: called after a repair step on a stack (SlashBlade sets it: a fully repaired SlashBlade is no longer
      * broken). Must not throw.
      */
-    public static volatile java.util.function.Consumer<ItemStack> afterRepair = stack -> { };
+    public static volatile Consumer<ItemStack> afterRepair = stack -> { };
 
     /** 0.1.11.293: the service speed factor of each suit ({@link mio_icif_armory#serviceBoost}). */
     private int[] boosts() {

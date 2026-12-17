@@ -20,6 +20,18 @@ import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_steam_kinetic_generator;
+import com.miophas.singularity_iteration.common.item.armor.MioIcifArmorMaterials;
+import com.miophas.singularity_iteration.common.item.component.ReactorComponentData;
+import com.miophas.singularity_iteration.common.item.food.TinCanFoodItem;
+import com.miophas.singularity_iteration.common.item.reactor.mio_icif_deuterium_rod;
+import com.miophas.singularity_iteration.common.item.reactor.mio_icif_tritium_cell;
+import com.miophas.singularity_iteration.common.item.tools.PortableFuturesTraderItem;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_toolbox;
+import com.miophas.singularity_iteration.common.reactor.ReactorInventory;
+import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
+import com.miophas.singularity_iteration.common.suit.core.LegacyArmor;
+import net.minecraft.world.item.ArmorItem;
 
 
 @SuppressWarnings("null")
@@ -96,7 +108,7 @@ public class mio_icif_normal {
     public static final DeferredItem<Item> CROP_ANALYZER = ITEMS.register("normal/item_crop_analyzer", () -> new CropAnalyzerItem(new Item.Properties()));
     // 0.1.10.38: the futures panel in hand
     public static final DeferredItem<Item> PORTABLE_FUTURES_TRADER = ITEMS.register("normal/item_portable_futures_trader",
-        () -> new com.miophas.singularity_iteration.common.item.tools.PortableFuturesTraderItem(new Item.Properties()));
+        () -> new PortableFuturesTraderItem(new Item.Properties()));
 
     // 作物种子 - 通用种子，通过NBT数据区分植物类型
     // 空种子袋就是没有NBT数据的作物种子
@@ -152,13 +164,13 @@ public class mio_icif_normal {
     // IC2 原版 ItemArmorUtility 无防御，故使用 0 护甲值材料
     /** 0.1.9.0: retired; a legacy shell that turns into a solar skin unit. */
     public static final DeferredItem<Item> SOLAR_HELMET = ITEMS.register("normal/item_solar_helmet",
-        () -> new com.miophas.singularity_iteration.common.suit.core.LegacyArmor.Shell(com.miophas.singularity_iteration.common.item.armor.MioIcifArmorMaterials.UTILITY,
-            net.minecraft.world.item.ArmorItem.Type.HELMET, new Item.Properties(), com.miophas.singularity_iteration.common.suit.core.LegacyArmor::solarSkin));
+        () -> new LegacyArmor.Shell(MioIcifArmorMaterials.UTILITY,
+            ArmorItem.Type.HELMET, new Item.Properties(), LegacyArmor::solarSkin));
     public static final DeferredItem<Item> STATIC_BOOTS = ITEMS.register("normal/item_static_boots", () -> new Item(new Item.Properties()));
     // 蒸汽涡轮（转子）：对齐 IC2——它是消耗品，寿命由配置 rotorlivetime 决定（默认 86400 秒 = 24h），
     // 损耗为 1 点 / 20 tick，因此"耐久上限 = 秒数"。扇叶只是合成它的材料，不消耗。
     public static final DeferredItem<Item> STEAM_TURBIN = ITEMS.register("normal/item_steam_turbin",
-            () -> new Item(new Item.Properties().durability(com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_steam_kinetic_generator.ROTOR_LIVETIME_SECONDS)));
+            () -> new Item(new Item.Properties().durability(mio_icif_steam_kinetic_generator.ROTOR_LIVETIME_SECONDS)));
     public static final DeferredItem<Item> STEAM_TURBINE_BLADE = ITEMS.register("normal/item_steam_turbine_blade", () -> new Item(new Item.Properties()));
     public static final DeferredItem<mio_icif_sticky_dynamite_item> STICKY_DYNAMITE = ITEMS.register("normal/item_sticky_dynamite", () -> new mio_icif_sticky_dynamite_item(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<Item> STUFF = ITEMS.register("normal/item_stuff", () -> new Item(new Item.Properties()));
@@ -166,26 +178,26 @@ public class mio_icif_normal {
     public static final DeferredItem<Item> TIN_EMPTY_CAN = ITEMS.register("normal/item_tin_empty_can", () -> new Item(new Item.Properties()));
     /** Canned food: fast to eat, 2 hunger + 3.2 saturation, returns the empty can (see TinCanFoodItem). */
     public static final DeferredItem<Item> TIN_FILLED_CAN = ITEMS.register("normal/item_tin_filled_can",
-        () -> new com.miophas.singularity_iteration.common.item.food.TinCanFoodItem(new Item.Properties()));
+        () -> new TinCanFoodItem(new Item.Properties()));
     public static final DeferredItem<Item> TOOL_MFSU_UPGRADE_KIT = ITEMS.register("normal/item_tool_mfsu_upgrade_kit", () -> new Item(new Item.Properties()));
     // 0.1.11.170: real toolboxes (they were plain items: no GUI, nothing went in): 9 slots, and 27 for the advanced one
-    public static final DeferredItem<Item> TOOLBOX = ITEMS.register("normal/item_toolbox", () -> new com.miophas.singularity_iteration.common.item.tools.mio_icif_toolbox(new Item.Properties()));
-    public static final DeferredItem<Item> TOOLBOX_X = ITEMS.register("normal/item_toolbox_x", () -> new com.miophas.singularity_iteration.common.item.tools.mio_icif_toolbox(new Item.Properties(), com.miophas.singularity_iteration.common.item.tools.mio_icif_toolbox.ADVANCED_SIZE));
+    public static final DeferredItem<Item> TOOLBOX = ITEMS.register("normal/item_toolbox", () -> new mio_icif_toolbox(new Item.Properties()));
+    public static final DeferredItem<Item> TOOLBOX_X = ITEMS.register("normal/item_toolbox_x", () -> new mio_icif_toolbox(new Item.Properties(), mio_icif_toolbox.ADVANCED_SIZE));
     // 0.1.10.36: a reactor component (neutron source) instead of a plain item; the id stays for saves and recipes
     public static final DeferredItem<Item> TRITIUM_CELL = ITEMS.register("normal/item_tritium_cell",
-        () -> new com.miophas.singularity_iteration.common.item.reactor.mio_icif_tritium_cell(new Item.Properties().component(
-            com.miophas.singularity_iteration.common.registry.mio_icif_data_components.REACTOR_COMPONENT_DATA.get(),
-            com.miophas.singularity_iteration.common.item.component.ReactorComponentData.full(
-                com.miophas.singularity_iteration.common.reactor.ReactorInventory.TRITIUM_LIFE))));
+        () -> new mio_icif_tritium_cell(new Item.Properties().component(
+            mio_icif_data_components.REACTOR_COMPONENT_DATA.get(),
+            ReactorComponentData.full(
+                ReactorInventory.TRITIUM_LIFE))));
     /**
      * 0.1.11.92: deuterium for the fusion reactor. 0.1.11.94: the deuterium fuel rod (the id stays for saves and recipes): canned
      * from unstable hot water into an empty fuel rod; a neutron source in a fission reactor, fuel in the fusion reactor.
      */
     public static final DeferredItem<Item> DEUTERIUM_CELL = ITEMS.register("normal/item_deuterium_cell",
-        () -> new com.miophas.singularity_iteration.common.item.reactor.mio_icif_deuterium_rod(new Item.Properties().component(
-            com.miophas.singularity_iteration.common.registry.mio_icif_data_components.REACTOR_COMPONENT_DATA.get(),
-            com.miophas.singularity_iteration.common.item.component.ReactorComponentData.full(
-                com.miophas.singularity_iteration.common.reactor.ReactorInventory.DEUTERIUM_LIFE))));
+        () -> new mio_icif_deuterium_rod(new Item.Properties().component(
+            mio_icif_data_components.REACTOR_COMPONENT_DATA.get(),
+            ReactorComponentData.full(
+                ReactorInventory.DEUTERIUM_LIFE))));
     /**
      * 0.1.11.137 (fusion overhaul F5): a frozen neon pellet for the fusion reactor's disruption mitigation (shattered pellet
      * injection): it shatters into the plasma just before a disruption and radiates its heat evenly onto the whole wall.

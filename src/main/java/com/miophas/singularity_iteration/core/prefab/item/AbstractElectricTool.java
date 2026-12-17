@@ -13,6 +13,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
+import com.miophas.singularity_iteration.core.api.item.BatteryTransfer;
+import com.miophas.singularity_iteration.core.api.item.EnergySaving;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
 
 /**
  * Base class for electric tools. It gives complete default energy storage and energy use.
@@ -119,7 +127,7 @@ public class AbstractElectricTool extends AbstractBattery implements IElectricTo
     @Override
     public boolean hasEnoughEnergy(ItemStack stack) {
         // 0.1.10.5: the cost after Energy Saving, as the debit takes it
-        return getEnergy(stack) >= com.miophas.singularity_iteration.core.api.item.EnergySaving.maxCost(stack, energyPerUse);
+        return getEnergy(stack) >= EnergySaving.maxCost(stack, energyPerUse);
     }
 
     // ==================== Tooltip ====================
@@ -129,14 +137,14 @@ public class AbstractElectricTool extends AbstractBattery implements IElectricTo
      * Saving) and the uses left, under the energy line. Before, only the futures terminal showed its cost.
      */
     @Override
-    protected void appendEnergyTooltip(ItemStack stack, java.util.List<net.minecraft.network.chat.Component> tooltipComponents) {
+    protected void appendEnergyTooltip(ItemStack stack, List<Component> tooltipComponents) {
         super.appendEnergyTooltip(stack, tooltipComponents);
-        long cost = com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(stack, getEnergyPerUse());
-        net.minecraft.network.chat.Component line = cost > 0
-            ? net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.tool.stats", getToolTier(), formatEu(cost),
+        long cost = EnergySaving.apply(stack, getEnergyPerUse());
+        Component line = cost > 0
+            ? Component.translatable("tooltip.mio_icif.tool.stats", getToolTier(), formatEu(cost),
                 formatEu(getEnergy(stack) / cost))
-            : net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.tool.tier", getToolTier());
-        tooltipComponents.add(line.copy().withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            : Component.translatable("tooltip.mio_icif.tool.tier", getToolTier());
+        tooltipComponents.add(line.copy().withStyle(ChatFormatting.DARK_GRAY));
     }
 
     // ==================== Energy use ====================
@@ -150,7 +158,7 @@ public class AbstractElectricTool extends AbstractBattery implements IElectricTo
      * @return true if the stored energy covers {@code amount} after Energy Saving; false if {@code amount} is negative
      */
     public boolean hasEnoughEnergy(ItemStack stack, long amount) {
-        return amount >= 0 && getEnergy(stack) >= com.miophas.singularity_iteration.core.api.item.EnergySaving.maxCost(stack, amount);
+        return amount >= 0 && getEnergy(stack) >= EnergySaving.maxCost(stack, amount);
     }
 
     /**
@@ -171,7 +179,7 @@ public class AbstractElectricTool extends AbstractBattery implements IElectricTo
      * @return true if the energy was used
      */
     public boolean consumeEnergy(ItemStack stack, long amount) {
-        return com.miophas.singularity_iteration.core.api.item.BatteryTransfer.consume(stack, this, amount);
+        return BatteryTransfer.consume(stack, this, amount);
     }
 
     /**
@@ -199,7 +207,7 @@ public class AbstractElectricTool extends AbstractBattery implements IElectricTo
     // ==================== Prevent vanilla durability loss ====================
 
     @Override
-    public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, java.util.function.Consumer<Item> onBroken) {
+    public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<Item> onBroken) {
         return 0;
     }
 
@@ -214,7 +222,7 @@ public class AbstractElectricTool extends AbstractBattery implements IElectricTo
      * @param inventory      the inventory array
      * @param registries     the registry access
      */
-    public static void saveHandHeldInventory(ItemStack containerStack, ItemStack[] inventory, net.minecraft.core.HolderLookup.Provider registries) {
+    public static void saveHandHeldInventory(ItemStack containerStack, ItemStack[] inventory, HolderLookup.Provider registries) {
         if (containerStack.isEmpty()) return;
 
         CompoundTag rootTag;
@@ -250,8 +258,8 @@ public class AbstractElectricTool extends AbstractBattery implements IElectricTo
      * @param inventory      the inventory array (output parameter)
      * @param registries     the registry access
      */
-    public static void loadHandHeldInventory(ItemStack containerStack, ItemStack[] inventory, net.minecraft.core.HolderLookup.Provider registries) {
-        java.util.Arrays.fill(inventory, ItemStack.EMPTY);
+    public static void loadHandHeldInventory(ItemStack containerStack, ItemStack[] inventory, HolderLookup.Provider registries) {
+        Arrays.fill(inventory, ItemStack.EMPTY);
         if (containerStack.isEmpty()) return;
 
         CustomData customData = containerStack.get(DataComponents.CUSTOM_DATA);

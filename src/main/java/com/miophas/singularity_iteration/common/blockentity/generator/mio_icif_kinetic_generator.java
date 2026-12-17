@@ -26,6 +26,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * 动能发电机（MV 级）
@@ -54,7 +59,7 @@ public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity imp
     public mio_icif_kinetic_generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type != null ? type : mio_icif_block_entities.KINETIC_GENERATOR_ENTITY_TYPE.get(),
               SlotLayout.builder().extra(2).build(), ENERGY_GENERATION_RATE, ENERGY_CAPACITY, MAX_RECEIVE, MAX_EXTRACT, CableTier.MV);
-        this.kineticStorage = new KineticReceiver(10000, 1000, () -> com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this));
+        this.kineticStorage = new KineticReceiver(10000, 1000, () -> TickMarks.saved(this));
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_kinetic_generator blockEntity) {
@@ -74,18 +79,18 @@ public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity imp
         long euAfter = blockEntity.getEnergyStorage().getAmount();
         blockEntity.lastProduction = euAfter - euBefore;
         // 0.1.11.79: EU made from kinetic energy: "Full of Kinetics" for players nearby (checked once a second)
-        if (blockEntity.lastProduction > 0 && level.getGameTime() % 20 == 0) com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(level, pos, "kinetic_running", "running");
+        if (blockEntity.lastProduction > 0 && level.getGameTime() % 20 == 0) MioAchievements.at(level, pos, "kinetic_running", "running");
 
         blockEntity.chargeItems();
 
         boolean shouldBeActive = blockEntity.isBurning();
-        boolean isActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
+        boolean isActive = state.getValue(StandardMachineBlock.ACTIVE);
         if (shouldBeActive != isActive) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, shouldBeActive), 3);
+            level.setBlock(pos, state.setValue(StandardMachineBlock.ACTIVE, shouldBeActive), 3);
         }
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     private void pullKineticFromFront() {
@@ -93,7 +98,7 @@ public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity imp
         if (space <= 0) return;
 
         Direction facing = getBlockState().getValue(
-            net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+            BlockStateProperties.FACING);
 
         IMioIcifCapabilities.IKineticStorage source = KineticOutput.neighbour(this, facing);
 
@@ -142,7 +147,7 @@ public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity imp
             return null;
         }
         Direction facing = getBlockState().getValue(
-            net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+            BlockStateProperties.FACING);
         if (side == facing) {
             return kineticStorage;
         }
@@ -182,7 +187,7 @@ public class mio_icif_kinetic_generator extends AbstractGeneratorBlockEntity imp
     public int getLastKuInput() { return lastKuInputRate; }
 
     /** 0.1.11.17: EU per KU (1 / KU_TO_EU_RATIO, times the output multiplier). */
-    public double getEuPerKu() { return com.miophas.singularity_iteration.common.energy.GeneratorOutput.multiplier(this) / KU_TO_EU_RATIO; }
+    public double getEuPerKu() { return GeneratorOutput.multiplier(this) / KU_TO_EU_RATIO; }
 
     @Override
     public Component getDisplayName() {

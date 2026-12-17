@@ -13,6 +13,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
 /**
  * 0.1.11.73 (phase warp style phase W3, decision two: made, on by default, can be turned off): the screen effect of the
@@ -79,8 +81,8 @@ public final class WarpPost {
         private Reload() {}
 
         @SubscribeEvent
-        static void register(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) {
-            event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> reset());
+        static void register(RegisterClientReloadListenersEvent event) {
+            event.registerReloadListener((ResourceManagerReloadListener) manager -> reset());
         }
     }
 }

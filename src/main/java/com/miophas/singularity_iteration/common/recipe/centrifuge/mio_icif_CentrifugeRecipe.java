@@ -12,6 +12,7 @@ import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.level.block.Blocks;
 
 @SuppressWarnings("null")
 public class mio_icif_CentrifugeRecipe implements Recipe<mio_icif_CentrifugeRecipeInput>, IRecipeProcessingInfo {
@@ -99,7 +100,7 @@ private final ItemStack tertiaryResult;
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.FURNACE);
+        return new ItemStack(Blocks.FURNACE);
     }
 
     /**

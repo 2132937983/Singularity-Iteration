@@ -31,6 +31,16 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
+import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
+import java.util.LinkedHashMap;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * 0.1.10.21 (futures M2-M5): the rules of the SI exchange. All methods run on the server thread.
@@ -100,7 +110,7 @@ public final class ExchangeService {
         if (UuBoard.is(id)) {
             if (!EconomySettings.uuBoard()) return null;
             long reference = UuBoard.reference(coinsPerBucket(server));
-            return new Market(id, com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.UUMATTER_BUCKET.get(),
+            return new Market(id, mio_icif_fluids.UUMATTER_BUCKET.get(),
                 Currency.COIN, false, null, lastPrice(data(server), id, reference), reference, 0, 1, UuBoard.HIGH, 1.0, 0, BidLinks.NONE);
         }
         ExchangeData.Listing l = data(server).listings.get(id);
@@ -166,7 +176,7 @@ public final class ExchangeService {
 
     public static double uuBuckets(MinecraftServer server, Item item) {
         // 0.1.10.36: the published prices only; a Scanner price of another mod's item never sets a market value
-        var q = com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook.publishedQuote(server, new ItemStack(item));
+        var q = UuQuoteBook.publishedQuote(server, new ItemStack(item));
         return q == null ? 0 : q.buckets();
     }
 
@@ -175,7 +185,7 @@ public final class ExchangeService {
 
     /** Coins per bucket of UU-matter, calibrated on the datapack commodities ({@link Valuation#coinsPerBucket}). */
     public static double coinsPerBucket(MinecraftServer server) {
-        long generation = com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook.generation(server);
+        long generation = UuQuoteBook.generation(server);
         if (generation != calibratedGeneration) {
             List<double[]> pairs = new ArrayList<>();
             for (FutureCommodity c : FutureCommodityManager.getCommodities()) pairs.add(new double[] {c.getBasePrice(), uuBuckets(server, c.getItem())});
@@ -775,7 +785,7 @@ public final class ExchangeService {
      * 0.1.10.26 (X3): or an item of the commodity's {@code tag} (sold as the commodity), and a stack with changed components
      * when the commodity sets {@code accept_components}.
      */
-    public static String sellable(net.minecraft.world.entity.player.Player player, ItemStack stack) {
+    public static String sellable(Player player, ItemStack stack) {
         String id = sellableAs(stack);
         if (id == null) return null;
         FutureCommodity c = FutureCommodityManager.getCommodityById(id);
@@ -805,17 +815,17 @@ public final class ExchangeService {
         return true;
     }
 
-    private static final java.util.concurrent.ConcurrentHashMap<String, net.minecraft.tags.TagKey<Item>> TAG_KEY_CACHE =
-        new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, TagKey<Item>> TAG_KEY_CACHE =
+        new ConcurrentHashMap<>();
 
     /** 0.1.10.26: the first commodity (in datapack order) whose tag holds the stack's item, or null. */
     static FutureCommodity byTag(ItemStack stack) {
         for (FutureCommodity c : FutureCommodityManager.getCommodities()) {
             String tag = c.getSelling().tag();
             if (tag.isEmpty()) continue;
-            net.minecraft.tags.TagKey<Item> key = TAG_KEY_CACHE.computeIfAbsent(tag, t -> {
+            TagKey<Item> key = TAG_KEY_CACHE.computeIfAbsent(tag, t -> {
                 ResourceLocation rl = ResourceLocation.tryParse(t);
-                return rl == null ? null : net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, rl);
+                return rl == null ? null : TagKey.create(Registries.ITEM, rl);
             });
             if (key != null && stack.is(key)) return c;
         }
@@ -823,8 +833,8 @@ public final class ExchangeService {
     }
 
     /** Items of the sell box per commodity, in the order they first appear. */
-    public static Map<String, Long> boxContents(net.minecraft.world.entity.player.Player player, net.minecraft.world.Container box) {
-        Map<String, Long> out = new java.util.LinkedHashMap<>();
+    public static Map<String, Long> boxContents(Player player, Container box) {
+        Map<String, Long> out = new LinkedHashMap<>();
         for (int i = 0; i < box.getContainerSize(); i++) {
             ItemStack s = box.getItem(i);
             String id = sellable(player, s);
@@ -843,7 +853,7 @@ public final class ExchangeService {
     }
 
     /** Takes {@code amount} items that sell as commodity {@code id} out of the box (0.1.10.26: tag items and components too). */
-    static void takeFromBox(net.minecraft.world.entity.player.Player player, net.minecraft.world.Container box, String id, long amount) {
+    static void takeFromBox(Player player, Container box, String id, long amount) {
         for (int i = 0; i < box.getContainerSize() && amount > 0; i++) {
             ItemStack s = box.getItem(i);
             if (s.isEmpty() || !id.equals(sellable(player, s))) continue;
@@ -860,7 +870,7 @@ public final class ExchangeService {
      * or into the daily auction (the items are held and sold together with everyone's at the change of the market day;
      * {@code minPercent}: the lowest average price in percent of the bid without pressure on that day).
      */
-    public static Result sellBox(ServerPlayer player, net.minecraft.world.Container box, boolean toAuction, int minPercent) {
+    public static Result sellBox(ServerPlayer player, Container box, boolean toAuction, int minPercent) {
         return sellBox(player, box, toAuction, minPercent, false);
     }
 
@@ -869,7 +879,7 @@ public final class ExchangeService {
      * the box goes to the recycler's rate when the next bid is below the floor ({@link ScrapSink}); the products go to the
      * inventory (else the mailbox).
      */
-    public static Result sellBox(ServerPlayer player, net.minecraft.world.Container box, boolean toAuction, int minPercent, boolean scrap) {
+    public static Result sellBox(ServerPlayer player, Container box, boolean toAuction, int minPercent, boolean scrap) {
         return sellBox(player, box, toAuction, minPercent, scrap, 0);
     }
 
@@ -878,7 +888,7 @@ public final class ExchangeService {
      * instant sale sells of each commodity the items paid at least the minimum ({@link #minLimit}); the auction takes the
      * minimum as its average in percent ({@link MinPrice#percentOf} of a coin minimum).
      */
-    public static Result sellBox(ServerPlayer player, net.minecraft.world.Container box, boolean toAuction, int minPercent, boolean scrap,
+    public static Result sellBox(ServerPlayer player, Container box, boolean toAuction, int minPercent, boolean scrap,
                                  long minCoins) {
         MinecraftServer server = player.server;
         ExchangeData d = data(server);
@@ -927,7 +937,7 @@ public final class ExchangeService {
     }
 
     /** 0.1.10.28: the stacks of the box that sell as {@code id} to the scrap sink (grouped by item and components). */
-    static void scrapBox(ServerPlayer player, net.minecraft.world.Container box, String id, long day, long[] totals) {
+    static void scrapBox(ServerPlayer player, Container box, String id, long day, long[] totals) {
         List<ItemStack> protos = new ArrayList<>();
         List<Long> counts = new ArrayList<>();
         for (int i = 0; i < box.getContainerSize(); i++) {
@@ -1036,7 +1046,7 @@ public final class ExchangeService {
      */
     static void clearAuction(MinecraftServer server, ExchangeData d, long closing) {
         if (d.auction.isEmpty()) return;
-        java.util.TreeMap<String, List<ExchangeData.AuctionOrder>> byItem = new java.util.TreeMap<>();
+        TreeMap<String, List<ExchangeData.AuctionOrder>> byItem = new TreeMap<>();
         for (ExchangeData.AuctionOrder a : d.auction) byItem.computeIfAbsent(a.item, k -> new ArrayList<>()).add(a);
         d.auction.clear();
         Map<UUID, long[]> results = new HashMap<>();   // per player: items sold, coins, items back
@@ -1439,7 +1449,7 @@ public final class ExchangeService {
     /** Simulated price paths per futures quote. */
     static final int FUTURE_PATHS = 8000;
 
-    private static final Map<String, FuturesPricer.Quote> QUOTES = new java.util.HashMap<>();
+    private static final Map<String, FuturesPricer.Quote> QUOTES = new HashMap<>();
 
     /** The contract price per item for a new position ({@link #futuresQuote}). */
     public static long futuresPrice(MinecraftServer server, Market m, boolean isLong, int days) {
@@ -1468,7 +1478,7 @@ public final class ExchangeService {
         }
         String id = m.id();
         FuturesPricer.Model model = random -> {
-            net.minecraft.util.RandomSource events = net.minecraft.util.RandomSource.create(random.nextLong());
+            RandomSource events = RandomSource.create(random.nextLong());
             FuturePriceEvent[] event = {active};
             return (price, step) -> {
                 long oldDay = day + step;
@@ -1587,7 +1597,7 @@ public final class ExchangeService {
 
     /** 0.1.10.33: settles the cost basis of every treasury stock (MarketRecords). */
     static void reconcileCost(MinecraftServer server, ExchangeData d) {
-        java.util.Set<String> ids = new java.util.HashSet<>(d.records.cost.keySet());
+        Set<String> ids = new HashSet<>(d.records.cost.keySet());
         ids.addAll(d.treasury.keySet());
         for (String id : ids) {
             FutureCommodity c = FutureCommodityManager.getCommodityById(id);
@@ -1629,7 +1639,7 @@ public final class ExchangeService {
     public static List<PairVolume> auditPairs(MinecraftServer server, int top, long[] total) {
         ExchangeData d = data(server);
         long day = today(server);
-        Map<String, long[]> pairs = new java.util.HashMap<>();
+        Map<String, long[]> pairs = new HashMap<>();
         long all = 0;
         for (var q : d.trades.values()) for (ExchangeData.Trade t : q) {
             if (day - t.day() > 7 || SYSTEM.equals(t.maker()) || SYSTEM.equals(t.taker())) continue;

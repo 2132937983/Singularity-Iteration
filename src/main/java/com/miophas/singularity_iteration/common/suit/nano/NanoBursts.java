@@ -30,6 +30,17 @@ import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.armory.WingmanLinkage;
+import com.miophas.singularity_iteration.common.suit.SuitPackets;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumCore;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.SnowGolem;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.projectile.FishingHook;
 
 /**
  * Burst abilities of the nano units (0.1.8.5): Kinetic Dash (nano myofiber), EMP pulse (EMP
@@ -57,8 +68,8 @@ public final class NanoBursts {
         UnitRef unit = NanoSuit.effectiveBurst(player, s.primary, s.secondary, slot);
         if (unit == null) { deny(player, DENY_NONE); return; }
         // 0.1.10.0: a quantum action unit on the key: the quantum core checks and pays (coherence)
-        if (com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.isAction(unit)) {
-            com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.request(player, s, unit, input(player, forward, strafe));
+        if (QuantumActions.isAction(unit)) {
+            QuantumActions.request(player, s, unit, input(player, forward, strafe));
             return;
         }
         SuitModuleType builtin = unit.builtin();
@@ -74,9 +85,9 @@ public final class NanoBursts {
         float cohCost = Math.max(8F, Math.round(spec.reserveCost() * 0.8F));
         if (linedQuantum) {
             // Living Nano Lining on Quantum armor: unified single-resource payment via Quantum Coherence (no Nano heat)
-            var qs = com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.state(player);
-            if (qs.decoherentTicks > 0) { deny(player, com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_DECOHERENT); return; }
-            if (qs.coherence < cohCost) { deny(player, com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_COHERENCE); return; }
+            var qs = QuantumCore.state(player);
+            if (qs.decoherentTicks > 0) { deny(player, QuantumActions.DENY_DECOHERENT); return; }
+            if (qs.coherence < cohCost) { deny(player, QuantumActions.DENY_COHERENCE); return; }
         } else {
             if (s.overheated) { deny(player, DENY_OVERHEAT); return; }
             if (s.reserve < spec.reserveCost()) { deny(player, DENY_RESERVE); return; }
@@ -110,8 +121,8 @@ public final class NanoBursts {
             return;
         }
         if (linedQuantum) {
-            com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.spend(
-                player, com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.state(player), cohCost);
+            QuantumCore.spend(
+                player, QuantumCore.state(player), cohCost);
             if (!spec.sustained() && spec.cooldownTicks() > 0) s.cooldown.put(unit.key(), spec.cooldownTicks());
         } else {
             if (!spec.sustained()) {
@@ -124,7 +135,7 @@ public final class NanoBursts {
     }
 
     private static void deny(ServerPlayer player, int reason) {
-        com.miophas.singularity_iteration.common.suit.SuitPackets.send(player,
+        SuitPackets.send(player,
             NanoPackets.Fx.simple(player, NanoPackets.FX_DENIED, reason, 0, 0));
     }
 
@@ -201,8 +212,8 @@ public final class NanoBursts {
                 hit = true;
             }
             if (hit && targets.size() < NanoPackets.Fx.MAX_TARGETS) targets.add(e.getId());
-            if (hit || e instanceof net.minecraft.world.entity.monster.Enemy)
-                com.miophas.singularity_iteration.common.armory.WingmanLinkage.mark(player, e);   // 0.1.11.311 (P11)
+            if (hit || e instanceof Enemy)
+                WingmanLinkage.mark(player, e);   // 0.1.11.311 (P11)
         }
         // own camouflage drops; locks on the wearer break for 3 s
         if (s.camoActive()) endCamo(player, s, 1);
@@ -218,9 +229,9 @@ public final class NanoBursts {
      * players' when PvP is off or they are allies, a fishing hook, and a shot that lies still (an arrow stuck in the ground).
      */
     static boolean empSpares(ServerPlayer player, Projectile p, boolean pvp) {
-        if (p instanceof net.minecraft.world.entity.projectile.FishingHook) return true;
+        if (p instanceof FishingHook) return true;
         if (p.getDeltaMovement().lengthSqr() < 1.0E-4) return true;
-        net.minecraft.world.entity.Entity owner = p.getOwner();
+        Entity owner = p.getOwner();
         if (owner == null) return false;
         if (owner == player) return true;
         if (owner instanceof Player other) return !pvp || player.isAlliedTo(other);
@@ -228,12 +239,12 @@ public final class NanoBursts {
     }
 
     /** 0.1.11.341 (Q7): a creature of the wearer's side: its Wingman, a pet, an ally, a golem built by players. */
-    static boolean friendly(ServerPlayer player, net.minecraft.world.entity.Entity e) {
+    static boolean friendly(ServerPlayer player, Entity e) {
         if (player.isAlliedTo(e)) return true;
-        if (e instanceof com.miophas.singularity_iteration.common.armory.WingmanEntity w) return player.getUUID().equals(w.owner());
-        if (e instanceof net.minecraft.world.entity.OwnableEntity own && player.getUUID().equals(own.getOwnerUUID())) return true;
-        if (e instanceof net.minecraft.world.entity.animal.IronGolem golem && golem.isPlayerCreated()) return true;
-        return e instanceof net.minecraft.world.entity.animal.SnowGolem;
+        if (e instanceof WingmanEntity w) return player.getUUID().equals(w.owner());
+        if (e instanceof OwnableEntity own && player.getUUID().equals(own.getOwnerUUID())) return true;
+        if (e instanceof IronGolem golem && golem.isPlayerCreated()) return true;
+        return e instanceof SnowGolem;
     }
 
     // ------------------------------------------------------------------ optical camouflage
@@ -257,10 +268,10 @@ public final class NanoBursts {
         float perSecond = camoDrain(player);
         if (s.camoLined) {
             // 0.1.11.340: a camouflage on a Living-Nano-lined quantum piece is paid in coherence (the nano reserve never refills there)
-            var qs = com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.state(player);
+            var qs = QuantumCore.state(player);
             float cost = perSecond * LINED_FACTOR / 20F;
             if (qs.decoherentTicks > 0 || qs.coherence <= cost) { endCamo(player, s, 2); return; }
-            com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.spend(player, qs, cost);
+            QuantumCore.spend(player, qs, cost);
         } else {
             s.reserve = Math.max(0, s.reserve - perSecond / 20F);
             if (s.reserve <= 0) { endCamo(player, s, 2); return; }
@@ -304,7 +315,7 @@ public final class NanoBursts {
         }
         s.reconTicks = ticks;
         s.reconMax = ticks;
-        com.miophas.singularity_iteration.common.suit.SuitPackets.send(player, new NanoPackets.Fx(player.getId(), NanoPackets.FX_RECON,
+        SuitPackets.send(player, new NanoPackets.Fx(player.getId(), NanoPackets.FX_RECON,
             (float) eye.x, (float) eye.y, (float) eye.z, ticks, tier, 0, targets.toIntArray(), new float[0]));
         NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), NanoPackets.FX_RECON_CLOUD, (float) eye.x, (float) eye.y, (float) eye.z,
             (float) look.x, (float) look.y, (float) look.z, new int[]{(int) Math.round(range), sphere ? 1 : 0}, new float[0]), 96);
@@ -350,7 +361,7 @@ public final class NanoBursts {
         if (!s.camoActive()) return max;
         float perTick = camoDrain(player) / 20F;
         if (perTick <= 0) return max;
-        float left = s.camoLined ? com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.state(player).coherence / LINED_FACTOR : s.reserve;
+        float left = s.camoLined ? QuantumCore.state(player).coherence / LINED_FACTOR : s.reserve;
         return (int) Math.min(max, s.camoTicks + (long) Math.floor(left / perTick));
     }
 

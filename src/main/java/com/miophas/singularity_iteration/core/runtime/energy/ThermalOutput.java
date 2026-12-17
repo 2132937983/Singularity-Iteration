@@ -8,6 +8,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunk;
+import com.miophas.singularity_iteration.core.api.MioIcifAPI;
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
+import net.minecraft.core.Direction;
 
 /** Shared front-face HU output, without loading adjacent chunks. */
 public final class ThermalOutput {
@@ -22,15 +25,15 @@ public final class ThermalOutput {
         var pos = owner.getBlockPos().relative(facing);
         var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
         if (chunk == null) return null;
-        var target = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(owner, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, facing);
+        var target = NeighbourCaps.get(owner, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, facing);
         if (target != null) return target;
         var tile = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
         return tile instanceof IMioIcifCapabilities.IHeatStorage heat && !declaresHeat(level, pos) ? heat : null;
     }
 
     /** The heat storage beside {@code owner}: its capability, else {@link #undeclared}. Loads no chunk. */
-    public static IMioIcifCapabilities.IHeatStorage neighbour(BlockEntity owner, net.minecraft.core.Direction side) {
-        var declared = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(owner, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, side);
+    public static IMioIcifCapabilities.IHeatStorage neighbour(BlockEntity owner, Direction side) {
+        var declared = NeighbourCaps.get(owner, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, side);
         var at = owner.getBlockPos().relative(side);
         return declared != null || owner.getLevel() == null || !owner.getLevel().isLoaded(at) ? declared : undeclared(owner.getLevel(), at);
     }
@@ -47,7 +50,7 @@ public final class ThermalOutput {
      */
     public static IMioIcifCapabilities.IHeatStorage undeclared(Level level, BlockPos pos) {
         if (declaresHeat(level, pos)) return null;
-        return com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getCapabilities().adaptHeatStorage(level.getBlockEntity(pos));
+        return MioIcifAPI.instance().getCapabilities().adaptHeatStorage(level.getBlockEntity(pos));
     }
     public static long room(IMioIcifCapabilities.IHeatStorage target) {
         if (target == null || !target.canReceiveHeat()) return 0;

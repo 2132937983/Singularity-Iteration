@@ -30,17 +30,28 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass;
+import com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch;
+import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.runtime.ComparatorSignals;
+import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
+import com.miophas.singularity_iteration.core.runtime.processing.LostReceipt;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Independently authored from normal R102 HU/EU receipts. No predecessor implementation was inspected. */
 public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
-        implements StirlingMachine, com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, IEnergySource, IGeneratorBlock, DemandEnergySource, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
+        implements StirlingMachine, IComparatorSource, IGridDispatch, IEnergySource, IGeneratorBlock, DemandEnergySource, BlockEntityCapabilities.HeatOwner, BlockEntityCapabilities.EnergyOwner {
     private final CustomEUEnergyStorage energy=new CustomEUEnergyStorage(200000,0,128,CableTier.MV);
     private long lastFrame=Long.MIN_VALUE,frameHu,generatedFrame,uncertainHu;
     private long generatedAt=Long.MIN_VALUE,lastOutput;
     private boolean acquiring;
     private CompoundTag legacyHold=new CompoundTag();
     private String failure="";
-    private final com.miophas.singularity_iteration.core.runtime.processing.LostReceipt lost=new com.miophas.singularity_iteration.core.runtime.processing.LostReceipt("stirling-heat-receipt","Stirling generator heat from a neighbour");   // 0.1.11.384
+    private final LostReceipt lost=new LostReceipt("stirling-heat-receipt","Stirling generator heat from a neighbour");   // 0.1.11.384
     public mio_icif_stirling_generator(BlockPos pos,BlockState state){
         super(mio_icif_block_entities.STIRLING_GENERATOR_ENTITY_TYPE.get(),pos,state,20000,1000,0,20,1000,0);
         energy.scexSetNetworkControlled(IndependentSiEnergy.controls(state));energy.setAsPowerSource(128);
@@ -54,16 +65,16 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     private void frame(){long now=level==null?0:level.getGameTime();if(lastFrame!=now){prevFrameHu=lastFrame==now-1?generatedFrame:0;lastFrame=now;frameHu=0;generatedFrame=0;}}
     /** 0.1.11.17: the heater and cooler (StirlingPhysics); rated flow 256 HU/t (128 EU/t at the design point). */
     public static final double RATED_HU=256;
-    private final com.miophas.singularity_iteration.common.energy.StirlingPhysics.Head head=new com.miophas.singularity_iteration.common.energy.StirlingPhysics.Head(RATED_HU);
+    private final StirlingPhysics.Head head=new StirlingPhysics.Head(RATED_HU);
     private long prevFrameHu;
-    public com.miophas.singularity_iteration.common.energy.StirlingPhysics.Head head(){return head;}
+    public StirlingPhysics.Head head(){return head;}
     /** EU per HU now: 0.5 at the design point, times the heater factor and the output multiplier. */
-    public double ratio(){return 0.5*com.miophas.singularity_iteration.common.energy.GeneratorOutput.multiplier(this)*head.factor();}
+    public double ratio(){return 0.5*GeneratorOutput.multiplier(this)*head.factor();}
     private boolean exact(){return ratio()==0.5;}
     /** The back face: a heat input face, and the only face without EU output (as before 0.1.10.9). */
-    private Direction input(){return getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING).getOpposite();}
+    private Direction input(){return getBlockState().getValue(BlockStateProperties.FACING).getOpposite();}
     /** 0.1.10.9: the front face (the copper plate, toward the player at placement) takes heat too; it still outputs EU. */
-    private Direction front(){return getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);}
+    private Direction front(){return getBlockState().getValue(BlockStateProperties.FACING);}
     /** The heat input faces in the order they are asked: the back first (the old face), then the front. */
     private Direction[] heatFaces(){return new Direction[]{input(),front()};}
     private boolean heatFace(Direction side){return side==input() || side==front();}
@@ -97,7 +108,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
                 if(first==null)first=source;
                 long reply=source.extractHeat(limit-total,true);
                 if(reply>=0 && reply<=limit-total)total+=reply;
-            }catch(RuntimeException unavailable){com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("stirling-heat-pull","Stirling generator heat from a neighbour",unavailable);}
+            }catch(RuntimeException unavailable){QuietFailures.report("stirling-heat-pull","Stirling generator heat from a neighbour",unavailable);}
         }
         return total;
     }
@@ -172,13 +183,13 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
         frame();convertOwnedHeat(Math.max(0,1000-frameHu));
     }
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_stirling_generator m){
-        com.miophas.singularity_iteration.core.runtime.ComparatorSignals.refresh(m);   // 0.1.11.13
+        ComparatorSignals.refresh(m);   // 0.1.11.13
         if(!m.live())return;m.frame();
         m.head.tick(level,pos,m.prevFrameHu,false);   // 0.1.11.17: the heat of the last tick sets the heater
         m.selfConvert();
         var actual=m.getBlockState();boolean active=m.isWorking();
-        if(actual.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)!=active)
-            level.setBlock(pos,actual.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,active),3);
+        if(actual.getValue(StandardMachineBlock.ACTIVE)!=active)
+            level.setBlock(pos,actual.setValue(StandardMachineBlock.ACTIVE,active),3);
     }
     @Override public void setLevel(Level level){super.setLevel(level);energy.setBlockContext(level,worldPosition);}
     @Override public void onLoad(){super.onLoad();IndependentSiEnergy.changed(this);}
@@ -241,11 +252,11 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
 
     /** 0.1.10.22 (G3): burns fuel only while the grid takes its energy, so the merit order uses it after the must-run sources. */
     @Override
-    public com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass dispatchClass() { return com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass.DISPATCHABLE; }
+    public DispatchClass dispatchClass() { return DispatchClass.DISPATCHABLE; }
 
     /** 0.1.11.13: comparator by the share of the energy storage filled. */
     @Override
     public int comparatorSignal() {
-        return com.miophas.singularity_iteration.core.api.machine.IComparatorSource.fill(energy.getAmount(), energy.getCapacity());
+        return IComparatorSource.fill(energy.getAmount(), energy.getCapacity());
     }
 }

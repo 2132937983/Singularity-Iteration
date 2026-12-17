@@ -41,9 +41,34 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy;
+import java.util.HashSet;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 @SuppressWarnings("null")
-public class MinerBlockEntity extends com.miophas.singularity_iteration.common.machine.mining.AbstractMinerBlockEntity {
+public class MinerBlockEntity extends AbstractMinerBlockEntity {
     private final MiningRoute scexRoute = new MiningRoute(() -> ContainerToTank.markUnsaved(this));
     private final PipeAdvance scexPipeAdvance = new PipeAdvance(() -> ContainerToTank.markUnsaved(this));
     private boolean scexLayerReady;
@@ -129,8 +154,8 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
     private int layerSkipped;
     private boolean layerUnloaded;
     /** The same of the layers before: ores left out by layer, and the layers with a part that was not loaded. */
-    private final java.util.TreeMap<Integer, Integer> skippedLayers = new java.util.TreeMap<>();
-    private final java.util.TreeSet<Integer> unloadedLayers = new java.util.TreeSet<>();
+    private final TreeMap<Integer, Integer> skippedLayers = new TreeMap<>();
+    private final TreeSet<Integer> unloadedLayers = new TreeSet<>();
     /** Attempts in a row in which a pump next to the miner took nothing; after PUMP_PATIENCE its fluids count as obstacles. */
     private int pumpIdle;
     private static final int PUMP_PATIENCE = 100;
@@ -187,7 +212,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         return stack.getItem() instanceof mio_icif_iron_driller ||
                stack.getItem() instanceof mio_icif_diamond_driller ||
                stack.getItem() instanceof mio_icif_iridium_driller ||
-               stack.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner;
+               stack.getItem() instanceof mio_icif_laser_miner;
     }
 
     private boolean isMiningPipe(ItemStack stack) {
@@ -207,7 +232,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
             return DrillType.DIAMOND;
         } else if (drillStack.getItem() instanceof mio_icif_iridium_driller) {
             return DrillType.IRIDIUM;
-        } else if (drillStack.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner) {
+        } else if (drillStack.getItem() instanceof mio_icif_laser_miner) {
             return DrillType.LASER;
         }
         return DrillType.NONE;
@@ -216,7 +241,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
     /** 0.1.10.36: a laser in a mode the miner cannot use (only Mining and Super Heat work). */
     private boolean laserModeUnusable() {
         return getDrillType() == DrillType.LASER
-            && !com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner.minerMode(itemHandler.getStackInSlot(SLOT_DRILL));
+            && !mio_icif_laser_miner.minerMode(itemHandler.getStackInSlot(SLOT_DRILL));
     }
 
     /** The status of the Retract button: retraction first, then a laser in an unusable mode. */
@@ -247,7 +272,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus() { return minerState().lamp; }
+    public MachineStatus machineStatus() { return minerState().lamp; }
 
     @Override
     public int getCurrentDepth() { return currentDepth; }
@@ -339,7 +364,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
             if (dx < 0 || dx >= LAYER_SIDE || dz < 0 || dz >= LAYER_SIDE || !available(server, pos)) continue;
             BlockState state = server.getBlockState(pos);
             if (!isOre(state)) continue;
-            int id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getId(state.getBlock()) + 1, kind = 0;
+            int id = BuiltInRegistries.BLOCK.getId(state.getBlock()) + 1, kind = 0;
             while (kind < LAYER_KINDS - 1 && data[kind] != 0 && data[kind] != id) kind++;
             if (data[kind] == 0) data[kind] = id;
             int cell = dz * LAYER_SIDE + dx;
@@ -383,7 +408,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
 
     /** The radius the layers above the tip were mined with (0: not known yet), and those that a larger one still has to visit. */
     private int layerRadius;
-    private final java.util.TreeSet<Integer> widerLayers = new java.util.TreeSet<>();
+    private final TreeSet<Integer> widerLayers = new TreeSet<>();
     /** Steps that a far ore still takes after it was mined. */
     private int owedSteps;
 
@@ -472,7 +497,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         return ThreadLocalRandom.current().nextInt(min, max + 1);
     }
 
-    private boolean tryConnectPumpForFluidExtraction(net.minecraft.world.level.material.Fluid fluid, BlockPos fluidPos) {
+    private boolean tryConnectPumpForFluidExtraction(Fluid fluid, BlockPos fluidPos) {
         if (level == null || worldPosition == null) {
             return false;
         }
@@ -488,7 +513,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         if (!(level instanceof ServerLevel server) || !available(server, fluidPos)) return false;
         for (BlockPos pumpPos : checkPositions) {
             if (!available(server, pumpPos)) continue;
-            net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pumpPos);
+            BlockEntity blockEntity = level.getBlockEntity(pumpPos);
 
             if (blockEntity instanceof mio_icif_pump_elc pump && pump.tryCollectForMiner(this, fluidPos)) {
                 return true;
@@ -595,10 +620,10 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         if (!inside && outside == null) return STATUS_FULL;
         if (energyStorage.consumeEnergyInternal(RETRACT_ENERGY, true) < RETRACT_ENERGY) return STATUS_NO_ENERGY;
         var target = outside;
-        java.util.function.Predicate<List<ItemStack>> fits = drops -> target == null
+        Predicate<List<ItemStack>> fits = drops -> target == null
             ? RecipeSlots.outputs(itemHandler, slots, drops).isPresent() : fitsInto(target, drops);
         // the owner's break event first (claims); the pipe and the tip both drop one pipe item
-        if (!MiningLoot.capture(server, lowest, new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE), actionOwner,
+        if (!MiningLoot.capture(server, lowest, new ItemStack(Items.DIAMOND_PICKAXE), actionOwner,
                 scexPendingDrops, fits)) return STATUS_BLOCKED;
         energyStorage.consumeEnergyInternal(RETRACT_ENERGY, false);
         if (target == null) scexPendingDrops.commitOwned(itemHandler, slots);
@@ -651,7 +676,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
             if (side == Direction.DOWN) continue;
             BlockPos pos = worldPosition.relative(side);
             if (!available(server, pos)) continue;
-            var handler = server.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, side.getOpposite());
+            var handler = server.getCapability(Capabilities.ItemHandler.BLOCK, pos, side.getOpposite());
             if (handler != null && fitsInto(handler, List.of(stack))) return handler;
         }
         return null;
@@ -659,7 +684,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
 
     private static boolean fitsInto(IItemHandler handler, List<ItemStack> drops) {
         for (ItemStack drop : drops)
-            if (!net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(handler, drop.copy(), true).isEmpty()) return false;
+            if (!ItemHandlerHelper.insertItemStacked(handler, drop.copy(), true).isEmpty()) return false;
         return true;
     }
 
@@ -681,8 +706,8 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
      */
     @Nullable
     @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     /** 0.1.11.251: the range for its outline; the client never saw the scanner, so the outline was never drawn. */
@@ -703,9 +728,9 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
             if (!finished) {
                 if (step > 1) backlog += maxProgress;   // this step is still owed
                 if (reason != MinerState.WORKING) backlog = 0;
-                if (reason.lamp != com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING) pipeAt = -1;   // a wait is no measure
+                if (reason.lamp != MachineStatus.RUNNING) pipeAt = -1;   // a wait is no measure
                 retryAt = now + reason.retryTicks();
-                if (reason.lamp == com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING) isWorking = true; else stopWork();
+                if (reason.lamp == MachineStatus.RUNNING) isWorking = true; else stopWork();
                 break;
             }
             progress = 0;
@@ -803,7 +828,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
 
     /** Takes the next layer above the tip with something left out, from the top down and round again. */
     private boolean nextRevisit() {
-        var layers = new java.util.TreeSet<>(skippedLayers.keySet());
+        var layers = new TreeSet<>(skippedLayers.keySet());
         layers.addAll(unloadedLayers);
         layers.addAll(widerLayers);
         layers.removeIf(y -> y <= tipPos.getY() || y >= worldPosition.getY());
@@ -904,9 +929,9 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
             Runnable account = () -> { scexRoute.markPaid(); scexRoute.advance(next); };
             boolean laser = getDrillType() == DrillType.LASER;
             // 0.1.10.36: a laser in Super Heat mode smelts what it mines
-            java.util.function.UnaryOperator<List<ItemStack>> heat = laser
-                && com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner.superHeating(itemHandler.getStackInSlot(SLOT_DRILL))
-                ? drops -> com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner.superHeat(server, drops) : null;
+            UnaryOperator<List<ItemStack>> heat = laser
+                && mio_icif_laser_miner.superHeating(itemHandler.getStackInSlot(SLOT_DRILL))
+                ? drops -> mio_icif_laser_miner.superHeat(server, drops) : null;
             var outcome = new MiningLoot.Outcome[]{MiningLoot.Outcome.RETRY};
             if (scexRoute.paid()) {
                 outcome[0] = MiningLoot.take(server, next, lootTool, actionOwner, scexPendingDrops, this::canStoreDrops, null, account, heat);
@@ -921,7 +946,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
             switch (outcome[0]) {
                 case REMOVED -> {
                     flushPendingLoot();
-                    if (!descending && isOre(state)) { rigOres++; rigOre = net.minecraft.world.level.block.Block.getId(state); }
+                    if (!descending && isOre(state)) { rigOres++; rigOre = Block.getId(state); }
                 }
                 case REFUSED -> {
                     if (descending) return leaveShaft(MinerState.SHAFT_PROTECTED);
@@ -974,7 +999,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
 
     /** A drill pays 1 EU of its charge per route; the laser pays MINER_LASER_COST. */
     private long toolCost() {
-        if (getDrillType() == DrillType.LASER) return com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner.MINER_LASER_COST;
+        if (getDrillType() == DrillType.LASER) return mio_icif_laser_miner.MINER_LASER_COST;
         return getItemAPI().isElectricTool(itemHandler.getStackInSlot(SLOT_DRILL)) ? 1 : 0;
     }
 
@@ -1031,7 +1056,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
      */
     private boolean canMineBlock(BlockState state, BlockPos pos) {
         // 0.1.11.374: air, bedrock, fluids (waterlogged blocks too) and unbreakable blocks: the rules of both miners
-        if (!com.miophas.singularity_iteration.common.machine.mining.MiningRules.canMine(level, state, pos)) return false;
+        if (!MiningRules.canMine(level, state, pos)) return false;
 
         // The drill type sets which blocks the miner can mine.
         return switch (getDrillType()) {
@@ -1062,7 +1087,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
     }
 
     private int[] lootOutputSlots() {
-        return java.util.stream.IntStream.range(SLOT_STORAGE_START, SLOT_STORAGE_END).toArray();
+        return IntStream.range(SLOT_STORAGE_START, SLOT_STORAGE_END).toArray();
     }
 
     private void flushPendingLoot() {
@@ -1083,18 +1108,18 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
     private ItemStack getLootToolStack(ServerLevel serverLevel) {
         ItemStack drill = itemHandler.getStackInSlot(SLOT_DRILL);
         // 0.1.10.36: the Mining Laser's drops are those of a plain diamond pickaxe, as when it is fired (Super Heat smelts them)
-        if (getDrillType() == DrillType.LASER) return new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+        if (getDrillType() == DrillType.LASER) return new ItemStack(Items.DIAMOND_PICKAXE);
         if (!(drill.getItem() instanceof mio_icif_iridium_driller)) {
             return drill;
         }
 
         // The loot calculation does not fire the iridium drill mode event. Add the mode enchantment to a copy of the drill explicitly.
         ItemStack tool = drill.copy();
-        var enchantmentLookup = serverLevel.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var enchantmentLookup = serverLevel.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
 
         // Read the iridium drill mode: 0 = Fortune, 1 = Silk Touch.
         int mode = 0;
-        var customData = tool.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        var customData = tool.get(DataComponents.CUSTOM_DATA);
         if (customData != null) {
             var tag = customData.copyTag();
             if (tag.contains("iridium_driller_mode")) {
@@ -1102,16 +1127,16 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
             }
         }
 
-        net.minecraft.world.item.enchantment.ItemEnchantments.Mutable ench =
-            new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(
-                tool.getOrDefault(net.minecraft.core.component.DataComponents.ENCHANTMENTS, net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY));
+        ItemEnchantments.Mutable ench =
+            new ItemEnchantments.Mutable(
+                tool.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
 
         if (mode == 0) {
-            enchantmentLookup.get(net.minecraft.world.item.enchantment.Enchantments.FORTUNE).ifPresent(holder -> ench.set(holder, 3));
+            enchantmentLookup.get(Enchantments.FORTUNE).ifPresent(holder -> ench.set(holder, 3));
         } else {
-            enchantmentLookup.get(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH).ifPresent(holder -> ench.set(holder, 1));
+            enchantmentLookup.get(Enchantments.SILK_TOUCH).ifPresent(holder -> ench.set(holder, 1));
         }
-        tool.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, ench.toImmutable());
+        tool.set(DataComponents.ENCHANTMENTS, ench.toImmutable());
         return tool;
     }
 
@@ -1131,7 +1156,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
             blockEntity.chargeTools();
 
             // 0.1.11.299: off after LIT_OFF_DELAY ticks without work, as the processing machines (each switch is a block update)
-            blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc.LIT);
+            blockEntity.syncLit(level, pos, state, mio_icif_block_miner_elc.LIT);
         }
     }
 
@@ -1141,8 +1166,8 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         boolean mining = getDrillType() != DrillType.NONE && minerState().mining();
         long reserve = mining ? Math.min(energyStorage.getCapacity() / 2, Math.max(typicalCost(), 20L * fullSpeedPower())) : 0;
         long second = (long) Math.ceil(20 * Math.min(MAX_STEPS, exactProgressPerTick() / Math.max(1, maxProgress))) * toolCost();
-        com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy.chargeAfterWork(itemHandler, SLOT_DRILL, energyStorage, getItemAPI(), second, reserve);
-        com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy.chargeAfterWork(itemHandler, SLOT_SCANNER, energyStorage, getItemAPI(), 0, reserve);
+        ToolEnergy.chargeAfterWork(itemHandler, SLOT_DRILL, energyStorage, getItemAPI(), second, reserve);
+        ToolEnergy.chargeAfterWork(itemHandler, SLOT_SCANNER, energyStorage, getItemAPI(), 0, reserve);
     }
 
     @Override
@@ -1181,7 +1206,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
             tag.put("scex_mining_payment", scexMiningPayment.save());
             tag.put("scex_pipe_advance", scexPipeAdvance.save(s.registries()));
             if (!skippedLayers.isEmpty())
-                tag.putIntArray("scex_skipped_layers", skippedLayers.entrySet().stream().flatMapToInt(e -> java.util.stream.IntStream.of(e.getKey(), e.getValue())).toArray());
+                tag.putIntArray("scex_skipped_layers", skippedLayers.entrySet().stream().flatMapToInt(e -> IntStream.of(e.getKey(), e.getValue())).toArray());
             if (!unloadedLayers.isEmpty()) tag.putIntArray("scex_unloaded_layers", unloadedLayers.stream().mapToInt(Integer::intValue).toArray());
             if (revisitY != null) tag.putInt("scex_revisit_y", revisitY);
             if (!widerLayers.isEmpty()) tag.putIntArray("scex_wider_layers", widerLayers.stream().mapToInt(Integer::intValue).toArray());
@@ -1196,7 +1221,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
         }
         if (s.loading() && !s.receiving()) {
             actionOwner = MachineActionOwner.load(tag, ACTION_OWNER_KEY, LEGACY_ACTOR);
-            scexPendingDrops.load(s.registries(), tag.getList("scex_pending_mining_drops", net.minecraft.nbt.Tag.TAG_COMPOUND));
+            scexPendingDrops.load(s.registries(), tag.getList("scex_pending_mining_drops", Tag.TAG_COMPOUND));
             scexRoute.load(tag.getCompound("scex_mining_route"));
             scexMiningPayment.load(tag.getCompound("scex_mining_payment"));
             scexPipeAdvance.load(tag.getCompound("scex_pipe_advance"), s.registries());
@@ -1212,7 +1237,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
             // Load the ore list of the current layer.
             oresInCurrentLayer.clear();
             int oreCount = Math.clamp(tag.getInt("OreCount"), 0, (2 * MiningRoute.RADIUS + 1) * (2 * MiningRoute.RADIUS + 1));
-            var unique = new java.util.HashSet<BlockPos>();
+            var unique = new HashSet<BlockPos>();
             for (int i = 0; i < oreCount; i++) {
                 int x = tag.getInt("Ore" + i + "X");
                 int y = tag.getInt("Ore" + i + "Y");
@@ -1240,7 +1265,7 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.machine.mining.MinerMenu(containerId, playerInventory, this);
+        return new MinerMenu(containerId, playerInventory, this);
     }
 
     // Drill types.
@@ -1254,13 +1279,13 @@ public class MinerBlockEntity extends com.miophas.singularity_iteration.common.m
     }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
+    public List<WorkArea> workAreas() {
         int r = getScanRadius();
         int bottom = level != null ? level.getMinBuildHeight() : worldPosition.getY() - 64;
-        java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> out = new java.util.ArrayList<>();
-        out.add(new com.miophas.singularity_iteration.common.area.WorkArea(new net.minecraft.world.phys.AABB(worldPosition.getX() - r, bottom, worldPosition.getZ() - r,
-            worldPosition.getX() + r + 1, worldPosition.getY(), worldPosition.getZ() + r + 1), com.miophas.singularity_iteration.common.area.WorkArea.MINING, com.miophas.singularity_iteration.common.area.WorkArea.PRIMARY));
-        if (tipPos != null) out.add(com.miophas.singularity_iteration.common.area.WorkArea.box(new BlockPos(worldPosition.getX(), tipPos.getY(), worldPosition.getZ()), r, 0, 0, r, com.miophas.singularity_iteration.common.area.WorkArea.MINING).asEnvelope());
+        List<WorkArea> out = new ArrayList<>();
+        out.add(new WorkArea(new AABB(worldPosition.getX() - r, bottom, worldPosition.getZ() - r,
+            worldPosition.getX() + r + 1, worldPosition.getY(), worldPosition.getZ() + r + 1), WorkArea.MINING, WorkArea.PRIMARY));
+        if (tipPos != null) out.add(WorkArea.box(new BlockPos(worldPosition.getX(), tipPos.getY(), worldPosition.getZ()), r, 0, 0, r, WorkArea.MINING).asEnvelope());
         return out;
     }
 

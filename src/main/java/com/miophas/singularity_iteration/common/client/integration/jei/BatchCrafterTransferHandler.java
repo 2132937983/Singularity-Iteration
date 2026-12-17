@@ -89,7 +89,7 @@ public class BatchCrafterTransferHandler implements IRecipeTransferHandler<Batch
         int height = shaped.getHeight();
         if (width <= 0 || width > 3 || height <= 0 || height > 3) return List.of();
 
-        java.util.List<ItemStack> cells = new ArrayList<>();
+        List<ItemStack> cells = new ArrayList<>();
         for (Ingredient ingredient : shaped.getIngredients()) {
             cells.add(representative(ingredient, player));
         }

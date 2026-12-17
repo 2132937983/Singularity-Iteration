@@ -22,6 +22,11 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
+import net.minecraft.world.Containers;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.SoundActions;
 
 /**
  * Ejector Pipe (0.1.8.0): a pipe end that throws items and pours fluids out into the world.
@@ -43,11 +48,11 @@ import org.jetbrains.annotations.Nullable;
  *       mods that cancel neighbour fluid placement apply as for a dispenser).</li>
  * </ul>
  */
-public class EjectorPipeBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
+public class EjectorPipeBlockEntity extends StatefulBlockEntity {
     public static final int ITEMS_PER_SHOT = 16, ITEM_PERIOD = 8, FLUID_PERIOD = 20, TANK = FluidType.BUCKET_VOLUME;
     public static final double ITEM_SPEED = 0.55;
 
-    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems buffer = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(1) {
+    private final StoredItems buffer = new StoredItems(1) {
         @Override protected void onContentsChanged(int slot) { setChanged(); }
     };
     private final FluidTank tank = new FluidTank(TANK) {
@@ -68,7 +73,7 @@ public class EjectorPipeBlockEntity extends com.miophas.singularity_iteration.co
         @Override public FluidStack getFluidInTank(int t) { return tank.getFluid(); }
         @Override public int getTankCapacity(int t) { return TANK; }
         @Override public boolean isFluidValid(int t, FluidStack stack) { return stack.getFluid().defaultFluidState().createLegacyBlock().getBlock()
-            != net.minecraft.world.level.block.Blocks.AIR; }
+            != Blocks.AIR; }
         @Override public int fill(FluidStack resource, FluidAction action) { return isFluidValid(0, resource) ? tank.fill(resource, action) : 0; }
         @Override public FluidStack drain(FluidStack resource, FluidAction action) { return FluidStack.EMPTY; }
         @Override public FluidStack drain(int maxDrain, FluidAction action) { return FluidStack.EMPTY; }
@@ -146,15 +151,15 @@ public class EjectorPipeBlockEntity extends com.miophas.singularity_iteration.co
         tank.drain(TANK, IFluidHandler.FluidAction.EXECUTE);
         Vec3 at = Vec3.atCenterOf(out);
         world.sendParticles(ParticleTypes.SPLASH, at.x, at.y, at.z, 12, 0.3, 0.2, 0.3, 0.2);
-        world.playSound(null, out, fluid.getFluidType().getSound(net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY) != null
-            ? fluid.getFluidType().getSound(net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY) : SoundEvents.BUCKET_EMPTY,
+        world.playSound(null, out, fluid.getFluidType().getSound(SoundActions.BUCKET_EMPTY) != null
+            ? fluid.getFluidType().getSound(SoundActions.BUCKET_EMPTY) : SoundEvents.BUCKET_EMPTY,
             SoundSource.BLOCKS, 0.8F, 1.1F);
     }
 
     /** Buffer and tank contents when the block is broken: the items drop, the fluid stays in the world if it can. */
     void dropContents(Level level) {
         for (ItemStack stack : buffer.takeAll(level.registryAccess()))
-            net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+            Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
     }
 
     @Override

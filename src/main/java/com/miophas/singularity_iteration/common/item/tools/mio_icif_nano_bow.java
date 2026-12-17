@@ -18,9 +18,25 @@ import net.minecraft.world.level.Level;
 import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
 import javax.annotation.Nullable;
 import java.util.List;
+import com.miophas.singularity_iteration.common.entity.mio_icif_entities;
+import com.miophas.singularity_iteration.core.api.item.BallisticProfile;
+import com.miophas.singularity_iteration.core.api.item.IBallisticWeapon;
+import java.util.ArrayList;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Unit;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 
 @SuppressWarnings("null")
-public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem, com.miophas.singularity_iteration.core.api.item.IBallisticWeapon {
+public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem, IBallisticWeapon {
     /** 0.1.11.193 (T0, W-05): persistent-data flag of an arrow shot by a nano bow. */
     public static final String ARROW_TAG = "mio_icif_nano_arrow";
     /**
@@ -112,7 +128,7 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
         ItemStack arrowStack = findAmmo(player);
         boolean energyArrow = arrowStack.isEmpty();
 
-        int chargeTicks = net.neoforged.neoforge.event.EventHooks.onArrowLoose(stack, level, player, held, !energyArrow);
+        int chargeTicks = EventHooks.onArrowLoose(stack, level, player, held, !energyArrow);
         if (chargeTicks < 0) return;
         // 0.1.11.354: the chain, the sniper and the explosive shot need the full draw
         if (mode.needsFull() && chargeTicks < mode.fullTicks) {
@@ -145,7 +161,7 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
             boolean crit = drawProgress(chargeTicks) >= 1.0F;
             if (energyArrow) {
                 if (level instanceof ServerLevel serverlevel) {
-                    NanoEnergyArrow arrow = new NanoEnergyArrow(com.miophas.singularity_iteration.common.entity.mio_icif_entities.NANO_ENERGY_ARROW.get(),
+                    NanoEnergyArrow arrow = new NanoEnergyArrow(mio_icif_entities.NANO_ENERGY_ARROW.get(),
                         player, level, stack);
                     Projectile shot = prepare(arrow, crit, over, mode);
                     this.shootProjectile(player, shot, 0, speed, spread, 0.0F, null);
@@ -179,7 +195,7 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
                 level.playSound(null, x, y, z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 0.5F, 1.5F);
                 if (level instanceof ServerLevel server) {
                     var at = player.getEyePosition().add(player.getLookAngle().scale(2.2));
-                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.SONIC_BOOM, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+                    server.sendParticles(ParticleTypes.SONIC_BOOM, at.x, at.y, at.z, 1, 0, 0, 0, 0);
                 }
             }
             case CHAIN -> level.playSound(null, x, y, z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.7F, 1.8F);
@@ -215,16 +231,16 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
      */
     static void frameArrow(ServerLevel level, Player player, ItemStack bow, int slot) {
         if (!player.isAlive() || player.level() != level) return;
-        net.minecraft.world.phys.Vec3 look = player.getLookAngle();
-        net.minecraft.world.phys.Vec3 right = look.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
-        right = right.lengthSqr() < 1.0E-6 ? new net.minecraft.world.phys.Vec3(1, 0, 0) : right.normalize();
-        net.minecraft.world.phys.Vec3 up = right.cross(look).normalize();
+        Vec3 look = player.getLookAngle();
+        Vec3 right = look.cross(new Vec3(0, 1, 0));
+        right = right.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : right.normalize();
+        Vec3 up = right.cross(look).normalize();
         int col = slot % 3 - 1, row = 1 - slot / 3;
-        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
-        net.minecraft.world.phys.Vec3 from = eye.add(0, -0.1, 0).add(right.scale(col * 0.35)).add(up.scale(row * 0.3));
-        net.minecraft.world.phys.Vec3 aim = eye.add(look.scale(24)).add(right.scale(col * 1.4)).add(up.scale(row));
-        net.minecraft.world.phys.Vec3 dir = aim.subtract(from).normalize();
-        NanoEnergyArrow arrow = new NanoEnergyArrow(com.miophas.singularity_iteration.common.entity.mio_icif_entities.NANO_ENERGY_ARROW.get(),
+        Vec3 eye = player.getEyePosition();
+        Vec3 from = eye.add(0, -0.1, 0).add(right.scale(col * 0.35)).add(up.scale(row * 0.3));
+        Vec3 aim = eye.add(look.scale(24)).add(right.scale(col * 1.4)).add(up.scale(row));
+        Vec3 dir = aim.subtract(from).normalize();
+        NanoEnergyArrow arrow = new NanoEnergyArrow(mio_icif_entities.NANO_ENERGY_ARROW.get(),
             player, level, bow);
         prepare(arrow, false, false, NanoBowMode.FRAME);
         arrow.setPos(from.x, from.y, from.z);
@@ -246,7 +262,7 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
         }
         consumeEnergy(stack, cost);
         if (!ammo.isEmpty()) useAmmo(stack, ammo, player, false);
-        NanoEnergyArrow arrow = new NanoEnergyArrow(com.miophas.singularity_iteration.common.entity.mio_icif_entities.NANO_ENERGY_ARROW.get(),
+        NanoEnergyArrow arrow = new NanoEnergyArrow(mio_icif_entities.NANO_ENERGY_ARROW.get(),
             player, level, stack);
         prepare(arrow, false, false, NanoBowMode.RAPID);
         shootProjectile(player, arrow, 0, MAX_VELOCITY * 3.0F, 1.5F, 0F, null);
@@ -259,7 +275,7 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
     static void rapidVent(Level level, Player player, int held) {
         if (held <= 30 || !(level instanceof ServerLevel server)) return;
         var at = player.getEyePosition().add(player.getLookAngle().scale(0.8)).add(0, -0.3, 0);
-        server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, at.x, at.y, at.z, 10, 0.12, 0.1, 0.12, 0.03);
+        server.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 10, 0.12, 0.1, 0.12, 0.03);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.45F, 1.6F);
     }
 
@@ -312,7 +328,7 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
             if (level.isClientSide && level.random.nextInt(2) == 0) {
                 var look = player.getLookAngle();
                 var at = player.getEyePosition().add(look.scale(0.6)).add(0, -0.15, 0);
-                level.addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, at.x + (level.random.nextDouble() - 0.5) * 0.5,
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x + (level.random.nextDouble() - 0.5) * 0.5,
                     at.y + (level.random.nextDouble() - 0.5) * 0.5, at.z + (level.random.nextDouble() - 0.5) * 0.5, 0, 0, 0);
             }
         }
@@ -323,9 +339,9 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
         var look = player.getLookAngle();
         var at = player.getEyePosition().add(look.scale(1.1)).add(0, -0.18, 0);
         var particle = switch (mode) {
-            case CHAIN -> net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK;
-            case EXPLOSIVE -> net.minecraft.core.particles.ParticleTypes.SMALL_FLAME;
-            default -> net.minecraft.core.particles.ParticleTypes.END_ROD;
+            case CHAIN -> ParticleTypes.ELECTRIC_SPARK;
+            case EXPLOSIVE -> ParticleTypes.SMALL_FLAME;
+            default -> ParticleTypes.END_ROD;
         };
         for (int i = 0; i < step; i++) {
             double ox = level.random.nextGaussian(), oy = level.random.nextGaussian(), oz = level.random.nextGaussian();
@@ -373,17 +389,17 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
         // 使用shoot而不是shootFromRotation，避免添加射击者的移动速度导致箭矢轨道偏移
         float yaw = shooter.getYRot() + angle;
         float pitch = shooter.getXRot();
-        float f = -net.minecraft.util.Mth.sin(yaw * 0.017453292F) * net.minecraft.util.Mth.cos(pitch * 0.017453292F);
-        float f1 = -net.minecraft.util.Mth.sin(pitch * 0.017453292F);
-        float f2 = net.minecraft.util.Mth.cos(yaw * 0.017453292F) * net.minecraft.util.Mth.cos(pitch * 0.017453292F);
+        float f = -Mth.sin(yaw * 0.017453292F) * Mth.cos(pitch * 0.017453292F);
+        float f1 = -Mth.sin(pitch * 0.017453292F);
+        float f2 = Mth.cos(yaw * 0.017453292F) * Mth.cos(pitch * 0.017453292F);
         projectile.shoot((double)f, (double)f1, (double)f2, velocity, inaccuracy);
     }
 
     protected Projectile createProjectile(Level level, LivingEntity shooter, ItemStack weapon, ItemStack ammo, boolean isCrit, boolean over,
                                           NanoBowMode mode) {
-        net.minecraft.world.entity.projectile.AbstractArrow abstractarrow = 
-            ((net.minecraft.world.item.ArrowItem) ammo.getItem()).createArrow(level, ammo, shooter, weapon);
-        return customArrow((net.minecraft.world.entity.projectile.AbstractArrow) prepare(abstractarrow, isCrit, over, mode), ammo, weapon);
+        AbstractArrow abstractarrow = 
+            ((ArrowItem) ammo.getItem()).createArrow(level, ammo, shooter, weapon);
+        return customArrow((AbstractArrow) prepare(abstractarrow, isCrit, over, mode), ammo, weapon);
     }
 
     /**
@@ -391,7 +407,7 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
      * 0.1.11.354: the mode sets the base damage and is kept on the arrow; rapid and frame arrows are no criticals; the
      * sniper's pierces 5.
      */
-    static Projectile prepare(net.minecraft.world.entity.projectile.AbstractArrow arrow, boolean crit, boolean over, NanoBowMode mode) {
+    static Projectile prepare(AbstractArrow arrow, boolean crit, boolean over, NanoBowMode mode) {
         arrow.setCritArrow(crit && !mode.lightVolley());
         arrow.setNoGravity(true);
         arrow.setBaseDamage(ARROW_BASE_DAMAGE * mode.damage * (over ? OVER_DAMAGE : 1.0D));
@@ -410,7 +426,7 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
             return List.of();
         } else {
             int i = 1;
-            List<ItemStack> list = new java.util.ArrayList<>(i);
+            List<ItemStack> list = new ArrayList<>(i);
             ItemStack itemstack1 = ammo.copy();
 
             for (int j = 0; j < i; j++) {
@@ -431,11 +447,11 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
      */
     protected static ItemStack useAmmo(ItemStack weapon, ItemStack ammo, LivingEntity shooter, boolean intangible) {
         int taken = !intangible && !shooter.hasInfiniteMaterials() && shooter.level() instanceof ServerLevel server
-            ? net.minecraft.world.item.enchantment.EnchantmentHelper.processAmmoUse(server, weapon, ammo, 1) : 0;
+            ? EnchantmentHelper.processAmmoUse(server, weapon, ammo, 1) : 0;
         if (taken > ammo.getCount()) return ItemStack.EMPTY;
         if (taken == 0) {
             ItemStack free = ammo.copyWithCount(1);
-            free.set(net.minecraft.core.component.DataComponents.INTANGIBLE_PROJECTILE, net.minecraft.util.Unit.INSTANCE);
+            free.set(DataComponents.INTANGIBLE_PROJECTILE, Unit.INSTANCE);
             return free;
         }
         ItemStack shot = ammo.split(taken);
@@ -445,11 +461,11 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
 
     /** 0.1.11.354: the mode on the tooltip, in its colour. */
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         NanoBowMode mode = NanoBowMode.of(stack);
         tooltip.add(Component.translatable("tooltip.mio_icif.nano_bow.mode", Component.translatable(mode.key())
-            .withStyle(st -> st.withColor(mode.color))).withStyle(net.minecraft.ChatFormatting.GRAY));
+            .withStyle(st -> st.withColor(mode.color))).withStyle(ChatFormatting.GRAY));
     }
 
     /** 0.1.11.195 (T2, D2): takes the bow enchantments (Power, Punch, Flame, Infinity) and Energy Saving. */
@@ -463,8 +479,8 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
         return 1;
     }
 
-    public net.minecraft.world.entity.projectile.AbstractArrow customArrow(
-        net.minecraft.world.entity.projectile.AbstractArrow arrow, ItemStack projectileStack, ItemStack weaponStack
+    public AbstractArrow customArrow(
+        AbstractArrow arrow, ItemStack projectileStack, ItemStack weaponStack
     ) {
         return arrow;
     }
@@ -554,17 +570,17 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
      * arrow cannot be picked up), paid from the bow charge.
      */
     @Override
-    public int fireFrom(ItemStack stack, LivingEntity shooter, net.minecraft.world.phys.Vec3 direction, boolean mainHand) {
+    public int fireFrom(ItemStack stack, LivingEntity shooter, Vec3 direction, boolean mainHand) {
         if (shooter.level().isClientSide || direction.lengthSqr() < 1.0E-6) return -1;
         if (!hasEnoughEnergy(stack, ENERGY_PER_SHOT) || !consumeEnergy(stack, ENERGY_PER_SHOT)) return -1;
-        ItemStack ammo = new ItemStack(net.minecraft.world.item.Items.ARROW);
-        net.minecraft.world.entity.projectile.AbstractArrow arrow =
-            ((net.minecraft.world.item.ArrowItem) net.minecraft.world.item.Items.ARROW).createArrow(shooter.level(), ammo, shooter, stack);
+        ItemStack ammo = new ItemStack(Items.ARROW);
+        AbstractArrow arrow =
+            ((ArrowItem) Items.ARROW).createArrow(shooter.level(), ammo, shooter, stack);
         arrow.setCritArrow(true);
         arrow.setNoGravity(true);
         arrow.setBaseDamage(ARROW_BASE_DAMAGE);
         arrow.getPersistentData().putBoolean(ARROW_TAG, true);   // 0.1.11.193 (W-05): flight time limit
-        arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+        arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
         var d = direction.normalize();
         arrow.shoot(d.x, d.y, d.z, MAX_VELOCITY * 3.0F, 0.5F);
         shooter.level().addFreshEntity(arrow);
@@ -578,7 +594,7 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
 
     /** 0.1.8.0 ballistic calculator profile (see IBallisticWeapon). */
     @Override
-    public com.miophas.singularity_iteration.core.api.item.BallisticProfile ballistics(ItemStack stack, net.minecraft.world.entity.LivingEntity shooter, int useTicks) {
-        return com.miophas.singularity_iteration.core.api.item.BallisticProfile.straight("NANOBOW", getNanoArrowVelocity(Math.max(1, useTicks == 0 ? 72000 : useTicks)) * 3.0, 0.99, 0.6, useTicks > 0 && getNanoArrowVelocity(useTicks) >= getNanoArrowVelocity(72000) * 0.999F);
+    public BallisticProfile ballistics(ItemStack stack, LivingEntity shooter, int useTicks) {
+        return BallisticProfile.straight("NANOBOW", getNanoArrowVelocity(Math.max(1, useTicks == 0 ? 72000 : useTicks)) * 3.0, 0.99, 0.6, useTicks > 0 && getNanoArrowVelocity(useTicks) >= getNanoArrowVelocity(72000) * 0.999F);
     }
 }

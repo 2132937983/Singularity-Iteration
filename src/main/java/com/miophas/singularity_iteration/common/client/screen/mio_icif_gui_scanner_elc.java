@@ -24,6 +24,9 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.locale.Language;
 
 /**
  * The Pattern Scanner's screen. 0.1.11.260: the calm layout, 176 x 240. The window shows what a copy of the item costs as
@@ -177,11 +180,11 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     private static int contentH(ScannerDetail d) { return 1 + d.rows().size() * ITEM_ROW + costs(d).size() * COST_ROW; }
 
     /** 0.1.11.299: texts split into lines, kept until the detail or the language changes (they were split each frame). */
-    private final java.util.Map<Component, List<FormattedCharSequence>> split = new java.util.HashMap<>();
+    private final Map<Component, List<FormattedCharSequence>> split = new HashMap<>();
     private Object splitFor, splitLanguage;
 
     private List<FormattedCharSequence> lines(Component c) {
-        Object language = net.minecraft.locale.Language.getInstance();
+        Object language = Language.getInstance();
         if (splitFor != menu.detail() || splitLanguage != language || split.size() > 64) {
             splitFor = menu.detail();
             splitLanguage = language;

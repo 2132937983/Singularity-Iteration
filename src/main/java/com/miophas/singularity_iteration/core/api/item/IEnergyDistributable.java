@@ -12,6 +12,8 @@ import net.neoforged.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 
 /**
  * Portable battery that can feed the electric equipment in the player inventory. Right click
@@ -94,8 +96,8 @@ public interface IEnergyDistributable extends IBatteryItem {
             boolean on = BatteryAutoCharge.toggle(stack);
             player.displayClientMessage(Component.translatable(on ? "message.mio_icif.bat.auto_on" : "message.mio_icif.bat.auto_off",
                 getEnergy(stack), getMaxEnergy(stack)), true);
-            level.playSound(null, player.blockPosition(), on ? net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE
-                : net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.35F, 1.8F);
+            level.playSound(null, player.blockPosition(), on ? SoundEvents.BEACON_ACTIVATE
+                : SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.35F, 1.8F);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

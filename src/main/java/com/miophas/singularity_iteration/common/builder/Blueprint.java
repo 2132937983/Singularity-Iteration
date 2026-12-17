@@ -8,6 +8,18 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * A loaded blueprint (0.1.8.0): the non-air blocks of a schematic, relative to its minimum
@@ -78,7 +90,7 @@ public record Blueprint(String name, List<Entry> entries, Vec3i size) {
             moved[i] = p;
             minX = Math.min(minX, p.getX()); minY = Math.min(minY, p.getY()); minZ = Math.min(minZ, p.getZ());
         }
-        java.util.ArrayList<Entry> out = new java.util.ArrayList<>(entries.size());
+        ArrayList<Entry> out = new ArrayList<>(entries.size());
         for (int i = 0; i < entries.size(); i++) {
             BlockPos p = moved[i].offset(-minX, -minY, -minZ).offset(origin);
             out.add(new Entry(p, turn(entries.get(i).state(), rotation, mirror)));
@@ -86,12 +98,12 @@ public record Blueprint(String name, List<Entry> entries, Vec3i size) {
         return out;
     }
 
-    private static final java.util.Map<net.minecraft.world.level.block.Block, Boolean> OURS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Block, Boolean> OURS = new ConcurrentHashMap<>();
 
     /** 0.1.11.188: whether {@code state} is a block of this mod. */
     public static boolean ours(BlockState state) {
-        return OURS.computeIfAbsent(state.getBlock(), b -> com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID
-            .equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getNamespace()));
+        return OURS.computeIfAbsent(state.getBlock(), b -> Singularity_Iteration.MOD_ID
+            .equals(BuiltInRegistries.BLOCK.getKey(b).getNamespace()));
     }
 
     /**
@@ -104,37 +116,37 @@ public record Blueprint(String name, List<Entry> entries, Vec3i size) {
         if (own != s || rotation == Rotation.NONE && mirror == Mirror.NONE || !ours(s)) return own;
         BlockState out = s;
         var definition = s.getBlock().getStateDefinition();
-        for (net.minecraft.world.level.block.state.properties.Property<?> p : s.getProperties()) {
-            if (p instanceof net.minecraft.world.level.block.state.properties.DirectionProperty d) {
-                net.minecraft.core.Direction to = rotation.rotate(mirror.mirror(s.getValue(d)));
+        for (Property<?> p : s.getProperties()) {
+            if (p instanceof DirectionProperty d) {
+                Direction to = rotation.rotate(mirror.mirror(s.getValue(d)));
                 if (d.getPossibleValues().contains(to)) out = out.setValue(d, to);
-            } else if (p instanceof net.minecraft.world.level.block.state.properties.EnumProperty<?> e
-                && e.getValueClass() == net.minecraft.core.Direction.Axis.class
+            } else if (p instanceof EnumProperty<?> e
+                && e.getValueClass() == Direction.Axis.class
                 && (rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90)) {
                 out = swapAxis(out, e);
             }
         }
         // the four side connections (only when the block has all four: they are swapped round)
-        java.util.Map<net.minecraft.core.Direction, net.minecraft.world.level.block.state.properties.BooleanProperty> sides = new java.util.EnumMap<>(net.minecraft.core.Direction.class);
-        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL)
-            if (definition.getProperty(d.getSerializedName()) instanceof net.minecraft.world.level.block.state.properties.BooleanProperty b) sides.put(d, b);
+        Map<Direction, BooleanProperty> sides = new EnumMap<>(Direction.class);
+        for (Direction d : Direction.Plane.HORIZONTAL)
+            if (definition.getProperty(d.getSerializedName()) instanceof BooleanProperty b) sides.put(d, b);
         if (sides.size() == 4)
             for (var side : sides.entrySet()) out = out.setValue(sides.get(rotation.rotate(mirror.mirror(side.getKey()))), s.getValue(side.getValue()));
         return out;
     }
 
     @SuppressWarnings("unchecked")
-    private static BlockState swapAxis(BlockState state, net.minecraft.world.level.block.state.properties.EnumProperty<?> property) {
-        var axis = (net.minecraft.world.level.block.state.properties.EnumProperty<net.minecraft.core.Direction.Axis>) property;
-        net.minecraft.core.Direction.Axis v = state.getValue(axis);
-        net.minecraft.core.Direction.Axis to = v == net.minecraft.core.Direction.Axis.X ? net.minecraft.core.Direction.Axis.Z
-            : v == net.minecraft.core.Direction.Axis.Z ? net.minecraft.core.Direction.Axis.X : v;
+    private static BlockState swapAxis(BlockState state, EnumProperty<?> property) {
+        var axis = (EnumProperty<Direction.Axis>) property;
+        Direction.Axis v = state.getValue(axis);
+        Direction.Axis to = v == Direction.Axis.X ? Direction.Axis.Z
+            : v == Direction.Axis.Z ? Direction.Axis.X : v;
         return axis.getPossibleValues().contains(to) ? state.setValue(axis, to) : state;
     }
 
     /** The world positions for a placement exactly as Create places it: anchor + transform, no shift. */
     public List<Entry> placeAnchored(BlockPos anchor, Rotation rotation, Mirror mirror) {
-        java.util.ArrayList<Entry> out = new java.util.ArrayList<>(entries.size());
+        ArrayList<Entry> out = new ArrayList<>(entries.size());
         for (Entry e : entries) {
             BlockPos p = StructureTemplate.transform(e.pos(), mirror, rotation, BlockPos.ZERO).offset(anchor);
             out.add(new Entry(p, turn(e.state(), rotation, mirror)));

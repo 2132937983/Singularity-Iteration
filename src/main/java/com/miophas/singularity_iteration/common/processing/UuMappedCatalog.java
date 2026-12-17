@@ -25,6 +25,7 @@ import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 /** Explicit reviewed item identities; never guesses a mod mapping from a display name. */
 public final class UuMappedCatalog {
@@ -205,7 +206,7 @@ public final class UuMappedCatalog {
         }
     }
 
-    private static net.minecraft.nbt.CompoundTag savedStack(String saved, ResourceLocation target) {
+    private static CompoundTag savedStack(String saved, ResourceLocation target) {
         if (saved == null || saved.length() > 8192)
             throw new IllegalArgumentException("Explicit mapped stack exceeds limit");
         try {
@@ -216,7 +217,7 @@ public final class UuMappedCatalog {
                     || !tag.contains("components", Tag.TAG_COMPOUND))
                 throw new IllegalArgumentException("Explicit one-item prototype with exact ID and component patch required");
             return tag;
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException malformed) {
+        } catch (CommandSyntaxException malformed) {
             throw new IllegalArgumentException("Invalid explicit mapped stack", malformed);
         }
     }
@@ -285,7 +286,7 @@ public final class UuMappedCatalog {
                     || !parsed.contains("Damage", Tag.TAG_SHORT) || !parsed.getString("id").equals(id.toString())
                     || parsed.getByte("Count") != 1 || parsed.getShort("Damage") != damage)
                 throw new IllegalArgumentException("Mapped UU legacy grammar does not describe the parsed item");
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException malformed) {
+        } catch (CommandSyntaxException malformed) {
             throw new IllegalArgumentException("Invalid mapped UU saved-item SNBT", malformed);
         }
         var identity = new CompoundTag();
@@ -319,7 +320,7 @@ public final class UuMappedCatalog {
                     && CABLE_STATES.contains(state.getByte("type") + ":" + state.getByte("insulation"));
             if (!component && !cable) throw new IllegalArgumentException("Unreviewed legacy component profile");
             return new Legacy(identity);
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException malformed) {
+        } catch (CommandSyntaxException malformed) {
             throw new IllegalArgumentException("Invalid typed legacy saved-item SNBT", malformed);
         }
     }

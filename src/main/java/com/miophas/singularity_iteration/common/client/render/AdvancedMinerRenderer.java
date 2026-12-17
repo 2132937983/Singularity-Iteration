@@ -38,6 +38,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
+import java.util.HashMap;
+import java.util.WeakHashMap;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.AABB;
 
 /**
  * 0.1.11.256 (miner overhaul K5): an advanced miner at work, with the border of its range. Above it a core in three rings
@@ -63,7 +67,7 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<AdvancedM
     private static final float U = 1 / 16F, BODY = 12 * U;
     /** The height of the cradle above the body, and of the folded one. */
     private static final float CRADLE = 26 * U, FOLDED = 4 * U;
-    private static final Map<String, ModelResourceLocation> MODELS = new java.util.HashMap<>();
+    private static final Map<String, ModelResourceLocation> MODELS = new HashMap<>();
     static {
         for (String part : new String[]{"cradle_lower", "cradle_upper", "cradle_folded", "lights_raised", "lights_folded", "ring_outer", "ring_middle", "ring_inner"})
             MODELS.put(part, ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "block/producer/advanced_miner/" + part)));
@@ -90,11 +94,11 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<AdvancedM
                 if (now - sound < 0.1) continue;
                 sound = now;
                 var type = state.getSoundType(level, at, null);
-                level.playLocalSound(at, type.getBreakSound(), net.minecraft.sounds.SoundSource.BLOCKS, (type.getVolume() + 1) / 2, type.getPitch() * 0.8F, false);
+                level.playLocalSound(at, type.getBreakSound(), SoundSource.BLOCKS, (type.getVolume() + 1) / 2, type.getPitch() * 0.8F, false);
             }
         }
     }
-    private final Map<AdvancedMinerBlockEntity, Near> near = new java.util.WeakHashMap<>();
+    private final Map<AdvancedMinerBlockEntity, Near> near = new WeakHashMap<>();
 
     public AdvancedMinerRenderer(BlockEntityRendererProvider.Context context) { super(context); }
 
@@ -514,12 +518,12 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<AdvancedM
 
     /** 0.1.11.298: the light of the shaft and, while it works, the falling blocks and outlines over the whole range. */
     @Override
-    public net.minecraft.world.phys.AABB getRenderBoundingBox(AdvancedMinerBlockEntity miner) {
+    public AABB getRenderBoundingBox(AdvancedMinerBlockEntity miner) {
         BlockPos pos = miner.getBlockPos();
         int r = miner.getMiningRangeRadius() + 3;
         Level level = miner.getLevel();
         int bottom = level == null ? pos.getY() - 64 : level.getMinBuildHeight();
-        return super.getRenderBoundingBox(miner).minmax(new net.minecraft.world.phys.AABB(
+        return super.getRenderBoundingBox(miner).minmax(new AABB(
             pos.getX() - r, bottom, pos.getZ() - r, pos.getX() + r + 1, pos.getY() + 16, pos.getZ() + r + 1));
     }
 

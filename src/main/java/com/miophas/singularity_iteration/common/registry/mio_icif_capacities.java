@@ -26,6 +26,28 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import com.miophas.singularity_iteration.core.runtime.energy.BatteryFeCapability;
 import com.miophas.singularity_iteration.common.energy.MekanismStrictEnergyBridge;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_diesel_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_drop_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_water_generator;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_canner_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_induction_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_scrap_entity;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_fluid_port;
+import com.miophas.singularity_iteration.common.item.build.CFSprayerItem;
+import com.miophas.singularity_iteration.common.item.cell.mio_icif_cell;
+import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
+import com.miophas.singularity_iteration.common.item.cell.mio_icif_dynamic_cell;
+import com.miophas.singularity_iteration.common.item.normal.WeedExFluidHandler;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
+import java.util.List;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * 能力注册类
@@ -38,7 +60,7 @@ public class mio_icif_capacities {
     // took or gave heat on every face (the blast furnaces and the fermenter heated from the back). Each heat block registers its
     // own directional provider above it.
 
-    private static void registerAPIKineticCapability(RegisterCapabilitiesEvent event, net.minecraft.world.level.block.entity.BlockEntityType<?> entityType) {
+    private static void registerAPIKineticCapability(RegisterCapabilitiesEvent event, BlockEntityType<?> entityType) {
         event.registerBlockEntity(
             IMioIcifCapabilities.KINETIC_STORAGE_BLOCK,
             entityType,
@@ -108,7 +130,7 @@ public class mio_icif_capacities {
         BlockEntityCapabilities.special(event, 
             Capabilities.FluidHandler.BLOCK,
             mio_icif_block_entities.WATER_GENERATOR_ENTITY_TYPE.get(),
-            (blockEntity, direction) -> blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_water_generator water
+            (blockEntity, direction) -> blockEntity instanceof mio_icif_water_generator water
                 ? water.getWaterHandler(direction) : null);
 
         BlockEntityCapabilities.special(event, 
@@ -145,9 +167,9 @@ public class mio_icif_capacities {
         );
 
         // 0.1.11.19: the item generators' ash pit can be emptied by hoppers and pipes
-        for (var type : java.util.List.of(mio_icif_block_entities.DROP_GENERATOR_ENTITY_TYPE.get(), mio_icif_block_entities.ADVANCED_DROP_GENERATOR_ENTITY_TYPE.get()))
+        for (var type : List.of(mio_icif_block_entities.DROP_GENERATOR_ENTITY_TYPE.get(), mio_icif_block_entities.ADVANCED_DROP_GENERATOR_ENTITY_TYPE.get()))
             BlockEntityCapabilities.special(event, Capabilities.ItemHandler.BLOCK, type, (blockEntity, direction) ->
-                blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_drop_generator drop ? drop.getAshHandler() : null);
+                blockEntity instanceof mio_icif_drop_generator drop ? drop.getAshHandler() : null);
 
         BlockEntityCapabilities.special(event, 
             IMioIcifCapabilities.KINETIC_STORAGE_BLOCK,
@@ -189,7 +211,7 @@ public class mio_icif_capacities {
         BlockEntityCapabilities.special(event, 
             Capabilities.ItemHandler.BLOCK,
             mio_icif_block_entities.WATER_KINETIC_GENERATOR_ENTITY_TYPE.get(),
-            (blockEntity, direction) -> blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator generator
+            (blockEntity, direction) -> blockEntity instanceof mio_icif_Water_Kinetic_Generator generator
                 ? generator.createItemHandler() : null
         );
 
@@ -221,8 +243,8 @@ public class mio_icif_capacities {
             (blockEntity, direction) -> {
                 if (blockEntity instanceof mio_icif_Stirling_Kinetic_Generator generator) {
                     // 获取方块朝向
-                    net.minecraft.core.Direction facing = generator.getBlockState().getValue(
-                        net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+                    Direction facing = generator.getBlockState().getValue(
+                        BlockStateProperties.FACING);
                     // 只有非正面方向才能接收热能
                     if (direction != facing) {
                         return MioIcifAPI.instance().getCapabilities().adaptHeatStorage(generator.getHeatStorageCapability(direction));
@@ -260,7 +282,7 @@ public class mio_icif_capacities {
             Capabilities.FluidHandler.BLOCK,
             mio_icif_block_entities.CANNER_ELC_ENTITY_TYPE.get(),
             (blockEntity, direction) -> {
-                if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_canner_elc canner) {
+                if (blockEntity instanceof mio_icif_canner_elc canner) {
                     return canner.getCombinedFluidHandler();
                 }
                 return null;
@@ -271,7 +293,7 @@ public class mio_icif_capacities {
             IMioIcifCapabilities.HEAT_STORAGE_BLOCK,
             mio_icif_block_entities.INDUCTION_ELC_ENTITY_TYPE.get(),
             (blockEntity, direction) -> {
-                if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_induction_elc induction) {
+                if (blockEntity instanceof mio_icif_induction_elc induction) {
                     return MioIcifAPI.instance().getCapabilities().adaptHeatStorage(induction.getHeatStorageCapability(direction));
                 }
                 return null;
@@ -282,7 +304,7 @@ public class mio_icif_capacities {
             Capabilities.ItemHandler.BLOCK,
             mio_icif_block_entities.LARGE_FABRICATOR_SCRAP.get(),
             (blockEntity, direction) -> {
-                if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_scrap_entity scrap) {
+                if (blockEntity instanceof mio_icif_large_fabricator_scrap_entity scrap) {
                     return scrap.getItemHandler();
                 }
                 return null;
@@ -293,7 +315,7 @@ public class mio_icif_capacities {
             Capabilities.FluidHandler.BLOCK,
             mio_icif_block_entities.REACTOR_FLUID_PORT_ENTITY_TYPE.get(),
             (blockEntity, direction) -> {
-                if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_fluid_port fluidPort) {
+                if (blockEntity instanceof mio_icif_reactor_fluid_port fluidPort) {
                     return fluidPort;
                 }
                 return null;
@@ -304,7 +326,7 @@ public class mio_icif_capacities {
             Capabilities.ItemHandler.BLOCK,
             mio_icif_block_entities.REACTOR_FLUID_PORT_ENTITY_TYPE.get(),
             (blockEntity, direction) -> {
-                if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_fluid_port fluidPort) {
+                if (blockEntity instanceof mio_icif_reactor_fluid_port fluidPort) {
                     return fluidPort.getItemHandler();
                 }
                 return null;
@@ -349,7 +371,7 @@ public class mio_icif_capacities {
             IMioIcifCapabilities.HEAT_STORAGE_BLOCK,
             mio_icif_block_entities.REACTOR_CHAMBER_ENTITY_TYPE.get(),
             (blockEntity, direction) -> {
-                if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber chamber) {
+                if (blockEntity instanceof mio_icif_reactor_chamber chamber) {
                     var port=chamber.getHeatStorageCapability(direction);
                     return port instanceof IMioIcifCapabilities.IHeatStorage api?api:null;
                 }
@@ -363,7 +385,7 @@ public class mio_icif_capacities {
             Capabilities.FluidHandler.BLOCK,
             mio_icif_block_entities.REPLICATOR_ELC_ENTITY_TYPE.get(),
             (blockEntity, direction) -> {
-                if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc replicator) {
+                if (blockEntity instanceof mio_icif_replicator_elc replicator) {
                     return replicator.getUuMatterTank();
                 }
                 return null;
@@ -371,7 +393,7 @@ public class mio_icif_capacities {
         );
 
         BlockEntityCapabilities.special(event, Capabilities.ItemHandler.BLOCK, mio_icif_block_entities.CHUNK_LOADER.get(), (blockEntity, direction) -> {
-            if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader loader) return loader.getItemHandler();
+            if (blockEntity instanceof mio_icif_chunk_loader loader) return loader.getItemHandler();
             return null;
         });
 
@@ -382,7 +404,7 @@ public class mio_icif_capacities {
             Capabilities.ItemHandler.BLOCK,
             mio_icif_block_entities.STORAGE_BOX_ENTITY_TYPE.get(),
             (blockEntity, direction) -> {
-                if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity storageBox) {
+                if (blockEntity instanceof mio_icif_storage_box_entity storageBox) {
                     return storageBox.getItemHandler();
                 }
                 return null;
@@ -393,7 +415,7 @@ public class mio_icif_capacities {
         BlockEntityCapabilities.special(event, 
             Capabilities.FluidHandler.BLOCK,
             mio_icif_block_entities.DIESEL_GENERATOR_ENTITY_TYPE.get(),
-            (blockEntity, direction) -> blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_diesel_generator diesel
+            (blockEntity, direction) -> blockEntity instanceof mio_icif_diesel_generator diesel
                 ? diesel.getFuelHandlerCapability(direction) : null
         );
 
@@ -426,37 +448,37 @@ public class mio_icif_capacities {
      */
     private static void registerCellFluidCapabilities(RegisterCapabilitiesEvent event) {
         event.registerItem(Capabilities.FluidHandler.ITEM,
-            (stack, context) -> new com.miophas.singularity_iteration.common.item.normal.WeedExFluidHandler(stack),
-            com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.WEEDEX.get(),
-            com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.HERBICIDE_MATRON.get());
+            (stack, context) -> new WeedExFluidHandler(stack),
+            mio_icif_normal.WEEDEX.get(),
+            mio_icif_normal.HERBICIDE_MATRON.get());
         // 注册 CF 喷枪的流体能力（容量 8000 mB，仅接受建筑泡沫流体）
         event.registerItem(Capabilities.FluidHandler.ITEM,
-            (stack, context) -> ((com.miophas.singularity_iteration.common.item.build.CFSprayerItem) stack.getItem())
+            (stack, context) -> ((CFSprayerItem) stack.getItem())
                 .createFluidHandler(stack),
-            com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.CF_SPRAYER.get());
+            mio_icif_normal.CF_SPRAYER.get());
         // 注册所有流体单元的 FluidHandler.ITEM 能力
-        var cellItems = java.util.List.of(
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_WATER.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_LAVA.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_BIOGAS.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_HOTWATER.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_BIOMASS.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_CONSTRUCTIONFOAM.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_COOLANT.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_DISTILLEDWATER.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_HOTCOOLANT.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_PAHOEHOELAVA.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_STEAM.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_SUPERHEATEDSTEAM.get(),
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_UUMATTER.get(),
+        var cellItems = List.of(
+            mio_icif_cells.CELL_WATER.get(),
+            mio_icif_cells.CELL_LAVA.get(),
+            mio_icif_cells.CELL_BIOGAS.get(),
+            mio_icif_cells.CELL_HOTWATER.get(),
+            mio_icif_cells.CELL_BIOMASS.get(),
+            mio_icif_cells.CELL_CONSTRUCTIONFOAM.get(),
+            mio_icif_cells.CELL_COOLANT.get(),
+            mio_icif_cells.CELL_DISTILLEDWATER.get(),
+            mio_icif_cells.CELL_HOTCOOLANT.get(),
+            mio_icif_cells.CELL_PAHOEHOELAVA.get(),
+            mio_icif_cells.CELL_STEAM.get(),
+            mio_icif_cells.CELL_SUPERHEATEDSTEAM.get(),
+            mio_icif_cells.CELL_UUMATTER.get(),
             // the compressor makes this one: without the capability no fluid machine or pipe could empty it
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_AIR.get(),
+            mio_icif_cells.CELL_AIR.get(),
             // 0.1.11.94
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_UNSTABLE_HOTWATER.get()
+            mio_icif_cells.CELL_UNSTABLE_HOTWATER.get()
         );
 
         for (var cellItem : cellItems) {
-            if (cellItem instanceof com.miophas.singularity_iteration.common.item.cell.mio_icif_cell cell) {
+            if (cellItem instanceof mio_icif_cell cell) {
                 event.registerItem(
                     Capabilities.FluidHandler.ITEM,
                     (stack, context) -> cell.createFluidHandler(stack),
@@ -466,8 +488,8 @@ public class mio_icif_capacities {
         }
         
         // 注册动态单元的 Fluid Capability
-        var dynamicCell = com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_EMPTY.get();
-        if (dynamicCell instanceof com.miophas.singularity_iteration.common.item.cell.mio_icif_dynamic_cell dynamicCellItem) {
+        var dynamicCell = mio_icif_cells.CELL_EMPTY.get();
+        if (dynamicCell instanceof mio_icif_dynamic_cell dynamicCellItem) {
             event.registerItem(
                 Capabilities.FluidHandler.ITEM,
                 (stack, context) -> dynamicCellItem.createFluidHandler(stack),

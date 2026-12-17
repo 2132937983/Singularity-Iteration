@@ -23,6 +23,12 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.menu.producer.IndustrialWorkbenchMenu;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.item.crafting.CraftingInput;
 
 /**
  * 工业工作台方块实体类
@@ -32,10 +38,10 @@ import java.util.Optional;
  * 3. 右侧工具槽（剪线钳+材料）合成
  * 4. 18格存储缓冲区
  */
-public class mio_icif_industrial_workbench extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, IWorkbench {
+public class mio_icif_industrial_workbench extends StatefulBlockEntity implements MenuProvider, IWorkbench {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<net.minecraft.world.item.crafting.CraftingInput, net.minecraft.world.item.crafting.CraftingRecipe> recipeCache1 = com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache.of(RecipeType.CRAFTING);
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<net.minecraft.world.item.crafting.CraftingInput, net.minecraft.world.item.crafting.CraftingRecipe> recipeCache2 = com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache.of(RecipeType.CRAFTING);
+    private final RecipeLookupCache<CraftingInput, CraftingRecipe> recipeCache1 = RecipeLookupCache.of(RecipeType.CRAFTING);
+    private final RecipeLookupCache<CraftingInput, CraftingRecipe> recipeCache2 = RecipeLookupCache.of(RecipeType.CRAFTING);
 
     // 槽位定义
     public static final int CRAFTING_GRID_SIZE = 9;  // 3x3合成网格
@@ -75,7 +81,7 @@ public class mio_icif_industrial_workbench extends com.miophas.singularity_itera
     }
     
     // 物品处理器
-    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(TOTAL_SLOTS) {
+    private final StoredItems itemHandler = new StoredItems(TOTAL_SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
             if (batchUpdating) {
@@ -120,7 +126,7 @@ public class mio_icif_industrial_workbench extends com.miophas.singularity_itera
      * 更新3x3合成结果
      * 注意：此方法需要在菜单中调用，并传入正确的合成容器
      */
-    public void updateCraftingResult(net.minecraft.world.inventory.CraftingContainer craftMatrix) {
+    public void updateCraftingResult(CraftingContainer craftMatrix) {
         if (level == null || level.isClientSide()) return;
 
         Optional<RecipeHolder<CraftingRecipe>> recipe = recipeCache1.find(level, craftMatrix.asCraftInput());
@@ -260,7 +266,7 @@ public class mio_icif_industrial_workbench extends com.miophas.singularity_itera
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.IndustrialWorkbenchMenu(id, playerInventory, this);
+        return new IndustrialWorkbenchMenu(id, playerInventory, this);
     }
 
     @Override

@@ -12,6 +12,8 @@ import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
+import net.minecraft.world.level.block.Blocks;
 
 @SuppressWarnings("null")
 public class mio_icif_WasherRecipe implements Recipe<mio_icif_WasherRecipeInput>, IRecipeProcessingInfo {
@@ -99,7 +101,7 @@ private final ItemStack tertiaryResult;
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.WATER);
+        return new ItemStack(Blocks.WATER);
     }
 
     /**
@@ -143,13 +145,13 @@ private final ItemStack tertiaryResult;
     public int getEnergyPerTickRaw() { return energyPerTick; }
 
     /** 0.1.11.117: the time the recipe sets, if any. */
-    public java.util.OptionalInt processingTimeOverride() {
-        return processingTime > 0 ? java.util.OptionalInt.of(processingTime) : java.util.OptionalInt.empty();
+    public OptionalInt processingTimeOverride() {
+        return processingTime > 0 ? OptionalInt.of(processingTime) : OptionalInt.empty();
     }
 
     /** 0.1.11.117: the EU/t the recipe sets, if any. */
-    public java.util.OptionalInt energyPerTickOverride() {
-        return energyPerTick > 0 ? java.util.OptionalInt.of(energyPerTick) : java.util.OptionalInt.empty();
+    public OptionalInt energyPerTickOverride() {
+        return energyPerTick > 0 ? OptionalInt.of(energyPerTick) : OptionalInt.empty();
     }
 
     /**

@@ -5,6 +5,14 @@ import com.miophas.singularity_iteration.common.network.ODScannerResultPacket;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.client.render.LaserBeamRenderer;
+import com.miophas.singularity_iteration.common.client.screen.ReactorAuditScreen;
+import com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu;
+import com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu;
+import com.miophas.singularity_iteration.common.network.EnergyTerminalSyncPacket;
+import com.miophas.singularity_iteration.common.network.LaserTowerBeamPacket;
+import com.miophas.singularity_iteration.common.network.LaserTowerSyncPacket;
+import net.minecraft.nbt.CompoundTag;
 
 public class ClientPacketHandlers {
 
@@ -13,8 +21,8 @@ public class ClientPacketHandlers {
     }
 
     /** 0.1.10.12: opens the reactor accident audit report. */
-    public static void handleReactorAudit(net.minecraft.nbt.CompoundTag incident) {
-        Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.ReactorAuditScreen(incident));
+    public static void handleReactorAudit(CompoundTag incident) {
+        Minecraft.getInstance().setScreen(new ReactorAuditScreen(incident));
     }
 
     /** 0.1.10.11: the mining laser's Ultra-High Energy Blast. */
@@ -32,22 +40,22 @@ public class ClientPacketHandlers {
 
 
 
-    public static void handleLaserTowerBeams(com.miophas.singularity_iteration.common.network.LaserTowerBeamPacket packet) {
-        com.miophas.singularity_iteration.common.client.render.LaserBeamRenderer.accept(packet);
+    public static void handleLaserTowerBeams(LaserTowerBeamPacket packet) {
+        LaserBeamRenderer.accept(packet);
     }
 
-    public static void handleLaserTowerSync(com.miophas.singularity_iteration.common.network.LaserTowerSyncPacket packet) {
+    public static void handleLaserTowerSync(LaserTowerSyncPacket packet) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.containerMenu.containerId == packet.containerId()
-                && mc.player.containerMenu instanceof com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu menu) {
+                && mc.player.containerMenu instanceof LaserTowerMenu menu) {
             menu.acceptSync(packet.stats(), packet.filter());
         }
     }
 
-    public static void handleEnergyTerminalSync(com.miophas.singularity_iteration.common.network.EnergyTerminalSyncPacket packet) {
+    public static void handleEnergyTerminalSync(EnergyTerminalSyncPacket packet) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.containerMenu.containerId == packet.containerId()
-                && mc.player.containerMenu instanceof com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu menu) {
+                && mc.player.containerMenu instanceof EnergyTerminalMenu menu) {
             menu.acceptSync(packet.snapshot());
         }
     }

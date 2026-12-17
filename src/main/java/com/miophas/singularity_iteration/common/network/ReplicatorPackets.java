@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import java.util.function.ToDoubleFunction;
 
 /**
  * 0.1.11.262: the open Replicator: its queue and its patterns to the client, and what the player does with them to the
@@ -160,7 +161,7 @@ public final class ReplicatorPackets {
     }
 
     /** The rows of a queue for the client; {@code price}: of an item, in buckets. */
-    public static List<Row> rows(ReplicationQueue queue, NetworkCopies network, java.util.function.ToDoubleFunction<ItemStack> price) {
+    public static List<Row> rows(ReplicationQueue queue, NetworkCopies network, ToDoubleFunction<ItemStack> price) {
         List<Row> rows = new ArrayList<>();
         if (network.current() != null) rows.add(row(-1, network.current()));
         if (network.waiting() != null) rows.add(row(-2, network.waiting()));

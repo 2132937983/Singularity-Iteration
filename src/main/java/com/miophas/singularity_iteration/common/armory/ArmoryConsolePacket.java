@@ -7,6 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 
 /**
  * Client to server: an action in the Armory section of the Equipment Console. The player does
@@ -54,7 +55,7 @@ public record ArmoryConsolePacket(int action, int index) implements CustomPacket
     public static void handle(ArmoryConsolePacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player && player.isAlive()
-                && com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.ARMORY_CONSOLE)) {
+                && PacketRateLimit.allow(player, PacketRateLimit.ARMORY_CONSOLE)) {
                 ArmoryRemoteService.handle(player, packet.action, packet.index);
             }
         });

@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import java.util.Locale;
 
 /**
  * 0.1.11.206: the GESU wireless induction port, a GESU module that charges the players near it ({@link GesuInductionPortBlockEntity}).
@@ -78,7 +79,7 @@ public class mio_icif_gesu_induction_port extends mio_icif_Block_GESU_Multiblock
     @Override
     protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.mio_icif.gesu.induction", GesuInductionPortBlockEntity.RANGE,
-            String.format(java.util.Locale.ROOT, "%,d", GesuInductionPortBlockEntity.PER_ITEM)).withStyle(ChatFormatting.GRAY));
+            String.format(Locale.ROOT, "%,d", GesuInductionPortBlockEntity.PER_ITEM)).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.mio_icif.gesu.induction_module").withStyle(ChatFormatting.YELLOW));
     }
 }

@@ -19,6 +19,9 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.EmptyBlockGetter;
 
 /**
  * 0.1.10.19: a {@link StructureBlueprint} drawn in 3D inside a GUI rectangle (the JEI category
@@ -36,7 +39,7 @@ public final class StructureView {
     private record Shown(BlockPos pos, BlockState[] states) {}
 
     @org.jetbrains.annotations.Nullable private final StructureBlueprint blueprint;
-    private final net.minecraft.resources.ResourceLocation id;
+    private final ResourceLocation id;
     private final int sizeX, sizeY, sizeZ;
     private final List<Shown> blocks = new ArrayList<>();
     private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Shown> byPos =
@@ -69,7 +72,7 @@ public final class StructureView {
         if (s.states().length > 1) hasAlternatives = true;
     }
 
-    private StructureView(@org.jetbrains.annotations.Nullable StructureBlueprint blueprint, net.minecraft.resources.ResourceLocation id,
+    private StructureView(@org.jetbrains.annotations.Nullable StructureBlueprint blueprint, ResourceLocation id,
                           int sizeX, int sizeY, int sizeZ) {
         this.blueprint = blueprint;
         this.id = id;
@@ -79,7 +82,7 @@ public final class StructureView {
     }
 
     /** 0.1.11.189: a view of fixed blocks ({@code positions} from 0 to the size, each with its one state). */
-    public static StructureView of(net.minecraft.resources.ResourceLocation id, int sizeX, int sizeY, int sizeZ, List<BlockPos> positions, List<BlockState> states) {
+    public static StructureView of(ResourceLocation id, int sizeX, int sizeY, int sizeZ, List<BlockPos> positions, List<BlockState> states) {
         StructureView view = new StructureView(null, id, sizeX, sizeY, sizeZ);
         for (int i = 0; i < positions.size(); i++) view.addShown(new Shown(positions.get(i), new BlockState[]{states.get(i)}));
         return view;
@@ -154,7 +157,7 @@ public final class StructureView {
                 dispatcher.renderSingleBlock(state, pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
             } catch (RuntimeException e) {
                 // a broken model of another mod must not break the recipe screen
-                com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("structure-view-" + state.getBlock(),
+                QuietFailures.report("structure-view-" + state.getBlock(),
                     "Drawing " + state + " in the structure view " + id, e);
             }
             pose.popPose();
@@ -191,6 +194,6 @@ public final class StructureView {
         Shown n = byPos.get(BlockPos.asLong(x, y, z));
         if (n == null) return false;
         BlockState s = n.states()[alt % n.states().length];
-        return s.canOcclude() && s.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        return s.canOcclude() && s.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
     }
 }

@@ -19,6 +19,8 @@ import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.UUID;
 
 /**
  * 0.1.10.42: {@code /mio_icif market wealth}, the wealth ranking of the server ({@link WealthRanking}).
@@ -76,7 +78,7 @@ public final class WealthCommand {
         return r.players();
     }
 
-    static int hide(CommandSourceStack source, boolean hidden) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    static int hide(CommandSourceStack source, boolean hidden) throws CommandSyntaxException {
         ServerPlayer p = source.getPlayerOrException();
         ExchangeService.Result r = WealthRanking.setHidden(p, hidden);
         source.sendSuccess(() -> Component.translatable(r.key(), r.args()), false);
@@ -88,7 +90,7 @@ public final class WealthCommand {
         MinecraftServer server = source.getServer();
         ExchangeData d = ExchangeData.get(server);
         long day = ExchangeService.today(server);
-        Map<java.util.UUID, long[]> all = WealthRanking.assets(server);
+        Map<UUID, long[]> all = WealthRanking.assets(server);
         int count = 0;
         for (GameProfile gp : profiles) {
             long[] parts = all.getOrDefault(gp.getId(), new long[WealthRules.PARTS]).clone();

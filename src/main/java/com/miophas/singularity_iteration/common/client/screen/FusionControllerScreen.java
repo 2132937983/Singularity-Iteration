@@ -16,6 +16,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.util.EuText;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 0.1.11.92: the fusion reactor console's screen.
@@ -83,7 +88,7 @@ public class FusionControllerScreen extends mio_icif_screen<FusionControllerMenu
 
     /** 39,200,000 -> 39.2M. */
     static String compact(long v) {
-        return com.miophas.singularity_iteration.common.util.EuText.compact(v);
+        return EuText.compact(v);
     }
 
     private long v(int i) { return menu.value(i); }
@@ -102,15 +107,15 @@ public class FusionControllerScreen extends mio_icif_screen<FusionControllerMenu
      * neon pellet; coolant cells too); the empty-rod outputs and the blanket show none.
      */
     @Override
-    protected net.minecraft.world.item.ItemStack slotGhost(Slot slot) {
+    protected ItemStack slotGhost(Slot slot) {
         String id = switch (slot.index - FusionBlanket.SLOTS) {
             case 0 -> "normal/item_deuterium_cell";
             case 1 -> "normal/item_tritium_cell";
             case 4 -> "normal/item_frozen_neon_pellet";
             default -> null;
         };
-        return id == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(
-            net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", id)));
+        return id == null ? ItemStack.EMPTY : new ItemStack(
+            BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", id)));
     }
 
     // ------------------------------------------------------------------ background
@@ -378,7 +383,7 @@ public class FusionControllerScreen extends mio_icif_screen<FusionControllerMenu
         if (lines != null) {
             // wrapped: the part descriptions (a sentence or two) to 200 px, the power balance's lines to 320
             int wrap = key != null ? 200 : 320;
-            List<net.minecraft.util.FormattedCharSequence> wrapped = new ArrayList<>();
+            List<FormattedCharSequence> wrapped = new ArrayList<>();
             for (Component c : lines) wrapped.addAll(font.split(c, wrap));
             g.renderTooltip(font, wrapped, mouseX, mouseY);
         }

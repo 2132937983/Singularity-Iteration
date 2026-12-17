@@ -23,9 +23,27 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.energy.IncineratorPhysics;
+import com.miophas.singularity_iteration.common.energy.Recorder;
+import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
+import com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass;
+import com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch;
+import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
+import com.miophas.singularity_iteration.core.runtime.energy.StoredFuelGeneration;
+import com.miophas.singularity_iteration.core.runtime.energy.WorldFuelCollection;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 @SuppressWarnings("null")
-public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, com.miophas.singularity_iteration.common.area.WorkAreaProvider, IGeneratorBlock {
+public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implements IComparatorSource, IGridDispatch, WorkAreaProvider, IGeneratorBlock {
 
     /**
      * 0.1.11.13: the numbers of a model. The basic and the advanced generator were two copies of the same class; the
@@ -38,62 +56,62 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
 
     protected int fuel = 0;
     private long scexFuelCredit;
-    private final com.miophas.singularity_iteration.core.runtime.energy.WorldFuelCollection scexCollector = new com.miophas.singularity_iteration.core.runtime.energy.WorldFuelCollection();
+    private final WorldFuelCollection scexCollector = new WorldFuelCollection();
     private boolean isWorking = false;
     /** 0.1.11.19: the furnace (IncineratorPhysics): chamber °C, the ash pit, and the chart of the chamber for the screen. */
-    private double chamber = com.miophas.singularity_iteration.common.energy.IncineratorPhysics.AMBIENT;
-    private final com.miophas.singularity_iteration.common.energy.Recorder chart = new com.miophas.singularity_iteration.common.energy.Recorder();
+    private double chamber = IncineratorPhysics.AMBIENT;
+    private final Recorder chart = new Recorder();
     private long lastEu;
     public static final int MARK_BURNT = 1, MARK_INERT = 2;
-    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems ash = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(1) {
+    private final StoredItems ash = new StoredItems(1) {
         @Override public boolean isItemValid(int slot, ItemStack stack) { return false; }   // taken out only
-        @Override public int getSlotLimit(int slot) { return com.miophas.singularity_iteration.common.energy.IncineratorPhysics.ASH_CAPACITY; }
+        @Override public int getSlotLimit(int slot) { return IncineratorPhysics.ASH_CAPACITY; }
         @Override protected void onContentsChanged(int slot) { setChanged(); }
     };
     public double getChamber() { return chamber; }
-    public com.miophas.singularity_iteration.common.energy.Recorder getChart() { return chart; }
+    public Recorder getChart() { return chart; }
     public int getAsh() { return ash.getStackInSlot(0).getCount(); }
     public long getLastEu() { return lastEu; }
     public int getScanRange() { return profile.scanRange(); }
     public long getProduction() { return profile.production(); }
-    public net.neoforged.neoforge.items.ItemStackHandler getAshHandler() { return ash; }
+    public ItemStackHandler getAshHandler() { return ash; }
     /** Sets the chamber temperature (tests and the capture scene). */
     public void setChamber(double celsius) { chamber = celsius; }
 
     private boolean ashRoom(int n) {
-        return getAsh() + n <= com.miophas.singularity_iteration.common.energy.IncineratorPhysics.ASH_CAPACITY;
+        return getAsh() + n <= IncineratorPhysics.ASH_CAPACITY;
     }
 
     private void addAsh(int n) {
         var stack = ash.getStackInSlot(0);
-        int count = Math.min(com.miophas.singularity_iteration.common.energy.IncineratorPhysics.ASH_CAPACITY, (stack.isEmpty() ? 0 : stack.getCount()) + n);
-        ash.setStackInSlot(0, new ItemStack(com.miophas.singularity_iteration.common.item.resource.mio_icif_resources.ASH.get(), count));
+        int count = Math.min(IncineratorPhysics.ASH_CAPACITY, (stack.isEmpty() ? 0 : stack.getCount()) + n);
+        ash.setStackInSlot(0, new ItemStack(mio_icif_resources.ASH.get(), count));
     }
 
     /** An item went in: a burning one leaves an ash, one that does not burn two and cools the chamber. */
     private void eat(ItemStack stack) {
         if (getItemValue(stack) <= 0) {
-            chamber = com.miophas.singularity_iteration.common.energy.IncineratorPhysics.quench(chamber);
-            addAsh(com.miophas.singularity_iteration.common.energy.IncineratorPhysics.ASH_INERT);
+            chamber = IncineratorPhysics.quench(chamber);
+            addAsh(IncineratorPhysics.ASH_INERT);
             chart.mark(MARK_INERT);
         } else {
-            addAsh(com.miophas.singularity_iteration.common.energy.IncineratorPhysics.ASH_BURNT);
+            addAsh(IncineratorPhysics.ASH_BURNT);
             chart.mark(MARK_BURNT);
         }
     }
 
     /** EU of a tick of fuel at the chamber's temperature (before the output multiplier). */
     public long euPerFuelTick() {
-        return Math.round(profile.production() * com.miophas.singularity_iteration.common.energy.IncineratorPhysics.efficiency(chamber));
+        return Math.round(profile.production() * IncineratorPhysics.efficiency(chamber));
     }
 
-    private int collect(net.minecraft.server.level.ServerLevel server, BlockPos pos) {
+    private int collect(ServerLevel server, BlockPos pos) {
         return scexCollector.items(server, pos, profile.scanRange(), fuel, this::getItemValue, fuelLimit(),
-            stack -> ashRoom(com.miophas.singularity_iteration.common.energy.IncineratorPhysics.ASH_INERT), this::eat);
+            stack -> ashRoom(IncineratorPhysics.ASH_INERT), this::eat);
     }
 
     private void furnace(Level level, boolean burning) {
-        chamber = com.miophas.singularity_iteration.common.energy.IncineratorPhysics.step(chamber, burning);
+        chamber = IncineratorPhysics.step(chamber, burning);
         chart.tick(level.getGameTime(), chamber);
     }
 
@@ -101,7 +119,7 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
         this(pos, state, mio_icif_block_entities.DROP_GENERATOR_ENTITY_TYPE.get(), BASIC);
     }
 
-    protected mio_icif_drop_generator(BlockPos pos, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<?> type, Profile profile) {
+    protected mio_icif_drop_generator(BlockPos pos, BlockState state, BlockEntityType<?> type, Profile profile) {
         super(pos, state, type, profile.capacity(), MAX_ENERGY_RECEIVE, profile.maxExtract(), profile.tier());
         this.profile = profile;
         setAsPowerSource(profile.production());
@@ -119,17 +137,17 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
     private static final int FUEL_STOCK = 10000;
     private int fuelLimit() {
         // 0.1.11.19: nor while the ash pit is full
-        return energyStorage.getAmount() >= energyStorage.getCapacity() || !ashRoom(com.miophas.singularity_iteration.common.energy.IncineratorPhysics.ASH_INERT) ? 0 : FUEL_STOCK;
+        return energyStorage.getAmount() >= energyStorage.getCapacity() || !ashRoom(IncineratorPhysics.ASH_INERT) ? 0 : FUEL_STOCK;
     }
 
     private void scexTickStoredFuel(Level level, BlockPos pos) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || !server.getServer().isSameThread()) return;
+        if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()) return;
         int previousFuel = fuel;
         long previousCredit = scexFuelCredit;
-        if (com.miophas.singularity_iteration.common.energy.GeneratorOutput.multiplier(this) == 0) return;                      // 0.1.8.4: switched off in the config
+        if (GeneratorOutput.multiplier(this) == 0) return;                      // 0.1.8.4: switched off in the config
         fuel = collect(server, pos);
         // 0.1.11.19: EU per tick of fuel by the chamber's temperature; a cold chamber burns fuel to heat up
-        long perTick = com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, euPerFuelTick());   // 0.1.8.4 output multiplier
+        long perTick = GeneratorOutput.rate(this, euPerFuelTick());   // 0.1.8.4 output multiplier
         boolean burning = false;
         lastEu = 0;
         long room = energyStorage.scexExactAmount().roomBelow(energyStorage.getCapacity()).whole();
@@ -137,7 +155,7 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
             if (fuel > 0 && room > 0) { fuel--; burning = true; }
         } else {
             scexFuelCredit = Math.min(scexFuelCredit, perTick - 1);
-            var step = com.miophas.singularity_iteration.core.runtime.energy.StoredFuelGeneration.tick(energyStorage, fuel, scexFuelCredit, perTick);
+            var step = StoredFuelGeneration.tick(energyStorage, fuel, scexFuelCredit, perTick);
             burning = step.generated() > 0 || step.fuelRemaining() < fuel;
             fuel = Math.toIntExact(step.fuelRemaining());
             scexFuelCredit = step.bufferedEnergy();
@@ -178,7 +196,7 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
             return;
         }
         BlockState currentState = level.getBlockState(worldPosition);
-        if (currentState.getBlock().getStateDefinition().getProperty("active") instanceof net.minecraft.world.level.block.state.properties.BooleanProperty active
+        if (currentState.getBlock().getStateDefinition().getProperty("active") instanceof BooleanProperty active
                 && currentState.getValue(active) != working) {
             level.setBlock(worldPosition, currentState.setValue(active, working), 3);
         }
@@ -221,10 +239,10 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
         if (s.loading()) {
             CompoundTag tag = s.tag();
             fuel = Math.max(0, fuel);
-            scexFuelCredit = com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(scexFuelCredit, profile.production() - 1);
+            scexFuelCredit = BoundedUnits.clamp(scexFuelCredit, profile.production() - 1);
             // The parent's lowercase energy + fraction is authoritative in the controlled format.
-            if (tag.contains("Energy", net.minecraft.nbt.Tag.TAG_LONG)
-                    && !tag.contains("energy", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
+            if (tag.contains("Energy", Tag.TAG_LONG)
+                    && !tag.contains("energy", Tag.TAG_ANY_NUMERIC)) {
                 energyStorage.setEnergy(tag.getLong("Energy"));
                 energyStorage.scexLoadFraction(tag.getLong("scex_energy_fraction"));
             }
@@ -297,17 +315,17 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
     }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
-        return java.util.List.of(com.miophas.singularity_iteration.common.area.WorkArea.cube(worldPosition, profile.scanRange(), com.miophas.singularity_iteration.common.area.WorkArea.COLLECT));
+    public List<WorkArea> workAreas() {
+        return List.of(WorkArea.cube(worldPosition, profile.scanRange(), WorkArea.COLLECT));
     }
 
     /** 0.1.10.22 (G3): burns fuel only while the grid takes its energy, so the merit order uses it after the must-run sources. */
     @Override
-    public com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass dispatchClass() { return com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass.DISPATCHABLE; }
+    public DispatchClass dispatchClass() { return DispatchClass.DISPATCHABLE; }
 
     /** 0.1.11.13: comparator by the share of the energy storage filled. */
     @Override
     public int comparatorSignal() {
-        return com.miophas.singularity_iteration.core.api.machine.IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
+        return IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
     }
 }

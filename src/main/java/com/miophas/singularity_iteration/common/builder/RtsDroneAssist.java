@@ -29,6 +29,10 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
  * RTS Building: Build From Above link (0.1.8.0, soft dependency, checked against 1.1.7).
@@ -59,11 +63,11 @@ public final class RtsDroneAssist {
 
     /** A running RTS job of one player. Server thread only. */
     private static final class Watch {
-        final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension;
+        final ResourceKey<Level> dimension;
         String itemId = "";
         boolean placing, mining;
         final ArrayDeque<BlockPos> sites = new ArrayDeque<>();
-        Watch(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) { this.dimension = dimension; }
+        Watch(ResourceKey<Level> dimension) { this.dimension = dimension; }
     }
 
     private static final Map<UUID, Watch> WATCH = new HashMap<>();
@@ -195,7 +199,7 @@ public final class RtsDroneAssist {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
         public static void handle(Sites packet, IPayloadContext context) {
-            if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return;
+            if (FMLEnvironment.dist != Dist.CLIENT) return;
             context.enqueueWork(() -> {
                 Runnable hook = CLIENT_HOOK;
                 LAST = packet;

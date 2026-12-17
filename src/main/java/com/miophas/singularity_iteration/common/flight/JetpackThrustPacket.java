@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
 
 /**
  * <p><b>EN:</b> Server to client: the jetpack thrust state of another player changed (0.1.8.1).
@@ -46,6 +47,6 @@ public record JetpackThrustPacket(int entityId, int state) implements CustomPack
 
     public static void handle(JetpackThrustPacket packet, IPayloadContext context) {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
-        context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient.remoteState(packet.entityId, packet.state));
+        context.enqueueWork(() -> JetpackSoundClient.remoteState(packet.entityId, packet.state));
     }
 }

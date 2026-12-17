@@ -27,6 +27,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 
 /**
  * 进阶高压压缩机 (advanced compressor). 0.1.11.112 (processing overhaul M5): a hydraulic press with an accumulator.
@@ -46,7 +49,7 @@ import org.jetbrains.annotations.Nullable;
  * carries over as accumulator charge.
  */
 @SuppressWarnings("null")
-public class AdvancedCompressorBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_CompressorRecipe> implements ProcessCost.Source {
+public class AdvancedCompressorBlockEntity extends SingleInputMachineBlockEntity<mio_icif_CompressorRecipe> implements ProcessCost.Source {
     public static final int INPUT_SLOT = 0, OUTPUT_SLOT = 1, BATTERY_SLOT = 2, UPGRADE_SLOT_START = 3, SLOT_COUNT = 7;
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).output(1).battery().upgrade(4).build();
 
@@ -61,11 +64,11 @@ public class AdvancedCompressorBlockEntity extends com.miophas.singularity_itera
     private final RecipeLookupCache<mio_icif_CompressorRecipeInput, mio_icif_CompressorRecipe> recipeCache =
         new RecipeLookupCache<>(mio_icif_ModRecipes.COMPRESSOR_TYPE);
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
-    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_CompressorRecipe> recipeLogic = new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+    private final SingleInputRecipe<mio_icif_CompressorRecipe> recipeLogic = new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
         (lvl, input) -> recipeCache.find(lvl, new mio_icif_CompressorRecipeInput(input)), mio_icif_CompressorRecipe::getIngredientCount, (recipe, registries) -> recipe.getResult());
 
     @Override
-    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_CompressorRecipe> recipeLogic() {
+    protected SingleInputRecipe<mio_icif_CompressorRecipe> recipeLogic() {
         return recipeLogic;
     }
 
@@ -92,12 +95,12 @@ public class AdvancedCompressorBlockEntity extends com.miophas.singularity_itera
     // ---- recipe ------------------------------------------------------------------------------------------------------
 
     private Optional<RecipeHolder<mio_icif_CompressorRecipe>> findRecipe() {
-        return currentOperation().map(com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe.Operation::recipe);
+        return currentOperation().map(SingleInputRecipe.Operation::recipe);
     }
 
     private boolean isCompressible(ItemStack stack) {
         if (level == null || stack.isEmpty()) return false;
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_ModRecipes.COMPRESSOR_TYPE.get(), stack, mio_icif_CompressorRecipeInput::new);   // 0.1.11.300: shared
+        return RecipeProbe.has(level, mio_icif_ModRecipes.COMPRESSOR_TYPE.get(), stack, mio_icif_CompressorRecipeInput::new);   // 0.1.11.300: shared
     }
 
     @Override
@@ -121,7 +124,7 @@ public class AdvancedCompressorBlockEntity extends com.miophas.singularity_itera
     protected long getProcessingCapacity() {
         double scale = Math.max(1.0, frozenOperationEnergy(upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier()));   // 0.1.11.294
         return Math.max((long) Math.ceil(Pressing.ACCUMULATOR_ENERGY * scale), parallelBufferExtra())   // 0.1.11.286
-            + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS;
+            + upgradeStats.getEnergyStorageCount() * MachineUpgradeStats.ENERGY_STORAGE_BONUS;
     }
 
     /** The energy of the stroke at the current overclock (EU). */
@@ -203,7 +206,7 @@ public class AdvancedCompressorBlockEntity extends com.miophas.singularity_itera
         if (level.isClientSide()) return;
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
         if (!blockEntity.isWorking()) blockEntity.charging = false;
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);
+        blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);
     }
 
     @Override

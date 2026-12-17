@@ -25,6 +25,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.ElectrolyzerElcMenu;
+import com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipes;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import net.minecraft.world.level.material.Fluids;
 
 /**
  * Block entity for the electrolyzer.
@@ -55,11 +62,11 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
     protected long chemicalEnergy = 0;
 
     /** electrolyzer recipes (recipe API, datapacks): more inputs, each stored like a water cell */
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<
-        com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput,
-        com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipe> recipes =
-        new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(
-            com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipes.ELECTROLYZER_TYPE);
+    private final RecipeLookupCache<
+        mio_icif_SingleItemRecipeInput,
+        ElectrolyzerRecipe> recipes =
+        new RecipeLookupCache<>(
+            ElectrolyzerRecipes.ELECTROLYZER_TYPE);
 
     // Energy paid toward the current water cell, in EU.
     protected long energyAccumulator = 0;
@@ -97,7 +104,7 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.ElectrolyzerElcMenu(containerId, playerInventory, this);
+        return new ElectrolyzerElcMenu(containerId, playerInventory, this);
     }
 
     private static final Object ELECTROLYZABLE = new Object();
@@ -105,11 +112,11 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         return switch (slot) {
-            case INPUT_SLOT -> mio_icif_cells.isCellContainingFluid(stack, net.minecraft.world.level.material.Fluids.WATER)
-                || com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.test(level, ELECTROLYZABLE, stack, (l, s) -> {
+            case INPUT_SLOT -> mio_icif_cells.isCellContainingFluid(stack, Fluids.WATER)
+                || RecipeProbe.test(level, ELECTROLYZABLE, stack, (l, s) -> {
                     // 0.1.11.300: shared per recipe generation; the work keeps its own memo (recipes)
-                    var recipe = l.getRecipeManager().getRecipeFor(com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipes.ELECTROLYZER_TYPE.get(),
-                        new com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput(s.copyWithCount(1)), l);
+                    var recipe = l.getRecipeManager().getRecipeFor(ElectrolyzerRecipes.ELECTROLYZER_TYPE.get(),
+                        new mio_icif_SingleItemRecipeInput(s.copyWithCount(1)), l);
                     return recipe.isPresent() && !recipe.get().value().getResult().isEmpty();
                 });
             case OUTPUT_SLOT -> false; // Players cannot put items into the output slot
@@ -172,7 +179,7 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
     /** The output of an electrolyzer recipe for {@code single}, if one matches. */
     protected Optional<ItemStack> recipeOutput(ItemStack single) {
         if (level == null || single.isEmpty()) return Optional.empty();
-        var recipe = recipes.findValue(level, new com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput(single));
+        var recipe = recipes.findValue(level, new mio_icif_SingleItemRecipeInput(single));
         return recipe == null || recipe.getResult().isEmpty() ? Optional.empty() : Optional.of(recipe.getResult().copy());
     }
 
@@ -183,7 +190,7 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
         // A recipe for the item comes first (an add-on may electrolyze water cells differently).
         var output = recipeOutput(single);
         if (output.isPresent()) return RecipeSlots.prepare(itemHandler, INPUT_SLOT, 1, new int[]{OUTPUT_SLOT}, List.of(output.get()));
-        if (!mio_icif_cells.isCellContainingFluid(single, net.minecraft.world.level.material.Fluids.WATER)) return Optional.empty();
+        if (!mio_icif_cells.isCellContainingFluid(single, Fluids.WATER)) return Optional.empty();
         var contents = mio_icif_cells.getCellFluid(single);
         if (contents.isEmpty()) return Optional.empty();
         var empty = mio_icif_cells.getEmptyCellForStack(single);

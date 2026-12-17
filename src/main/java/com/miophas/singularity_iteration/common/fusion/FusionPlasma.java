@@ -1,6 +1,8 @@
 package com.miophas.singularity_iteration.common.fusion;
 
 import net.minecraft.nbt.CompoundTag;
+import java.util.SplittableRandom;
+import java.util.random.RandomGenerator;
 
 /**
  * 0.1.11.92: the plasma and the magnets of a fusion reactor (tokamak), as a model without world access: the controller gives it
@@ -229,10 +231,10 @@ public final class FusionPlasma {
     private int elmTicks, elms;
     private double lastGreenwald, lastBeta;
     private Cause cause = Cause.NONE;
-    private java.util.random.RandomGenerator random = new java.util.SplittableRandom();
+    private RandomGenerator random = new SplittableRandom();
 
     /** 0.1.11.134: a fixed random source (tests). */
-    public void random(java.util.random.RandomGenerator random) { this.random = random; }
+    public void random(RandomGenerator random) { this.random = random; }
     /** 0.1.11.134: H-mode, the ELMs so far in this plasma, the share of the Greenwald density and of the beta limit. */
     public boolean hMode() { return hMode; }
     public int elms() { return elms; }

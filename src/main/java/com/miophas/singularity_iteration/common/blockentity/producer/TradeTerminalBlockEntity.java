@@ -47,6 +47,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.exchange.IdCards;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import java.util.function.Supplier;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * 0.1.10.27 (X2): the Trade Terminal (proposal B1-B4). A block of its placer (the owner, {@link MachineActionOwner}) that
@@ -65,7 +69,7 @@ import org.jetbrains.annotations.Nullable;
  * to the owner's mailbox (plain stacks; others drop).
  */
 @SuppressWarnings("null")
-public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
+public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implements BlockEntityCapabilities.ItemOwner {
     public static final int MAX_LOG = 32;
     private static final String OWNER_KEY = "ActionOwner";
     /** The terminal has no legacy state: a missing owner is an invalid one (the terminal does nothing until placed by a player). */
@@ -107,7 +111,7 @@ public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implemen
 
     /** Takes FE through the guarded input ledger, like the futures machine. */
     @Override
-    public net.neoforged.neoforge.energy.IEnergyStorage scexFeCapability(@Nullable Direction side) {
+    public IEnergyStorage scexFeCapability(@Nullable Direction side) {
         return scexFeBridge().port(side);
     }
 
@@ -181,7 +185,7 @@ public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implemen
      * Runs a settlement action of a player at this terminal for the energy fee of a trade (as the futures machine's
      * {@code exchangeAction}); the result goes to the action bar.
      */
-    public boolean exchangeAction(ServerPlayer player, java.util.function.Supplier<ExchangeService.Result> action) {
+    public boolean exchangeAction(ServerPlayer player, Supplier<ExchangeService.Result> action) {
         TerminalOrders.Fee fee = reserveFee();
         if (fee == null) {
             player.displayClientMessage(Component.translatable("message.mio_icif.future.no_energy"), true);
@@ -219,7 +223,7 @@ public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implemen
         }
         int level = TerminalRules.level(sp.getUUID(), owner.uuid(), access, sameTeam, teamLevel, sp.hasPermissions(2));
         // 0.1.10.28 (X4): a valid delegate ID card of the owner carried by the player
-        if (level < TerminalRules.CONFIG) level = Math.max(level, com.miophas.singularity_iteration.common.exchange.IdCards.delegatedLevel(sp, owner.uuid()));
+        if (level < TerminalRules.CONFIG) level = Math.max(level, IdCards.delegatedLevel(sp, owner.uuid()));
         return level;
     }
 

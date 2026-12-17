@@ -33,9 +33,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.PatternStorageMenu;
+import com.miophas.singularity_iteration.common.processing.UuCopyCost;
+import com.miophas.singularity_iteration.common.processing.UuPatternMigration;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
+import java.util.Set;
 
 /** Bounded pattern ownership, registry-aware saves and paid copy operations. */
-public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implements Container, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
+public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implements Container, BlockEntityCapabilities.ItemOwner {
     @Override protected boolean supportsFeCapability() { return true; }
     public static final int MAX_PATTERNS=64,SLOT_COUNT=1,MEMORY_SLOT=0;
     public static final long ENERGY_PER_OPERATION=100,DEFAULT_CAPACITY=100000,DEFAULT_MAX_RECEIVE=128,DEFAULT_MAX_EXTRACT=0;
@@ -63,22 +69,22 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
             &&chunk.getBlockEntity(worldPosition,LevelChunk.EntityCreationType.CHECK)==this;
     }
     protected HolderLookup.Provider patternRegistries(){return level.registryAccess();}
-    protected com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook.Quote trustedQuote(ItemStack item){
-        return level instanceof ServerLevel world?com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook.quote(world.getServer(),item):null;
+    protected UuQuoteBook.Quote trustedQuote(ItemStack item){
+        return level instanceof ServerLevel world?UuQuoteBook.quote(world.getServer(),item):null;
     }
     private void refreshStoredQuotes(){
         if(changing||!liveOwner()||!(level instanceof ServerLevel world))return;
-        long generation=com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook.generation(world.getServer());
+        long generation=UuQuoteBook.generation(world.getServer());
         if(generation<0||generation==quotedGeneration)return;
         quotedGeneration=generation;
         if(hasUnresolvedPatterns()){
-            if(!unresolvedPatterns.getAllKeys().equals(java.util.Set.of("patterns"))||!(unresolvedPatterns.get("patterns") instanceof ListTag records))return;
-            var recovered=com.miophas.singularity_iteration.common.processing.UuPatternMigration.recover(records,patternRegistries(),this::trustedQuote);
+            if(!unresolvedPatterns.getAllKeys().equals(Set.of("patterns"))||!(unresolvedPatterns.get("patterns") instanceof ListTag records))return;
+            var recovered=UuPatternMigration.recover(records,patternRegistries(),this::trustedQuote);
             if(recovered==null)return;
             storedPatterns.clear();storedPatterns.addAll(recovered);unresolvedPatterns=new CompoundTag();clampIndex();revision++;setChanged();
         }
         for(int i=0;i<storedPatterns.size();i++){
-            var old=storedPatterns.get(i);var updated=com.miophas.singularity_iteration.common.processing.UuPatternMigration.reprice(old,trustedQuote(old.item()));
+            var old=storedPatterns.get(i);var updated=UuPatternMigration.reprice(old,trustedQuote(old.item()));
             if(updated!=old){storedPatterns.set(i,updated);revision++;setChanged();}
         }
     }
@@ -90,7 +96,7 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     public boolean storePattern(UuScanResult result){return storePrepared(StoredPattern.from(result));}
     private boolean storePrepared(StoredPattern prepared){
         if(prepared==null||changing||!operational())return false;
-        prepared=com.miophas.singularity_iteration.common.processing.UuPatternMigration.reprice(prepared,trustedQuote(prepared.item()));
+        prepared=UuPatternMigration.reprice(prepared,trustedQuote(prepared.item()));
         int index=findIndex(prepared.item());
         if(index>=0&&storedPatterns.get(index).same(prepared))return true;
         if(index<0&&isFull()||!hasEnoughEnergy())return false;
@@ -121,7 +127,7 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     /** 0.1.11.264: bit i is set when the Replicator can copy pattern i now. Worked out again only when the library or the prices change. */
     public long pricedMask(){
         if(!(level instanceof ServerLevel world))return 0;
-        long generation=com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook.generation(world.getServer());
+        long generation=UuQuoteBook.generation(world.getServer());
         if(revision==maskRevision&&generation==maskGeneration)return mask;
         long value=0;
         for(int i=0;i<Math.min(64,storedPatterns.size());i++){var quote=trustedQuote(storedPatterns.get(i).item());if(quote!=null&&quote.buckets()>0)value|=1L<<i;}
@@ -147,7 +153,7 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     public long getCurrentCopyEu(){
         double price=getCurrentPrice();
         return price>0&&level instanceof ServerLevel world
-            ?com.miophas.singularity_iteration.common.processing.UuCopyCost.eu(price,com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook.energy(world.getServer(),current().item())):0;
+            ?UuCopyCost.eu(price,UuQuoteBook.energy(world.getServer(),current().item())):0;
     }
     public boolean exportCurrentPattern(){
         refreshStoredQuotes();
@@ -171,12 +177,12 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
         if(changing||!operational())return false;
         var before=itemHandler.getStackInSlot(MEMORY_SLOT).copy();
         if(before.getCount()!=1||!(before.getItem() instanceof mio_icif_memory memory))return false;
-        var migration=com.miophas.singularity_iteration.common.processing.UuPatternMigration.prepare(before,this::trustedQuote);
+        var migration=UuPatternMigration.prepare(before,this::trustedQuote);
         var priced=migration.replacement();
         var item=memory.getStoredItemStack(priced);double buckets=memory.getUuMatterCost(priced);long energy=memory.getEnergyCost(priced);
         if(!StoredPattern.valid(item,buckets,energy)||!ItemStack.matches(before,itemHandler.getStackInSlot(MEMORY_SLOT)))return false;
         if(!storePrepared(new StoredPattern(item,buckets,energy)))return false;
-        if(migration.status()==com.miophas.singularity_iteration.common.processing.UuPatternMigration.Status.UPDATED)
+        if(migration.status()==UuPatternMigration.Status.UPDATED)
             itemHandler.scexCommitSlots(new int[]{MEMORY_SLOT},new ItemStack[]{before},new ItemStack[]{priced});
         return true;
     }
@@ -210,7 +216,7 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
         currentIndex=tag.getInt("current_index");clampIndex();revision++;
     }
     @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.pattern_storage");}
-    @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new com.miophas.singularity_iteration.common.menu.producer.PatternStorageMenu(id,inventory,this);}
+    @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new PatternStorageMenu(id,inventory,this);}
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_pattern_storage storage){if(!level.isClientSide()){AbstractEnergyBlockEntity.tick(level,pos,state,storage);storage.refreshStoredQuotes();}}
     @Override public int getContainerSize(){return SLOT_COUNT;}
     @Override public boolean isEmpty(){return itemHandler.getStackInSlot(0).isEmpty();}

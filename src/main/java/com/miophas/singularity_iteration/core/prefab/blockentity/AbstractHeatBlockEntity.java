@@ -29,6 +29,12 @@ import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent;
+import com.miophas.singularity_iteration.core.runtime.PerfCounters;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.energy.PlatformHeatStorage;
+import com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents;
+import java.util.Objects;
 
 @SuppressWarnings("null")
 public class AbstractHeatBlockEntity extends StatefulBlockEntity implements MenuProvider, IMioIcifCapabilities.IHeatStorage, IWrenchable {
@@ -40,29 +46,29 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
     @Override
     public void setChanged() {
         if (level != null && !level.isClientSide)
-            com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.SET_CHANGED);
+            PerfCounters.add(PerfCounters.Kind.SET_CHANGED);
         super.setChanged();
     }
 
     private static final int[] EMPTY_SLOTS = new int[0];
     private static final List<Direction> ALL_DIRECTIONS = List.of(Direction.values());
 
-    private final com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent fluidAutomation =
-        new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent(
-            new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent.Host() {
+    private final FluidAutomationComponent fluidAutomation =
+        new FluidAutomationComponent(
+            new FluidAutomationComponent.Host() {
                 @Override public Level level() { return level; }
                 @Override public BlockPos worldPosition() { return worldPosition; }
                 @Override public IFluidHandler ownFluidHandler() { return getFluidHandlerCapability(null); }
                 @Override public IFluidHandler adjacentFluidHandler(BlockPos pos, Direction side) {
                     return getAdjacentFluidHandler(pos, side);
                 }
-                @Override public com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats upgradeStats() {
+                @Override public IMachineUpgradeStats upgradeStats() {
                     recalculateUpgradeStats();
                     return upgradeStats;
                 }
                 @Override public void markUnsaved() { ContainerToTank.markUnsaved(AbstractHeatBlockEntity.this); }
                 @Override public void markNeighborUnsaved(BlockPos pos) {
-                    com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent
+                    FluidAutomationComponent
                         .markNeighborUnsaved(level, pos);
                 }
             });
@@ -91,7 +97,7 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
                                int capacity, int maxReceive, int maxExtract,
                                int baseTemp, int maxTemp, float lossFactor) {
         super(type, pos, state);
-        this.heatStorage = new com.miophas.singularity_iteration.core.runtime.energy.PlatformHeatStorage(capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor);
+        this.heatStorage = new PlatformHeatStorage(capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor);
         this.baseHeatCapacity = capacity;
     }
 
@@ -100,7 +106,7 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
                                int capacity, int maxReceive, int maxExtract,
                                int baseTemp, int maxTemp, float lossFactor) {
         super(type, pos, state);
-        this.heatStorage = new com.miophas.singularity_iteration.core.runtime.energy.PlatformHeatStorage(capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor);
+        this.heatStorage = new PlatformHeatStorage(capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor);
         this.baseHeatCapacity = capacity;
         this.slotLayout = layout;
         this.itemHandler = createItemHandler(layout);
@@ -110,7 +116,7 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
     protected AbstractHeatBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state,
                                   SlotLayout layout, IMioIcifCapabilities.IHeatStorage ownedStorage) {
         super(type, pos, state);
-        this.heatStorage = java.util.Objects.requireNonNull(ownedStorage);
+        this.heatStorage = Objects.requireNonNull(ownedStorage);
         this.baseHeatCapacity = Math.toIntExact(ownedStorage.getMaxHeatStored());
         this.slotLayout = layout;
         this.itemHandler = createItemHandler(layout);
@@ -123,14 +129,14 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
     @Override
     public long receiveHeat(long toReceive, boolean simulate) {
         long received = heatStorage.receiveHeat(toReceive, simulate);
-        if (!simulate && received > 0) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (!simulate && received > 0) TickMarks.saved(this);
         return received;
     }
 
     @Override
     public long extractHeat(long toExtract, boolean simulate) {
         long extracted = heatStorage.extractHeat(toExtract, simulate);
-        if (!simulate && extracted > 0) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (!simulate && extracted > 0) TickMarks.saved(this);
         return extracted;
     }
 
@@ -183,27 +189,27 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
     public void setHeat(long heat) {
         long before = heatStorage.getHeatStored();
         heatStorage.setHeat(heat);
-        if (heatStorage.getHeatStored() != before) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (heatStorage.getHeatStored() != before) TickMarks.saved(this);
     }
 
     @Override
     public void setCapacity(long capacity) {
         long before = heatStorage.getMaxHeatStored();
         heatStorage.setCapacity(capacity);
-        if (heatStorage.getMaxHeatStored() != before) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (heatStorage.getMaxHeatStored() != before) TickMarks.saved(this);
     }
 
     @Override
     public long applyHeatLoss() {
         long lost = heatStorage.applyHeatLoss();
-        if (lost > 0) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (lost > 0) TickMarks.saved(this);
         return lost;
     }
 
     @Override
     public long consumeHeatInternal(long amount, boolean simulate) {
         long consumed = heatStorage.consumeHeatInternal(amount, simulate);
-        if (!simulate && consumed > 0) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (!simulate && consumed > 0) TickMarks.saved(this);
         return consumed;
     }
 
@@ -211,8 +217,8 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
     public long generateHeatInternal(long amount, boolean simulate) {
         long generated = heatStorage.generateHeatInternal(amount, simulate);
         if (!simulate && generated > 0) {
-            com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
-            com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.heated(this, generated);   // 0.1.11.386
+            TickMarks.saved(this);
+            MachineEvents.heated(this, generated);   // 0.1.11.386
         }
         return generated;
     }
@@ -222,7 +228,7 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
     /** 0.1.11.386: runs the builder's overheat callback once, when the machine becomes too hot. */
     final void checkOverheat() {
         boolean hot = isOverheated();
-        if (hot && !wasOverheated) com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.overheated(this, getHeatStored(), getMaxHeatStored());
+        if (hot && !wasOverheated) MachineEvents.overheated(this, getHeatStored(), getMaxHeatStored());
         wasOverheated = hot;
     }
 
@@ -488,7 +494,7 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
 
         long loss = blockEntity.heatStorage.applyHeatLoss();
         if (loss > 0) {
-            com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+            TickMarks.saved(blockEntity);
         }
 
         blockEntity.distributeHeat();

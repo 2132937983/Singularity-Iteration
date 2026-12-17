@@ -6,6 +6,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Collection;
+import java.util.List;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * Item API.
@@ -329,7 +333,7 @@ public interface IItemAPI {
      * @param stack the upgrade plugin item stack
      * @return the direction, or null if no direction is set or the upgrade is not directional
      */
-    net.minecraft.core.Direction getUpgradeDirection(ItemStack stack);
+    Direction getUpgradeDirection(ItemStack stack);
 
     /**
      * Get the IDs of all mod items.
@@ -510,7 +514,7 @@ public interface IItemAPI {
      * @param stack the fluid cell item stack
      * @return the current fluid stack, or an empty stack if the item is not a fluid cell
      */
-    net.neoforged.neoforge.fluids.FluidStack getFluidCellContent(ItemStack stack);
+    FluidStack getFluidCellContent(ItemStack stack);
 
     /**
      * Check if a fluid cell can hold the given fluid.
@@ -519,7 +523,7 @@ public interface IItemAPI {
      * @param fluid the fluid type
      * @return true if the cell can hold the fluid
      */
-    boolean canFluidCellHold(ItemStack stack, net.minecraft.world.level.material.Fluid fluid);
+    boolean canFluidCellHold(ItemStack stack, Fluid fluid);
 
     /**
      * Fill fluid into a fluid cell.
@@ -529,7 +533,7 @@ public interface IItemAPI {
      * @param simulate if true, do not change the item
      * @return the amount that was actually filled (mB)
      */
-    int fillFluidCell(ItemStack stack, net.neoforged.neoforge.fluids.FluidStack fluid, boolean simulate);
+    int fillFluidCell(ItemStack stack, FluidStack fluid, boolean simulate);
 
     /**
      * Drain fluid from a fluid cell.
@@ -539,7 +543,7 @@ public interface IItemAPI {
      * @param simulate if true, do not change the item
      * @return the fluid stack that was actually drained
      */
-    net.neoforged.neoforge.fluids.FluidStack drainFluidCell(ItemStack stack, int amount, boolean simulate);
+    FluidStack drainFluidCell(ItemStack stack, int amount, boolean simulate);
 
     /**
      * Get the empty container that is left after a fluid cell is drained.
@@ -556,7 +560,7 @@ public interface IItemAPI {
      * @param fluid the fluid to fill
      * @return the full container, or an empty stack if the item is not a fluid cell
      */
-    ItemStack getFluidCellFilledContainer(ItemStack stack, net.minecraft.world.level.material.Fluid fluid);
+    ItemStack getFluidCellFilledContainer(ItemStack stack, Fluid fluid);
 
     /**
      * Check if an item is a dynamic fluid cell (it accepts any fluid and partial fills).
@@ -573,7 +577,7 @@ public interface IItemAPI {
      * @param amount the fill amount (mB)
      * @return the filled dynamic cell, or an empty stack if this fails
      */
-    ItemStack createDynamicFluidCell(net.minecraft.world.level.material.Fluid fluid, int amount);
+    ItemStack createDynamicFluidCell(Fluid fluid, int amount);
 
     // ========== Armor feature API ==========
 
@@ -583,7 +587,7 @@ public interface IItemAPI {
      * @param stack the armor item stack
      * @return the feature information list, or an empty list if the item is not electric armor
      */
-    java.util.List<ArmorFeatureInfo> getArmorFeatures(ItemStack stack);
+    List<ArmorFeatureInfo> getArmorFeatures(ItemStack stack);
 
     /**
      * Toggle the state of a <b>toggle-type</b> feature of electric armor.

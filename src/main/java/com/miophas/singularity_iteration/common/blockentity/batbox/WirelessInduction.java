@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * 0.1.11.206: what the wireless induction ports share (the GESU's and the TESU's): charging the players in a cube round the port
@@ -26,7 +28,7 @@ public final class WirelessInduction {
      * took energy was sent to its player again every tick, and worn armour and held items to every player near them.
      */
     public static final int CHARGE_TICKS = 10;
-    private static final java.util.Map<Player, Long> CHARGED = new java.util.WeakHashMap<>();
+    private static final Map<Player, Long> CHARGED = new WeakHashMap<>();
 
     /**
      * Charges every player within {@code range} blocks of {@code at} (a cube) from {@code source}, at most {@code perItem} EU an

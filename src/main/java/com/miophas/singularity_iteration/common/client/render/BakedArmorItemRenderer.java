@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
 
 /**
  * Item renderer of a baked armor piece (0.1.7.35): the held item, the dropped item and the item
@@ -75,7 +76,7 @@ public class BakedArmorItemRenderer extends BlockEntityWithoutLevelRenderer {
         pose.scale(scale, -scale, -scale);
         pose.translate(-cx, -cy, -cz);
         // 0.1.8.0 suit palette: plates with the primary colour, then light strips with the accent colour.
-        var palette = com.miophas.singularity_iteration.common.suit.SuitPalette.of(stack);
+        var palette = SuitPalette.of(stack);
         if (palette == null) {
             drawAll(pose, SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(texture), stack.hasFoil()), geo, light, overlay, -1);
         } else {

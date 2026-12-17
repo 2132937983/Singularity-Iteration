@@ -5,6 +5,8 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
+import com.miophas.singularity_iteration.common.client.integration.emi.EmiBridge;
+import com.miophas.singularity_iteration.common.client.integration.jei.JeiBridge;
 
 /** Opens the recipe viewer for an item when one is installed (EMI or JEI); safe without one (0.1.8.0; EMI 0.1.11.209). */
 @OnlyIn(Dist.CLIENT)
@@ -21,8 +23,8 @@ public final class RecipeLookup {
     public static boolean show(ItemStack stack, boolean uses) {
         if (!EMI && !JEI) return false;
         try {
-            if (EMI) return com.miophas.singularity_iteration.common.client.integration.emi.EmiBridge.show(stack, uses);
-            return com.miophas.singularity_iteration.common.client.integration.jei.JeiBridge.show(stack, uses);
+            if (EMI) return EmiBridge.show(stack, uses);
+            return JeiBridge.show(stack, uses);
         } catch (LinkageError | RuntimeException e) {
             return false;
         }

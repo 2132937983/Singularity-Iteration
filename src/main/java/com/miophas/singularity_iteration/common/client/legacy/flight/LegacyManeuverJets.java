@@ -22,6 +22,16 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.render.FxBudget;
+import com.miophas.singularity_iteration.common.client.render.FxLodRules;
+import com.miophas.singularity_iteration.common.client.render.PhaseFx;
+import com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx;
+import com.miophas.singularity_iteration.common.suit.PhaseRules;
+import com.miophas.singularity_iteration.common.suit.RcsAllocator;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 0.1.11.124 (armour and flight overhaul E1): archived, see {@link LegacyFlightFx}. The nozzle drawing of the special flight
@@ -80,12 +90,12 @@ public final class LegacyManeuverJets {
         float time = ManeuverModeClient.visualTime(player);
         // 0.1.10.2: full burn (throttle above 0.72) lengthens the plume and lights the shock diamonds
         float thr = ManeuverModeClient.throttleOf(player, partial);
-        lodTier = com.miophas.singularity_iteration.common.client.render.FxBudget.tier(player);                    // 0.1.10.32 (P-3)
-        float burn = net.minecraft.util.Mth.clamp((thr - 0.72F) / 0.2F, 0, 1);
+        lodTier = FxBudget.tier(player);                    // 0.1.10.32 (P-3)
+        float burn = Mth.clamp((thr - 0.72F) / 0.2F, 0, 1);
         int id = player.getId();
         strips.clear();
         // 0.1.11.66 (R0): every flame leaves a port of the worn suit (QuantumNozzles), the way the port looks
-        java.util.List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(player, partial);
+        List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(player, partial);
         float[] outs = ManeuverModeClient.nozzleOutput(player, nozzles, partial);   // 0.1.11.67 (R1): the reaction control
         float kickClassic = ManeuverModeClient.boostKick(player);                       // 0.1.11.68 (R2)
         for (int i = 0; outs != null && i < outs.length; i++) {
@@ -120,21 +130,21 @@ public final class LegacyManeuverJets {
     private static void phase(PoseStack pose, MultiBufferSource buffers, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
                        float[] output, float partial) {
         float thr = ManeuverModeClient.throttleOf(player, partial);
-        float burn = net.minecraft.util.Mth.clamp((thr - 0.72F) / 0.2F, 0, 1);
-        float seconds = (player.tickCount + partial) / 20F, rate = com.miophas.singularity_iteration.common.suit.PhaseRules.rate(thr);
+        float burn = Mth.clamp((thr - 0.72F) / 0.2F, 0, 1);
+        float seconds = (player.tickCount + partial) / 20F, rate = PhaseRules.rate(thr);
         // the day bed first, flushed, so the light lies on it
         pose.pushPose();
         model.body.translateAndRotate(pose);
         org.joml.Vector3f chest = pose.last().pose().transformPosition(0, 0.45F, 0, new org.joml.Vector3f());
         pose.popPose();
-        com.miophas.singularity_iteration.common.client.render.PhaseFx.underlay(buffers.getBuffer(SiRenderTypes.FLAT),
-            new net.minecraft.world.phys.Vec3(chest.x, chest.y, chest.z), 1.1F, 1F);
+        PhaseFx.underlay(buffers.getBuffer(SiRenderTypes.FLAT),
+            new Vec3(chest.x, chest.y, chest.z), 1.1F, 1F);
         if (buffers instanceof MultiBufferSource.BufferSource bs) bs.endBatch(SiRenderTypes.FLAT);
         VertexConsumer vc = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
-        java.util.List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(player, partial);
+        List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(player, partial);
         float[] outs = ManeuverModeClient.nozzleOutput(player, nozzles, partial);   // 0.1.11.67 (R1): the reaction control
         float kick = ManeuverModeClient.boostKick(player);
-        boolean hardBrake = ManeuverModeClient.brake(player) >= com.miophas.singularity_iteration.common.suit.RcsAllocator.HARD_BRAKE;
+        boolean hardBrake = ManeuverModeClient.brake(player) >= RcsAllocator.HARD_BRAKE;
         for (int i = 0; outs != null && i < outs.length; i++) {
             QuantumNozzles.Nozzle n = nozzles.get(i);
             float p = outs[i];
@@ -142,8 +152,8 @@ public final class LegacyManeuverJets {
             Matrix4f m = pose.last().pose();
             if (n.kind() == QuantumNozzles.Kind.RCS && hardBrake) {
                 // 0.1.11.71 (W1): a hard brake burns its jets together and steady: hot cones, no blink
-                float w = com.miophas.singularity_iteration.common.suit.PhaseRules.width(1F, n.size()) * 1.2F;
-                com.miophas.singularity_iteration.common.client.render.PhaseFx.cone(vc, m, 0.5F * (0.6F + 0.4F * n.size()), w, seconds + i * 0.13F, rate * 1.5F, 1F, 1F);
+                float w = PhaseRules.width(1F, n.size()) * 1.2F;
+                PhaseFx.cone(vc, m, 0.5F * (0.6F + 0.4F * n.size()), w, seconds + i * 0.13F, rate * 1.5F, 1F, 1F);
                 NozzleDraw.flare(vc, m, w * 1.3F, 0.95F);
                 pose.popPose();
                 continue;
@@ -151,16 +161,16 @@ public final class LegacyManeuverJets {
             if (n.kind() == QuantumNozzles.Kind.FIELD) NozzleDraw.fieldPhase(vc, pose, n.size(), p, seconds);
             else if (n.kind() == QuantumNozzles.Kind.RCS) NozzleDraw.blink(vc, m, n.size(), player.tickCount, partial, seconds, rate);
             else {
-                float length = com.miophas.singularity_iteration.common.suit.PhaseRules.length(p, burn, n.size());
+                float length = PhaseRules.length(p, burn, n.size());
                 if (n.kind() == QuantumNozzles.Kind.MAIN) length *= 1 + 0.9F * kick;   // 0.1.11.68 (R2): the boost stretch
-                float width = com.miophas.singularity_iteration.common.suit.PhaseRules.width(p, n.size());
+                float width = PhaseRules.width(p, n.size());
                 boolean main = n.kind() == QuantumNozzles.Kind.MAIN;
-                com.miophas.singularity_iteration.common.client.render.PhaseFx.cone(vc, m, length, width, seconds + i * 0.13F, rate,
+                PhaseFx.cone(vc, m, length, width, seconds + i * 0.13F, rate,
                     main ? Math.max(burn, kick) : burn, 0.9F);
                 NozzleDraw.flare(vc, m, width * (1.1F + (main ? 0.8F * kick : 0F)), 0.55F + 0.4F * p);
                 if (main && kick > 0.02F)   // 0.1.11.71 (W1): the boost: a ring of light thrown off the nozzle
-                    com.miophas.singularity_iteration.common.client.render.PhaseFx.ringAt(vc, m, 0.04F + 0.25F * (1 - kick),
-                        width * (0.6F + 2.4F * (1 - kick)), 0.025F, com.miophas.singularity_iteration.common.suit.PhaseRules.CYAN, kick);
+                    PhaseFx.ringAt(vc, m, 0.04F + 0.25F * (1 - kick),
+                        width * (0.6F + 2.4F * (1 - kick)), 0.025F, PhaseRules.CYAN, kick);
             }
             pose.popPose();
         }
@@ -176,8 +186,8 @@ public final class LegacyManeuverJets {
         // 0.1.10.31 (S-5): disc and cone in the colour of the thrust, and the animated flame strip
         float colour = Math.max(throttle, 0.5F * power);
         ThrusterFlame.glow(vc, m, radius, length, power, colour, flicker, time, owner * 4 + seed,
-            lodTier == com.miophas.singularity_iteration.common.client.render.FxLodRules.FAR ? null : strips, com.miophas.singularity_iteration.common.client.render.FxLodRules.segments(10, lodTier));
-        boolean fx = FcsClientConfig.thrusterFx() && lodTier == com.miophas.singularity_iteration.common.client.render.FxLodRules.NEAR;
+            lodTier == FxLodRules.FAR ? null : strips, FxLodRules.segments(10, lodTier));
+        boolean fx = FcsClientConfig.thrusterFx() && lodTier == FxLodRules.NEAR;
         if (burn > 0.02F && fx) {
             for (int i = 0; i < 4; i++) {
                 float y = length * (0.36F + 0.19F * i);
@@ -189,9 +199,9 @@ public final class LegacyManeuverJets {
         // 0.1.10.2: the flame in world space for the heat haze (the layer pose is relative to the camera)
         if (fx) {
             org.joml.Vector3f a = m.transformPosition(new org.joml.Vector3f(0, 0, 0)), b = m.transformPosition(new org.joml.Vector3f(0, length, 0));
-            net.minecraft.world.phys.Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx.jet(owner * 8L + seed,
-                new net.minecraft.world.phys.Vec3(a.x + cam.x, a.y + cam.y, a.z + cam.z), new net.minecraft.world.phys.Vec3(b.x + cam.x, b.y + cam.y, b.z + cam.z),
+            Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            ThrusterFx.jet(owner * 8L + seed,
+                new Vec3(a.x + cam.x, a.y + cam.y, a.z + cam.z), new Vec3(b.x + cam.x, b.y + cam.y, b.z + cam.z),
                 p * (0.7F + 0.5F * burn), Math.max(throttle, 0.5F * power));
         }
     }

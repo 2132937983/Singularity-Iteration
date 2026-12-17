@@ -41,6 +41,9 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.LinkedHashSet;
 import java.util.function.Consumer;
+import com.miophas.singularity_iteration.common.block.wire.WireCasing;
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * CF 喷枪 - 对齐 IC2 1.12.2 原版 {@code ic2.core.item.tool.ItemSprayer}。
@@ -226,7 +229,7 @@ public class CFSprayerItem extends Item implements ICFSprayerItem {
     }
 
     @Override
-    public <T extends net.minecraft.world.entity.LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<Item> onBroken) {
+    public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<Item> onBroken) {
         return 0;
     }
 
@@ -390,7 +393,7 @@ public class CFSprayerItem extends Item implements ICFSprayerItem {
                 continue;
             }
             if (player != null && !level.isClientSide
-                    && !com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, current, null, tool)) {
+                    && !BlockEditPermission.canEdit(player, level, current, null, tool)) {
                 continue;
             }
             if (positions.add(current)) {
@@ -427,7 +430,7 @@ public class CFSprayerItem extends Item implements ICFSprayerItem {
                     failedPlacements++;
                 } else {
                     level.setBlockAndUpdate(targetPos, state
-                            .setValue(mio_icif_block_wire.CASING, com.miophas.singularity_iteration.common.block.wire.WireCasing.foamed(mio_icif_block_wire.foamReinforced(state)))
+                            .setValue(mio_icif_block_wire.CASING, WireCasing.foamed(mio_icif_block_wire.foamReinforced(state)))
                             .setValue(mio_icif_block_wire.WATERLOGGED, false));   // 0.1.11.29: foam drives the water out
                 }
                 continue;

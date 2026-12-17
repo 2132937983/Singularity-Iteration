@@ -8,6 +8,8 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * <p><b>EN:</b> Registry of addon quantum suit units (public API since 0.1.8.0).
@@ -69,7 +71,7 @@ public final class SuitModuleRegistry {
     public static void register(SuitModuleSpec spec, SuitModuleBehavior behavior, SuitModuleTraits traits, @Nullable SuitBurstBehavior burst) {
         if (spec.id().getNamespace().isEmpty() || "minecraft".equals(spec.id().getNamespace()))
             throw new IllegalArgumentException("a unit id needs the addon namespace: " + spec.id());
-        java.util.Objects.requireNonNull(traits, "traits");
+        Objects.requireNonNull(traits, "traits");
         if ((traits.burst() == null) != (burst == null))
             throw new IllegalArgumentException("a burst unit needs both the burst spec and the burst behavior: " + spec.id());
         ENTRIES.put(spec.key(), new Entry(spec, behavior == null ? SuitModuleBehavior.NONE : behavior, traits, burst));
@@ -85,7 +87,7 @@ public final class SuitModuleRegistry {
 
     /** EN: All registered units in registration order (a copy). ZH: 按注册顺序的全部单元（副本）。JA: 登録順のすべてのユニット（コピー）。 */
     public static Collection<Entry> all() {
-        synchronized (ENTRIES) { return java.util.List.copyOf(ENTRIES.values()); }
+        synchronized (ENTRIES) { return List.copyOf(ENTRIES.values()); }
     }
 
     /** EN: True when no unit is registered. ZH: 没有注册任何单元时为真。JA: ユニットが 1 つも登録されていなければ真。 */

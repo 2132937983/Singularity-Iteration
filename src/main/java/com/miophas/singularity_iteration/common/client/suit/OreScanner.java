@@ -20,6 +20,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import java.util.Locale;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.tags.TagKey;
 
 /**
  * Seismic ore scan of the suit HUD. The scanner reads blocks from the client chunk data. It sends
@@ -62,7 +69,7 @@ public final class OreScanner {
     /** 0.1.10.1: radius of the sweep that made {@link #shown} (the echo and the cell fade use it). */
     private static int shownRadius = RADIUS;
     /** 0.1.10.1 Mk.II: the ore tag filter (null = all ores); the filter of the sweep that runs now. */
-    @org.jetbrains.annotations.Nullable private static net.minecraft.tags.TagKey<Block> filter, sweepFilter;
+    @org.jetbrains.annotations.Nullable private static TagKey<Block> filter, sweepFilter;
 
     /** 0.1.10.1: radius of the sweep that runs now. */
     public static int radius() { return sweepRadius; }
@@ -70,8 +77,8 @@ public final class OreScanner {
     /** Radius for the next sweep: Mk.II on the local wearer, else the base. */
     private static int targetRadius() {
         var p = Minecraft.getInstance().player;
-        return p != null && com.miophas.singularity_iteration.common.suit.SuitModules.tier(p,
-            com.miophas.singularity_iteration.common.suit.SuitModuleType.ORE_SCANNER) >= 2 ? RADIUS_MK2 : RADIUS;
+        return p != null && SuitModules.tier(p,
+            SuitModuleType.ORE_SCANNER) >= 2 ? RADIUS_MK2 : RADIUS;
     }
     /** True when the local wearer has a Mk.II scanner. */
     private static boolean mk2() {
@@ -80,7 +87,7 @@ public final class OreScanner {
 
     /** 0.1.10.1 Mk.II: the ore tag filter, or null for all ores (a Mk.I scanner ignores it). */
     @org.jetbrains.annotations.Nullable
-    public static net.minecraft.tags.TagKey<Block> filter() {
+    public static TagKey<Block> filter() {
         return filter;
     }
 
@@ -88,7 +95,7 @@ public final class OreScanner {
     public static String filterName() {
         if (filter == null) return "ALL";
         String p = filter.location().getPath();
-        return p.substring(p.indexOf('/') + 1).toUpperCase(java.util.Locale.ROOT);
+        return p.substring(p.indexOf('/') + 1).toUpperCase(Locale.ROOT);
     }
 
     /**
@@ -97,7 +104,7 @@ public final class OreScanner {
      * are in the list). The scan starts again with a pulse.
      */
     public static void cycleFilter(int direction) {
-        List<net.minecraft.tags.TagKey<Block>> options = new ArrayList<>();
+        List<TagKey<Block>> options = new ArrayList<>();
         options.add(null);
         BuiltInRegistries.BLOCK.getTagNames()
             .filter(t -> t.location().getNamespace().equals("c") && t.location().getPath().startsWith("ores/"))
@@ -205,8 +212,8 @@ public final class OreScanner {
         echoStart = System.currentTimeMillis();
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
-            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                com.miophas.singularity_iteration.common.registry.mio_icif_sounds.FCS_ECHO.get(), 1.0F, 0.55F));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                mio_icif_sounds.FCS_ECHO.get(), 1.0F, 0.55F));
         }
     }
 
@@ -314,7 +321,7 @@ public final class OreScanner {
             p = p.replace("deepslate_", "").replace("nether_", "").replace("_ore", "").replace("ore_", "").replace("block_", "");
             int slash = p.lastIndexOf('/');
             if (slash >= 0) p = p.substring(slash + 1);
-            return p.toUpperCase(java.util.Locale.ROOT);
+            return p.toUpperCase(Locale.ROOT);
         });
     }
 
@@ -370,7 +377,7 @@ public final class OreScanner {
      * @param cam   the camera position in world blocks.
      * @param pulse the alpha multiplier of the slow HUD pulse, about 0.6..1.
      */
-    public static void renderHud(net.minecraft.client.gui.GuiGraphics g, Vec3 cam, float pulse) {
+    public static void renderHud(GuiGraphics g, Vec3 cam, float pulse) {
         long now = System.currentTimeMillis();
         long age = now - echoStart;
         int w = g.guiWidth(), h = g.guiHeight();
@@ -402,7 +409,7 @@ public final class OreScanner {
     /** 0.1.11.24: the projected corners of the cell being drawn (render thread only). */
     private static final float[][] CORNERS = new float[8][2];
 
-    private static void cells(net.minecraft.client.gui.GuiGraphics g, Vec3 cam, Vec3 origin, float front, long age, long now, float pulse) {
+    private static void cells(GuiGraphics g, Vec3 cam, Vec3 origin, float front, long age, long now, float pulse) {
         if (shown.isEmpty()) return;
         float[][] p = CORNERS;
         float sw = Minecraft.getInstance().getWindow().getGuiScaledWidth(), sh = Minecraft.getInstance().getWindow().getGuiScaledHeight();
@@ -464,7 +471,7 @@ public final class OreScanner {
      * @param r   the sphere radius in blocks.
      * @param age the time since the pulse start, in milliseconds.
      */
-    private static void wavefront(net.minecraft.client.gui.GuiGraphics g, Vec3 o, float r, long age) {
+    private static void wavefront(GuiGraphics g, Vec3 o, float r, long age) {
         float fade = age < ECHO_MS ? 1F : Math.max(0F, 1F - (age - ECHO_MS) / 900F);
         if (fade <= 0 || r < 0.5F) return;
         int lat = 9, seg = 48;
@@ -501,7 +508,7 @@ public final class OreScanner {
      * k - 1 and lives 1100 ms. For {@link #GLITCH_MS} after the pulse start, a digital glitch burst
      * also runs: offset slices, noise blocks and a scan bar. The glitch pattern changes every 45 ms.
      */
-    private static void screenEcho(net.minecraft.client.gui.GuiGraphics g, int w, int h, long age, long now) {
+    private static void screenEcho(GuiGraphics g, int w, int h, long age, long now) {
         float cx = w / 2F, cy = h / 2F;
         float maxR = (float) Math.sqrt(cx * cx + cy * cy);
         for (int k = 0; k < 3; k++) {
@@ -551,8 +558,8 @@ public final class OreScanner {
         }
         // pulse read-out under the crosshair
         float ta = age < ECHO_MS ? 1F : Math.max(0, 1 - (age - ECHO_MS) / 900F);
-        String label = age < ECHO_MS ? String.format(java.util.Locale.ROOT, "SONAR PULSE  %02dm", (int) (shownRadius * age / ECHO_MS))
-            : String.format(java.util.Locale.ROOT, "ECHO  %d CONTACTS", shown.size());
+        String label = age < ECHO_MS ? String.format(Locale.ROOT, "SONAR PULSE  %02dm", (int) (shownRadius * age / ECHO_MS))
+            : String.format(Locale.ROOT, "ECHO  %d CONTACTS", shown.size());
         if (sweepFilter != null) label += "  [" + filterName() + "]";
         if (ta > 0) {
             float jitter = age < GLITCH_MS && noise(now / 60, 9) < 0.3F ? 2 : 0;
@@ -566,12 +573,12 @@ public final class OreScanner {
      * the label and the distance from the camera in blocks (1 block = 1 m). The tag is 0.5 blocks
      * above the block centre. A tag is not drawn when its point is behind the camera.
      */
-    private static void tagsNearest(net.minecraft.client.gui.GuiGraphics g, Vec3 cam, long now) {
+    private static void tagsNearest(GuiGraphics g, Vec3 cam, long now) {
         for (Hit hit : nearestPerKind(6)) {
             Vec3 c = Vec3.atCenterOf(hit.pos);
             float[] q = FcsProjection.project(c.x, c.y + 0.5, c.z);
             if (q == null) continue;
-            String s = String.format(java.util.Locale.ROOT, "%s %.0fm", hit.label, c.distanceTo(cam));
+            String s = String.format(Locale.ROOT, "%s %.0fm", hit.label, c.distanceTo(cam));
             FcsDraw.line(g, q[0], q[1], q[0] + 6, q[1] - 6, 0.7F, FcsDraw.argb(hit.color, 0.9F));
             FcsDraw.line(g, q[0] + 6, q[1] - 6, q[0] + 10 + FcsDraw.width(s, 0.5F), q[1] - 6, 0.7F, FcsDraw.argb(hit.color, 0.6F));
             FcsDraw.text(g, s, q[0] + 8, q[1] - 11.5F, FcsDraw.argb(hit.color, 1F), 0.5F);

@@ -15,6 +15,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.world.level.LevelReader;
 
 /**
  * Armory Remote Controller.
@@ -92,8 +93,8 @@ public class ArmoryRemoteItem extends Item {
 
     /** Sneak-use on an Armor Showcase must reach the showcase (to unlink it). */
     @Override
-    public boolean doesSneakBypassUse(ItemStack stack, net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos,
-                                      net.minecraft.world.entity.player.Player player) {
+    public boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos,
+                                      Player player) {
         return level.getBlockState(pos).getBlock() instanceof ArmorShowcaseBlock || level.getBlockState(pos).getBlock() instanceof ArmoryHangarBlock;
     }
 }

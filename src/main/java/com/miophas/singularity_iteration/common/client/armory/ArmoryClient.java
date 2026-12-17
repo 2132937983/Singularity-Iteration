@@ -8,6 +8,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
+import com.miophas.singularity_iteration.common.armory.ArmoryRemoteItem;
+import com.miophas.singularity_iteration.common.armory.WingmanDeployFxPacket;
+import com.miophas.singularity_iteration.common.armory.WingmanImpact;
+import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features;
+import net.minecraft.client.Minecraft;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
 /** Client registrations of the Armory system. */
 public final class ArmoryClient {
@@ -30,21 +38,21 @@ public final class ArmoryClient {
         }
 
         @SubscribeEvent
-        static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        static void particles(RegisterParticleProvidersEvent event) {
             event.registerSpriteSet(ArmoryRegistry.THRUST.get(), ArmoryClientEffects.ThrustParticle.Provider::new);
             event.registerSpriteSet(ArmoryRegistry.CORE.get(), ArmoryClientEffects.CoreParticle.Provider::new);
             event.registerSpriteSet(ArmoryRegistry.TRAIL.get(), ArmoryClientEffects.TrailParticle.Provider::new);
         }
 
         @SubscribeEvent
-        static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
-            com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity.CLIENT_EFFECTS = new ArmoryClientEffects();
-            com.miophas.singularity_iteration.common.armory.WingmanDeployFxPacket.HOOK = WingmanDeployFx::onPacket;
-            com.miophas.singularity_iteration.common.armory.WingmanImpact.HOOK = WingmanImpactFx::accept;   // 0.1.11.302
+        static void setup(FMLClientSetupEvent event) {
+            ArmoryPieceEntity.CLIENT_EFFECTS = new ArmoryClientEffects();
+            WingmanDeployFxPacket.HOOK = WingmanDeployFx::onPacket;
+            WingmanImpact.HOOK = WingmanImpactFx::accept;   // 0.1.11.302
             // using the remote opens the Equipment Console on its Armory section
-            com.miophas.singularity_iteration.common.armory.ArmoryRemoteItem.OPEN_CONSOLE = () -> net.minecraft.client.Minecraft.getInstance().setScreen(
-                new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features().tab(
-                    com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features.TAB_ARMORY));
+            ArmoryRemoteItem.OPEN_CONSOLE = () -> Minecraft.getInstance().setScreen(
+                new mio_icif_gui_armor_features().tab(
+                    mio_icif_gui_armor_features.TAB_ARMORY));
         }
     }
 }

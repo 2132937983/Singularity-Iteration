@@ -19,10 +19,16 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.item.LargeStackContainer;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.BlockItem;
 
 @SuppressWarnings("null")
-public class mio_icif_storage_box_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements Container, MenuProvider, IStorageBlock,
-        com.miophas.singularity_iteration.common.item.LargeStackContainer {
+public class mio_icif_storage_box_entity extends StatefulBlockEntity implements Container, MenuProvider, IStorageBlock,
+        LargeStackContainer {
 
     private MachineItemHandler itemHandler;
     private int slotCount;
@@ -65,7 +71,7 @@ public class mio_icif_storage_box_entity extends com.miophas.singularity_iterati
             }
             
             // 回退：从注册名称解析
-            var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(box);
+            var key = BuiltInRegistries.BLOCK.getKey(box);
             if (key != null) {
                 String path = key.getPath();
                 if (path.contains("wood")) return "wood";
@@ -146,7 +152,7 @@ public class mio_icif_storage_box_entity extends com.miophas.singularity_iterati
     public void setChanged() {
         super.setChanged();
         // 0.1.10.10 (D4): throttled (was: one block update for every change, e.g. each item moved)
-        if (level != null && !level.isClientSide) com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle.request(this);
+        if (level != null && !level.isClientSide) ClientSyncThrottle.request(this);
     }
 
     @Override
@@ -204,8 +210,8 @@ public class mio_icif_storage_box_entity extends com.miophas.singularity_iterati
      * nested in boxes grew the item data without bound and could exceed the network packet limit.
      */
     public static boolean acceptsStack(ItemStack stack) {
-        return !(stack.getItem() instanceof net.minecraft.world.item.BlockItem block
-            && block.getBlock() instanceof com.miophas.singularity_iteration.common.block.build.mio_icif_storage_box
-            && stack.has(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA));
+        return !(stack.getItem() instanceof BlockItem block
+            && block.getBlock() instanceof mio_icif_storage_box
+            && stack.has(DataComponents.BLOCK_ENTITY_DATA));
     }
 }

@@ -37,6 +37,7 @@ import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.joml.Matrix4f;
+import java.util.Random;
 
 /**
  * 0.1.11.328 (bow audit, batch C): how the Nano Bow feels and looks on the client.
@@ -254,7 +255,7 @@ public final class NanoBowClient implements IClientItemExtensions {
         if (ARCS.isEmpty() && CHAIN_MARKS.isEmpty()) return vc;
         if (vc == null) vc = buffers.getBuffer(SiRenderTypes.ENERGY_BEAM);
         int violet = NanoBowMode.CHAIN.color;
-        java.util.Random rnd = new java.util.Random(time * 31);
+        Random rnd = new Random(time * 31);
         for (Arc arc : ARCS) {
             Entity a = level.getEntity(arc.from), b = level.getEntity(arc.to);
             if (a == null || b == null) continue;

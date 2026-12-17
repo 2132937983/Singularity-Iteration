@@ -29,6 +29,9 @@ import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.tool.mio_icif_toolbox_menu;
+import java.util.ArrayList;
+import net.minecraft.core.HolderLookup;
 
 /**
  * 工具箱物品。
@@ -80,11 +83,11 @@ public class mio_icif_toolbox extends Item {
     }
 
     /** The items stored in a toolbox (empty slots left out). */
-    public static List<ItemStack> contents(ItemStack toolbox, net.minecraft.core.HolderLookup.Provider registries) {
+    public static List<ItemStack> contents(ItemStack toolbox, HolderLookup.Provider registries) {
         if (!(toolbox.getItem() instanceof mio_icif_toolbox box)) return List.of();
         ItemStack[] stored = new ItemStack[box.slots];
         AbstractElectricTool.loadHandHeldInventory(toolbox, stored, registries);
-        java.util.ArrayList<ItemStack> out = new java.util.ArrayList<>();
+        ArrayList<ItemStack> out = new ArrayList<>();
         for (ItemStack s : stored) if (s != null && !s.isEmpty()) out.add(s);
         return out;
     }
@@ -111,18 +114,18 @@ public class mio_icif_toolbox extends Item {
 
     public static class Provider implements MenuProvider {
         private final ItemStack containerStack;
-        private final net.minecraft.world.InteractionHand hand;
+        private final InteractionHand hand;
         private final int slots;
 
         public Provider(ItemStack containerStack) {
-            this(containerStack, net.minecraft.world.InteractionHand.MAIN_HAND);
+            this(containerStack, InteractionHand.MAIN_HAND);
         }
 
-        public Provider(ItemStack containerStack, net.minecraft.world.InteractionHand hand) {
+        public Provider(ItemStack containerStack, InteractionHand hand) {
             this(containerStack, hand, containerStack.getItem() instanceof mio_icif_toolbox box ? box.slots : INVENTORY_SIZE);
         }
 
-        public Provider(ItemStack containerStack, net.minecraft.world.InteractionHand hand, int slots) {
+        public Provider(ItemStack containerStack, InteractionHand hand, int slots) {
             this.containerStack = containerStack;
             this.hand = hand;
             this.slots = slots;
@@ -136,7 +139,7 @@ public class mio_icif_toolbox extends Item {
         @Nullable
         @Override
         public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-            return new com.miophas.singularity_iteration.common.menu.tool.mio_icif_toolbox_menu(
+            return new mio_icif_toolbox_menu(
                 containerId, playerInventory, containerStack, slots, hand);
         }
     }

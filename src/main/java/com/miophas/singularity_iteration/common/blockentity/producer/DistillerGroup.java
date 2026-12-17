@@ -10,6 +10,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 
 /**
  * 0.1.11.266: Solar Distillers side by side (north, south, east or west of each other) work as one group, like the solar
@@ -158,7 +159,7 @@ public final class DistillerGroup {
             int amount = (int) share;
             if (amount != t.getFluidAmount()) {
                 t.setFluid(amount <= 0 ? FluidStack.EMPTY : kind.copyWithAmount(amount));
-                com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(m);
+                ContainerToTank.markUnsaved(m);
             }
             i++;
         }
@@ -170,7 +171,7 @@ public final class DistillerGroup {
                 int put = (int) Math.min(left, t.getCapacity() - t.getFluidAmount());
                 if (put <= 0) continue;
                 t.setFluid(kind.copyWithAmount(t.getFluidAmount() + put));
-                com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(m);
+                ContainerToTank.markUnsaved(m);
                 left -= put;
             }
         }

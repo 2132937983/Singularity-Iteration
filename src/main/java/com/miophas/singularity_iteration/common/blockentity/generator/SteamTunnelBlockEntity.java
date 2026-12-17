@@ -29,6 +29,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.SteamPhysics;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 
 /**
  * 0.1.10.39: the controller of the Steam Tunnel, a large multiblock steam turbine like IC2 Classic's. With its
@@ -45,7 +47,7 @@ import org.jetbrains.annotations.Nullable;
  * netherite, {@link mio_icif_block_steam_turbine_rotor.Tier}); the steam and water per step stay the same. Without rotors a step
  * makes 512 EU as before, with three netherite rotors 992 EU (3,968 EU/t).
  */
-public class SteamTunnelBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements IFluidHandler {
+public class SteamTunnelBlockEntity extends StatefulBlockEntity implements IFluidHandler {
     public static final int STEAM_CAPACITY = 16_000, WATER_CAPACITY = 2_000;
     public static final int STEAM_PER_STEP = 1_024, MAX_STEPS = 4, CHECK_TICKS = 20;
     /** EU of a step without rotors; {@link #MAX_STEP_EU} with three netherite rotors. */
@@ -336,7 +338,7 @@ public class SteamTunnelBlockEntity extends com.miophas.singularity_iteration.co
     public double stateFactor() {
         var state = mio_icif_steam_turbine.stateOf(steam.getFluid().getFluid());
         if (state == null) return 1;
-        return com.miophas.singularity_iteration.common.energy.SteamPhysics.work(state, com.miophas.singularity_iteration.common.energy.SteamPhysics.ATMOSPHERE, com.miophas.singularity_iteration.common.energy.SteamPhysics.TURBINE_EFFICIENCY)
-            / com.miophas.singularity_iteration.common.energy.SteamPhysics.work(com.miophas.singularity_iteration.common.energy.SteamPhysics.STEAM, com.miophas.singularity_iteration.common.energy.SteamPhysics.ATMOSPHERE, com.miophas.singularity_iteration.common.energy.SteamPhysics.TURBINE_EFFICIENCY);
+        return SteamPhysics.work(state, SteamPhysics.ATMOSPHERE, SteamPhysics.TURBINE_EFFICIENCY)
+            / SteamPhysics.work(SteamPhysics.STEAM, SteamPhysics.ATMOSPHERE, SteamPhysics.TURBINE_EFFICIENCY);
     }
 }

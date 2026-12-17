@@ -22,6 +22,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.producer.InductionElcMenu;
+import com.miophas.singularity_iteration.common.processing.ProcessStatus;
+import com.miophas.singularity_iteration.common.processing.StoredExperience;
+import com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting;
+import com.miophas.singularity_iteration.common.util.RecipeResults;
+import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * 感应炉方块实体类
@@ -44,8 +57,8 @@ import java.util.Optional;
 public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
     // electric_furnace recipes (recipe API, datapacks) first, then vanilla smelting
-    private final com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting recipeCache1 = new com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting();
-    private final com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting recipeCache2 = new com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting();
+    private final ElectricSmelting recipeCache1 = new ElectricSmelting();
+    private final ElectricSmelting recipeCache2 = new ElectricSmelting();
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(2)
@@ -155,7 +168,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
      * 判断物品是否是升级件
      */
     private boolean isUpgrade(ItemStack stack) {
-        return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+        return stack.getItem() instanceof mio_icif_upgrade;
     }
 
     /**
@@ -165,7 +178,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         if (level == null || stack.isEmpty()) {
             return false;
         }
-        return com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting.smeltable(level, stack);   // 0.1.11.300: shared
+        return ElectricSmelting.smeltable(level, stack);   // 0.1.11.300: shared
     }
 
     /**
@@ -230,7 +243,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     private boolean canProcessSlot(int inputSlot, int outputSlot) {
         // 0.1.11.357: the check alone, without copying the stacks (RecipeSlots.fits; prepare copied five stacks a lane)
         ItemStack result = laneResult(inputSlot);
-        return !result.isEmpty() && RecipeSlots.fits(itemHandler, inputSlot, 1, outputSlot == OUTPUT_SLOT_1 ? OUT_1 : OUT_2, java.util.List.of(result));
+        return !result.isEmpty() && RecipeSlots.fits(itemHandler, inputSlot, 1, outputSlot == OUTPUT_SLOT_1 ? OUT_1 : OUT_2, List.of(result));
     }
 
     private static final int[] OUT_1 = {OUTPUT_SLOT_1}, OUT_2 = {OUTPUT_SLOT_2};
@@ -239,13 +252,13 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     private ItemStack laneResult(int inputSlot) {
         var recipe = findRecipe(inputSlot);
         // 0.1.10.13: a smelting recipe of another mod may give a null result (GitHub issue #18)
-        return recipe.isEmpty() ? ItemStack.EMPTY : com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe.get().value(), level.registryAccess());
+        return recipe.isEmpty() ? ItemStack.EMPTY : RecipeResults.of(recipe.get().value(), level.registryAccess());
     }
 
     private Optional<RecipeSlots.Prepared> prepareLane(int inputSlot, int outputSlot) {
         ItemStack result = laneResult(inputSlot);
         if (result.isEmpty()) return Optional.empty();
-        return RecipeSlots.prepare(itemHandler, inputSlot, 1, outputSlot == OUTPUT_SLOT_1 ? OUT_1 : OUT_2, java.util.List.of(result));
+        return RecipeSlots.prepare(itemHandler, inputSlot, 1, outputSlot == OUTPUT_SLOT_1 ? OUT_1 : OUT_2, List.of(result));
     }
 
     /**
@@ -321,25 +334,25 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
 
     /** 0.1.11.113: why the furnace runs, heats or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
+        if (level == null) return ProcessStatus.NO_INPUT;
+        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
         if (itemHandler.getStackInSlot(INPUT_SLOT_1).isEmpty() && itemHandler.getStackInSlot(INPUT_SLOT_2).isEmpty())
-            return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
+            return ProcessStatus.NO_INPUT;
         if (findRecipe(INPUT_SLOT_1).isEmpty() && findRecipe(INPUT_SLOT_2).isEmpty())
-            return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        if (!canWork()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
+            return ProcessStatus.NO_RECIPE;
+        if (!canWork()) return ProcessStatus.OUTPUT_FULL;
         if (isWorking()) return smeltRate() <= 0
-            ? com.miophas.singularity_iteration.common.processing.ProcessStatus.HEATING : com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
+            ? ProcessStatus.HEATING : ProcessStatus.RUNNING;
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
+        return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
     }
 
     /** True with a Thermal Retention Unit in an upgrade slot (0.1.9.1). */
     public boolean thermalRetention() {
         for (int slot = UPGRADE_SLOT_1; slot <= UPGRADE_SLOT_2; slot++) {
             ItemStack stack = itemHandler.getStackInSlot(slot);
-            if (stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade u
-                    && u.getLocalUpgradeType() == com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade.UpgradeType.THERMAL_RETENTION) return true;
+            if (stack.getItem() instanceof mio_icif_upgrade u
+                    && u.getLocalUpgradeType() == mio_icif_upgrade.UpgradeType.THERMAL_RETENTION) return true;
         }
         return false;
     }
@@ -382,7 +395,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
      */
     private void finishSmeltingBoth() {
         // 0.1.11.357: each lane planned once (both lanes were planned three times over)
-        var lanes = new java.util.ArrayList<RecipeSlots.Prepared>(2);
+        var lanes = new ArrayList<RecipeSlots.Prepared>(2);
         float xp = 0;
         for (int lane = 0; lane < 2; lane++) {
             int in = lane == 0 ? INPUT_SLOT_1 : INPUT_SLOT_2;
@@ -404,11 +417,11 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     }
 
     /** Banked smelting XP, collected straight into the player's experience bar. */
-    private final com.miophas.singularity_iteration.common.processing.StoredExperience storedXp = new com.miophas.singularity_iteration.common.processing.StoredExperience();
+    private final StoredExperience storedXp = new StoredExperience();
 
     public float getStoredExperience() { return storedXp.get(); }
 
-    public int collectExperience(net.minecraft.server.level.ServerPlayer player) {
+    public int collectExperience(ServerPlayer player) {
         int given = storedXp.collect(player);
         if (given > 0) setChanged();
         return given;
@@ -429,7 +442,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
 
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
 
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+        blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     @Override
@@ -469,13 +482,13 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         var r1 = findRecipe(INPUT_SLOT_1);
         var r2 = findRecipe(INPUT_SLOT_2);
         ItemStack res1 = laneResult(INPUT_SLOT_1), res2 = laneResult(INPUT_SLOT_2);
-        int n1 = res1.isEmpty() ? 0 : RecipeSlots.batchFits(itemHandler, INPUT_SLOT_1, 1, OUT_1, java.util.List.of(res1), max);
-        int n2 = res2.isEmpty() ? 0 : RecipeSlots.batchFits(itemHandler, INPUT_SLOT_2, 1, OUT_2, java.util.List.of(res2), max);
+        int n1 = res1.isEmpty() ? 0 : RecipeSlots.batchFits(itemHandler, INPUT_SLOT_1, 1, OUT_1, List.of(res1), max);
+        int n2 = res2.isEmpty() ? 0 : RecipeSlots.batchFits(itemHandler, INPUT_SLOT_2, 1, OUT_2, List.of(res2), max);
         int done = Math.max(n1, n2);
         if (done <= 0) return 0;
-        var lanes = new java.util.ArrayList<RecipeSlots.Prepared>(2);
-        if (n1 > 0) RecipeSlots.prepareBatch(itemHandler, INPUT_SLOT_1, 1, OUT_1, java.util.List.of(res1), n1).ifPresent(lanes::add);
-        if (n2 > 0) RecipeSlots.prepareBatch(itemHandler, INPUT_SLOT_2, 1, OUT_2, java.util.List.of(res2), n2).ifPresent(lanes::add);
+        var lanes = new ArrayList<RecipeSlots.Prepared>(2);
+        if (n1 > 0) RecipeSlots.prepareBatch(itemHandler, INPUT_SLOT_1, 1, OUT_1, List.of(res1), n1).ifPresent(lanes::add);
+        if (n2 > 0) RecipeSlots.prepareBatch(itemHandler, INPUT_SLOT_2, 1, OUT_2, List.of(res2), n2).ifPresent(lanes::add);
         if (lanes.size() != (n1 > 0 ? 1 : 0) + (n2 > 0 ? 1 : 0)) return 0;
         var batch = RecipeSlots.combine(lanes);
         if (batch.isEmpty() || !batch.get().commit()) return 0;
@@ -517,9 +530,9 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         heatHold = s.io("heat_hold", heatHold);
         if (s.loading()) {
             CompoundTag tag = s.tag();
-            if (tag.contains("heat", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) heatStorage.setHeat(tag.getLong("heat"));
-            else if (tag.contains("heat_percent", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC))
-                heatStorage.setHeat(com.miophas.singularity_iteration.core.api.util.BoundedUnits.multiplyDivide(Math.max(0, Math.min(100, tag.getLong("heat_percent"))), HEAT_CAPACITY, 100));
+            if (tag.contains("heat", Tag.TAG_ANY_NUMERIC)) heatStorage.setHeat(tag.getLong("heat"));
+            else if (tag.contains("heat_percent", Tag.TAG_ANY_NUMERIC))
+                heatStorage.setHeat(BoundedUnits.multiplyDivide(Math.max(0, Math.min(100, tag.getLong("heat_percent"))), HEAT_CAPACITY, 100));
             // 0.1.11.113: the temperature; an old save carries its heat over as the same share of the range
             if (tag.contains("induction_temperature")) temperature = Math.max(AMBIENT, Math.min(MAX_TEMPERATURE, tag.getDouble("induction_temperature")));
             else temperature = AMBIENT + (MAX_TEMPERATURE - AMBIENT) * Math.max(0, Math.min(1, heatStorage.getHeatStored() / (double) HEAT_CAPACITY));
@@ -568,14 +581,14 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.induction_elc");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.induction_elc");
     }
 
     @Override
     @Nullable
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.InductionElcMenu(
+        return new InductionElcMenu(
             containerId, playerInventory, this);
     }
 }

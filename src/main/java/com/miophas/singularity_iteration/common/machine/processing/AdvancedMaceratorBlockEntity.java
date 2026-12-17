@@ -27,6 +27,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.processing.SiMaterials;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 
 /**
  * 进阶旋风打粉机 (advanced cyclone macerator). 0.1.11.109 (processing overhaul M2): a dry air-swept mill with a cyclone
@@ -49,7 +53,7 @@ import org.jetbrains.annotations.Nullable;
  * load unchanged; the rotor starts at rest.
  */
 @SuppressWarnings("null")
-public class AdvancedMaceratorBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements ProcessCost.Source {
+public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements ProcessCost.Source {
     public static final int INPUT_SLOT = 0, OUTPUT_SLOT = 1, BATTERY_SLOT = 2, UPGRADE_SLOT_START = 3, SLOT_COUNT = 7;
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).output(1).battery().upgrade(4).build();
 
@@ -75,11 +79,11 @@ public class AdvancedMaceratorBlockEntity extends com.miophas.singularity_iterat
     private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, mio_icif_PowderRecipe> recipeCache =
         new RecipeLookupCache<>(mio_icif_ModRecipes.POWDER_TYPE);
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
-    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic = new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+    private final SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic = new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
         (lvl, input) -> recipeCache.find(lvl, new mio_icif_SingleItemRecipeInput(input)), mio_icif_PowderRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
 
     @Override
-    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic() {
+    protected SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic() {
         return recipeLogic;
     }
 
@@ -112,13 +116,13 @@ public class AdvancedMaceratorBlockEntity extends com.miophas.singularity_iterat
     // ---- recipe ------------------------------------------------------------------------------------------------------
 
     private Optional<RecipeHolder<mio_icif_PowderRecipe>> findRecipe() {
-        return currentOperation().map(com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe.Operation::recipe);
+        return currentOperation().map(SingleInputRecipe.Operation::recipe);
     }
 
     private boolean isCrushable(ItemStack stack) {
         if (level == null || stack.isEmpty()) return false;
         // the count is ignored here, so a recipe that takes several items accepts fewer while they are put in
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_ModRecipes.POWDER_TYPE.get(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
+        return RecipeProbe.has(level, mio_icif_ModRecipes.POWDER_TYPE.get(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
     }
 
     @Override
@@ -141,7 +145,7 @@ public class AdvancedMaceratorBlockEntity extends com.miophas.singularity_iterat
     protected long getProcessingCapacity() {
         double perOperation = frozenOperationEnergy(   // 0.1.11.294: no larger past one operation a tick
             MAX_OPERATION_ENERGY * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier());
-        return baseCapacity + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS
+        return baseCapacity + upgradeStats.getEnergyStorageCount() * MachineUpgradeStats.ENERGY_STORAGE_BONUS
             + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());   // 0.1.11.286: or one tick of parallel operations
     }
 
@@ -180,7 +184,7 @@ public class AdvancedMaceratorBlockEntity extends com.miophas.singularity_iterat
     /** 0.1.11.110: the work index of the input ×10 (0 without input), for the screen. */
     public int workIndexTenths() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        return input.isEmpty() ? 0 : (int) Math.round(com.miophas.singularity_iteration.common.processing.SiMaterials.workIndexOrDefault(input) * 10);
+        return input.isEmpty() ? 0 : (int) Math.round(SiMaterials.workIndexOrDefault(input) * 10);
     }
 
     public double getRotorSpeed() { return speed; }
@@ -240,7 +244,7 @@ public class AdvancedMaceratorBlockEntity extends com.miophas.singularity_iterat
         if (level.isClientSide()) return;
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
         blockEntity.turnRotor();
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);
+        blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);
     }
 
     @Override

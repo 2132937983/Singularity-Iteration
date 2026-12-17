@@ -25,6 +25,8 @@ import net.minecraft.world.entity.MobCategory;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.miophas.singularity_iteration.common.item.tools.NanoEnergyArrow;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
 /**
  * Entity registry.
@@ -67,10 +69,10 @@ public static final DeferredHolder<EntityType<?>, EntityType<mio_icif_plasma_bul
                 .build("energy_bullet"));
 
     /** 0.1.11.328: the nano bow's hard-light arrow (no arrow carried). */
-    public static final DeferredHolder<EntityType<?>, EntityType<com.miophas.singularity_iteration.common.item.tools.NanoEnergyArrow>> NANO_ENERGY_ARROW =
+    public static final DeferredHolder<EntityType<?>, EntityType<NanoEnergyArrow>> NANO_ENERGY_ARROW =
         ENTITIES.register("nano_energy_arrow",
-            () -> EntityType.Builder.<com.miophas.singularity_iteration.common.item.tools.NanoEnergyArrow>of(
-                    com.miophas.singularity_iteration.common.item.tools.NanoEnergyArrow::new, MobCategory.MISC)
+            () -> EntityType.Builder.<NanoEnergyArrow>of(
+                    NanoEnergyArrow::new, MobCategory.MISC)
                 .sized(0.5f, 0.5f)
                 .eyeHeight(0.13F)
                 .clientTrackingRange(4)
@@ -163,7 +165,7 @@ public static final DeferredHolder<EntityType<?>, EntityType<mio_icif_sticky_dyn
      * 在通用设置阶段设置实体类型
      * @param event 通用设置事件
      */
-    private static void onCommonSetup(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) {
+    private static void onCommonSetup(FMLCommonSetupEvent event) {
         // 将注册的实体类型设置给镭射枪
         mio_icif_laser_miner.setLaserBulletEntity(LASER_BULLET.get());
         // 将注册的实体类型设置给等离子射线枪

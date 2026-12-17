@@ -27,6 +27,17 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
+import com.miophas.singularity_iteration.common.item.cell.mio_icif_dynamic_cell;
+import com.miophas.singularity_iteration.core.api.item.BatteryTransfer;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
+import java.util.List;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * 物品 API 实现
@@ -122,13 +133,13 @@ public class ItemAPIImpl implements IItemAPI {
     @Override
     public long chargeBattery(ItemStack stack, long amount, boolean simulate) {
         return stack.getItem() instanceof IBatteryItem battery
-            ? com.miophas.singularity_iteration.core.api.item.BatteryTransfer.transfer(stack, battery, amount, true, simulate) : 0L;
+            ? BatteryTransfer.transfer(stack, battery, amount, true, simulate) : 0L;
     }
 
     @Override
     public long dischargeBattery(ItemStack stack, long amount, boolean simulate) {
         return stack.getItem() instanceof IBatteryItem battery
-            ? com.miophas.singularity_iteration.core.api.item.BatteryTransfer.transfer(stack, battery, amount, false, simulate) : 0L;
+            ? BatteryTransfer.transfer(stack, battery, amount, false, simulate) : 0L;
     }
 
     // ========== 电动工具 API ==========
@@ -168,13 +179,13 @@ public class ItemAPIImpl implements IItemAPI {
     @Override
     public long chargeElectricTool(ItemStack stack, long amount, boolean simulate) {
         return stack.getItem() instanceof IElectricToolItem battery
-            ? com.miophas.singularity_iteration.core.api.item.BatteryTransfer.transfer(stack, battery, amount, true, simulate) : 0L;
+            ? BatteryTransfer.transfer(stack, battery, amount, true, simulate) : 0L;
     }
 
     @Override
     public long dischargeElectricTool(ItemStack stack, long amount, boolean simulate) {
         return stack.getItem() instanceof IElectricToolItem battery
-            ? com.miophas.singularity_iteration.core.api.item.BatteryTransfer.transfer(stack, battery, amount, false, simulate) : 0L;
+            ? BatteryTransfer.transfer(stack, battery, amount, false, simulate) : 0L;
     }
 
     @Override
@@ -222,13 +233,13 @@ public class ItemAPIImpl implements IItemAPI {
     @Override
     public long chargeElectricArmor(ItemStack stack, long amount, boolean simulate) {
         return stack.getItem() instanceof IElectricArmorItem battery
-            ? com.miophas.singularity_iteration.core.api.item.BatteryTransfer.transfer(stack, battery, amount, true, simulate) : 0L;
+            ? BatteryTransfer.transfer(stack, battery, amount, true, simulate) : 0L;
     }
 
     @Override
     public long dischargeElectricArmor(ItemStack stack, long amount, boolean simulate) {
         return stack.getItem() instanceof IElectricArmorItem battery
-            ? com.miophas.singularity_iteration.core.api.item.BatteryTransfer.transfer(stack, battery, amount, false, simulate) : 0L;
+            ? BatteryTransfer.transfer(stack, battery, amount, false, simulate) : 0L;
     }
 
     @Override
@@ -279,15 +290,15 @@ public class ItemAPIImpl implements IItemAPI {
     }
 
     @Override
-    public net.minecraft.core.Direction getUpgradeDirection(ItemStack stack) {
+    public Direction getUpgradeDirection(ItemStack stack) {
         if (stack.getItem() instanceof IUpgradeItem upgrade) {
             if (upgrade.isDirectional()) {
-                net.minecraft.world.item.component.CustomData customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                net.minecraft.nbt.CompoundTag tag = customData != null ? customData.copyTag() : new net.minecraft.nbt.CompoundTag();
+                CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+                CompoundTag tag = customData != null ? customData.copyTag() : new CompoundTag();
                 if (tag.contains("dir")) {
                     int rawDir = tag.getByte("dir");
                     if (rawDir >= 1 && rawDir <= 6) {
-                        return net.minecraft.core.Direction.values()[rawDir - 1];
+                        return Direction.values()[rawDir - 1];
                     }
                 }
             }
@@ -480,15 +491,15 @@ public class ItemAPIImpl implements IItemAPI {
     }
 
     @Override
-    public net.neoforged.neoforge.fluids.FluidStack getFluidCellContent(ItemStack stack) {
+    public FluidStack getFluidCellContent(ItemStack stack) {
         if (stack.getItem() instanceof IFluidCellItem cell) {
             return cell.getFluid(stack);
         }
-        return net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+        return FluidStack.EMPTY;
     }
 
     @Override
-    public boolean canFluidCellHold(ItemStack stack, net.minecraft.world.level.material.Fluid fluid) {
+    public boolean canFluidCellHold(ItemStack stack, Fluid fluid) {
         if (stack.getItem() instanceof IFluidCellItem cell) {
             return cell.canHoldFluid(fluid);
         }
@@ -496,7 +507,7 @@ public class ItemAPIImpl implements IItemAPI {
     }
 
     @Override
-    public int fillFluidCell(ItemStack stack, net.neoforged.neoforge.fluids.FluidStack fluid, boolean simulate) {
+    public int fillFluidCell(ItemStack stack, FluidStack fluid, boolean simulate) {
         if (stack.getItem() instanceof IFluidCellItem cell) {
             return cell.fill(stack, fluid, simulate);
         }
@@ -504,11 +515,11 @@ public class ItemAPIImpl implements IItemAPI {
     }
 
     @Override
-    public net.neoforged.neoforge.fluids.FluidStack drainFluidCell(ItemStack stack, int amount, boolean simulate) {
+    public FluidStack drainFluidCell(ItemStack stack, int amount, boolean simulate) {
         if (stack.getItem() instanceof IFluidCellItem cell) {
             return cell.drain(stack, amount, simulate);
         }
-        return net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+        return FluidStack.EMPTY;
     }
 
     @Override
@@ -520,7 +531,7 @@ public class ItemAPIImpl implements IItemAPI {
     }
 
     @Override
-    public ItemStack getFluidCellFilledContainer(ItemStack stack, net.minecraft.world.level.material.Fluid fluid) {
+    public ItemStack getFluidCellFilledContainer(ItemStack stack, Fluid fluid) {
         if (stack.getItem() instanceof IFluidCellItem cell) {
             return cell.getFilledContainer(stack, fluid);
         }
@@ -529,16 +540,16 @@ public class ItemAPIImpl implements IItemAPI {
 
     @Override
     public boolean isDynamicFluidCell(ItemStack stack) {
-        return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.cell.mio_icif_dynamic_cell;
+        return stack.getItem() instanceof mio_icif_dynamic_cell;
     }
 
     @Override
-    public ItemStack createDynamicFluidCell(net.minecraft.world.level.material.Fluid fluid, int amount) {
+    public ItemStack createDynamicFluidCell(Fluid fluid, int amount) {
         if (fluid == null || fluid == Fluids.EMPTY || amount <= 0) {
             return ItemStack.EMPTY;
         }
         
-        var dynamicCellItem = com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.CELL_EMPTY.get();
+        var dynamicCellItem = mio_icif_cells.CELL_EMPTY.get();
         if (dynamicCellItem == null) {
             return ItemStack.EMPTY;
         }
@@ -546,8 +557,8 @@ public class ItemAPIImpl implements IItemAPI {
         ItemStack stack = new ItemStack(dynamicCellItem);
         int fillAmount = Math.min(amount, dynamicCellItem.getCapacity());
         
-        if (dynamicCellItem instanceof com.miophas.singularity_iteration.common.item.cell.mio_icif_dynamic_cell dynamicCell) {
-            dynamicCell.writeFluidToNBT(stack, new net.neoforged.neoforge.fluids.FluidStack(fluid, fillAmount));
+        if (dynamicCellItem instanceof mio_icif_dynamic_cell dynamicCell) {
+            dynamicCell.writeFluidToNBT(stack, new FluidStack(fluid, fillAmount));
         }
         
         return stack;
@@ -556,33 +567,33 @@ public class ItemAPIImpl implements IItemAPI {
     // ========== 装甲特性 API 实现 ==========
 
     @Override
-    public java.util.List<ArmorFeatureInfo> getArmorFeatures(ItemStack stack) {
-        return com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.features(stack);
+    public List<ArmorFeatureInfo> getArmorFeatures(ItemStack stack) {
+        return ArmorFeatures.features(stack);
     }
 
     @Override
     public boolean toggleArmorFeature(ItemStack stack, String featureKey) {
-        return com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.toggle(stack, featureKey);
+        return ArmorFeatures.toggle(stack, featureKey);
     }
 
     @Override
     public boolean isArmorFeatureEnabled(ItemStack stack, String featureKey) {
-        return com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.isEnabled(stack, featureKey);
+        return ArmorFeatures.isEnabled(stack, featureKey);
     }
 
     @Override
     public void setArmorFeatureEnabled(ItemStack stack, String featureKey, boolean enabled) {
-        com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.setEnabled(stack, featureKey, enabled);
+        ArmorFeatures.setEnabled(stack, featureKey, enabled);
     }
 
     @Override
     public boolean cycleArmorFeature(ItemStack stack, String featureKey) {
-        return com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.cycleMode(stack, featureKey);
+        return ArmorFeatures.cycleMode(stack, featureKey);
     }
 
     @Override
     public ArmorFeatureInfo getArmorFeatureInfo(ItemStack stack, String featureKey) {
-        return com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.find(stack, featureKey);
+        return ArmorFeatures.find(stack, featureKey);
     }
 
     @Override

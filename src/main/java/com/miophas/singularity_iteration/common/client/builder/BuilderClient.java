@@ -11,6 +11,17 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import com.miophas.singularity_iteration.common.builder.BuilderPlanPackets;
+import com.miophas.singularity_iteration.common.builder.BuilderUploadPackets;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 
 /** Client registrations of the Blueprint Builder system (0.1.8.0). */
 public final class BuilderClient {
@@ -30,20 +41,20 @@ public final class BuilderClient {
 
         /** 0.1.11.185: turning and mirroring the blueprint while it is placed in the world. */
         @SubscribeEvent
-        static void keys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
-            BuilderAdjust.ROTATE = new net.minecraft.client.KeyMapping("key.mio_icif.blueprint_rotate", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
-                com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_R, "key.category.mio_icif");
-            BuilderAdjust.MIRROR = new net.minecraft.client.KeyMapping("key.mio_icif.blueprint_mirror", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
-                com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_M, "key.category.mio_icif");
+        static void keys(RegisterKeyMappingsEvent event) {
+            BuilderAdjust.ROTATE = new KeyMapping("key.mio_icif.blueprint_rotate", KeyConflictContext.IN_GAME,
+                InputConstants.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_R, "key.category.mio_icif");
+            BuilderAdjust.MIRROR = new KeyMapping("key.mio_icif.blueprint_mirror", KeyConflictContext.IN_GAME,
+                InputConstants.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_M, "key.category.mio_icif");
             event.register(BuilderAdjust.ROTATE);
             event.register(BuilderAdjust.MIRROR);
         }
 
         @SubscribeEvent
-        static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        static void setup(FMLClientSetupEvent event) {
             RtsDroneAssist.CLIENT_HOOK = RtsDroneVisuals::accept;
-            com.miophas.singularity_iteration.common.builder.BuilderUploadPackets.CLIENT_HOOK = BlueprintUploadClient::onStatus;   // 0.1.11.182
-            com.miophas.singularity_iteration.common.builder.BuilderPlanPackets.CLIENT_HOOK = BuilderGhosts::accept;   // 0.1.11.184
+            BuilderUploadPackets.CLIENT_HOOK = BlueprintUploadClient::onStatus;   // 0.1.11.182
+            BuilderPlanPackets.CLIENT_HOOK = BuilderGhosts::accept;   // 0.1.11.184
         }
     }
 
@@ -64,18 +75,18 @@ public final class BuilderClient {
         }
 
         @SubscribeEvent
-        static void scroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) { BuilderAdjust.scroll(event); }
+        static void scroll(InputEvent.MouseScrollingEvent event) { BuilderAdjust.scroll(event); }
 
         @SubscribeEvent
-        static void interact(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered event) { BuilderAdjust.interact(event); }
+        static void interact(InputEvent.InteractionKeyMappingTriggered event) { BuilderAdjust.interact(event); }
 
         @SubscribeEvent
-        static void hud(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event) { BuilderAdjust.hud(event); }
+        static void hud(RenderGuiEvent.Post event) { BuilderAdjust.hud(event); }
 
         @SubscribeEvent
-        static void opening(net.neoforged.neoforge.client.event.ScreenEvent.Opening event) { BuilderAdjust.opening(event); }   // 0.1.11.186
+        static void opening(ScreenEvent.Opening event) { BuilderAdjust.opening(event); }   // 0.1.11.186
 
         @SubscribeEvent
-        static void loggedOut(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) { BuilderAdjust.clear(); }
+        static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) { BuilderAdjust.clear(); }
     }
 }

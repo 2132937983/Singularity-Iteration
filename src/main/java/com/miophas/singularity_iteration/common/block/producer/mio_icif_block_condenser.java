@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.CondenserMenu;
 
 /**
  * 冷凝机方块类
@@ -93,7 +94,7 @@ public class mio_icif_block_condenser extends mio_icif_entity_block {
 
     private static void openGui(Level level, BlockPos pos, Player player, mio_icif_condenser condenser) {
         MenuProvider menuProvider = new SimpleMenuProvider(
-            (containerId, playerInventory, playerEntity) -> new com.miophas.singularity_iteration.common.menu.producer.CondenserMenu(containerId, playerInventory, condenser),
+            (containerId, playerInventory, playerEntity) -> new CondenserMenu(containerId, playerInventory, condenser),
             Component.translatable("container.mio_icif.condenser")
         );
         player.openMenu(menuProvider);

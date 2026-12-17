@@ -34,6 +34,20 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import com.miophas.singularity_iteration.common.reactor.ChamberTopology;
+import com.miophas.singularity_iteration.common.suit.ArmorHitFx;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
+import com.miophas.singularity_iteration.common.util.mio_icif_tags;
+import com.miophas.singularity_iteration.core.api.item.EnergySaving;
+import com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * 主事件处理器
@@ -56,28 +70,28 @@ public class mio_icif_events {
     }
 
     @SubscribeEvent
-    public static void onRadiationPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+    public static void onRadiationPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         if (player.level().isClientSide || !radiationDue(player)) return;
         if (NuclearRadiationHandler.hasNuclearItem(player)) NuclearRadiationHandler.applyRadiationEffect(player);
     }
 
     /** Creatures (not players) that wear a nuclear item in an armour or body slot. Server thread only. */
-    private static final java.util.Set<LivingEntity> NUCLEAR_WEARERS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private static final Set<LivingEntity> NUCLEAR_WEARERS = Collections.newSetFromMap(new WeakHashMap<>());
 
     @SubscribeEvent
     public static void onRadiationEquipment(LivingEquipmentChangeEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity instanceof Player || entity.level().isClientSide) return;
         if (event.getSlot().isArmor() || event.getSlot() == EquipmentSlot.BODY) {
-            if (event.getTo().is(com.miophas.singularity_iteration.common.util.mio_icif_tags.NUCLEAR)) NUCLEAR_WEARERS.add(entity);
+            if (event.getTo().is(mio_icif_tags.NUCLEAR)) NUCLEAR_WEARERS.add(entity);
         }
     }
 
     @SubscribeEvent
     public static void onRadiationLevelTick(LevelTickEvent.Post event) {
         if (event.getLevel().isClientSide() || NUCLEAR_WEARERS.isEmpty()) return;
-        java.util.Iterator<LivingEntity> it = NUCLEAR_WEARERS.iterator();
+        Iterator<LivingEntity> it = NUCLEAR_WEARERS.iterator();
         while (it.hasNext()) {
             LivingEntity entity = it.next();
             if (entity.level() != event.getLevel()) continue;
@@ -132,7 +146,7 @@ public class mio_icif_events {
                 event.setCanceled(true);
                 return;
             }
-            long energyPerDamage = com.miophas.singularity_iteration.core.api.item.EnergySaving.rate(boots, quantumBoots.getEnergyPerDamage());
+            long energyPerDamage = EnergySaving.rate(boots, quantumBoots.getEnergyPerDamage());
             long energyCost = fallDamage * energyPerDamage;
             if (itemApi.getElectricArmorStored(boots) >= energyCost) {
                 itemApi.dischargeElectricArmor(boots, energyCost, false);
@@ -151,23 +165,23 @@ public class mio_icif_events {
 
             if (fallDistance <= mio_icif_boots_nano.FULL_ABSORB_FALL_DISTANCE) {
                 int blocksOverFree = (int) (fallDistance - mio_icif_boots_nano.FREE_FALL_DISTANCE);
-                long energyCost = com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(boots, (long) blocksOverFree * mio_icif_boots_nano.FALL_ENERGY_PER_BLOCK);
+                long energyCost = EnergySaving.apply(boots, (long) blocksOverFree * mio_icif_boots_nano.FALL_ENERGY_PER_BLOCK);
                 // 0.1.8.6 shock gel: the fall protection costs 70 % less (Mk.II 85 %)
                 long fullCost = energyCost;
-                energyCost = (long) Math.ceil(energyCost * com.miophas.singularity_iteration.common.suit.nano.NanoSuit.fallCostFactor(entity));
+                energyCost = (long) Math.ceil(energyCost * NanoSuit.fallCostFactor(entity));
                 if (itemApi.getElectricArmorStored(boots) >= energyCost) {
                     itemApi.dischargeElectricArmor(boots, energyCost, false);
-                    com.miophas.singularity_iteration.common.suit.nano.NanoSuit.gelSaved(entity, fullCost, energyCost);   // 0.1.11.350
+                    NanoSuit.gelSaved(entity, fullCost, energyCost);   // 0.1.11.350
                     event.setCanceled(true);
                 }
             } else {
-                long energyCost = com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(boots, (long) (mio_icif_boots_nano.FULL_ABSORB_FALL_DISTANCE - mio_icif_boots_nano.FREE_FALL_DISTANCE)
+                long energyCost = EnergySaving.apply(boots, (long) (mio_icif_boots_nano.FULL_ABSORB_FALL_DISTANCE - mio_icif_boots_nano.FREE_FALL_DISTANCE)
                         * mio_icif_boots_nano.FALL_ENERGY_PER_BLOCK);
                 long fullCost = energyCost;
-                energyCost = (long) Math.ceil(energyCost * com.miophas.singularity_iteration.common.suit.nano.NanoSuit.fallCostFactor(entity));
+                energyCost = (long) Math.ceil(energyCost * NanoSuit.fallCostFactor(entity));
                 if (itemApi.getElectricArmorStored(boots) >= energyCost) {
                     itemApi.dischargeElectricArmor(boots, energyCost, false);
-                    com.miophas.singularity_iteration.common.suit.nano.NanoSuit.gelSaved(entity, fullCost, energyCost);   // 0.1.11.350
+                    NanoSuit.gelSaved(entity, fullCost, energyCost);   // 0.1.11.350
                     event.setDistance(fallDistance - mio_icif_boots_nano.FULL_ABSORB_FALL_DISTANCE);
                 }
             }
@@ -223,7 +237,7 @@ public class mio_icif_events {
         // except void / kill / starvation / world border. See ElectricArmorDamage.
         var result = ElectricArmorDamage.absorb(entity, source, damage);
         // 0.1.10.32 (S-6): the hit ripple over a quantum suit
-        com.miophas.singularity_iteration.common.suit.ArmorHitFx.absorbed(entity, source, damage, result.absorbed());
+        ArmorHitFx.absorbed(entity, source, damage, result.absorbed());
         if (result.absorbed() > 0) {
             event.setNewDamage(Math.max(0, damage - result.absorbed()));
         }
@@ -234,10 +248,10 @@ public class mio_icif_events {
      * reduced. Vanilla adds the food exhaustion of the damage type after the
      * Pre event. A powered suit carries that load, so the Post event restores it.
      */
-    private static final java.util.Map<Player, Float> HIT_EXHAUSTION = new java.util.WeakHashMap<>();
+    private static final Map<Player, Float> HIT_EXHAUSTION = new WeakHashMap<>();
 
     /** Runs after the armor handler and the deflector (LOW): records the exhaustion of a reduced hit. */
-    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDamageGuard(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) return;
         if (event.getNewDamage() < event.getOriginalDamage() && wearsPoweredElectricArmor(player))
@@ -297,7 +311,7 @@ public class mio_icif_events {
      * 按已加载的相邻核心数量检查反应仓，失去唯一连接时正常移除并掉落。
      */
     private static void checkChamberMultipleReactors(Level level,BlockPos chamberPos) {
-        com.miophas.singularity_iteration.common.reactor.ChamberTopology.checkAndDrop(level,chamberPos);
+        ChamberTopology.checkAndDrop(level,chamberPos);
     }
 
     /**
@@ -307,13 +321,13 @@ public class mio_icif_events {
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         mio_icif_KeyboardManager.removePlayerReferences(event.getEntity());
-        com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController.removePlayer(event.getEntity());
+        JetpackFlightController.removePlayer(event.getEntity());
     }
 
     /** Drop per-dimension explosion work as soon as a level unloads. */
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+        if (event.getLevel() instanceof ServerLevel level) {
             NukeExplosionScheduler.clear(level);
         }
     }
@@ -321,12 +335,12 @@ public class mio_icif_events {
     @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         // Held key snapshots remain valid; only activity in the old dimension expires.
-        com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController.removePlayer(event.getEntity());
+        JetpackFlightController.removePlayer(event.getEntity());
     }
 
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController.removePlayer(event.getEntity());
+        JetpackFlightController.removePlayer(event.getEntity());
     }
 
     @SubscribeEvent
@@ -334,7 +348,7 @@ public class mio_icif_events {
         if (event.getSlot() == EquipmentSlot.CHEST
                 && event.getFrom().getItem() != event.getTo().getItem()
                 && event.getEntity() instanceof Player player) {
-            com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController.removePlayer(player);
+            JetpackFlightController.removePlayer(player);
         }
     }
 

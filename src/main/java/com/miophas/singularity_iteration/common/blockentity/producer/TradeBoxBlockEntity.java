@@ -43,6 +43,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 
 /**
  * 0.1.10.42: the Basic and the Advanced Trade Box ({@link TradeBoxRules}, {@link TradeBoxes}). A box of its placer (the owner)
@@ -52,7 +54,7 @@ import org.jetbrains.annotations.Nullable;
  * basic box into an advanced one with its contents ({@link #upgrading}).
  */
 @SuppressWarnings("null")
-public class TradeBoxBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
+public class TradeBoxBlockEntity extends StatefulBlockEntity implements MenuProvider, BlockEntityCapabilities.ItemOwner {
     private static final String OWNER_KEY = "ActionOwner";
     private static final GameProfile NO_LEGACY = new GameProfile(new UUID(0L, 0L), "[SI trade box]");
 

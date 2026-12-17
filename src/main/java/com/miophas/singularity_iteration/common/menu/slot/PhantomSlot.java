@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.menu.slot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.SimpleContainer;
 
 @SuppressWarnings("null")
 public class PhantomSlot extends Slot {
@@ -11,7 +12,7 @@ public class PhantomSlot extends Slot {
     private final int stackSizeLimit;
 
     public PhantomSlot(int index, int x, int y, int stackSizeLimit) {
-        super(new net.minecraft.world.SimpleContainer(1), index, x, y);
+        super(new SimpleContainer(1), index, x, y);
         this.stackSizeLimit = stackSizeLimit;
     }
 

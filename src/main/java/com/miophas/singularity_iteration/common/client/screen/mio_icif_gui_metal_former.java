@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.ChatFormatting;
 
 /**
  * 金属成型机界面. 0.1.11.115 (processing overhaul M8): the instrument screen (docs/gui_processing_machines.md). The figure is
@@ -73,7 +74,7 @@ public class mio_icif_gui_metal_former extends ProcessInstrumentScreen<MetalForm
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: an icon in the figure window's corner
         iconButton(g, 0, ICON_CYCLE, false, 0, mouseX, mouseY,
-            List.of(Component.translatable(K + "switch_mode"), Component.translatable(K + "tip.switch_mode").withStyle(net.minecraft.ChatFormatting.GRAY)));
+            List.of(Component.translatable(K + "switch_mode"), Component.translatable(K + "tip.switch_mode").withStyle(ChatFormatting.GRAY)));
     }
 
     @Override

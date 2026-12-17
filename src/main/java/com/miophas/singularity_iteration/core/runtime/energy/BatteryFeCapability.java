@@ -6,10 +6,11 @@ import com.miophas.singularity_iteration.core.api.item.BatteryTransfer;
 import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage;
 
 /** Standard NeoForge FE view of an SI whole-EU battery item. */
 public final class BatteryFeCapability implements IEnergyStorage {
-    public static final int FE_PER_EU = com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage.FE_PER_EU;
+    public static final int FE_PER_EU = ILongEnergyStorage.FE_PER_EU;
     private final ItemStack stack;
     private final IBatteryItem battery;
 

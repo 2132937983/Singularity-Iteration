@@ -8,6 +8,7 @@ import net.minecraft.world.level.material.Fluid;
 
 import java.util.Collection;
 import java.util.Map;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Registry API of mio_icif.
@@ -248,7 +249,7 @@ public interface IMioIcifRegistries {
      * @param count the stack size
      * @return the ItemStack, or ItemStack.EMPTY if the item does not exist
      */
-    net.minecraft.world.item.ItemStack getItemStack(String id, int count);
+    ItemStack getItemStack(String id, int count);
 
     /**
      * Makes a new ItemStack with a stack size of 1.
@@ -256,7 +257,7 @@ public interface IMioIcifRegistries {
      * @param id the item ID (without namespace)
      * @return the ItemStack, or ItemStack.EMPTY if the item does not exist
      */
-    default net.minecraft.world.item.ItemStack getItemStack(String id) {
+    default ItemStack getItemStack(String id) {
         return getItemStack(id, 1);
     }
 

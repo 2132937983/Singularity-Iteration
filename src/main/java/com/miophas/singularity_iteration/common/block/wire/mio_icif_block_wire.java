@@ -56,6 +56,54 @@ import java.util.List;
 import java.util.ArrayDeque;
 import java.util.Queue;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.block.build.mio_icif_block_scaffold;
+import com.miophas.singularity_iteration.common.energy.GridRulesPacket;
+import com.miophas.singularity_iteration.common.integration.gt.GTCompat;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import com.miophas.singularity_iteration.core.api.energy.CableInsulation;
+import com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry;
+import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
+import com.miophas.singularity_iteration.core.api.item.ICutterItem;
+import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
+import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
+import com.miophas.singularity_iteration.core.runtime.energy.ForeignEnergyCables;
+import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.FairShareDistributor;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * Wire block.
@@ -80,8 +128,8 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
         Boolean.parseBoolean(System.getProperty("singularity_iteration.wireConnectDebug", "false"));
 
     /** 调试日志去重缓存（仅在开关打开时写入），避免同一个坐标+方向反复刷屏 */
-    private static final java.util.Set<String> WIRE_CONNECT_DEBUG_ONCE =
-        java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    private static final Set<String> WIRE_CONNECT_DEBUG_ONCE =
+        Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private static void logWireConnect(String reason, BlockPos pos, @Nullable Direction side,
                                        @Nullable BlockState state, @Nullable BlockEntity blockEntity) {
@@ -128,8 +176,8 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
      * 0.1.11.33 (cable audit W4): what surrounds the cable (scaffold, wet or set foam, disguise), one property in place of
      * the booleans foamlogged, foam_reinforced, foam_hardened and disguised. See {@link WireCasing}.
      */
-    public static final net.minecraft.world.level.block.state.properties.EnumProperty<WireCasing> CASING =
-        net.minecraft.world.level.block.state.properties.EnumProperty.create("casing", WireCasing.class);
+    public static final EnumProperty<WireCasing> CASING =
+        EnumProperty.create("casing", WireCasing.class);
 
     public static WireCasing casing(BlockState state) { return state.getValue(CASING); }
     /** Foam (wet or set) fills the block. */
@@ -159,7 +207,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
         for (int r = 2; r <= 6; r++) SHAPES_BY_RADIUS[r] = r == 2 ? CONNECTION_SHAPES : createConnectionShapes(r);
     }
     /** 0.1.11.152: shapes with a core wider than the arms (the EU detector, splitter and breaker cables), by arm * 8 + core. */
-    private static final java.util.Map<Integer, VoxelShape[]> SHAPES_BY_ARM_AND_CORE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Integer, VoxelShape[]> SHAPES_BY_ARM_AND_CORE = new ConcurrentHashMap<>();
     
     // 电缆等级
     protected final CableTier cableTier;
@@ -170,7 +218,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
     private final int shapeRadius;
     /** 0.1.11.152: half width of the core in pixels (its arms' half width unless the model draws a wider core). */
     private final int coreRadius;
-    private static final java.util.Map<CableTier, java.util.Map<Integer, mio_icif_block_wire>> LAYERS = new java.util.HashMap<>();
+    private static final Map<CableTier, Map<Integer, mio_icif_block_wire>> LAYERS = new HashMap<>();
     
     /**
      * Default constructor. It uses the LV tier.
@@ -228,7 +276,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
         // 0.1.11.29: only plain cables take part in "one layer more / less": the special cables (IV, 1 layer) took the
         // place of insulated glass fibre, so rubber on glass fibre made a splitter cable
         if (getClass() == mio_icif_block_wire.class)
-            LAYERS.computeIfAbsent(cableTier, ignored -> new java.util.HashMap<>()).put(layers, this);
+            LAYERS.computeIfAbsent(cableTier, ignored -> new HashMap<>()).put(layers, this);
         this.registerDefaultState(this.stateDefinition.any()
             .setValue(NORTH, false)
             .setValue(SOUTH, false)
@@ -261,12 +309,12 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
 
     public mio_icif_block_wire getBareCounterpart() {
         if (!insulated || getClass() != mio_icif_block_wire.class) return null;   // 0.1.11.29: the special cables have none
-        return LAYERS.getOrDefault(cableTier, java.util.Map.of()).getOrDefault(insulationLayers - 1, null);
+        return LAYERS.getOrDefault(cableTier, Map.of()).getOrDefault(insulationLayers - 1, null);
     }
 
     public mio_icif_block_wire getInsulatedCounterpart() {
         if (getClass() != mio_icif_block_wire.class) return null;
-        return LAYERS.getOrDefault(cableTier, java.util.Map.of()).getOrDefault(insulationLayers + 1, null);
+        return LAYERS.getOrDefault(cableTier, Map.of()).getOrDefault(insulationLayers + 1, null);
     }
     
     @Override
@@ -290,7 +338,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
 
     /** Iron-class scaffold (IC2: sprays into reinforced foam): a cable may be laid through it. */
     public static boolean isFoamScaffold(BlockState state) {
-        return state.getBlock() instanceof com.miophas.singularity_iteration.common.block.build.mio_icif_block_scaffold scaffold
+        return state.getBlock() instanceof mio_icif_block_scaffold scaffold
             && scaffold.getStrength() >= 3;
     }
 
@@ -301,12 +349,12 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
 
     private static BlockState wallOf(BlockState state) {
         return foamReinforced(state)
-            ? com.miophas.singularity_iteration.common.registry.mio_icif_blocks.CONSTRUCTION_WALL.get().defaultBlockState()
-            : com.miophas.singularity_iteration.common.registry.mio_icif_blocks.CONSTRUCTION_FOAM_WALL.get().defaultBlockState();
+            ? mio_icif_blocks.CONSTRUCTION_WALL.get().defaultBlockState()
+            : mio_icif_blocks.CONSTRUCTION_FOAM_WALL.get().defaultBlockState();
     }
 
     @Override
-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
         if (isEmbedded(state)) return wallOf(state).getBlock().getExplosionResistance();
         return super.getExplosionResistance(state, level, pos, explosion);
     }
@@ -325,9 +373,9 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
 
     /** Foam around a cable sets like a free foam block (IC2 harden time and light formula). */
     @Override
-    protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!foamlogged(state) || foamHardened(state)) return;
-        int tickSpeed = level.getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING);
+        int tickSpeed = level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING);
         if (tickSpeed <= 0) return;
         int hardenTime = foamReinforced(state) ? mio_icif_block_foam.HARDEN_TIME_REINFORCED : mio_icif_block_foam.HARDEN_TIME_NORMAL;
         float chance = mio_icif_block_foam.getHardenChance(level, pos, state, hardenTime) * 4096.0F / tickSpeed;
@@ -453,7 +501,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
     private boolean canConnectTo(BlockGetter level, BlockPos pos, @Nullable BlockPos fromPos) {
         if (fromPos != null) {
             Direction side = Direction.fromDelta(pos.getX() - fromPos.getX(), pos.getY() - fromPos.getY(), pos.getZ() - fromPos.getZ());
-            if (side != null && !com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile.connects(
+            if (side != null && !IColoredEnergyTile.connects(
                     level.getBlockEntity(fromPos), level.getBlockEntity(pos), side)) return false;
         }
         BlockState state = level.getBlockState(pos);
@@ -477,7 +525,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
         BlockEntity blockEntity = level.getBlockEntity(pos);
         // Independent transformers participate directly in the native grid and
         // deliberately expose no legacy EU capability; they still connect visually.
-        if (blockEntity instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity) {
+        if (blockEntity instanceof IndependentTransformerBlockEntity) {
             return true;
         }
         if (blockEntity instanceof AbstractEnergyBlockEntity || blockEntity instanceof mio_icif_wire) {
@@ -486,11 +534,11 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
         if (blockEntity instanceof IEnergyTile) {
             return true;
         }
-        if (blockEntity instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity) {
+        if (blockEntity instanceof AbstractHeatBlockEntity) {
             return true;
         }
 
-        if (level instanceof net.minecraft.world.level.Level realLevel) {
+        if (level instanceof Level realLevel) {
             try {
                 Direction side = null;
                 if (fromPos != null) {
@@ -520,21 +568,21 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
                     }
                 }
 
-                if (side != null && com.miophas.singularity_iteration.common.integration.gt.GTCompat.findSink(realLevel, pos, side) != null) {
+                if (side != null && GTCompat.findSink(realLevel, pos, side) != null) {
                     logWireConnect("GT能力 非空", pos, side, state, blockEntity);
                     return true;
                 }
 
                 // 检查 NeoForge 原生 FE 能力
-                net.neoforged.neoforge.energy.IEnergyStorage feSided = side != null
-                    ? realLevel.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, pos, side) : null;
-                net.neoforged.neoforge.energy.IEnergyStorage feNull = realLevel.getCapability(
-                    net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, pos, null);
+                IEnergyStorage feSided = side != null
+                    ? realLevel.getCapability(Capabilities.EnergyStorage.BLOCK, pos, side) : null;
+                IEnergyStorage feNull = realLevel.getCapability(
+                    Capabilities.EnergyStorage.BLOCK, pos, null);
 
                 // 0.1.10.39: universal cables: any FE block (machines that take FE, generators that push or give it), but no
                 // cable of another mod (ForeignEnergyCables)
                 if ((feSided != null || feNull != null)
-                        && !com.miophas.singularity_iteration.core.runtime.energy.ForeignEnergyCables.is(realLevel, pos)) {
+                        && !ForeignEnergyCables.is(realLevel, pos)) {
                     return true;
                 }
 
@@ -546,7 +594,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
                 if (WIRE_CONNECT_DEBUG) {
                     Singularity_Iteration.LOGGER.error("[WireConnect-DEBUG] 电线连接检查异常 at {}: {}", pos, e.getMessage());
                 }
-                com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report(
+                QuietFailures.report(
                     "wire-connect", "Cable connection check against " + pos, e);
                 return false;
             }
@@ -600,51 +648,51 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
     }
 
     @Override
-    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (stack.is(net.minecraft.world.item.Items.SAND) && foamlogged(state) && !foamHardened(state)) {
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+        if (stack.is(Items.SAND) && foamlogged(state) && !foamHardened(state)) {
             if (!level.isClientSide) {
                 hardenFoam(level, pos, state);               // IC2: sand sets foam at once
                 if (!player.getAbilities().instabuild) stack.shrink(1);
             }
-            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         // 0.1.8.0: the cutter strips with or without Shift (the cutter item now bypasses the
         // vanilla sneak rule). The stripped rubber goes to the player, or drops when the inventory is full.
         // 0.1.11.29: not through foam or a set wall (the cable inside cannot be reached)
-        if (stack.getItem() instanceof com.miophas.singularity_iteration.core.api.item.ICutterItem && !foamlogged(state)
+        if (stack.getItem() instanceof ICutterItem && !foamlogged(state)
                 && getBareCounterpart() != null && level.getBlockEntity(pos) instanceof mio_icif_wire wire) {
             if (!level.isClientSide) {
                 wire.changeInsulation(getBareCounterpart());
                 level.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.8F, 1.3F);
                 if (!player.getAbilities().instabuild) {
                     stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-                    ItemStack rubber = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                        net.minecraft.resources.ResourceLocation.parse("mio_icif:resource/item_rubber")));
+                    ItemStack rubber = new ItemStack(BuiltInRegistries.ITEM.get(
+                        ResourceLocation.parse("mio_icif:resource/item_rubber")));
                     if (!player.getInventory().add(rubber)) Block.popResource(level, pos, rubber);
                 }
             }
-            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (stack.getItem() instanceof net.minecraft.world.item.DyeItem dye
+        if (stack.getItem() instanceof DyeItem dye
                 && level.getBlockEntity(pos) instanceof mio_icif_wire wire && wire.canColor(dye.getDyeColor())) {
             if (!level.isClientSide) {
                 wire.setCableColor(dye.getDyeColor());
                 if (!player.getAbilities().instabuild) stack.shrink(1);
             }
-            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         // 0.1.11.29: any rubber of the c:rubber tag (as the crafting recipes), and not through foam or a wall
-        if ((stack.is(RUBBER) || net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals("mio_icif:resource/item_rubber"))
+        if ((stack.is(RUBBER) || BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals("mio_icif:resource/item_rubber"))
                 && !foamlogged(state) && getInsulatedCounterpart() != null && level.getBlockEntity(pos) instanceof mio_icif_wire wire) {
             if (!level.isClientSide) {
                 wire.changeInsulation(getInsulatedCounterpart());
                 if (!player.getAbilities().instabuild) stack.shrink(1);
             }
-            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof mio_icif_block_foam foamBlock) {
             if (foamlogged(state)) {
-                return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
             if (!level.isClientSide) {
                 boolean reinforced = foamBlock.defaultBlockState().getValue(mio_icif_block_foam.REINFORCED)
@@ -658,9 +706,9 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
                     stack.shrink(1);
                 }
             }
-            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
-        return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     // 对齐 IC2：破坏被建筑泡沫包裹的线缆时，泡沫会被破坏且不可回收，
@@ -672,32 +720,32 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
      * within 1.5 blocks when a packet is above its insulation's absorption.
      */
     @Override
-    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<net.minecraft.network.chat.Component> tooltip,
-                                net.minecraft.world.item.TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
+                                TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        var grey = net.minecraft.ChatFormatting.GRAY;
+        var grey = ChatFormatting.GRAY;
         if (cableTier == CableTier.UNLIMITED)
-            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.cable.any_packet").withStyle(grey));
+            tooltip.add(Component.translatable("tooltip.mio_icif.cable.any_packet").withStyle(grey));
         else
-            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.cable.packet",
-                String.format(java.util.Locale.ROOT, "%,d", cableTier.getPowerRating()), cableTier.getDisplayName()).withStyle(grey));
-        var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(this);
-        Long milli = com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry.conductorLoss(id);
-        boolean lossless = milli == null || milli <= 0 || com.miophas.singularity_iteration.common.energy.GridRulesPacket.shownLineLoss()
-            == com.miophas.singularity_iteration.core.runtime.energy.engine.FairShareDistributor.LineLoss.LOSSLESS;
+            tooltip.add(Component.translatable("tooltip.mio_icif.cable.packet",
+                String.format(Locale.ROOT, "%,d", cableTier.getPowerRating()), cableTier.getDisplayName()).withStyle(grey));
+        var id = BuiltInRegistries.BLOCK.getKey(this);
+        Long milli = EnergyNodeRegistry.conductorLoss(id);
+        boolean lossless = milli == null || milli <= 0 || GridRulesPacket.shownLineLoss()
+            == FairShareDistributor.LineLoss.LOSSLESS;
         tooltip.add(lossless
-            ? net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.cable.lossless").withStyle(grey)
-            : net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.cable.loss",
-                String.format(java.util.Locale.ROOT, "%.3f", milli / 1000.0).replaceAll("0+$", "").replaceAll("\\.$", "")).withStyle(grey));
-        int full = com.miophas.singularity_iteration.core.api.energy.CableInsulation.maximumLayers(cableTier);
+            ? Component.translatable("tooltip.mio_icif.cable.lossless").withStyle(grey)
+            : Component.translatable("tooltip.mio_icif.cable.loss",
+                String.format(Locale.ROOT, "%.3f", milli / 1000.0).replaceAll("0+$", "").replaceAll("\\.$", "")).withStyle(grey));
+        int full = CableInsulation.maximumLayers(cableTier);
         if (full == 0 || getClass() != mio_icif_block_wire.class)
-            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.cable.no_shock").withStyle(grey));
+            tooltip.add(Component.translatable("tooltip.mio_icif.cable.no_shock").withStyle(grey));
         else if (insulationLayers >= full)
-            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.cable.insulated_full", insulationLayers).withStyle(grey));
+            tooltip.add(Component.translatable("tooltip.mio_icif.cable.insulated_full", insulationLayers).withStyle(grey));
         else
-            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.cable.shock",
-                (long) com.miophas.singularity_iteration.core.api.energy.CableInsulation.absorption(cableTier, insulationLayers), full)
-                .withStyle(net.minecraft.ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("tooltip.mio_icif.cable.shock",
+                (long) CableInsulation.absorption(cableTier, insulationLayers), full)
+                .withStyle(ChatFormatting.GOLD));
     }
 
     /** 0.1.11.31 (cable audit M-7): a melted cable leaves the scaffold or the set wall it was laid in (wet foam is lost, as when broken). */
@@ -705,32 +753,32 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
     public List<ItemStack> meltDrops(BlockState state) {
         if (foamHardened(state) && foamlogged(state)) return List.of(new ItemStack(wallOf(state).getBlock().asItem()));
         if (foamReinforced(state))
-            return List.of(new ItemStack(com.miophas.singularity_iteration.common.registry.mio_icif_blocks.SCAFFOLD_IRON.get().asItem()));
+            return List.of(new ItemStack(mio_icif_blocks.SCAFFOLD_IRON.get().asItem()));
         return List.of();
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
-        var drops = new java.util.ArrayList<>(super.getDrops(state, context));
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder context) {
+        var drops = new ArrayList<>(super.getDrops(state, context));
         // the cable's surroundings: the iron scaffold it was laid through (also under wet reinforced
         // foam, as a foam block drops it), or the set wall it is embedded in
         if (foamHardened(state) && foamlogged(state)) drops.add(new ItemStack(wallOf(state).getBlock().asItem()));
         else if (foamReinforced(state))
-            drops.add(new ItemStack(com.miophas.singularity_iteration.common.registry.mio_icif_blocks.SCAFFOLD_IRON.get().asItem()));
-        if (context.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof mio_icif_wire wire && wire.getCableColor() != net.minecraft.world.item.DyeColor.BLACK) {
-            var data = new net.minecraft.nbt.CompoundTag();
-            data.putString("id", net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(wire.getType()).toString());
+            drops.add(new ItemStack(mio_icif_blocks.SCAFFOLD_IRON.get().asItem()));
+        if (context.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
+                instanceof mio_icif_wire wire && wire.getCableColor() != DyeColor.BLACK) {
+            var data = new CompoundTag();
+            data.putString("id", BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(wire.getType()).toString());
             data.putInt("CableColor", wire.getCableColor().getId());
             for (var drop : drops) if (drop.is(asItem()))
-                drop.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.of(data));
+                drop.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(data));
         }
         return drops;
     }
 
     /** 0.1.11.29: rubber of any mod, as in the insulation recipes. */
-    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> RUBBER =
-        net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "rubber"));
+    private static final TagKey<Item> RUBBER =
+        ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "rubber"));
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
@@ -744,7 +792,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
 
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-        if (com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.controls(state)) {
+        if (IndependentSiEnergy.controls(state)) {
             super.stepOn(level, pos, state, entity); return;
         }
         if (!level.isClientSide && entity instanceof LivingEntity livingEntity) {
@@ -753,7 +801,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
                 float damage = getElectricDamage();
                 if (damage > 0) {
                     Holder<DamageType> electricDamageType = level.registryAccess()
-                            .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                            .registryOrThrow(Registries.DAMAGE_TYPE)
                             .getHolderOrThrow(DamageTypes.LIGHTNING_BOLT);
                     DamageSource electricSource = new DamageSource(electricDamageType);
                     livingEntity.hurt(electricSource, damage);
@@ -765,7 +813,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
 
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.controls(state)) {
+        if (IndependentSiEnergy.controls(state)) {
             super.entityInside(state, level, pos, entity); return;
         }
         if (!level.isClientSide && entity instanceof LivingEntity livingEntity) {
@@ -774,7 +822,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
                 float damage = getElectricDamage();
                 if (damage > 0) {
                     Holder<DamageType> electricDamageType = level.registryAccess()
-                            .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                            .registryOrThrow(Registries.DAMAGE_TYPE)
                             .getHolderOrThrow(DamageTypes.LIGHTNING_BOLT);
                     DamageSource electricSource = new DamageSource(electricDamageType);
                     if (state.getValue(WATERLOGGED)) {
@@ -804,7 +852,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
 
         // 仅在同一 Tick 内复用水体拓扑快照，下一 Tick 重新查询，
         // 避免同 Tick 的 entityInside 回调重复遍历最多 1000 个方块。
-        java.util.Set<BlockPos> connectedWaterBlocks = wire.getWaterConnectivityCache(level.getGameTime());
+        Set<BlockPos> connectedWaterBlocks = wire.getWaterConnectivityCache(level.getGameTime());
         if (connectedWaterBlocks == null) {
             connectedWaterBlocks = findConnectedWaterBlocks(level, pos);
             wire.cacheWaterConnectivity(level.getGameTime(), connectedWaterBlocks);
@@ -833,8 +881,8 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
      * @param startPos 起始位置（电线位置）
      * @return 连接的水方块集合
      */
-    private java.util.Set<BlockPos> findConnectedWaterBlocks(Level level, BlockPos startPos) {
-        java.util.Set<BlockPos> visited = new java.util.HashSet<>();
+    private Set<BlockPos> findConnectedWaterBlocks(Level level, BlockPos startPos) {
+        Set<BlockPos> visited = new HashSet<>();
         Queue<BlockPos> queue = new ArrayDeque<>();
         queue.add(startPos);
         visited.add(startPos);
@@ -900,7 +948,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
      * @param connectedWaterBlocks the set of connected water blocks
      * @return true if the entity is in the connected water
      */
-    private boolean isEntityInConnectedWater(LivingEntity entity, java.util.Set<BlockPos> connectedWaterBlocks) {
+    private boolean isEntityInConnectedWater(LivingEntity entity, Set<BlockPos> connectedWaterBlocks) {
         // Get the position of the entity.
         BlockPos entityPos = entity.blockPosition();
         
@@ -936,7 +984,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
         // 0.1.10.7: a wire that the independent energy network controls does nothing in its tick but
         // count its powered state down, which is now a time comparison (AbstractWireBlockEntity):
         // it gets no ticker. Thousands of cables no longer tick every game tick.
-        if (level.isClientSide || com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.controls(state)) return null;
+        if (level.isClientSide || IndependentSiEnergy.controls(state)) return null;
         return
             (l, p, s, blockEntity) -> {
                 if (blockEntity instanceof mio_icif_wire wire) {
@@ -975,7 +1023,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
     }
 
     /** The arm of the cable hit at {@code hitVec}, or null for the core. 0.1.10.3: the core size follows the cable thickness. */
-    public static Direction getHitDirection(net.minecraft.world.phys.Vec3 hitVec, BlockPos pos, BlockState state) {
+    public static Direction getHitDirection(Vec3 hitVec, BlockPos pos, BlockState state) {
         double r = coreHalf(state), lo = 0.5 - r, hi = 0.5 + r;
         double lx = hitVec.x - pos.getX();
         double ly = hitVec.y - pos.getY();
@@ -1013,16 +1061,16 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
     }
 
     /** True when {@code hitVec} lies on the core of a bare (4-pixel) cable. */
-    public static boolean isHitInCenter(net.minecraft.world.phys.Vec3 hitVec, BlockPos pos) {
+    public static boolean isHitInCenter(Vec3 hitVec, BlockPos pos) {
         return inCore(hitVec, pos, 2 / 16.0);
     }
 
     /** 0.1.10.3: true when {@code hitVec} lies on the core of the cable in {@code state} (its own thickness). */
-    public static boolean isHitInCenter(net.minecraft.world.phys.Vec3 hitVec, BlockPos pos, BlockState state) {
+    public static boolean isHitInCenter(Vec3 hitVec, BlockPos pos, BlockState state) {
         return inCore(hitVec, pos, coreHalf(state));
     }
 
-    private static boolean inCore(net.minecraft.world.phys.Vec3 hitVec, BlockPos pos, double r) {
+    private static boolean inCore(Vec3 hitVec, BlockPos pos, double r) {
         double lx = hitVec.x - pos.getX(), ly = hitVec.y - pos.getY(), lz = hitVec.z - pos.getZ();
         double lo = 0.5 - r - 1.0E-4, hi = 0.5 + r + 1.0E-4;
         return lx >= lo && lx <= hi && ly >= lo && ly <= hi && lz >= lo && lz <= hi;

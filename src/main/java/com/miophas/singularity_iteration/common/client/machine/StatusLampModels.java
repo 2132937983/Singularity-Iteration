@@ -31,6 +31,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
 
 /**
  * Front status lamp of the refined machines (green running, blinking amber no power, red
@@ -46,8 +50,8 @@ public final class StatusLampModels {
     private StatusLampModels() {}
 
     /** Model data key of the lamp state, filled from the block entity when the chunk is meshed. */
-    public static final net.neoforged.neoforge.client.model.data.ModelProperty<MachineStatus> STATUS =
-        new net.neoforged.neoforge.client.model.data.ModelProperty<>();
+    public static final ModelProperty<MachineStatus> STATUS =
+        new ModelProperty<>();
 
     private static final String[] LAMPS = {"off", "run", "nopower", "blocked"};   // MachineStatus order
 
@@ -135,10 +139,10 @@ public final class StatusLampModels {
         }
 
         @Override
-        public ModelData getModelData(net.minecraft.world.level.BlockAndTintGetter level, net.minecraft.core.BlockPos pos, BlockState state,
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state,
                                       ModelData modelData) {
             ModelData data = super.getModelData(level, pos, state, modelData);
-            if (level.getBlockEntity(pos) instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity machine) {
+            if (level.getBlockEntity(pos) instanceof AbstractEnergyBlockEntity machine) {
                 return data.derive().with(STATUS, machine.clientMachineStatus()).build();
             }
             return data;

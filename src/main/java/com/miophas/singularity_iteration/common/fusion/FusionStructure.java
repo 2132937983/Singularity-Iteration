@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import java.util.Arrays;
 
 /**
  * 0.1.11.92: the fusion reactor's structure, read from {@code data/mio_icif/multiblock/fusion_tokamak.json} (written by
@@ -202,7 +203,7 @@ public final class FusionStructure {
             minZ = Math.min(minZ, c.z); maxZ = Math.max(maxZ, c.z);
         }
         char[][][] grid = new char[maxY - minY + 1][maxZ - minZ + 1][maxX - minX + 1];
-        for (char[][] layer : grid) for (char[] row : layer) java.util.Arrays.fill(row, '.');
+        for (char[][] layer : grid) for (char[] row : layer) Arrays.fill(row, '.');
         for (Cell c : cells) grid[c.y - minY][c.z - minZ][c.x - minX] = symbol(c.part);
         // 0.1.11.94: a toroidal coil block facing north or south (its coil runs north-south) is 'U', so the plan shows its facing
         for (Laid b : laid)

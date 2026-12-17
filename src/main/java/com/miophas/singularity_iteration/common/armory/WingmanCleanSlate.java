@@ -21,6 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.phys.Vec3;
+import java.util.ArrayList;
+import java.util.function.Consumer;
 
 /**
  * 0.1.11.59 (gaze and Iron Man phase P7, decisions A / A): the Clean Slate protocol. The owner gives it twice within
@@ -47,7 +49,7 @@ public final class WingmanCleanSlate {
     public static double ringRadius(int n) { return Math.max(4, 1.6 + n * 1.1); }
 
     /** 0.1.11.64: the place of Wingman {@code i} of {@code n} in the ring above {@code owner}. */
-    public static net.minecraft.world.phys.Vec3 ringSlot(net.minecraft.world.phys.Vec3 owner, int i, int n) {
+    public static Vec3 ringSlot(Vec3 owner, int i, int n) {
         double a = Math.PI * 2 * i / Math.max(1, n), r = ringRadius(n);
         return owner.add(Math.cos(a) * r, RING_HEIGHT, Math.sin(a) * r);
     }
@@ -75,7 +77,7 @@ public final class WingmanCleanSlate {
         }
         ASKED.remove(player.getUUID());
         // 0.1.11.64 (decision five A): the squad climbs into a ring above the owner, then bursts one after another
-        java.util.List<WingmanEntity> squad = new java.util.ArrayList<>();
+        List<WingmanEntity> squad = new ArrayList<>();
         for (WingmanEntity w : WingmanService.of(player)) if (w.state() == WingmanEntity.ACTIVE && !w.isRemoved()) squad.add(w);
         int n = squad.size();
         for (int i = 0; i < n; i++) squad.get(i).cleanSlate(RISE_TICKS + i * STAGGER, ringSlot(player.position(), i, n), player.position().add(0, RING_HEIGHT, 0));
@@ -121,5 +123,5 @@ public final class WingmanCleanSlate {
     }
 
     /** Client hook (set by the client setup). */
-    public static volatile java.util.function.Consumer<Burst> HOOK;
+    public static volatile Consumer<Burst> HOOK;
 }

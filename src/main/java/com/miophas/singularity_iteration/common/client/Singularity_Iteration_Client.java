@@ -50,6 +50,57 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.block.MachineContents;
+import com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock;
+import com.miophas.singularity_iteration.common.blockentity.mio_icif_wire;
+import com.miophas.singularity_iteration.common.client.armory.WingmanKeyframes;
+import com.miophas.singularity_iteration.common.client.guide.GuideMeIntegration;
+import com.miophas.singularity_iteration.common.client.item.LaserGunPose;
+import com.miophas.singularity_iteration.common.client.item.NanoBowClient;
+import com.miophas.singularity_iteration.common.client.molecular.MolecularAtomCache;
+import com.miophas.singularity_iteration.common.client.molecular.MolecularTransformerRenderer;
+import com.miophas.singularity_iteration.common.client.ponder.PonderIntegration;
+import com.miophas.singularity_iteration.common.client.render.AdvancedMinerRenderer;
+import com.miophas.singularity_iteration.common.client.render.BakedArmorItemRenderer;
+import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
+import com.miophas.singularity_iteration.common.client.render.CoreAttachmentModel;
+import com.miophas.singularity_iteration.common.client.render.DisguiseModels;
+import com.miophas.singularity_iteration.common.client.render.FusionPlasmaRenderer;
+import com.miophas.singularity_iteration.common.client.render.GlowMasks;
+import com.miophas.singularity_iteration.common.client.render.MinerRigRenderer;
+import com.miophas.singularity_iteration.common.client.render.ResinCollectorRenderer;
+import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
+import com.miophas.singularity_iteration.common.client.render.TesuRelayRenderer;
+import com.miophas.singularity_iteration.common.client.render.WirelessTransmissionNodeRenderer;
+import com.miophas.singularity_iteration.common.client.screen.mio_icif_screens;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
+import com.miophas.singularity_iteration.common.client.suit.SuitKeyframes;
+import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
+import com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors;
+import com.miophas.singularity_iteration.common.item.reactor.ReactorConfigCardItem;
+import com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactors;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_nano_bow;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_quantum_sword;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.logging.LogUtils;
+import com.mojang.math.Axis;
+import java.lang.reflect.Field;
+import net.minecraft.client.model.BoatModel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent;
+import net.neoforged.neoforge.registries.DeferredItem;
 
 // This class will not load on dedicated servers. Accessing client side code from here is safe.
 @Mod(value = Singularity_Iteration.MOD_ID, dist = Dist.CLIENT)
@@ -57,37 +108,37 @@ import org.jetbrains.annotations.Nullable;
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
 @SuppressWarnings({"null"})
 public class Singularity_Iteration_Client {
-    public Singularity_Iteration_Client(ModContainer container, net.neoforged.bus.api.IEventBus modEventBus) {
-        com.miophas.singularity_iteration.common.client.screen.mio_icif_screens.register(modEventBus);
+    public Singularity_Iteration_Client(ModContainer container, IEventBus modEventBus) {
+        mio_icif_screens.register(modEventBus);
         // 0.1.8.0: the manual is a code-built GuideME guide (reactor simulator tag); only with GuideME loaded
-        if (net.neoforged.fml.ModList.get().isLoaded("guideme")) {
-            com.miophas.singularity_iteration.common.client.guide.GuideMeIntegration.register();
+        if (ModList.get().isLoaded("guideme")) {
+            GuideMeIntegration.register();
         }
         // 0.1.8.0: Create ponder scenes; only with the Ponder library (bundled in Create 6)
-        if (net.neoforged.fml.ModList.get().isLoaded("ponder")) {
+        if (ModList.get().isLoaded("ponder")) {
             // 0.1.11.359: an incompatible Ponder version must not stop the game (as for AE2 and SlashBlade)
             try {
-                com.miophas.singularity_iteration.common.client.ponder.PonderIntegration.register();
+                PonderIntegration.register();
             } catch (LinkageError | RuntimeException e) {
-                com.mojang.logging.LogUtils.getLogger().warn("Ponder scenes not registered (incompatible Ponder version?)", e);
+                LogUtils.getLogger().warn("Ponder scenes not registered (incompatible Ponder version?)", e);
             }
         }
         // Allows NeoForge to create a config screen for this mod's configs.
         // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.
         // Do not forget to add translations for your config options to the en_us.json file.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT,
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT,
+            FcsClientConfig.SPEC);
     }
 
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
-        com.miophas.singularity_iteration.common.client.armory.WingmanKeyframes.init();   // 0.1.11.225: GeckoLib keyframes, when installed
-        com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.init();          // 0.1.11.229: the suited player's
+        WingmanKeyframes.init();   // 0.1.11.225: GeckoLib keyframes, when installed
+        SuitKeyframes.init();          // 0.1.11.229: the suited player's
         // Some client setup code
         Singularity_Iteration.LOGGER.debug("HELLO FROM CLIENT SETUP");
         // 0.1.9.1: registry lookup for the machine contents of crafting remainders on the client side
-        com.miophas.singularity_iteration.common.block.MachineContents.clientLookup =
+        MachineContents.clientLookup =
             () -> Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.registryAccess();
         
         // Register the battery energy property. The battery texture changes with the energy level.
@@ -126,17 +177,17 @@ public class Singularity_Iteration_Client {
         ItemProperties.register(mio_icif_normal.THORIUM_BATTERY.get(), energyProperty, propertyFunction);
 
         // 0.1.11.76: a written reactor config card shows its lit layout grid
-        ItemProperties.register(com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactors.REACTOR_CONFIG_CARD.get(),
+        ItemProperties.register(mio_icif_reactors.REACTOR_CONFIG_CARD.get(),
             ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "written"),
-            (stack, level, entity, seed) -> com.miophas.singularity_iteration.common.item.reactor.ReactorConfigCardItem.layout(stack) != null ? 1F : 0F);
+            (stack, level, entity, seed) -> ReactorConfigCardItem.layout(stack) != null ? 1F : 0F);
 
         // 注册METS移植饰品模型属性
         ResourceLocation ringEnergyProperty = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "ring_energy_value");
-        if (net.neoforged.fml.ModList.get().isLoaded("curios")) {
+        if (ModList.get().isLoaded("curios")) {
             try {
                 Class<?> curiosIntegrationClass = Class.forName("com.miophas.singularity_iteration.common.integration.CuriosIntegration");
-                java.lang.reflect.Field lifeSupportRingField = curiosIntegrationClass.getField("TRINKET_LIFE_SUPPORT_RING");
-                net.neoforged.neoforge.registries.DeferredItem<?> lifeSupportRing = (net.neoforged.neoforge.registries.DeferredItem<?>) lifeSupportRingField.get(null);
+                Field lifeSupportRingField = curiosIntegrationClass.getField("TRINKET_LIFE_SUPPORT_RING");
+                DeferredItem<?> lifeSupportRing = (DeferredItem<?>) lifeSupportRingField.get(null);
                 Class<?> lifeSupportRingPropertyClass = Class.forName("com.miophas.singularity_iteration.common.client.input.LifeSupportRingProperty");
                 @SuppressWarnings("deprecation")
                 ItemPropertyFunction lifeSupportRingProperty = (ItemPropertyFunction) lifeSupportRingPropertyClass.getDeclaredConstructor().newInstance();
@@ -154,7 +205,7 @@ public class Singularity_Iteration_Client {
         Singularity_Iteration.LOGGER.debug("Nano Saber active property registered successfully");
         // 0.1.10.4: the quantum sword's 3D model and icon turn red in hyper mode
         ItemProperties.register(mio_icif_items_tools.QUANTUM_SWORD.get(), ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "quantum_sword_hyper"),
-            (stack, level, entity, seed) -> com.miophas.singularity_iteration.common.item.tools.mio_icif_quantum_sword.isHyperState(stack) ? 1.0F : 0.0F);
+            (stack, level, entity, seed) -> mio_icif_quantum_sword.isHyperState(stack) ? 1.0F : 0.0F);
 
         ResourceLocation cellTypeProperty = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "cell_type");
         ItemProperties.register(mio_icif_cells.CELL_EMPTY.get(), cellTypeProperty, new DynamicCellFluidProperty());
@@ -165,10 +216,10 @@ public class Singularity_Iteration_Client {
     static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> {
                 // 0.1.11.24: a disguise quad of a disguised wire (DisguiseModels moves its tint index up)
-                Integer disguise = com.miophas.singularity_iteration.common.client.render.DisguiseModels.wireTint(level, pos, tint);
+                Integer disguise = DisguiseModels.wireTint(level, pos, tint);
                 if (disguise != null) return disguise;
                 return tint == 0 && level != null && pos != null
-                    && level.getBlockEntity(pos) instanceof com.miophas.singularity_iteration.common.blockentity.mio_icif_wire wire
+                    && level.getBlockEntity(pos) instanceof mio_icif_wire wire
                     ? wire.getCableColor().getTextureDiffuseColor() : 0xFF1D1D21;
             },
             mio_icif_blocks.WIRE_ISOLATION_LV.get(), mio_icif_blocks.WIRE_ISOLATION_MV.get(),
@@ -176,7 +227,7 @@ public class Singularity_Iteration_Client {
             mio_icif_blocks.WIRE_ISOLATION_EV.get(), mio_icif_blocks.WIRE_ISOLATION_EV_2.get(),
             mio_icif_blocks.WIRE_ISOLATION_EV_3.get(), mio_icif_blocks.WIRE_IV.get());
         event.register((state, level, pos, tint) -> tint == 0
-            ? ((com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock) state.getBlock()).grade().color() : -1,
+            ? ((FluidPipeBlock) state.getBlock()).grade().color() : -1,
             mio_icif_blocks.FLUID_PIPE_BRONZE.get(), mio_icif_blocks.FLUID_PIPE_STEEL.get());
         // Register the rubber leaf color handler. The leaves use the foliage color of the biome.
     event.register((state, level, pos, tintIndex) -> {
@@ -200,7 +251,7 @@ public class Singularity_Iteration_Client {
         // would multiply the entire inventory icon by black.
         for (var entry : mio_icif_blocks.FLUID_PIPE_ITEMS) {
             event.register((stack, tint) -> tint == 0
-                ? ((com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock) entry.get().getBlock()).grade().color() : -1,
+                ? ((FluidPipeBlock) entry.get().getBlock()).grade().color() : -1,
                 entry.get());
         }
         // 注册橡胶树树叶物品颜色处理器
@@ -219,22 +270,22 @@ public class Singularity_Iteration_Client {
 
     /** 0.1.10.36: the suit armor glint is a fixed buffer, like the vanilla glints (drawn after the plates under it). */
     @SubscribeEvent
-    static void registerRenderBuffers(net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent event) {
-        event.registerRenderBuffer(com.miophas.singularity_iteration.common.client.render.SiRenderTypes.SUIT_ARMOR_GLINT);
+    static void registerRenderBuffers(RegisterRenderBuffersEvent event) {
+        event.registerRenderBuffer(SiRenderTypes.SUIT_ARMOR_GLINT);
         // 0.1.11.298: the see-through outlines (no depth test, so drawing them last changes nothing) no longer end the
         // batch of every machine that draws them. The depth-tested glow and veil stay shared: drawn after the water they
         // would vanish behind it.
-        event.registerRenderBuffer(com.miophas.singularity_iteration.common.client.render.SiRenderTypes.XRAY_FILL);
+        event.registerRenderBuffer(SiRenderTypes.XRAY_FILL);
     }
 
     @SubscribeEvent
-    static void registerReloadListeners(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
-            com.miophas.singularity_iteration.common.client.render.BakedArmorModel.invalidate();
-            com.miophas.singularity_iteration.common.client.render.CoreAttachmentModel.invalidate();
-            com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts.invalidate();
-            com.miophas.singularity_iteration.common.client.render.GlowMasks.invalidate();
-            com.miophas.singularity_iteration.common.client.molecular.MolecularAtomCache.invalidate();
+    static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) manager -> {
+            BakedArmorModel.invalidate();
+            CoreAttachmentModel.invalidate();
+            QuantumWornMounts.invalidate();
+            GlowMasks.invalidate();
+            MolecularAtomCache.invalidate();
         });
     }
 
@@ -249,41 +300,41 @@ public class Singularity_Iteration_Client {
             "quantum_helmet", "quantum_chestplate", "quantum_leggings", "quantum_boots",
             "advanced_quantum_chestplate", "heavy_quantum_chestplate",
             "solar_helmet", "advanced_solar_helmet", "hybrid_solar_helmet", "ultimate_solar_helmet"};
-        net.minecraft.world.item.Item[] items = {
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_NANO_HELMET.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_NANO_CHESTPLATE.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_NANO_LEGGINGS.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_NANO_BOOTS.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_QUANTUM_HELMET.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_QUANTUM_CHESTPLATE.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_QUANTUM_LEGGINGS.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_QUANTUM_BOOTS.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_ADVANCED_QUANTUM_CHESTPLATE.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_HEAVY_QUANTUM_CHESTPLATE.get(),
-            com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.SOLAR_HELMET.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_ADVANCED_SOLAR_HELMET.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_HYBRID_SOLAR_HELMET.get(),
-            com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors.ARMOR_ULTIMATE_SOLAR_HELMET.get()};
+        Item[] items = {
+            mio_icif_items_armors.ARMOR_NANO_HELMET.get(),
+            mio_icif_items_armors.ARMOR_NANO_CHESTPLATE.get(),
+            mio_icif_items_armors.ARMOR_NANO_LEGGINGS.get(),
+            mio_icif_items_armors.ARMOR_NANO_BOOTS.get(),
+            mio_icif_items_armors.ARMOR_QUANTUM_HELMET.get(),
+            mio_icif_items_armors.ARMOR_QUANTUM_CHESTPLATE.get(),
+            mio_icif_items_armors.ARMOR_QUANTUM_LEGGINGS.get(),
+            mio_icif_items_armors.ARMOR_QUANTUM_BOOTS.get(),
+            mio_icif_items_armors.ARMOR_ADVANCED_QUANTUM_CHESTPLATE.get(),
+            mio_icif_items_armors.ARMOR_HEAVY_QUANTUM_CHESTPLATE.get(),
+            mio_icif_normal.SOLAR_HELMET.get(),
+            mio_icif_items_armors.ARMOR_ADVANCED_SOLAR_HELMET.get(),
+            mio_icif_items_armors.ARMOR_HYBRID_SOLAR_HELMET.get(),
+            mio_icif_items_armors.ARMOR_ULTIMATE_SOLAR_HELMET.get()};
         for (int i = 0; i < names.length; i++) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "armor_models/" + names[i] + ".json");
             ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/models/armor/" + names[i] + ".png");
             event.registerItem(new IClientItemExtensions() {
-                private com.miophas.singularity_iteration.common.client.render.BakedArmorModel model;
-                private com.miophas.singularity_iteration.common.client.render.BakedArmorItemRenderer icon;
+                private BakedArmorModel model;
+                private BakedArmorItemRenderer icon;
                 @Override
                 public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                    if (icon == null) icon = new com.miophas.singularity_iteration.common.client.render.BakedArmorItemRenderer(id, texture);
+                    if (icon == null) icon = new BakedArmorItemRenderer(id, texture);
                     return icon;
                 }
                 @Override
-                public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, HumanoidModel<?> original) {
-                    if (model == null) model = new com.miophas.singularity_iteration.common.client.render.BakedArmorModel(id);
+                public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
+                    if (model == null) model = new BakedArmorModel(id);
                     return model.wearer(entity);            // 0.1.10.32: the moving parts follow the wearer
                 }
                 /** 0.1.8.0 suit palette: layer 0 = plates (primary), layer 1 = light strips (accent) or skipped. */
                 @Override
-                public int getArmorLayerTintColor(ItemStack stack, LivingEntity entity, net.minecraft.world.item.ArmorMaterial.Layer layer, int layerIdx, int fallbackColor) {
-                    return com.miophas.singularity_iteration.common.suit.SuitPalette.tint(stack, layerIdx);
+                public int getArmorLayerTintColor(ItemStack stack, LivingEntity entity, ArmorMaterial.Layer layer, int layerIdx, int fallbackColor) {
+                    return SuitPalette.tint(stack, layerIdx);
                 }
             }, items[i]);
         }
@@ -508,8 +559,8 @@ public class Singularity_Iteration_Client {
         // Every two-handed gun: low-ready carry, shouldered aim when firing, first-person recoil.
         // The item models' hand transforms are anchored on each gun's grip (0.1.7.29).
         // 0.1.11.328 (bow audit B-03): the first-person draw follows the nano bow's 5-tick draw
-        event.registerItem(com.miophas.singularity_iteration.common.client.item.NanoBowClient.INSTANCE, mio_icif_items_tools.NANO_BOW.get());
-        event.registerItem(com.miophas.singularity_iteration.common.client.item.LaserGunPose.INSTANCE,
+        event.registerItem(NanoBowClient.INSTANCE, mio_icif_items_tools.NANO_BOW.get());
+        event.registerItem(LaserGunPose.INSTANCE,
             mio_icif_items_tools.TOOL_LASER_MINER.get(),
             mio_icif_items_tools.ELECTRIC_RIFLE.get(),
             mio_icif_items_tools.ADVANCED_ELECTRIC_RIFLE.get(),
@@ -540,17 +591,17 @@ public class Singularity_Iteration_Client {
 
             /** 0.1.8.5 HF sync (nano myofiber + active saber): the blade trembles at high frequency in first person. */
             @Override
-            public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.player.LocalPlayer player,
-                                                   net.minecraft.world.entity.HumanoidArm arm, ItemStack itemInHand, float partialTick,
+            public boolean applyForgeHandTransform(PoseStack poseStack, LocalPlayer player,
+                                                   HumanoidArm arm, ItemStack itemInHand, float partialTick,
                                                    float equipProcess, float swingProcess) {
-                if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.nanoHfJitter()
-                        && com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.hfJitter(player, itemInHand)) {
+                if (FcsClientConfig.nanoHfJitter()
+                        && NanoClient.hfJitter(player, itemInHand)) {
                     long n = System.nanoTime() / 9_000_000L;           // ~110 Hz pattern, stable within a frame
                     float jx = ((n * 0x9E3779B1L >>> 7) % 1000) / 1000F - 0.5F, jy = ((n * 0x85EBCA77L >>> 9) % 1000) / 1000F - 0.5F;
                     // 0.1.8.6: stronger sync, harder tremble (levels 1..3)
-                    float amp = 0.7F + 0.3F * com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.hfLevel();
+                    float amp = 0.7F + 0.3F * NanoClient.hfLevel();
                     poseStack.translate(jx * 0.006F * amp, jy * 0.006F * amp, 0);
-                    poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(jx * 0.6F * amp));
+                    poseStack.mulPose(Axis.ZP.rotationDegrees(jx * 0.6F * amp));
                 }
                 return false;
             }
@@ -588,7 +639,7 @@ public class Singularity_Iteration_Client {
             mio_icif_items_tools.NANO_BOW.get(),
             ResourceLocation.withDefaultNamespace("pull"),
             (stack, level, entity, seed) -> isDrawingNanoBow(entity, stack)
-                ? com.miophas.singularity_iteration.common.item.tools.mio_icif_nano_bow.drawProgress(entity.getTicksUsingItem()) : 0.0F
+                ? mio_icif_nano_bow.drawProgress(entity.getTicksUsingItem()) : 0.0F
         );
         ItemProperties.register(
             mio_icif_items_tools.NANO_BOW.get(),
@@ -612,13 +663,13 @@ public class Singularity_Iteration_Client {
     static void registerBlockEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         // 0.1.11.139: the fusion reactor's plasma, seen through the diagnostic viewports
         event.registerBlockEntityRenderer(mio_icif_block_entities.FUSION_CONTROLLER_ENTITY_TYPE.get(),
-            com.miophas.singularity_iteration.common.client.render.FusionPlasmaRenderer::new);
+            FusionPlasmaRenderer::new);
         // 0.1.11.213 (MT1 X1): the molecular transformer's chamber (the sample as pixel atoms)
         event.registerBlockEntityRenderer(mio_icif_block_entities.MOLECULAR_TRANSFORMER_ENTITY_TYPE.get(),
-            com.miophas.singularity_iteration.common.client.molecular.MolecularTransformerRenderer::new);
+            MolecularTransformerRenderer::new);
         // 0.1.8.0: resin collector fluid animation (tray level and stream)
         event.registerBlockEntityRenderer(mio_icif_block_entities.RESIN_COLLECTOR.get(),
-            com.miophas.singularity_iteration.common.client.render.ResinCollectorRenderer::new);
+            ResinCollectorRenderer::new);
         // 注册风力动能发生机转子渲染器
         event.registerBlockEntityRenderer(
             mio_icif_block_entities.WIND_KINETIC_GENERATOR_ENTITY_TYPE.get(),
@@ -667,23 +718,23 @@ public class Singularity_Iteration_Client {
 
         event.registerBlockEntityRenderer(
             mio_icif_block_entities.WIRELESS_POWER_TRANSMISSION_NODE.get(),
-            com.miophas.singularity_iteration.common.client.render.WirelessTransmissionNodeRenderer::new
+            WirelessTransmissionNodeRenderer::new
         );
         // 0.1.11.159: a powered TESU relay draws the same particle stream from the node it is linked to
         event.registerBlockEntityRenderer(
             mio_icif_block_entities.TESU_RELAY.get(),
-            com.miophas.singularity_iteration.common.client.render.TesuRelayRenderer::new
+            TesuRelayRenderer::new
         );
         Singularity_Iteration.LOGGER.debug("Wireless transmission node renderer registered");
 
         // 注册基础/高级采矿机工作范围边界渲染器
         event.registerBlockEntityRenderer(
             mio_icif_block_entities.MINER_ELC_ENTITY_TYPE.get(),
-            com.miophas.singularity_iteration.common.client.render.MinerRigRenderer::new   // 0.1.11.254: with the derrick
+            MinerRigRenderer::new   // 0.1.11.254: with the derrick
         );
         event.registerBlockEntityRenderer(
             mio_icif_block_entities.ADVANCED_MINER_ELC_ENTITY_TYPE.get(),
-            com.miophas.singularity_iteration.common.client.render.AdvancedMinerRenderer::new   // 0.1.11.256: with the core and its effects
+            AdvancedMinerRenderer::new   // 0.1.11.256: with the core and its effects
         );
         Singularity_Iteration.LOGGER.debug("Miner range renderer registered");
 
@@ -722,14 +773,14 @@ public class Singularity_Iteration_Client {
             mio_icif_RocketRenderer::new
         );
         // 0.1.11.328: the nano bow's energy arrow is drawn as its light alone (NanoBowClient)
-        event.registerEntityRenderer(mio_icif_entities.NANO_ENERGY_ARROW.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(mio_icif_entities.NANO_ENERGY_ARROW.get(), NoopRenderer::new);
     }
 
     @SubscribeEvent
     static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(mio_icif_boat_renderer.CARBON_BOAT_LAYER, net.minecraft.client.model.BoatModel::createBodyModel);
-        event.registerLayerDefinition(mio_icif_boat_renderer.RUBBER_BOAT_LAYER, net.minecraft.client.model.BoatModel::createBodyModel);
-        event.registerLayerDefinition(mio_icif_boat_renderer.ELECTRIC_BOAT_LAYER, net.minecraft.client.model.BoatModel::createBodyModel);
+        event.registerLayerDefinition(mio_icif_boat_renderer.CARBON_BOAT_LAYER, BoatModel::createBodyModel);
+        event.registerLayerDefinition(mio_icif_boat_renderer.RUBBER_BOAT_LAYER, BoatModel::createBodyModel);
+        event.registerLayerDefinition(mio_icif_boat_renderer.ELECTRIC_BOAT_LAYER, BoatModel::createBodyModel);
         Singularity_Iteration.LOGGER.debug("Boat layer definitions registered");
     }
 

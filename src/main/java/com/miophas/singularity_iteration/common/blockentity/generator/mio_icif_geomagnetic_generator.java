@@ -22,6 +22,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.core.registries.Registries;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.energy.GeomagPhysics;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.generator.GeomagneticGeneratorMenu;
+import com.miophas.singularity_iteration.core.runtime.ComparatorSignals;
+import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import net.minecraft.world.level.block.Block;
 
 @SuppressWarnings("null")
 public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity {
@@ -49,7 +56,7 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
     public static final int BIOME_RECHECK = 600;
     /** Ticks between field (blocks below) checks, as before (it was also checked every tick while the value was 0). */
     public static final int SOURCE_RECHECK = 15;
-    private static volatile net.minecraft.world.level.block.Block antennaBlock, pedestalBlock;
+    private static volatile Block antennaBlock, pedestalBlock;
     /** True when the structure must be checked at the next tick (placement, load, a structure block changed). */
     private boolean structureDirty = true;
     private boolean sourceValid = false;
@@ -70,7 +77,7 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
 
     private static BlockEntityType<?> resolveEntityType() {
         BlockEntityType<?> type = MioIcifAPI.instance().getRegistries().getBlockEntityType(ENTITY_TYPE_ID);
-        return type != null ? type : BlockEntityType.Builder.of(mio_icif_geomagnetic_generator::new, net.minecraft.world.level.block.Blocks.AIR).build(null);
+        return type != null ? type : BlockEntityType.Builder.of(mio_icif_geomagnetic_generator::new, Blocks.AIR).build(null);
     }
 
     @Override
@@ -132,7 +139,7 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
             return lastSourceValue;
         }
         // 0.1.11.11: measured from the bottom of the world; 0.1.11.20: shared with the detector (GeomagPhysics)
-        float source = com.miophas.singularity_iteration.common.energy.GeomagPhysics.source(level, getBlockPos());
+        float source = GeomagPhysics.source(level, getBlockPos());
         lastSourceValue = source;
         sourceValid = true;
         return source;
@@ -197,7 +204,7 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_geomagnetic_generator blockEntity) {
-        com.miophas.singularity_iteration.core.runtime.ComparatorSignals.refresh(blockEntity);   // 0.1.11.13
+        ComparatorSignals.refresh(blockEntity);   // 0.1.11.13
         if (level.isClientSide()) return;
 
         boolean wasWorking = blockEntity.shouldMachineWork;
@@ -219,12 +226,12 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
         // 0.1.11.11: "running" only on a tick that made energy (burnTime stayed 1 for good after the first one)
         blockEntity.burnTime = 0;
         blockEntity.lastGenerated = 0;
-        long seed = com.miophas.singularity_iteration.common.energy.GeomagPhysics.seed(level);
+        long seed = GeomagPhysics.seed(level);
         long dayTime = level.getDayTime();
-        double sq = com.miophas.singularity_iteration.common.energy.GeomagPhysics.sq(dayTime);
-        double stormKp = com.miophas.singularity_iteration.common.energy.GeomagPhysics.stormKp(seed, dayTime);
-        blockEntity.disturbance = com.miophas.singularity_iteration.common.energy.GeomagPhysics.disturbanceOf(sq, stormKp);
-        blockEntity.kp = com.miophas.singularity_iteration.common.energy.GeomagPhysics.kpOf(sq, stormKp);
+        double sq = GeomagPhysics.sq(dayTime);
+        double stormKp = GeomagPhysics.stormKp(seed, dayTime);
+        blockEntity.disturbance = GeomagPhysics.disturbanceOf(sq, stormKp);
+        blockEntity.kp = GeomagPhysics.kpOf(sq, stormKp);
         if (blockEntity.shouldMachineWork && !isEnergyFull) {
             float ratio = blockEntity.getMagneticSource();
             ratio *= blockEntity.cachedBiomeMultiplier();
@@ -232,7 +239,7 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
             if ((int)(ratio * 6) > 0) {
                 // 0.1.11.20: times the field's disturbance (the daily variation and storms; it was a constant 1)
                 long scaledGeneration = (long)(ENERGY_GENERATION_RATE * ratio * blockEntity.disturbance);
-                scaledGeneration = com.miophas.singularity_iteration.common.energy.GeneratorOutput.eu(blockEntity, Math.max(1, scaledGeneration));   // 0.1.8.4 output multiplier
+                scaledGeneration = GeneratorOutput.eu(blockEntity, Math.max(1, scaledGeneration));   // 0.1.8.4 output multiplier
                 long energyToGenerate = Math.min(scaledGeneration, storage.getCapacity() - storage.getAmount());
                 if (energyToGenerate > 0) {
                     storage.generateEnergy(energyToGenerate, false);
@@ -252,15 +259,15 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
         boolean isWorking = blockEntity.shouldMachineWork;
         if (wasWorking != isWorking) {
             BlockState newState = level.getBlockState(pos);
-            if (newState.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)) {
-                newState = newState.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, isWorking);
+            if (newState.hasProperty(StandardMachineBlock.ACTIVE)) {
+                newState = newState.setValue(StandardMachineBlock.ACTIVE, isWorking);
                 level.setBlock(pos, newState, 3);
             }
             blockEntity.setChanged();
         } else if (blockEntity.getEnergyStorage().getAmount() != energyBefore) {
             // 0.1.10.7: only the stored energy changed: the chunk must be saved, but no neighbour or
             // comparator update is needed (was: setChanged() every tick, also when nothing changed)
-            com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(blockEntity);
+            ContainerToTank.markUnsaved(blockEntity);
         }
     }
 
@@ -381,7 +388,7 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.GeomagneticGeneratorMenu(containerId, inventory, this);
+        return new GeomagneticGeneratorMenu(containerId, inventory, this);
     }
 
     public boolean isStructureComplete() {

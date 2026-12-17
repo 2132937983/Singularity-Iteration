@@ -28,6 +28,13 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 /** Two material blocks, each with four sizes. The legacy water pipe retains its ID. */
 public final class FluidPipeBlock extends mio_icif_block_pipe_water {
@@ -50,7 +57,7 @@ public final class FluidPipeBlock extends mio_icif_block_pipe_water {
         builder.add(DOWN, UP, NORTH, SOUTH, WEST, EAST, SIZE);
     }
 
-    @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+    @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState();
     }
 
@@ -99,17 +106,17 @@ public final class FluidPipeBlock extends mio_icif_block_pipe_water {
         // Defer until the enclosing block removal completes, avoiding reentrant replacement.
         var contents = !state.is(next.getBlock()) && next.isAir()
             && level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe
-                ? pipe.getFluid() : net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+                ? pipe.getFluid() : FluidStack.EMPTY;
         super.onRemove(state, level, pos, next, moved);
-        if (contents.getAmount() > 1000 && level instanceof net.minecraft.server.level.ServerLevel server) {
+        if (contents.getAmount() > 1000 && level instanceof ServerLevel server) {
             BlockPos at = pos.immutable();
-            server.getServer().tell(new net.minecraft.server.TickTask(server.getServer().getTickCount(), () -> {
+            server.getServer().tell(new TickTask(server.getServer().getTickCount(), () -> {
                 if (server.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4) == null
                         || !server.getBlockState(at).isAir()) return;
-                var source = new net.neoforged.neoforge.fluids.capability.templates.FluidTank(1000);
+                var source = new FluidTank(1000);
                 source.setFluid(contents.copyWithAmount(1000));
-                net.neoforged.neoforge.fluids.FluidUtil.tryPlaceFluid(null, server,
-                    net.minecraft.world.InteractionHand.MAIN_HAND, at, source, source.getFluid().copy());
+                FluidUtil.tryPlaceFluid(null, server,
+                    InteractionHand.MAIN_HAND, at, source, source.getFluid().copy());
             }));
         }
     }

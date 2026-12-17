@@ -6,6 +6,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 
 /**
  * 0.1.11.221 (cave overhaul G1): what the room round a Wingman looks like, measured with its whole body.
@@ -83,8 +85,8 @@ public final class WingmanSpace {
         for (int i = 0; i <= steps; i++) {
             double t = (double) i / steps;
             if (t * len < 0.75) continue;   // where it is now: it leaves from there
-            int x = net.minecraft.util.Mth.floor(from.x + d.x * t), y = net.minecraft.util.Mth.floor(from.y + d.y * t + 1.0E-3),
-                z = net.minecraft.util.Mth.floor(from.z + d.z * t);
+            int x = Mth.floor(from.x + d.x * t), y = Mth.floor(from.y + d.y * t + 1.0E-3),
+                z = Mth.floor(from.z + d.z * t);
             long k = BlockPos.asLong(x, y, z);
             if (k == last) continue;
             last = k;
@@ -120,7 +122,7 @@ public final class WingmanSpace {
             if (!level.isLoaded(p)) return FLOOR_SCAN;
             var shape = level.getBlockState(p).getCollisionShape(level, p);
             if (!shape.isEmpty()) {
-                double top = p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
+                double top = p.getY() + shape.max(Direction.Axis.Y);
                 if (top <= feet.y + 1.0E-6) return feet.y - top;
             }
         }
@@ -135,7 +137,7 @@ public final class WingmanSpace {
             if (!level.isLoaded(p)) return -1;
             var shape = level.getBlockState(p).getCollisionShape(level, p);
             if (!shape.isEmpty()) {
-                double bottom = p.getY() + shape.min(net.minecraft.core.Direction.Axis.Y);
+                double bottom = p.getY() + shape.min(Direction.Axis.Y);
                 if (bottom >= y - 1.0E-6) return bottom - y;
             }
         }

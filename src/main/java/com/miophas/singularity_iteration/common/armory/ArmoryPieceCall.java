@@ -5,6 +5,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import java.util.Locale;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 /**
  * 0.1.11.57 (gaze and Iron Man phase P5, decisions A / A): one piece called on its own, like the gauntlet and the helmet
@@ -25,10 +28,10 @@ public final class ArmoryPieceCall {
     public static Component call(ServerPlayer player, @Nullable mio_icif_armory armory, int index) {
         if (index < 0 || index >= ArmoryPiece.VALUES.length) return Component.translatable("message.mio_icif.armory.failed");
         ArmoryPiece piece = ArmoryPiece.VALUES[index];
-        Component name = Component.translatable("gui.mio_icif.armory.piece." + piece.name().toLowerCase(java.util.Locale.ROOT));
+        Component name = Component.translatable("gui.mio_icif.armory.piece." + piece.name().toLowerCase(Locale.ROOT));
         ItemStack worn = player.getItemBySlot(piece.slot);
-        if (!worn.isEmpty() && !player.isCreative() && net.minecraft.world.item.enchantment.EnchantmentHelper.has(worn,
-                net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE))
+        if (!worn.isEmpty() && !player.isCreative() && EnchantmentHelper.has(worn,
+                EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE))
             return Component.translatable("message.mio_icif.armory.piece_bound", name);
         if (armory != null && armory.isOwner(player)) {
             for (int set = 0; set < mio_icif_armory.SETS; set++) {

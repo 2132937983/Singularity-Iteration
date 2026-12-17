@@ -25,6 +25,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.item.BallisticProfile;
 
 /**
  * Universal ballistic calculator, learned profiles (0.1.8.0).
@@ -113,7 +114,7 @@ public final class LearnedBallistics {
         if (charged && fullDraw != Integer.MAX_VALUE) {
             // not drawing: show the full-draw path (as for the vanilla bow)
             if (useTicks > 0) {
-                speed = max * com.miophas.singularity_iteration.core.api.item.BallisticProfile.drawPower(useTicks, fullDraw);
+                speed = max * BallisticProfile.drawPower(useTicks, fullDraw);
                 ready = useTicks >= fullDraw;
             } else {
                 ready = false;

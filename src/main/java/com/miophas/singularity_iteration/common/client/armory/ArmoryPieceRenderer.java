@@ -29,6 +29,20 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
+import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
+import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Predicate;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 
 /**
  * Draws a flying suit piece.
@@ -67,13 +81,13 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         Vec3 at = entity.flightPosition(partialTick);
         Vec3 origin = entity.getPosition(partialTick);
         // 0.1.10.31 (A-6): ion trail, phase-shock/re-entry glow, and hover->snap magnetic tethers
-        if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.motionFx()) {
+        if (FcsClientConfig.motionFx()) {
             PieceFx.flight(entity, pose, buffers, origin, at, partialTick);
             PieceFx.tether(entity, pose, buffers, origin, at, partialTick);
         }
         // 0.1.10.32 (A-4): afterimages of a piece that just left a transfer gate
         float age = entity.age(partialTick);
-        if (!entity.isReturn() && age >= 0 && age < 10 && com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.armoryFx()
+        if (!entity.isReturn() && age >= 0 && age < 10 && FcsClientConfig.armoryFx()
                 && GateFx.gated(entity) && GateFx.ghostsShown(entity)) {
             for (int k = 1; k <= 3; k++) {
                 float back = partialTick - 1.5F * k;
@@ -169,7 +183,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         boolean[] seat = new boolean[n];
         if (ret) {
             float spread = (float) ArmoryFlight.burstSpread(age);
-            java.util.Arrays.fill(open, spread);
+            Arrays.fill(open, spread);
         } else if (age >= flight) {
             float unfold = (float) ArmoryFlight.unfold(age - flight);
             float sinceSnap = age - flight - ArmoryFlight.HOVER_TICKS;
@@ -223,7 +237,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
     }
 
     /** One segment of a baked suit piece: the humanoid part, its baked part names and a quad filter. */
-    private record BakedSegment(String id, String[] parts, java.util.function.Predicate<float[]> filter) { }
+    private record BakedSegment(String id, String[] parts, Predicate<float[]> filter) { }
 
     /**
      * Segments of a baked suit piece in locking order (0.1.8.0). The chestplate locks the back
@@ -236,7 +250,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
     }
 
     /** 0.1.10.30: the segments of each slot, built once (the filters are the keys of the quad cache of BakedArmorModel). */
-    private static final java.util.Map<EquipmentSlot, BakedSegment[]> SEGMENTS = new java.util.EnumMap<>(EquipmentSlot.class);
+    private static final Map<EquipmentSlot, BakedSegment[]> SEGMENTS = new EnumMap<>(EquipmentSlot.class);
     static {
         for (EquipmentSlot slot : EquipmentSlot.values()) SEGMENTS.put(slot, buildSegments(slot));
     }
@@ -263,7 +277,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
     }
 
     /** Humanoid part that carries a baked part. */
-    private static net.minecraft.client.model.geom.ModelPart partFor(HumanoidModel<?> m, String baked) {
+    private static ModelPart partFor(HumanoidModel<?> m, String baked) {
         return switch (baked) {
             case "head" -> m.head;
             case "body" -> m.body;
@@ -275,7 +289,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
     }
 
     /** Pulls a baked segment off its joint and hinges it open, by {@code o} (0..1). */
-    private static void displaceBaked(net.minecraft.client.model.geom.ModelPart part, String id, float o) {
+    private static void displaceBaked(ModelPart part, String id, float o) {
         switch (id) {
             case "back" -> { part.z += 7 * o; part.y -= 1.5F * o; part.xRot -= 0.3F * o; }
             case "front" -> { part.z -= 7 * o; part.y += 1.0F * o; part.xRot += 0.35F * o; }
@@ -296,7 +310,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
      */
     private static void renderBakedSegments(PoseStack pose, MultiBufferSource buffers, int light, ItemStack stack, ArmorMaterial material,
                                             IClientItemExtensions ext, int fallback, LivingEntity wearer,
-                                            com.miophas.singularity_iteration.common.client.render.BakedArmorModel baked, HumanoidModel<LivingEntity> base,
+                                            BakedArmorModel baked, HumanoidModel<LivingEntity> base,
                                             EquipmentSlot slot, boolean innerLayer, boolean flash, SegmentClock clock, float latch) {
         var geometry = baked.geometry();
         base.copyPropertiesTo(baked);            // a shared model may hold the pose of the last wearer
@@ -314,38 +328,38 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
                 var vc = buffers.getBuffer(RenderType.armorCutoutNoCull(texture));
                 drawSegment(pose, vc, light, color, baked, geometry, seg, o);
                 if (i == 0 && (stack.hasFoil() || seat))   // 0.1.10.36: the glint at the scale of the suit texture
-                    drawSegment(pose, buffers.getBuffer(com.miophas.singularity_iteration.common.client.render.SiRenderTypes.SUIT_ARMOR_GLINT),
+                    drawSegment(pose, buffers.getBuffer(SiRenderTypes.SUIT_ARMOR_GLINT),
                         light, -1, baked, geometry, seg, o);
             }
             // 0.1.10.31 (A-6): the seam light of a locking segment (and of every segment at the final latch)
             float seamAge = latch >= 0 ? latch : clock.seatAge(j, n);
-            if (seamAge >= 0 && com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.motionFx())
+            if (seamAge >= 0 && FcsClientConfig.motionFx())
                 drawSeams(pose, buffers, baked, geometry, seg, o, seamAge,
-                    com.miophas.singularity_iteration.common.armory.SuitUpFxRules.coreColor(PieceFx.tierOf(stack)));
+                    SuitUpFxRules.coreColor(PieceFx.tierOf(stack)));
         }
     }
 
     /** 0.1.10.31: the seam light of one segment, with its parts displaced as {@link #drawSegment} draws them. */
-    private static void drawSeams(PoseStack pose, MultiBufferSource buffers, com.miophas.singularity_iteration.common.client.render.BakedArmorModel baked,
-                                  java.util.Map<String, float[][]> geometry, BakedSegment seg, float o, float age, float[] col) {
+    private static void drawSeams(PoseStack pose, MultiBufferSource buffers, BakedArmorModel baked,
+                                  Map<String, float[][]> geometry, BakedSegment seg, float o, float age, float[] col) {
         for (String name : seg.parts()) {
             var part = partFor(baked, name);
             float sx = part.x, sy = part.y, sz = part.z, rx = part.xRot, ry = part.yRot, rz = part.zRot;
             displaceBaked(part, seg.id(), o);
             PieceFx.seams(pose, buffers, part,
-                com.miophas.singularity_iteration.common.client.render.BakedArmorModel.segment(geometry.get(name), seg.filter()), age, col);
+                BakedArmorModel.segment(geometry.get(name), seg.filter()), age, col);
             part.x = sx; part.y = sy; part.z = sz; part.xRot = rx; part.yRot = ry; part.zRot = rz;
         }
     }
 
-    private static void drawSegment(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer vc, int light, int color,
-                                    com.miophas.singularity_iteration.common.client.render.BakedArmorModel baked,
-                                    java.util.Map<String, float[][]> geometry, BakedSegment seg, float o) {
+    private static void drawSegment(PoseStack pose, VertexConsumer vc, int light, int color,
+                                    BakedArmorModel baked,
+                                    Map<String, float[][]> geometry, BakedSegment seg, float o) {
         for (String name : seg.parts()) {
             var part = partFor(baked, name);
             float sx = part.x, sy = part.y, sz = part.z, rx = part.xRot, ry = part.yRot, rz = part.zRot;
             displaceBaked(part, seg.id(), o);
-            com.miophas.singularity_iteration.common.client.render.BakedArmorModel.drawFiltered(pose, vc, part, geometry.get(name),
+            BakedArmorModel.drawFiltered(pose, vc, part, geometry.get(name),
                 seg.filter(), light, OverlayTexture.NO_OVERLAY, color);
             part.x = sx; part.y = sy; part.z = sz; part.xRot = rx; part.yRot = ry; part.zRot = rz;
         }
@@ -355,8 +369,8 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
      * Items that fly in as a drawn blade: blades of SlashBlade: Resharped (only that fork, see
      * {@link SlashBladeResharpedBridge}) and items in the {@code mio_icif:armory/drawn_blade} tag.
      */
-    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> DRAWN_BLADES = net.minecraft.tags.TagKey.create(
-        net.minecraft.core.registries.Registries.ITEM, ResourceLocation.fromNamespaceAndPath("mio_icif", "armory/drawn_blade"));
+    private static final TagKey<Item> DRAWN_BLADES = TagKey.create(
+        Registries.ITEM, ResourceLocation.fromNamespaceAndPath("mio_icif", "armory/drawn_blade"));
 
     static boolean isDrawnBlade(ItemStack stack) {
         return SlashBladeResharpedBridge.isBlade(stack) || stack.is(DRAWN_BLADES);
@@ -384,7 +398,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         float stance = k * k * (3 - 2 * k);                 // smoothstep: no snap at the start of the brake
         pose.mulPose(Axis.XP.rotationDegrees(READY_TILT * stance));
         // 360-degree axial spin-to-grip flourish as the blade snaps cleanly into the wearer's palm
-        float spin = com.miophas.singularity_iteration.common.armory.SuitUpFxRules.bladeSpinDeg(hoverTicks);
+        float spin = SuitUpFxRules.bladeSpinDeg(hoverTicks);
         if (spin > 0.01F && spin < 359.99F) pose.mulPose(Axis.ZP.rotationDegrees(spin));
         boolean drawn;
         if (SlashBladeResharpedBridge.isBlade(stack)) {
@@ -440,13 +454,13 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
             boolean anyOpen = false;
             for (float o : open) anyOpen |= o > 0.001F;
             // 0.1.8.0: baked suit models (nano, quantum) assemble in finer segments
-            if (model instanceof com.miophas.singularity_iteration.common.client.render.BakedArmorModel baked) {
+            if (model instanceof BakedArmorModel baked) {
                 renderBakedSegments(pose, buffers, light, stack, material, ext, fallback, wearer, baked, base, slot, innerLayer, flash, clock, latch);
                 return true;
             }
             if (model == base && anyOpen) {
                 // vanilla armour model: draw each segment on its own, displaced off its joint and hinged open
-                net.minecraft.client.model.geom.ModelPart[][] segs = segments(base, slot);
+                ModelPart[][] segs = segments(base, slot);
                 for (int j = 0; j < segs.length && j < open.length; j++) {
                     base.setAllVisible(false);
                     float[][] saved = new float[segs[j].length][];
@@ -476,7 +490,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
     }
 
     private static void drawLayers(PoseStack pose, MultiBufferSource buffers, int light, ItemStack stack, ArmorMaterial material,
-                                   IClientItemExtensions ext, int fallback, LivingEntity wearer, net.minecraft.client.model.Model model,
+                                   IClientItemExtensions ext, int fallback, LivingEntity wearer, Model model,
                                    boolean innerLayer, EquipmentSlot slot, boolean glint) {
         for (int i = 0; i < material.layers().size(); i++) {
             ArmorMaterial.Layer layer = material.layers().get(i);
@@ -488,25 +502,25 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         // Enchantment glint, and a shimmer while the plate seats and locks.
         if (stack.hasFoil() || glint) {
             // 0.1.10.36: a baked suit model takes the glint at the scale of its 128x128 texture
-            RenderType type = model instanceof com.miophas.singularity_iteration.common.client.render.BakedArmorModel
-                ? com.miophas.singularity_iteration.common.client.render.SiRenderTypes.SUIT_ARMOR_GLINT : RenderType.armorEntityGlint();
+            RenderType type = model instanceof BakedArmorModel
+                ? SiRenderTypes.SUIT_ARMOR_GLINT : RenderType.armorEntityGlint();
             model.renderToBuffer(pose, buffers.getBuffer(type), light, OverlayTexture.NO_OVERLAY);
         }
     }
 
     /** Segments of a piece, in locking order (torso plate / hip plate first, then the limbs). */
-    private static net.minecraft.client.model.geom.ModelPart[][] segments(HumanoidModel<LivingEntity> m, EquipmentSlot slot) {
+    private static ModelPart[][] segments(HumanoidModel<LivingEntity> m, EquipmentSlot slot) {
         return switch (slot) {
-            case HEAD -> new net.minecraft.client.model.geom.ModelPart[][]{{m.head, m.hat}};
-            case CHEST -> new net.minecraft.client.model.geom.ModelPart[][]{{m.body}, {m.rightArm}, {m.leftArm}};
-            case LEGS -> new net.minecraft.client.model.geom.ModelPart[][]{{m.body}, {m.rightLeg}, {m.leftLeg}};
-            case FEET -> new net.minecraft.client.model.geom.ModelPart[][]{{m.rightLeg}, {m.leftLeg}};
-            default -> new net.minecraft.client.model.geom.ModelPart[0][];
+            case HEAD -> new ModelPart[][]{{m.head, m.hat}};
+            case CHEST -> new ModelPart[][]{{m.body}, {m.rightArm}, {m.leftArm}};
+            case LEGS -> new ModelPart[][]{{m.body}, {m.rightLeg}, {m.leftLeg}};
+            case FEET -> new ModelPart[][]{{m.rightLeg}, {m.leftLeg}};
+            default -> new ModelPart[0][];
         };
     }
 
     /** Pulls a segment off its joint (model pixels) and hinges it open, by {@code o} (0..1). */
-    private static void displace(HumanoidModel<LivingEntity> m, net.minecraft.client.model.geom.ModelPart part, float o) {
+    private static void displace(HumanoidModel<LivingEntity> m, ModelPart part, float o) {
         if (part == m.head || part == m.hat) { part.y -= 6 * o; part.z += 2 * o; part.xRot -= 0.7F * o; }
         else if (part == m.body) { part.z -= 6 * o; part.y += 1.5F * o; part.xRot += 0.35F * o; }
         else if (part == m.rightArm) { part.x -= 7 * o; part.y -= 2 * o; part.zRot += 0.95F * o; part.xRot -= 0.3F * o; }

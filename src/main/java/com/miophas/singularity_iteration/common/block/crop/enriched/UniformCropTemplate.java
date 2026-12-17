@@ -13,6 +13,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.function.Supplier;
+import net.minecraft.world.level.block.FarmBlock;
 
 /**
  * 富集作物基础类
@@ -55,7 +56,7 @@ public abstract class UniformCropTemplate extends CropBlock {
 
     @Override
     protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.getBlock() instanceof net.minecraft.world.level.block.FarmBlock;
+        return state.getBlock() instanceof FarmBlock;
     }
 
     @Override

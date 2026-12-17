@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * 回收机配方: recycling an item that matches the ingredient gives the result (instead of scrap) with
@@ -47,6 +48,6 @@ public class RecyclerRecipe extends AbstractSingleInputRecipe<mio_icif_SingleIte
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.GREEN_WOOL);
+        return new ItemStack(Blocks.GREEN_WOOL);
     }
 }

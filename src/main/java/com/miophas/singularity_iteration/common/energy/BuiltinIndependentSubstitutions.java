@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.energy;
 
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSubstitutions;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay;
 
 /** 内置方块接入独立能源平台的登记清单；替换机制本身在 core。 */
 public final class BuiltinIndependentSubstitutions {
@@ -18,8 +19,8 @@ public final class BuiltinIndependentSubstitutions {
         IndependentSubstitutions.registerCable("mio_icif:wiring/block_eu_splitter_cable", "mio_icif:wire_splitter", false);
         // 0.1.10.22 (G5)
         IndependentSubstitutions.registerProtectiveCable("mio_icif:wiring/block_eu_breaker_cable", "mio_icif:wire_breaker",
-            com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay.Kind.BREAKER);
+            ProtectionRelay.Kind.BREAKER);
         IndependentSubstitutions.registerProtectiveCable("mio_icif:wiring/block_eu_fuse_cable", "mio_icif:wire_fuse",
-            com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay.Kind.FUSE);
+            ProtectionRelay.Kind.FUSE);
     }
 }

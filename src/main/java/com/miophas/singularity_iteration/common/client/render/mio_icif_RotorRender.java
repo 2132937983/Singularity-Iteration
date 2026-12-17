@@ -15,6 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 
 /**
  * 风力动能发生机转子渲染器
@@ -54,7 +56,7 @@ public class mio_icif_RotorRender implements BlockEntityRenderer<mio_icif_Wind_K
         float rotorHeight = texturePixelHeight * PIXEL_SCALE;
 
         Direction facing = blockEntity.getBlockState().getValue(
-                net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+                BlockStateProperties.FACING);
 
         // 在转子实际位置采样光照（IC2对齐：转子在发电机前方一格）
         int rotorPackedLight = getRotorPackedLight(blockEntity.getLevel(), blockEntity.getBlockPos(), facing);
@@ -164,11 +166,11 @@ public class mio_icif_RotorRender implements BlockEntityRenderer<mio_icif_Wind_K
 
     /** 0.1.11.22: the whole rotor (the default box is the machine's block, so a large rotor vanished at the screen's edge). */
     @Override
-    public net.minecraft.world.phys.AABB getRenderBoundingBox(mio_icif_Wind_Kinetic_Generator blockEntity) {
+    public AABB getRenderBoundingBox(mio_icif_Wind_Kinetic_Generator blockEntity) {
         ItemStack stack = blockEntity.getRotorStack();
         if (!(stack.getItem() instanceof IKineticRotor rotor)) return BlockEntityRenderer.super.getRenderBoundingBox(blockEntity);
         double reach = Math.ceil(getTexturePixelHeight(rotor.getDiameter(stack)) * PIXEL_SCALE) + 1;
-        return new net.minecraft.world.phys.AABB(blockEntity.getBlockPos()).inflate(reach);
+        return new AABB(blockEntity.getBlockPos()).inflate(reach);
     }
 
     @Override

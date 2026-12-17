@@ -15,6 +15,8 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick_upgraded;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * 富集作物种子物品
@@ -44,7 +46,7 @@ public class RichSeedItem extends Item implements ICropSeedItem {
 
         // 检查是否是IC2作物架
         if (state.getBlock() instanceof mio_icif_crop_stick || 
-            state.getBlock() instanceof com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick_upgraded) {
+            state.getBlock() instanceof mio_icif_crop_stick_upgraded) {
             return tryPlantOnCropStick(level, pos, state, player, stack);
         }
 
@@ -93,7 +95,7 @@ public class RichSeedItem extends Item implements ICropSeedItem {
      * 在原版耕地上种植富集作物
      */
     private InteractionResult tryPlantOnFarmland(Level level, BlockPos pos, BlockState state, Player player, ItemStack stack) {
-        if (!state.is(net.minecraft.world.level.block.Blocks.FARMLAND)) {
+        if (!state.is(Blocks.FARMLAND)) {
             return InteractionResult.FAIL;
         }
 

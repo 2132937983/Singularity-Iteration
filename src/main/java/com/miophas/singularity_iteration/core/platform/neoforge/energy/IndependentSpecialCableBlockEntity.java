@@ -12,6 +12,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.core.api.energy.ICableBlock;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
  * Independent special-wire state, based solely on retained public gameplay observations.
@@ -22,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * ({@link #tripForVoltage}) and evaluates it at the end of each tick ({@link #evaluateProtection}); a change of
  * conduction is published at the next tick start like a splitter cable.
  */
-public final class IndependentSpecialCableBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
+public final class IndependentSpecialCableBlockEntity extends StatefulBlockEntity {
     private final boolean detector;
     private final ProtectionRelay relay;
     private boolean active;
@@ -105,10 +112,10 @@ public final class IndependentSpecialCableBlockEntity extends com.miophas.singul
         if (now - lineVoltageAt < 20 && lineVoltageAt != Long.MIN_VALUE) return relay.lineVoltage();
         lineVoltageAt = now;
         long limit = Long.MAX_VALUE;
-        for (var side : net.minecraft.core.Direction.values()) {
+        for (var side : Direction.values()) {
             var at = worldPosition.relative(side);
             if (!level.isLoaded(at)) continue;
-            if (!(level.getBlockState(at).getBlock() instanceof com.miophas.singularity_iteration.core.api.energy.ICableBlock cable)) continue;
+            if (!(level.getBlockState(at).getBlock() instanceof ICableBlock cable)) continue;
             if (level.getBlockEntity(at) instanceof IndependentSpecialCableBlockEntity) continue;
             limit = Math.min(limit, cable.getCableTier().getPowerRating());
         }
@@ -163,12 +170,12 @@ public final class IndependentSpecialCableBlockEntity extends com.miophas.singul
         boolean opened = event == ProtectionRelay.Event.TRIP || event == ProtectionRelay.Event.LOCKOUT || event == ProtectionRelay.Event.BLOWN;
         double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + 0.5, z = worldPosition.getZ() + 0.5;
         if (opened) {
-            world.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, x, y, z, 12, 0.2, 0.2, 0.2, 0.15);
-            world.playSound(null, worldPosition, event == ProtectionRelay.Event.BLOWN ? net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH
-                : net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.4F);
+            world.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 12, 0.2, 0.2, 0.2, 0.15);
+            world.playSound(null, worldPosition, event == ProtectionRelay.Event.BLOWN ? SoundEvents.FIRE_EXTINGUISH
+                : SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.8F, 1.4F);
         } else {
-            world.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN,
-                net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.6F);
+            world.playSound(null, worldPosition, SoundEvents.IRON_TRAPDOOR_OPEN,
+                SoundSource.BLOCKS, 0.6F, 1.6F);
         }
         setChanged();
         sync();
@@ -201,7 +208,7 @@ public final class IndependentSpecialCableBlockEntity extends com.miophas.singul
     private boolean syncBlockState() {
         var state = getBlockState();
         var property = state.getBlock().getStateDefinition().getProperty("active");
-        if (property instanceof net.minecraft.world.level.block.state.properties.BooleanProperty flag && state.getValue(flag) != active)
+        if (property instanceof BooleanProperty flag && state.getValue(flag) != active)
             return level.setBlock(worldPosition, state.setValue(flag, active), 2);
         return false;
     }

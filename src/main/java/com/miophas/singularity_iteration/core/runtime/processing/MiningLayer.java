@@ -4,6 +4,8 @@ package com.miophas.singularity_iteration.core.runtime.processing;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 
 /** Candidate ring order over coordinates only. World reads occur later under the machine's tick budget. */
 public final class MiningLayer {
@@ -25,8 +27,8 @@ public final class MiningLayer {
             && Math.abs((long) center.getZ() - position.getZ()) <= MAX_RADIUS;
     }
     /** 0.1.11.251: whether a block next to this one holds a fluid, which would run into the hole. A block that is not loaded does not count. */
-    public static boolean touchesFluid(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
-        for (var side : net.minecraft.core.Direction.values()) {
+    public static boolean touchesFluid(ServerLevel level, BlockPos pos) {
+        for (var side : Direction.values()) {
             BlockPos next = pos.relative(side);
             if (!level.isOutsideBuildHeight(next) && level.getChunkSource().hasChunk(next.getX() >> 4, next.getZ() >> 4)
                 && !level.getFluidState(next).isEmpty()) return true;

@@ -17,6 +17,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.Recorder;
+import com.miophas.singularity_iteration.common.energy.RtgPhysics;
+import com.miophas.singularity_iteration.common.energy.TickPhase;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.generator.RTGeneratorMenu;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 
 /**
  * 放射性同位素温差发电机(RTG) 方块实体
@@ -70,7 +78,7 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
     public mio_icif_rt_generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type != null ? type : mio_icif_block_entities.RT_GENERATOR_ENTITY_TYPE.get(),
               SlotLayout.builder().rtgPellet(6).build(), BASE_GENERATION_RATE,
-              com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.controls(state) ? INDEPENDENT_CAPACITY : ENERGY_CAPACITY,
+              IndependentSiEnergy.controls(state) ? INDEPENDENT_CAPACITY : ENERGY_CAPACITY,
               MAX_RECEIVE, MAX_EXTRACT, CableTier.LV);
     }
 
@@ -82,7 +90,7 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
             return;
         }
 
-        if (blockEntity.energyStorage.scexExactAmount().compareTo(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.of(blockEntity.energyStorage.getCapacity())) > 0) {
+        if (blockEntity.energyStorage.scexExactAmount().compareTo(EnergyAmount.of(blockEntity.energyStorage.getCapacity())) > 0) {
             // R29 forward save-input observation: this generator normalizes an
             // oversized balance on its next natural tick, before generation.
             blockEntity.energyStorage.setEnergy(blockEntity.energyStorage.getCapacity());
@@ -112,14 +120,14 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
 
         // 更新方块active状态（用于模型切换）
         boolean shouldBeActive = blockEntity.currentGenerationRate > 0;
-        boolean currentActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
+        boolean currentActive = state.getValue(StandardMachineBlock.ACTIVE);
         if (currentActive != shouldBeActive) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, shouldBeActive), 3);
+            level.setBlock(pos, state.setValue(StandardMachineBlock.ACTIVE, shouldBeActive), 3);
         }
 
         // 标记方块实体已更新
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /**
@@ -135,23 +143,23 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
     }
 
     /** 0.1.11.20: the cold side, looked at every 20 ticks; the EU of the last tick; the chart for the screen. */
-    private com.miophas.singularity_iteration.common.energy.RtgPhysics.ColdSide cold;
+    private RtgPhysics.ColdSide cold;
     private double lastEu;
     private long coldTick = Long.MIN_VALUE;
-    private final com.miophas.singularity_iteration.common.energy.Recorder chart = new com.miophas.singularity_iteration.common.energy.Recorder();
-    public com.miophas.singularity_iteration.common.energy.RtgPhysics.ColdSide coldSide() {
+    private final Recorder chart = new Recorder();
+    public RtgPhysics.ColdSide coldSide() {
         // 0.1.11.22: once per 20 ticks, spread by position (it was worked out 2 to 3 times on every 20th tick)
         long now = level == null ? 0 : level.getGameTime();
-        if (cold == null || level != null && now != coldTick && com.miophas.singularity_iteration.common.energy.TickPhase.every(level, worldPosition, 20)) {
+        if (cold == null || level != null && now != coldTick && TickPhase.every(level, worldPosition, 20)) {
             coldTick = now;
-            cold = level == null ? new com.miophas.singularity_iteration.common.energy.RtgPhysics.ColdSide(1, 18, 0, false)
-                : com.miophas.singularity_iteration.common.energy.RtgPhysics.coldSide(level, worldPosition);
+            cold = level == null ? new RtgPhysics.ColdSide(1, 18, 0, false)
+                : RtgPhysics.coldSide(level, worldPosition);
         }
         return cold;
     }
     public double getLastEu() { return lastEu; }
     public int getBaseRate() { return (int) currentGenerationRate; }
-    public com.miophas.singularity_iteration.common.energy.Recorder getChart() { return chart; }
+    public Recorder getChart() { return chart; }
 
     /**
      * 统计放入的RTG靶丸数量
@@ -244,7 +252,7 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.RTGeneratorMenu(containerId, playerInventory, this);
+        return new RTGeneratorMenu(containerId, playerInventory, this);
     }
 
     /** 0.1.11.13: rated output = the rate of the pellets in it (the nameplate rate is 0). */

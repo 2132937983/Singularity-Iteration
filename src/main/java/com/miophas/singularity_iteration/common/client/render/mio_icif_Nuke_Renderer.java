@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.entity.TntMinecartRenderer;
 
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
@@ -49,13 +50,13 @@ public class mio_icif_Nuke_Renderer extends EntityRenderer<mio_icif_Entity_Nuke_
         poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
 
         // Get the nuke block state.
-    var blockState = com.miophas.singularity_iteration.common.registry.mio_icif_blocks.NUKE.get().defaultBlockState();
+    var blockState = mio_icif_blocks.NUKE.get().defaultBlockState();
 
         // Use the TntMinecartRenderer method to render the white flash effect.
         // In the last 5 seconds, the flash frequency increases.
     boolean flash = fuse <= 100 ? fuse / 2 % 2 == 0 : fuse / 5 % 2 == 0;
 
-        net.minecraft.client.renderer.entity.TntMinecartRenderer.renderWhiteSolidBlock(
+        TntMinecartRenderer.renderWhiteSolidBlock(
             this.blockRenderer,
             blockState,
             poseStack,

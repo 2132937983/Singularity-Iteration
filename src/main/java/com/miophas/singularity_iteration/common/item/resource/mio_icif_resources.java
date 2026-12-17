@@ -6,6 +6,7 @@ import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_thorium_scrapbox;
 
 
 @SuppressWarnings("null")
@@ -207,7 +208,7 @@ public class mio_icif_resources {
     // 钍材料
     public static final DeferredItem<Item> THORIUM_DUST = ITEMS.register("resource/item_thorium_dust", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> THORIUM_DUST_SMALL = ITEMS.register("resource/item_thorium_dust_small", () -> new Item(new Item.Properties()));
-    public static final DeferredItem<Item> THORIUM_SCRAP = ITEMS.register("normal/item_thorium_scrapbox", () -> new com.miophas.singularity_iteration.common.item.normal.mio_icif_thorium_scrapbox(new Item.Properties()));
+    public static final DeferredItem<Item> THORIUM_SCRAP = ITEMS.register("normal/item_thorium_scrapbox", () -> new mio_icif_thorium_scrapbox(new Item.Properties()));
 
     // 金属粒
     public static final DeferredItem<Item> COPPER_NUGGET = ITEMS.register("resource/item_copper_nugget", () -> new Item(new Item.Properties()));

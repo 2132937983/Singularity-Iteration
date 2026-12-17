@@ -23,6 +23,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
+import java.util.ArrayList;
+import java.util.Comparator;
 
 /**
  * 0.1.11.242 (SlashBlade collab R4): draws the singularity blade's black holes with their light bending (shader {@code
@@ -61,8 +63,8 @@ final class EventHorizonRenderer {
         Vec3 cam = event.getCamera().getPosition();
         Vector3f left = event.getCamera().getLeftVector(), up = event.getCamera().getUpVector();
         // the farthest first: a nearer one bends it too
-        List<Hole> order = new java.util.ArrayList<>(holes);
-        order.sort(java.util.Comparator.comparingDouble((Hole h) -> -h.middle.distanceToSqr(cam)));
+        List<Hole> order = new ArrayList<>(holes);
+        order.sort(Comparator.comparingDouble((Hole h) -> -h.middle.distanceToSqr(cam)));
         try {
             for (Hole h : order) draw(event, h, cam, left, up);
         } catch (RuntimeException e) {

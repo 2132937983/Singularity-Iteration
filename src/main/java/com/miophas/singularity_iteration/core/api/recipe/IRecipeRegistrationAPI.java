@@ -3,6 +3,8 @@ package com.miophas.singularity_iteration.core.api.recipe;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * Recipe registration API.
@@ -159,8 +161,8 @@ public interface IRecipeRegistrationAPI {
      * @param output the output fluid and the amount one run gives
      * @return true if the registration is successful
      */
-    default boolean registerFermenterRecipe(ResourceLocation id, net.neoforged.neoforge.fluids.FluidStack input, int heat,
-                                            net.neoforged.neoforge.fluids.FluidStack output) {
+    default boolean registerFermenterRecipe(ResourceLocation id, FluidStack input, int heat,
+                                            FluidStack output) {
         return false;
     }
 
@@ -235,7 +237,7 @@ public interface IRecipeRegistrationAPI {
      * @param part the item the part is for
      * @return true if it was added; false for a bad profile or one that is already named
      */
-    default boolean registerLatheShape(ResourceLocation id, net.minecraft.world.item.Item blank, int[] profile, ItemStack part) {
+    default boolean registerLatheShape(ResourceLocation id, Item blank, int[] profile, ItemStack part) {
         return false;
     }
 
@@ -427,7 +429,7 @@ public interface IRecipeRegistrationAPI {
      * @param energyPerTick the energy that the machine uses each tick, in EU/t
      * @return true if the registration is successful
      */
-    boolean registerFluidRefiningRecipe(ResourceLocation id, Ingredient ingredient, net.neoforged.neoforge.fluids.FluidStack inputFluid, net.neoforged.neoforge.fluids.FluidStack outputFluid, int processTime, int energyPerTick);
+    boolean registerFluidRefiningRecipe(ResourceLocation id, Ingredient ingredient, FluidStack inputFluid, FluidStack outputFluid, int processTime, int energyPerTick);
 
     /**
      * Copies all recipes that were registered at runtime into the RecipeManager.

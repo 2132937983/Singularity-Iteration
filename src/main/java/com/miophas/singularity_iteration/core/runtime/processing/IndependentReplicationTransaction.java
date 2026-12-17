@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.core.runtime.processing;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * Two-phase replication payment.  The caller supplies the actual UU account
@@ -66,7 +67,7 @@ public final class IndependentReplicationTransaction {
     public boolean commit(ItemStack item, int amount, long euCost, double uuCost,
                           Account energy, MatterAccount matter, StackOutputSlot output) {
         if (item == null || item.isEmpty() || item.getCount() != 1 || output == null) return false;
-        String key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).toString();
+        String key = BuiltInRegistries.ITEM.getKey(item.getItem()).toString();
         if (used || !serverThread.getAsBoolean() || amount <= 0 || euCost <= 0
                 || !Double.isFinite(uuCost) || uuCost <= 0 || energy == null || matter == null) return false;
         if (output.count() < 0 || output.count() > output.limit() - amount

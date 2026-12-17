@@ -7,6 +7,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import java.util.EnumMap;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 /**
  * 0.1.11.151: slot silhouettes, as vanilla's empty armour slots show what goes there: an outline of the item in vanilla's dark
@@ -50,11 +56,11 @@ public final class SlotSilhouettes {
         "mio_icif:normal/item_chargebat_", "battery",
         "mio_icif:rotors/", "rotor");
 
-    private static final java.util.EnumMap<SlotType, ItemStack> TYPE_STACK_CACHE = new java.util.EnumMap<>(SlotType.class);
-    private static final java.util.concurrent.ConcurrentHashMap<net.minecraft.world.item.Item, java.util.Optional<String>> NAME_CACHE =
-        new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.concurrent.ConcurrentHashMap<String, ResourceLocation> SPRITE_CACHE =
-        new java.util.concurrent.ConcurrentHashMap<>();
+    private static final EnumMap<SlotType, ItemStack> TYPE_STACK_CACHE = new EnumMap<>(SlotType.class);
+    private static final ConcurrentHashMap<Item, Optional<String>> NAME_CACHE =
+        new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, ResourceLocation> SPRITE_CACHE =
+        new ConcurrentHashMap<>();
 
     /** The item a typed machine slot takes (what its silhouette shows), or empty for a slot that takes anything (or gives). */
     public static ItemStack forType(@Nullable SlotType type) {
@@ -86,19 +92,19 @@ public final class SlotSilhouettes {
         return NAME_CACHE.computeIfAbsent(stack.getItem(), item -> {
             String id = BuiltInRegistries.ITEM.getKey(item).toString();
             String name = ITEMS.get(id);
-            if (name != null) return java.util.Optional.of(name);
-            if (id.endsWith("_cut_blade") && id.startsWith("mio_icif:")) return java.util.Optional.of("cut_blade");
-            for (var entry : PREFIXES.entrySet()) if (id.startsWith(entry.getKey())) return java.util.Optional.of(entry.getValue());
-            return java.util.Optional.empty();
+            if (name != null) return Optional.of(name);
+            if (id.endsWith("_cut_blade") && id.startsWith("mio_icif:")) return Optional.of("cut_blade");
+            for (var entry : PREFIXES.entrySet()) if (id.startsWith(entry.getKey())) return Optional.of(entry.getValue());
+            return Optional.empty();
         }).orElse(null);
     }
 
     /** The item ids the table names (for the test). */
-    public static java.util.Set<String> itemIds() { return ITEMS.keySet(); }
+    public static Set<String> itemIds() { return ITEMS.keySet(); }
 
     private static ItemStack item(@Nullable String id) {
         if (id == null) return ItemStack.EMPTY;
         var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
-        return item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+        return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 }

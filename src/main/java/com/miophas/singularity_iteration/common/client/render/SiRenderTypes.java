@@ -5,6 +5,20 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import com.miophas.singularity_iteration.common.client.armory.BladeHoleFx;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexMultiConsumer;
+import java.util.Collections;
+import java.util.OptionalDouble;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 
 /** Custom render types. Extends RenderType only to reach its protected state shards. */
 @SuppressWarnings("null")
@@ -36,7 +50,7 @@ public final class SiRenderTypes extends RenderType {
         DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, 16384, false, false,
         CompositeState.builder()
             .setShaderState(RENDERTYPE_LINES_SHADER)
-            .setLineState(new LineStateShard(java.util.OptionalDouble.of(2.0)))
+            .setLineState(new LineStateShard(OptionalDouble.of(2.0)))
             .setLayeringState(VIEW_OFFSET_Z_LAYERING)
             .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
             .setDepthTestState(NO_DEPTH_TEST)
@@ -92,29 +106,29 @@ public final class SiRenderTypes extends RenderType {
         DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS, 1536, false, false,
         CompositeState.builder()
             .setShaderState(RENDERTYPE_ARMOR_ENTITY_GLINT_SHADER)
-            .setTextureState(new TextureStateShard(net.minecraft.client.renderer.entity.ItemRenderer.ENCHANTED_GLINT_ENTITY, true, false))
+            .setTextureState(new TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ENTITY, true, false))
             .setWriteMaskState(COLOR_WRITE)
             .setCullState(NO_CULL)
             .setDepthTestState(EQUAL_DEPTH_TEST)
             .setTransparencyState(GLINT_TRANSPARENCY)
             .setTexturingState(new TexturingStateShard("mio_icif_suit_glint_texturing", SiRenderTypes::suitGlintTexturing,
-                com.mojang.blaze3d.systems.RenderSystem::resetTextureMatrix))
+                RenderSystem::resetTextureMatrix))
             .setLayeringState(VIEW_OFFSET_Z_LAYERING)
             .createCompositeState(false));
 
     /** Vanilla {@code setupGlintTexturing(0.16F)} with the scale of a 128x128 suit texture: 2x across, 4x down. */
     private static void suitGlintTexturing() {
-        long time = (long) (net.minecraft.Util.getMillis() * net.minecraft.client.Minecraft.getInstance().options.glintSpeed().get() * 8.0);
+        long time = (long) (Util.getMillis() * Minecraft.getInstance().options.glintSpeed().get() * 8.0);
         float u = (float) (time % 110000L) / 110000.0F;
         float v = (float) (time % 30000L) / 30000.0F;
         org.joml.Matrix4f matrix = new org.joml.Matrix4f().translation(-u, v, 0.0F);
         matrix.rotateZ(0.17453292F).scale(0.16F * 2.0F, 0.16F * 4.0F, 1.0F);
-        com.mojang.blaze3d.systems.RenderSystem.setTextureMatrix(matrix);
+        RenderSystem.setTextureMatrix(matrix);
     }
 
     /** {@link net.minecraft.client.renderer.entity.ItemRenderer#getArmorFoilBuffer} with the suit glint. */
-    public static com.mojang.blaze3d.vertex.VertexConsumer suitFoil(net.minecraft.client.renderer.MultiBufferSource buffers, RenderType base, boolean foil) {
-        return foil ? com.mojang.blaze3d.vertex.VertexMultiConsumer.create(buffers.getBuffer(SUIT_ARMOR_GLINT), buffers.getBuffer(base))
+    public static VertexConsumer suitFoil(MultiBufferSource buffers, RenderType base, boolean foil) {
+        return foil ? VertexMultiConsumer.create(buffers.getBuffer(SUIT_ARMOR_GLINT), buffers.getBuffer(base))
             : buffers.getBuffer(base);
     }
 
@@ -133,7 +147,7 @@ public final class SiRenderTypes extends RenderType {
      * 0.1.11.245: the glowing parts of a SlashBlade model by their texture (triangles, seen from both sides, added): the
      * shader of mob eyes, which does not shade them by the direction they face and which shader packs know.
      */
-    public static final java.util.function.Function<ResourceLocation, RenderType> BLADE_GLOW = net.minecraft.Util.memoize(texture -> {
+    public static final Function<ResourceLocation, RenderType> BLADE_GLOW = Util.memoize(texture -> {
         RenderType type = create("mio_icif_blade_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES, 1536, false, false,
             RenderType.CompositeState.builder()
                 .setShaderState(RENDERTYPE_EYES_SHADER)
@@ -145,19 +159,19 @@ public final class SiRenderTypes extends RenderType {
         SiRenderTypes.BLADE_GLOWS.add(type);
         return type;
     });
-    private static final java.util.Set<RenderType> BLADE_GLOWS = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    private static final Set<RenderType> BLADE_GLOWS = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     /** 0.1.11.247: the small black hole of the singularity blade; its shader gives colours already multiplied by their alpha. */
     public static final RenderType BLADE_HOLE = create("mio_icif_blade_hole", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, false,
         CompositeState.builder()
-            .setShaderState(new ShaderStateShard(com.miophas.singularity_iteration.common.client.armory.BladeHoleFx::shader))
+            .setShaderState(new ShaderStateShard(BladeHoleFx::shader))
             .setTransparencyState(new TransparencyStateShard("mio_icif_premultiplied", () -> {
-                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-                com.mojang.blaze3d.systems.RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
-                    com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+                RenderSystem.enableBlend();
+                RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE,
+                    GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             }, () -> {
-                com.mojang.blaze3d.systems.RenderSystem.disableBlend();
-                com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+                RenderSystem.disableBlend();
+                RenderSystem.defaultBlendFunc();
             }))
             .setCullState(NO_CULL)
             .setWriteMaskState(COLOR_WRITE)
@@ -191,8 +205,8 @@ public final class SiRenderTypes extends RenderType {
      * {@code RENDERTYPE_EYES_SHADER}, zero 0.1-alpha discard in vanilla and routed to {@code gbuffers_spidereyes}
      * HDR bloom in Bliss / Iris shader packs).
      */
-    public static final java.util.function.Function<ResourceLocation, RenderType> TEXTURED_GLOW =
-        net.minecraft.Util.memoize(texture -> create("mio_icif_textured_glow",
+    public static final Function<ResourceLocation, RenderType> TEXTURED_GLOW =
+        Util.memoize(texture -> create("mio_icif_textured_glow",
             DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 16384, false, false,
             CompositeState.builder()
                 .setShaderState(RENDERTYPE_EYES_SHADER)
@@ -210,8 +224,8 @@ public final class SiRenderTypes extends RenderType {
      * {@code RENDERTYPE_EYES_SHADER} + {@code TRANSLUCENT_TRANSPARENCY}): keeps sub-10% Gaussian/FBM feathering intact
      * without hard alpha-test cutouts and preserves rich cyan/violet/magenta contrast even against a bright daytime sky.
      */
-    public static final java.util.function.Function<ResourceLocation, RenderType> TEXTURED_MIST =
-        net.minecraft.Util.memoize(texture -> create("mio_icif_textured_mist",
+    public static final Function<ResourceLocation, RenderType> TEXTURED_MIST =
+        Util.memoize(texture -> create("mio_icif_textured_mist",
             DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 16384, false, true,
             CompositeState.builder()
                 .setShaderState(RENDERTYPE_EYES_SHADER)

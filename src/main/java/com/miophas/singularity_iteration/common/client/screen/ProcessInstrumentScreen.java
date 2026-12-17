@@ -13,6 +13,13 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.client.suit.PixelCanvas;
+import java.util.ArrayList;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 0.1.11.110 (processing overhaul M3): the instrument screen of a processing machine, as set out in
@@ -131,7 +138,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
     protected void drawMerged(GuiGraphics g, int x, int y, float dt) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
-        FcsDraw.beginPixels(new com.miophas.singularity_iteration.common.client.suit.PixelCanvas(ART_X, ART_Y, ART_W, ART_H, 0, 0, 1F,
+        FcsDraw.beginPixels(new PixelCanvas(ART_X, ART_Y, ART_W, ART_H, 0, 0, 1F,
             VanillaFrame.PANEL).flat());
         try {
             drawMachine(g, dt);
@@ -204,8 +211,8 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         return slot.x == 10 && slot.y == 56 || slot.x == MergedSlots.BATTERY_X && slot.y == MergedSlots.BATTERY_Y;
     }
 
-    protected static net.minecraft.world.item.ItemStack itemOf(String id) {
-        return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id)));
+    protected static ItemStack itemOf(String id) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
     }
 
     /**
@@ -213,7 +220,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
      * else the item of the slot's type (the base screen draws it, as a silhouette).
      */
     @Override
-    protected net.minecraft.world.item.ItemStack slotGhost(Slot slot) {
+    protected ItemStack slotGhost(Slot slot) {
         return batterySlot(slot) ? itemOf("mio_icif:normal/item_chargebat_lev0") : super.slotGhost(slot);
     }
 
@@ -230,7 +237,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
      * 0.1.11.142: a ghost of {@code stack} in an empty slot, as the vanilla armour and smithing slots show what goes there:
      * the item under a wash of the slot's grey. (sx, sy) is the slot's item position (GUI-relative).
      */
-    protected void ghost(GuiGraphics g, net.minecraft.world.item.ItemStack stack, int sx, int sy) {
+    protected void ghost(GuiGraphics g, ItemStack stack, int sx, int sy) {
         VanillaFrame.ghost(g, stack, leftPos + sx, topPos + sy);
     }
 
@@ -245,7 +252,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         int code = status();
         if (code == ProcessStatus.RUNNING && menu.parallelPerSecond.get() > 0)   // 0.1.11.286: several operations a tick
             return Component.translatable(K + "parallel", menu.parallelLastTick.get(),
-                String.format(java.util.Locale.ROOT, "%,d", menu.parallelPerSecond.get()));
+                String.format(Locale.ROOT, "%,d", menu.parallelPerSecond.get()));
         if (code == ProcessStatus.RUNNING) {
             int max = menu.maxProgress.get();
             return Component.literal((max > 0 ? Math.round(100F * menu.progress.get() / max) : 0) + "%");
@@ -289,7 +296,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         }
         if (calm()) { renderCalm(g, x, y, dt, mouseX, mouseY); return; }
         // 0.1.11.118: the figure as pixel art, one cell a GUI pixel, inside its window
-        FcsDraw.beginPixels(new com.miophas.singularity_iteration.common.client.suit.PixelCanvas(x + FIG_WIN_X + 1, y + FIG_WIN_Y + 1,
+        FcsDraw.beginPixels(new PixelCanvas(x + FIG_WIN_X + 1, y + FIG_WIN_Y + 1,
             FIG_WIN_W - 2, FIG_WIN_H - 2, x + FIG_X, y + FIG_Y, figureScale()));
         try {
             drawFigure(g, x + FIG_X, y + FIG_Y, dt);
@@ -334,7 +341,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         if (!merged()) {   // 0.1.11.175: a merged screen drew its machine already (drawMerged)
             // 0.1.11.142: the figure window sunk into the panel like the slots (the vanilla look; the flat window read as a hole)
             VanillaFrame.inset(g, x + FIG_WIN_X, y + FIG_WIN_Y, FIG_WIN_W, FIG_WIN_H, VanillaFrame.SLOT);
-            FcsDraw.beginPixels(new com.miophas.singularity_iteration.common.client.suit.PixelCanvas(x + FIG_WIN_X + 1, y + FIG_WIN_Y + 1,
+            FcsDraw.beginPixels(new PixelCanvas(x + FIG_WIN_X + 1, y + FIG_WIN_Y + 1,
                 FIG_WIN_W - 2, FIG_WIN_H - 2, x + FIG_X, y + FIG_Y, figureScale(), VanillaFrame.SLOT).flat());
             try {
                 drawFigure(g, x + FIG_X, y + FIG_Y, dt);
@@ -373,7 +380,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
             }
         }
         int ty = y + CALM_LINE_Y, n = 0;
-        java.util.List<Component> lines = new java.util.ArrayList<>(readouts());
+        List<Component> lines = new ArrayList<>(readouts());
         if (sideBelow) lines.add(0, side);
         cutLines.clear();
         for (Component c : lines) {
@@ -443,8 +450,8 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
 
     /** 0.1.11.180: a readout line cut with an ellipsis (panel coordinates of what is drawn), with its whole text. */
     private record CutLine(int x, int y, int w, Component text) {}
-    private final java.util.ArrayList<CutLine> cutLines = new java.util.ArrayList<>();
-    private final java.util.ArrayList<PanelButton> panelButtons = new java.util.ArrayList<>();
+    private final ArrayList<CutLine> cutLines = new ArrayList<>();
+    private final ArrayList<PanelButton> panelButtons = new ArrayList<>();
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -452,7 +459,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
             for (PanelButton b : panelButtons) {
                 if (inside(mouseX - leftPos, mouseY - topPos, b.x, b.y, b.w, b.h)) {
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId, b.id);
-                    minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
                     return true;
                 }
             }

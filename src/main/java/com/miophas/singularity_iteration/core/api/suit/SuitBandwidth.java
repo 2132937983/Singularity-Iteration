@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import java.util.Objects;
 
 /**
  * <p><b>EN:</b> Compute bandwidth of the quantum suit (public API since 0.1.10.1). Each active unit on a
@@ -66,5 +67,5 @@ public final class SuitBandwidth {
     public static int budget(Player player) { return view.budget(player); }
 
     /** EN: Called once by Singularity Iteration. ZH: 由奇点迭代调用一次。JA: 奇点迭代が 1 回だけ呼ぶ。 */
-    public static void setView(View implementation) { view = java.util.Objects.requireNonNull(implementation); }
+    public static void setView(View implementation) { view = Objects.requireNonNull(implementation); }
 }

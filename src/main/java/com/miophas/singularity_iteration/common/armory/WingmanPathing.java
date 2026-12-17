@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import java.util.function.LongToDoubleFunction;
 
 /**
  * 0.1.11.222 (cave overhaul G2, decision one A): grid path finding for a flying Wingman.
@@ -167,7 +168,7 @@ public final class WingmanPathing {
         final BlockPos start, goal;
         final double heightCost;
         /** 0.1.11.224 (G5): extra cost of a cell (the cells round a stall); zero for none. */
-        final java.util.function.LongToDoubleFunction penalty;
+        final LongToDoubleFunction penalty;
         /** 0.1.11.316 (N6): weight of the estimate (1: shortest path; more reaches farther with the same nodes). */
         final double weight;
         @Nullable private Node closest;
@@ -179,11 +180,11 @@ public final class WingmanPathing {
         @Nullable private List<BlockPos> path;
         private double cost;
 
-        Search(Cells cells, BlockPos start, BlockPos goal, double heightCost, java.util.function.LongToDoubleFunction penalty) {
+        Search(Cells cells, BlockPos start, BlockPos goal, double heightCost, LongToDoubleFunction penalty) {
             this(cells, start, goal, heightCost, penalty, 1.0);
         }
 
-        Search(Cells cells, BlockPos start, BlockPos goal, double heightCost, java.util.function.LongToDoubleFunction penalty, double weight) {
+        Search(Cells cells, BlockPos start, BlockPos goal, double heightCost, LongToDoubleFunction penalty, double weight) {
             this.weight = weight;
             this.cells = cells;
             this.start = start;
@@ -284,13 +285,13 @@ public final class WingmanPathing {
 
     /** The same, with an extra cost for some cells (0.1.11.224: the cells round a stall). */
     @Nullable
-    public static Search search(Level level, Entity who, Vec3 goal, double heightCost, java.util.function.LongToDoubleFunction penalty) {
+    public static Search search(Level level, Entity who, Vec3 goal, double heightCost, LongToDoubleFunction penalty) {
         return search(level, who, goal, heightCost, penalty, 1.0);
     }
 
     /** The same, with the estimate weighted by {@code weight} (0.1.11.316, N6). */
     @Nullable
-    public static Search search(Level level, Entity who, Vec3 goal, double heightCost, java.util.function.LongToDoubleFunction penalty, double weight) {
+    public static Search search(Level level, Entity who, Vec3 goal, double heightCost, LongToDoubleFunction penalty, double weight) {
         Cells cells = new Cells(level, who);
         BlockPos from = cellNear(cells, who.position(), 1);
         BlockPos to = cellNear(cells, goal, 2);

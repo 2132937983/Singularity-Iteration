@@ -16,9 +16,17 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.UseAnim;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.tool.IToolModeProvider;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 
 @SuppressWarnings("null")
-public class mio_icif_quantum_sword extends mio_icif_tool_elc implements com.miophas.singularity_iteration.core.api.tool.IToolModeProvider, IEquipmentHudProvider {
+public class mio_icif_quantum_sword extends mio_icif_tool_elc implements IToolModeProvider, IEquipmentHudProvider {
     public static final int SWORD_MAX_ENERGY = 10000000;
     public static final int SWORD_CHARGE_RATE = 2048;
     public static final int SWORD_TIER = 4;
@@ -44,38 +52,38 @@ public class mio_icif_quantum_sword extends mio_icif_tool_elc implements com.mio
      * "Attack Speed" like a sword (player base 1 + 24 = 25). Hyper mode adds its extra on hit.
      * Sweeping ratio gives the quantum blade a strong sweep (50% of the hit).
      */
-    private static final net.minecraft.world.item.component.ItemAttributeModifiers CHARGED = attributes(DAMAGE_NORMAL);
-    private static final net.minecraft.world.item.component.ItemAttributeModifiers FLAT = attributes(DAMAGE_FLAT);
+    private static final ItemAttributeModifiers CHARGED = attributes(DAMAGE_NORMAL);
+    private static final ItemAttributeModifiers FLAT = attributes(DAMAGE_FLAT);
 
     /** 0.1.11.197 (T4, D5): the full blade while a normal hit can be paid. */
     @Override
-    public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
+    public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
         return hasEnoughEnergy(stack, NORMAL_ATTACK_COST) ? CHARGED : FLAT;
     }
 
-    private static net.minecraft.world.item.component.ItemAttributeModifiers attributes(float damage) {
-        return net.minecraft.world.item.component.ItemAttributeModifiers.builder()
-            .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
-                new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_DAMAGE_ID, damage - 1.0,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
-                net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
-            .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
-                new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_SPEED_ID, -2.4,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
-                net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
-            .add(net.minecraft.world.entity.ai.attributes.Attributes.SWEEPING_DAMAGE_RATIO,
-                new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "quantum_sweep"), 0.5,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
-                net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+    private static ItemAttributeModifiers attributes(float damage) {
+        return ItemAttributeModifiers.builder()
+            .add(Attributes.ATTACK_DAMAGE,
+                new AttributeModifier(BASE_ATTACK_DAMAGE_ID, damage - 1.0,
+                    AttributeModifier.Operation.ADD_VALUE),
+                EquipmentSlotGroup.MAINHAND)
+            .add(Attributes.ATTACK_SPEED,
+                new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.4,
+                    AttributeModifier.Operation.ADD_VALUE),
+                EquipmentSlotGroup.MAINHAND)
+            .add(Attributes.SWEEPING_DAMAGE_RATIO,
+                new AttributeModifier(
+                    ResourceLocation.fromNamespaceAndPath("mio_icif", "quantum_sweep"), 0.5,
+                    AttributeModifier.Operation.ADD_VALUE),
+                EquipmentSlotGroup.MAINHAND)
             .build();
     }
 
     /** Vanilla sword abilities: sweeping attack (and sword digging of cobwebs etc.). */
     @Override
-    public boolean canPerformAction(ItemStack stack, net.neoforged.neoforge.common.ItemAbility ability) {
-        return ability == net.neoforged.neoforge.common.ItemAbilities.SWORD_SWEEP
-            || ability == net.neoforged.neoforge.common.ItemAbilities.SWORD_DIG
+    public boolean canPerformAction(ItemStack stack, ItemAbility ability) {
+        return ability == ItemAbilities.SWORD_SWEEP
+            || ability == ItemAbilities.SWORD_DIG
             || super.canPerformAction(stack, ability);
     }
 
@@ -174,8 +182,8 @@ public class mio_icif_quantum_sword extends mio_icif_tool_elc implements com.mio
     }
 
     // ---- equipment console (IToolModeProvider)
-    @Override public java.util.List<net.minecraft.network.chat.Component> toolModes(ItemStack stack) {
-        return java.util.List.of(net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.off"), net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.hyper"));
+    @Override public List<Component> toolModes(ItemStack stack) {
+        return List.of(Component.translatable("tool_mode.mio_icif.off"), Component.translatable("tool_mode.mio_icif.hyper"));
     }
     @Override public int toolModeIndex(ItemStack stack) { return isHyperState(stack) ? 1 : 0; }
 }

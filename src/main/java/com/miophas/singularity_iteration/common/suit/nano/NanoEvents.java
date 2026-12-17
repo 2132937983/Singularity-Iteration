@@ -22,6 +22,17 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.suit.SuitServer;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 
 /**
  * Server events of the nano units (0.1.8.5): damage filters (thermoregulating membrane, toxin
@@ -48,8 +59,8 @@ public final class NanoEvents {
             if (hf > 0 && (!(victim instanceof Player) || NanoConfig.hfVsPlayers())) {
                 float keep = (float) (1.0 - NanoSuit.hfArmorPen(hf));
                 event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> reduction * keep);
-                if (victim.level() instanceof net.minecraft.server.level.ServerLevel level) {
-                    level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, victim.getX(), victim.getY() + victim.getBbHeight() * 0.6,
+                if (victim.level() instanceof ServerLevel level) {
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, victim.getX(), victim.getY() + victim.getBbHeight() * 0.6,
                         victim.getZ(), 5 + 3 * hf, victim.getBbWidth() * 0.3, victim.getBbHeight() * 0.25, victim.getBbWidth() * 0.3, 0.35);
                 }
             }
@@ -76,7 +87,7 @@ public final class NanoEvents {
         }
         // ---- toxin and radiation filter: radiation damage -60 % (Mk.II -85 %)
         int toxin = NanoSuit.level(player, SuitModuleType.TOXIN_FILTER);
-        if (toxin > 0 && source.is(com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes.RADIATION)) {
+        if (toxin > 0 && source.is(mio_icif_DamageTypes.RADIATION)) {
             event.setAmount(event.getAmount() * (toxin >= 2 ? 0.15F : 0.4F));
             if (player instanceof ServerPlayer sp) NanoSuit.filtered(sp, NanoPackets.FILTER_RADIATION);   // 0.1.11.331
         }
@@ -100,7 +111,7 @@ public final class NanoEvents {
 
     /** 0.1.11.341 (N-18): damage that got through (after shields and the deflector) resets the self-repair quiet. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDamageTaken(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+    public static void onDamageTaken(LivingDamageEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getNewDamage() <= 0) return;
         NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
         if (s != null || !SuitModules.wornPieceWith(player, SuitModuleType.SELF_REPAIR).isEmpty()) {
@@ -148,7 +159,7 @@ public final class NanoEvents {
             return;
         }
         // 0.1.8.6 jammer: hostile creatures beyond the range cannot pick the wearer
-        if (event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) {
+        if (event.getEntity() instanceof Enemy) {
             int jammer = NanoSuit.level(player, SuitModuleType.JAMMER);
             double range = NanoSuit.jammerRange(jammer);
             if (jammer > 0 && d2 > range * range && !NanoSuit.jammerIgnores(event.getEntity(), player)) event.setCanceled(true);
@@ -162,8 +173,8 @@ public final class NanoEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onSpotted(LivingChangeTargetEvent event) {
         if (event.isCanceled() || !(event.getNewAboutToBeSetTarget() instanceof ServerPlayer player)) return;
-        if (!(event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy)) return;
-        if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() == player) return;
+        if (!(event.getEntity() instanceof Enemy)) return;
+        if (event.getEntity() instanceof Mob mob && mob.getTarget() == player) return;
         if (NanoSuit.level(player, SuitModuleType.THERMAL_CAMO) <= 0) return;
         NanoSuit.spotted(player, event.getEntity());
     }
@@ -172,7 +183,7 @@ public final class NanoEvents {
 
     /** Kinetic armor mesh: after the armour (normal priority), a further cut; total absorption stays at most 95 %. */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onDamageMesh(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
+    public static void onDamageMesh(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
         if (s == null || s.meshTicks <= 0) return;
@@ -180,26 +191,26 @@ public final class NanoEvents {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         float current = event.getNewDamage();
         if (current <= 0) return;
-        int tier = Math.max(1, com.miophas.singularity_iteration.common.suit.SuitModules.tier(player, SuitModuleType.KINETIC_MESH));
+        int tier = Math.max(1, SuitModules.tier(player, SuitModuleType.KINETIC_MESH));
         double cut = Math.min(0.9, NanoConfig.meshReduction() + (tier >= 2 ? 0.1 : 0));
         float floor = event.getOriginalDamage() * 0.05F;
         float next = Math.max((float) (current * (1 - cut)), floor);
         if (next < current) event.setNewDamage(next);
-        net.minecraft.world.phys.Vec3 dir = com.miophas.singularity_iteration.common.suit.SuitServer.hitDirection(player, source);
+        Vec3 dir = SuitServer.hitDirection(player, source);
         NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), NanoPackets.FX_MESH_HIT, (float) player.getX(), (float) player.getY(),
             (float) player.getZ(), (float) dir.x, (float) dir.y, (float) dir.z, new int[0], new float[0]), 96);
         // 0.1.11.340: at most one hit sound every 4 ticks (it played only on every fourth game tick, so most single hits were silent)
         long now = player.level().getGameTime();
         if (now - s.meshSoundAt >= 4) {
             s.meshSoundAt = now;
-            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.NANO_MESH_HIT.get(),
-                net.minecraft.sounds.SoundSource.PLAYERS, 0.7F, 0.9F + player.getRandom().nextFloat() * 0.2F);
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.NANO_MESH_HIT.get(),
+                SoundSource.PLAYERS, 0.7F, 0.9F + player.getRandom().nextFloat() * 0.2F);
         }
     }
 
     /** Shock gel: a landing from 2 blocks or more opens the rebound window (0.1.11.340: also when the nano boots cancelled the fall first). */
     @SubscribeEvent(receiveCanceled = true)
-    public static void onFall(net.neoforged.neoforge.event.entity.living.LivingFallEvent event) {
+    public static void onFall(LivingFallEvent event) {
         // 0.1.11.341 (N-16): landing during a dash: only the fall from before the dash counts (a dash cancelled any fall before)
         if (event.getEntity() instanceof ServerPlayer p) {
             NanoCoreState ds = p.getExistingDataOrNull(SuitRegistry.NANO_CORE);
@@ -226,8 +237,8 @@ public final class NanoEvents {
         if (gel == 0) return;
         s.landedAt = -100;
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_REBOUND, gel, 0, 0), 64);
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.NANO_REBOUND.get(),
-            net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, gel >= 2 ? 1.25F : 1.0F);   // 0.1.11.350: Mk.II higher
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.NANO_REBOUND.get(),
+            SoundSource.PLAYERS, 0.8F, gel >= 2 ? 1.25F : 1.0F);   // 0.1.11.350: Mk.II higher
     }
 
     /** Ticks after a landing in which a jump rebounds. */

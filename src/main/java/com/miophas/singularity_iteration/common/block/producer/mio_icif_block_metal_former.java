@@ -25,13 +25,14 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.StringRepresentable;
 
 @SuppressWarnings("null")
 public class mio_icif_block_metal_former extends mio_icif_entity_block {
 
     public static final BooleanProperty LIT = BooleanProperty.create("lit");
 
-    public enum MetalFormerMode implements net.minecraft.util.StringRepresentable {
+    public enum MetalFormerMode implements StringRepresentable {
         ROLLING("rolling"),
         CUTTING("cutting"),
         EXTRUDING("extruding");

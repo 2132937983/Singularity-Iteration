@@ -17,6 +17,9 @@ import org.slf4j.LoggerFactory;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
  * Implementation of the machine builder API.
@@ -39,7 +42,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
     /**
      * Registry of machine callbacks (thread-safe). The registry holds strong references to each BlockEntityType. A ConcurrentHashMap is used here for thread safety.
      */
-    private static final Map<BlockEntityType<?>, MachineCallbacks> callbackRegistry = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<BlockEntityType<?>, MachineCallbacks> callbackRegistry = new ConcurrentHashMap<>();
     
     /**
      * Registers the callbacks of a machine. A new registration replaces the old callbacks for the same entity type.
@@ -130,12 +133,12 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType registerCustomMachineType(String modId, String name) {
+    public IMachineAPI.MachineType registerCustomMachineType(String modId, String name) {
         if (modId == null || modId.isEmpty() || name == null || name.isEmpty()) {
             throw new IllegalArgumentException("modId and name must not be empty");
         }
         customMachineTypeRegistry.put(modId + ":" + name, name);
-        return com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType.CUSTOM;
+        return IMachineAPI.MachineType.CUSTOM;
     }
 
     @Override
@@ -605,8 +608,8 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
     private static class ElectricMachineBuilderImpl implements IElectricMachineBuilder {
         private String name = "unnamed_machine";
         private String translationKey = "block.unnamed.machine";
-        private net.minecraft.world.level.block.state.BlockBehaviour.Properties blockProperties =
-            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+        private BlockBehaviour.Properties blockProperties =
+            BlockBehaviour.Properties.of()
                 .strength(3.5f)
                 .requiresCorrectToolForDrops();
 
@@ -616,7 +619,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
         private long energyPerTick = 10;
         private ICableTier cableTier = IEnergyConductor.LV_TIER;
         private int processTime = 200;
-        private net.minecraft.world.item.crafting.RecipeType<?> recipeType = null;
+        private RecipeType<?> recipeType = null;
         private boolean supportsUpgrades = false;
         private boolean supportsFluids = false;
 
@@ -636,17 +639,17 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
         private MachineWorkCallback onWorkStart;
         private MachineWorkCompleteCallback onWorkComplete;
         private MachineTickCallback onTick;
-        private net.minecraft.world.level.block.entity.BlockEntityType<?> entityType;
-        private com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType;
+        private BlockEntityType<?> entityType;
+        private IMachineAPI.MachineType machineType;
 
         @Override
-        public IElectricMachineBuilder withEntityType(net.minecraft.world.level.block.entity.BlockEntityType<?> entityType) {
+        public IElectricMachineBuilder withEntityType(BlockEntityType<?> entityType) {
             this.entityType = entityType;
             return this;
         }
 
         @Override
-        public IElectricMachineBuilder setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType) {
+        public IElectricMachineBuilder setMachineType(IMachineAPI.MachineType machineType) {
             this.machineType = machineType;
             return this;
         }
@@ -670,7 +673,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
         }
 
         @Override
-        public IElectricMachineBuilder setBlockProperties(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        public IElectricMachineBuilder setBlockProperties(BlockBehaviour.Properties properties) {
             if (properties == null) {
                 throw new IllegalArgumentException("properties cannot be null");
             }
@@ -761,7 +764,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
         }
 
         @Override
-        public IElectricMachineBuilder setRecipeType(net.minecraft.world.item.crafting.RecipeType<?> recipeType) {
+        public IElectricMachineBuilder setRecipeType(RecipeType<?> recipeType) {
             this.recipeType = recipeType;
             return this;
         }
@@ -936,8 +939,8 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
     private static class GeneratorBuilderImpl implements IGeneratorBuilder {
         private String name = "unnamed_generator";
         private String translationKey = "block.unnamed.generator";
-        private net.minecraft.world.level.block.state.BlockBehaviour.Properties blockProperties =
-            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+        private BlockBehaviour.Properties blockProperties =
+            BlockBehaviour.Properties.of()
                 .strength(3.5f)
                 .requiresCorrectToolForDrops();
 
@@ -968,17 +971,17 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
         private GenerationCallback onGenerationStart;
         private GenerationCallback onGenerate;
         private FuelConsumeCallback onFuelConsume;
-        private net.minecraft.world.level.block.entity.BlockEntityType<?> entityType;
-        private com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType;
+        private BlockEntityType<?> entityType;
+        private IMachineAPI.MachineType machineType;
 
         @Override
-        public IGeneratorBuilder withEntityType(net.minecraft.world.level.block.entity.BlockEntityType<?> entityType) {
+        public IGeneratorBuilder withEntityType(BlockEntityType<?> entityType) {
             this.entityType = entityType;
             return this;
         }
 
         @Override
-        public IGeneratorBuilder setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType) {
+        public IGeneratorBuilder setMachineType(IMachineAPI.MachineType machineType) {
             this.machineType = machineType;
             return this;
         }
@@ -1002,7 +1005,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
         }
 
         @Override
-        public IGeneratorBuilder setBlockProperties(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        public IGeneratorBuilder setBlockProperties(BlockBehaviour.Properties properties) {
             if (properties == null) {
                 throw new IllegalArgumentException("properties cannot be null");
             }
@@ -1255,8 +1258,8 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
     private static class HeatMachineBuilderImpl implements IHeatMachineBuilder {
         private String name = "unnamed_heat_machine";
         private String translationKey = "block.unnamed.heat_machine";
-        private net.minecraft.world.level.block.state.BlockBehaviour.Properties blockProperties =
-            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+        private BlockBehaviour.Properties blockProperties =
+            BlockBehaviour.Properties.of()
                 .strength(3.5f)
                 .requiresCorrectToolForDrops();
 
@@ -1278,17 +1281,17 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
 
         private HeatCallback onHeatGenerate;
         private OverheatCallback onOverheat;
-        private net.minecraft.world.level.block.entity.BlockEntityType<?> entityType;
-        private com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType;
+        private BlockEntityType<?> entityType;
+        private IMachineAPI.MachineType machineType;
 
         @Override
-        public IHeatMachineBuilder withEntityType(net.minecraft.world.level.block.entity.BlockEntityType<?> entityType) {
+        public IHeatMachineBuilder withEntityType(BlockEntityType<?> entityType) {
             this.entityType = entityType;
             return this;
         }
 
         @Override
-        public IHeatMachineBuilder setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType) {
+        public IHeatMachineBuilder setMachineType(IMachineAPI.MachineType machineType) {
             this.machineType = machineType;
             return this;
         }
@@ -1312,7 +1315,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
         }
 
         @Override
-        public IHeatMachineBuilder setBlockProperties(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        public IHeatMachineBuilder setBlockProperties(BlockBehaviour.Properties properties) {
             if (properties == null) {
                 throw new IllegalArgumentException("properties cannot be null");
             }
@@ -1517,8 +1520,8 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
     private static class KineticMachineBuilderImpl implements IKineticMachineBuilder {
         private String name = "unnamed_kinetic_machine";
         private String translationKey = "block.unnamed.kinetic_machine";
-        private net.minecraft.world.level.block.state.BlockBehaviour.Properties blockProperties =
-            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+        private BlockBehaviour.Properties blockProperties =
+            BlockBehaviour.Properties.of()
                 .strength(3.5f)
                 .requiresCorrectToolForDrops();
 
@@ -1537,17 +1540,17 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
 
         private KineticCallback onKineticGenerate;
         private RotorBreakCallback onRotorBreak;
-        private net.minecraft.world.level.block.entity.BlockEntityType<?> entityType;
-        private com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType;
+        private BlockEntityType<?> entityType;
+        private IMachineAPI.MachineType machineType;
 
         @Override
-        public IKineticMachineBuilder withEntityType(net.minecraft.world.level.block.entity.BlockEntityType<?> entityType) {
+        public IKineticMachineBuilder withEntityType(BlockEntityType<?> entityType) {
             this.entityType = entityType;
             return this;
         }
 
         @Override
-        public IKineticMachineBuilder setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType) {
+        public IKineticMachineBuilder setMachineType(IMachineAPI.MachineType machineType) {
             this.machineType = machineType;
             return this;
         }
@@ -1571,7 +1574,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
         }
 
         @Override
-        public IKineticMachineBuilder setBlockProperties(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        public IKineticMachineBuilder setBlockProperties(BlockBehaviour.Properties properties) {
             if (properties == null) {
                 throw new IllegalArgumentException("properties cannot be null");
             }

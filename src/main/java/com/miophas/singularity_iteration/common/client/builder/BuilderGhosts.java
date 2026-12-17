@@ -49,6 +49,8 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.builder.Blueprint;
+import net.minecraft.network.chat.Component;
 
 /**
  * 0.1.11.184: the Blueprint Builder's block hologram: every block still to place, drawn as a translucent ghost of itself (as a
@@ -131,7 +133,7 @@ public final class BuilderGhosts {
             this.version = version;
             this.count = Math.max(0, count);
             long capacity = (long) this.count * BuilderPlanPackets.PER_PART;
-            tooLarge = capacity > Integer.MAX_VALUE - 8 || !com.miophas.singularity_iteration.common.builder.Blueprint.affordable(capacity * BYTES_PER_BLOCK);
+            tooLarge = capacity > Integer.MAX_VALUE - 8 || !Blueprint.affordable(capacity * BYTES_PER_BLOCK);
             int n = tooLarge ? 0 : (int) capacity;
             pos = new long[n];
             state = new BlockState[n];
@@ -228,7 +230,7 @@ public final class BuilderGhosts {
             GHOSTS.put(at, g);
             var player = Minecraft.getInstance().player;
             if (g.tooLarge && player != null)   // 0.1.11.187: the box shows, the blocks do not
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.mio_icif.builder.preview.too_large"), true);
+                player.displayClientMessage(Component.translatable("gui.mio_icif.builder.preview.too_large"), true);
         }
         if (p.count() == 0 || g.tooLarge) { g.ready = true; return; }   // nothing to show
         if (p.index() < 0 || p.index() >= g.count || g.received.get(p.index())) return;

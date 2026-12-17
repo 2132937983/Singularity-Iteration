@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.PumpElcMenu;
 
 /**
  * 电力泵方块类
@@ -96,7 +97,7 @@ public class mio_icif_block_pump_elc extends mio_icif_entity_block {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof mio_icif_pump_elc pump) {
                 MenuProvider menuProvider = new SimpleMenuProvider(
-                    (containerId, playerInventory, playerEntity) -> new com.miophas.singularity_iteration.common.menu.producer.PumpElcMenu(containerId, playerInventory, pump),
+                    (containerId, playerInventory, playerEntity) -> new PumpElcMenu(containerId, playerInventory, pump),
                     Component.translatable("container.mio_icif.pump_elc")
                 );
                 player.openMenu(menuProvider);

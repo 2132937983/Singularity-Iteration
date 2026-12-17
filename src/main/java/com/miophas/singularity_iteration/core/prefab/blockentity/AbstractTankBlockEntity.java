@@ -17,6 +17,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle;
+import net.minecraft.core.Direction;
 
 /**
  * Base for tanks that connect when you stack them vertically.
@@ -45,7 +47,7 @@ public abstract class AbstractTankBlockEntity<T extends AbstractTankBlockEntity<
                 // Merged to at most one packet per few ticks: a pipe-fed tank, or a multi-tank
                 // fill touching every tank in the column, used to send one packet per change.
                 if (level != null && !level.isClientSide()) {
-                    com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle
+                    ClientSyncThrottle
                         .request(AbstractTankBlockEntity.this);
                 }
             }
@@ -156,7 +158,7 @@ public abstract class AbstractTankBlockEntity<T extends AbstractTankBlockEntity<
         return new MultiTankHandler();
     }
 
-    public IFluidHandler getFluidHandlerCapability(@Nullable net.minecraft.core.Direction side) {
+    public IFluidHandler getFluidHandlerCapability(@Nullable Direction side) {
         return getMultiTankHandler();
     }
 

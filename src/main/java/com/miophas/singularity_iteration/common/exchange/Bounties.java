@@ -40,6 +40,13 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import com.miophas.singularity_iteration.common.future.MarketDayDriver;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.network.chat.MutableComponent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * 0.1.10.26 (X3): the system bounties in the game: the {@link BountyBoard} of the exchange data with the market's prices,
@@ -174,7 +181,7 @@ public final class Bounties {
      * {@link BountyPacing#ACTIVE_DAYS} market days) and the players online.
      */
     static BountyBoard.Pace pace(MinecraftServer server, ExchangeData d, long day) {
-        java.util.Set<UUID> active = new java.util.HashSet<>();
+        Set<UUID> active = new HashSet<>();
         int online = 0;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) { active.add(p.getUUID()); online++; }
         for (Map.Entry<UUID, Long> e : d.seen.entrySet()) if (BountyPacing.active(e.getValue(), day)) active.add(e.getKey());
@@ -191,7 +198,7 @@ public final class Bounties {
     }
 
     @SubscribeEvent
-    public static void onLogin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && FutureMarketData.get(p.server.overworld()).isInitialized()) {
             seen(p);
             Shops.onLogin(p);   // 0.1.10.35: the owner is back; a shop closed while away is told
@@ -200,7 +207,7 @@ public final class Bounties {
     }
 
     @SubscribeEvent
-    public static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         ExchangePackets.SHOP_QUERY.remove(event.getEntity().getUUID());   // 0.1.10.35: the shop page the player looked at
         ExchangePackets.RANKING_QUERY.remove(event.getEntity().getUUID());
         // 0.1.10.42: the coins the player carries count for them while they are away
@@ -211,12 +218,12 @@ public final class Bounties {
     public static final int REFILL_CHECK_TICKS = 200;
 
     @SubscribeEvent
-    public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+    public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % REFILL_CHECK_TICKS == 0) {
             refill(server);
             // 0.1.10.38: the market day advances without a loaded Futures Machine or Trade Terminal (portable traders)
-            com.miophas.singularity_iteration.common.future.MarketDayDriver.check(server.overworld());
+            MarketDayDriver.check(server.overworld());
             ExchangeService.tick(server);   // 0.1.10.35: commissions and orders in hours, the shops
         }
     }
@@ -395,7 +402,7 @@ public final class Bounties {
 
     /** 0.1.10.33: what a bounty still needs, as "name xN, name xN" (four at most, then "+N"). */
     static Component missing(Bounty b) {
-        net.minecraft.network.chat.MutableComponent out = Component.empty();
+        MutableComponent out = Component.empty();
         int shown = 0, more = 0;
         for (Need n : b.needs) {
             if (n.left() <= 0) continue;
@@ -585,7 +592,7 @@ public final class Bounties {
      * delisted for lack of trades; a listing no datapack names any more becomes an ordinary one.
      */
     static void applyListings(MinecraftServer server, ExchangeData d, long day) {
-        java.util.Set<String> named = new java.util.HashSet<>();
+        Set<String> named = new HashSet<>();
         for (ExchangeTables.DatapackListing l : ExchangeTables.current().listings()) {
             if (FutureCommodityManager.hasCommodity(l.item())) continue;
             named.add(l.item());
@@ -644,7 +651,7 @@ public final class Bounties {
         UUID me = player.getUUID();
         String myTeam = team(player);
         List<Bounty> open = new ArrayList<>(d.board.bounties);
-        open.sort(java.util.Comparator.comparingInt((Bounty b) -> -b.tier.ordinal()).thenComparingLong(b -> b.expiry).thenComparingLong(b -> b.id));
+        open.sort(Comparator.comparingInt((Bounty b) -> -b.tier.ordinal()).thenComparingLong(b -> b.expiry).thenComparingLong(b -> b.id));
         List<ExchangeView.BountyLine> out = new ArrayList<>();
         for (Bounty b : open) {
             if (out.size() >= ExchangeView.MAX_BOUNTIES) break;

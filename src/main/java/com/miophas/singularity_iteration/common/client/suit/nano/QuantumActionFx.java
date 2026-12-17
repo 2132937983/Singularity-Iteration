@@ -23,6 +23,21 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.armory.BladeShake;
+import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
+import com.miophas.singularity_iteration.common.client.suit.SmartGuidanceClient;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.UnitRef;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.ClipContext;
 
 /**
  * World effects of the quantum actions (0.1.10.0), drawn inside the nano effect passes of
@@ -56,10 +71,10 @@ final class QuantumActionFx {
     static final float[] VIOLET = NanoFx.Q_VIOLET, MAGENTA = NanoFx.Q_MAGENTA, WHITE = NanoFx.Q_WHITE, CYAN = NanoFx.CYAN;
     static final float[] FIELD_BLUE = {0.36F, 0.72F, 1.0F}, TIME = {0.78F, 0.49F, 1.0F}, GOLD = {1.0F, 0.82F, 0.48F}, RED = {1.0F, 0.25F, 0.2F};
     private static final Random RNG = new Random();
-    private static final net.minecraft.core.particles.DustParticleOptions TIME_DUST =
-        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.78F, 0.49F, 1.0F), 1.1F);
-    private static final net.minecraft.core.particles.DustParticleOptions GOLD_DUST =
-        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.8F, 0.35F), 1.0F);
+    private static final DustParticleOptions TIME_DUST =
+        new DustParticleOptions(new org.joml.Vector3f(0.78F, 0.49F, 1.0F), 1.1F);
+    private static final DustParticleOptions GOLD_DUST =
+        new DustParticleOptions(new org.joml.Vector3f(1.0F, 0.8F, 0.35F), 1.0F);
 
     // ------------------------------------------------------------------ state
 
@@ -211,7 +226,7 @@ final class QuantumActionFx {
         BLINKS.add(new Blink(fx.entityId(), from, to, now, tier));
         if (self && fx.points().length >= 3) {
             Vec3 pv = new Vec3(fx.points()[0], fx.points()[1], fx.points()[2]);
-            com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.preserveMomentum(pv);
+            ManeuverModeClient.preserveMomentum(pv);
             var me = Minecraft.getInstance().player;
             if (me != null) me.setDeltaMovement(pv);
         }
@@ -240,11 +255,11 @@ final class QuantumActionFx {
             || q.decoherent() > 0 || q.coherence() < q.blinkCost() || p.isPassenger() || p.isSleeping() || p.isFallFlying() || p.isSpectator())
             return null;
         if (now - QuantumClient.blinkAt < 4) return null;                    // not while the last one plays
-        boolean momentum = com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.isFlying()
-            && (com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.supersonic(p)
-                || com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.isSlipstream());
+        boolean momentum = ManeuverModeClient.isFlying()
+            && (ManeuverModeClient.supersonic(p)
+                || ManeuverModeClient.isSlipstream());
         double range = q.blinkRange() * (momentum ? 1.35 : 1.0);
-        return com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.blinkSpot(mc.level, p, range);
+        return QuantumActions.blinkSpot(mc.level, p, range);
     }
 
     /** 0.1.11.335: the own blink found no landing: a ripple runs ahead and breaks on what is in the way. */
@@ -255,8 +270,8 @@ final class QuantumActionFx {
         var q = QuantumClient.sync();
         double range = q == null || q.blinkRange() <= 0 ? 12 : q.blinkRange();
         Vec3 eye = p.getEyePosition(), dir = p.getViewVector(1.0F);
-        var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(dir.scale(range)), net.minecraft.world.level.ClipContext.Block.COLLIDER,
-            net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+        var hit = mc.level.clip(new ClipContext(eye, eye.add(dir.scale(range)), ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE, p));
         double dist = Mth.clamp(hit.getLocation().distanceTo(eye) - 0.1, 1.2, range);
         BLOCKED.add(new Blocked(eye, dir, dist, now));
     }
@@ -286,9 +301,9 @@ final class QuantumActionFx {
             NanoFx.ghost(e.getId(), e.position().add(side), NanoFx.PHASE_ECHO);
             NanoFx.ghost(e.getId(), e.position().subtract(side), 1);
         }
-        mc.level.playLocalSound(at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.PLAYERS,
+        mc.level.playLocalSound(at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS,
             0.7F, 0.5F, false);
-        mc.level.playLocalSound(at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.ILLUSIONER_MIRROR_MOVE, net.minecraft.sounds.SoundSource.PLAYERS,
+        mc.level.playLocalSound(at.x, at.y, at.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS,
             0.25F, 1.5F, false);
     }
 
@@ -397,9 +412,9 @@ final class QuantumActionFx {
             Minecraft mc = Minecraft.getInstance();
             Entity e = mc.level == null ? null : mc.level.getEntity(entity);
             if (fresh && e != null) {
-                mc.level.playLocalSound(e.getX(), e.getY(), e.getZ(), net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.PLAYERS,
+                mc.level.playLocalSound(e.getX(), e.getY(), e.getZ(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS,
                     0.55F, 1.5F, false);
-                mc.level.playLocalSound(e.getX(), e.getY(), e.getZ(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.PLAYERS,
+                mc.level.playLocalSound(e.getX(), e.getY(), e.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS,
                     0.7F, 0.5F, false);
             }
         }
@@ -530,8 +545,8 @@ final class QuantumActionFx {
         // 0.1.11.339: the own field low on coherence beeps (faster under 0.4 s)
         Field own = mc.player == null ? null : FIELDS.get(mc.player.getId());
         if (own != null && own.off < 0 && own.low > 0 && now % (own.low >= 2 ? 4 : 8) == 0)
-            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BIT.value(), own.low >= 2 ? 1.5F : 1.2F, 0.4F));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                SoundEvents.NOTE_BLOCK_BIT.value(), own.low >= 2 ? 1.5F : 1.2F, 0.4F));
         IMPACTS.removeIf(i -> now - i.born > 14);
         LANDINGS.removeIf(l -> now - l.born > 14 || l.born > now);
         ENTRIES.removeIf(en -> now - en.born > 9 || en.born > now);
@@ -559,13 +574,13 @@ final class QuantumActionFx {
             if (ent == null || p.off >= 0) continue;
             // 0.1.11.334: the own end warning, a short rising tone
             if (ent == mc.player && p.max - (now - p.on) <= WARN_TICKS && WARNED.add(e.getIntKey()))
-                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                    net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, 1.7F, 0.32F));
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                    SoundEvents.BEACON_ACTIVATE, 1.7F, 0.32F));
             if ((now - p.on) % 3 == 1) NanoFx.ghost(ent.getId(), ent.position(), NanoFx.PHASE_ECHO);
             if (RNG.nextFloat() < 0.6F * fx()) mc.level.addParticle(ParticleTypes.REVERSE_PORTAL, ent.getRandomX(0.6), ent.getRandomY(), ent.getRandomZ(0.6), 0, 0.02, 0);
         }
         // time dilation: slow motes inside, trails of the projectiles inside
-        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        Set<Integer> seen = new HashSet<>();
         for (var e : DILATIONS.int2ObjectEntrySet()) {
             Dilation d = e.getValue();
             Entity ent = mc.level.getEntity(e.getIntKey());
@@ -576,8 +591,8 @@ final class QuantumActionFx {
             if (ent == mc.player) for (int tock : TOCKS) {
                 if (left <= tock && d.lastTock != tock && (d.lastTock < 0 || d.lastTock > tock) && left > tock - 3) {
                     d.lastTock = tock;
-                    mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), tock % 40 == 0 ? 1.3F : 1.8F, 0.5F));
+                    mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                        SoundEvents.NOTE_BLOCK_HAT.value(), tock % 40 == 0 ? 1.3F : 1.8F, 0.5F));
                 }
             }
             // 0.1.11.337: faint violet afterimages of the wearer running (not the own first-person view) ...
@@ -602,8 +617,8 @@ final class QuantumActionFx {
                 if (!TRAILS.containsKey(pr.getId()) && pr.getOwner() != ent && pr.distanceTo(ent) > d.radius - 2.5 && fx() > 0) {
                     Vec3 n = pr.position().subtract(c);
                     ENTRIES.add(new Entry(pr.position(), n.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : n.normalize(), now));
-                    mc.level.playLocalSound(pr.getX(), pr.getY(), pr.getZ(), net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 0.35F, 1.5F, false);
+                    mc.level.playLocalSound(pr.getX(), pr.getY(), pr.getZ(), SoundEvents.BEACON_DEACTIVATE,
+                        SoundSource.PLAYERS, 0.35F, 1.5F, false);
                 }
                 ArrayDeque<Vec3> trail = TRAILS.computeIfAbsent(pr.getId(), k -> new ArrayDeque<>());
                 trail.addLast(pr.position());
@@ -620,8 +635,8 @@ final class QuantumActionFx {
             int slots = v.bolts.size();
             while (v.linked < slots && now >= v.born + LINK_START + LINK_STEP * v.linked + LINK_GROW) {
                 Entity w = mc.level.getEntity(v.bolts.get(v.linked).wingman);
-                if (w != null) mc.level.playLocalSound(w.getX(), w.getEyeY(), w.getZ(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BIT.value(),
-                    net.minecraft.sounds.SoundSource.NEUTRAL, 0.35F, 1.6F + 0.12F * v.linked, false);
+                if (w != null) mc.level.playLocalSound(w.getX(), w.getEyeY(), w.getZ(), SoundEvents.NOTE_BLOCK_BIT.value(),
+                    SoundSource.NEUTRAL, 0.35F, 1.6F + 0.12F * v.linked, false);
                 v.linked++;
             }
             List<Vec3> landedAt = null;
@@ -653,10 +668,10 @@ final class QuantumActionFx {
                 Vec3 c = Vec3.ZERO;
                 for (Vec3 p : landedAt) c = c.add(p);
                 c = c.scale(1.0 / landedAt.size());
-                com.miophas.singularity_iteration.common.client.armory.BladeShake.add(c, landedAt.size() > 1 ? 0.9F : 0.75F, 8);   // 0.1.11.304 (B4), heavier
-                mc.level.playLocalSound(c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.PLAYERS,
+                BladeShake.add(c, landedAt.size() > 1 ? 0.9F : 0.75F, 8);   // 0.1.11.304 (B4), heavier
+                mc.level.playLocalSound(c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS,
                     0.45F, 1.7F, false);
-                mc.level.playLocalSound(c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), net.minecraft.sounds.SoundSource.PLAYERS,
+                mc.level.playLocalSound(c.x, c.y, c.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS,
                     0.5F, 0.7F, false);
             }
         }
@@ -710,14 +725,14 @@ final class QuantumActionFx {
             for (Player p : mc.level.players()) {
                 if (p.distanceToSqr(mc.player) > 48 * 48 || p.isInvisible()) continue;
                 List<String> keys = p == mc.player ? QuantumClient.activeLinks
-                    : com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.activeKeys(p);
+                    : QuantumLinks.activeKeys(p);
                 if (keys.isEmpty()) continue;
                 List<LinkThread> list = new ArrayList<>();
                 int i = 0;
                 for (String key : keys) {
-                    String[] u = com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.units(key);
+                    String[] u = QuantumLinks.units(key);
                     if (u == null) continue;
-                    var s = com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.byId(key);
+                    var s = QuantumSynergy.byId(key);
                     list.add(new LinkThread(height(p, u[0]), height(p, u[1]), s == null ? 0x9EF0FF : s.color, i++));
                 }
                 THREADS.put(p.getId(), list);
@@ -728,10 +743,10 @@ final class QuantumActionFx {
 
     /** Height share of the worn piece that carries a unit: helmet 0.9, chestplate 0.62, leggings 0.38, boots 0.1. */
     private static float height(Player p, String key) {
-        var unit = com.miophas.singularity_iteration.common.suit.UnitRef.byKey(key);
+        var unit = UnitRef.byKey(key);
         if (unit == null) return 0.62F;
-        var piece = com.miophas.singularity_iteration.common.suit.SuitModules.wornPieceWith(p, unit);
-        var slot = com.miophas.singularity_iteration.common.suit.SuitModules.slotOf(piece);
+        var piece = SuitModules.wornPieceWith(p, unit);
+        var slot = SuitModules.slotOf(piece);
         if (slot == null) return 0.62F;
         return switch (slot) {
             case HEAD -> 0.9F;
@@ -1700,9 +1715,9 @@ final class QuantumActionFx {
 
     /** Ballistic Sync: the guided path of the next shot to each locked creature, a dotted arc of amber light. */
     private static void guidedPathsGlow(VertexConsumer vc, Matrix4f m, Vec3 cam, float t, float partial, Minecraft mc) {
-        if (mc.player == null || !com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.active(mc.player,
-                com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.BALLISTIC_SYNC)) return;
-        List<Integer> locked = com.miophas.singularity_iteration.common.client.suit.SmartGuidanceClient.locked();
+        if (mc.player == null || !QuantumLinks.active(mc.player,
+                QuantumSynergy.BALLISTIC_SYNC)) return;
+        List<Integer> locked = SmartGuidanceClient.locked();
         if (locked.isEmpty()) return;
         float f = fx();
         Vec3 eye = mc.player.getEyePosition(partial);

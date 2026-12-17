@@ -19,6 +19,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Blueprint Builder renderer (0.1.8.0): the builder drones on their flight legs (with cargo and
@@ -68,7 +71,7 @@ public class BlueprintBuilderRenderer implements BlockEntityRenderer<BlueprintBu
             line(lines, pose, m, box.maxX, box.minY + y, box.minZ, box.maxX, box.minY + y, box.maxZ, a);
         }
         // faint faces (additive glow of the suit field effects)
-        VertexConsumer glow = buffers.getBuffer(com.miophas.singularity_iteration.common.client.render.SiRenderTypes.FIELD_GLOW);
+        VertexConsumer glow = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
         int fa = (int) (26 * pulse);
         face(glow, m, box.minX, box.minY, box.minZ, box.maxX, box.minY, box.maxZ, fa, true);
         face(glow, m, box.minX, box.maxY, box.minZ, box.maxX, box.maxY, box.maxZ, fa, true);
@@ -125,7 +128,7 @@ public class BlueprintBuilderRenderer implements BlockEntityRenderer<BlueprintBu
         });
     }
 
-    private static final java.util.Map<String, ItemStack> CARGO = new java.util.HashMap<>();
+    private static final Map<String, ItemStack> CARGO = new HashMap<>();
 
     /** Yaw (degrees) that turns the drone nose (-z) along {@code dir}. */
     static float yaw(Vec3 dir) {

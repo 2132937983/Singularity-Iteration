@@ -29,6 +29,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import com.miophas.singularity_iteration.common.exchange.ExchangeService;
+import com.miophas.singularity_iteration.common.exchange.IdCardRules;
 
 /**
  * 0.1.10.27 (X2): the Trade Terminal panel in five pages: <b>Buffer</b> (sell buffer, output buffer, the settlement slot with
@@ -81,7 +83,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
     protected void init() {
         super.init();
         // 0.1.10.29: number boxes with the ranges of the actions; a new init (window resized) keeps what was typed
-        amountBox = box(amountBox, 0, com.miophas.singularity_iteration.common.exchange.ExchangeService.MAX_QUANTITY * 10L, 64);
+        amountBox = box(amountBox, 0, ExchangeService.MAX_QUANTITY * 10L, 64);
         limitBox = box(limitBox, 0, MAX_COINS, 0);
         String name = nameBox == null ? "" : nameBox.getValue();
         nameBox = new EditBox(font, 0, 0, 40, 12, Component.empty());
@@ -677,7 +679,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
 
     private void cards(TerminalView v) {
         boolean owner = v.level() == TerminalRules.OWNER;
-        ui.text(Component.translatable(K + "cards", v.cards().size(), com.miophas.singularity_iteration.common.exchange.IdCardRules.MAX_DELEGATES), 6, 24, PanelStyle.ACCENT);
+        ui.text(Component.translatable(K + "cards", v.cards().size(), IdCardRules.MAX_DELEGATES), 6, 24, PanelStyle.ACCENT);
         ui.hover(6, 22, 200, 10, Component.translatable(K + "cards_help").getString());
         if (!owner) {
             ui.lines(Component.translatable(K + "cards_owner_only"), 6, 40, W - 14, 10, H - 6, PanelStyle.DIM);

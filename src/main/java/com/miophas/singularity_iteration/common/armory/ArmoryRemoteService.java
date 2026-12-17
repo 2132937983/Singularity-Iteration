@@ -18,6 +18,17 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.server.level.TicketType;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Server side of the Armory section of the Equipment Console.
@@ -29,7 +40,7 @@ import java.util.List;
  * bursts off and flies to where the new one came from (an Armory suit slot, or the showcase
  * mannequin - a two-way exchange). A "return" action sends the worn suit home.
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID)
+@EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
 public final class ArmoryRemoteService {
     private ArmoryRemoteService() {}
 
@@ -105,7 +116,7 @@ public final class ArmoryRemoteService {
         // That broke every Armory in another dimension (a Galacticraft space station, for example) or in
         // an unloaded chunk. Each lookup renews the ticket; it expires REMOTE_TICKET_TICKS after the last.
         if (found != null) {
-            var chunk = new net.minecraft.world.level.ChunkPos(target.pos());
+            var chunk = new ChunkPos(target.pos());
             level.getChunkSource().addRegionTicket(REMOTE_TICKET, chunk, 0, chunk);
         }
         return found;
@@ -116,14 +127,14 @@ public final class ArmoryRemoteService {
     /** 0.1.10.19: ticks a remote Armory's chunk stays loaded after the last console lookup (30 s). */
     static final int REMOTE_TICKET_TICKS = 600;
     /** 0.1.10.19: the chunk ticket of a remote Armory (full chunk, not ticking; renewed by every lookup). */
-    static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> REMOTE_TICKET =
-        net.minecraft.server.level.TicketType.create("mio_icif_armory_remote",
-            java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), REMOTE_TICKET_TICKS);
+    static final TicketType<ChunkPos> REMOTE_TICKET =
+        TicketType.create("mio_icif_armory_remote",
+            Comparator.comparingLong(ChunkPos::toLong), REMOTE_TICKET_TICKS);
     /** Server thread only (packet handlers run on the main thread). Pruned on logout. */
-    private static final java.util.Map<java.util.UUID, Long> LAST_FORCED_LOAD = new java.util.HashMap<>();
+    private static final Map<UUID, Long> LAST_FORCED_LOAD = new HashMap<>();
 
-    @net.neoforged.bus.api.SubscribeEvent
-    static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+    @SubscribeEvent
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_FORCED_LOAD.remove(event.getEntity().getUUID());
     }
 
@@ -131,10 +142,10 @@ public final class ArmoryRemoteService {
     /** Own-outfit showcases near the player (same dimension) and near the paired Armory. */
     public static List<ArmorShowcaseBlockEntity> showcases(ServerPlayer player, @Nullable mio_icif_armory armory) {
         List<ArmorShowcaseBlockEntity> out = new ArrayList<>();
-        collect(player.serverLevel(), player.blockPosition(), com.miophas.singularity_iteration.common.tuning.SiTuningValues.ARMORY_PLAYER_RANGE.get(), out);
-        if (armory != null && armory.getLevel() instanceof ServerLevel home) collect(home, armory.getBlockPos(), com.miophas.singularity_iteration.common.tuning.SiTuningValues.ARMORY_ARMORY_RANGE.get(), out);
+        collect(player.serverLevel(), player.blockPosition(), SiTuningValues.ARMORY_PLAYER_RANGE.get(), out);
+        if (armory != null && armory.getLevel() instanceof ServerLevel home) collect(home, armory.getBlockPos(), SiTuningValues.ARMORY_ARMORY_RANGE.get(), out);
         out.removeIf(showcase -> !showcase.remoteUsableBy(player));   // 0.1.11.3: only the player's own showcases
-        out.sort(java.util.Comparator.comparingDouble(s -> s.getLevel() == player.level()
+        out.sort(Comparator.comparingDouble(s -> s.getLevel() == player.level()
             ? s.getBlockPos().distSqr(player.blockPosition()) : Double.MAX_VALUE));
         return out;
     }
@@ -260,7 +271,7 @@ public final class ArmoryRemoteService {
         ArmoryPieceEntity.burstPurge(player, flying, home, showcase::storePiece);
         // 0.1.8.0 auto return: the "return" action sends this suit back to this projector
         player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.of(home));
-        world.playSound(null, showcase.getBlockPos(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ARMORY_ALARM.get(),
+        world.playSound(null, showcase.getBlockPos(), mio_icif_sounds.ARMORY_ALARM.get(),
             SoundSource.BLOCKS, 0.8F, 1.15F);
         String label = showcase.label().isEmpty() ? showcase.getBlockPos().toShortString() : showcase.label();
         return Component.translatable("message.mio_icif.showcase.summoned", label, cost);

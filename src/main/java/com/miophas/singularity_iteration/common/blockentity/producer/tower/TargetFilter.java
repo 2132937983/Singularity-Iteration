@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
+import com.miophas.singularity_iteration.common.util.PacketLimits;
 
 /**
  * Tower target list. Entries are entity type ids ({@code minecraft:creeper}), entity
@@ -143,7 +144,7 @@ public final class TargetFilter {
 
     public void write(FriendlyByteBuf buf) {
         buf.writeBoolean(mode == Mode.WHITELIST);
-        int left = com.miophas.singularity_iteration.common.util.PacketLimits.writeCount(buf, entries.size(), MAX_ENTRIES);
+        int left = PacketLimits.writeCount(buf, entries.size(), MAX_ENTRIES);
         for (String e : entries) {
             if (left-- <= 0) break;
             buf.writeUtf(e, MAX_LENGTH);
@@ -153,7 +154,7 @@ public final class TargetFilter {
     public static TargetFilter read(FriendlyByteBuf buf) {
         TargetFilter f = new TargetFilter();
         f.mode = buf.readBoolean() ? Mode.WHITELIST : Mode.BLACKLIST;
-        int n = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(buf, MAX_ENTRIES, "filter entry");
+        int n = PacketLimits.readCount(buf, MAX_ENTRIES, "filter entry");
         for (int i = 0; i < n; i++) f.entries.add(buf.readUtf(MAX_LENGTH));
         return f;
     }

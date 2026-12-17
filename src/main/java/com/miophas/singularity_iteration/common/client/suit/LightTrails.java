@@ -35,6 +35,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.common.client.armory.WingmanFx;
+import com.miophas.singularity_iteration.common.client.armory.WingmanHeat;
 
 /**
  * 4-Stage Escalating Flight Wake &amp; Stage 4 "Singularity Event-Horizon Spacetime Rift" ({@code 黑芯亮边 · 撕裂虚空}):
@@ -151,12 +153,12 @@ public final class LightTrails {
 
     private static void sampleWingmen(Minecraft mc, float partial, double time) {
         if (!FcsClientConfig.wingmanFx() || mc.level == null || mc.player == null) return;
-        for (WingmanEntity w : com.miophas.singularity_iteration.common.client.armory.WingmanFx.near(mc)) {
+        for (WingmanEntity w : WingmanFx.near(mc)) {
             if (!w.isAlive() || w.landed() || FxBudget.tier(w) == FxLodRules.FAR) continue;
             double speed = w.position().subtract(w.xo, w.yo, w.zo).length();
             double mach = ManeuverMode.mach(speed);
             float level = LightTrailRules.wingmanLevel(mach);
-            if (level > 0) level = Math.min(1F, level * com.miophas.singularity_iteration.common.client.armory.WingmanHeat.glow(w));
+            if (level > 0) level = Math.min(1F, level * WingmanHeat.glow(w));
             Flyer f = FLYERS.get(w.getId());
             if (level <= 0 && f == null) continue;
             double yaw = Math.toRadians(Mth.lerp(partial, w.yBodyRotO, w.yBodyRot));

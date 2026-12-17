@@ -22,6 +22,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.miophas.singularity_iteration.common.block.MachineBlockItem;
+import net.minecraft.world.level.block.SoundType;
 
 /** Registrations of the Blueprint Builder system (0.1.8.0); {@link #register} runs from the mod constructor. */
 @SuppressWarnings("null")
@@ -38,20 +40,20 @@ public final class BuilderRegistry {
         () -> new BlueprintBuilderBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(4.0F, 30.0F)
             .sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
     public static final DeferredItem<BlockItem> BUILDER_ITEM = ITEMS.register("producer/block_blueprint_builder",
-        () -> new com.miophas.singularity_iteration.common.block.MachineBlockItem(BUILDER.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
+        () -> new MachineBlockItem(BUILDER.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     public static final DeferredBlock<MaterialInterfaceBlock> MATERIAL_INTERFACE = BLOCKS.register("producer/block_material_interface",
         () -> new MaterialInterfaceBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 12.0F)
-            .sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops()));
+            .sound(SoundType.METAL).requiresCorrectToolForDrops()));
     public static final DeferredItem<BlockItem> MATERIAL_INTERFACE_ITEM = ITEMS.register("producer/block_material_interface",
-        () -> new com.miophas.singularity_iteration.common.block.MachineBlockItem(MATERIAL_INTERFACE.get(), new Item.Properties()));
+        () -> new MachineBlockItem(MATERIAL_INTERFACE.get(), new Item.Properties()));
 
     /** 0.1.11.187: every material in any amount, for creative play (no recipe, as the Infinite Generator). */
     public static final DeferredBlock<InfiniteMaterialInterfaceBlock> INFINITE_MATERIAL_INTERFACE = BLOCKS.register("producer/block_infinite_material_interface",
         () -> new InfiniteMaterialInterfaceBlock(Block.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0F, 12.0F)
-            .sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops()));
+            .sound(SoundType.METAL).requiresCorrectToolForDrops()));
     public static final DeferredItem<BlockItem> INFINITE_MATERIAL_INTERFACE_ITEM = ITEMS.register("producer/block_infinite_material_interface",
-        () -> new com.miophas.singularity_iteration.common.block.MachineBlockItem(INFINITE_MATERIAL_INTERFACE.get(), new Item.Properties().rarity(Rarity.EPIC)));
+        () -> new MachineBlockItem(INFINITE_MATERIAL_INTERFACE.get(), new Item.Properties().rarity(Rarity.EPIC)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlueprintBuilderBlockEntity>> BUILDER_ENTITY =
         BLOCK_ENTITIES.register("blueprint_builder", () -> BlockEntityType.Builder.of(BlueprintBuilderBlockEntity::new, BUILDER.get()).build(null));

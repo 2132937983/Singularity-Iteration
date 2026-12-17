@@ -28,6 +28,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource;
+import com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable;
 
 /**
  * 0.1.11.400: reads the ports of a grid for a settlement, reads them again after a transfer, and tells whether a port is still
@@ -150,7 +152,7 @@ final class PortReader {
             int electricalFaces = skeleton.conductorFaces;
             inputs &= electricalFaces; outputs &= electricalFaces;
             if (!quote.outputEnabled()) outputs = 0;
-            if (tile instanceof com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable remote
+            if (tile instanceof IRemoteSwitchable remote
                     && remote.isRemotelyDisabled()) { inputs = 0; outputs = 0; }   // remotely switched off
             ports.add(machinePort(skeleton, tile, at, storage, quote, inputs, outputs, prepareDemand));
             } catch (RuntimeException error) { engine.topology.isolateChunk(level, entry.getKey(), error); chunkStatus.clear(); }
@@ -248,7 +250,7 @@ final class PortReader {
                 if (endpoint.retired || grid.foreignPorts.get(port.position()) != endpoint || endpoint.cell.quote() != port.quote().cell()) return false;
                 continue;
             }
-            if (port.tile() instanceof com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource
+            if (port.tile() instanceof IEnergyEmissionSource
                     && !port.emitterPositions().equals(emissionPositions(port.tile()))) return false;
             if (port.tile() instanceof DemandEnergySource demand && (port.outputs() & ~demand.outputFaces()) != 0) return false;
             if (port.tile() instanceof GridExchangePort tie

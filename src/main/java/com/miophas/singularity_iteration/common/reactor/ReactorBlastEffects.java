@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
+import com.miophas.singularity_iteration.common.blockentity.reactor.NuclearFalloutManager;
 
 /** Common-only world adapter for committed reactor accident strengths. */
 public final class ReactorBlastEffects {
@@ -43,7 +44,7 @@ public final class ReactorBlastEffects {
         UUID zone=null;
         try {
             zone = NukeRadiationZoneManager.createRadiationZone(level, pos, radius, pressurePower);
-            com.miophas.singularity_iteration.common.blockentity.reactor.NuclearFalloutManager.register(level,zone,center,radius,radiusY);
+            NuclearFalloutManager.register(level,zone,center,radius,radiusY);
             task.bindFallout(zone);
             return new Prepared(level, pos.immutable(), radius, task, zone);
         } catch (RuntimeException failure) {

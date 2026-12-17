@@ -48,6 +48,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyTimings;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.ShockAccumulator;
+import java.util.NavigableMap;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.function.Predicate;
 
 /**
  * All energy state of one dimension. The engine creates one grid per
@@ -173,7 +179,7 @@ final class WorldGrid implements AutoCloseable {
     /** Special cable state: last observed value and last published value per position. */
     final Map<BlockPos, Element> specialObserved = new HashMap<>(), specialPublished = new HashMap<>();
     /** Special cable changes per publication frame. {@code observeSpecial} throws when more than 4 frames are pending. */
-    final java.util.NavigableMap<Long, Map<BlockPos, Element>> specialPending = new java.util.TreeMap<>();
+    final NavigableMap<Long, Map<BlockPos, Element>> specialPending = new TreeMap<>();
     /**
      * Per generator: the conductors that touched it when it was published.
      * {@code NativeRoutePlan.origins} uses this to keep two original contacts
@@ -220,7 +226,7 @@ final class WorldGrid implements AutoCloseable {
      */
     final Set<BlockPos> catchUpEndpoints = new HashSet<>(), effectEndpoints = new HashSet<>();
     /** Settlement durations. */
-    final com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyTimings timings = new com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyTimings();
+    final EnergyTimings timings = new EnergyTimings();
     /**
      * The scope of a scoped settlement. {@code null} means no limit. Only
      * {@code settleScoped} sets these fields, and it always resets them to
@@ -228,8 +234,8 @@ final class WorldGrid implements AutoCloseable {
      */
     Set<BlockPos> includedEndpoints, excludedEndpoints;
     /** Shock damage collected in one settlement. It is applied and cleared at the end of the settlement. */
-    final com.miophas.singularity_iteration.core.runtime.energy.engine.ShockAccumulator<ShockRoute, LivingEntity> shocks =
-        new com.miophas.singularity_iteration.core.runtime.energy.engine.ShockAccumulator<>();
+    final ShockAccumulator<ShockRoute, LivingEntity> shocks =
+        new ShockAccumulator<>();
     /** Known foreign FE contacts. At most 4096 entries. */
     final BoundedContactIndex<ForeignContact, FECompatTile> foreign = new BoundedContactIndex<>(4096);
     /**
@@ -286,7 +292,7 @@ final class WorldGrid implements AutoCloseable {
     /** 0.1.11.284: the last tick whose settlement stopped early ({@link IndependentSiEnergy#cutShort}), how many did, and when (by tick modulo the window). */
     long cutAt = Long.MIN_VALUE, cutTicks;
     final long[] cutRing = new long[CUT_WINDOW];
-    { java.util.Arrays.fill(cutRing, Long.MIN_VALUE); }
+    { Arrays.fill(cutRing, Long.MIN_VALUE); }
     /**
      * 0.1.10.44 (P-2): what a profile reads of each conductor ({@link ConductorFact}): per component (by identity), an
      * array by the conductor's index in the component. 0.1.11.0: kept while the island is current.
@@ -435,7 +441,7 @@ final class WorldGrid implements AutoCloseable {
      *         observed or more than 4 frames are pending
      */
     void observeSpecial(long frame, BlockPos at, Element value) {
-        if (java.util.Objects.equals(specialObserved.get(at), value)) return;
+        if (Objects.equals(specialObserved.get(at), value)) return;
         if (value == null) specialObserved.remove(at); else specialObserved.put(at, value);
         if (specialObserved.size() > 100_000 || specialPending.size() > 4)
             throw new IllegalStateException("Special cable queue limit reached");
@@ -459,7 +465,7 @@ final class WorldGrid implements AutoCloseable {
                     if (current == null || current.tile != after.tile || current.conductorLoss < 0) continue;
                 }
                 if (after == null) specialPublished.remove(at); else specialPublished.put(at, after);
-                if (!java.util.Objects.equals(before, after)) result.add(new DeferredEntries.Change<>(at, before, after));
+                if (!Objects.equals(before, after)) result.add(new DeferredEntries.Change<>(at, before, after));
             }
         }
         return result;
@@ -471,7 +477,7 @@ final class WorldGrid implements AutoCloseable {
      *
      * @return one removal change per published entry that matched
      */
-    List<DeferredEntries.Change<BlockPos, Element>> forget(java.util.function.Predicate<BlockPos> predicate) {
+    List<DeferredEntries.Change<BlockPos, Element>> forget(Predicate<BlockPos> predicate) {
         var result = new ArrayList<>(entries.forgetIf(predicate));
         var iterator = specialPublished.entrySet().iterator();
         while (iterator.hasNext()) {

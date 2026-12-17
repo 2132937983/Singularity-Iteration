@@ -25,6 +25,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import java.util.HashMap;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * 0.1.11.107 (processing overhaul M0): material properties of items (0.1.11.108: also on clients, by {@link Sync}), from data packs
@@ -126,7 +134,7 @@ public final class SiMaterials extends SimpleJsonResourceReloadListener {
 
     /** Puts a list of entries in force: the server after a reload, a remote client from the server's sync. */
     public static void install(List<RawEntry> entries) {
-        Map<Item, Double> items = new java.util.HashMap<>();
+        Map<Item, Double> items = new HashMap<>();
         List<TagEntry> tags = new ArrayList<>();
         for (RawEntry e : entries) {
             if (!(e.workIndex() > 0) || !Double.isFinite(e.workIndex())) continue;
@@ -143,28 +151,28 @@ public final class SiMaterials extends SimpleJsonResourceReloadListener {
     }
 
     /** 0.1.11.108: the material table for a client (sent on login and after /reload). */
-    public record Sync(List<RawEntry> entries) implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+    public record Sync(List<RawEntry> entries) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "si_materials"));
-        private static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, RawEntry> ENTRY = net.minecraft.network.codec.StreamCodec.composite(
-            net.minecraft.network.codec.ByteBufCodecs.BOOL, RawEntry::tag,
-            net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, RawEntry::id,
-            net.minecraft.network.codec.ByteBufCodecs.DOUBLE, RawEntry::workIndex,
+        private static final StreamCodec<io.netty.buffer.ByteBuf, RawEntry> ENTRY = StreamCodec.composite(
+            ByteBufCodecs.BOOL, RawEntry::tag,
+            ByteBufCodecs.STRING_UTF8, RawEntry::id,
+            ByteBufCodecs.DOUBLE, RawEntry::workIndex,
             RawEntry::new);
-        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Sync> CODEC = net.minecraft.network.codec.StreamCodec.composite(
-            ENTRY.apply(net.minecraft.network.codec.ByteBufCodecs.list(65536)), Sync::entries, Sync::new);
+        public static final StreamCodec<io.netty.buffer.ByteBuf, Sync> CODEC = StreamCodec.composite(
+            ENTRY.apply(ByteBufCodecs.list(65536)), Sync::entries, Sync::new);
 
         @Override
-        public Type<? extends net.minecraft.network.protocol.common.custom.CustomPacketPayload> type() { return TYPE; }
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-        public static void handle(Sync packet, net.neoforged.neoforge.network.handling.IPayloadContext context) {
+        public static void handle(Sync packet, IPayloadContext context) {
             // the integrated server already holds the same table
             context.enqueueWork(() -> { if (!context.connection().isMemoryConnection()) install(packet.entries); });
         }
 
         /** Only to connections that negotiated the channel (vanilla clients, fake and test players are skipped). */
-        public static void send(net.minecraft.server.level.ServerPlayer player) {
+        public static void send(ServerPlayer player) {
             if (player.connection == null || !player.connection.hasChannel(TYPE)) return;
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new Sync(raw));
+            PacketDistributor.sendToPlayer(player, new Sync(raw));
         }
     }
 
@@ -179,7 +187,7 @@ public final class SiMaterials extends SimpleJsonResourceReloadListener {
         public static void onTagsUpdated(TagsUpdatedEvent event) { CACHE.clear(); }
 
         @SubscribeEvent
-        public static void onDatapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        public static void onDatapackSync(OnDatapackSyncEvent event) {
             event.getRelevantPlayers().forEach(Sync::send);
         }
     }

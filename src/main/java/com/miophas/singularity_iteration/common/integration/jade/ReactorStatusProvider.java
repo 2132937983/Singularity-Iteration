@@ -10,6 +10,7 @@ import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
+import java.util.Locale;
 
 /**
  * 0.1.10.39: why a nuclear reactor makes nothing (off without a redstone signal, stopped with the reason, on hold, after an
@@ -33,7 +34,7 @@ public enum ReactorStatusProvider implements IBlockComponentProvider, IServerDat
         else if (status != mio_icif_nuclear_reactor_generator.STATUS_OK)
             tooltip.add(Component.translatable(mio_icif_nuclear_reactor_generator.statusKey(status)).withStyle(ChatFormatting.RED));
         if (data.getBoolean("ReactorFluidMode"))
-            tooltip.add(Component.translatable("jade.mio_icif.reactor.fluid_mode", String.format(java.util.Locale.ROOT, "%,d", data.getInt("ReactorHeatOutput"))));
+            tooltip.add(Component.translatable("jade.mio_icif.reactor.fluid_mode", String.format(Locale.ROOT, "%,d", data.getInt("ReactorHeatOutput"))));
     }
 
     @Override

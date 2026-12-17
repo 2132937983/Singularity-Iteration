@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.util.RadiationProtectionUtil;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
+import com.miophas.singularity_iteration.common.suit.nano.NanoEvents;
 
 @SuppressWarnings("null")
 public class RadiationEffect extends MobEffect {
@@ -18,7 +19,7 @@ public class RadiationEffect extends MobEffect {
             return true;
         }
         // 0.1.8.5: the nano toxin and radiation filter blocks 60 % of the radiation ticks
-        if (com.miophas.singularity_iteration.common.suit.nano.NanoEvents.filtersRadiationTick(livingEntity)) {
+        if (NanoEvents.filtersRadiationTick(livingEntity)) {
             return true;
         }
         livingEntity.hurt(livingEntity.damageSources().magic(), 1.0F);

@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.ChatFormatting;
 
 /**
  * 感应炉界面. 0.1.11.113 (processing overhaul M6): the instrument screen (docs/gui_processing_machines.md). The figure is
@@ -119,11 +120,11 @@ public class mio_icif_gui_induction_elc extends ProcessInstrumentScreen<Inductio
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: icons in the figure window's corner (heat hold shows pressed while on)
         iconButton(g, 1, ICON_FLAME, menu.heatHold.on(), InductionElcMenu.BUTTON_HEAT_HOLD, mouseX, mouseY,
-            List.of(Component.translatable(K + "heat_hold"), Component.translatable(K + "tip.heat_hold.1").withStyle(net.minecraft.ChatFormatting.GRAY),
-                Component.translatable(K + "tip.heat_hold.2").withStyle(net.minecraft.ChatFormatting.GRAY)));
+            List.of(Component.translatable(K + "heat_hold"), Component.translatable(K + "tip.heat_hold.1").withStyle(ChatFormatting.GRAY),
+                Component.translatable(K + "tip.heat_hold.2").withStyle(ChatFormatting.GRAY)));
         iconButton(g, 0, ICON_XP, false, InductionElcMenu.BUTTON_COLLECT_XP, mouseX, mouseY,
             List.of(Component.translatable(K + "collect_xp", f1(menu.storedXpTenths.get() / 10.0)),
-                Component.translatable(K + "tip.collect_xp").withStyle(net.minecraft.ChatFormatting.GRAY)));
+                Component.translatable(K + "tip.collect_xp").withStyle(ChatFormatting.GRAY)));
     }
 
     @Override

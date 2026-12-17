@@ -32,6 +32,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.menu.producer.SteamRepressurizerMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 
 /**
  * IC2 2.8.221 steam repressurizer: 10 mB input + 1 HU per batch, producing ordinary steam. 0.1.11.11: at most
@@ -40,7 +42,7 @@ import java.util.List;
  * IC2's external registered "steam" output is mapped to this mod's ordinary steam.
  */
 @SuppressWarnings("null")
-public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
+public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implements BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner, BlockEntityCapabilities.HeatOwner {
     public static final int INPUT_TANK_CAPACITY = 10_000;
     public static final int OUTPUT_TANK_CAPACITY = 10_000;
     public static final int INPUT_BATCH = 10;
@@ -194,7 +196,7 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
         return Component.translatable("container.mio_icif.steam_repressurizer");
     }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.SteamRepressurizerMenu(id, inventory, this);
+        return new SteamRepressurizerMenu(id, inventory, this);
     }
     public FluidTank getInputTank() { return inputTank; }
     public FluidTank getOutputTank() { return outputTank; }

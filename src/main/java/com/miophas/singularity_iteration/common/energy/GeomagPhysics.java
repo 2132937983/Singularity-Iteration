@@ -4,6 +4,8 @@ package com.miophas.singularity_iteration.common.energy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import java.util.Random;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * 0.1.11.20: the geomagnetic field's disturbance. The geomagnetic generator works on the field's change, not on the
@@ -47,7 +49,7 @@ public final class GeomagPhysics {
     private static final StormMemo[] STORMS = new StormMemo[8];
 
     private static Storm rollStorm(long seed, long day) {
-        var rng = new java.util.Random(seed ^ (day * 0x9E3779B97F4A7C15L) ^ 0x5DEECE66DL);
+        var rng = new Random(seed ^ (day * 0x9E3779B97F4A7C15L) ^ 0x5DEECE66DL);
         if (rng.nextDouble() >= STORM_CHANCE) return null;
         return new Storm(day * DAY + rng.nextInt(DAY), 12000 + rng.nextInt(24000), 6 + 3 * rng.nextDouble());
     }
@@ -78,7 +80,7 @@ public final class GeomagPhysics {
     public static double kpOf(double sq, double stormKp) { return Math.max(1 + 1.5 * sq, stormKp); }
 
     public static long seed(Level level) {
-        return level instanceof net.minecraft.server.level.ServerLevel server ? server.getSeed() : 0;
+        return level instanceof ServerLevel server ? server.getSeed() : 0;
     }
 
     /**

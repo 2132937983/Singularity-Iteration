@@ -28,6 +28,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import java.util.Locale;
+import net.minecraft.world.entity.FlyingMob;
+import net.minecraft.world.entity.ambient.AmbientCreature;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * 0.1.11.311 (Wingman audit P8, decision 8): the squad finisher. The owner's squad charges it with combos, staggers and kills;
@@ -163,7 +171,7 @@ public final class WingmanFinisher {
         st.syncTimer = 100;
         RUNS.put(owner.getUUID(), new Run(style, target, squad));
         owner.displayClientMessage(Component.translatable("message.mio_icif.finisher.go",
-            Component.translatable("gui.mio_icif.finisher.style." + style.name().toLowerCase(java.util.Locale.ROOT))), true);
+            Component.translatable("gui.mio_icif.finisher.style." + style.name().toLowerCase(Locale.ROOT))), true);
         // 0.1.11.318 (T1): no plain order tone any more; the gathering (step) has its own rising sound
         WingmanCallouts.say(squad.get(0), WingmanCallouts.Kind.FINISHER);
         return true;
@@ -188,8 +196,8 @@ public final class WingmanFinisher {
     }
 
     static boolean flying(LivingEntity e) {
-        return e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon || e instanceof net.minecraft.world.entity.FlyingMob
-            || e instanceof net.minecraft.world.entity.boss.wither.WitherBoss || e instanceof net.minecraft.world.entity.ambient.AmbientCreature
+        return e instanceof EnderDragon || e instanceof FlyingMob
+            || e instanceof WitherBoss || e instanceof AmbientCreature
             || !e.onGround() && !e.isInWater() && e.fallDistance == 0 && e.getDeltaMovement().y > -0.1 && e.isNoGravity();
     }
 
@@ -240,7 +248,7 @@ public final class WingmanFinisher {
     private static boolean fits(ServerPlayer owner, @Nullable LivingEntity e) {
         return e != null && e.isAlive() && !e.isRemoved() && e.level() == owner.level() && e.distanceToSqr(owner) < PICK * PICK * 4
             && (e instanceof Enemy || e instanceof Mob m && m.getTarget() == owner) && !WingmanFriendly.spares(owner.getUUID(), e)
-            && !(e instanceof net.minecraft.world.entity.monster.warden.Warden);
+            && !(e instanceof Warden);
     }
 
     // ------------------------------------------------------------------ the runs
@@ -406,7 +414,7 @@ public final class WingmanFinisher {
     /** Pulls the hostile mobs within {@code radius} of the target toward it. */
     private static void pull(ServerLevel level, LivingEntity target, double radius, double speed) {
         for (LivingEntity e : around(level, target, radius, false)) {
-            if (com.miophas.singularity_iteration.common.suit.core.FrameCores.anchored(e)) continue;
+            if (FrameCores.anchored(e)) continue;
             Vec3 to = target.position().subtract(e.position()).multiply(1, 0, 1);
             if (to.lengthSqr() < 1.5 * 1.5) continue;
             e.setDeltaMovement(e.getDeltaMovement().scale(0.5).add(to.normalize().scale(speed)));
@@ -419,7 +427,7 @@ public final class WingmanFinisher {
         UUID owner = null;
         return level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(radius),
             e -> (withTarget || e != target) && e.isAlive() && (e instanceof Enemy || e == target) && !(e instanceof WingmanEntity)
-                && !(e instanceof net.minecraft.world.entity.player.Player) && e.distanceToSqr(target) <= radius * radius);
+                && !(e instanceof Player) && e.distanceToSqr(target) <= radius * radius);
     }
 
     /** True while {@code owner}'s finisher runs. */

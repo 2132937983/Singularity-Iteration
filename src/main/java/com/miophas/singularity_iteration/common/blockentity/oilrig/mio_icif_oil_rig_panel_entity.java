@@ -13,9 +13,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 
 @SuppressWarnings("null")
-public class mio_icif_oil_rig_panel_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements OilRigPanelMenu.Rig, MenuProvider {
+public class mio_icif_oil_rig_panel_entity extends StatefulBlockEntity implements OilRigPanelMenu.Rig, MenuProvider {
 
     private BlockPos drillCoord = BlockPos.ZERO;
     private int coreState = 1;

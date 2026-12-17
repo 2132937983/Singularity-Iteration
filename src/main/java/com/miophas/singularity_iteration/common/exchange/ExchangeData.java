@@ -17,6 +17,8 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import java.util.Arrays;
+import java.util.TreeMap;
 
 /**
  * 0.1.10.21 (futures M2-M5): the state of the SI exchange, one per server (overworld storage
@@ -86,7 +88,7 @@ public final class ExchangeData extends SavedData {
         /** 0.1.10.26 (X3): of {@link #minted}, the coins bounties paid; items and UU-matter (mB) bounties created ("issue"). */
         public long bountyCoins, bountyItems, bountyUu;
         /** 0.1.10.26: coins that the Java API paid into ({@code [0]}) or took out of ({@code [1]}) mailboxes, per reason code. */
-        public final Map<String, long[]> external = new java.util.TreeMap<>();
+        public final Map<String, long[]> external = new TreeMap<>();
         /** 0.1.10.28 (X4): items the scrap sink took and the products (scrap) it gave. */
         public long scrapIn, scrapOut;
         /**
@@ -245,7 +247,7 @@ public final class ExchangeData extends SavedData {
             // currency). Resting orders hold escrow in the old currency: they are cancelled and refunded in it before the
             // switch. They used to stay, and were refunded or matched in the new currency (40,000 mB came back as
             // 40,000 coins).
-            for (OrderBook.Order o : new java.util.ArrayList<>(b.book.orders())) {
+            for (OrderBook.Order o : new ArrayList<>(b.book.orders())) {
                 int left = b.book.cancel(o.id());
                 b.names.remove(o.id());
                 b.expires.remove(o.id());
@@ -555,7 +557,7 @@ public final class ExchangeData extends SavedData {
             UUID id = uuid(k);
             long[] v = tag.getLongArray(k);
             if (id == null || out.size() >= MarketRecords.MAX_PLAYERS) continue;
-            out.put(id, java.util.Arrays.copyOf(v, MarketRecords.FIELDS));
+            out.put(id, Arrays.copyOf(v, MarketRecords.FIELDS));
         }
     }
 

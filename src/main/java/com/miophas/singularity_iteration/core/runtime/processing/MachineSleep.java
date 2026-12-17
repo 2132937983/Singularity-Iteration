@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.runtime.processing;
 
+import com.miophas.singularity_iteration.core.runtime.PerfCounters;
+
 /**
  * 0.1.10.8: idle sleep of processing machines. A machine that allows it
  * ({@code AbstractProcessingMachineBlockEntity.idleSleepAllowed()}) and stood idle for
@@ -32,6 +34,6 @@ public final class MachineSleep {
     /** Counts one skipped machine tick (server thread). */
     public static void noteSkipped() {
         skippedTicks++;
-        com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.SLEEP_SKIPS);   // 0.1.10.10
+        PerfCounters.add(PerfCounters.Kind.SLEEP_SKIPS);   // 0.1.10.10
     }
 }

@@ -6,6 +6,7 @@ import java.util.Set;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+import net.neoforged.fml.loading.LoadingModList;
 
 /**
  * Applies the compatibility mixins (0.1.9.1) only when their target mod is installed. The
@@ -24,7 +25,7 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
 
     private static boolean modLoaded(String id) {
         try {
-            var list = net.neoforged.fml.loading.LoadingModList.get();
+            var list = LoadingModList.get();
             return list != null && list.getModFileById(id) != null;
         } catch (Throwable t) {
             return false;

@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.GameRules;
 
 @SuppressWarnings("null")
 public class mio_icif_rubber_boat extends mio_icif_boat {
@@ -41,7 +42,7 @@ public class mio_icif_rubber_boat extends mio_icif_boat {
     @Override
     public void destroy(DamageSource source) {
         this.kill();
-        if (this.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)) {
+        if (this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
             double speed = getDeltaMovement().horizontalDistance();
             level().playSound(null, blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.BLOCKS, 1.0F, 2.0F);
             if (speed > BREAK_RUBBER_THRESHOLD) {

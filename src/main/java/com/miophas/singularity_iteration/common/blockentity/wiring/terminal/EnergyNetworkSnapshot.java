@@ -5,6 +5,9 @@ import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * One second of energy-network telemetry as shown by the terminal: totals, rolling
@@ -19,7 +22,7 @@ public final class EnergyNetworkSnapshot {
     public enum Category { GENERATOR, CONSUMER, STORAGE, TRANSFORMER, PROTECTION }
 
     /** 0.1.11.277: why each consumer has the power it has, by position ({@link BlockPos#asLong()}). */
-    public final java.util.Map<Long, com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result> power = new java.util.HashMap<>();
+    public final Map<Long, PowerDiagnosis.Result> power = new HashMap<>();
 
     /** One endpoint on the network. Rates are EU/t averaged over the last second. */
     /** {@code rated}: theoretical EU/t of the device (generator nameplate / consumer draw while working). */
@@ -153,7 +156,7 @@ public final class EnergyNetworkSnapshot {
         for (var e : power.entrySet()) {
             if (written++ >= reasons) break;
             buf.writeLong(e.getKey());
-            com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result.CODEC.encode(buf, e.getValue());
+            PowerDiagnosis.Result.CODEC.encode(buf, e.getValue());
         }
     }
 
@@ -224,7 +227,7 @@ public final class EnergyNetworkSnapshot {
         if (reasons < 0 || reasons > MAX_DEVICES) throw new IllegalArgumentException("Bad reason count " + reasons);
         for (int i = 0; i < reasons; i++) {
             long at = buf.readLong();
-            s.power.put(at, com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result.CODEC.decode(buf));
+            s.power.put(at, PowerDiagnosis.Result.CODEC.decode(buf));
         }
         return s;
     }

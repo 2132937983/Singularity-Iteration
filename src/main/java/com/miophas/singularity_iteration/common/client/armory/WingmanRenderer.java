@@ -19,6 +19,18 @@ import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.armory.WingmanMode;
+import com.miophas.singularity_iteration.common.client.suit.CoreAttachmentLayer;
+import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
+import com.miophas.singularity_iteration.common.client.suit.SuitRippleLayer;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.client.model.AnimationUtils;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.item.ShieldItem;
 
 /**
  * Wingman renderer (0.1.8.0). The Wingman is an empty suit: the body is not drawn, only the
@@ -44,7 +56,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
     /** Forward lean at full speed, degrees. */
     static final float MAX_LEAN = WingmanPose.MAX_LEAN;
     private static final ResourceLocation ENDOSKELETON = ResourceLocation.fromNamespaceAndPath(
-        com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID, "textures/entity/wingman_endoskeleton.png");
+        Singularity_Iteration.MOD_ID, "textures/entity/wingman_endoskeleton.png");
 
     public WingmanRenderer(EntityRendererProvider.Context context) {
         super(context, new Model(context.bakeLayer(ModelLayers.PLAYER)), 0.3F);
@@ -53,10 +65,10 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
             new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
         // 0.1.9.0: frame core attachments of the worn helmet and chestplate
-        addLayer(new com.miophas.singularity_iteration.common.client.suit.CoreAttachmentLayer<>(this));
+        addLayer(new CoreAttachmentLayer<>(this));
         // 0.1.10.30: the light of a worn nano or quantum suit
-        addLayer(new com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer<>(this));
-        addLayer(new com.miophas.singularity_iteration.common.client.suit.SuitRippleLayer<>(this));     // 0.1.10.32 hit ripple
+        addLayer(new SuitGlowLayer<>(this));
+        addLayer(new SuitRippleLayer<>(this));     // 0.1.10.32 hit ripple
     }
 
     @Override
@@ -123,9 +135,9 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         /** 0.1.11.323 (escort B2): the ready hover's arms (x forward, z out) and legs (one forward, one back), and the brake kick, radians. */
         static final float READY_ARM_X = -0.25F, READY_ARM_Z = 0.18F, READY_LEG_FRONT = -0.30F, READY_LEG_BACK = 0.12F, BRAKE_KICK = 0.5F;
         /** Smoothed arm pose per Wingman (6 angles and the time), see {@link WingmanPose#smooth}. */
-        private final java.util.Map<WingmanEntity, float[]> poses = new java.util.WeakHashMap<>();
+        private final Map<WingmanEntity, float[]> poses = new WeakHashMap<>();
         /** Client-side melee combo tracker per Wingman: [0] = last attackTime, [1] = combo step (0..2). */
-        private static final java.util.Map<WingmanEntity, float[]> COMBOS = new java.util.WeakHashMap<>();
+        private static final Map<WingmanEntity, float[]> COMBOS = new WeakHashMap<>();
 
         /** Returns the active melee combo step (0 = forehand, 1 = backhand, 2 = heavy cleave) for {@code entity}. */
         public static int comboOf(WingmanEntity entity) {
@@ -158,7 +170,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             float landed = entity.ground() ? 1 : entity.landBlend(partial);
             float air = 1 - landed;
             float sway = Mth.sin((age + WingmanPose.phase(entity.getId())) * 0.08F) * 0.05F * air;   // 0.1.11.317 (T8)
-            boolean leftHanded = entity.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
+            boolean leftHanded = entity.getMainArm() == HumanoidArm.LEFT;
             boolean blade = SlashBladeResharpedBridge.isBlade(entity.getMainHandItem());
             WingmanPose.Hold hold = WingmanPose.holdOf(entity.getMainHandItem(), blade);
             float pitch = headPitch * Mth.DEG_TO_RAD, yaw = netHeadYaw * Mth.DEG_TO_RAD;
@@ -167,8 +179,8 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             // 0.1.11.46 (motion audit M2): the melee wind-up grows as the target comes within 5.5 blocks; a shield in the
             // off hand is raised in escort
             float windup = hold == WingmanPose.Hold.HELD ? Mth.clamp((5.5F - entity.targetDistance()) / 3.0F, 0, 1) : 0;
-            float shield = entity.getOffhandItem().getItem() instanceof net.minecraft.world.item.ShieldItem
-                && entity.mode() == com.miophas.singularity_iteration.common.armory.WingmanMode.ESCORT ? 1 : 0;
+            float shield = entity.getOffhandItem().getItem() instanceof ShieldItem
+                && entity.mode() == WingmanMode.ESCORT ? 1 : 0;
             float[] pose = WingmanPose.base(hold, leftHanded, f, air, combat, sway, pitch, yaw,
                 Math.max(0, leanPitch) * Mth.DEG_TO_RAD, windup, shield);
             // 0.1.11.323 (escort B2): the ready hover: empty arms a little forward and out (they hung straight down)
@@ -188,8 +200,8 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             float shotAge = entity.shotAge(partial);
             int cooldown = entity.shotCooldown();
             int combo = updateCombo(entity, attack);
-            boolean heavy = entity.getMainHandItem().getItem() instanceof net.minecraft.world.item.AxeItem
-                || entity.getMainHandItem().getItem() instanceof net.minecraft.world.item.MaceItem;
+            boolean heavy = entity.getMainHandItem().getItem() instanceof AxeItem
+                || entity.getMainHandItem().getItem() instanceof MaceItem;
             switch (hold) {
                 case BLADE -> WingmanPose.slash(pose, entity.slashKind(), entity.slashProgress(partial));
                 case RANGED -> {
@@ -215,8 +227,8 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             leftArm.xRot = pose[WingmanPose.LX]; leftArm.yRot = pose[WingmanPose.LY]; leftArm.zRot = pose[WingmanPose.LZ];
             if (hold != WingmanPose.Hold.BLADE) {
                 // the small idle bob of the arms (continuous in time), as vanilla
-                net.minecraft.client.model.AnimationUtils.bobModelPart(rightArm, age + WingmanPose.phase(entity.getId()), 1.0F);
-                net.minecraft.client.model.AnimationUtils.bobModelPart(leftArm, age + WingmanPose.phase(entity.getId()), -1.0F);
+                AnimationUtils.bobModelPart(rightArm, age + WingmanPose.phase(entity.getId()), 1.0F);
+                AnimationUtils.bobModelPart(leftArm, age + WingmanPose.phase(entity.getId()), -1.0F);
             }
             // the body turns with a cut, and the shoulders with it (as vanilla)
             body.yRot = twist;
@@ -291,7 +303,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         }
 
         /** Per Wingman: the last keyframe pose of the six parts (6 values each), their fade weights, the age of the last frame. */
-        private final java.util.Map<WingmanEntity, float[]> fades = new java.util.WeakHashMap<>();
+        private final Map<WingmanEntity, float[]> fades = new WeakHashMap<>();
         private static final int PARTS = 6, LAST = PARTS * 6, MIX = LAST, AGE = MIX + PARTS;
 
         private static float[] read(ModelPart[] parts) {

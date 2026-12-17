@@ -7,6 +7,8 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /** 0.1.10.11: the creative generator. Only a creative player or an operator may change it, see {@link mio_icif_block_creative_generator#allowed}. */
 public class CreativeGeneratorMenu extends MachineMenu<mio_icif_creative_generator> {
@@ -44,9 +46,9 @@ public class CreativeGeneratorMenu extends MachineMenu<mio_icif_creative_generat
         if (scale != 1) s = s.substring(0, s.length() - 1);
         if (s.isEmpty() || !s.matches("\\d{1,13}(\\.\\d{1,12})?")) return -1;
         try {
-            var value = new java.math.BigDecimal(s).multiply(java.math.BigDecimal.valueOf(scale));
-            if (value.compareTo(java.math.BigDecimal.valueOf(mio_icif_creative_generator.MAX_RATE)) > 0) return -1;
-            return value.setScale(0, java.math.RoundingMode.DOWN).longValueExact();
+            var value = new BigDecimal(s).multiply(BigDecimal.valueOf(scale));
+            if (value.compareTo(BigDecimal.valueOf(mio_icif_creative_generator.MAX_RATE)) > 0) return -1;
+            return value.setScale(0, RoundingMode.DOWN).longValueExact();
         } catch (ArithmeticException | NumberFormatException e) {
             return -1;
         }

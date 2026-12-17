@@ -22,6 +22,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 
 @SuppressWarnings("null")
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
@@ -143,7 +144,7 @@ public class mio_icif_meter_menu extends AbstractContainerMenu {
 
     /** Server: one tick of the network around the target; batches samples to the client. */
     private NodeStats sampleNetwork(ServerPlayer player) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return null;
+        if (!(level instanceof ServerLevel server)) return null;
         long now = server.getGameTime();
         if (network == null || now - networkAt >= NETWORK_REWALK) {
             // the whole connected system (through transformers and storage boxes); the reading

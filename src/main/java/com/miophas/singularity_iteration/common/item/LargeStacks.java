@@ -5,6 +5,9 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
+import net.minecraft.world.item.Items;
 
 /**
  * 0.1.10.16: stacks above 99 for SI items only ({@link LargeStackItem}: the coin).
@@ -58,20 +61,20 @@ public final class LargeStacks {
      */
     public static void selfCheck() {
         try {
-            ItemStack coin = new ItemStack(com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.COIN.get());
-            ItemStack plain = new ItemStack(net.minecraft.world.item.Items.STONE);
+            ItemStack coin = new ItemStack(mio_icif_normal.COIN.get());
+            ItemStack plain = new ItemStack(Items.STONE);
             SimpleContainer container = new SimpleContainer(1);
             Slot slot = new Slot(container, 0, 0, 0);
             int expected = Math.min(coin.getMaxStackSize(), ((LargeStackItem) coin.getItem()).largeStackLimit());
             boolean ok = container.getMaxStackSize(coin) == expected && slot.getMaxStackSize(coin) == expected
                 && container.getMaxStackSize(plain) == plain.getMaxStackSize() && slot.getMaxStackSize(plain) == plain.getMaxStackSize();
             if (!ok) {
-                com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error(
+                Singularity_Iteration.LOGGER.error(
                     "Large coin stacks are not active (container {}, slot {}, expected {}); coins stack to 99 in containers",
                     container.getMaxStackSize(coin), slot.getMaxStackSize(coin), expected);
             }
         } catch (RuntimeException error) {
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Large stack self-check failed", error);
+            Singularity_Iteration.LOGGER.error("Large stack self-check failed", error);
         }
     }
 }

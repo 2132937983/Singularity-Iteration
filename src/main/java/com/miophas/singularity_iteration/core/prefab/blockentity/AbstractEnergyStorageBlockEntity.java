@@ -23,6 +23,14 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
+import com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
+import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.items.IItemHandler;
 
 
 /**
@@ -44,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
  * 7 - Output energy only when a redstone signal is received.
  */
 @SuppressWarnings("null")
-public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity implements Container, com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock {
+public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity implements Container, IEnergyContainerBlock {
 
     // ==================== API method layer ====================
     // Charge and discharge operations go through IItemAPI. Subclasses can override them to support custom battery or armor types.
@@ -214,7 +222,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
         return new MachineItemHandler(LAYOUT) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                if (slot == CHARGE_SLOT && com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge.chargeable(stack)) return true;
+                if (slot == CHARGE_SLOT && FeMachineBridge.chargeable(stack)) return true;
                 return super.isItemValid(slot, stack);
             }
             @Override
@@ -467,11 +475,11 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
      */
     protected Direction getOutputSide() {
         BlockState state = getBlockState();
-        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)) {
-            return state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        if (state.hasProperty(BlockStateProperties.FACING)) {
+            return state.getValue(BlockStateProperties.FACING);
         }
-        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)) {
-            return state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
+        if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            return state.getValue(BlockStateProperties.HORIZONTAL_FACING);
         }
         return Direction.NORTH;
     }
@@ -635,13 +643,13 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     // ==================== IEnergyContainerBlock interface implementation ====================
 
     @Override
-    public net.neoforged.neoforge.items.IItemHandler getItemHandler() {
+    public IItemHandler getItemHandler() {
         return itemHandler;
     }
 
     @Override
     public int getBatterySlotCount() {
-        return LAYOUT.getCount(com.miophas.singularity_iteration.core.prefab.inventory.SlotType.BATTERY);
+        return LAYOUT.getCount(SlotType.BATTERY);
     }
 
     // ==================== 0.1.11.268: the bank ====================
@@ -700,7 +708,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     /** In a bank on the independent network a box sends and takes one packet a tick for every box (at most 64). */
     private void updateBankRates() {
         // 0.1.11.275: the bank's packets are shared by the boxes that use them (see StorageBank#packetsFor)
-        int limit = com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND;
+        int limit = EnergyPacketPolicy.MAX_PACKETS_PER_ROUND;
         long extract = baseExtract * (pooled() ? bank.packetsFor(this, true, limit) : 1);
         long receive = baseReceive * (pooled() ? bank.packetsFor(this, false, limit) : 1);
         if (energyStorage.getMaxExtract() != extract) energyStorage.setMaxExtract(extract);
@@ -710,7 +718,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     @Override
     public int getPacketCount() {
         return pooled()
-            ? bank.packetsFor(this, true, com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND) : super.getPacketCount();
+            ? bank.packetsFor(this, true, EnergyPacketPolicy.MAX_PACKETS_PER_ROUND) : super.getPacketCount();
     }
 
     /** The bank's stored EU and capacity (its own alone), for the redstone modes and the screen. */
@@ -750,9 +758,9 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
         long now = level == null ? 0 : level.getGameTime();
         if (now == mapAt) return mapInts;
         mapAt = now;
-        java.util.Arrays.fill(mapInts, 0);
+        Arrays.fill(mapInts, 0);
         StorageBank b = bank;
-        java.util.List<AbstractEnergyStorageBlockEntity> all = b != null && b.valid() ? b.members() : java.util.List.of(this);
+        List<AbstractEnergyStorageBlockEntity> all = b != null && b.valid() ? b.members() : List.of(this);
         int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (var m : all) {
             minX = Math.min(minX, m.worldPosition.getX()); maxX = Math.max(maxX, m.worldPosition.getX());

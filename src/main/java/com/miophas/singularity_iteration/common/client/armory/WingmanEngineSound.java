@@ -9,6 +9,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import com.miophas.singularity_iteration.common.armory.WingmanPoise;
+import com.miophas.singularity_iteration.common.armory.WingmanPose;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 0.1.11.65 (hit feel and constructivist FX phase Q4): the engine of a flying Wingman, a looping turbine drone at the suit
@@ -38,7 +41,7 @@ public final class WingmanEngineSound extends AbstractTickableSoundInstance {
         this.z = wingman.getZ();
     }
 
-    private net.minecraft.world.phys.Vec3 lastVelocity;
+    private Vec3 lastVelocity;
     private int thumpAt = -100;
 
     @Override
@@ -53,18 +56,18 @@ public final class WingmanEngineSound extends AbstractTickableSoundInstance {
         if (boosts != Integer.MIN_VALUE && wingman.boostCount() != boosts) boostAge = 0;
         boosts = wingman.boostCount();
         boostAge++;
-        float[] want = com.miophas.singularity_iteration.common.armory.WingmanPose.engineMix((float) wingman.getDeltaMovement().length(), boostAge, wingman.landed() || wingman.onFoot());   // 0.1.11.322 (C10): no hum on foot
+        float[] want = WingmanPose.engineMix((float) wingman.getDeltaMovement().length(), boostAge, wingman.landed() || wingman.onFoot());   // 0.1.11.322 (C10): no hum on foot
         // 0.1.11.323 (escort B6): the engine works harder while it speeds up or turns, and a hard brake thumps
-        net.minecraft.world.phys.Vec3 v = wingman.getDeltaMovement();
+        Vec3 v = wingman.getDeltaMovement();
         float acc = lastVelocity == null ? 0 : (float) v.subtract(lastVelocity).length();
-        if (lastVelocity != null && !wingman.landed() && lastVelocity.length() - v.length() > com.miophas.singularity_iteration.common.armory.WingmanPoise.BRAKE_THUMP
+        if (lastVelocity != null && !wingman.landed() && lastVelocity.length() - v.length() > WingmanPoise.BRAKE_THUMP
             && wingman.tickCount - thumpAt > 10) {
             thumpAt = wingman.tickCount;
-            wingman.level().playLocalSound(x, y, z, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.THRUSTER_LAND.get(),
-                net.minecraft.sounds.SoundSource.NEUTRAL, 0.35F, 1.3F, false);
+            wingman.level().playLocalSound(x, y, z, mio_icif_sounds.THRUSTER_LAND.get(),
+                SoundSource.NEUTRAL, 0.35F, 1.3F, false);
         }
         lastVelocity = v;
-        float[] gain = want[0] == 0 ? new float[]{0, 0} : com.miophas.singularity_iteration.common.armory.WingmanPoise.engineAccel(acc);
+        float[] gain = want[0] == 0 ? new float[]{0, 0} : WingmanPoise.engineAccel(acc);
         want = new float[]{Math.min(1F, want[0] + gain[0]), want[1] + gain[1]};
         level += (want[0] - level) * 0.25F;
         volume = Math.max(0.001F, level);

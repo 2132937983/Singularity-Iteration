@@ -15,6 +15,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
 
 /**
  * Area Scanner: shows the working range of SI machines in the world.
@@ -37,7 +38,7 @@ public class mio_icif_area_scanner extends Item {
         if (player == null) return InteractionResult.PASS;
         if (context.getLevel().isClientSide) {
             return context.getLevel().getBlockEntity(context.getClickedPos())
-                instanceof com.miophas.singularity_iteration.common.area.WorkAreaProvider ? InteractionResult.SUCCESS : InteractionResult.PASS;
+                instanceof WorkAreaProvider ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
         if (player instanceof ServerPlayer server && AreaPreviewService.sendFor(server, context.getClickedPos(), true)) {
             return InteractionResult.CONSUME;

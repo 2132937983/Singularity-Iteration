@@ -21,6 +21,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * <p><b>EN:</b> Payloads of the Advanced Crop Scanner (0.1.8.2).
@@ -110,7 +111,7 @@ public final class CropScannerPacket {
     }
 
     /** EN: The scanner in the main hand, else in the off hand, else empty. ZH: 主手的扫描仪，否则副手的，否则为空。JA: メインハンドのスキャナー、なければオフハンド、なければ空。 */
-    public static ItemStack heldScanner(net.minecraft.world.entity.player.Player player) {
+    public static ItemStack heldScanner(Player player) {
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = player.getItemInHand(hand);
             if (stack.getItem() instanceof CropAnalyzerItem) return stack;

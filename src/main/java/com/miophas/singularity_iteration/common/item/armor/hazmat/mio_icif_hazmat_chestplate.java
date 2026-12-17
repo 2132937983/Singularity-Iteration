@@ -45,7 +45,7 @@ public class mio_icif_hazmat_chestplate extends ArmorItem implements IHazmatLike
      * Updates the item while it is in an inventory.
      */
     @Override
-    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slotId, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         super.inventoryTick(stack, level, entity, slotId, isSelected);
         
         // Process only on the server.
@@ -68,10 +68,10 @@ public class mio_icif_hazmat_chestplate extends ArmorItem implements IHazmatLike
             return false;
         }
 
-        ItemStack helmet = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
-        ItemStack chestplate = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-        ItemStack leggings = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS);
-        ItemStack boots = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET);
+        ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
+        ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
+        ItemStack leggings = player.getItemBySlot(EquipmentSlot.LEGS);
+        ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET);
 
         return helmet.getItem() instanceof mio_icif_hazmat_helmet &&
                chestplate.getItem() instanceof mio_icif_hazmat_chestplate &&

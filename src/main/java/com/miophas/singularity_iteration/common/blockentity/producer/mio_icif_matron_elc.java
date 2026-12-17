@@ -25,6 +25,26 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
 import java.util.Set;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
+import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
+import com.miophas.singularity_iteration.common.item.resource.MatronFertilizerItem;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.machine.StandardMachines;
+import com.miophas.singularity_iteration.common.menu.producer.MatronElcMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.api.crop.IPlanter;
+import com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor;
+import java.util.List;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 /**
  * <p><b>EN:</b> Cropmatron (IC2 Experimental). It scans one position of the 9 x 3 x 9 area each tick
@@ -40,7 +60,7 @@ import java.util.Set;
  * {@link #WORKING_HOLD_TICKS} tick の間 WORKING 状態を保つ。
  */
 @SuppressWarnings("null")
-public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity implements WorkAreaProvider, BlockEntityCapabilities.FluidOwner {
 
     // 对齐 1.7.10 TileEntityCropmatron：肥料 7 格 + 除草剂容器 7 格 + 水容器输入/输出各 1 格。
     // 1.7.10 原版不支持升级；此处升级槽 4 格与电池槽 1 格均为本项目有意保留的扩展。
@@ -71,8 +91,8 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     public static final int WEED_CONTROL_LIMIT = 150;
     public static final int HERBICIDE_VALUE = 50;
     public static final long MIN_START_ENERGY = 31L;
-    public static final int SCAN_RADIUS = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.RADIUS;
-    public static final int SCAN_VOLUME = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.VOLUME;
+    public static final int SCAN_RADIUS = CropScanCursor.RADIUS;
+    public static final int SCAN_VOLUME = CropScanCursor.VOLUME;
     protected final FluidTank waterTank;
     protected final FluidTank weedExTank;
     private final IFluidHandler fluidPorts;
@@ -97,16 +117,16 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
             CableTier.LV);
 
         this.waterTank = new FluidTank(WATER_CAPACITY, fluidStack -> 
-            fluidStack.getFluid().isSame(net.minecraft.world.level.material.Fluids.WATER)) {
+            fluidStack.getFluid().isSame(Fluids.WATER)) {
                 @Override protected void onContentsChanged() { setChanged(); }
             };
         this.weedExTank = new FluidTank(2000, fluid -> fluid.getFluid().isSame(
-            com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.WEED_EX.get())) {
+            mio_icif_fluids.WEED_EX.get())) {
                 @Override protected void onContentsChanged() { setChanged(); }
             };
-        this.fluidPorts = new com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup(java.util.List.of(
-            new com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Tank(waterTank, com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Role.INPUT_ONLY),
-            new com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Tank(weedExTank, com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Role.INPUT_ONLY)));
+        this.fluidPorts = new FluidTankGroup(List.of(
+            new FluidTankGroup.Tank(waterTank, FluidTankGroup.Role.INPUT_ONLY),
+            new FluidTankGroup.Tank(weedExTank, FluidTankGroup.Role.INPUT_ONLY)));
     }
 
     @Override
@@ -118,7 +138,7 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.MatronElcMenu(
+        return new MatronElcMenu(
             containerId, playerInventory, this);
     }
 
@@ -141,7 +161,7 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
 
     /** 扩展：升级插件必须声明适用于本机属性（1.7.10 原版监护机无升级槽）。 */
     private boolean isSuitableUpgrade(ItemStack stack) {
-        return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade upgrade
+        return stack.getItem() instanceof mio_icif_upgrade upgrade
             && upgrade.isSuitableFor(stack, getUpgradableProperties());
     }
 
@@ -156,7 +176,7 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
 
     /** 对齐原版：仅接受专用作物肥料物品，不接受骨粉/通用肥料标签。 */
     private boolean isFertilizerItem(ItemStack stack) {
-        return com.miophas.singularity_iteration.common.item.resource.MatronFertilizerItem.isFertilizer(stack);
+        return MatronFertilizerItem.isFertilizer(stack);
     }
 
     @Override
@@ -202,8 +222,8 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     /** 0.1.10.6：任何能放出水的容器（水桶、满或半满的单元、其他模组的容器）。此前只认水桶与满的 SI 水单元。 */
     private boolean isWaterCell(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        if (stack.is(net.minecraft.world.item.Items.WATER_BUCKET)) return true;
-        return FluidContainerSlots.holds(stack, net.minecraft.world.level.material.Fluids.WATER);
+        if (stack.is(Items.WATER_BUCKET)) return true;
+        return FluidContainerSlots.holds(stack, Fluids.WATER);
     }
 
     private boolean isWeedExCell(ItemStack stack) {
@@ -211,15 +231,15 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
         return FluidContainerSlots.holds(stack, weedEx());
     }
 
-    private static net.minecraft.world.level.material.Fluid weedEx() {
-        return com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.WEED_EX.get();
+    private static Fluid weedEx() {
+        return mio_icif_fluids.WEED_EX.get();
     }
 
     @SuppressWarnings("unused")
     private boolean isEmptyCell(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        if (stack.is(net.minecraft.world.item.Items.BUCKET)) return true;
-        return com.miophas.singularity_iteration.common.item.cell.mio_icif_cells.isEmptyCell(stack);
+        if (stack.is(Items.BUCKET)) return true;
+        return mio_icif_cells.isEmptyCell(stack);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_matron_elc blockEntity) {
@@ -244,11 +264,11 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     public static final int WORKING_HOLD_TICKS = 40;
     private int workingHold;
     /** EN: Ticks a visit keeps a crop tended (two scan passes + 40). ZH: 一次访问使作物保持被照料的 tick 数（两个扫描周期 + 40）。JA: 1 回の訪問で管理状態が続く tick 数（走査 2 周 + 40）。 */
-    public static final int TEND_TICKS = 2 * com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.VOLUME + 40;
+    public static final int TEND_TICKS = 2 * CropScanCursor.VOLUME + 40;
 
     private void processWaterCell() {
         if (FluidContainerSlots.emptyInto(itemHandler, SLOT_WATER_CELL_INPUT, SLOT_WATER_CELL_OUTPUT, waterTank,
-                net.minecraft.world.level.material.Fluids.WATER)) setChanged();
+                Fluids.WATER)) setChanged();
     }
 
     /**
@@ -273,15 +293,15 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     protected void pullFluids(IFluidHandler own, int upgradeCount) {
         if (upgradeCount <= 0 || level == null) return;
         var configured = upgradeStats.getFluidPullingDirections();
-        for (Direction direction : configured.isEmpty() ? java.util.List.of(Direction.values()) : configured) {
+        for (Direction direction : configured.isEmpty() ? List.of(Direction.values()) : configured) {
             int budget = upgradeStats.getFluidPullingCount() == upgradeCount
                 ? upgradeStats.getFluidPullingTransferLimit(direction)
-                : com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats.fluidTransferPerStack(upgradeCount);
+                : IMachineUpgradeStats.fluidTransferPerStack(upgradeCount);
             if (budget <= 0) continue;
             BlockPos at = worldPosition.relative(direction);
             IFluidHandler neighbour = getAdjacentFluidHandler(at, direction.getOpposite());
             if (neighbour == null) continue;
-            int moved = FluidContainerSlots.pull(neighbour, waterTank, net.minecraft.world.level.material.Fluids.WATER, budget);
+            int moved = FluidContainerSlots.pull(neighbour, waterTank, Fluids.WATER, budget);
             moved += FluidContainerSlots.pull(neighbour, weedExTank, weedEx(), budget - moved);
             if (moved > 0) {
                 setChanged();
@@ -294,14 +314,14 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     private void processCrops() {
         Level world = getLevel();
         if (world == null || energyStorage.getAmount() < MIN_START_ENERGY) return;
-        scanIndex = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.next(scanIndex);
+        scanIndex = CropScanCursor.next(scanIndex);
         apiUseEnergy(1, false);
         setChanged();
         // 水平 ±5（11 格）、垂直 -1..1（3 层）：与原版 scanX/scanY/scanZ 相同的推进顺序
-        BlockPos target = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.target(worldPosition, scanIndex);
+        BlockPos target = CropScanCursor.target(worldPosition, scanIndex);
         boolean worked = false;
         if (world.isLoaded(target)) {
-            if (world.getBlockEntity(target) instanceof com.miophas.singularity_iteration.core.api.crop.IPlanter crop) {
+            if (world.getBlockEntity(target) instanceof IPlanter crop) {
                 // EN: 0.1.8.2: tending lasts two full scan passes, so a crop stays tended between visits.
                 // ZH: 0.1.8.2：照料持续两个完整扫描周期，作物在两次访问之间保持被照料状态。
                 // JA: 0.1.8.2：管理状態は走査 2 周分続くので、訪問と訪問の間も管理下のままになる。
@@ -328,25 +348,25 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
         else if (workingHold > 0) workingHold--;
         boolean shown = workingHold > 0;
         BlockState state = level.getBlockState(pos);
-        if (com.miophas.singularity_iteration.common.machine.StandardMachineBlock.is(state, com.miophas.singularity_iteration.common.machine.StandardMachines.CROP_MATRON)) {
-            boolean currentWorking = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.WORKING);
+        if (StandardMachineBlock.is(state, StandardMachines.CROP_MATRON)) {
+            boolean currentWorking = state.getValue(StandardMachineBlock.WORKING);
             if (currentWorking != shown) {
-                level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.WORKING, shown), 3);
+                level.setBlock(pos, state.setValue(StandardMachineBlock.WORKING, shown), 3);
             }
         }
     }
 
     private boolean tryHydrateFarmland(Level level, BlockPos center) {
         BlockState state = level.getBlockState(center);
-        if (!state.is(net.minecraft.world.level.block.Blocks.FARMLAND)) return false;
-        int moisture = state.getValue(net.minecraft.world.level.block.FarmBlock.MOISTURE);
+        if (!state.is(Blocks.FARMLAND)) return false;
+        int moisture = state.getValue(FarmBlock.MOISTURE);
         int amount = Math.min(waterTank.getFluidAmount(), 7 - moisture);
-        if (amount <= 0 || !level.setBlock(center, state.setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, moisture + amount), 2)) return false;
+        if (amount <= 0 || !level.setBlock(center, state.setValue(FarmBlock.MOISTURE, moisture + amount), 2)) return false;
         waterTank.drain(amount, IFluidHandler.FluidAction.EXECUTE);
         return true;
     }
 
-    private boolean tryRemoveWeed(com.miophas.singularity_iteration.core.api.crop.IPlanter cropEntity) {
+    private boolean tryRemoveWeed(IPlanter cropEntity) {
         // IC2 2.8 automated application: top the crop's Weed-EX storage up to the
         // automated cap in one operation (manual application caps lower). The
         // previous fixed +50 step followed 1.7.10 and needed three scans.
@@ -359,7 +379,7 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
         return true;
     }
 
-    private boolean tryFertilize(com.miophas.singularity_iteration.core.api.crop.IPlanter cropEntity) {
+    private boolean tryFertilize(IPlanter cropEntity) {
         if (cropEntity.getNutrients() >= 100) {
             return false;
         }
@@ -379,12 +399,12 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
         return false;
     }
 
-    private boolean tryHydrate(com.miophas.singularity_iteration.core.api.crop.IPlanter cropEntity) {
+    private boolean tryHydrate(IPlanter cropEntity) {
         if (cropEntity.getWater() >= 200) {
             return false;
         }
         int waterNeeded = 200 - cropEntity.getWater();
-        FluidStack drained = waterTank.drain(waterNeeded, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        FluidStack drained = waterTank.drain(waterNeeded, IFluidHandler.FluidAction.EXECUTE);
         if (drained.isEmpty() || drained.getAmount() <= 0) {
             return false;
         }
@@ -394,7 +414,7 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     }
 
     @Override
-    public net.neoforged.neoforge.fluids.capability.IFluidHandler getFluidHandlerCapability(@Nullable Direction direction) {
+    public IFluidHandler getFluidHandlerCapability(@Nullable Direction direction) {
         return fluidPorts;
     }
 
@@ -406,7 +426,7 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
         s.tank("WeedExTank", weedExTank);
         if (s.loading()) {
             CompoundTag tag = s.tag();
-            scanIndex = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.restore(scanIndex);
+            scanIndex = CropScanCursor.restore(scanIndex);
             if (tag.getInt(SLOT_LAYOUT_KEY) < SLOT_LAYOUT_VERSION) migrateLegacySlotLayout();
         }
         if (s.saving()) {
@@ -442,8 +462,8 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
-        int r = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.RADIUS;
-        return java.util.List.of(com.miophas.singularity_iteration.common.area.WorkArea.box(worldPosition, r, 1, 1, r, com.miophas.singularity_iteration.common.area.WorkArea.FARM));
+    public List<WorkArea> workAreas() {
+        int r = CropScanCursor.RADIUS;
+        return List.of(WorkArea.box(worldPosition, r, 1, 1, r, WorkArea.FARM));
     }
 }

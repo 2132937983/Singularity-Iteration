@@ -17,6 +17,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 
 /**
  * 0.1.11.311 (Wingman audit P11): the squad answers what its owner does. A mob the owner's landing shockwave or nano EMP hit is
@@ -89,7 +90,7 @@ public final class WingmanLinkage {
         Vec3 away = attacker.position().subtract(owner.position()).multiply(1, 0, 1);
         Vec3 dir = away.lengthSqr() < 1.0E-4 ? owner.getLookAngle().multiply(1, 0, 1).normalize() : away.normalize();
         w.finisherMove(owner.position().add(dir.scale(1.2)).add(0, 0.6, 0), attacker, 6);
-        if (!com.miophas.singularity_iteration.common.suit.core.FrameCores.anchored(attacker)) {
+        if (!FrameCores.anchored(attacker)) {
             attacker.setDeltaMovement(dir.x * SHOVE * 0.4, 0.35, dir.z * SHOVE * 0.4);
             attacker.hurtMarked = true;
         }

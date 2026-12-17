@@ -19,6 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
 
 @SuppressWarnings("null")
 public class mio_icif_Block_IC_TNT extends Block {
@@ -34,7 +36,7 @@ public class mio_icif_Block_IC_TNT extends Block {
     }
 
     @Override
-    public void onCaughtFire(BlockState state, Level world, BlockPos pos, @Nullable net.minecraft.core.Direction face, @Nullable LivingEntity igniter) {
+    public void onCaughtFire(BlockState state, Level world, BlockPos pos, @Nullable Direction face, @Nullable LivingEntity igniter) {
         explode(world, pos, igniter);
     }
 
@@ -87,7 +89,7 @@ public class mio_icif_Block_IC_TNT extends Block {
         ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
     ) {
         onCaughtFire(state, level, pos, hitResult.getDirection(), player);
-        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 11);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 11);
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 

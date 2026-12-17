@@ -34,6 +34,12 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import com.miophas.singularity_iteration.common.armory.WingmanCallouts;
+import com.miophas.singularity_iteration.common.armory.WingmanCleanSlate;
+import com.miophas.singularity_iteration.common.client.render.PhaseBursts;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 /**
  * Key and set-up of the quantum command:
@@ -70,30 +76,30 @@ public final class CommandWheelClient {
         @SubscribeEvent
         static void setup(FMLClientSetupEvent event) {
             WingmanCommandPackets.SQUAD_HOOK = SquadClient::accept;
-            com.miophas.singularity_iteration.common.armory.WingmanCallouts.HOOK = CalloutHud::accept;   // 0.1.11.58 (P6)
-            com.miophas.singularity_iteration.common.armory.WingmanEntity.CLASSIC_FX =
-                com.miophas.singularity_iteration.common.client.suit.FcsClientConfig::classicFlightFx;   // 0.1.11.62 (Q1)
+            WingmanCallouts.HOOK = CalloutHud::accept;   // 0.1.11.58 (P6)
+            WingmanEntity.CLASSIC_FX =
+                FcsClientConfig::classicFlightFx;   // 0.1.11.62 (Q1)
             // 0.1.11.319 (R4): your clicks pass through your own Wingmen unless you sneak
-            com.miophas.singularity_iteration.common.armory.WingmanEntity.PASS_THROUGH = w -> {
-                var p = net.minecraft.client.Minecraft.getInstance().player;
+            WingmanEntity.PASS_THROUGH = w -> {
+                var p = Minecraft.getInstance().player;
                 return p != null && !p.isShiftKeyDown() && p.getUUID().equals(w.syncedOwner());
             };
             // 0.1.11.59 (P7): a Clean Slate burst is drawn as a firework explosion (no rocket entity, no damage)
-            com.miophas.singularity_iteration.common.armory.WingmanCleanSlate.HOOK = b -> {
-                var level = net.minecraft.client.Minecraft.getInstance().level;
+            WingmanCleanSlate.HOOK = b -> {
+                var level = Minecraft.getInstance().level;
                 if (level == null) return;
                 // 0.1.11.74 (W4): the phase burst (0.1.11.64: constructivist); the classic style keeps the firework
-                if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.classicFlightFx())
+                if (FcsClientConfig.classicFlightFx())
                     level.createFireworks(b.at().x, b.at().y, b.at().z, 0, 0, 0, b.explosions());
-                else com.miophas.singularity_iteration.common.client.render.PhaseBursts.cleanSlate(b.at());
+                else PhaseBursts.cleanSlate(b.at());
             };
         }
 
         @SubscribeEvent
         static void layers(RegisterGuiLayersEvent event) {
-            event.registerAbove(VanillaGuiLayers.CROSSHAIR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID,
+            event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID,
                 "squad_hud"), SquadHud::render);
-            event.registerAbove(VanillaGuiLayers.CROSSHAIR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID,
+            event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID,
                 "wingman_callouts"), CalloutHud::render);   // 0.1.11.58 (P6)
         }
     }
@@ -137,7 +143,7 @@ public final class CommandWheelClient {
 
         /** 0.1.11.313: the HUD (vanilla bars, the hotbar, the suit's own) stays hidden while the wheel is open. */
         @SubscribeEvent
-        static void hideHud(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre event) {
+        static void hideHud(RenderGuiEvent.Pre event) {
             if (Minecraft.getInstance().screen instanceof CommandWheelScreen) event.setCanceled(true);
         }
 

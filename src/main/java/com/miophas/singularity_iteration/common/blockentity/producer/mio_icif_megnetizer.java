@@ -25,6 +25,10 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ArmorMaterials;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * 磁化机方块实体类
@@ -207,7 +211,7 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
      * 检查指定位置是否为可磁化铁栏杆
      */
     private boolean isMagnetizableFence(BlockPos pos) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel world)) return false;
+        if (!(level instanceof ServerLevel world)) return false;
         var chunk = world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
         if (chunk == null) return false;
         BlockState state = chunk.getBlockState(pos);
@@ -227,12 +231,12 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
     }
 
     private boolean scexLiveOwner() {
-        if (isRemoved() || !(level instanceof net.minecraft.server.level.ServerLevel world)
+        if (isRemoved() || !(level instanceof ServerLevel world)
                 || !world.getServer().isSameThread()
-                || !world.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(worldPosition))) return false;
+                || !world.shouldTickBlocksAt(ChunkPos.asLong(worldPosition))) return false;
         var chunk = world.getChunkSource().getChunkNow(worldPosition.getX() >> 4, worldPosition.getZ() >> 4);
         return chunk != null && chunk.getBlockEntity(worldPosition,
-            net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) == this;
+            LevelChunk.EntityCreationType.CHECK) == this;
     }
 
     /** Count of distinct positions considered by the latest paid scan, including rejected positions. */
@@ -303,9 +307,9 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
         if (boots.getItem() instanceof ArmorItem armorItem) {
             // 检查是否是脚部装备
             if (armorItem.getEquipmentSlot() != EquipmentSlot.FEET) return false;
-            if (armorItem.getMaterial() == net.minecraft.world.item.ArmorMaterials.IRON ||
-                    armorItem.getMaterial() == net.minecraft.world.item.ArmorMaterials.GOLD ||
-                    armorItem.getMaterial() == net.minecraft.world.item.ArmorMaterials.NETHERITE) return true;
+            if (armorItem.getMaterial() == ArmorMaterials.IRON ||
+                    armorItem.getMaterial() == ArmorMaterials.GOLD ||
+                    armorItem.getMaterial() == ArmorMaterials.NETHERITE) return true;
             // Electric boots may use another material; continue to the existing item API check.
         }
 

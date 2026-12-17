@@ -10,6 +10,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
 import java.util.List;
+import java.util.ArrayList;
 
 public class ChargeCarryingShapelessRecipeSerializer implements RecipeSerializer<ChargeCarryingShapelessRecipe> {
 
@@ -40,7 +41,7 @@ public class ChargeCarryingShapelessRecipeSerializer implements RecipeSerializer
     private static ChargeCarryingShapelessRecipe fromNetwork(RegistryFriendlyByteBuf buffer) {
         String group = buffer.readUtf();
         int count = buffer.readVarInt();
-        java.util.List<Ingredient> ingredients = new java.util.ArrayList<>();
+        List<Ingredient> ingredients = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             ingredients.add(Ingredient.CONTENTS_STREAM_CODEC.decode(buffer));
         }
@@ -51,7 +52,7 @@ public class ChargeCarryingShapelessRecipeSerializer implements RecipeSerializer
 
     private static void toNetwork(RegistryFriendlyByteBuf buffer, ChargeCarryingShapelessRecipe recipe) {
         buffer.writeUtf(recipe.getGroup());
-        java.util.List<Ingredient> ingredients = recipe.getIngredientList();
+        List<Ingredient> ingredients = recipe.getIngredientList();
         buffer.writeVarInt(ingredients.size());
         for (Ingredient ingredient : ingredients) {
             Ingredient.CONTENTS_STREAM_CODEC.encode(buffer, ingredient);

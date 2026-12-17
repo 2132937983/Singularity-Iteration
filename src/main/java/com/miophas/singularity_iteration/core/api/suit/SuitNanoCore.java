@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.core.api.suit;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import java.util.Objects;
 
 /**
  * <p><b>EN:</b> Read-only view of the nano core of a player (public API since 0.1.8.5): the burst
@@ -87,5 +88,5 @@ public final class SuitNanoCore {
     }
 
     /** EN: Called once by Singularity Iteration. ZH: 由奇点迭代调用一次。JA: 奇点迭代が 1 回だけ呼ぶ。 */
-    public static void setView(View implementation) { view = java.util.Objects.requireNonNull(implementation); }
+    public static void setView(View implementation) { view = Objects.requireNonNull(implementation); }
 }

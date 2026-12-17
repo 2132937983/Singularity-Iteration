@@ -3,6 +3,11 @@ package com.miophas.singularity_iteration.core.api.machine.builder;
 import com.miophas.singularity_iteration.core.api.machine.builder.IMachineBuilderAPI.IMachineDefinition;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
  * Generator builder.
@@ -140,7 +145,7 @@ public interface IGeneratorBuilder {
     /**
      * Sets the machine type.
      */
-    IGeneratorBuilder setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType);
+    IGeneratorBuilder setMachineType(IMachineAPI.MachineType machineType);
 
     // ========== Event callbacks ==========
 
@@ -171,7 +176,7 @@ public interface IGeneratorBuilder {
      * @param entityType the registered BlockEntityType
      * @return this builder
      */
-    IGeneratorBuilder withEntityType(net.minecraft.world.level.block.entity.BlockEntityType<?> entityType);
+    IGeneratorBuilder withEntityType(BlockEntityType<?> entityType);
 
     IMachineDefinition build();
 
@@ -218,12 +223,12 @@ public interface IGeneratorBuilder {
      */
     @FunctionalInterface
     interface GenerationCallback {
-        void onGenerate(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, long amount);
+        void onGenerate(Level world, BlockPos pos, long amount);
     }
 
     /** Run on the server by {@code AbstractGeneratorBlockEntity} when it takes one fuel item (since 0.1.11.386). */
     @FunctionalInterface
     interface FuelConsumeCallback {
-        void onFuelConsume(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack fuel, int burnTime);
+        void onFuelConsume(Level world, BlockPos pos, ItemStack fuel, int burnTime);
     }
 }

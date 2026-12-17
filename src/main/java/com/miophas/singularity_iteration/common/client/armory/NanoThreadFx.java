@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+import com.miophas.singularity_iteration.common.client.split.EntitySplits;
 
 /**
  * 0.1.11.246: draws the nano blade's thread ({@link NanoThread}) in the space of the blade's model, so it stays on the tip
@@ -24,7 +25,7 @@ public final class NanoThreadFx {
 
     public static void render(PoseStack pose, MultiBufferSource buffers, float ticks) {
         float length = NanoThread.length(ticks);
-        if (length < 0.5F || com.miophas.singularity_iteration.common.client.split.EntitySplits.records(buffers)) return;
+        if (length < 0.5F || EntitySplits.records(buffers)) return;
         VertexConsumer under = SiFxBuffers.translucent(buffers);
         for (int i = 0; i < PARTS; i++)
             for (int side = 0; side < 2; side++)

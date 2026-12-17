@@ -15,6 +15,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 
 /** SI identities are frozen public registry/save observations; numerical profiles are R116/R117 references. */
 public final class ReactorInventory {
@@ -65,7 +67,7 @@ public final class ReactorInventory {
      * uranium, tritium rod -> empty fuel rod). One table for the reactor ({@link #write}) and for recipe viewers
      * ({@link #transformations}), in display order.
      */
-    private static final Map<String,ResourceLocation> PRODUCTS=new java.util.LinkedHashMap<>();
+    private static final Map<String,ResourceLocation> PRODUCTS=new LinkedHashMap<>();
     static{PRODUCTS.put("lithium_cell",LITHIUM_PRODUCT);PRODUCTS.put("isotope_rod",ISOTOPE_PRODUCT);PRODUCTS.put(TRITIUM_KEY,TRITIUM_PRODUCT);
         PRODUCTS.put(DEUTERIUM_KEY,TRITIUM_PRODUCT);}
     /** 0.1.10.36: the spent identity of each fuel rod (was a switch). */
@@ -110,7 +112,7 @@ public final class ReactorInventory {
      * Components of the reactor simulator palette (0.1.8.0), in display order: fuel, heat
      * storage, vents, exchangers, plating, reflectors, special. Depleted rods are not in it.
      */
-    public static final java.util.List<String> PALETTE=java.util.List.of(
+    public static final List<String> PALETTE=List.of(
         "uranium_simple","uranium_dual","uranium_quad","mox_simple","mox_dual","mox_quad",
         "collant_simple","collant_triple","coolant_six","condensator","condensator_lap",
         "vent","vent_core","golden_vent","diamond_vent","vent_spread","iridium_vent","iridium_oc_vent",
@@ -164,7 +166,7 @@ public final class ReactorInventory {
     public static List<ReactorTransformation> transformations(){
         var out=new ArrayList<ReactorTransformation>();
         var fuels=new ArrayList<>(DEPLETED.keySet());
-        fuels.sort(java.util.Comparator.comparingInt((String k)->PALETTE.contains(k)?PALETTE.indexOf(k):PALETTE.size()).thenComparing(k->k));
+        fuels.sort(Comparator.comparingInt((String k)->PALETTE.contains(k)?PALETTE.indexOf(k):PALETTE.size()).thenComparing(k->k));
         for(String key:fuels){
             Profile p=PROFILES.get(key);var notes=new ArrayList<Component>();
             if(p.euFactor()!=1f||p.heatFactor()!=1f)notes.add(note("factors",factor(p.euFactor()),factor(p.heatFactor())));

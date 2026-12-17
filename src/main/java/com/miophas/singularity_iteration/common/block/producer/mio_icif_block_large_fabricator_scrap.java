@@ -24,6 +24,8 @@ import com.mojang.serialization.MapCodec;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.world.level.BlockGetter;
+import net.neoforged.neoforge.items.IItemHandler;
 
 @SuppressWarnings("null")
 public class mio_icif_block_large_fabricator_scrap extends mio_icif_Block_Fabricator_Multiblock_Base {
@@ -94,7 +96,7 @@ public class mio_icif_block_large_fabricator_scrap extends mio_icif_Block_Fabric
     }
 
     @Override
-    protected int getSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof IEnergyContainerBlock container) {
             return container.getRedstoneSignalStrength();
@@ -103,13 +105,13 @@ public class mio_icif_block_large_fabricator_scrap extends mio_icif_Block_Fabric
     }
 
     @Override
-    protected int getDirectSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
+    protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return getSignal(state, level, pos, direction);
     }
 
     /** 0.1.11.362: its slots spill when it is broken (they were lost). */
     @Override
-    protected net.neoforged.neoforge.items.IItemHandler spilledInventory(net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
-        return blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_scrap_entity owner ? owner.getItemHandler() : super.spilledInventory(blockEntity);
+    protected IItemHandler spilledInventory(BlockEntity blockEntity) {
+        return blockEntity instanceof mio_icif_large_fabricator_scrap_entity owner ? owner.getItemHandler() : super.spilledInventory(blockEntity);
     }
 }

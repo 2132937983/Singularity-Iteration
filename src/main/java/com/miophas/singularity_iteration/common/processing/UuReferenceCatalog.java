@@ -20,6 +20,7 @@ import net.minecraft.nbt.TagParser;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.ItemStack;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 /** Ordinary saved-item observations mapped by Minecraft's own versioned data fixer. */
 public final class UuReferenceCatalog {
@@ -56,7 +57,7 @@ public final class UuReferenceCatalog {
             var item = ItemStack.parse(registries, updated.getValue()).orElse(ItemStack.EMPTY);
             if (item.isEmpty() || item.getCount() != 1) throw new IllegalArgumentException("Unmapped reference item");
             return item;
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException error) {
+        } catch (CommandSyntaxException error) {
             throw new IllegalArgumentException("Invalid reference item NBT", error);
         }
     }

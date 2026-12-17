@@ -18,6 +18,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
+import java.util.Arrays;
+import net.minecraft.network.chat.Component;
 
 /**
  * 0.1.11.157: the TESU output port. As a GESU output module it is a relay buffer of two packets, refilled from its controller
@@ -31,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * screen (it stepped the voltage).
  */
 @SuppressWarnings("null")
-public class TesuOutputPortBlockEntity extends MultiblockEnergyPart implements com.miophas.singularity_iteration.core.api.machine.IStorageMember {
+public class TesuOutputPortBlockEntity extends MultiblockEnergyPart implements IStorageMember {
 
     /** The voltages the port can be set to, IV first. */
     public static final String[] TIERS = {"iv", "luv", "zpmv", "uv", "uhv", "uev", "uiv", "uxv", "opv", "max"};
@@ -169,8 +172,8 @@ public class TesuOutputPortBlockEntity extends MultiblockEnergyPart implements c
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.tesu_output");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.tesu_output");
     }
 
     @Override
@@ -179,7 +182,7 @@ public class TesuOutputPortBlockEntity extends MultiblockEnergyPart implements c
         String tier = s.io("TesuTier", TIERS[tierIndex], StateIO.SYNC);
         // 0.1.11.191: the set output; a port saved before has its voltage's full packet
         if (s.loading() && !s.has("TesuRate")) {
-            rate = tierOf(Math.max(0, java.util.Arrays.asList(TIERS).indexOf(tier))).getPowerRating();
+            rate = tierOf(Math.max(0, Arrays.asList(TIERS).indexOf(tier))).getPowerRating();
             enabled = true;
         }
         rate = Math.clamp(s.io("TesuRate", rate, StateIO.SYNC), 0L, MAX_RATE);

@@ -16,6 +16,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.Holder;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 
 /**
  * Suit-module and Frame Core linkages for deployed Wingmen:
@@ -56,7 +61,7 @@ public final class WingmanSuitSynergy {
      * knockback resistance modifiers. 0.1.11.312 (P6): by the suit class too, not the lining and the resonance field alone.
      */
     public static void syncSuitAttributes(WingmanEntity w) {
-        java.util.List<ItemStack> armor = new java.util.ArrayList<>(4);
+        List<ItemStack> armor = new ArrayList<>(4);
         for (EquipmentSlot s : SuitEnergyPool.ARMOR_SLOTS) armor.add(w.getItemBySlot(s));
         WingmanModules.Profile p = WingmanModules.of(armor);
         w.setModules(p);
@@ -69,7 +74,7 @@ public final class WingmanSuitSynergy {
         modifier(w, Attributes.KNOCKBACK_RESISTANCE, KNOCK_MOD_ID, p.knockbackResist());
     }
 
-    private static void modifier(WingmanEntity w, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
+    private static void modifier(WingmanEntity w, Holder<Attribute> attribute,
                                  ResourceLocation id, double amount) {
         var attr = w.getAttribute(attribute);
         if (attr == null) return;
@@ -118,7 +123,7 @@ public final class WingmanSuitSynergy {
         }
         if (day && hasModule(w, SuitModuleType.SOLAR_SKIN)) {
             // 0.1.11.342 (nano audit Q4, N-22): the player's numbers, Mk.II double (a flat 4 before)
-            perTick += (long) com.miophas.singularity_iteration.common.suit.nano.NanoConfig.solarEuPerTick() * (maxModuleTier(w, SuitModuleType.SOLAR_SKIN) >= 2 ? 2 : 1);
+            perTick += (long) NanoConfig.solarEuPerTick() * (maxModuleTier(w, SuitModuleType.SOLAR_SKIN) >= 2 ? 2 : 1);
         }
         if (perTick <= 0) return;
         long generated = perTick * 20L;

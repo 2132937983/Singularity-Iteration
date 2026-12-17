@@ -9,11 +9,13 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * 聚变反应堆配方（双输入单输出）
  */
-public class FusionReactorRecipe implements Recipe<net.minecraft.world.item.crafting.RecipeInput>, IRecipeProcessingInfo {
+public class FusionReactorRecipe implements Recipe<RecipeInput>, IRecipeProcessingInfo {
 
     private final String group;
     private final Ingredient ingredient1;
@@ -32,13 +34,13 @@ public class FusionReactorRecipe implements Recipe<net.minecraft.world.item.craf
     }
 
     @Override
-    public boolean matches(net.minecraft.world.item.crafting.RecipeInput input, Level level) {
+    public boolean matches(RecipeInput input, Level level) {
         // 聚变反应堆不使用标准合成表，此方法不会被调用
         return false;
     }
 
     @Override
-    public ItemStack assemble(net.minecraft.world.item.crafting.RecipeInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(RecipeInput input, HolderLookup.Provider registries) {
         return this.result.copy();
     }
 
@@ -77,7 +79,7 @@ public class FusionReactorRecipe implements Recipe<net.minecraft.world.item.craf
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.END_STONE);
+        return new ItemStack(Blocks.END_STONE);
     }
 
     public Ingredient getIngredient1() {

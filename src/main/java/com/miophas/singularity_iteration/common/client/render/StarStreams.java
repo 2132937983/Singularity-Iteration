@@ -16,6 +16,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.suit.WarpRules;
+import net.minecraft.world.entity.Entity;
 
 /**
  * 0.1.11.71 (phase warp style phase W1): the star streams of a fast flyer, in place of the speed bars. From 0.9 blocks per
@@ -48,7 +50,7 @@ public final class StarStreams {
             float speed = (float) flow.length(), alpha = PhaseRules.streamAlpha(speed);
             // 0.1.11.72 (W2): the gather pulls the streams in and dims them; the warp stretches them and heats them
             float gather = ManeuverModeClient.warpGather(p, partial);
-            float boost = com.miophas.singularity_iteration.common.suit.WarpRules.streamBoost(ManeuverModeClient.warpSince(p, partial));
+            float boost = WarpRules.streamBoost(ManeuverModeClient.warpSince(p, partial));
             alpha = Math.min(1F, alpha * boost * (1 - 0.4F * gather));
             if (alpha <= 0.01F) continue;
             if (vc == null) vc = SiFxBuffers.glow(buffers);
@@ -60,7 +62,7 @@ public final class StarStreams {
         if (vc != null) SiFxBuffers.endGlow(buffers);
     }
 
-    private static void draw(VertexConsumer vc, Matrix4f m, net.minecraft.world.entity.Entity p, Vec3 flow, float speed, float alpha, float widen, float gather, float boost,
+    private static void draw(VertexConsumer vc, Matrix4f m, Entity p, Vec3 flow, float speed, float alpha, float widen, float gather, float boost,
                              float partial, Vec3 cam) {
         Vec3 axis = flow.normalize(), u = FxDraw.perp(axis).normalize(), v = axis.cross(u).normalize();
         Vec3 centre = p.getPosition(partial).add(0, p.getBbHeight() * 0.5, 0).subtract(cam);
@@ -82,7 +84,7 @@ public final class StarStreams {
     }
 
     /** 0.1.11.74 (W4): the star streams of any flyer (a Wingman) moving by {@code flow} blocks per tick, no warp. */
-    public static void drawFor(VertexConsumer vc, net.minecraft.world.entity.Entity e, Vec3 flow, float partial, Vec3 cam) {
+    public static void drawFor(VertexConsumer vc, Entity e, Vec3 flow, float partial, Vec3 cam) {
         float speed = (float) flow.length(), alpha = PhaseRules.streamAlpha(speed);
         if (alpha > 0.01F) draw(vc, new Matrix4f(), e, flow, speed, alpha * 0.8F, 1F, 0F, 1F, partial, cam);
     }

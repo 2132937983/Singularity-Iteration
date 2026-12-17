@@ -23,6 +23,15 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_reactor_mode;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidUtil;
 
 /**
  * Nuclear reactor generator block.
@@ -84,8 +93,8 @@ public class mio_icif_Block_Nuclear_Reactor_Generator extends mio_icif_entity_bl
 
     /** 0.1.10.12: the placing player owns the reactor (accident audit). */
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer,
-                            net.minecraft.world.item.ItemStack stack) {
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
+                            ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide && placer instanceof Player player && level.getBlockEntity(pos) instanceof mio_icif_nuclear_reactor_generator reactor)
             reactor.setAuditOwner(player);
@@ -104,7 +113,7 @@ public class mio_icif_Block_Nuclear_Reactor_Generator extends mio_icif_entity_bl
     }
 
     @Override
-    public void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         mio_icif_multiblock_manager.notifyBlockChanged(level, pos);
     }
 
@@ -125,13 +134,13 @@ public class mio_icif_Block_Nuclear_Reactor_Generator extends mio_icif_entity_bl
 
     /** Buckets / cells / tanks: pour coolant in (generator mode liquid cooling) or take hot coolant out. */
     @Override
-    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
-                                                                 Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
-        if (stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM) != null
-            && level.getBlockEntity(pos) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor
-            && reactor.getReactorMode() == com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_reactor_mode.GENERATOR) {
-            if (net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection())) {
-                return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                                 Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getCapability(Capabilities.FluidHandler.ITEM) != null
+            && level.getBlockEntity(pos) instanceof mio_icif_nuclear_reactor_generator reactor
+            && reactor.getReactorMode() == mio_icif_reactor_mode.GENERATOR) {
+            if (FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection())) {
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);

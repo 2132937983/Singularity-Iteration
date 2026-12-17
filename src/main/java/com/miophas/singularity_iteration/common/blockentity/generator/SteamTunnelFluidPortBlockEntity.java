@@ -25,6 +25,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 
 /**
  * 0.1.10.39: a fluid port of the Steam Tunnel: steam goes in, water comes out. Its controller links it while
@@ -32,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * neighbour outside the tunnel that takes water. Its menu is the fluid reactor port's: one slot for a Fluid Ejector Upgrade (water
  * out, with its directions and rate) or a Fluid Pulling Upgrade (steam in from tanks next to it).
  */
-public class SteamTunnelFluidPortBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements IFluidHandler, SteamTunnelBlockEntity.SteamTunnelPart,
+public class SteamTunnelFluidPortBlockEntity extends StatefulBlockEntity implements IFluidHandler, SteamTunnelBlockEntity.SteamTunnelPart,
         MenuProvider, ReactorFluidPortMenu.Host {
     public static final int PUSH_TICKS = 10, PUSH_AMOUNT = 1_000;
     private @Nullable BlockPos controller;

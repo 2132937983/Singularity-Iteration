@@ -11,6 +11,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.common.suit.FlightVfxRules;
 
 /**
  * Client-side volumetric fluid emitters for Special Maneuver Mode V2:
@@ -205,7 +206,7 @@ public final class FlightParticles {
                                            double speed, double mach, float intensity) {
         if (!FcsClientConfig.vaporEffects() || intensity <= 0.04F) return;
         RandomSource rnd = level.random;
-        float latSpd = com.miophas.singularity_iteration.common.suit.FlightVfxRules.skimSprayLateralSpeed(speed, intensity);
+        float latSpd = FlightVfxRules.skimSprayLateralSpeed(speed, intensity);
         float[] col = LightTrailRules.playerLineColor(mach);
 
         int pairs = intensity > 0.65F ? 4 : (intensity > 0.30F ? 3 : 1);
@@ -246,7 +247,7 @@ public final class FlightParticles {
                                            double speed, double mach, float intensity) {
         if (!FcsClientConfig.vaporEffects() || intensity <= 0.05F) return;
         RandomSource rnd = level.random;
-        float latSpd = com.miophas.singularity_iteration.common.suit.FlightVfxRules.skimSprayLateralSpeed(speed, intensity) * 0.85F;
+        float latSpd = FlightVfxRules.skimSprayLateralSpeed(speed, intensity) * 0.85F;
         float[] col = LightTrailRules.playerLineColor(mach);
         float[] veil = LightTrailRules.playerCurtainColor(mach);
 

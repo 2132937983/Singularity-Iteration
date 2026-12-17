@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import com.miophas.singularity_iteration.common.item.EnergyStackDiff;
 
 /**
  * Charging held electric items made the first-person hand "twitch": every energy
@@ -21,6 +22,6 @@ public abstract class ItemInHandReequipMixin {
         require = 0)
     private boolean si$ignoreEnergyOnlyChanges(ItemStack from, ItemStack to, int slot, Operation<Boolean> original) {
         boolean result = original.call(from, to, slot);
-        return result && !com.miophas.singularity_iteration.common.item.EnergyStackDiff.energyOnly(from, to);
+        return result && !EnergyStackDiff.energyOnly(from, to);
     }
 }

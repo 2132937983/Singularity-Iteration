@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 /**
  * 0.1.11.312 (Wingman audit P7, P12): the card of a suit on the console before it flies: health and shield, armour, the
@@ -51,7 +52,7 @@ public final class WingmanStatCard {
         else {
             double[] add = {1.0};
             weapon.getAttributeModifiers().forEach(EquipmentSlot.MAINHAND, (attr, mod) -> {
-                if (attr.is(Attributes.ATTACK_DAMAGE) && mod.operation() == net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE)
+                if (attr.is(Attributes.ATTACK_DAMAGE) && mod.operation() == AttributeModifier.Operation.ADD_VALUE)
                     add[0] += mod.amount();
             });
             damage = (float) add[0];

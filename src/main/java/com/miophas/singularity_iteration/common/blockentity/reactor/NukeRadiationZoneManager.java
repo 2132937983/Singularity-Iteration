@@ -23,6 +23,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes;
+import net.minecraft.core.registries.Registries;
 
 /** Persistent, world-owned radiation. Overlapping zones apply their strongest effect once. */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
@@ -153,8 +155,8 @@ public class NukeRadiationZoneManager {
         if (duration > 20) living.addEffect(new MobEffectInstance(mio_icif_effects.RADIATION, duration, intensity > .7 ? 2 : intensity > .4 ? 1 : 0, false, true));
         if (intensity > .5) living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, (int) (60 * intensity), 0, false, true));
         if (intensity > .8) living.addEffect(new MobEffectInstance(MobEffects.WITHER, (int) (40 * intensity), 0, false, true));
-        if (actual > 0) living.hurt(new DamageSource(living.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
-            .getHolderOrThrow(com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes.RADIATION)), actual);
+        if (actual > 0) living.hurt(new DamageSource(living.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+            .getHolderOrThrow(mio_icif_DamageTypes.RADIATION)), actual);
     }
     private static long remaining(long created) { return Math.clamp(RADIATION_DURATION_MS - (System.currentTimeMillis() - created), 0, RADIATION_DURATION_MS); }
 }

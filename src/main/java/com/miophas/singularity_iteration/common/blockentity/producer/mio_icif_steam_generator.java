@@ -29,6 +29,13 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_steam_generator;
+import com.miophas.singularity_iteration.common.menu.producer.SteamGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.capabilities.Capabilities;
 
 /**
  * 蒸汽机方块实
@@ -44,7 +51,7 @@ HU 热量
  * - 使用普通水会钙化，蒸馏水不
  */
 @SuppressWarnings("null")
-public class mio_icif_steam_generator extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
+public class mio_icif_steam_generator extends AbstractHeatBlockEntity implements BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner, BlockEntityCapabilities.HeatOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(2)
@@ -130,7 +137,7 @@ private int lastWaterInput = 0;   // mB/t
             return fluidStack.getFluid() == mio_icif_fluids.STEAM.get()
                 || fluidStack.getFluid() == mio_icif_fluids.SUPERHEATEDSTEAM.get();
         });
-        this.combinedFluidHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup
+        this.combinedFluidHandler = FluidTankGroup
             .inputOutput(waterTank, steamTank);
 
         // 初始化槽位布局和物品处理器
@@ -185,7 +192,7 @@ IC2 风格
         }
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /** IC2 requestHeat: inspect all six neighbours; each heat source restricts its output face. */
@@ -201,7 +208,7 @@ IC2 风格
             if (heatNeeded <= 0) return;
 
             BlockPos neighborPos = worldPosition.relative(direction);
-            IMioIcifCapabilities.IHeatStorage adjacentHeat = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, direction);
+            IMioIcifCapabilities.IHeatStorage adjacentHeat = NeighbourCaps.get(this, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, direction);
 
             if (adjacentHeat != null && adjacentHeat.canExtractHeat()) {
                 long heatToExtract = Math.min(heatNeeded, adjacentHeat.getHeatStored());
@@ -457,7 +464,7 @@ IC2 风格
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = worldPosition.relative(dir);
             IFluidHandler neighborHandler = NeighbourCaps.at(this,
-                net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
+                Capabilities.FluidHandler.BLOCK,
                 neighborPos, dir.getOpposite());
             if (neighborHandler != null) {
                 // 原版 IC2（LiquidUtil.distribute）：把剩余量一次性全部分发给该邻居，
@@ -483,9 +490,9 @@ IC2 风格
     private void updateBlockState(boolean working) {
         if (level == null || level.isClientSide()) return;
         BlockState state = getBlockState();
-        if (state.hasProperty(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_steam_generator.LIT)) {
+        if (state.hasProperty(mio_icif_block_steam_generator.LIT)) {
             level.setBlock(worldPosition, state.setValue(
-                com.miophas.singularity_iteration.common.block.producer.mio_icif_block_steam_generator.LIT, working), 3);
+                mio_icif_block_steam_generator.LIT, working), 3);
         }
     }
 
@@ -503,7 +510,7 @@ IC2 风格
     @Override
     public IMioIcifCapabilities.IHeatStorage getHeatStorageCapability(@Nullable Direction side) {
         if (side == null) return heatStorage;
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         if (side == facing) return null;
         return heatStorage;
     }
@@ -533,7 +540,7 @@ IC2 风格
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.SteamGeneratorMenu(containerId, playerInventory, this);
+        return new SteamGeneratorMenu(containerId, playerInventory, this);
     }
 
     // ==================== Getters & Setters ====================

@@ -2,6 +2,8 @@ package com.miophas.singularity_iteration.core.runtime.capability;
 
 
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.core.api.item.BatteryEnergy;
+import com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponents;
 
 /**
  * Central adapter layer for the internal battery types.
@@ -16,13 +18,13 @@ final class BatteryBridge {
     private BatteryBridge() {}
 
     static long getCharge(ItemStack stack) {
-        var component = stack.get(com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponents.BATTERY_ENERGY.get());
+        var component = stack.get(CoreDataComponents.BATTERY_ENERGY.get());
         return component != null ? component.energy() : 0L;
     }
 
     static void setCharge(ItemStack stack, long charge, long maxCharge) {
         long clamped = Math.max(0L, Math.min(charge, maxCharge));
-        stack.set(com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponents.BATTERY_ENERGY.get(),
-            new com.miophas.singularity_iteration.core.api.item.BatteryEnergy(clamped, maxCharge));
+        stack.set(CoreDataComponents.BATTERY_ENERGY.get(),
+            new BatteryEnergy(clamped, maxCharge));
     }
 }

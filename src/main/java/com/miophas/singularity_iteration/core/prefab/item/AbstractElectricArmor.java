@@ -25,6 +25,9 @@ import org.slf4j.LoggerFactory;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import com.miophas.singularity_iteration.core.api.item.ArmorCapacityBonus;
+import com.miophas.singularity_iteration.core.api.item.BatteryTransfer;
+import com.miophas.singularity_iteration.core.api.item.EnergySaving;
 
 /**
  * Abstract base class for electric armor. It gives a full default energy storage implementation.
@@ -143,7 +146,7 @@ public abstract class AbstractElectricArmor extends ArmorItem implements IElectr
     /** 0.1.8.5: the base capacity plus {@link com.miophas.singularity_iteration.core.api.item.ArmorCapacityBonus} of this stack. */
     @Override
     public long getMaxEnergy(ItemStack stack) {
-        long bonus = com.miophas.singularity_iteration.core.api.item.ArmorCapacityBonus.of(stack);
+        long bonus = ArmorCapacityBonus.of(stack);
         return bonus <= 0 ? maxEnergy : maxEnergy + bonus;
     }
 
@@ -225,12 +228,12 @@ public abstract class AbstractElectricArmor extends ArmorItem implements IElectr
     @Override
     public boolean hasEnoughEnergy(ItemStack stack) {
         // 0.1.10.5: the cost after Energy Saving, as the debit takes it
-        return getEnergy(stack) >= com.miophas.singularity_iteration.core.api.item.EnergySaving.maxCost(stack, energyPerTick);
+        return getEnergy(stack) >= EnergySaving.maxCost(stack, energyPerTick);
     }
 
     @Override
     public boolean consumeEnergy(ItemStack stack, long amount) {
-        return com.miophas.singularity_iteration.core.api.item.BatteryTransfer.consume(stack, this, amount);
+        return BatteryTransfer.consume(stack, this, amount);
     }
 
     @Override

@@ -6,6 +6,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.locale.Language;
 
 /**
  * Shared optical-visor drawing primitives for the curved helmet-visor HUD (Plan E + F):
@@ -328,9 +331,9 @@ public final class VisorHudPrimitives {
         return SKILL_NAMES.computeIfAbsent(key, VisorHudPrimitives::makeSkillName);
     }
 
-    private static final java.util.Map<String, Component> SKILL_NAMES = new java.util.HashMap<>();
-    private static final java.util.Map<String, Component> SYNERGY_NAMES = new java.util.HashMap<>();
-    private static net.minecraft.locale.Language synergyLanguage;
+    private static final Map<String, Component> SKILL_NAMES = new HashMap<>();
+    private static final Map<String, Component> SYNERGY_NAMES = new HashMap<>();
+    private static Language synergyLanguage;
 
     private static Component makeSkillName(String key) {
         SuitModuleType type = SuitModuleType.byId(key);
@@ -353,7 +356,7 @@ public final class VisorHudPrimitives {
     /** Localized short synergy name (replaces cryptic TNL/THR/VLY codes). */
     public static Component synergyName(String id, String fallbackCode) {
         if (id == null || id.isEmpty()) return Component.literal(fallbackCode);
-        net.minecraft.locale.Language language = net.minecraft.locale.Language.getInstance();
+        Language language = Language.getInstance();
         if (language != synergyLanguage) {   // whether a name exists depends on the language
             synergyLanguage = language;
             SYNERGY_NAMES.clear();

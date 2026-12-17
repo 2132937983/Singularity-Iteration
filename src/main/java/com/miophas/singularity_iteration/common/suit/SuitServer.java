@@ -30,6 +30,13 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumCore;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
+import java.util.Arrays;
+import net.minecraft.world.entity.EquipmentSlot;
 
 /** Server side of the upgrade units: power drain, threat sensor, deflector, chunk grid read-out. */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
@@ -54,9 +61,9 @@ public final class SuitServer {
         if (age % THREAT_INTERVAL == 0) tickThreats(player);
         SuitShield.tick(player);                              // 0.1.11.288: deflector shield points
         if (age % PathLink.INTERVAL == 2) PathLink.tick(player);  // 0.1.10.23 (P2): path nodes for Behavior Predictor Mk.II
-        com.miophas.singularity_iteration.common.suit.nano.NanoSuit.tick(player);   // 0.1.8.5: nano core and passive nano units
-        com.miophas.singularity_iteration.common.suit.core.FrameCores.tick(player); // 0.1.9.0: frame cores
-        com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.tick(player);  // 0.1.10.0: coherence and quantum actions
+        NanoSuit.tick(player);   // 0.1.8.5: nano core and passive nano units
+        FrameCores.tick(player); // 0.1.9.0: frame cores
+        QuantumCore.tick(player);  // 0.1.10.0: coherence and quantum actions
     }
 
     @SubscribeEvent
@@ -94,7 +101,7 @@ public final class SuitServer {
         // every 5 ticks also when nothing changed. An empty list is not refreshed: it stays empty.
         int[] idArray = ids.toIntArray();
         byte[] levelArray = levels.toByteArray();
-        long hash = 31L * java.util.Arrays.hashCode(idArray) + java.util.Arrays.hashCode(levelArray);
+        long hash = 31L * Arrays.hashCode(idArray) + Arrays.hashCode(levelArray);
         long now = player.serverLevel().getGameTime();
         long[] last = threatLast.get(player.getUUID());
         boolean changed = last == null || last[0] != hash || threatSent.get(player.getUUID()) == null;
@@ -156,7 +163,7 @@ public final class SuitServer {
         if (stopped <= 0) return;
         event.setNewDamage(damage - stopped);
         // 0.1.10.1 Resonant Deflection synergy: a share of the stopped damage charges the resonance burst
-        com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.deflected(player, stopped);
+        QuantumSynergies.deflected(player, stopped);
         Vec3 dir = hitDirection(player, source);
         float strength = Math.min(1.0F, 0.25F + stopped / 10.0F);
         // 0.1.10.1: the hex cell shield cracks and changes colour as it falls; 0.1.11.288: by the shield points left
@@ -170,10 +177,10 @@ public final class SuitServer {
     /** 0.1.10.1: stored share 0..1 of the worn electric armour (all pieces together). */
     public static float suitCharge(Player player) {
         long stored = 0, capacity = 0;
-        for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD,
-                net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD,
+                EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             var piece = player.getItemBySlot(slot);
-            if (piece.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) {
+            if (piece.getItem() instanceof AbstractElectricArmor armor) {
                 stored += armor.getEnergy(piece);
                 capacity += armor.getMaxEnergy(piece);
             }

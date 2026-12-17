@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.ClientPacketHandlers;
 
 /** 0.1.10.12, server to client: one reactor incident; the client opens the audit report. */
 public record ReactorAuditPacket(CompoundTag incident) implements CustomPacketPayload {
@@ -25,6 +26,6 @@ public record ReactorAuditPacket(CompoundTag incident) implements CustomPacketPa
 
     public static void handle(ReactorAuditPacket packet, IPayloadContext context) {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
-        context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.ClientPacketHandlers.handleReactorAudit(packet.incident()));
+        context.enqueueWork(() -> ClientPacketHandlers.handleReactorAudit(packet.incident()));
     }
 }

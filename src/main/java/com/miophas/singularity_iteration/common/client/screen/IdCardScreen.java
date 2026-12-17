@@ -24,6 +24,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * 0.1.10.28 (X4): the account screen of a personal ID card, opened by using the card anywhere. Two pages: <b>Account</b>
@@ -48,7 +49,7 @@ public class IdCardScreen extends Screen {
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
     public static final class Hook {
         @SubscribeEvent
-        static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        static void setup(FMLClientSetupEvent event) {
             IdCardItem.OPEN_ACCOUNT = () -> Minecraft.getInstance().setScreen(new IdCardScreen());
         }
     }

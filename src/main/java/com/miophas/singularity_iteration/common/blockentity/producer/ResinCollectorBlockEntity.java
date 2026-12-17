@@ -19,9 +19,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 
 /** Unpowered one-slot collector. Full storage never consumes a resin spot. */
-public class ResinCollectorBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider {
+public class ResinCollectorBlockEntity extends StatefulBlockEntity implements MenuProvider {
     private final MachineItemHandler items = createInventory(this::inventoryChanged);
 
     public ResinCollectorBlockEntity(BlockPos pos, BlockState state) { super(mio_icif_block_entities.RESIN_COLLECTOR.get(), pos, state); }
@@ -56,14 +59,14 @@ public class ResinCollectorBlockEntity extends com.miophas.singularity_iteration
     public long clientLastCollect() { return clientLastCollect; }
 
     @Override
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet,
                              HolderLookup.Provider provider) {
         handleUpdateTag(packet.getTag(), provider);
     }
 
     @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
     public static void serverTick(Level level, BlockPos pos, BlockState state, ResinCollectorBlockEntity collector) {
         // Covers chunk loads and neighbor changes that external blocks do not notify. The check

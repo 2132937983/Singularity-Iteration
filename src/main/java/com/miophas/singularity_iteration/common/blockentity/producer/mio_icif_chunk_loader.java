@@ -39,6 +39,24 @@ import com.miophas.singularity_iteration.common.energy.OwnedChunkTickets;
 import net.neoforged.neoforge.common.world.chunk.TicketHelper;
 import net.neoforged.neoforge.common.world.chunk.TicketSet;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.menu.producer.ChunkLoaderMenu;
+import com.miophas.singularity_iteration.core.api.MioIcifAPI;
+import com.miophas.singularity_iteration.core.api.energy.WirelessEnergySources;
+import com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty;
+import com.miophas.singularity_iteration.core.runtime.energy.GridAlarms;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * Chunk loader: keeps up to 25 selected chunks of the 9 x 9 around it loaded for EU per chunk and tick.
@@ -60,7 +78,7 @@ import org.jetbrains.annotations.Nullable;
  * </ul>
  */
 @SuppressWarnings("null")
-public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, ISlotValidator {
+public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements WorkAreaProvider, ISlotValidator {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .battery()
@@ -137,7 +155,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     /** Recomputes the selection bits of the screen map (after a selection change only). */
     private void refreshChunkBits() {
         ChunkPos self = getSelfChunkPos();
-        java.util.Arrays.fill(chunkBits, 0);
+        Arrays.fill(chunkBits, 0);
         int cells = (CHUNK_RADIUS * 2 + 1) * (CHUNK_RADIUS * 2 + 1);
         for (int idx = 0; idx < cells; idx++) {
             int dx = idx / 9 - CHUNK_RADIUS;
@@ -172,7 +190,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     /** 0.1.11.36 (chunk loader audit L-4): only the upgrades that act on this machine (storage, transformer...), as the menu. */
     @Override
     public boolean acceptsUpgrade(int slot, ItemStack stack) {
-        return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade upgrade
+        return stack.getItem() instanceof mio_icif_upgrade upgrade
             && upgrade.isSuitableFor(stack, getUpgradableProperties());
     }
 
@@ -265,7 +283,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     private boolean live() {
         if (destroyed || isRemoved() || !(level instanceof ServerLevel server) || !server.getServer().isSameThread()) return false;
         var chunk = server.getChunkSource().getChunkNow(worldPosition.getX() >> 4, worldPosition.getZ() >> 4);
-        return chunk != null && chunk.getBlockEntity(worldPosition, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) == this
+        return chunk != null && chunk.getBlockEntity(worldPosition, LevelChunk.EntityCreationType.CHECK) == this
             && chunk.getBlockState(worldPosition).getBlock() == getBlockState().getBlock();
     }
 
@@ -318,9 +336,9 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     public int selectArea(int dx0, int dz0, int dx1, int dz1, boolean select) {
         int minX = Math.max(-CHUNK_RADIUS, Math.min(dx0, dx1)), maxX = Math.min(CHUNK_RADIUS, Math.max(dx0, dx1));
         int minZ = Math.max(-CHUNK_RADIUS, Math.min(dz0, dz1)), maxZ = Math.min(CHUNK_RADIUS, Math.max(dz0, dz1));
-        var cells = new java.util.ArrayList<int[]>();
+        var cells = new ArrayList<int[]>();
         for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) cells.add(new int[]{x, z});
-        cells.sort(java.util.Comparator.comparingInt((int[] c) -> c[0] * c[0] + c[1] * c[1]).thenComparingInt(c -> c[0]).thenComparingInt(c -> c[1]));
+        cells.sort(Comparator.comparingInt((int[] c) -> c[0] * c[0] + c[1] * c[1]).thenComparingInt(c -> c[0]).thenComparingInt(c -> c[1]));
         ChunkPos self = getSelfChunkPos();
         int changed = 0;
         for (int[] c : cells) {
@@ -464,8 +482,8 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
                 if (graceSpent) { graceSpent = false; }
                 if (noEnergySince != Long.MIN_VALUE) {   // 0.1.11.37: the energy is back within the grace
                     noEnergySince = Long.MIN_VALUE;
-                    com.miophas.singularity_iteration.core.runtime.energy.GridAlarms.record(server,
-                        com.miophas.singularity_iteration.core.runtime.energy.GridAlarms.Type.LOADER_RESTORED, worldPosition, forcedChunks.size(), 0);
+                    GridAlarms.record(server,
+                        GridAlarms.Type.LOADER_RESTORED, worldPosition, forcedChunks.size(), 0);
                 }
                 setStatus(verdict);
             } else setStatus(STATUS_NO_ENERGY);
@@ -516,15 +534,15 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
             int before = active ? forcedChunks.size() : 0;
             holdOwnChunkOnly(server);
             setLit(false);
-            com.miophas.singularity_iteration.core.runtime.energy.GridAlarms.record(server,
-                com.miophas.singularity_iteration.core.runtime.energy.GridAlarms.Type.LOADER_NO_ENERGY, worldPosition, before, minutes);
+            GridAlarms.record(server,
+                GridAlarms.Type.LOADER_NO_ENERGY, worldPosition, before, minutes);
             if (before > 1) ChunkLoaderPolicy.budgetFreed(server.getServer(), owner);
             setChanged();
         } else if (now - noEnergySince >= minutes * 1200L) {
             graceSpent = true;
             stop(server, STATUS_NO_ENERGY);
-            com.miophas.singularity_iteration.core.runtime.energy.GridAlarms.record(server,
-                com.miophas.singularity_iteration.core.runtime.energy.GridAlarms.Type.LOADER_STOPPED, worldPosition, 0, minutes);
+            GridAlarms.record(server,
+                GridAlarms.Type.LOADER_STOPPED, worldPosition, 0, minutes);
             return;
         }
         setStatus(STATUS_GRACE);
@@ -641,7 +659,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
         if (wirelessUpgrades <= 0) return;
         long room = Math.min(energyStorage.getCapacity(), getEffectiveCapacity()) - energyStorage.getAmount();
         if (room <= 0) return;
-        long got = com.miophas.singularity_iteration.core.api.energy.WirelessEnergySources.draw(server, worldPosition, room);
+        long got = WirelessEnergySources.draw(server, worldPosition, room);
         if (got > 0) energyStorage.generateEnergyInternal(got, false);
     }
 
@@ -650,7 +668,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
         int upgradeCount = LAYOUT.getCount(SlotType.UPGRADE);
         this.upgradeStats = MachineUpgradeStats.fromInventory(itemHandler, upgradeStart, upgradeCount);
         int wireless = 0;
-        var itemApi = com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getItemAPI();
+        var itemApi = MioIcifAPI.instance().getItemAPI();
         for (int i = upgradeStart; i < upgradeStart + upgradeCount && i < itemHandler.getSlots(); i++) {
             var stack = itemHandler.getStackInSlot(i);
             if (!stack.isEmpty() && "wireless".equals(itemApi.getUpgradeType(stack))) wireless += stack.getCount();
@@ -671,7 +689,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     }
 
     @Override
-    public net.neoforged.neoforge.energy.IEnergyStorage scexFeCapability(net.minecraft.core.Direction side) {
+    public IEnergyStorage scexFeCapability(Direction side) {
         return scexFeBridge().port(side);
     }
 
@@ -679,7 +697,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
         if (getLevel() != null && !getLevel().isClientSide) {
             BlockState state = getBlockState();
             for (var property : state.getProperties()) {
-                if (property instanceof net.minecraft.world.level.block.state.properties.BooleanProperty boolProp
+                if (property instanceof BooleanProperty boolProp
                     && "lit".equals(boolProp.getName())) {
                     if (state.getValue(boolProp) != lit) {
                         getLevel().setBlock(getBlockPos(), state.setValue(boolProp, lit), 3);
@@ -771,7 +789,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.ChunkLoaderMenu(containerId, playerInventory, this);
+        return new ChunkLoaderMenu(containerId, playerInventory, this);
     }
 
     @Override
@@ -792,12 +810,12 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     }
 
     @Override
-    public java.util.Set<com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty> getUpgradableProperties() {
-        return java.util.EnumSet.of(
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.ENERGY_STORAGE,
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.ITEM_CONSUMING,
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.ITEM_PRODUCING,
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.TRANSFORMER
+    public Set<UpgradableProperty> getUpgradableProperties() {
+        return EnumSet.of(
+            UpgradableProperty.ENERGY_STORAGE,
+            UpgradableProperty.ITEM_CONSUMING,
+            UpgradableProperty.ITEM_PRODUCING,
+            UpgradableProperty.TRANSFORMER
         );
     }
 
@@ -819,17 +837,17 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
-        java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> out = new java.util.ArrayList<>();
+    public List<WorkArea> workAreas() {
+        List<WorkArea> out = new ArrayList<>();
         int y = worldPosition.getY();
         for (long key : loadedChunks) {
-            var chunk = new net.minecraft.world.level.ChunkPos(key);
-            out.add(new com.miophas.singularity_iteration.common.area.WorkArea(new net.minecraft.world.phys.AABB(chunk.getMinBlockX(), y - 8, chunk.getMinBlockZ(),
-                chunk.getMaxBlockX() + 1, y + 9, chunk.getMaxBlockZ() + 1), com.miophas.singularity_iteration.common.area.WorkArea.CHUNK, com.miophas.singularity_iteration.common.area.WorkArea.PRIMARY));
+            var chunk = new ChunkPos(key);
+            out.add(new WorkArea(new AABB(chunk.getMinBlockX(), y - 8, chunk.getMinBlockZ(),
+                chunk.getMaxBlockX() + 1, y + 9, chunk.getMaxBlockZ() + 1), WorkArea.CHUNK, WorkArea.PRIMARY));
         }
         var self = getSelfChunkPos();
-        out.add(new com.miophas.singularity_iteration.common.area.WorkArea(new net.minecraft.world.phys.AABB((self.x - CHUNK_RADIUS) * 16, y - 8, (self.z - CHUNK_RADIUS) * 16,
-            (self.x + CHUNK_RADIUS + 1) * 16, y + 9, (self.z + CHUNK_RADIUS + 1) * 16), com.miophas.singularity_iteration.common.area.WorkArea.CHUNK, com.miophas.singularity_iteration.common.area.WorkArea.ENVELOPE));
+        out.add(new WorkArea(new AABB((self.x - CHUNK_RADIUS) * 16, y - 8, (self.z - CHUNK_RADIUS) * 16,
+            (self.x + CHUNK_RADIUS + 1) * 16, y + 9, (self.z + CHUNK_RADIUS + 1) * 16), WorkArea.CHUNK, WorkArea.ENVELOPE));
         return out;
     }
 }

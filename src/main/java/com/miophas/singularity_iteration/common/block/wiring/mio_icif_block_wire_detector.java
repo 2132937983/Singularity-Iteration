@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
+import net.minecraft.world.level.BlockGetter;
 
 @SuppressWarnings("null")
 public class mio_icif_block_wire_detector extends mio_icif_block_wire {
@@ -45,7 +47,7 @@ public class mio_icif_block_wire_detector extends mio_icif_block_wire {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity(
+        return new IndependentSpecialCableBlockEntity(
             mio_icif_block_entities.WIRE_DETECTOR.get(), pos, state, true);
     }
 
@@ -62,15 +64,15 @@ public class mio_icif_block_wire_detector extends mio_icif_block_wire {
     }
 
     @Override
-    public int getSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
-        if (level.getBlockEntity(pos) instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity cable) {
+    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        if (level.getBlockEntity(pos) instanceof IndependentSpecialCableBlockEntity cable) {
             return cable.signal();
         }
         return 0;
     }
 
     @Override
-    public int getDirectSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
+    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return getSignal(state, level, pos, direction);
     }
 

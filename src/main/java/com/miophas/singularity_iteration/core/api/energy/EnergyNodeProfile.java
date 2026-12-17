@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.api.energy;
 
+import java.util.Objects;
+
 /**
  * <p><b>EN:</b> Immutable network settings of one block. A negative loss or fuse value means "no override".
  * {@code dynamicTier} marks a generator whose packet voltage follows the live source tier, like
@@ -19,7 +21,7 @@ public record EnergyNodeProfile(Role role, long outputPacket, long conductorLoss
     public enum Role { CONSUMER, GENERATOR, STORAGE, CONDUCTOR }
 
     public EnergyNodeProfile {
-        java.util.Objects.requireNonNull(role, "role");
+        Objects.requireNonNull(role, "role");
         if (outputPacket < 0 || conductorLossMilliEu < -1 || fuseLimit < -1)
             throw new IllegalArgumentException("Invalid energy node profile");
         if (role == Role.CONDUCTOR && conductorLossMilliEu < 0)

@@ -13,6 +13,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge;
+import com.miophas.singularity_iteration.core.api.item.BatteryTargetProviders;
+import java.util.ArrayList;
+import java.util.List;
 
 /** One worn solar source per player tick. Cursor values retain no player, level or inventory references. */
 public final class SolarHelmetCharging {
@@ -45,13 +49,13 @@ public final class SolarHelmetCharging {
      */
     static long chargeAccessories(Player player, ItemStack source, IBatteryItem battery, long budget) {
         if (budget <= 0 || battery.getEnergy(source) <= 0) return 0;
-        java.util.List<ItemStack> targets = new java.util.ArrayList<>();
-        com.miophas.singularity_iteration.core.api.item.BatteryTargetProviders.appendTargets(player, targets, source);
+        List<ItemStack> targets = new ArrayList<>();
+        BatteryTargetProviders.appendTargets(player, targets, source);
         long remaining = Math.min(budget, battery.getEnergy(source));
         long offered = remaining;
         for (ItemStack target : targets) {
             if (remaining <= 0) break;
-            if (target == source || com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge.isOn(target)
+            if (target == source || BatteryAutoCharge.isOn(target)
                     || !(target.getItem() instanceof IBatteryItem receiver)) continue;
             remaining -= BatteryTransfer.move(source, battery, target, receiver, remaining);
         }
@@ -74,7 +78,7 @@ public final class SolarHelmetCharging {
         long offered = Math.min(Math.max(0, limit), battery.getEnergy(source));
         if (offered <= 0) return 0;
         ItemStack target = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge.isOn(target)
+        if (BatteryAutoCharge.isOn(target)
                 || !(target.getItem() instanceof IBatteryItem receiver)) return 0;
         return BatteryTransfer.move(source, battery, target, receiver, offered);
     }
@@ -105,7 +109,7 @@ public final class SolarHelmetCharging {
             if (remaining <= 0) break;
             ItemStack target = player.getItemBySlot(slot);
             if (target.getItem() instanceof IElectricArmorItem receiver
-                    && !com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge.isOn(target)) {
+                    && !BatteryAutoCharge.isOn(target)) {
                 remaining -= BatteryTransfer.move(source, battery, target, receiver, remaining);
             }
         }
@@ -161,7 +165,7 @@ public final class SolarHelmetCharging {
             targetAttempts++;
             ItemStack target = inventory.getItem(slot);
             // loop guard: a battery or pack in auto-charge mode feeds the helmet; never feed it back
-            if (com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge.isOn(target)) return 0;
+            if (BatteryAutoCharge.isOn(target)) return 0;
             return target.getItem() instanceof IBatteryItem item ? BatteryTransfer.move(source, battery, target, item, amount) : 0;
         }
     }

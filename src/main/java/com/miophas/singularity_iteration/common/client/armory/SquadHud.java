@@ -17,6 +17,12 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
+import com.miophas.singularity_iteration.common.armory.WingmanRole;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Squad HUD of the quantum command (0.1.10.2), while the command link works and the owner has
@@ -48,7 +54,7 @@ public final class SquadHud {
     }
 
     /** 0.1.11.302: the tick of each Wingman's last kill (by squad id), for the flash of its card. */
-    private static final java.util.Map<java.util.UUID, Float> KILL_FLASH = new java.util.HashMap<>();
+    private static final Map<UUID, Float> KILL_FLASH = new HashMap<>();
     /** Ticks a card flashes after a kill. */
     static final float KILL_FLASH_TICKS = 12;
 
@@ -59,9 +65,9 @@ public final class SquadHud {
     }
 
     /** 0.1.11.304 (C5): the health each Wingman showed after its last hit and when ({@code {health, tick}}), by squad id. */
-    private static final java.util.Map<java.util.UUID, float[]> LIVE = new java.util.HashMap<>();
+    private static final Map<UUID, float[]> LIVE = new HashMap<>();
     /** 0.1.11.304 (C5): the health a Wingman had before its hits (the bar that drains after them) and the last hit ({@code {health, tick}}). */
-    private static final java.util.Map<java.util.UUID, float[]> CHIP = new java.util.HashMap<>();
+    private static final Map<UUID, float[]> CHIP = new HashMap<>();
     /** Ticks a card flashes red after a hit; ticks the lost health stays before it drains, and how fast it drains (per tick). */
     static final float HURT_FLASH_TICKS = 8, CHIP_HOLD = 8, CHIP_DRAIN = 0.03F;
 
@@ -89,7 +95,7 @@ public final class SquadHud {
     }
 
     /** 0.1.11.305 (A2): the colour of a role on the squad card. */
-    static int roleColor(com.miophas.singularity_iteration.common.armory.WingmanRole role) {
+    static int roleColor(WingmanRole role) {
         return switch (role) {
             case VANGUARD -> 0xFF8A4C;
             case FLANKER -> 0xC79BFF;
@@ -130,7 +136,7 @@ public final class SquadHud {
 
     /** 0.1.11.309 (audit U13): the texts of a card, made once a tick (they were translated and formatted every frame). */
     private record Texts(String label, String order, int orderCol, String dist, String left, String where) { }
-    private static final java.util.Map<java.util.UUID, Texts> TEXTS = new java.util.HashMap<>();
+    private static final Map<UUID, Texts> TEXTS = new HashMap<>();
     private static int textsTick = Integer.MIN_VALUE;
 
     private static Texts texts(Unit u, LocalPlayer player, float partial) {
@@ -139,7 +145,7 @@ public final class SquadHud {
             String where = u.where() != 0 ? SquadClient.whereText(u) : "";
             WingmanOrder o = SquadClient.order(u);
             Vec3 at = SquadClient.position(u, partial);
-            com.miophas.singularity_iteration.common.armory.WingmanRole role = com.miophas.singularity_iteration.common.armory.WingmanRole.byId(u.role());
+            WingmanRole role = WingmanRole.byId(u.role());
             String order = switch (o) {
                 case NONE -> tr(u.state() == WingmanEntity.DOWNED ? "gui.mio_icif.wingman.order.down"
                     : u.state() == WingmanEntity.RETURNING ? "gui.mio_icif.wingman.order.rtb"
@@ -194,7 +200,7 @@ public final class SquadHud {
             }
             Texts tx = texts(u, player, partial);
             boolean sel = selected != null && selected.id().equals(u.id());
-            boolean repair = u.where() == com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.WHERE_REPAIR;
+            boolean repair = u.where() == WingmanCommandPackets.WHERE_REPAIR;
             int col = repair ? 0x7A8088 : u.mode() >= 0 ? CommandWheelScreen.modeColor(u.mode()) : 0x8A96A0;
             // Card glass background + stance color left accent bar
             g.fill(x, ry, x + pw, ry + cardH, repair ? 0x80140A0A : sel ? 0x980A1D2B : 0x70050E17);
@@ -248,7 +254,7 @@ public final class SquadHud {
             }
             g.fill(bx, by, bx + (int) (bw * hp), by + bh, FcsDraw.argb(hp < 0.35F ? 0xFF5A4C : 0x5CFF9A, 0.92F));
             // 0.1.11.304 (C4): intercept charges, small marks under the bar; 0.1.11.309 (audit U3): the guard's too
-            boolean guard = u.role() == com.miophas.singularity_iteration.common.armory.WingmanRole.GUARD.ordinal();
+            boolean guard = u.role() == WingmanRole.GUARD.ordinal();
             if (!compact && (u.mode() == WingmanMode.ESCORT.ordinal() || guard) && u.shieldMax() > 0) {
                 for (int k = 0; k < u.shieldMax(); k++)
                     g.fill(bx + k * 5, ry + 13, bx + k * 5 + 3, ry + 14, k < u.shieldLeft() ? FcsDraw.argb(0x6FE6FF, 0.9F) : 0x40FFFFFF);
@@ -292,7 +298,7 @@ public final class SquadHud {
     private static int boss(GuiGraphics g, int x, int y, int pw) {
         int id = SquadClient.finisher().bossId();
         Minecraft mc = Minecraft.getInstance();
-        if (id < 0 || mc.level == null || !(mc.level.getEntity(id) instanceof net.minecraft.world.entity.LivingEntity boss)) return y;
+        if (id < 0 || mc.level == null || !(mc.level.getEntity(id) instanceof LivingEntity boss)) return y;
         float hp = Mth.clamp(boss.getHealth() / Math.max(1, boss.getMaxHealth()), 0, 1);
         g.fill(x, y, x + pw, y + 13, 0x80140A0A);
         g.fill(x, y, x + 2, y + 13, FcsDraw.argb(0xFF5A4C, 0.95F));
@@ -322,7 +328,7 @@ public final class SquadHud {
     private static void edgeMarkers(GuiGraphics g, LocalPlayer player, List<Unit> units, int w, int h, float t, float partial) {
         float margin = 18;
         for (Unit u : units) {
-            boolean unloaded = u.where() == com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.WHERE_UNLOADED;
+            boolean unloaded = u.where() == WingmanCommandPackets.WHERE_UNLOADED;
             if (u.where() != 0 && !unloaded) continue;
             Vec3 at = (unloaded ? new Vec3(u.x(), u.y(), u.z()) : SquadClient.position(u, partial)).add(0, 1.0, 0);
             double dist = at.distanceTo(player.getEyePosition(partial));

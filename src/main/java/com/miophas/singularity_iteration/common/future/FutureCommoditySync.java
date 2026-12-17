@@ -17,6 +17,9 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.exchange.Bounties;
+import com.miophas.singularity_iteration.common.exchange.ExchangeTables;
+import com.mojang.logging.LogUtils;
 
 /**
  * Sends the datapack commodity list to clients (the market GUI builds its tabs and list from it)
@@ -66,7 +69,7 @@ public record FutureCommoditySync(List<Entry> entries, List<String> locked) impl
                     try { list.add(e.toCommodity()); } catch (RuntimeException unreadable) { skipped++; }
                 }
                 // 0.1.11.367: was silent (a commodity whose item the client does not know)
-                if (skipped > 0) com.mojang.logging.LogUtils.getLogger().warn("Future market: skipped {} of {} commodities from the server", skipped, packet.entries.size());
+                if (skipped > 0) LogUtils.getLogger().warn("Future market: skipped {} of {} commodities from the server", skipped, packet.entries.size());
                 FutureCommodityManager.apply(list);
             }
             FutureCommodityManager.setClientLocked(packet.locked);
@@ -94,14 +97,14 @@ public record FutureCommoditySync(List<Entry> entries, List<String> locked) impl
         public static void onReloadListeners(AddReloadListenerEvent event) {
             event.addListener(new FutureCommodityLoader());
             // 0.1.10.26 (X3): bounty tables, reward pools, listings and economy settings of data/<ns>/si_exchange
-            event.addListener(new com.miophas.singularity_iteration.common.exchange.ExchangeTables.Loader());
+            event.addListener(new ExchangeTables.Loader());
         }
 
         @SubscribeEvent
         public static void onDatapackSync(OnDatapackSyncEvent event) {
             event.getRelevantPlayers().forEach(FutureCommoditySync::send);
             // 0.1.10.26: after /reload (no single player joining) the datapack listings are applied at once
-            if (event.getPlayer() == null) com.miophas.singularity_iteration.common.exchange.Bounties.applyListings(event.getPlayerList().getServer());
+            if (event.getPlayer() == null) Bounties.applyListings(event.getPlayerList().getServer());
         }
 
         @SubscribeEvent

@@ -7,6 +7,9 @@ import com.miophas.singularity_iteration.core.api.item.IElectricArmorItem;
 import com.miophas.singularity_iteration.core.api.item.IElectricToolItem;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * <p><b>EN:</b> Energy accounting for SI electric items. The caller sets the rates. Each result is the real change of the item.
@@ -108,7 +111,7 @@ public final class BatteryTransfer {
      */
     public static boolean canChargeForeign(ItemStack stack) {
         if (stack.isEmpty() || stack.getCount() != 1 || stack.getItem() instanceof IBatteryItem) return false;
-        net.neoforged.neoforge.energy.IEnergyStorage cap = stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
+        IEnergyStorage cap = stack.getCapability(Capabilities.EnergyStorage.ITEM);
         return cap != null && cap.canReceive();
     }
 
@@ -124,9 +127,9 @@ public final class BatteryTransfer {
      */
     public static long chargeForeign(ItemStack stack, long maxEu) {
         if (stack.isEmpty() || stack.getCount() != 1 || maxEu <= 0) return 0;
-        net.neoforged.neoforge.energy.IEnergyStorage cap = stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
+        IEnergyStorage cap = stack.getCapability(Capabilities.EnergyStorage.ITEM);
         if (cap == null || !cap.canReceive()) return 0;
-        int perEu = com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage.FE_PER_EU;
+        int perEu = ILongEnergyStorage.FE_PER_EU;
         int fe = (int) Math.min(Integer.MAX_VALUE / perEu, maxEu) * perEu;
         long eu = cap.receiveEnergy(fe, true) / perEu;   // whole EU only
         if (eu <= 0) return 0;

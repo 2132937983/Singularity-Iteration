@@ -7,6 +7,7 @@ import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.is
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.FairShareDistributor;
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority;
 
 /** 0.1.11.400: the notes for "why no power" ({@link SupplyProbe}) that a settlement takes for the watched endpoints. */
 final class SupplyProbes {
@@ -49,7 +50,7 @@ final class SupplyProbes {
 
     static int loadTier(Port sink) {
         return sink.foreign() == null && sink.transformer() == null
-            && sink.tile() instanceof com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority prioritized
+            && sink.tile() instanceof ILoadPriority prioritized
             ? prioritized.loadPriority().ordinal() : FairShareDistributor.NORMAL_TIER;
     }
 }

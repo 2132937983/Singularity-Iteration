@@ -15,6 +15,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_condenser;
+import com.miophas.singularity_iteration.common.energy.SteamPhysics;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import net.minecraft.core.Direction;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * 0.1.10.36: the steam turbine, the EU end of the steam reactor (IC2 Classic's steam turbine: at most 128 mB of steam a tick,
@@ -40,18 +46,18 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     public int getLastCondensed() { return lastCondensed; }
     public int getLastVented() { return lastVented; }
     /** The steam in the tank; null without. */
-    public @Nullable com.miophas.singularity_iteration.common.energy.SteamPhysics.State inlet() { return fuelTank.isEmpty() ? null : stateOf(fuelTank.getFluid().getFluid()); }
+    public @Nullable SteamPhysics.State inlet() { return fuelTank.isEmpty() ? null : stateOf(fuelTank.getFluid().getFluid()); }
     /** EU/t of the steam that went through in the last tick. */
     public double lastOutput() { return (lastCondensed + lastVented) * euPerMb() * outputScale(); }
 
     /** The steam state of a fluid (null for anything else). */
-    public static com.miophas.singularity_iteration.common.energy.SteamPhysics.State stateOf(@Nullable Fluid fluid) {
-        return steam(fluid) ? com.miophas.singularity_iteration.common.energy.SteamPhysics.STEAM
-            : superheated(fluid) ? com.miophas.singularity_iteration.common.energy.SteamPhysics.SUPERHEATED : null;
+    public static SteamPhysics.State stateOf(@Nullable Fluid fluid) {
+        return steam(fluid) ? SteamPhysics.STEAM
+            : superheated(fluid) ? SteamPhysics.SUPERHEATED : null;
     }
 
     public double backPressure() {
-        return condensing ? com.miophas.singularity_iteration.common.energy.SteamPhysics.VACUUM : com.miophas.singularity_iteration.common.energy.SteamPhysics.ATMOSPHERE;
+        return condensing ? SteamPhysics.VACUUM : SteamPhysics.ATMOSPHERE;
     }
 
     /** EU per mB of the steam in the tank now, as paid (the fuel value per 10 mB, rounded). */
@@ -70,7 +76,7 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
 
     /** 0.1.11.22: the condenser found this tick (afterBurn reuses it) and the side it was last on. */
     @Nullable private IFluidHandler burnCondenser;
-    @Nullable private net.minecraft.core.Direction condenserSide;
+    @Nullable private Direction condenserSide;
 
     /** A condenser beside it that takes steam now, or null. */
     @Nullable
@@ -83,7 +89,7 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
             if (h != null) return h;
             condenserSide = null;
         }
-        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+        for (Direction side : Direction.values()) {
             IFluidHandler h = condenserOn(side);
             if (h != null) {
                 condenserSide = side;
@@ -94,12 +100,12 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     }
 
     @Nullable
-    private IFluidHandler condenserOn(net.minecraft.core.Direction side) {
+    private IFluidHandler condenserOn(Direction side) {
         var at = worldPosition.relative(side);
-        if (!level.isLoaded(at) || !level.getBlockState(at).is(com.miophas.singularity_iteration.common.registry.mio_icif_blocks.CONDENSER.get())
-                || !(level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_condenser)) return null;
-        IFluidHandler handler = NeighbourCaps.at(this, net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, at, side.getOpposite());
-        if (handler != null && handler.fill(new net.neoforged.neoforge.fluids.FluidStack(mio_icif_fluids.STEAM.get(), 1), IFluidHandler.FluidAction.SIMULATE) > 0) return handler;
+        if (!level.isLoaded(at) || !level.getBlockState(at).is(mio_icif_blocks.CONDENSER.get())
+                || !(level.getBlockEntity(at) instanceof mio_icif_condenser)) return null;
+        IFluidHandler handler = NeighbourCaps.at(this, Capabilities.FluidHandler.BLOCK, at, side.getOpposite());
+        if (handler != null && handler.fill(new FluidStack(mio_icif_fluids.STEAM.get(), 1), IFluidHandler.FluidAction.SIMULATE) > 0) return handler;
         return null;
     }
 
@@ -108,7 +114,7 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     protected void afterBurn(int millibuckets) {
         IFluidHandler handler = condensing ? burnCondenser : null;
         burnCondenser = null;
-        int taken = handler == null ? 0 : handler.fill(new net.neoforged.neoforge.fluids.FluidStack(mio_icif_fluids.STEAM.get(), millibuckets),
+        int taken = handler == null ? 0 : handler.fill(new FluidStack(mio_icif_fluids.STEAM.get(), millibuckets),
             IFluidHandler.FluidAction.EXECUTE);
         lastCondensed = taken;
         lastVented = millibuckets - taken;
@@ -131,8 +137,8 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     @Override protected @Nullable SemifluidFuels.GeneratorValue fuelValue(Fluid fluid) {
         var state = stateOf(fluid);
         if (state == null) return null;
-        double perMb = com.miophas.singularity_iteration.common.energy.SteamPhysics.euPerMb(state, backPressure(),
-            com.miophas.singularity_iteration.common.energy.SteamPhysics.TURBINE_EFFICIENCY);
+        double perMb = SteamPhysics.euPerMb(state, backPressure(),
+            SteamPhysics.TURBINE_EFFICIENCY);
         return new SemifluidFuels.GeneratorValue(Math.max(1, Math.round(perMb * MB_PER_UNIT)), MAX_OUTPUT);
     }
     @Override protected int millibucketsPerUnit() { return MB_PER_UNIT; }

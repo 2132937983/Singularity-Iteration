@@ -8,6 +8,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay;
+import java.util.Objects;
 
 /**
  * Entity substitution registry for the independent energy platform.
@@ -31,7 +33,7 @@ public final class IndependentSubstitutions {
      * protection kind of a breaker or fuse cable (null for none).
      */
     public record Cable(String entityType, boolean detector,
-                        com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay.Kind protection) {
+                        ProtectionRelay.Kind protection) {
         public Cable {
             if (entityType == null || entityType.isBlank()) throw new IllegalArgumentException("entity type");
             if (detector && protection != null) throw new IllegalArgumentException("a detector cable is not protective");
@@ -57,9 +59,9 @@ public final class IndependentSubstitutions {
 
     /** 0.1.10.22 (G5): a breaker or fuse cable. */
     public static void registerProtectiveCable(String blockId, String entityTypeId,
-            com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay.Kind kind) {
+            ProtectionRelay.Kind kind) {
         if (blockId == null || blockId.isBlank()) throw new IllegalArgumentException("block id");
-        CABLES.put(blockId, new Cable(entityTypeId, false, java.util.Objects.requireNonNull(kind, "kind")));
+        CABLES.put(blockId, new Cable(entityTypeId, false, Objects.requireNonNull(kind, "kind")));
     }
 
     private static String idOf(BlockState state) {

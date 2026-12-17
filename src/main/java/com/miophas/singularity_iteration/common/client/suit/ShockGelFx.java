@@ -38,6 +38,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.common.suit.nano.NanoEvents;
 
 /**
  * 0.1.11.350 (nano audit N4): the shock gel can be seen.
@@ -180,7 +181,7 @@ public final class ShockGelFx {
         if (window > 0 && mc.player != null) {
             boolean mk2 = SuitModules.tier(mc.player, SuitModuleType.SHOCK_GEL) >= 2;
             float[] c = mk2 ? DEEP : GEL;
-            float u = Mth.clamp(window / (com.miophas.singularity_iteration.common.suit.nano.NanoEvents.REBOUND_WINDOW + 1F), 0F, 1F);
+            float u = Mth.clamp(window / (NanoEvents.REBOUND_WINDOW + 1F), 0F, 1F);
             Vec3 at = mc.player.getPosition(partial).add(0, 0.03, 0).subtract(cam);
             FxDraw.ring(glow, m, at, up, 0.08F + 0.8F * u, 0.05F, c[0], c[1], c[2], 0.85F * k, 32);
         }

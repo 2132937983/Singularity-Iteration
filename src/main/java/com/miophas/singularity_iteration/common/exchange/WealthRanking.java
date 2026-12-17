@@ -17,6 +17,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import java.util.HashSet;
 
 /**
  * 0.1.10.42: the wealth ranking of the server ({@link WealthRules}): the total assets of every player the exchange knows, by
@@ -213,7 +214,7 @@ public final class WealthRanking {
             for (Map.Entry<String, Long> it : box.items.entrySet()) add(all, e.getKey(), WealthRules.PART_GOODS, prices.items(it.getKey(), it.getValue()));
         }
         // carried coins: online players now, the others at their logout
-        Set<UUID> online = new java.util.HashSet<>();
+        Set<UUID> online = new HashSet<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             online.add(p.getUUID());
             long carried = carried(p);

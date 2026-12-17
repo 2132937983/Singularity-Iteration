@@ -6,9 +6,12 @@ import com.miophas.singularity_iteration.core.api.crop.PlantStats;
 import com.miophas.singularity_iteration.core.api.crop.PlantType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import com.miophas.singularity_iteration.core.prefab.crop.Ic2PlantType;
+import java.util.ArrayList;
+import java.util.List;
 
 @SuppressWarnings("null")
-public class PlantBaseSapling extends com.miophas.singularity_iteration.core.prefab.crop.Ic2PlantType {
+public class PlantBaseSapling extends Ic2PlantType {
 
     protected final String cropName;
     protected final String[] traits;
@@ -85,7 +88,7 @@ public class PlantBaseSapling extends com.miophas.singularity_iteration.core.pre
      */
     @Override
     public ItemStack[] getHarvest(IPlanter planter) {
-        java.util.List<ItemStack> drops = new java.util.ArrayList<>();
+        List<ItemStack> drops = new ArrayList<>();
         drops.add((logDrop != null && !logDrop.isEmpty() ? logDrop : cropDrop).copy());
         if (planter.getPlanterWorld().random.nextInt(100) >= 75) {
             drops.add(saplingDrop.copy());

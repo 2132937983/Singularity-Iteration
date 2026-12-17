@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Player attachment (0.1.10.0): the quantum core of one player. Saved: the coherence (copied on
@@ -63,7 +64,7 @@ public final class QuantumCoreState {
 
     // ---------------------------------------------------------------- 0.1.10.1 synergies and combos
     /** Static Barrage combo: the velocity of each held projectile when the field caught it. */
-    final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<net.minecraft.world.phys.Vec3> frozenVelocity = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+    final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<Vec3> frozenVelocity = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
     /** Game time of the last blink (Quantum Tunnel combo). */
     public long lastBlink = -1000;
     /** Phase Counter synergy: damage that passed through during the running phase shift. */
@@ -73,7 +74,7 @@ public final class QuantumCoreState {
     /** Resonant Deflection synergy: charge stored from deflected damage. */
     public float resonance;
     /** Afterimage Decoy synergy: the decoy position, the ticks left, and the creatures it draws. */
-    public net.minecraft.world.phys.Vec3 decoy;
+    public Vec3 decoy;
     public int decoyTicks;
     final IntOpenHashSet decoyed = new IntOpenHashSet();
     /** Fleet Datalink synergy: the creature in the wearer's sights (Wingmen take it first), refreshed every 5 ticks. */

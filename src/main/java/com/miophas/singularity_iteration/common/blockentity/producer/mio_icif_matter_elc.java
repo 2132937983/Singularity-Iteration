@@ -39,11 +39,18 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import java.util.Locale;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** R115 independent implementation from R114 normal gameplay observations and public SI ABI.
  * Fabrication progress is not electrical storage. Only newly received EU can consume amplifier
  * credit. Pending EU, completed work and fractional credit each survive saves independently. */
-public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity implements BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner {
     public static final int SLOT_COUNT=7,AMPLIFIER_SLOT=0,OUTPUT_SLOT=1,CONTAINER_SLOT=2,UPGRADE_SLOT_START=3,UPGRADE_SLOT_COUNT=4;
     public static final long DEFAULT_CAPACITY=1000000,DEFAULT_MAX_EXTRACT=0,DEFAULT_ENERGY_PER_TICK=0,EU_PER_MB=1000000;
     /**
@@ -92,13 +99,13 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
         return stack.is(mio_icif_resources.THORIUM_SCRAP.get())?THORIUM_SCRAP_BONUS:0;
     }
     /** mass_fabricator amplifier recipes (recipe API, datapacks), before the built-in amplifiers */
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput,
-        com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipe> amplifiers=new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(
-        com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes.MASS_FABRICATOR_TYPE);
+    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput,
+        MassFabricatorRecipe> amplifiers=new RecipeLookupCache<>(
+        MassFabricatorRecipes.MASS_FABRICATOR_TYPE);
     /** The EU of credit one amplifier item adds: an amplifier recipe's, else the built-in value, else 0. */
     public int amplifierCredit(ItemStack stack){
         if(stack.isEmpty())return 0;
-        var recipe=level==null?null:amplifiers.findValue(level,new com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput(stack.copyWithCount(1)));
+        var recipe=level==null?null:amplifiers.findValue(level,new mio_icif_SingleItemRecipeInput(stack.copyWithCount(1)));
         return recipe!=null?recipe.getCredit():bonus(stack);
     }
     /**
@@ -108,8 +115,8 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
     public static int amplifierCredit(@org.jetbrains.annotations.Nullable Level level,ItemStack stack){
         if(stack.isEmpty())return 0;
         if(level!=null){
-            var recipe=level.getRecipeManager().getRecipeFor(com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes.MASS_FABRICATOR_TYPE.get(),
-                new com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput(stack.copyWithCount(1)),level);
+            var recipe=level.getRecipeManager().getRecipeFor(MassFabricatorRecipes.MASS_FABRICATOR_TYPE.get(),
+                new mio_icif_SingleItemRecipeInput(stack.copyWithCount(1)),level);
             if(recipe.isPresent())return recipe.get().value().getCredit();
         }
         return bonus(stack);
@@ -117,11 +124,11 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
     /** For recipe viewers: {@link #EU_PER_MB} EU per mB of UU-matter; each amplifier's credit makes that much EU count {@link #AMPLIFIER_MULTIPLIER} times. */
     public static List<MachineConversion> conversions(){return conversions(null);}
     /** {@link #conversions()} and the amplifier recipes of {@code recipes} (when given). */
-    public static List<MachineConversion> conversions(@org.jetbrains.annotations.Nullable net.minecraft.world.item.crafting.RecipeManager recipes){
+    public static List<MachineConversion> conversions(@org.jetbrains.annotations.Nullable RecipeManager recipes){
         var block=mio_icif_blocks.MATTER_ELC.get();var uu=mio_icif_fluids.UUMATTER.get();
         var all=new ArrayList<MachineConversion>();
         all.add(MachineConversion.of(block).fluidOut(uu,UUMATTER_OUTPUT_AMOUNT).note("conversion.mio_icif.fabricator.energy",EU_PER_MB).build());
-        if(recipes!=null)for(var holder:recipes.getAllRecipesFor(com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes.MASS_FABRICATOR_TYPE.get()))
+        if(recipes!=null)for(var holder:recipes.getAllRecipesFor(MassFabricatorRecipes.MASS_FABRICATOR_TYPE.get()))
             all.add(amplifierConversion(holder.value().getIngredient().getItems(),holder.value().getCredit()));
         for(var amplifier:List.of(new ItemStack(mio_icif_normal.SCRAP.get()),new ItemStack(mio_icif_normal.SCRAPBOX.get()),new ItemStack(mio_icif_resources.THORIUM_SCRAP.get())))
             all.add(amplifierConversion(new ItemStack[]{amplifier},bonus(amplifier)));
@@ -220,7 +227,7 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
     public int getState(){return !isWorking?0:amplifying?2:1;}
     @Override public int getProgress(){return (int)Math.min(Integer.MAX_VALUE,work.whole());}
     @Override public int getMaxProgress(){return (int)EU_PER_MB;}
-    public String getProgressAsString(){return String.format(java.util.Locale.ROOT,"%.2f%%",100.0*work.toDouble()/EU_PER_MB);}
+    public String getProgressAsString(){return String.format(Locale.ROOT,"%.2f%%",100.0*work.toDouble()/EU_PER_MB);}
     @Override public IItemHandler getItemHandlerCapability(Direction side){return new IItemHandler(){
         public int getSlots(){return SLOT_COUNT;}
         public ItemStack getStackInSlot(int slot){return itemHandler.getStackInSlot(slot).copy();}

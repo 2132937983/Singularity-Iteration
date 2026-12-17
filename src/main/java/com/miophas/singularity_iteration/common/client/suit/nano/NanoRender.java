@@ -16,6 +16,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.SceneCopy;
 
 /**
  * Render types and shaders of the nano suit effects (0.1.8.5).
@@ -44,8 +46,8 @@ public final class NanoRender extends RenderType {
         "nano_scene_copy");
 
     @Nullable private static ShaderInstance refractShader, hazeShader;
-    private static final com.miophas.singularity_iteration.common.client.render.SceneCopy COPY =
-        new com.miophas.singularity_iteration.common.client.render.SceneCopy(false);
+    private static final SceneCopy COPY =
+        new SceneCopy(false);
     private static boolean textureRegistered;
     private static boolean failed;
     /** Hologram grid scroll (texture units), advanced each frame by {@link #setScroll}. */
@@ -153,7 +155,7 @@ public final class NanoRender extends RenderType {
      */
     public static boolean refraction() {
         return !failed && refractShader != null && hazeShader != null && FcsClientConfig.nanoRefraction()
-            && !com.miophas.singularity_iteration.common.client.render.IrisCompat.shaderPackInUse();
+            && !IrisCompat.shaderPackInUse();
     }
 
     static void setScroll(float u, float v) {

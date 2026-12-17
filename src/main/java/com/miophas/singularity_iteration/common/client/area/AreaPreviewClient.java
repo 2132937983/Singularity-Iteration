@@ -35,6 +35,10 @@ import org.joml.Vector3f;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.inventory.MenuType;
 
 /**
  * Client half of the Area Preview: keeps the work areas the server sent, draws them as
@@ -202,9 +206,9 @@ public final class AreaPreviewClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || lastClicked == null || mc.level.getGameTime() - lastClickedTime > 100) return;
         // the player inventory / creative menus have no MenuType (getType() throws): never touch them
-        if (screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
-                || screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) return;
-        net.minecraft.world.inventory.MenuType<?> menuType;
+        if (screen instanceof InventoryScreen
+                || screen instanceof CreativeModeInventoryScreen) return;
+        MenuType<?> menuType;
         try {
             menuType = screen.getMenu().getType();
         } catch (UnsupportedOperationException e) {
@@ -215,9 +219,9 @@ public final class AreaPreviewClient {
         if (!(mc.level.getBlockEntity(lastClicked) instanceof WorkAreaProvider)) return;
         BlockPos target = lastClicked;
         int containerId = screen.getMenu().containerId;
-        if (screen instanceof com.miophas.singularity_iteration.common.client.screen.mio_icif_screen<?> si) {
+        if (screen instanceof mio_icif_screen<?> si) {
             // left utility dock: keeps the upper-right corner free for inventory-sorting mods
-            si.addDockButton(new com.miophas.singularity_iteration.common.client.screen.mio_icif_screen.DockButton((g, x, y, hov) -> {
+            si.addDockButton(new mio_icif_screen.DockButton((g, x, y, hov) -> {
                 int c = hov ? 0xFF3A6EA5 : 0xFF2A2E33, a = 0xFF5FD3F5;
                 for (int i = 0; i < 12; i += 3) {          // dashed work-area square
                     g.fill(x + 2 + i, y + 2, x + 4 + i, y + 3, c);
@@ -226,7 +230,7 @@ public final class AreaPreviewClient {
                     g.fill(x + 13, y + 2 + i, x + 14, y + 4 + i, c);
                 }
                 g.fill(x + 6, y + 6, x + 10, y + 10, a);   // the machine in the middle
-            }, () -> java.util.List.of(Component.translatable("gui.mio_icif.area_preview.button")),
+            }, () -> List.of(Component.translatable("gui.mio_icif.area_preview.button")),
                 () -> PacketDistributor.sendToServer(new AreaPreviewRequestPacket(containerId))));
             return;
         }

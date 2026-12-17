@@ -7,6 +7,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.fml.ModList;
+import com.miophas.singularity_iteration.common.integration.curios.JetpackCuriosAdapter;
+import com.miophas.singularity_iteration.common.integration.curios.PassiveDeviceCurios;
 
 /**
  * Curios API 集成类
@@ -63,8 +65,8 @@ public class CuriosIntegration {
     public static void register(IEventBus eventBus) {
         if (isCuriosLoaded()) {
             TRINKET_ITEMS.register(eventBus);
-            com.miophas.singularity_iteration.common.integration.curios.JetpackCuriosAdapter.register(eventBus);
-            com.miophas.singularity_iteration.common.integration.curios.PassiveDeviceCurios.register(eventBus);   // 0.1.11.201 (T5d)
+            JetpackCuriosAdapter.register(eventBus);
+            PassiveDeviceCurios.register(eventBus);   // 0.1.11.201 (T5d)
         }
     }
 }

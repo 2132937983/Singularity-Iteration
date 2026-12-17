@@ -7,6 +7,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
 
 /**
  * Registration of custom particle types.
@@ -14,7 +15,7 @@ import java.util.function.Supplier;
 @SuppressWarnings("null")
 public class mio_icif_Particles {
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES = 
-        DeferredRegister.create(net.minecraft.core.registries.Registries.PARTICLE_TYPE, Singularity_Iteration.MOD_ID);
+        DeferredRegister.create(Registries.PARTICLE_TYPE, Singularity_Iteration.MOD_ID);
 
     // 核爆烟雾粒子 - 深色厚重烟雾（烟柱主体）
     public static final Supplier<SimpleParticleType> NUCLEAR_SMOKE_DARK = PARTICLE_TYPES.register(

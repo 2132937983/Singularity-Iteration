@@ -26,6 +26,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import com.miophas.singularity_iteration.common.armory.WingmanTension;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import java.util.Arrays;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.DustParticleOptions;
 
 /**
  * 0.1.11.302 (Wingman combat batch 1, the feel): the client side of {@link WingmanImpact} and the cues before a blow.
@@ -56,7 +61,7 @@ public final class WingmanImpactFx {
     /** 0.1.11.318 (T1): finisher targets gathering (by target: the tick it began, its length), and the Wingmen whose blade glows. */
     private static final Int2ObjectOpenHashMap<float[]> GATHERS = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<float[]> GLINTS = new Int2ObjectOpenHashMap<>();
-    @org.jetbrains.annotations.Nullable private static net.minecraft.client.multiplayer.ClientLevel lastLevel;
+    @org.jetbrains.annotations.Nullable private static ClientLevel lastLevel;
     private static int ticks, lastShotTone = -100, lastComboTone = -100, lastKillTone = -100, killStreak;
     /** 0.1.11.309 (audit U8): ticks between two kill tones; kills closer than the streak gap are a streak; its pitch steps. */
     static final int KILL_TONE_GAP = 3, KILL_STREAK_GAP = 40, KILL_STREAK_STEPS = 6;
@@ -117,7 +122,7 @@ public final class WingmanImpactFx {
         // 0.1.11.318 (T3): a Wingman's shield breaks: cyan shards and a flash (the server plays the sound)
         if (p.kind() == WingmanImpact.SHIELD_BREAK) {
             var r = mc.level.getRandom();
-            var shard = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.35F, 0.9F, 1.0F), 0.9F);
+            var shard = new DustParticleOptions(new org.joml.Vector3f(0.35F, 0.9F, 1.0F), 0.9F);
             for (int i = 0; i < 18; i++)
                 mc.level.addParticle(shard, p.x() + r.nextGaussian() * 0.3, p.y() + r.nextGaussian() * 0.4, p.z() + r.nextGaussian() * 0.3,
                     r.nextGaussian() * 0.25, r.nextDouble() * 0.2, r.nextGaussian() * 0.25);
@@ -147,7 +152,7 @@ public final class WingmanImpactFx {
                 case WingmanImpact.KILL -> w != null ? WingmanFx.modeColour(w.mode()) : PhaseRules.CYAN;
                 case WingmanImpact.COMBO -> PhaseRules.VIOLET;
                 case WingmanImpact.FINISH -> PhaseRules.WHITE;
-                default -> w != null ? java.util.Arrays.copyOf(WingmanFx.slashPalette(w), 3) : PhaseRules.CYAN;
+                default -> w != null ? Arrays.copyOf(WingmanFx.slashPalette(w), 3) : PhaseRules.CYAN;
             };
             FLASHES.add(new Flash(p.at(), p.kind(), rgb, ticks));
             if (FLASHES.size() > 64) FLASHES.remove(0);
@@ -159,7 +164,7 @@ public final class WingmanImpactFx {
         } else if (p.kind() == WingmanImpact.COMBO && ticks - lastComboTone >= 6) {
             lastComboTone = ticks;
             mc.getSoundManager().play(SimpleSoundInstance.forUI(
-                com.miophas.singularity_iteration.common.registry.mio_icif_sounds.COMBO.get(), 1.35F, 0.4F));
+                mio_icif_sounds.COMBO.get(), 1.35F, 0.4F));
         } else if (p.kind() == WingmanImpact.KILL) {
             // 0.1.11.309 (audit U8): one kill tone per KILL_TONE_GAP ticks (a slam that kills five rang ten sounds in one tick);
             // kills in a row climb in pitch
@@ -180,12 +185,12 @@ public final class WingmanImpactFx {
     /** 0.1.11.318 (T6): what one of your Wingmen's impacts adds to the heat. */
     private static void heat(byte kind) {
         switch (kind) {
-            case WingmanImpact.KILL -> WingmanHeat.add(com.miophas.singularity_iteration.common.armory.WingmanTension.HEAT_KILL);
-            case WingmanImpact.COMBO -> WingmanHeat.add(com.miophas.singularity_iteration.common.armory.WingmanTension.HEAT_COMBO);
-            case WingmanImpact.STAGGER -> WingmanHeat.add(com.miophas.singularity_iteration.common.armory.WingmanTension.HEAT_STAGGER);
-            case WingmanImpact.FINISH -> WingmanHeat.add(com.miophas.singularity_iteration.common.armory.WingmanTension.HEAT_FINISH);
+            case WingmanImpact.KILL -> WingmanHeat.add(WingmanTension.HEAT_KILL);
+            case WingmanImpact.COMBO -> WingmanHeat.add(WingmanTension.HEAT_COMBO);
+            case WingmanImpact.STAGGER -> WingmanHeat.add(WingmanTension.HEAT_STAGGER);
+            case WingmanImpact.FINISH -> WingmanHeat.add(WingmanTension.HEAT_FINISH);
             case WingmanImpact.STRIKE, WingmanImpact.HEAVY, WingmanImpact.SLAM, WingmanImpact.SHOT ->
-                WingmanHeat.add(com.miophas.singularity_iteration.common.armory.WingmanTension.HEAT_HIT);
+                WingmanHeat.add(WingmanTension.HEAT_HIT);
             default -> { }
         }
     }
@@ -352,7 +357,7 @@ public final class WingmanImpactFx {
         if (age < 0 || age > length + 2) return;
         float fade = Mth.clamp((length + 2 - age) / 3F, 0, 1) * scale;
         Vec3 feet = e.getPosition(partial).add(0, 0.06, 0).subtract(cam);
-        float r = com.miophas.singularity_iteration.common.armory.WingmanTension.ring(age) + e.getBbWidth() * 0.3F;
+        float r = WingmanTension.ring(age) + e.getBbWidth() * 0.3F;
         float k = Mth.clamp(age / length, 0, 1);
         PhaseFx.ring(vc, feet, UP, r, 0.06F + 0.04F * k, GOLD, (0.5F + 0.5F * k) * fade);
         PhaseFx.ring(vc, feet, UP, r * 0.55F, 0.03F, PhaseRules.WHITE, (0.25F + 0.35F * Mth.sin(age * 1.1F) * Mth.sin(age * 1.1F)) * fade);

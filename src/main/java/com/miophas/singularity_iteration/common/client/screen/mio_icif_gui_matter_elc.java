@@ -16,6 +16,8 @@ import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The Matter Generator's screen. 0.1.11.265: the machine chamber, 176 x 240. Scrap goes in on the left and fills the amplifier
@@ -44,9 +46,9 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
     protected boolean calmChrome() { return true; }
 
     @Override
-    protected net.minecraft.world.item.ItemStack slotGhost(Slot slot) {
+    protected ItemStack slotGhost(Slot slot) {
         if (slot.x == MatterElcMenu.AMPLIFIER_X && slot.y == MatterElcMenu.AMPLIFIER_Y)
-            return new net.minecraft.world.item.ItemStack(com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.SCRAP.get());
+            return new ItemStack(mio_icif_normal.SCRAP.get());
         return super.slotGhost(slot);
     }
 

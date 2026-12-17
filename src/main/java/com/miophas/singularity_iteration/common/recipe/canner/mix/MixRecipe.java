@@ -11,6 +11,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
+import net.minecraft.world.level.block.Blocks;
 
 @SuppressWarnings("null")
 public class MixRecipe implements Recipe<MixRecipeInput>, IRecipeProcessingInfo {
@@ -98,7 +99,7 @@ private final int processingTime;
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.CAULDRON);
+        return new ItemStack(Blocks.CAULDRON);
     }
 
     // Getters

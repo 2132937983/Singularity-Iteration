@@ -16,6 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.network.chat.MutableComponent;
 
 /**
  * Particle Polymerizer screen. 0.1.11.8: 248 x 212 with an implosion record in place of the arrow, as a laboratory would
@@ -175,7 +176,7 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         g.drawString(font, fit(Component.empty().append(job.get(0).input().getHoverName()).append(" \u2192 ").append(last.result().getHoverName()), right - left),
             left, ly, ReadoutPanel.TEXT, false);
         PolymerizerProcess p = st.process();
-        net.minecraft.network.chat.MutableComponent l2 = job.size() > 1
+        MutableComponent l2 = job.size() > 1
             ? Component.translatable(K + "stage", stage + 1, job.size(), st.result().getHoverName()).copy() : Component.empty();
         if (p.densityFrom() > 0 && p.densityTo() > 0) {
             if (!l2.getString().isEmpty()) l2.append(" \u00B7 ");

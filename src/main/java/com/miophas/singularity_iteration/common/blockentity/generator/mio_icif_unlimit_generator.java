@@ -8,6 +8,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_bat;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
 
 @SuppressWarnings("null")
 public class mio_icif_unlimit_generator extends AbstractGeneratorBlockEntity {
@@ -46,7 +48,7 @@ public class mio_icif_unlimit_generator extends AbstractGeneratorBlockEntity {
 
         blockEntity.updateActiveState(level, pos, true);
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     @Override
@@ -75,7 +77,7 @@ public class mio_icif_unlimit_generator extends AbstractGeneratorBlockEntity {
             return;
         }
 
-        if (chargeStack.getItem() instanceof com.miophas.singularity_iteration.common.item.normal.mio_icif_bat battery) { // NOPMD
+        if (chargeStack.getItem() instanceof mio_icif_bat battery) { // NOPMD
             long currentEnergy = battery.getEnergy(chargeStack);
             long batteryMaxEnergy = battery.getMaxEnergy();
             long batteryChargeRate = battery.getChargeRate();

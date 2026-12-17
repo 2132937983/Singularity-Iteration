@@ -8,6 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.Tag;
 import net.neoforged.neoforge.common.util.INBTSerializable;
+import net.minecraft.nbt.IntTag;
 
 /**
  * Reference implementation of HU (Heat Units) heat storage.
@@ -175,7 +176,7 @@ public class HeatStorage implements IHeatStorage, INBTSerializable<Tag> {
     public void deserializeNBT(HolderLookup.Provider provider, Tag nbt) {
         if (nbt instanceof LongTag longNbt) {
             setHeat(longNbt.getAsLong());
-        } else if (nbt instanceof net.minecraft.nbt.IntTag intNbt) {
+        } else if (nbt instanceof IntTag intNbt) {
             setHeat(intNbt.getAsInt());
         }
     }

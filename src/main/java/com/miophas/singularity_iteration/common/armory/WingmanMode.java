@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import java.util.Locale;
+
 /**
  * Tactical modes of a Wingman (0.1.8.0). The owner sets the mode for all Wingmen at once in
  * the Armory section of the Singularity Management Panel.
@@ -32,6 +34,6 @@ public enum WingmanMode {
     }
 
     public String key() {
-        return "gui.mio_icif.wingman.mode." + name().toLowerCase(java.util.Locale.ROOT);
+        return "gui.mio_icif.wingman.mode." + name().toLowerCase(Locale.ROOT);
     }
 }

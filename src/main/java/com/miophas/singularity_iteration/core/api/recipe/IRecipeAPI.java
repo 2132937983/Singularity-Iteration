@@ -9,6 +9,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 import java.util.Optional;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * <p><b>EN:</b> The recipe types of the SI machines, for addons that add or read machine recipes.
@@ -223,7 +224,7 @@ public interface IRecipeAPI {
     /**
      * Finds the fermenter recipe that ferments the input fluid (the amount is not checked).
      */
-    default Optional<? extends RecipeHolder<?>> findFermenterRecipe(net.neoforged.neoforge.fluids.FluidStack input, Level level) {
+    default Optional<? extends RecipeHolder<?>> findFermenterRecipe(FluidStack input, Level level) {
         return Optional.empty();
     }
 
@@ -276,11 +277,11 @@ public interface IRecipeAPI {
 
     // ========== Fluid refining recipe API ==========
 
-    Optional<? extends RecipeHolder<?>> findFluidRefiningRecipe(ItemStack inputItem, net.neoforged.neoforge.fluids.FluidStack inputFluid, Level level);
+    Optional<? extends RecipeHolder<?>> findFluidRefiningRecipe(ItemStack inputItem, FluidStack inputFluid, Level level);
 
-    Optional<? extends RecipeHolder<?>> findFluidRefiningRecipeForFluid(net.neoforged.neoforge.fluids.FluidStack fluid, Level level);
+    Optional<? extends RecipeHolder<?>> findFluidRefiningRecipeForFluid(FluidStack fluid, Level level);
 
-    net.neoforged.neoforge.fluids.FluidStack getFluidRefiningOutputFluid(RecipeHolder<?> recipe);
+    FluidStack getFluidRefiningOutputFluid(RecipeHolder<?> recipe);
 
     // ========== Recipe information API ==========
 

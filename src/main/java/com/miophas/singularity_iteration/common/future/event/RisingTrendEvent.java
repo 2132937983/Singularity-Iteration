@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.future.event;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import java.util.function.DoubleSupplier;
 
 
 /**
@@ -23,7 +24,7 @@ public class RisingTrendEvent extends FuturePriceEvent {
     }
     
     @Override
-    public int applyEffect(int currentPrice, int basePrice, int dayOffset, java.util.function.DoubleSupplier random) {
+    public int applyEffect(int currentPrice, int basePrice, int dayOffset, DoubleSupplier random) {
         // Base rise is 5% - 15%. The intensity changes it.
         double baseRise = 0.05 + (0.10 * intensity);
         // The rise increases each day. The last day has the largest rise.

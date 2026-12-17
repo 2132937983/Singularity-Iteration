@@ -24,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.world.entity.OwnableEntity;
 
 /**
  * 0.1.11.234 (SlashBlade collab B2): the SlashBlade content of the collab blades, registered into SlashBlade's registries
@@ -123,7 +124,7 @@ final class SiSlashBladeContent {
     /** 0.1.11.238: an ally, a pet of the user, or (for a Wingman) its owner: never a target. */
     private static boolean friend(LivingEntity user, LivingEntity e) {
         return user.isAlliedTo(e) || e.isAlliedTo(user)
-            || e instanceof net.minecraft.world.entity.OwnableEntity own && user.getUUID().equals(own.getOwnerUUID());
+            || e instanceof OwnableEntity own && user.getUUID().equals(own.getOwnerUUID());
     }
 
     static void sound(LivingEntity user, SoundEvent sound, float volume, float pitch) {

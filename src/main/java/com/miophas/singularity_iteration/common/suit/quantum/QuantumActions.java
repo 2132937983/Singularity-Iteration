@@ -36,6 +36,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.suit.ManeuverMode;
+import com.miophas.singularity_iteration.common.suit.ManeuverRules;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 
 /**
  * Quantum actions (0.1.10.0): the five built-in actions, addon actions of the public API, and the
@@ -195,8 +203,8 @@ public final class QuantumActions {
         }
         if (!fired) return;
         // 0.1.11.79: "Kamui!" and "Domain Expansion!" (the jump with a decoy is granted where the decoy is placed)
-        if (kind == Kind.PHASE) com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "phase_shift", "phase");
-        else if (kind == Kind.DILATION) com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "time_warp", "warp");
+        if (kind == Kind.PHASE) SiAdvancements.grant(player, "phase_shift", "phase");
+        else if (kind == Kind.DILATION) SiAdvancements.grant(player, "time_warp", "warp");
         if (tunnel) {
             QuantumSynergies.combo(player, QuantumSynergies.COMBO_TUNNEL);
             s.lastBlink = -1000;                                  // one discount per blink
@@ -224,7 +232,7 @@ public final class QuantumActions {
         if (e instanceof Player other) return pvpSwitch && player.server.isPvpAllowed() && !other.isCreative() && !player.isAlliedTo(other);
         if (player.isAlliedTo(e)) return false;
         if (e instanceof OwnableEntity own && player.getUUID().equals(own.getOwnerUUID())) return false;
-        if (e instanceof com.miophas.singularity_iteration.common.armory.WingmanEntity w && player.getUUID().equals(w.owner())) return false;
+        if (e instanceof WingmanEntity w && player.getUUID().equals(w.owner())) return false;
         return e instanceof Enemy || e instanceof Mob mob && mob.getTarget() == player;
     }
 
@@ -234,7 +242,7 @@ public final class QuantumActions {
         if (owner == null) return false;
         if (owner == player) return true;
         if (owner instanceof Player other) return !(pvpSwitch && player.server.isPvpAllowed()) || player.isAlliedTo(other);
-        if (owner instanceof com.miophas.singularity_iteration.common.armory.WingmanEntity w && player.getUUID().equals(w.owner())) return true;
+        if (owner instanceof WingmanEntity w && player.getUUID().equals(w.owner())) return true;
         if (owner instanceof OwnableEntity own && player.getUUID().equals(own.getOwnerUUID())) return true;
         return player.isAlliedTo(owner);
     }
@@ -250,8 +258,8 @@ public final class QuantumActions {
     /** True when {@code player} is flying in Phase Breach or Metric Slipstream, arming the Momentum Tunneling blink combo. */
     public static boolean momentumTunnelingReady(ServerPlayer player) {
         return player.getAbilities().flying && !player.isPassenger()
-            && com.miophas.singularity_iteration.common.suit.ManeuverMode.canUse(player)
-            && com.miophas.singularity_iteration.common.suit.ManeuverMode.inPhaseWake(player);
+            && ManeuverMode.canUse(player)
+            && ManeuverMode.inPhaseWake(player);
     }
 
     static boolean blink(ServerPlayer player, QuantumCoreState s, int tier) {
@@ -272,10 +280,10 @@ public final class QuantumActions {
      * client, which draws the landing point with the same rules ({@code QuantumActionFx} landing preview).
      */
     @org.jetbrains.annotations.Nullable
-    public static Vec3 blinkSpot(net.minecraft.world.level.Level level, Player player, double range) {
+    public static Vec3 blinkSpot(Level level, Player player, double range) {
         Vec3 eye = player.getEyePosition(), look = player.getViewVector(1.0F);
         var hit = level.clip(new ClipContext(eye, eye.add(look.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        boolean onTop = hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == net.minecraft.core.Direction.UP;
+        boolean onTop = hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == Direction.UP;
         double reach = hit.getType() == HitResult.Type.MISS ? range : hit.getLocation().distanceTo(eye) - 0.35;
         Vec3 start = player.position();
         double eyeHeight = player.getEyeHeight();
@@ -296,9 +304,9 @@ public final class QuantumActions {
         return null;
     }
 
-    private static boolean fits(net.minecraft.world.level.Level level, Player player, Vec3 spot) {
+    private static boolean fits(Level level, Player player, Vec3 spot) {
         if (!level.getWorldBorder().isWithinBounds(spot.x, spot.z) || spot.y < level.getMinBuildHeight() + 1 || spot.y > level.getMaxBuildHeight()) return false;
-        if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(spot))) return false;
+        if (!level.hasChunkAt(BlockPos.containing(spot))) return false;
         AABB box = player.getBoundingBox().move(spot.subtract(player.position()));
         if (!level.noCollision(player, box)) return false;
         // no landing in lava or fire
@@ -306,7 +314,7 @@ public final class QuantumActions {
     }
 
     /** The feet, the waist and the eyes travel from the start to the spot without a block in the way. */
-    private static boolean clearPath(net.minecraft.world.level.Level level, Player player, Vec3 from, Vec3 to) {
+    private static boolean clearPath(Level level, Player player, Vec3 from, Vec3 to) {
         double[] heights = {0.2, player.getBbHeight() * 0.5, player.getEyeHeight()};
         for (double h : heights) {
             Vec3 a = from.add(0, h, 0), b = to.add(0, h, 0);
@@ -319,8 +327,8 @@ public final class QuantumActions {
         ServerLevel level = player.serverLevel();
         Vec3 look = player.getViewVector(1.0F);
         double tunnelSpeed = momentum
-            ? Math.max(com.miophas.singularity_iteration.common.suit.ManeuverMode.measuredSpeed(player),
-                       com.miophas.singularity_iteration.common.suit.ManeuverRules.PHASE_BREACH_SPEED)
+            ? Math.max(ManeuverMode.measuredSpeed(player),
+                       ManeuverRules.PHASE_BREACH_SPEED)
             : 0.0;
         Vec3 tunnelVel = momentum ? look.scale(tunnelSpeed) : Vec3.ZERO;
         player.teleportTo(level, to.x, to.y, to.z, player.getYRot(), player.getXRot());
@@ -334,9 +342,9 @@ public final class QuantumActions {
             var cue = new SuitPackets.PhaseTransitCue(player.getId(),
                 (float) originCentre.x, (float) originCentre.y, (float) originCentre.z,
                 (float) look.x, (float) look.y, (float) look.z,
-                com.miophas.singularity_iteration.common.suit.ManeuverRules.CUE_PHASE_BREACH);
-            double rangeSq = com.miophas.singularity_iteration.common.suit.ManeuverRules.TRANSIT_SYNC_RANGE
-                           * com.miophas.singularity_iteration.common.suit.ManeuverRules.TRANSIT_SYNC_RANGE;
+                ManeuverRules.CUE_PHASE_BREACH);
+            double rangeSq = ManeuverRules.TRANSIT_SYNC_RANGE
+                           * ManeuverRules.TRANSIT_SYNC_RANGE;
             for (ServerPlayer viewer : level.players()) {
                 if (viewer.distanceToSqr(originCentre) <= rangeSq) SuitPackets.send(viewer, cue);
             }
@@ -449,7 +457,7 @@ public final class QuantumActions {
                 Singularity_Iteration.LOGGER.error("Addon quantum action {} failed to end", key, e);
             }
             if (entry.spec().cooldownTicks() > 0) {
-                NanoCoreState keys = com.miophas.singularity_iteration.common.suit.nano.NanoSuit.state(player);
+                NanoCoreState keys = NanoSuit.state(player);
                 keys.cooldown.put(key, entry.spec().cooldownTicks());
                 keys.dirty();
             }

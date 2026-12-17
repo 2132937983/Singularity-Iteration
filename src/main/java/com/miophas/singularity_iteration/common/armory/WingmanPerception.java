@@ -12,6 +12,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * 0.1.11.223 (cave overhaul G4, decisions four A and five A): what a Wingman knows about the creatures round its owner.
@@ -126,7 +129,7 @@ public final class WingmanPerception {
         return seen;
     }
 
-    private static final java.util.Map<ServerPlayer, it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap> OWNER_SIGHT = new java.util.WeakHashMap<>();
+    private static final Map<ServerPlayer, it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap> OWNER_SIGHT = new WeakHashMap<>();
 
     /** True when {@code e} is tracked: it hunts the owner or one of the owner's Wingmen, fought the owner, or is marked. */
     static boolean tracked(LivingEntity e, ServerPlayer owner) {
@@ -135,7 +138,7 @@ public final class WingmanPerception {
             && (m.getTarget() == owner || m.getTarget() instanceof WingmanEntity t && owner.getUUID().equals(t.owner()))) return true;
         if (e == owner.getLastHurtByMob() && now - owner.getLastHurtByMobTimestamp() < 100) return true;
         if (e == owner.getLastHurtMob() && now - owner.getLastHurtMobTimestamp() < 60) return true;
-        return e == com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.mark(owner);
+        return e == QuantumSynergies.mark(owner);
     }
 
     /**

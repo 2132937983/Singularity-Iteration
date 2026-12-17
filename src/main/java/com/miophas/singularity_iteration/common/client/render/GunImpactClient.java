@@ -45,6 +45,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import net.neoforged.bus.api.EventPriority;
 
 /**
  * Client side of {@link GunImpact} (0.1.11.327, the demo choice "restrained at the hand, force at the target").
@@ -225,7 +226,7 @@ public final class GunImpactClient {
     // ---- the struck mob: hold, stagger, fling and dissolve
 
     // last, so that no listener cancels the render after the pose was pushed (Post would not come to pop it)
-    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onRenderPre(RenderLivingEvent.Pre<?, ?> event) {
         if (STOPS.isEmpty()) return;
         LivingEntity e = event.getEntity();

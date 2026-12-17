@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.material.FlowingFluid;
 
 /**
  * 0.1.11.18: the physics of the water machines (the water kinetic generator and the water generator), shared by the
@@ -80,7 +81,7 @@ public final class WaterPhysics {
         if (!water(fluid)) return 0;
         double own = 0;
         if (!fluid.isSource()) {
-            if (fluid.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING)) own = FALL_SPEED;
+            if (fluid.getValue(FlowingFluid.FALLING)) own = FALL_SPEED;
             else {
                 Vec3 flow = fluid.getFlow(level, pos);
                 own = CANAL_SPEED * Math.abs(flow.x * axis.getStepX() + flow.y * axis.getStepY() + flow.z * axis.getStepZ());

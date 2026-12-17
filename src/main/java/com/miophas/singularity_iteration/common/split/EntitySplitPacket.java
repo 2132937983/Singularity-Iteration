@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import java.util.Arrays;
 
 /**
  * 0.1.11.239 (SlashBlade collab R1): a cut through entities, server to client, as a plane (a point and its normal).
@@ -37,7 +38,7 @@ public record EntitySplitPacket(Vec3 point, Vec3 normal, int[] killed, int[] wou
         buf -> new EntitySplitPacket(buf.readVec3(), buf.readVec3(), buf.readVarIntArray(MAX), buf.readVarIntArray(MAX)));
 
     private static void ids(RegistryFriendlyByteBuf buf, int[] ids) {
-        buf.writeVarIntArray(ids.length <= MAX ? ids : java.util.Arrays.copyOf(ids, MAX));
+        buf.writeVarIntArray(ids.length <= MAX ? ids : Arrays.copyOf(ids, MAX));
     }
 
     @Override

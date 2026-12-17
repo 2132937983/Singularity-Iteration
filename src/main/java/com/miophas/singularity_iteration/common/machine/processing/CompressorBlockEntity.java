@@ -15,6 +15,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.processing.Pressing;
+import com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe;
+import com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
+import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 
 /**
  * 电力压缩机方块实体类
@@ -22,17 +31,17 @@ import org.jetbrains.annotations.Nullable;
  * 拥有4个物品槽：输入槽、电池槽、输出槽、额外槽
  */
 @SuppressWarnings("null")
-public class CompressorBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> implements com.miophas.singularity_iteration.core.api.machine.ProcessCost.Source {
+public class CompressorBlockEntity extends SingleInputMachineBlockEntity<mio_icif_CompressorRecipe> implements ProcessCost.Source {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput, com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeCache = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes.COMPRESSOR_TYPE);
+    private final RecipeLookupCache<mio_icif_CompressorRecipeInput, mio_icif_CompressorRecipe> recipeCache = new RecipeLookupCache<>(mio_icif_ModRecipes.COMPRESSOR_TYPE);
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
-    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeLogic =
-        new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
-            (lvl, input) -> recipeCache.find(lvl, new com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput(input)),
-            com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe::getIngredientCount, (recipe, registries) -> recipe.getResult());
+    private final SingleInputRecipe<mio_icif_CompressorRecipe> recipeLogic =
+        new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+            (lvl, input) -> recipeCache.find(lvl, new mio_icif_CompressorRecipeInput(input)),
+            mio_icif_CompressorRecipe::getIngredientCount, (recipe, registries) -> recipe.getResult());
 
     @Override
-    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe> recipeLogic() {
+    protected SingleInputRecipe<mio_icif_CompressorRecipe> recipeLogic() {
         return recipeLogic;
     }
 
@@ -156,8 +165,8 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
             return false;
         }
 
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes.COMPRESSOR_TYPE.get(), stack,
-            com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput::new);   // 0.1.11.300: shared
+        return RecipeProbe.has(level, mio_icif_ModRecipes.COMPRESSOR_TYPE.get(), stack,
+            mio_icif_CompressorRecipeInput::new);   // 0.1.11.300: shared
     }
 
     /**
@@ -175,14 +184,14 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
  * @return 当前配方（如果有
  */
     @Nullable
-    public com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe getCurrentRecipe() {
+    public mio_icif_CompressorRecipe getCurrentRecipe() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (level == null || input.isEmpty()) {
             return null;
         }
 
-        com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput recipeInput =
-            new com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput(input);
+        mio_icif_CompressorRecipeInput recipeInput =
+            new mio_icif_CompressorRecipeInput(input);
 
         var recipe = recipeCache.find(level, recipeInput);
 
@@ -199,8 +208,8 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
      * input, the stock 300 t at 2 EU/t.
      */
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.ProcessCost processCost() {
-        return com.miophas.singularity_iteration.common.processing.Pressing.cost(getCurrentRecipe());
+    public ProcessCost processCost() {
+        return Pressing.cost(getCurrentRecipe());
     }
 
     /**
@@ -209,9 +218,9 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
      */
     @Override
     protected long getProcessingCapacity() {
-        double perOperation = frozenOperationEnergy(com.miophas.singularity_iteration.common.processing.Pressing.MAX_OPERATION_ENERGY
+        double perOperation = frozenOperationEnergy(Pressing.MAX_OPERATION_ENERGY
             * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier());   // 0.1.11.294: frozen past one tick
-        return baseCapacity + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS
+        return baseCapacity + upgradeStats.getEnergyStorageCount() * MachineUpgradeStats.ENERGY_STORAGE_BONUS
             + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());   // 0.1.11.286: or one tick of parallel operations
     }
 
@@ -256,7 +265,7 @@ tick 更新逻辑
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
 
         // 更新方块状态（运行/停止
-    blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+    blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     @Override
@@ -267,7 +276,7 @@ tick 更新逻辑
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.machine.processing.CompressorMenu(id, playerInventory, this);
+        return new CompressorMenu(id, playerInventory, this);
     }
 
 }

@@ -51,6 +51,54 @@ import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import java.util.Set;
+import com.miophas.singularity_iteration.common.advancement.CleanEnergy;
+import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
+import com.miophas.singularity_iteration.common.bootstrap.CommonCoreBootstrap;
+import com.miophas.singularity_iteration.common.builder.BuilderRegistry;
+import com.miophas.singularity_iteration.common.command.BondsCommand;
+import com.miophas.singularity_iteration.common.command.BountyCommand;
+import com.miophas.singularity_iteration.common.command.ChunkLoaderCommand;
+import com.miophas.singularity_iteration.common.command.GridCommand;
+import com.miophas.singularity_iteration.common.command.MarketAuditCommand;
+import com.miophas.singularity_iteration.common.command.MarketToolsCommand;
+import com.miophas.singularity_iteration.common.command.PerfCommand;
+import com.miophas.singularity_iteration.common.command.ReactorAuditCommand;
+import com.miophas.singularity_iteration.common.command.ScannerPriceCommand;
+import com.miophas.singularity_iteration.common.command.ToggleCommand;
+import com.miophas.singularity_iteration.common.command.WealthCommand;
+import com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBlade;
+import com.miophas.singularity_iteration.common.energy.ChunkLoaderPolicy;
+import com.miophas.singularity_iteration.common.energy.GridRulesPacket;
+import com.miophas.singularity_iteration.common.energy.OwnedChunkTickets;
+import com.miophas.singularity_iteration.common.entity.dynamite.mio_icif_dynamite_item;
+import com.miophas.singularity_iteration.common.entity.dynamite.mio_icif_sticky_dynamite_item;
+import com.miophas.singularity_iteration.common.event.CropRegistryEvent;
+import com.miophas.singularity_iteration.common.integration.EnderIOFarmIntegration;
+import com.miophas.singularity_iteration.common.integration.ae2.Ae2Plugin;
+import com.miophas.singularity_iteration.common.item.LargeStacks;
+import com.miophas.singularity_iteration.common.item.cell.mio_icif_cell;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_scrapbox;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_thorium_scrapbox;
+import com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem;
+import com.miophas.singularity_iteration.common.item.tools.OreScannerItem;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_steel_shield;
+import com.miophas.singularity_iteration.common.logistics.LogisticsRegistry;
+import com.miophas.singularity_iteration.common.processing.PipeRecoveryCommand;
+import com.miophas.singularity_iteration.common.processing.UuPricingLifecycle;
+import com.miophas.singularity_iteration.common.suit.SuitRegistry;
+import com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController;
+import com.miophas.singularity_iteration.core.prefab.flight.JetpackKeyHandler;
+import com.miophas.singularity_iteration.core.runtime.crop.CropGrowthMath;
+import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
+import com.miophas.singularity_iteration.core.runtime.processing.AutomationPacing;
+import com.miophas.singularity_iteration.core.runtime.processing.MachineSleep;
+import java.lang.reflect.Method;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 /**
  * <p><b>EN:</b> Mod entry point of Singularity Iteration ({@code mio_icif}; must match
@@ -75,7 +123,7 @@ public class Singularity_Iteration {
     // The constructor for the mod class is the first code that is run when your mod is loaded.
     // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
     public Singularity_Iteration(IEventBus modEventBus, ModContainer modContainer) {
-        com.miophas.singularity_iteration.common.bootstrap.CommonCoreBootstrap.install(modEventBus);
+        CommonCoreBootstrap.install(modEventBus);
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
 
@@ -95,10 +143,10 @@ public class Singularity_Iteration {
 
         // Register trinkets (Curios API integration) - only if Curios is loaded
         // Use reflection to avoid loading CuriosIntegration class when Curios is not installed
-        if (net.neoforged.fml.ModList.get().isLoaded("curios")) {
+        if (ModList.get().isLoaded("curios")) {
             try {
                 Class<?> curiosIntegrationClass = Class.forName("com.miophas.singularity_iteration.common.integration.CuriosIntegration");
-                java.lang.reflect.Method registerMethod = curiosIntegrationClass.getMethod("register", net.neoforged.bus.api.IEventBus.class);
+                Method registerMethod = curiosIntegrationClass.getMethod("register", IEventBus.class);
                 registerMethod.invoke(null, modEventBus);
             } catch (Exception e) {
                 LOGGER.error("Failed to register Curios integration", e);
@@ -120,13 +168,13 @@ public class Singularity_Iteration {
         // Register blocks
         mio_icif_blocks.register(modEventBus);
         // Armory (武装庫) system: block, items, entity, menus, data components
-        com.miophas.singularity_iteration.common.armory.ArmoryRegistry.register(modEventBus);
-        com.miophas.singularity_iteration.common.advancement.CleanEnergy.init(modEventBus);   // 0.1.11.80: clean energy total
+        ArmoryRegistry.register(modEventBus);
+        CleanEnergy.init(modEventBus);   // 0.1.11.80: clean energy total
         // 0.1.8.0: Blueprint Builder (drone hangar) and Armory Material Interface
-        com.miophas.singularity_iteration.common.builder.BuilderRegistry.register(modEventBus);
+        BuilderRegistry.register(modEventBus);
         // 0.1.8.0: Ejector Pipe
-        com.miophas.singularity_iteration.common.logistics.LogisticsRegistry.register(modEventBus);
-        com.miophas.singularity_iteration.common.suit.SuitRegistry.register(modEventBus);
+        LogisticsRegistry.register(modEventBus);
+        SuitRegistry.register(modEventBus);
         
 
 
@@ -137,7 +185,7 @@ public class Singularity_Iteration {
         mio_icif_block_entities.register(modEventBus);
 
         // Register menus
-        com.miophas.singularity_iteration.common.registry.mio_icif_menus.register(modEventBus);
+        mio_icif_menus.register(modEventBus);
 
         // Register tool menus (for tools like OD scanner)
         mio_icif_tool_menus.register(modEventBus);
@@ -149,10 +197,10 @@ public class Singularity_Iteration {
         mio_icif_creativeTabs.register(modEventBus);
 
         // Register custom data components (e.g. BatteryEnergy for stackable crystals)
-        com.miophas.singularity_iteration.common.registry.mio_icif_data_components.DATA_COMPONENTS.register(modEventBus);
+        mio_icif_data_components.DATA_COMPONENTS.register(modEventBus);
 
         // Register our mod's ConfigSpec so that FML can create and load the config file for us
-        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, Singularity_Iteration_Config.SPEC);
+        modContainer.registerConfig(ModConfig.Type.COMMON, Singularity_Iteration_Config.SPEC);
         modEventBus.addListener(this::onConfigReload);
         
         // Register the gatherData method on the mod event bus
@@ -169,12 +217,12 @@ public class Singularity_Iteration {
         // EN: 0.1.8.2: Ender IO Farming Station plants and harvests crop sticks (reflection; only with Ender IO).
         // ZH: 0.1.8.2：Ender IO 农场站可种植与收获作物架（反射；仅在 Ender IO 存在时）。
         // JA: 0.1.8.2：Ender IO の Farming Station が作物棒に植え、収穫する（リフレクション。Ender IO があるときだけ）。
-        if (net.neoforged.fml.ModList.get().isLoaded("enderio")) {
-            com.miophas.singularity_iteration.common.integration.EnderIOFarmIntegration.register(modEventBus);
+        if (ModList.get().isLoaded("enderio")) {
+            EnderIOFarmIntegration.register(modEventBus);
         }
 
         // 0.1.11.233: SlashBlade collab blades (resources, Armory charging, charge glow); only with SlashBlade: Resharped
-        com.miophas.singularity_iteration.common.compat.slashblade.SiSlashBlade.init(modEventBus);
+        SiSlashBlade.init(modEventBus);
 
         // Register tree decorators
         mio_icif_tree_decorators.register(modEventBus);
@@ -202,37 +250,37 @@ public class Singularity_Iteration {
 
         // Register the crop registry event handler.
 
-        modEventBus.register(com.miophas.singularity_iteration.common.event.CropRegistryEvent.class);
+        modEventBus.register(CropRegistryEvent.class);
 
         // Transitional compatibility remains for endpoints not independently implemented.
         // Removing this call is blocked until their side/packet/ABI adapters exist.
         GridEventHandler.init();
-        com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.install();
-        com.miophas.singularity_iteration.common.processing.UuPricingLifecycle.install();
-        com.miophas.singularity_iteration.common.energy.OwnedChunkTickets.install(modEventBus);
-        com.miophas.singularity_iteration.common.energy.ChunkLoaderPolicy.install();   // 0.1.10.11
+        IndependentSiEnergy.install();
+        UuPricingLifecycle.install();
+        OwnedChunkTickets.install(modEventBus);
+        ChunkLoaderPolicy.install();   // 0.1.10.11
 
         // 初始化 AE2 兼容层
-        com.miophas.singularity_iteration.common.integration.ae2.Ae2Plugin.init(modEventBus);
+        Ae2Plugin.init(modEventBus);
 
         // 注册告示牌方块到 BlockEntityType
         modEventBus.addListener(this::onBlockEntityTypeAddBlocks);
     }
 
     private static void syncVoltageOverloadConfig() {
-        com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode
+        IndependentEnergyMode
             .setVoltageOverload(Singularity_Iteration_Config.ENERGY_NET_ENABLE_VOLTAGE_OVERLOAD.get());
-        com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode
+        IndependentEnergyMode
             .setLineLossModel(Singularity_Iteration_Config.ENERGY_NET_LINE_LOSS.get());
-        com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode
+        IndependentEnergyMode
             .setDispatchMode(Singularity_Iteration_Config.ENERGY_NET_DISPATCH_MODE.get());   // 0.1.10.22
-        com.miophas.singularity_iteration.core.runtime.processing.AutomationPacing
+        AutomationPacing
             .setEnabled(Singularity_Iteration_Config.AUTOMATION_PACING.get());   // 0.1.10.7
-        com.miophas.singularity_iteration.core.runtime.processing.MachineSleep
+        MachineSleep
             .setEnabled(Singularity_Iteration_Config.MACHINE_SLEEP.get());       // 0.1.10.8
-        com.miophas.singularity_iteration.core.runtime.crop.CropGrowthMath
+        CropGrowthMath
             .setStrictIc2Rules(Singularity_Iteration_Config.CROPS_STRICT_IC2.get());   // 0.1.10.38
-        com.miophas.singularity_iteration.common.energy.ChunkLoaderPolicy.configure(   // 0.1.10.11
+        ChunkLoaderPolicy.configure(   // 0.1.10.11
             Singularity_Iteration_Config.CHUNK_LOADERS_ENABLED.get(),
             Singularity_Iteration_Config.CHUNK_LOADERS_MAX_PER_LOADER.get(),
             Singularity_Iteration_Config.CHUNK_LOADERS_MAX_PER_PLAYER.get(),
@@ -241,27 +289,27 @@ public class Singularity_Iteration {
             Singularity_Iteration_Config.CHUNK_LOADERS_EU_PER_CHUNK.get(),
             Singularity_Iteration_Config.CHUNK_LOADERS_RANDOM_TICKS.get(),
             Singularity_Iteration_Config.CHUNK_LOADERS_OWNER_ONLY_EDIT.get());
-        com.miophas.singularity_iteration.common.energy.ChunkLoaderPolicy.setGraceMinutes(Singularity_Iteration_Config.CHUNK_LOADERS_GRACE_MINUTES.get());   // 0.1.11.37
+        ChunkLoaderPolicy.setGraceMinutes(Singularity_Iteration_Config.CHUNK_LOADERS_GRACE_MINUTES.get());   // 0.1.11.37
     }
 
-    private void onConfigReload(net.neoforged.fml.event.config.ModConfigEvent event) {
+    private void onConfigReload(ModConfigEvent event) {
         if(event.getConfig().getSpec()!=Singularity_Iteration_Config.SPEC
-                ||event instanceof net.neoforged.fml.event.config.ModConfigEvent.Unloading)return;
+                ||event instanceof ModConfigEvent.Unloading)return;
         syncVoltageOverloadConfig();
         // 0.1.11.279: the cable tooltip of each client names the server's line loss model
-        if (event instanceof net.neoforged.fml.event.config.ModConfigEvent.Reloading)
-            com.miophas.singularity_iteration.common.energy.GridRulesPacket.broadcast();
+        if (event instanceof ModConfigEvent.Reloading)
+            GridRulesPacket.broadcast();
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
         // 0.1.10.16: the coin's large stacks come from optional mixins; report it if they did not apply
-        com.miophas.singularity_iteration.common.item.LargeStacks.selfCheck();
+        LargeStacks.selfCheck();
         NeoForge.EVENT_BUS.addListener(mio_icif_iridium_driller::onGetEnchantmentLevel);
-        NeoForge.EVENT_BUS.addListener(com.miophas.singularity_iteration.common.item.tools.mio_icif_steel_shield::onShieldBlock);   // 0.1.11.197 (T4)
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) ->
-            com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem.flushAllBackground());   // 0.1.11.198 (T5, U-17)
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent e) ->
-            com.miophas.singularity_iteration.common.item.tools.OreScannerItem.clearKinds());   // 0.1.11.199 (T5b): ore kinds follow tag reloads
+        NeoForge.EVENT_BUS.addListener(mio_icif_steel_shield::onShieldBlock);   // 0.1.11.197 (T4)
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) ->
+            CropAnalyzerItem.flushAllBackground());   // 0.1.11.198 (T5, U-17)
+        NeoForge.EVENT_BUS.addListener((TagsUpdatedEvent e) ->
+            OreScannerItem.clearKinds());   // 0.1.11.199 (T5b): ore kinds follow tag reloads
         // 电动锄：自带时运 3（收获作物掉落受时运加成）
         NeoForge.EVENT_BUS.addListener(mio_icif_electric_hoe::onGetEnchantmentLevel);
 
@@ -269,15 +317,15 @@ public class Singularity_Iteration {
         // written on the main thread (another mod writing them at the same time could drop entries or throw)
         event.enqueueWork(() -> {
             // Register the dispenser behavior for scrap boxes.
-            com.miophas.singularity_iteration.common.item.normal.mio_icif_scrapbox.registerDispenserBehavior();
-            com.miophas.singularity_iteration.common.item.normal.mio_icif_thorium_scrapbox.registerDispenserBehavior();
+            mio_icif_scrapbox.registerDispenserBehavior();
+            mio_icif_thorium_scrapbox.registerDispenserBehavior();
 
             // Register the dispenser behavior for dynamite and sticky dynamite.
-            com.miophas.singularity_iteration.common.entity.dynamite.mio_icif_dynamite_item.registerDispenserBehavior();
-            com.miophas.singularity_iteration.common.entity.dynamite.mio_icif_sticky_dynamite_item.registerDispenserBehavior();
+            mio_icif_dynamite_item.registerDispenserBehavior();
+            mio_icif_sticky_dynamite_item.registerDispenserBehavior();
 
             // 注册流体单元的发射器行为
-            com.miophas.singularity_iteration.common.item.cell.mio_icif_cell.registerDispenserBehaviors();
+            mio_icif_cell.registerDispenserBehaviors();
 
             // 注册橡胶木系列方块的燃烧属性
             registerRubberWoodFlammability();
@@ -327,25 +375,25 @@ public class Singularity_Iteration {
     }
 
     @SubscribeEvent
-    public void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
-        com.miophas.singularity_iteration.core.prefab.flight.JetpackKeyHandler.clearServerStates();
-        com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController.clearServerStates();
+    public void onServerStopping(ServerStoppingEvent event) {
+        JetpackKeyHandler.clearServerStates();
+        JetpackFlightController.clearServerStates();
     }
 
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
-        com.miophas.singularity_iteration.common.command.ToggleCommand.register(event.getDispatcher());
-        com.miophas.singularity_iteration.common.processing.PipeRecoveryCommand.register(event.getDispatcher());
-        com.miophas.singularity_iteration.common.command.PerfCommand.register(event.getDispatcher());   // 0.1.10.7
-        com.miophas.singularity_iteration.common.command.GridCommand.register(event.getDispatcher());   // 0.1.11.30
-        com.miophas.singularity_iteration.common.command.ChunkLoaderCommand.register(event.getDispatcher());   // 0.1.10.11
-        com.miophas.singularity_iteration.common.command.ReactorAuditCommand.register(event.getDispatcher());  // 0.1.10.12
-        com.miophas.singularity_iteration.common.command.MarketAuditCommand.register(event.getDispatcher());   // 0.1.10.21
-        com.miophas.singularity_iteration.common.command.MarketToolsCommand.register(event.getDispatcher());   // 0.1.10.25
-        com.miophas.singularity_iteration.common.command.WealthCommand.register(event.getDispatcher());   // 0.1.10.42
-        com.miophas.singularity_iteration.common.command.BondsCommand.register(event.getDispatcher());   // 0.1.10.43
-        com.miophas.singularity_iteration.common.command.BountyCommand.register(event.getDispatcher());   // 0.1.10.26
-        com.miophas.singularity_iteration.common.command.ScannerPriceCommand.register(event.getDispatcher());   // 0.1.10.36
+        ToggleCommand.register(event.getDispatcher());
+        PipeRecoveryCommand.register(event.getDispatcher());
+        PerfCommand.register(event.getDispatcher());   // 0.1.10.7
+        GridCommand.register(event.getDispatcher());   // 0.1.11.30
+        ChunkLoaderCommand.register(event.getDispatcher());   // 0.1.10.11
+        ReactorAuditCommand.register(event.getDispatcher());  // 0.1.10.12
+        MarketAuditCommand.register(event.getDispatcher());   // 0.1.10.21
+        MarketToolsCommand.register(event.getDispatcher());   // 0.1.10.25
+        WealthCommand.register(event.getDispatcher());   // 0.1.10.42
+        BondsCommand.register(event.getDispatcher());   // 0.1.10.43
+        BountyCommand.register(event.getDispatcher());   // 0.1.10.26
+        ScannerPriceCommand.register(event.getDispatcher());   // 0.1.10.36
     }
 
     private void onBlockEntityTypeAddBlocks(BlockEntityTypeAddBlocksEvent event) {

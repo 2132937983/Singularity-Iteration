@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * 0.1.11.16: the steam repressurizer's mimic: steam in, the vessel heated from the sides (HU), low-pressure steam out.
@@ -26,7 +27,7 @@ public class RepressurizerScreen extends MimicScreen<SteamRepressurizerMenu> {
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y, double time) {
         var in = menu.input.fluid();
-        boolean hot = !in.isEmpty() && net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(in.getFluid()).getPath().contains("superheated");
+        boolean hot = !in.isEmpty() && BuiltInRegistries.FLUID.getKey(in.getFluid()).getPath().contains("superheated");
         double flow = menu.input.amount() >= 10 && menu.heat.get() > 0 ? 0.8 : 0;
         int inColour = hot ? MachineArt.HOT_STEAM : MachineArt.STEAM;
         // 0.1.11.181: the steam in, the vessel with the heat under it, the steam out

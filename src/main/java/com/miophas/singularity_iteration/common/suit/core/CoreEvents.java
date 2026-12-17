@@ -23,6 +23,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.suit.ManeuverMode;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies;
 
 /**
  * Events and the burst of the frame cores (0.1.9.0): the gravity anchor of the Graviton Bulwark
@@ -64,7 +67,7 @@ public final class CoreEvents {
         SuitModules.extract(player, chest, cost);
         s.cooldown.put(DISCHARGE_KEY, CoreConfig.dischargeCooldown());
         ServerLevel level = player.serverLevel();
-        float kinetic = com.miophas.singularity_iteration.common.suit.ManeuverMode.consumeKineticDischarge(player);
+        float kinetic = ManeuverMode.consumeKineticDischarge(player);
         Vec3 look = player.getViewVector(1.0F);
         double r = CoreConfig.dischargeRadius();
         double coneR = kinetic > 0F ? r * (1.55 + 0.35 * kinetic) : r;
@@ -82,7 +85,7 @@ public final class CoreEvents {
             if (distSq > r * r && !inCone) continue;
             if (player.isAlliedTo(e)) continue;
             if (e instanceof OwnableEntity own && player.getUUID().equals(own.getOwnerUUID())) continue;
-            if (e instanceof com.miophas.singularity_iteration.common.armory.WingmanEntity w && player.getUUID().equals(w.owner())) continue;
+            if (e instanceof WingmanEntity w && player.getUUID().equals(w.owner())) continue;
             if (e instanceof Player other && (!pvp || other.isCreative())) continue;
             Vec3 away = e.position().subtract(player.position());
             Vec3 flat = new Vec3(away.x, 0, away.z);
@@ -114,8 +117,8 @@ public final class CoreEvents {
             p.hurtMarked = true;
         }
         if (kinetic > 0F) {
-            com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.combo(
-                player, com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.COMBO_KINETIC_DISCHARGE);
+            QuantumSynergies.combo(
+                player, QuantumSynergies.COMBO_KINETIC_DISCHARGE);
         }
         NanoPackets.broadcast(player, new NanoPackets.Fx(player.getId(), NanoPackets.FX_DISCHARGE, (float) c.x, (float) c.y, (float) c.z,
             (float) coneR, 0, 0, targets.toIntArray(), new float[0]), 96);

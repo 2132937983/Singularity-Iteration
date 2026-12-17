@@ -23,6 +23,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import com.miophas.singularity_iteration.core.api.energy.ICableBlock;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.Vec3;
 
 /** 0.1.11.400: what too much power does to the world: burnt cables and insulation, shocks, and machine blasts. */
 final class OverloadEffects {
@@ -49,18 +59,18 @@ final class OverloadEffects {
             var melted = chunk.getBlockState(at);
             if (level.removeBlock(at, false)) {
                 // 0.1.11.31: the scaffold or wall the cable was laid in stays (it vanished with the cable)
-                if (melted.getBlock() instanceof com.miophas.singularity_iteration.core.api.energy.ICableBlock cable)
-                    engine.afterCommit(level, at, () -> { for (var stack : cable.meltDrops(melted)) net.minecraft.world.level.block.Block.popResource(level, at, stack); });
+                if (melted.getBlock() instanceof ICableBlock cable)
+                    engine.afterCommit(level, at, () -> { for (var stack : cable.meltDrops(melted)) Block.popResource(level, at, stack); });
                 grid.conductors.remove(point(at));
                 grid.accessibilityTick = Long.MIN_VALUE;
                 engine.topology.changed(level, at); removed.add(at);
                 engine.settlement.fusedWires++;
-                com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(level, at, "cable_burnt", "burnt");   // 0.1.11.79: "Mind the Current" for players nearby
+                MioAchievements.at(level, at, "cable_burnt", "burnt");   // 0.1.11.79: "Mind the Current" for players nearby
                 double cx = at.getX() + 0.5, cy = at.getY() + 0.5, cz = at.getZ() + 0.5;
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, cx, cy, cz, 30, 0.1, 0.1, 0.1, 0.05);
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, cx, cy, cz, 15, 0.15, 0.15, 0.15, 0.03);
+                level.sendParticles(ParticleTypes.SMOKE, cx, cy, cz, 30, 0.1, 0.1, 0.1, 0.05);
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, cx, cy, cz, 15, 0.15, 0.15, 0.15, 0.03);
                 if (cableBreakSound != null) {
-                    level.playSound(null, at, cableBreakSound, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+                    level.playSound(null, at, cableBreakSound, SoundSource.BLOCKS, 1.0F, 1.0F);
                 }
             }
         }
@@ -85,7 +95,7 @@ final class OverloadEffects {
             if (be instanceof IEnergyConductor conductor) {
                 engine.afterCommit(level, be, conductor::removeInsulation);   // 0.1.11.32 (E-2)
                 stripped.add(at);
-                com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(level, at, "cable_burnt", "burnt");   // 0.1.11.79: burnt insulation counts too
+                MioAchievements.at(level, at, "cable_burnt", "burnt");   // 0.1.11.79: burnt insulation counts too
             }
         }
         return stripped;
@@ -103,7 +113,7 @@ final class OverloadEffects {
     boolean livingNear(ServerLevel level, WorldGrid grid, AABB box) {
         // 0.1.11.23: the entity sections around the box (it walked every entity of the dimension once per settlement)
         var found = new ArrayList<LivingEntity>(1);
-        level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(LivingEntity.class), box,
+        level.getEntities(EntityTypeTest.forClass(LivingEntity.class), box,
             living -> living.isAlive() && !living.isSpectator(), found, 1);
         return !found.isEmpty();
     }
@@ -120,7 +130,7 @@ final class OverloadEffects {
         for (var entry : shockPlan.entrySet()) {
             var at = entry.getKey();
             double shockEnergy = entry.getValue();
-            var origin = net.minecraft.world.phys.Vec3.atCenterOf(at);
+            var origin = Vec3.atCenterOf(at);
             var box = new AABB(origin.x - 1.5, origin.y - 1.5, origin.z - 1.5,
                 origin.x + 1.5, origin.y + 1.5, origin.z + 1.5);
             var nearby = level.getEntitiesOfClass(LivingEntity.class, box,
@@ -155,10 +165,10 @@ final class OverloadEffects {
      * sampled before {@code applySmallBlockBlast} removes blocks.
      */
     static void applySmallEntityBlast(ServerLevel level, BlockPos center) {
-        var origin = net.minecraft.world.phys.Vec3.atCenterOf(center);
-        var box = new net.minecraft.world.phys.AABB(origin.x - 6.5, origin.y - 6.5, origin.z - 6.5,
+        var origin = Vec3.atCenterOf(center);
+        var box = new AABB(origin.x - 6.5, origin.y - 6.5, origin.z - 6.5,
             origin.x + 6.5, origin.y + 6.5, origin.z + 6.5);
-        var entities = level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+        var entities = level.getEntitiesOfClass(LivingEntity.class, box,
             entity -> entity.isAlive() && !entity.isSpectator());
         if (entities.isEmpty()) return;
         // Sample before neighbour destruction: glass and stone shields both
@@ -209,10 +219,10 @@ final class OverloadEffects {
             float resistance = state.getBlock().getExplosionResistance();
             if (!EnergyNodeRegistry.measuredBlast(type)
                     && (!Float.isFinite(resistance) || resistance < 0 || resistance > 1.0F)) continue;
-            var drops = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)
-                ? net.minecraft.world.level.block.Block.getDrops(state, level, at,
-                    chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK), null, net.minecraft.world.item.ItemStack.EMPTY)
-                : List.<net.minecraft.world.item.ItemStack>of();
+            var drops = level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)
+                ? Block.getDrops(state, level, at,
+                    chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK), null, ItemStack.EMPTY)
+                : List.<ItemStack>of();
             if (level.removeBlock(at, false)) {
                 grid.conductors.remove(point(at));
                 grid.accessibilityTick = Long.MIN_VALUE;
@@ -223,7 +233,7 @@ final class OverloadEffects {
                 engine.settlement.blastBlocks++;
                 // nextInt(4) != 0 is true for 3 of 4 values: keep 3/4 of the drops.
                 for (var drop : drops) if (engine.blockDropRandom.nextInt(4) != 0)
-                    net.minecraft.world.level.block.Block.popResource(level, at, drop);
+                    Block.popResource(level, at, drop);
             }
         }
     }
@@ -246,14 +256,14 @@ final class OverloadEffects {
         removed.add(at);
         engine.settlement.destroyedReceivers++;
         double cx = at.getX() + 0.5, cy = at.getY() + 0.5, cz = at.getZ() + 0.5;
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, cx, cy, cz, 1, 0.0, 0.0, 0.0, 0.0);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, cx, cy, cz, 20, 0.2, 0.2, 0.2, 0.05);
-        level.playSound(null, at, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.BLOCKS, 1.2F, 1.0F);
+        level.sendParticles(ParticleTypes.EXPLOSION, cx, cy, cz, 1, 0.0, 0.0, 0.0, 0.0);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, cx, cy, cz, 20, 0.2, 0.2, 0.2, 0.05);
+        level.playSound(null, at, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.2F, 1.0F);
         applySmallEntityBlast(level, at);
         applySmallBlockBlast(level, grid, at, removed);
         // 0.1.10.12: for the reactor accident audit
         OverloadBlastLog.record(level.dimension().location().toString(), at.getX(), at.getY(), at.getZ(), level.getGameTime());
         GridAlarms.record(level, GridAlarms.Type.MACHINE_EXPLODED, at, 0, packet);   // 0.1.10.22 (G7)
-        com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(level, at, "industrial_accident", "machine_exploded");
+        MioAchievements.at(level, at, "industrial_accident", "machine_exploded");
     }
 }

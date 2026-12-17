@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.network.chat.Component;
 
 /** GESU IV output port: relays core energy to the network at IV tier (see {@link GesuOutputPort}). */
 @SuppressWarnings("null")
@@ -19,7 +20,7 @@ public class mio_icif_gesu_output_iv_entity extends GesuOutputPort {
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.gesu_output_iv");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.gesu_output_iv");
     }
 }

@@ -16,6 +16,7 @@ import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.block.state.BlockState;
 
 @SuppressWarnings("null")
 public class mio_icif_Entity_IC_TNT_Primed extends Entity implements TraceableEntity {
@@ -124,8 +125,8 @@ public class mio_icif_Entity_IC_TNT_Primed extends Entity implements TraceableEn
         return this.entityData.get(DATA_FUSE_ID);
     }
 
-    public net.minecraft.world.level.block.state.BlockState getBlockState() {
-        return com.miophas.singularity_iteration.common.registry.mio_icif_blocks.IC_TNT.get().defaultBlockState();
+    public BlockState getBlockState() {
+        return mio_icif_blocks.IC_TNT.get().defaultBlockState();
     }
 }
 

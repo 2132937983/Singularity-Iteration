@@ -6,6 +6,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.Collection;
+import java.util.HashSet;
 
 /**
  * Result of a multiblock structure validation.
@@ -42,7 +44,7 @@ public interface IMultiblockValidationResult {
     final class Builder {
         private boolean valid;
         private String errorMessage = "";
-        private final java.util.Set<BlockPos> structureBlocks = new java.util.HashSet<>();
+        private final Set<BlockPos> structureBlocks = new HashSet<>();
         private final Map<String, Object> structureData = new HashMap<>();
 
         public Builder setValid(boolean valid) { this.valid = valid; return this; }
@@ -51,7 +53,7 @@ public interface IMultiblockValidationResult {
 
         public Builder addBlock(BlockPos pos) { this.structureBlocks.add(pos); return this; }
 
-        public Builder addBlocks(java.util.Collection<BlockPos> positions) { this.structureBlocks.addAll(positions); return this; }
+        public Builder addBlocks(Collection<BlockPos> positions) { this.structureBlocks.addAll(positions); return this; }
 
         public Builder setStructureData(String key, Object value) { this.structureData.put(key, value); return this; }
 

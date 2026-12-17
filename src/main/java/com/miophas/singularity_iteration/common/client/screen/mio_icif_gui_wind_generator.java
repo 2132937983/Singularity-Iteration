@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.function.DoubleUnaryOperator;
 
 /**
  * Wind generator screen. 0.1.11.9: 248 x 204. The wind rose of the dimension's wind field (this small turbine turns
@@ -87,8 +88,8 @@ public class mio_icif_gui_wind_generator extends mio_icif_screen<WindGeneratorMe
         int base = menu.baseHeight.get();
         double k = menu.weather.get() / 100.0 * menu.wind.get() / 750.0;
         double pmax = Math.max(1, k * 192 * 1.1);
-        java.util.function.DoubleUnaryOperator X = h -> px + (h - base) / 192 * pw;
-        java.util.function.DoubleUnaryOperator Y = p -> py + ph - p / pmax * ph;
+        DoubleUnaryOperator X = h -> px + (h - base) / 192 * pw;
+        DoubleUnaryOperator Y = p -> py + ph - p / pmax * ph;
         FcsDraw.line(g, px, (float) Y.applyAsDouble(0), px + pw, (float) Y.applyAsDouble(k * 192), 0.9F, 0xFF23454A);
         int h = Math.max(base, Math.min(base + 192, menu.height.get()));
         FcsDraw.disc(g, (float) X.applyAsDouble(h), (float) Y.applyAsDouble(k * (h - base)), 1.8F, SiGuiTheme.BAD);

@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.util.PacketLimits;
 
 /**
  * Combat statistics of one tower: totals, per-target-type breakdown and a short log
@@ -145,7 +146,7 @@ public final class LaserTowerStats {
         s.energyUsed = buf.readVarLong(); s.volleys = buf.readVarLong(); s.hits = buf.readVarLong(); s.kills = buf.readVarLong();
         s.damage = buf.readDouble();
         readMap(buf, s.hitsByType); readMap(buf, s.killsByType);
-        int n = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(buf, RECENT, "recent shot");
+        int n = PacketLimits.readCount(buf, RECENT, "recent shot");
         for (int i = 0; i < n; i++) {
             s.recent.add(new Recent(buf.readUtf(128), buf.readUtf(64), buf.readFloat(), buf.readBoolean(), buf.readVarLong()));
         }
@@ -157,7 +158,7 @@ public final class LaserTowerStats {
     }
 
     private static void writeMap(FriendlyByteBuf buf, Object2LongOpenHashMap<String> map) {
-        int left = com.miophas.singularity_iteration.common.util.PacketLimits.writeCount(buf, map.size(), MAX_TYPES + 1);
+        int left = PacketLimits.writeCount(buf, map.size(), MAX_TYPES + 1);
         for (Object2LongMap.Entry<String> e : map.object2LongEntrySet()) {
             if (left-- <= 0) break;
             buf.writeUtf(clip(e.getKey(), 128)); buf.writeVarLong(e.getLongValue());
@@ -165,7 +166,7 @@ public final class LaserTowerStats {
     }
 
     private static void readMap(FriendlyByteBuf buf, Object2LongOpenHashMap<String> map) {
-        int n = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(buf, MAX_TYPES + 1, "entity type");
+        int n = PacketLimits.readCount(buf, MAX_TYPES + 1, "entity type");
         for (int i = 0; i < n; i++) map.put(buf.readUtf(128), buf.readVarLong());
     }
 }

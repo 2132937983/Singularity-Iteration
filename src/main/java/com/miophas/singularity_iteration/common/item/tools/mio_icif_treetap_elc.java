@@ -8,6 +8,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
+import java.util.function.Consumer;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /**
  * 电动树脂提取器
@@ -66,7 +71,7 @@ public class mio_icif_treetap_elc extends mio_icif_tool_elc implements ITreeTapI
      * Override. Prevents damage to the electric treetap.
      */
     @Override
-    public <T extends net.minecraft.world.entity.LivingEntity> int damageItem(ItemStack stack, int amount, T entity, java.util.function.Consumer<net.minecraft.world.item.Item> onBroken) {
+    public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<Item> onBroken) {
         // The electric treetap does not take damage through damageItem. It uses energy instead.
         return 0;
     }
@@ -93,13 +98,13 @@ public class mio_icif_treetap_elc extends mio_icif_tool_elc implements ITreeTapI
      * when the hand changes. It used to be added and removed from inventoryTick, so a treetap dropped with Q or moved
      * into a chest left the +2 on the player until relog, and a second treetap in the inventory removed it every tick.
      */
-    private static final net.minecraft.world.item.component.ItemAttributeModifiers REACH = net.minecraft.world.item.component.ItemAttributeModifiers.builder()
+    private static final ItemAttributeModifiers REACH = ItemAttributeModifiers.builder()
         .add(Attributes.BLOCK_INTERACTION_RANGE, new AttributeModifier(REACH_MODIFIER_ID, 2.0, AttributeModifier.Operation.ADD_VALUE),
-            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+            EquipmentSlotGroup.MAINHAND)
         .build();
 
     @Override
-    public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
+    public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
         return REACH;
     }
 

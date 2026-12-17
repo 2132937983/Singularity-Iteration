@@ -27,6 +27,8 @@ import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.BlockItem;
 
 /**
  * 0.1.11.154: the cells around a solar panel that its model (SCXSYGL's models) reaches into, and how the panels tie into a
@@ -222,7 +224,7 @@ public final class SolarFootprint {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getItemStack().getItem() instanceof net.minecraft.world.item.BlockItem item)) return;
+        if (!(event.getItemStack().getItem() instanceof BlockItem item)) return;
         BlockPos at = new BlockPlaceContext(event.getEntity(), event.getHand(), event.getItemStack(), event.getHitVec()).getClickedPos();
         if (allows(takenAt(event.getLevel(), at), item.getBlock().defaultBlockState())) return;
         event.setUseItem(TriState.FALSE);
@@ -243,7 +245,7 @@ public final class SolarFootprint {
                 event.setCanceled(true);
                 if (event.getEntity() instanceof Player player) player.displayClientMessage(Component.translatable("message.mio_icif.solar.cell_taken"), true);
                 // the stack is given back on the server; the client took it already, so send it the inventory again
-                if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                if (event.getEntity() instanceof ServerPlayer player) {
                     player.inventoryMenu.sendAllDataToRemote();
                     player.containerMenu.sendAllDataToRemote();
                 }

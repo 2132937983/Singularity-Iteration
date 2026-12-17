@@ -24,6 +24,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.crafting.RecipeType;
 
 /**
  * 0.1.10.36: the Scanner's own UU pricing for items the published generation neither prices nor denies (above all other
@@ -218,7 +219,7 @@ public final class ScannerPricing {
     /** The items any crafting recipe makes, of any recipe class (smelting and stonecutting outputs stay natural blocks). */
     private static Set<Item> craftedItems(MinecraftServer server) {
         Set<Item> out = new HashSet<>();
-        for (var holder : server.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)) {
+        for (var holder : server.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
             try {
                 ItemStack result = holder.value().getResultItem(server.registryAccess());
                 if (!result.isEmpty()) out.add(result.getItem());

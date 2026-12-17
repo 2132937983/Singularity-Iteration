@@ -34,6 +34,20 @@ import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.huentity.HeatSourceFluidMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import com.miophas.singularity_iteration.core.runtime.energy.OwnedHeatExchange;
+import com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle;
+import java.util.Arrays;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * 流体热源
@@ -48,7 +62,7 @@ import java.util.List;
  * - 热缓冲上限 = 一 tick 产热（与原版 IC2 一致，无过热爆炸）
  */
 @SuppressWarnings("null")
-public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements WorldlyContainer, IHeatGeneratorBlock, IBurnControl, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
+public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implements WorldlyContainer, IHeatGeneratorBlock, IBurnControl, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)            // 0 热流体容器输入（IC2: hotfluidinputSlot, TOP）
@@ -143,7 +157,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         this.inputTank = new FluidTank(FLUID_CAPACITY, fluidStack ->
             fluidStack.getFluid() == Fluids.LAVA ||
             fluidStack.getFluid() == mio_icif_fluids.HOTCOOLANT.get()) {
-                @Override protected void onContentsChanged() { com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_heat_source_fluid.this); }
+                @Override protected void onContentsChanged() { ContainerToTank.markUnsaved(mio_icif_heat_source_fluid.this); }
             };
 
         // 输出流体槽 —— IC2 用 addTankExtract 创建，**没有任何流体谓词**（只出不进由罐角色保证，
@@ -151,9 +165,9 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         // 若罐里出现非产物流体，processHeatExchange 会按 IC2 fillHeatBuffer 的
         // "输出罐流体种类不符 → 不工作" 处理。
         this.outputTank = new FluidTank(FLUID_CAPACITY) {
-                @Override protected void onContentsChanged() { com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_heat_source_fluid.this); }
+                @Override protected void onContentsChanged() { ContainerToTank.markUnsaved(mio_icif_heat_source_fluid.this); }
             };
-        this.combinedFluidHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup
+        this.combinedFluidHandler = FluidTankGroup
             .inputOutput(inputTank, outputTank);
 
         // 初始化热交换器数量
@@ -212,7 +226,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         // 工作状态变化时才更新方块状态
         if (wasWorking != blockEntity.isWorking) {
             BlockState newState = state.setValue(
-                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,
+                StandardMachineBlock.ACTIVE,
                 blockEntity.isWorking);
             level.setBlock(pos, newState, 3);
         }
@@ -221,7 +235,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         blockEntity.handleAutomationUpgrades();
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /** 供 JEI 展示的换热转换：岩浆→绳状熔岩、热冷却剂→冷却剂，1:1，每 mB 放出 {@link #HU_PER_MB} HU。 */
@@ -277,7 +291,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         if (mbToProcess <= 0) return;
 
         var result = new FluidStack(outputFluidType, mbToProcess);
-        if (com.miophas.singularity_iteration.core.runtime.energy.OwnedHeatExchange.exchange(
+        if (OwnedHeatExchange.exchange(
                 inputTank, outputTank, heatStorage, mbToProcess, result, (long) mbToProcess * HU_PER_MB)) setChanged();
     }
 
@@ -300,9 +314,9 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
      */
     private void outputHeat() {
         if (carriedHeat <= 0) return;
-        long moved = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.move(
+        long moved = ThermalOutput.move(
                 heatStorage,
-                com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(this),
+                ThermalOutput.front(this),
                 currentHeatOutput);
         if (moved > 0) {
             // 推出去的也是"实际输出"，一并记账，GUI/Jade 的读数才不会漏掉这一半
@@ -328,7 +342,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         var content = cell ? mio_icif_cells.getCellFluid(input.copyWithCount(1))
             : input.is(Items.LAVA_BUCKET) ? new FluidStack(Fluids.LAVA, FLUID_PER_OPERATION) : FluidStack.EMPTY;
         var empty = cell ? mio_icif_cells.getEmptyCellForStack(input.copyWithCount(1)) : new ItemStack(Items.BUCKET);
-        if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.transfer(itemHandler, INPUT_FLUID_BUCKET_SLOT, INPUT_EMPTY_BUCKET_SLOT, inputTank, content, empty)) setChanged();
+        if (ContainerToTank.transfer(itemHandler, INPUT_FLUID_BUCKET_SLOT, INPUT_EMPTY_BUCKET_SLOT, inputTank, content, empty)) setChanged();
     }
 
     /** 输入罐接受的热流体：岩浆或热冷却液（含流动形态）。 */
@@ -341,11 +355,11 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
      * 这些容器经流体能力倒入输入罐，空容器进空容器输出槽；与旧代码一样，不让两种产物在输出罐混装。
      */
     private boolean emptyOtherHotContainer(ItemStack held) {
-        FluidStack offered = com.miophas.singularity_iteration.common.util.FluidContainerSlots.peek(held);
+        FluidStack offered = FluidContainerSlots.peek(held);
         if (offered.isEmpty() || !isHotFluid(offered.getFluid())) return false;
         Fluid product = offered.getFluid().isSame(Fluids.LAVA) ? mio_icif_fluids.PAHOEHOELAVA.get() : mio_icif_fluids.COOLANT.get();
         if (!outputTank.isEmpty() && outputTank.getFluid().getFluid() != product) return false;
-        return com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler,
+        return FluidContainerSlots.emptyInto(itemHandler,
             INPUT_FLUID_BUCKET_SLOT, INPUT_EMPTY_BUCKET_SLOT, inputTank, mio_icif_heat_source_fluid::isHotFluid);
     }
 
@@ -357,7 +371,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         if (!mio_icif_cells.isEmptyCell(empty) || outputTank.isEmpty() || !outputTank.isFluidValid(outputTank.getFluid())) return;
         var full = mio_icif_cells.getFilledCellForFluidStack(outputTank.getFluid().getFluid());
         var content = mio_icif_cells.getCellFluid(full);
-        if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.drainToContainer(itemHandler, OUTPUT_FLUID_BUCKET_SLOT, OUTPUT_FULL_BUCKET_SLOT, outputTank, content, full)) setChanged();
+        if (ContainerToTank.drainToContainer(itemHandler, OUTPUT_FLUID_BUCKET_SLOT, OUTPUT_FULL_BUCKET_SLOT, outputTank, content, full)) setChanged();
     }
 
     // ==================== 槽位访问 ====================
@@ -370,7 +384,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
             // 输入槽：接受岩浆桶或岩浆/热冷却剂单元
             // 0.1.10.6：也接受热冷却液桶、半满单元和其他模组的岩浆/热冷却液容器
             return stack.is(Items.LAVA_BUCKET) || mio_icif_cells.isCellContainingAnyFluid(stack, Fluids.LAVA, mio_icif_fluids.HOTCOOLANT.get())
-                || com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(stack, mio_icif_heat_source_fluid::isHotFluid);
+                || FluidContainerSlots.holds(stack, mio_icif_heat_source_fluid::isHotFluid);
         } else if (slot == INPUT_EMPTY_BUCKET_SLOT) {
             // 空容器输出槽：不允许手动放入
             return false;
@@ -385,7 +399,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
             return stack.is(mio_icif_resources.HEATCONDUCTOR.get());
         } else if (slot >= UPGRADE_SLOT_START && slot < UPGRADE_SLOT_START + UPGRADE_SLOT_COUNT) {
             // 升级槽：只接受升级组件（与原版 IC2 的 InvSlotUpgrade 一致）
-            return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+            return stack.getItem() instanceof mio_icif_upgrade;
         }
         return false;
     }
@@ -450,7 +464,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
     public IMioIcifCapabilities.IHeatStorage getHeatStorageCapability(@Nullable Direction side) {
         if (side == null) return this;
         Direction facing = getBlockState().getValue(
-            net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+            BlockStateProperties.FACING);
         return side == facing ? this : null;
     }
 
@@ -467,8 +481,8 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
     public void consumeHeat(int amount) {
         heatStorage.consumeHeatInternal(amount, false);
         // 0.1.10.10 (D1/D4): save mark and a throttled update (was: every call)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
-        if (level != null && !level.isClientSide()) com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle.request(this);
+        TickMarks.saved(this);
+        if (level != null && !level.isClientSide()) ClientSyncThrottle.request(this);
     }
 
     public int getInputFluidAmount() {
@@ -490,13 +504,13 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
     public int getInputFluidTypeId() {
         FluidStack fluid = inputTank.getFluid();
         if (fluid.isEmpty()) return -1;
-        return net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(fluid.getFluid());
+        return BuiltInRegistries.FLUID.getId(fluid.getFluid());
     }
 
     public int getOutputFluidTypeId() {
         FluidStack fluid = outputTank.getFluid();
         if (fluid.isEmpty()) return -1;
-        return net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(fluid.getFluid());
+        return BuiltInRegistries.FLUID.getId(fluid.getFluid());
     }
 
     public boolean isWorking() {
@@ -615,7 +629,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         for (int i = 0; i < TOTAL_SLOTS; i++) {
             if (isSlotAccessibleFrom(i, side)) buffer[count++] = i;
         }
-        return java.util.Arrays.copyOf(buffer, count);
+        return Arrays.copyOf(buffer, count);
     }
 
     @Override
@@ -706,7 +720,7 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.huentity.HeatSourceFluidMenu(
+        return new HeatSourceFluidMenu(
                 containerId, playerInventory, this);
     }
 

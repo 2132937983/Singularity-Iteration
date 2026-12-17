@@ -18,11 +18,18 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
+import com.miophas.singularity_iteration.core.api.tool.IToolModeProvider;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 
 /** Ten SI-declared modes with independent, explicit candidate tuning. */
 @SuppressWarnings("deprecation")
-public class mio_icif_laser_miner extends mio_icif_tool_elc implements com.miophas.singularity_iteration.core.api.tool.IToolModeProvider,
-        com.miophas.singularity_iteration.core.api.item.IWeaponItem {
+public class mio_icif_laser_miner extends mio_icif_tool_elc implements IToolModeProvider,
+        IWeaponItem {
     public static final long LASER_MAX_ENERGY = 300_000;
     public static EntityType<mio_icif_laser_bullet> LASER_BULLET_ENTITY;
     private static final String MODE_KEY = "ScexLaserMode";
@@ -76,11 +83,11 @@ public class mio_icif_laser_miner extends mio_icif_tool_elc implements com.mioph
     public static boolean superHeating(ItemStack stack) { return getMode(stack) == Mode.SUPER_HEAT; }
 
     /** The drops smelted as by the Super Heat mode (a drop without a smelting recipe stays as it is). */
-    public static java.util.List<ItemStack> superHeat(net.minecraft.server.level.ServerLevel level, java.util.List<ItemStack> drops) {
+    public static List<ItemStack> superHeat(ServerLevel level, List<ItemStack> drops) {
         var smelted = new ArrayList<ItemStack>();
         for (ItemStack drop : drops) {
-            var input = new net.minecraft.world.item.crafting.SingleRecipeInput(drop);
-            var recipe = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, input, level);
+            var input = new SingleRecipeInput(drop);
+            var recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, input, level);
             if (recipe.isEmpty()) { smelted.add(drop); continue; }
             ItemStack output = recipe.get().value().assemble(input, level.registryAccess());
             if (output.isEmpty()) { smelted.add(drop); continue; }
@@ -121,12 +128,12 @@ public class mio_icif_laser_miner extends mio_icif_tool_elc implements com.mioph
         // beam's colour (G-17: it was orange on a crimson beam)
         player.getCooldowns().addCooldown(this, 4);
         WeaponChargeFx.shot(level, player, hand, mode.cost, FX_COLOR,
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.LASER_SHOT.get(), 0.7F, 0.95F);
+            mio_icif_sounds.LASER_SHOT.get(), 0.7F, 0.95F);
         return InteractionResultHolder.consume(stack);   // no melee swing: the gun recoils instead
     }
 
     /** The bolts of one shot from {@code shooter} along yaw/pitch; pays {@code mode.cost}. False: nothing fired. */
-    private boolean fire(ItemStack stack, net.minecraft.world.entity.LivingEntity shooter, Mode mode, float yawDeg, float pitchDeg) {
+    private boolean fire(ItemStack stack, LivingEntity shooter, Mode mode, float yawDeg, float pitchDeg) {
         Level level = shooter.level();
         var bullets = new ArrayList<mio_icif_laser_bullet>();
         // 0.1.10.36: the 3x3 mode fires one bolt that mines a 3x3 around the block it hits. Before, nine parallel bolts
@@ -178,7 +185,7 @@ public class mio_icif_laser_miner extends mio_icif_tool_elc implements com.mioph
     @Override public boolean canShoot(ItemStack stack) { return hasEnoughEnergy(stack, aiMode(stack).cost); }
 
     @Override
-    public int fireFrom(ItemStack stack, net.minecraft.world.entity.LivingEntity shooter, Vec3 direction, boolean mainHand) {
+    public int fireFrom(ItemStack stack, LivingEntity shooter, Vec3 direction, boolean mainHand) {
         Level level = shooter.level();
         if (level.isClientSide || LASER_BULLET_ENTITY == null || direction.lengthSqr() < 1.0E-6) return -1;
         Mode mode = aiMode(stack);
@@ -188,7 +195,7 @@ public class mio_icif_laser_miner extends mio_icif_tool_elc implements com.mioph
         float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
         if (!fire(stack, shooter, mode, yaw, pitch)) return -1;
         WeaponChargeFx.emit(shooter, mainHand, mode.cost, FX_COLOR);
-        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.LASER_SHOT.get(),
+        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), mio_icif_sounds.LASER_SHOT.get(),
             SoundSource.NEUTRAL, 0.7F, 0.95F + level.random.nextFloat() * 0.1F);
         return AI_COOLDOWN;
     }
@@ -198,20 +205,20 @@ public class mio_icif_laser_miner extends mio_icif_tool_elc implements com.mioph
     }
 
     // ---- equipment console (IToolModeProvider)
-    @Override public java.util.List<net.minecraft.network.chat.Component> toolModes(ItemStack stack) {
-        java.util.List<net.minecraft.network.chat.Component> out = new java.util.ArrayList<>();
+    @Override public List<Component> toolModes(ItemStack stack) {
+        List<Component> out = new ArrayList<>();
         for (Mode mode : Mode.values()) out.add(mode.displayName());
         return out;
     }
     @Override public int toolModeIndex(ItemStack stack) { return getMode(stack).ordinal(); }
-    @Override public java.util.List<net.minecraft.network.chat.Component> toolModeDetails(ItemStack stack, int index) {
+    @Override public List<Component> toolModeDetails(ItemStack stack, int index) {
         Mode mode = Mode.byIndex(index);
-        java.util.List<net.minecraft.network.chat.Component> out = new java.util.ArrayList<>();
-        out.add(net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.detail.cost", mode.cost));
-        out.add(net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.detail.range", (int) mode.range));
-        if (mode.blocks > 0) out.add(net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.detail.blocks", mode.blocks));
-        if (mode.damage > 0) out.add(net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.detail.damage", (int) mode.damage));
-        if (mode.explosion > 0) out.add(net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.detail.explosion", String.format("%.1f", mode.explosion)));
+        List<Component> out = new ArrayList<>();
+        out.add(Component.translatable("tool_mode.mio_icif.detail.cost", mode.cost));
+        out.add(Component.translatable("tool_mode.mio_icif.detail.range", (int) mode.range));
+        if (mode.blocks > 0) out.add(Component.translatable("tool_mode.mio_icif.detail.blocks", mode.blocks));
+        if (mode.damage > 0) out.add(Component.translatable("tool_mode.mio_icif.detail.damage", (int) mode.damage));
+        if (mode.explosion > 0) out.add(Component.translatable("tool_mode.mio_icif.detail.explosion", String.format("%.1f", mode.explosion)));
         return out;
     }
     @Override public void selectToolMode(ItemStack stack, Player player, int index) {

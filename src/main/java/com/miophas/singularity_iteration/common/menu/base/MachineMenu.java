@@ -52,6 +52,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.LoggerFactory;
+import com.mojang.datafixers.util.Pair;
 
 /**
  * 0.1.11.391 (rewrite roadmap R2): the menu of one machine, written as a list. The constructor names the slots by what they
@@ -394,8 +395,8 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
         @Override public boolean mayPlace(ItemStack stack) { return stack.canEquip(worn, player); }
         @Override public int getMaxStackSize() { return 1; }
         /** 0.1.11.401: the outline of the piece while it is empty, as in the player's inventory screen. */
-        @Override public com.mojang.datafixers.util.Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
-            return com.mojang.datafixers.util.Pair.of(InventoryMenu.BLOCK_ATLAS, switch (worn) {
+        @Override public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+            return Pair.of(InventoryMenu.BLOCK_ATLAS, switch (worn) {
                 case HEAD -> InventoryMenu.EMPTY_ARMOR_SLOT_HELMET;
                 case CHEST -> InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE;
                 case LEGS -> InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS;

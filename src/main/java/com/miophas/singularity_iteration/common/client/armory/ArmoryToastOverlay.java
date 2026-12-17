@@ -22,6 +22,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import net.minecraft.Util;
 
 /**
  * Bottom-right pop-up: "Suit maintenance complete" when an Armory finishes repairing and
@@ -64,7 +65,7 @@ public final class ArmoryToastOverlay {
         if (entry == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui) return;
-        long now = net.minecraft.Util.getMillis();
+        long now = Util.getMillis();
         if (entry.shownAt[0] < 0) {
             entry.shownAt[0] = now;
             mc.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.ARMORY_COMPLETE.get(), 1.0F, 0.9F));

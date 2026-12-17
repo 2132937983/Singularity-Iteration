@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
+import com.mojang.serialization.Codec;
 
 /**
  * 0.1.10.38: an electric item or a machine block in a crafting recipe ({@code "type": "mio_icif:electric"} with {@code "item"} or
@@ -25,7 +26,7 @@ import net.neoforged.neoforge.common.crafting.IngredientType;
  * own sub-pattern made and those chains could not be autocrafted. Machine blocks (D14) record the plain block a recipe makes.
  */
 public final class ElectricIngredient implements ICustomIngredient {
-    public static final MapCodec<ElectricIngredient> CODEC = com.mojang.serialization.Codec.mapEither(
+    public static final MapCodec<ElectricIngredient> CODEC = Codec.mapEither(
             BuiltInRegistries.ITEM.byNameCodec().fieldOf("item"),
             TagKey.codec(Registries.ITEM).fieldOf("tag"))
         .xmap(ElectricIngredient::new, i -> i.target);

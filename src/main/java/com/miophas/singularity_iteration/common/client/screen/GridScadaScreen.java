@@ -24,6 +24,9 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
+import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
+import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
 
 /**
  * 0.1.10.22 (G7): the monitoring panel (SCADA) of the energy management terminal, a full-screen data panel in four tabs.
@@ -239,7 +242,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         for (int i = 0; i < s.subnets.size() && sy + 10 <= by + bh; i++) {
             var n = s.subnets.get(i);
             int sx = 10 + col * colW;
-            String text = "#" + (i + 1) + " " + rate(n.generation) + " / " + rate(n.consumption) + "  " + com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.tierName(n.ratedPacket);
+            String text = "#" + (i + 1) + " " + rate(n.generation) + " / " + rate(n.consumption) + "  " + NetworkWalker.tierName(n.ratedPacket);
             ui.text(font.plainSubstrByWidth(text, colW - 6), sx, sy, PanelStyle.TEXT);
             if (++col * colW + colW > width - 12) { col = 0; sy += 10; }
         }
@@ -300,7 +303,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             float load = sn.generation + sn.storageOut <= 0 ? 0 : Math.min(1F, sn.consumption / Math.max(1F, sn.generation + sn.storageOut));
             int colour = sn.demand > 0 && sn.consumption < sn.demand * 0.95F ? PanelStyle.WARN : PanelStyle.ACCENT;
             g.fill(bx[i], by[i] - 1, bx[i] + bw[i], by[i] + 2, colour);
-            String label = "#" + (i + 1) + " " + com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.tierName(sn.ratedPacket);
+            String label = "#" + (i + 1) + " " + NetworkWalker.tierName(sn.ratedPacket);
             ui.text(font.plainSubstrByWidth(label, bw[i]), bx[i], by[i] - 11, PanelStyle.TEXT);
             String flow = rate(sn.generation) + " → " + rate(sn.consumption);
             ui.small(flow, bx[i], by[i] + 5, bw[i], PanelStyle.DIM);
@@ -383,7 +386,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             ui.text(flow, cFlow, y + 5, PanelStyle.TEXT);
             ui.text(d.category() == Category.STORAGE && d.capacity() > 0
                 ? String.format(Locale.ROOT, "%.0f %%", 100.0 * d.stored() / d.capacity()) : rate(d.rated()), cRated, y + 5, PanelStyle.DIM);
-            ui.text(d.voltage() > 0 ? DspUi.compact(d.voltage()) + " " + com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.tierName(d.voltage()) : "-", cVolt, y + 5, PanelStyle.DIM);
+            ui.text(d.voltage() > 0 ? DspUi.compact(d.voltage()) + " " + NetworkWalker.tierName(d.voltage()) : "-", cVolt, y + 5, PanelStyle.DIM);
             if (d.switchable()) {
                 ui.button(width - 52, y + 2, 40, 14, Component.translatable(d.disabled() ? K + "off" : K + "on"), !d.disabled(), true,
                     () -> PacketDistributor.sendToServer(new EnergyTerminalTogglePacket(menu.containerId, d.pos())));
@@ -451,10 +454,10 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             else if (type.equals("melt") || type.equals("insulation")) detail += " · " + Component.translatable(K + "count", a.detail()).getString();
             else if (type.equals("shortfall")) {
                 // 0.1.11.277: the reason, when the alarm carries one
-                var reasons = com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.values();
+                var reasons = PowerDiagnosis.Reason.values();
                 if (a.detail() > 0 && a.detail() < reasons.length)
-                    detail += " · " + com.miophas.singularity_iteration.common.client.energy.PowerReasonText.headline(
-                        new com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Result(reasons[a.detail()], 0, 0, a.pos(), 0, 0, 0, 0, 0, java.util.List.of())).getString();
+                    detail += " · " + PowerReasonText.headline(
+                        new PowerDiagnosis.Result(reasons[a.detail()], 0, 0, a.pos(), 0, 0, 0, 0, 0, List.of())).getString();
                 detail += " · " + rate(a.value());
             }
             else if (type.equals("explosion") && a.value() > 0) detail += " · " + DspUi.compact(a.value()) + " EU";

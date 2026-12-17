@@ -19,6 +19,14 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.processing.ProcessStatus;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
+import java.util.Collections;
+import net.minecraft.network.chat.Component;
 
 /**
  * Block entity for the electric centrifuge.
@@ -35,7 +43,7 @@ import java.util.Optional;
 @SuppressWarnings("null")
 public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.centrifuge.mio_icif_CentrifugeRecipeInput, com.miophas.singularity_iteration.common.recipe.centrifuge.mio_icif_CentrifugeRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_CentrifugeRecipes.CENTRIFUGE_TYPE);
+    private final RecipeLookupCache<mio_icif_CentrifugeRecipeInput, mio_icif_CentrifugeRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_CentrifugeRecipes.CENTRIFUGE_TYPE);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -97,8 +105,8 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
 
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.centrifuge_elc");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.centrifuge_elc");
     }
 
     @Override
@@ -128,7 +136,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
             return false;
         }
         // 0.1.11.300: shared, any count
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_CentrifugeRecipes.CENTRIFUGE_TYPE.get(), stack, mio_icif_CentrifugeRecipeInput::new);
+        return RecipeProbe.has(level, mio_icif_CentrifugeRecipes.CENTRIFUGE_TYPE.get(), stack, mio_icif_CentrifugeRecipeInput::new);
     }
 
     /**
@@ -225,7 +233,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     protected boolean canWork() {
         var input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty() || !hasEnoughEnergy() || heatStorage < requiredHeat()) return false;   // 0.1.11.114: the recipe's own minimum heat
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.fits(itemHandler, INPUT_SLOT, 1,
+        return RecipeSlots.fits(itemHandler, INPUT_SLOT, 1,
             OUTPUT_SLOTS, getProcessingResults(input));
     }
 
@@ -240,7 +248,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
             return recipe.get().getAllResults();
         }
         // No recipe matches: return an empty list.
-        return java.util.Collections.emptyList();
+        return Collections.emptyList();
     }
 
     @Override
@@ -271,7 +279,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
      */
     private void finishProcessing() {
         var input = itemHandler.getStackInSlot(INPUT_SLOT);
-        var plan = com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.prepare(itemHandler, INPUT_SLOT, 1,
+        var plan = RecipeSlots.prepare(itemHandler, INPUT_SLOT, 1,
             OUTPUT_SLOTS, getProcessingResults(input));
         if (plan.isEmpty()) { stopWork(); return; }
         int completedProgress = progress;
@@ -297,7 +305,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         blockEntity.turnRotor();   // 0.1.11.114
 
         // Update the LIT block state to show if the machine is working.
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+        blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     /**
@@ -347,7 +355,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         if (level == null || !canWorkRedstone()) return false;
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         return !input.isEmpty() && getRecipe(input).isPresent()
-            && com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS, getProcessingResults(input));
+            && RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS, getProcessingResults(input));
     }
 
     public double getRotorSpeed() { return rotorSpeed; }
@@ -399,18 +407,18 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
 
     /** Why the centrifuge runs, heats or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
+        if (level == null) return ProcessStatus.NO_INPUT;
+        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (getRecipe(input).isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        if (!com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS, getProcessingResults(input)))
-            return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
+        if (input.isEmpty()) return ProcessStatus.NO_INPUT;
+        if (getRecipe(input).isEmpty()) return ProcessStatus.NO_RECIPE;
+        if (!RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS, getProcessingResults(input)))
+            return ProcessStatus.OUTPUT_FULL;
         if (heatStorage < requiredHeat()) return hasEnoughEnergy()
-            ? com.miophas.singularity_iteration.common.processing.ProcessStatus.HEATING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
-        if (isWorking()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
+            ? ProcessStatus.HEATING : ProcessStatus.NO_POWER;
+        if (isWorking()) return ProcessStatus.RUNNING;
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
+        return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
     }
 
 
@@ -423,7 +431,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         int need = requiredHeat();   // 0.1.11.114: the recipe's heat (it was the fixed 5,000), so a sleeping centrifuge wakes when it is reached
         boolean work = (before >= need) != (heatStorage >= need);
         if (work || heatSignal(before) != heatSignal(heatStorage)) setChanged();
-        else com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        else TickMarks.saved(this);
     }
 
     /** The heat part (0-8) of the comparator output (the comparator of StandardMachines.CENTRIFUGE). */

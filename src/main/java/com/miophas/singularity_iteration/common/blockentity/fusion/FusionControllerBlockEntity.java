@@ -46,6 +46,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import com.miophas.singularity_iteration.common.blockentity.reactor.NukeRadiationZoneManager;
+import com.miophas.singularity_iteration.common.reactor.ReactorBlastEffects;
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * 0.1.11.92: the fusion reactor's controller. It checks the structure ({@link FusionStructure}), runs the plasma
@@ -96,7 +107,7 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
     private static final Map<Level, Set<BlockPos>> LOADED = Collections.synchronizedMap(new WeakHashMap<>());
 
     private final FusionPlasma plasma = new FusionPlasma();
-    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems items = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(SLOTS) {
+    private final StoredItems items = new StoredItems(SLOTS) {
         @Override public int getSlotLimit(int slot) { return slot < FusionBlanket.SLOTS ? 1 : 64; }
         @Override public boolean isItemValid(int slot, ItemStack stack) { return valid(slot, stack); }
         @Override protected void onContentsChanged(int slot) { setChanged(); }
@@ -145,7 +156,7 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
     /** A reactor coolant cell (10k, 30k, 60k): the mitigation until 0.1.11.136, kept for one version. */
     public static boolean isCoolantCell(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id.getNamespace().equals("mio_icif") && COOLANT_CELLS.contains(id.getPath());
     }
 
@@ -209,8 +220,8 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
     }
 
     public static float explosionPower() {
-        return explosionPower(com.miophas.singularity_iteration.common.Singularity_Iteration_Config.FUSION_EXPLOSION_MULTIPLIER.get(),
-            com.miophas.singularity_iteration.common.Singularity_Iteration_Config.REACTOR_EXPLOSION_POWER_LIMIT.get());
+        return explosionPower(Singularity_Iteration_Config.FUSION_EXPLOSION_MULTIPLIER.get(),
+            Singularity_Iteration_Config.REACTOR_EXPLOSION_POWER_LIMIT.get());
     }
 
     static boolean valid(int slot, ItemStack stack) {
@@ -427,34 +438,34 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         float power = explosionPower();
         if (power <= 0) return false;
         BlockPos centre = FusionStructure.tokamak().centre(worldPosition, facing());
-        boolean terrain = com.miophas.singularity_iteration.common.Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get();
+        boolean terrain = Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get();
         // 0.1.11.137: by default no nuclear blast (a tokamak holds a few grams of fuel): the superconducting magnets' stored
         // energy goes off as an ordinary blast at the torus's centre, and the melted hybrid blanket leaves a contaminated zone
-        if (!com.miophas.singularity_iteration.common.Singularity_Iteration_Config.FUSION_NUCLEAR_MELTDOWN.get()) {
+        if (!Singularity_Iteration_Config.FUSION_NUCLEAR_MELTDOWN.get()) {
             for (Player p : server.getEntitiesOfClass(Player.class, new AABB(centre).inflate(64)))
                 p.displayClientMessage(Component.translatable("message.mio_icif.fusion.meltdown_magnet"), false);
             for (int i = 0; i < SLOTS; i++) items.setStackInSlot(i, ItemStack.EMPTY);
             deuterium = tritium = 0;
             BlockPos at = worldPosition;
-            server.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            server.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             server.explode(null, centre.getX() + 0.5, centre.getY() + 0.5, centre.getZ() + 0.5, MAGNET_BLAST_POWER,
                 terrain ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
             // the toroidal field coils hold most of the stored energy: it goes where the coils meet the plasma, all round the ring
             for (BlockPos p : coilBlastPoints(FusionStructure.tokamak().positions(at, facing(), FusionStructure.Part.PLASMA), centre))
                 server.explode(null, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, COIL_BLAST_POWER,
                     terrain ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
-            com.miophas.singularity_iteration.common.blockentity.reactor.NukeRadiationZoneManager.createRadiationZone(server, centre,
+            NukeRadiationZoneManager.createRadiationZone(server, centre,
                 CONTAMINATION_RADIUS, CONTAMINATION_POWER);
             MioAchievements.at(server, at, "meltdown", "reactor_meltdown");
             return true;
         }
         boolean nuclear = terrain;
-        com.miophas.singularity_iteration.common.reactor.ReactorBlastEffects.Prepared blast = null;
+        ReactorBlastEffects.Prepared blast = null;
         if (nuclear) {
             try {
-                blast = com.miophas.singularity_iteration.common.reactor.ReactorBlastEffects.tryPrepare(server, centre, power);
+                blast = ReactorBlastEffects.tryPrepare(server, centre, power);
             } catch (RuntimeException e) {
-                com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Fusion blast admission failed at {}", worldPosition, e);
+                Singularity_Iteration.LOGGER.error("Fusion blast admission failed at {}", worldPosition, e);
                 return false;
             }
             if (blast == null) return true;   // the queue is full: the next tick tries again
@@ -464,7 +475,7 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         for (int i = 0; i < SLOTS; i++) items.setStackInSlot(i, ItemStack.EMPTY);
         deuterium = tritium = 0;
         BlockPos at = worldPosition;
-        server.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        server.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         if (blast != null) blast.present();
         else server.explode(null, centre.getX() + 0.5, centre.getY() + 0.5, centre.getZ() + 0.5, 4.0F, Level.ExplosionInteraction.NONE);
         MioAchievements.at(server, at, "meltdown", "reactor_meltdown");
@@ -631,12 +642,12 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
     }
 
     @Override
-    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
-    public void onDataPacket(net.minecraft.network.Connection connection, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
+    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet,
                              HolderLookup.Provider registries) {
         handleUpdateTag(packet.getTag(), registries);   // only what the update tag carries (not a full load)
     }

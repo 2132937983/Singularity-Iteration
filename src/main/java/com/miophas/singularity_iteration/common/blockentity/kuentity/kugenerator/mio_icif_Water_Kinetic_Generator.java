@@ -24,11 +24,22 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
 import javax.annotation.Nullable;
+import com.miophas.singularity_iteration.common.machine.ClientRunState;
+import com.miophas.singularity_iteration.common.menu.generator.WaterKineticGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 
 @SuppressWarnings("null")
 public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBlockEntity
-        implements com.miophas.singularity_iteration.common.machine.ClientRunState, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
+        implements ClientRunState, BlockEntityCapabilities.KineticOwner {
     /** EN: 0.1.8.1: water-wheel loop sound; "IsGenerating" is synced. ZH: 0.1.8.1：水轮循环音效，“IsGenerating”已同步。JA: 0.1.8.1：水車音。「IsGenerating」は同期済み。 */
     @Override public boolean clientRunning() { return isGenerating; }
 
@@ -81,7 +92,7 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
 
 
     public mio_icif_Water_Kinetic_Generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(type != null ? type : com.miophas.singularity_iteration.common.registry.mio_icif_block_entities.WATER_KINETIC_GENERATOR_ENTITY_TYPE.get(),
+        super(type != null ? type : mio_icif_block_entities.WATER_KINETIC_GENERATOR_ENTITY_TYPE.get(),
               pos, state, SlotLayout.builder().rotor().build(), 0, 0, MAX_RPM);
     }
 
@@ -120,10 +131,10 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
 
         // 0.1.11.11: biome tags first ("deep" in the name also matched the Deep Dark); names only for untagged biomes
         var biome = level.getBiome(worldPosition);
-        if (biome.is(net.minecraft.tags.BiomeTags.IS_RIVER) || biomeName.contains("river")) {
+        if (biome.is(BiomeTags.IS_RIVER) || biomeName.contains("river")) {
             isInValidBiome = true;
             currentBiomeType = BiomeType.RIVER;
-        } else if (biome.is(net.minecraft.tags.BiomeTags.IS_OCEAN) || biome.is(net.minecraft.tags.BiomeTags.IS_BEACH)
+        } else if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_BEACH)
                 || biomeName.contains("ocean") || biomeName.contains("beach")) {
             isInValidBiome = true;
             currentBiomeType = BiomeType.OCEAN;
@@ -145,7 +156,7 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
             return;
         }
 
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         BlockPos frontPos = worldPosition.relative(facing);
 
         FluidState frontFluidState = level.getFluidState(frontPos);
@@ -170,7 +181,7 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
         wakeFactor = 1;
         meanOutput = 0;
         if (rotor == null || level == null) return 0;
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         BlockPos front = worldPosition.relative(facing);
         checkBiome();
         WaterPhysics.Source biome = biomeSourceCached;
@@ -185,7 +196,7 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
             BlockPos at = worldPosition.relative(facing, k);
             if (!level.isLoaded(at)) break;
             if (level.getBlockEntity(at) instanceof mio_icif_Water_Kinetic_Generator other && other.getRotor() != null
-                    && other.getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING) == facing) {
+                    && other.getBlockState().getValue(BlockStateProperties.FACING) == facing) {
                 wakeFactor = 1 - WaterPhysics.wakeDeficit(k, other.getRotor().getDiameter(other.getRotorStack()));
                 break;
             }
@@ -221,7 +232,7 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
     private void generateAndOutputKineticToBack() {
         if (currentKineticOutput <= 0 || level == null) return;
 
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         Direction backDirection = facing.getOpposite();
 
         IMioIcifCapabilities.IKineticStorage backKinetic = KineticOutput.neighbour(this, backDirection);
@@ -294,8 +305,8 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
     }
 
     @Override
-    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -325,7 +336,7 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
         lastVisualRotor = rotor.copy();
         lastVisualOutput = currentKineticOutput;
         lastVisualGenerating = isGenerating;
-        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
     @Override
@@ -336,7 +347,7 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.WaterKineticGeneratorMenu(containerId, playerInventory, this);
+        return new WaterKineticGeneratorMenu(containerId, playerInventory, this);
     }
 
     @Override
@@ -361,8 +372,8 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
         return new int[]{ROTOR_SLOT};
     }
 
-    public net.neoforged.neoforge.items.IItemHandler createItemHandler() {
-        return new net.neoforged.neoforge.items.IItemHandlerModifiable() {
+    public IItemHandler createItemHandler() {
+        return new IItemHandlerModifiable() {
             @Override
             public int getSlots() { return itemHandler.getSlots(); }
 

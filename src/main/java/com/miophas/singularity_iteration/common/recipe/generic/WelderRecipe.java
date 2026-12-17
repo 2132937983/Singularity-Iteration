@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * 焊接机配方
@@ -35,6 +36,6 @@ public class WelderRecipe extends AbstractSingleInputRecipe<mio_icif_SingleItemR
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.CAMPFIRE);
+        return new ItemStack(Blocks.CAMPFIRE);
     }
 }

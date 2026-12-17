@@ -17,6 +17,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 
 /**
  * 0.1.11.288: the own shield points on screen ({@link com.miophas.singularity_iteration.common.suit.SuitShield}).
@@ -68,19 +71,19 @@ public final class ShieldHud {
             if (trend < 0 && !SuitSensorData.shieldBooting()) {
                 rechargeAt = ms;
                 // 0.1.11.333: a low beacon rise as the refill starts (own only)
-                play(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, 0.9F, 0.28F);
+                play(SoundEvents.BEACON_ACTIVATE, 0.9F, 0.28F);
             }
             trend = 1;
         }
         // 0.1.11.333: a light amethyst chime when it is full again
-        if (now >= max - 0.01F && before < max - 0.01F) play(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.55F);
+        if (now >= max - 0.01F && before < max - 0.01F) play(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.55F);
         if (now >= max - 0.01F) wasBroken = false;
     }
 
-    private static void play(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
+    private static void play(SoundEvent sound, float pitch, float volume) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
-        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, volume));
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 
     /** True while the shield row shows (an online deflector, a mode that takes damage, the HUD not hidden). */

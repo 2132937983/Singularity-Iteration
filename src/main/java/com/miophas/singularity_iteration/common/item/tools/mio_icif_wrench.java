@@ -35,6 +35,15 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import com.miophas.singularity_iteration.common.block.MachineItemData;
+import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
+import com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock;
+import com.miophas.singularity_iteration.common.blockentity.pipe.FluidPipeBlockEntity;
+import com.miophas.singularity_iteration.common.event.WrenchHarvest;
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.LootParams;
 
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
 @SuppressWarnings("null")
@@ -53,10 +62,10 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
      * {@code WrenchHarvest}) wears it by one. Runs only for a real mining break, not for a dismantle.
      */
     @Override
-    public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, net.minecraft.world.entity.LivingEntity miner) {
-        if (!level.isClientSide && com.miophas.singularity_iteration.common.event.WrenchHarvest.wrenchable(state)
+    public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
+        if (!level.isClientSide && WrenchHarvest.wrenchable(state)
                 && !(miner instanceof Player player && player.isCreative())) {
-            stack.hurtAndBreak(1, miner, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+            stack.hurtAndBreak(1, miner, EquipmentSlot.MAINHAND);
         }
         return true;
     }
@@ -114,7 +123,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
             return;
         }
         // spectators, adventure mode, spawn protection and claims: same checks as a vanilla edit
-        if (!com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, pos,
+        if (!BlockEditPermission.canEdit(player, level, pos,
                 event.getFace(), stack)) {
             return;
         }
@@ -211,8 +220,8 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
             return;
         }
 
-        if (pipe instanceof com.miophas.singularity_iteration.common.blockentity.pipe.FluidPipeBlockEntity fluidPipe) {
-            fluidPipe.toggleConnection(com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock.hitSide(state, pos, hitVec, clickedFace));
+        if (pipe instanceof FluidPipeBlockEntity fluidPipe) {
+            fluidPipe.toggleConnection(FluidPipeBlock.hitSide(state, pos, hitVec, clickedFace));
             damageWrench(stack, player, hand);
             return;
         }
@@ -266,17 +275,17 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
      */
     public static void dismantle(Level level, BlockPos pos, BlockState state, Player player, ItemStack wrenchStack, boolean keepContents) {
         // a dismantle removes the block: the break event lets protection mods refuse it
-        if (!level.isClientSide && !com.miophas.singularity_iteration.common.util.BlockEditPermission.canBreak(player, level, pos, state, null, wrenchStack)) {
+        if (!level.isClientSide && !BlockEditPermission.canBreak(player, level, pos, state, null, wrenchStack)) {
             return;
         }
         Block block = state.getBlock();
-        level.playSound(null, pos, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.MACHINE_DEMOLISH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, mio_icif_sounds.MACHINE_DEMOLISH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity != null) {
             // SI machines without their own drop packing keep their inventory inside the item
-            boolean carry = keepContents && block instanceof com.miophas.singularity_iteration.common.block.mio_icif_entity_block
+            boolean carry = keepContents && block instanceof mio_icif_entity_block
                 && state.is(mio_icif_tags.MACHINE) && usesGenericMachineDrops(block);
-            if (carry) com.miophas.singularity_iteration.common.block.MachineItemData.carryContents(blockEntity, level.registryAccess());
+            if (carry) MachineItemData.carryContents(blockEntity, level.registryAccess());
             var custom = WrenchRules.customDrops(level, pos, state);   // 0.1.11.198 (T5, D8)
             try {
                 block.playerWillDestroy(level, pos, state, player);
@@ -284,7 +293,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
                 if (custom != null) custom.forEach(drop -> Block.popResource(level, pos, drop));
                 else Block.dropResources(state, level, pos, blockEntity, player, wrenchStack);
             } finally {
-                com.miophas.singularity_iteration.common.block.MachineItemData.endCarry();
+                MachineItemData.endCarry();
             }
         } else {
             level.destroyBlock(pos, true);
@@ -294,8 +303,8 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
     /** True when the block uses the shared machine drop (blocks with their own packing keep theirs). */
     private static boolean usesGenericMachineDrops(Block block) {
         try {
-            return block.getClass().getMethod("getDrops", BlockState.class, net.minecraft.world.level.storage.loot.LootParams.Builder.class)
-                .getDeclaringClass() == com.miophas.singularity_iteration.common.block.mio_icif_entity_block.class;
+            return block.getClass().getMethod("getDrops", BlockState.class, LootParams.Builder.class)
+                .getDeclaringClass() == mio_icif_entity_block.class;
         } catch (NoSuchMethodException e) {
             return false;
         }
@@ -392,7 +401,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
 
     @Override
     public boolean isValidRepairItem(ItemStack toRepair, ItemStack repair) {
-        return repair.is(net.minecraft.world.item.Items.IRON_INGOT);
+        return repair.is(Items.IRON_INGOT);
     }
 
     @Override

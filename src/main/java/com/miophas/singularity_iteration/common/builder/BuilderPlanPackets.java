@@ -25,6 +25,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import java.util.function.Consumer;
 
 /**
  * 0.1.11.184: the Blueprint Builder's plan for the clients' block hologram (as a schematic mod shows the blocks still to
@@ -53,7 +54,7 @@ public final class BuilderPlanPackets {
     public static final double REACH = 512;   // 0.1.11.186: was 192 (a plan may be very large now)
 
     /** Client side: a received part (set by the client setup; the server never calls it). */
-    public static volatile java.util.function.Consumer<Part> CLIENT_HOOK = p -> { };
+    public static volatile Consumer<Part> CLIENT_HOOK = p -> { };
 
     private static final Map<UUID, Long> LAST = new HashMap<>();
     /** 0.1.11.187: the plans still being sent, by player and builder. */

@@ -45,6 +45,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Vector3f;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
  * 0.1.11.330 (quantum module look, the demo choice "nano weave"): how the self-repair coat of a nano or quantum suit looks and
@@ -357,7 +358,7 @@ public final class SelfRepairClient {
         int i = Math.min(flashHeart, Mth.ceil(p.getMaxHealth() / 2F) - 1);
         int x = left + (i % 10) * 8, y = top - (i / 10) * rowHeight;
         g.setColor(0.45F, 1.0F, 0.7F, 0.85F * a);
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        RenderSystem.enableBlend();
         g.blitSprite(HEART, x, y, 9, 9);
         g.setColor(1, 1, 1, 1);
     }

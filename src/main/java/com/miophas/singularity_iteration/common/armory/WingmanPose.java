@@ -3,6 +3,10 @@ package com.miophas.singularity_iteration.common.armory;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.TridentItem;
 
 /**
  * 0.1.10.13: the arm pose of a Wingman, as pure math (no client classes), so it can be checked
@@ -56,8 +60,8 @@ public final class WingmanPose {
     public static boolean ranged(ItemStack stack) {
         if (stack.isEmpty()) return false;
         var item = stack.getItem();
-        if (item instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem gun && gun.isRanged()) return true;
-        return item instanceof net.minecraft.world.item.ProjectileWeaponItem || item instanceof net.minecraft.world.item.TridentItem;
+        if (item instanceof IWeaponItem gun && gun.isRanged()) return true;
+        return item instanceof ProjectileWeaponItem || item instanceof TridentItem;
     }
 
     /** The {@link Hold} kind of {@code stack}; {@code blade}: the stack is a SlashBlade blade. */
@@ -66,9 +70,9 @@ public final class WingmanPose {
         if (blade) return Hold.BLADE;
         if (!ranged(stack)) return Hold.HELD;
         var item = stack.getItem();
-        if (item instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem) return Hold.RANGED;
-        if (item instanceof net.minecraft.world.item.TridentItem) return Hold.SPEAR;
-        if (item instanceof net.minecraft.world.item.CrossbowItem) return Hold.CROSSBOW;
+        if (item instanceof IWeaponItem) return Hold.RANGED;
+        if (item instanceof TridentItem) return Hold.SPEAR;
+        if (item instanceof CrossbowItem) return Hold.CROSSBOW;
         return Hold.BOW;   // bows and other projectile weapons
     }
 

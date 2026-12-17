@@ -21,6 +21,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import java.util.function.Consumer;
 
 /**
  * 0.1.11.188: the particle streams of the TESU wireless field. A wireless output port or a relay that fills a machine
@@ -36,7 +37,7 @@ public final class TesuWirelessBeams {
     public static final int SEND_EVERY = 10, FRESH = 20, MAX_TARGETS = 64;
 
     /** Client side: a received packet (set by the client setup; the server never calls it). */
-    public static volatile java.util.function.Consumer<Packet> CLIENT_HOOK = p -> { };
+    public static volatile Consumer<Packet> CLIENT_HOOK = p -> { };
 
     /** By dimension: node -> machine -> the game time it was last fed. */
     private static final Map<ResourceKey<Level>, Map<BlockPos, Map<BlockPos, Long>>> FED = new ConcurrentHashMap<>();

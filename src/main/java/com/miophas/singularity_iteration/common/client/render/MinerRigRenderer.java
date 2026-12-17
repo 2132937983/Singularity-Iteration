@@ -38,6 +38,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
+import java.util.HashMap;
+import java.util.WeakHashMap;
 
 /**
  * 0.1.11.254 (miner overhaul K4): the derrick and the moving parts of the miner (batch MN1, models by Gemini), on top of its
@@ -53,7 +55,7 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<MinerBlockEnti
 
     private static final String[] PARTS = {"mast_lower", "mast_upper", "mast_folded", "top_drive", "top_drive_diamond", "top_drive_iridium",
         "laser_head", "chuck", "pipe_joint", "flywheel", "bit", "bit_diamond", "bit_iridium"};
-    private static final Map<String, ModelResourceLocation> MODELS = new java.util.HashMap<>();
+    private static final Map<String, ModelResourceLocation> MODELS = new HashMap<>();
     static {
         for (String part : PARTS)
             MODELS.put(part, ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "block/producer/miner/" + part)));
@@ -67,7 +69,7 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<MinerBlockEnti
         long checked = -100;   // not Long.MIN_VALUE: the difference would overflow
         boolean free;
     }
-    private final Map<MinerBlockEntity, Frame> frames = new java.util.WeakHashMap<>();
+    private final Map<MinerBlockEntity, Frame> frames = new WeakHashMap<>();
 
     public MinerRigRenderer(BlockEntityRendererProvider.Context context) { super(context); }
 

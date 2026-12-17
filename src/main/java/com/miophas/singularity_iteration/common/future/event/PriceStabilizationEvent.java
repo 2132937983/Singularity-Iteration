@@ -1,6 +1,8 @@
 // SCEX 2026-09-12: repaired malformed UTF-8 bytes in comments only.
 package com.miophas.singularity_iteration.common.future.event;
 
+import java.util.function.DoubleSupplier;
+
 
 /**
  * Price stabilization event.
@@ -22,7 +24,7 @@ public class PriceStabilizationEvent extends FuturePriceEvent {
     }
 
     @Override
-    public int applyEffect(int currentPrice, int basePrice, int dayOffset, java.util.function.DoubleSupplier random) {
+    public int applyEffect(int currentPrice, int basePrice, int dayOffset, DoubleSupplier random) {
         // Calculate the deviation from the base price.
         double deviation = (double) (currentPrice - basePrice) / basePrice;
 

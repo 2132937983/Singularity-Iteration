@@ -21,6 +21,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_harvest;
+import com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.menu.producer.HarvestElcMenu;
+import com.miophas.singularity_iteration.core.api.crop.IPlanter;
+import com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor;
+import java.util.ArrayList;
+import net.minecraft.world.Containers;
 
 /**
  * <p><b>EN:</b> Crop Harvester (IC2 Experimental). It scans one position of the 9 x 3 x 9 area
@@ -50,12 +60,12 @@ import java.util.Set;
  * </ul>
  */
 @SuppressWarnings("null")
-public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider {
+public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity implements WorkAreaProvider {
     private int scanIndex;
     /** EN: Ticks the WORKING state stays on after a harvest. ZH: 收割后 WORKING 状态保持的 tick 数。JA: 収穫後に WORKING 状態を保つ tick 数。 */
     public static final int WORKING_HOLD_TICKS = 40;
     /** EN: Drops that did not fit into storage (saved). ZH: 未能放入存储的掉落物（会保存）。JA: 格納できなかったドロップ（保存される）。 */
-    private final List<ItemStack> pendingDrops = new java.util.ArrayList<>();
+    private final List<ItemStack> pendingDrops = new ArrayList<>();
     private int workingHold;
 
     // 对齐 1.7.10 TileEntityCropHavester：15 格收获存储 + 1 格作物分析仪 + 1 格升级，
@@ -83,8 +93,8 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
     public static final long ENERGY_PER_ANALYZER = 100L;
     // 1（扫描）+ 20（一个物品堆）
     public static final long MIN_START_ENERGY = 21L;
-    public static final int SCAN_RADIUS = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.RADIUS;
-    public static final int SCAN_VOLUME = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.VOLUME;
+    public static final int SCAN_RADIUS = CropScanCursor.RADIUS;
+    public static final int SCAN_VOLUME = CropScanCursor.VOLUME;
 
     public mio_icif_harvest_elc(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.HARVEST_ELC_ENTITY_TYPE.get());
@@ -109,7 +119,7 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.HarvestElcMenu(containerId, playerInventory, this);
+        return new HarvestElcMenu(containerId, playerInventory, this);
     }
 
     /** The stacks that wait for a free slot. */
@@ -135,7 +145,7 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
     }
 
     private boolean isCropAnalyzer(ItemStack stack) {
-        return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem;
+        return stack.getItem() instanceof CropAnalyzerItem;
     }
 
     private boolean hasCropAnalyzer() {
@@ -144,7 +154,7 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
 
     /** 对齐原版 InvSlotUpgrade.accepts：升级插件必须声明适用于本机属性。 */
     private boolean isSuitableUpgrade(ItemStack stack) {
-        return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade upgrade
+        return stack.getItem() instanceof mio_icif_upgrade upgrade
             && upgrade.isSuitableFor(stack, getUpgradableProperties());
     }
 
@@ -219,15 +229,15 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
     }
 
     private boolean scanAndHarvest(Level level, BlockPos center) {
-        scanIndex = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.next(scanIndex);
+        scanIndex = CropScanCursor.next(scanIndex);
         setChanged();
         // 水平 ±4（9 格）、垂直 -1..1（3 层），x→z→y 推进，与 IC2 2.8 一致（见 CropScanCursor）
-        BlockPos target = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.target(center, scanIndex);
+        BlockPos target = CropScanCursor.target(center, scanIndex);
         return level.isLoaded(target) && tryHarvestCropStick(level, target);
     }
 
     private boolean tryHarvestCropStick(Level level, BlockPos pos) {
-        if (!(level.getBlockEntity(pos) instanceof com.miophas.singularity_iteration.core.api.crop.IPlanter cropEntity)) {
+        if (!(level.getBlockEntity(pos) instanceof IPlanter cropEntity)) {
             return false;
         }
         if (cropEntity.getPlant() == null) {
@@ -302,7 +312,7 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
      */
     public void dropPending(Level level, BlockPos pos) {
         for (ItemStack stack : pendingDrops) {
-            if (!stack.isEmpty()) net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
+            if (!stack.isEmpty()) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
         }
         pendingDrops.clear();
     }
@@ -361,10 +371,10 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
         else if (workingHold > 0) workingHold--;
         boolean shown = workingHold > 0;
         BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof com.miophas.singularity_iteration.common.block.producer.mio_icif_block_harvest) {
-            boolean currentWorking = state.getValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_harvest.WORKING);
+        if (state.getBlock() instanceof mio_icif_block_harvest) {
+            boolean currentWorking = state.getValue(mio_icif_block_harvest.WORKING);
             if (currentWorking != shown) {
-                level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.block.producer.mio_icif_block_harvest.WORKING, shown), 3);
+                level.setBlock(pos, state.setValue(mio_icif_block_harvest.WORKING, shown), 3);
             }
         }
     }
@@ -374,12 +384,12 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
         super.state(s);
         scanIndex = s.io("CropScanIndex", scanIndex, StateIO.READING);
         s.stacks("PendingDrops", pendingDrops);
-        if (s.loading()) scanIndex = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.restore(scanIndex);
+        if (s.loading()) scanIndex = CropScanCursor.restore(scanIndex);
     }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
-        int r = com.miophas.singularity_iteration.core.runtime.crop.CropScanCursor.RADIUS;
-        return java.util.List.of(com.miophas.singularity_iteration.common.area.WorkArea.box(worldPosition, r, 1, 1, r, com.miophas.singularity_iteration.common.area.WorkArea.FARM));
+    public List<WorkArea> workAreas() {
+        int r = CropScanCursor.RADIUS;
+        return List.of(WorkArea.box(worldPosition, r, 1, 1, r, WorkArea.FARM));
     }
 }

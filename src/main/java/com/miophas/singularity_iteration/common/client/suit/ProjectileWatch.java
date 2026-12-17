@@ -16,6 +16,8 @@ import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 
 /**
  * 0.1.10.23 (FCS P7): the incoming projectile warning of the Threat Sensor. Each client tick it looks at the
@@ -89,8 +91,8 @@ public final class ProjectileWatch {
         warnedHits.addAll(hitsNow);
         if (newHit && beepCooldown == 0) {
             beepCooldown = 6;
-            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                com.miophas.singularity_iteration.common.registry.mio_icif_sounds.FCS_BLAST_BEEP.get(), 1.7F, 0.55F));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                mio_icif_sounds.FCS_BLAST_BEEP.get(), 1.7F, 0.55F));
         }
     }
 

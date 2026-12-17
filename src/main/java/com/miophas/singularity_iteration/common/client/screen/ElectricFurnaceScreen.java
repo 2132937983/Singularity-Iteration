@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.ChatFormatting;
 
 /**
  * 电炉界面. 0.1.11.113 (processing overhaul M6): the instrument screen (docs/gui_processing_machines.md). The figure is the
@@ -125,7 +126,7 @@ public class ElectricFurnaceScreen extends ProcessInstrumentScreen<ElectricFurna
         // 0.1.11.143: an icon in the figure window's corner; the stored experience is in its tooltip
         iconButton(g, 0, ICON_XP, false, ElectricFurnaceMenu.BUTTON_COLLECT_XP, mouseX, mouseY,
             List.of(Component.translatable(K + "collect_xp", f1(menu.storedXpTenths.get() / 10.0)),
-                Component.translatable(K + "tip.collect_xp").withStyle(net.minecraft.ChatFormatting.GRAY)));
+                Component.translatable(K + "tip.collect_xp").withStyle(ChatFormatting.GRAY)));
     }
 
     @Override

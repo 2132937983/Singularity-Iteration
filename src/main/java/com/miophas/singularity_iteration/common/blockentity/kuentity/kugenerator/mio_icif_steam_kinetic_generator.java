@@ -32,6 +32,25 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
+import com.miophas.singularity_iteration.common.block.kugenerator.mio_icif_block_steam_kinetic_generator;
+import com.miophas.singularity_iteration.common.energy.SteamPhysics;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.menu.generator.SteamKineticGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess;
+import com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats;
+import com.miophas.singularity_iteration.core.api.machine.IProducerBlock;
+import com.miophas.singularity_iteration.core.api.machine.IWorkCompleteCallback;
+import com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * 蒸汽动能发生机方块实体：消耗蒸汽产出 KU 动能。
@@ -51,7 +70,7 @@ import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
  * <p>单元槽只为旧存档保留，不再使用；KU 存储的参数见 {@link #KINETIC_CAPACITY} 一带的注释。
  */
 @SuppressWarnings("null")
-public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IProducerBlock, IKineticGeneratorBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity implements IProducerBlock, IKineticGeneratorBlock, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(2)
@@ -141,28 +160,28 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
      *   <li>抽取升级 → 把相邻的蒸汽抽进【蒸汽槽】（INPUT_ONLY，只进不出）。</li>
      * </ul>
      */
-    private final com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent fluidAutomation =
-        new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent(
-            new com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent.Host() {
+    private final FluidAutomationComponent fluidAutomation =
+        new FluidAutomationComponent(
+            new FluidAutomationComponent.Host() {
                 @Override public Level level() { return level; }
                 @Override public BlockPos worldPosition() { return worldPosition; }
                 @Override public IFluidHandler ownFluidHandler() { return combinedFluidHandler; }
                 @Override public IFluidHandler adjacentFluidHandler(BlockPos pos, Direction side) {
                     return getAdjacentFluidHandler(pos, side);
                 }
-                @Override public com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats upgradeStats() {
+                @Override public IMachineUpgradeStats upgradeStats() {
                     recalculateUpgradeStats();
                     return upgradeStats;
                 }
                 @Override public void markUnsaved() { setChanged(); }
                 @Override public void markNeighborUnsaved(BlockPos pos) {
-                    com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent
+                    FluidAutomationComponent
                         .markNeighborUnsaved(level, pos);
                 }
             });
 
-    protected com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats upgradeStats =
-        com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.empty();
+    protected IMachineUpgradeStats upgradeStats =
+        MachineUpgradeStats.empty();
     private boolean upgradeStatsDirty = true;
 
 
@@ -186,19 +205,19 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
         this.waterTank = new FluidTank(WATER_TANK_CAPACITY, fluidStack -> {
             if (fluidStack.isEmpty()) return true;
             return fluidStack.getFluid() == mio_icif_fluids.DISTILLEDWATER.get()
-                || fluidStack.getFluid() == net.minecraft.world.level.material.Fluids.WATER;
+                || fluidStack.getFluid() == Fluids.WATER;
         });
-        this.combinedFluidHandler = new com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup(java.util.List.of(
-            new com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Tank(steamTank,
-                com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Role.INPUT_ONLY),
-            new com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Tank(waterTank,
-                com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Role.IO)));
+        this.combinedFluidHandler = new FluidTankGroup(List.of(
+            new FluidTankGroup.Tank(steamTank,
+                FluidTankGroup.Role.INPUT_ONLY),
+            new FluidTankGroup.Tank(waterTank,
+                FluidTankGroup.Role.IO)));
 
         this.itemHandler = new MachineItemHandler(LAYOUT) {
             @Override
             protected void onContentsChanged(int slot) {
                 // 升级槽变化时重算统计快照（与其它机器的做法一致）
-                if (LAYOUT.isType(slot, com.miophas.singularity_iteration.core.prefab.inventory.SlotType.UPGRADE)) {
+                if (LAYOUT.isType(slot, SlotType.UPGRADE)) {
                     upgradeStatsDirty = true;
                 }
                 setChanged();
@@ -217,7 +236,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
             case TURBINE_SLOT -> stack.is(mio_icif_normal.STEAM_TURBIN.get());
             // 升级槽：只接受升级组件（IC2 的 InvSlotUpgrade 同样只收升级）
             default -> slot >= UPGRADE_SLOT_START && slot < UPGRADE_SLOT_START + UPGRADE_SLOT_COUNT
-                && stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+                && stack.getItem() instanceof mio_icif_upgrade;
         };
     }
 
@@ -226,12 +245,12 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
         if (!upgradeStatsDirty) return;
         upgradeStatsDirty = false;
         if (itemHandler == null) {
-            upgradeStats = com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.empty();
+            upgradeStats = MachineUpgradeStats.empty();
             return;
         }
-        int start = LAYOUT.getStart(com.miophas.singularity_iteration.core.prefab.inventory.SlotType.UPGRADE);
-        int count = LAYOUT.getCount(com.miophas.singularity_iteration.core.prefab.inventory.SlotType.UPGRADE);
-        upgradeStats = com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats
+        int start = LAYOUT.getStart(SlotType.UPGRADE);
+        int count = LAYOUT.getCount(SlotType.UPGRADE);
+        upgradeStats = MachineUpgradeStats
             .fromInventory(itemHandler, start, count);
     }
 
@@ -280,7 +299,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
         }
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /**
@@ -388,10 +407,10 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
 
     /** KU per mB: the vented value (2 steam, 4 superheated, as before) times the gain of a condenser's vacuum. */
     public double kuPerMb(boolean hotSteam) {
-        var state = hotSteam ? com.miophas.singularity_iteration.common.energy.SteamPhysics.SUPERHEATED : com.miophas.singularity_iteration.common.energy.SteamPhysics.STEAM;
+        var state = hotSteam ? SteamPhysics.SUPERHEATED : SteamPhysics.STEAM;
         double gain = exhaustCondensed
-            ? com.miophas.singularity_iteration.common.energy.SteamPhysics.work(state, com.miophas.singularity_iteration.common.energy.SteamPhysics.VACUUM, KINETIC_TURBINE_EFFICIENCY)
-              / com.miophas.singularity_iteration.common.energy.SteamPhysics.work(state, com.miophas.singularity_iteration.common.energy.SteamPhysics.ATMOSPHERE, KINETIC_TURBINE_EFFICIENCY)
+            ? SteamPhysics.work(state, SteamPhysics.VACUUM, KINETIC_TURBINE_EFFICIENCY)
+              / SteamPhysics.work(state, SteamPhysics.ATMOSPHERE, KINETIC_TURBINE_EFFICIENCY)
             : 1;
         return (hotSteam ? KU_PER_MB_SUPERHEATED : KU_PER_MB_STEAM) * gain;
     }
@@ -482,7 +501,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
 
     private IMioIcifCapabilities.IKineticStorage frontKinetic() {
         Direction facing = getBlockState().getValue(
-            net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+            BlockStateProperties.FACING);
         IMioIcifCapabilities.IKineticStorage frontKinetic = KineticOutput.neighbour(this, facing);
         return frontKinetic;
     }
@@ -498,9 +517,9 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     private void updateBlockState(boolean working) {
         if (level == null || level.isClientSide()) return;
         BlockState state = getBlockState();
-        if (state.hasProperty(com.miophas.singularity_iteration.common.block.kugenerator.mio_icif_block_steam_kinetic_generator.LIT)) {
+        if (state.hasProperty(mio_icif_block_steam_kinetic_generator.LIT)) {
             level.setBlock(worldPosition, state.setValue(
-                com.miophas.singularity_iteration.common.block.kugenerator.mio_icif_block_steam_kinetic_generator.LIT, working), 3);
+                mio_icif_block_steam_kinetic_generator.LIT, working), 3);
         }
     }
 
@@ -517,10 +536,10 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats getUpgradeStats() {
+    public IMachineUpgradeStats getUpgradeStats() {
         int start = UPGRADE_SLOT_START;
         int count = UPGRADE_SLOT_COUNT;
-        return com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.fromInventory(itemHandler, start, count);
+        return MachineUpgradeStats.fromInventory(itemHandler, start, count);
     }
 
     @Override
@@ -534,8 +553,8 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     }
 
     @Override
-    public java.util.List<ItemStack> getUpgrades() {
-        java.util.List<ItemStack> upgrades = new java.util.ArrayList<>();
+    public List<ItemStack> getUpgrades() {
+        List<ItemStack> upgrades = new ArrayList<>();
         for (int i = UPGRADE_SLOT_START; i < UPGRADE_SLOT_START + UPGRADE_SLOT_COUNT; i++) {
             ItemStack stack = itemHandler.getStackInSlot(i);
             if (!stack.isEmpty()) {
@@ -576,12 +595,12 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess getEnergyStorage() {
+    public IEnergyStorageAccess getEnergyStorage() {
         return null;
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.IWorkCompleteCallback getWorkCompleteCallback() {
+    public IWorkCompleteCallback getWorkCompleteCallback() {
         return null;
     }
 
@@ -641,7 +660,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     }
 
     @Nullable
-    public net.neoforged.neoforge.energy.IEnergyStorage getEnergyStorageCapability(@Nullable Direction side) {
+    public IEnergyStorage getEnergyStorageCapability(@Nullable Direction side) {
         return null;
     }
 
@@ -673,7 +692,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.SteamKineticGeneratorMenu(containerId, playerInventory, this);
+        return new SteamKineticGeneratorMenu(containerId, playerInventory, this);
     }
 
     // ==================== Getters ====================

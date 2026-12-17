@@ -8,6 +8,10 @@ import java.util.List;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.item.IFeatureToolItem;
+import java.util.ArrayList;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Single entry point for equipment features.
@@ -36,7 +40,7 @@ public final class ArmorFeatures {
     public static List<ArmorFeatureInfo> features(ItemStack stack) {
         if (stack.isEmpty()) return List.of();
         List<ArmorFeatureInfo> base;
-        if (stack.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFeatureToolItem tool) base = tool.getFeatures(stack);
+        if (stack.getItem() instanceof IFeatureToolItem tool) base = tool.getFeatures(stack);
         else if (stack.getItem() instanceof IElectricArmorItem armor) base = armor.getFeatures(stack);
         else base = List.of();
         if (EXTENSIONS.isEmpty()) return base;
@@ -44,7 +48,7 @@ public final class ArmorFeatures {
         for (Extension extension : EXTENSIONS) {
             List<ArmorFeatureInfo> extra = extension.extraFeatures(stack);
             if (extra == null || extra.isEmpty()) continue;
-            if (out == null) out = new java.util.ArrayList<>(base);
+            if (out == null) out = new ArrayList<>(base);
             out.addAll(extra);
         }
         return out == null ? base : List.copyOf(out);
@@ -59,10 +63,10 @@ public final class ArmorFeatures {
         List<ArmorFeatureInfo> extraFeatures(ItemStack stack);
     }
 
-    private static final List<Extension> EXTENSIONS = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final List<Extension> EXTENSIONS = new CopyOnWriteArrayList<>();
 
     public static void registerExtension(Extension extension) {
-        EXTENSIONS.add(java.util.Objects.requireNonNull(extension));
+        EXTENSIONS.add(Objects.requireNonNull(extension));
     }
 
     /**

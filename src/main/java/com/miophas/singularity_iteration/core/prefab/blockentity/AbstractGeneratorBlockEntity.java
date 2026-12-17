@@ -18,6 +18,18 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass;
+import com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch;
+import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
+import com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents;
+import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
  * Base block entity for all generators. It extends the energy block entity.
@@ -28,8 +40,8 @@ import org.jetbrains.annotations.Nullable;
  * <p>Fuel handling goes through {@link IItemAPI}. Addons can register custom fuel types.
  */
 @SuppressWarnings("null")
-public abstract class AbstractGeneratorBlockEntity extends AbstractEnergyBlockEntity implements WorldlyContainer, com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock,
-        com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch {
+public abstract class AbstractGeneratorBlockEntity extends AbstractEnergyBlockEntity implements WorldlyContainer, IGeneratorBlock,
+        IComparatorSource, IGridDispatch {
 
     // ---- 0.1.11.13: the generator framework ------------------------------------------------------------------------
 
@@ -37,19 +49,19 @@ public abstract class AbstractGeneratorBlockEntity extends AbstractEnergyBlockEn
      * The dispatch class of a generator, set by the content mod from its table (core has no catalogue of generators).
      * Generators declared it one by one before; one without an entry is must-run, as before.
      */
-    public static volatile java.util.function.Function<AbstractGeneratorBlockEntity, com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass> DISPATCH =
-        be -> com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass.MUST_RUN;
+    public static volatile Function<AbstractGeneratorBlockEntity, DispatchClass> DISPATCH =
+        be -> DispatchClass.MUST_RUN;
 
     @Override
-    public com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass dispatchClass() {
+    public DispatchClass dispatchClass() {
         var d = DISPATCH.apply(this);
-        return d != null ? d : com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass.MUST_RUN;
+        return d != null ? d : DispatchClass.MUST_RUN;
     }
 
     /** Comparator: the share of the energy storage filled (generators with fuel override it with the fuel left). */
     @Override
     public int comparatorSignal() {
-        return com.miophas.singularity_iteration.core.api.machine.IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
+        return IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
     }
 
     /**
@@ -155,7 +167,7 @@ public abstract class AbstractGeneratorBlockEntity extends AbstractEnergyBlockEn
      * Output multiplier of a generator, by block entity. The mod sets it from its configuration
      * ("GeneratorOutput", one value per generator); addons and other loaders get 1.
      */
-    public static volatile java.util.function.ToDoubleFunction<net.minecraft.world.level.block.entity.BlockEntity> OUTPUT_SCALE = be -> 1.0;
+    public static volatile ToDoubleFunction<BlockEntity> OUTPUT_SCALE = be -> 1.0;
     /** Fraction of an EU left over by {@link #scaleOutput(long)}, carried to the next tick (not saved). */
     private double outputCarry;
 
@@ -176,10 +188,10 @@ public abstract class AbstractGeneratorBlockEntity extends AbstractEnergyBlockEn
     }
 
     /** An exact amount (network-controlled storage) times the output multiplier. */
-    protected com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount scaleOutput(
-            com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount amount) {
+    protected EnergyAmount scaleOutput(
+            EnergyAmount amount) {
         double m = outputScale();
-        return m == 1.0 ? amount : com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.fromDouble(amount.toDouble() * m);
+        return m == 1.0 ? amount : EnergyAmount.fromDouble(amount.toDouble() * m);
     }
 
     /**
@@ -325,8 +337,8 @@ protected static final int CHARGE_SLOT = 1;
         boolean activeThisTick = burnTime > 0;
         if (activeThisTick) {
             long before = energyStorage.getAmount();
-            energyStorage.scexGenerateEnergy(scaleOutput(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.of(energyGenerationRate)), false);
-            com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.generated(this, energyStorage.getAmount() - before, !generating);   // 0.1.11.386
+            energyStorage.scexGenerateEnergy(scaleOutput(EnergyAmount.of(energyGenerationRate)), false);
+            MachineEvents.generated(this, energyStorage.getAmount() - before, !generating);   // 0.1.11.386
             burnTime--;
         }
         generating = activeThisTick;
@@ -334,7 +346,7 @@ protected static final int CHARGE_SLOT = 1;
         if (previousBurn != burnTime || previousEnergy != energyStorage.getAmount()) {
             // Save burn progress without comparator/world notifications on every
             // active tick. Never load a chunk merely to dirty its saved state.
-            if (world instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            if (world instanceof ServerLevel serverLevel) {
                 var chunk = serverLevel.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
                 if (chunk != null) chunk.setUnsaved(true);
             }
@@ -345,7 +357,7 @@ protected static final int CHARGE_SLOT = 1;
     protected void updateActiveState(Level world, BlockPos position, boolean active) {
         BlockState state = world.getBlockState(position);
         var property = state.getBlock().getStateDefinition().getProperty("active");
-        if (property instanceof net.minecraft.world.level.block.state.properties.BooleanProperty flag
+        if (property instanceof BooleanProperty flag
                 && state.getValue(flag) != active) world.setBlock(position, state.setValue(flag, active), 3);
     }
 
@@ -423,11 +435,11 @@ protected static final int CHARGE_SLOT = 1;
     
     /** Lamp state of a generator: green while generating, red when its buffer is full (output blocked), amber otherwise (standby / low output). */
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus() {
-        if (isBurning() || runFlag()) return com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING;
+    public MachineStatus machineStatus() {
+        if (isBurning() || runFlag()) return MachineStatus.RUNNING;
         long cap = getEnergyStorage().getCapacity();
-        if (cap > 0 && getEnergyStorage().getAmount() >= cap) return com.miophas.singularity_iteration.core.api.machine.MachineStatus.BLOCKED;
-        return com.miophas.singularity_iteration.core.api.machine.MachineStatus.NO_POWER;
+        if (cap > 0 && getEnergyStorage().getAmount() >= cap) return MachineStatus.BLOCKED;
+        return MachineStatus.NO_POWER;
     }
 
     /**
@@ -477,13 +489,13 @@ protected static final int CHARGE_SLOT = 1;
     }
 
     @Override
-    public net.minecraft.world.item.ItemStack getFuelSlotItem() {
-        return itemHandler != null ? itemHandler.getStackInSlot(FUEL_SLOT) : net.minecraft.world.item.ItemStack.EMPTY;
+    public ItemStack getFuelSlotItem() {
+        return itemHandler != null ? itemHandler.getStackInSlot(FUEL_SLOT) : ItemStack.EMPTY;
     }
 
     @Override
-    public net.minecraft.world.item.ItemStack getChargeSlotItem() {
-        return itemHandler != null ? itemHandler.getStackInSlot(CHARGE_SLOT) : net.minecraft.world.item.ItemStack.EMPTY;
+    public ItemStack getChargeSlotItem() {
+        return itemHandler != null ? itemHandler.getStackInSlot(CHARGE_SLOT) : ItemStack.EMPTY;
     }
 
     @Override
@@ -520,7 +532,7 @@ protected static final int CHARGE_SLOT = 1;
                 ItemStack rest = fuelStack.copy();
                 rest.shrink(1);
                 itemHandler.setStackInSlot(FUEL_SLOT, rest.isEmpty() ? remainingItem : rest);
-                com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.fuelUsed(this, fuelStack.copyWithCount(1), burnTime);
+                MachineEvents.fuelUsed(this, fuelStack.copyWithCount(1), burnTime);
             }
         }
     }

@@ -11,6 +11,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.world.entity.Entity;
 
 /**
  * 等离子发射器 - 对齐 IC2 1.7.10 的 {@code PlasmaLauncher}。
@@ -77,7 +79,7 @@ public class mio_icif_plasma_launcher extends mio_icif_tool_elc implements IWeap
 
     /** 0.1.11.326: the spooled shot. */
     @Override
-    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         super.inventoryTick(stack, level, entity, slot, selected);
         if (!(entity instanceof Player player) || GunTrigger.due(player, stack) == null) return;
         if (!hasEnoughEnergy(stack, PLASMA_ENERGY_PER_USE)) {
@@ -93,7 +95,7 @@ public class mio_icif_plasma_launcher extends mio_icif_tool_elc implements IWeap
         // 0.1.11.325: the flash, the kick and the sound at once on the shooter's screen (G-03); the flash as large as a
         // Wingman's shot of the same gun (G-18: it was a twentieth of it)
         WeaponChargeFx.shot(level, player, hand, FX_ENERGY, PLASMA_COLOR,
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.PLASMA_SHOT.get(), 1.1F, 0.75F, true);
+            mio_icif_sounds.PLASMA_SHOT.get(), 1.1F, 0.75F, true);
     }
 
     private static void launch(Level level, LivingEntity shooter, Vec3 direction) {
@@ -131,7 +133,7 @@ public class mio_icif_plasma_launcher extends mio_icif_tool_elc implements IWeap
         launch(level, shooter, direction);
         WeaponChargeFx.emit(shooter, mainHand, FX_ENERGY, PLASMA_COLOR);
         level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(),
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.PLASMA_SHOT.get(), SoundSource.NEUTRAL, 1.0F, 0.8F + level.random.nextFloat() * 0.1F);
+            mio_icif_sounds.PLASMA_SHOT.get(), SoundSource.NEUTRAL, 1.0F, 0.8F + level.random.nextFloat() * 0.1F);
         return AI_COOLDOWN;
     }
 }

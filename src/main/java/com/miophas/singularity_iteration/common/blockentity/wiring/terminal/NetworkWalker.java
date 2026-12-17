@@ -25,6 +25,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource;
+import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
+import net.minecraft.world.level.ChunkPos;
 
 /**
  * Walks an EU cable network from a starting block and lists what is on it. The Energy Management
@@ -183,7 +190,7 @@ public final class NetworkWalker {
     /** Transformers and storage boxes: they buffer energy and start a new voltage segment. */
     public static boolean isBuffer(@Nullable BlockEntity be) {
         return isTransformer(be) || be instanceof AbstractEnergyStorageBlockEntity
-            || be instanceof com.miophas.singularity_iteration.core.api.machine.IStorageMember
+            || be instanceof IStorageMember
             || isProtective(be) && !((IndependentSpecialCableBlockEntity) be).conducts();   // 0.1.10.22: an open breaker or fuse
     }
 
@@ -198,7 +205,7 @@ public final class NetworkWalker {
      */
     @Nullable
     public static BlockEntity storageOwner(@Nullable BlockEntity be) {
-        if (be instanceof com.miophas.singularity_iteration.core.api.machine.IStorageMember member) return member.storageOwner();
+        if (be instanceof IStorageMember member) return member.storageOwner();
         return be;
     }
 
@@ -215,7 +222,7 @@ public final class NetworkWalker {
         if (isProtective(be)) return EnergyNetworkSnapshot.Category.PROTECTION;   // 0.1.10.22
         if (isTransformer(be)) return EnergyNetworkSnapshot.Category.TRANSFORMER;
         if (be instanceof AbstractEnergyStorageBlockEntity
-            || be instanceof com.miophas.singularity_iteration.core.api.machine.IStorageMember) return EnergyNetworkSnapshot.Category.STORAGE;
+            || be instanceof IStorageMember) return EnergyNetworkSnapshot.Category.STORAGE;
         if (be instanceof DemandEnergySource) return EnergyNetworkSnapshot.Category.GENERATOR;
         if (be instanceof AbstractEnergyBlockEntity machine && !(be instanceof ICableEnergyNode)) {
             return machine.isPowerSource() ? EnergyNetworkSnapshot.Category.GENERATOR : EnergyNetworkSnapshot.Category.CONSUMER;
@@ -230,9 +237,9 @@ public final class NetworkWalker {
      */
     @Nullable
     public static BlockEntity contactOwner(@Nullable BlockEntity be, BlockPos at) {
-        if (!(be instanceof com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber chamber)) return null;
+        if (!(be instanceof mio_icif_reactor_chamber chamber)) return null;
         BlockEntity owner = chamber.getConnectedReactor();
-        return owner instanceof com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource source
+        return owner instanceof IEnergyEmissionSource source
             && source.electricalContactPositions().contains(at) ? owner : null;
     }
 
@@ -279,7 +286,7 @@ public final class NetworkWalker {
         Map<Key, Result> perLevel;
         synchronized (CACHE) {
             // Access-order LinkedHashMap: the least recently used entry goes first when the size passes CACHE_LIMIT.
-            perLevel = CACHE.computeIfAbsent(level, l -> new java.util.LinkedHashMap<>(16, 0.75F, true) {
+            perLevel = CACHE.computeIfAbsent(level, l -> new LinkedHashMap<>(16, 0.75F, true) {
                 @Override protected boolean removeEldestEntry(Map.Entry<Key, Result> eldest) { return size() > CACHE_LIMIT; }
             });
             Result hit = perLevel.get(key);
@@ -443,7 +450,7 @@ public final class NetworkWalker {
         queue.add(start.immutable());
         BlockEntity startBe = level.getBlockEntity(start);
         subnet.conductors++; r.conductors++;
-        if (!level.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(start))) r.idleConductors++;
+        if (!level.shouldTickBlocksAt(ChunkPos.asLong(start))) r.idleConductors++;
         subnet.ratedPacket = Math.max(subnet.ratedPacket, rating(startBe));
         r.include(start);
         // 0.1.10.22: a closed breaker or fuse is a conductor and also a device of its sub-network
@@ -468,7 +475,7 @@ public final class NetworkWalker {
                     if (r.conductors >= maxConductors) { r.truncated = true; continue; }
                     visited.add(key);
                     subnet.conductors++; r.conductors++;
-                    if (!level.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(next))) r.idleConductors++;
+                    if (!level.shouldTickBlocksAt(ChunkPos.asLong(next))) r.idleConductors++;
                     subnet.ratedPacket = Math.max(subnet.ratedPacket, rating(be));
                     r.include(next);
                     if (isProtective(be)) addDevice(r, devices, next, EnergyNetworkSnapshot.Category.PROTECTION, subnet.index, maxDevices);
@@ -515,7 +522,7 @@ public final class NetworkWalker {
         double in = 0, out = 0, voltage = 0;
         long rated = 0;
         int gen = 0, use = 0, store = 0, xfmr = 0;
-        java.util.Set<Object> stores = new java.util.HashSet<>();
+        Set<Object> stores = new HashSet<>();
         for (int i = 0; i < r.devices.size(); i++) {
             switch (r.categories.get(i)) {
                 case GENERATOR -> gen++;

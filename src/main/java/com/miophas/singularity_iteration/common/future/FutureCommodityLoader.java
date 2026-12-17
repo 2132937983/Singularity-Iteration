@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.HashMap;
 
 /**
  * Futures market commodities from datapacks: {@code data/<namespace>/si_futures/<name>.json}.
@@ -58,7 +59,7 @@ public final class FutureCommodityLoader extends SimpleJsonResourceReloadListene
     @Override
     protected Map<ResourceLocation, JsonElement> prepare(ResourceManager manager, ProfilerFiller profiler) {
         Map<ResourceLocation, JsonElement> files = super.prepare(manager, profiler);
-        Map<ResourceLocation, JsonElement> extra = new java.util.HashMap<>();
+        Map<ResourceLocation, JsonElement> extra = new HashMap<>();
         scanDirectory(manager, EXCHANGE_DIRECTORY, GSON, extra);
         exchangeFiles = extra;
         return files;
@@ -154,7 +155,7 @@ public final class FutureCommodityLoader extends SimpleJsonResourceReloadListene
         boolean components = GsonHelper.getAsBoolean(entry, "accept_components", false);
         // 0.1.10.35: sell_only and made_from
         boolean sellOnly = GsonHelper.getAsBoolean(entry, "sell_only", false);
-        java.util.Map<String, Double> madeFrom = new java.util.LinkedHashMap<>();
+        Map<String, Double> madeFrom = new LinkedHashMap<>();
         if (entry.has("made_from")) {
             JsonObject m = GsonHelper.getAsJsonObject(entry, "made_from");
             for (String input : m.keySet()) {

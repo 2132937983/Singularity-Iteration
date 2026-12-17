@@ -24,6 +24,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.suit.nano.NanoFx;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.world.entity.monster.Enemy;
 
 /**
  * Quantum suit effects (0.1.9.1), drawn after the particles with additive light.
@@ -96,7 +101,7 @@ public final class QuantumFx {
                 for (Player p : mc.level.getEntitiesOfClass(Player.class, mc.player.getBoundingBox().inflate(128))) {
                     if (!ManeuverModeClient.inManeuver(p) || !ManeuverModeClient.supersonic(p)) continue;
                     Vec3 v = p.position().subtract(p.xo, p.yo, p.zo);
-                    com.miophas.singularity_iteration.common.client.suit.nano.NanoFx.photonWake(p.getId(), p.position(), v.normalize());
+                    NanoFx.photonWake(p.getId(), p.position(), v.normalize());
                 }
             }
         }
@@ -113,7 +118,7 @@ public final class QuantumFx {
         if (on && ticks % 5 == 0) {
             Vec3 c = mc.player.position();
             for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(SCAN_RADIUS),
-                    x -> x instanceof net.minecraft.world.entity.monster.Enemy && x.isAlive() && x.distanceToSqr(c) < SCAN_RADIUS * SCAN_RADIUS)) {
+                    x -> x instanceof Enemy && x.isAlive() && x.distanceToSqr(c) < SCAN_RADIUS * SCAN_RADIUS)) {
                 int last = KNOWN_HOSTILES.getOrDefault(e.getId(), Integer.MIN_VALUE);
                 if (ticks - last > HOSTILE_MEMORY) want = true;
                 KNOWN_HOSTILES.put(e.getId(), ticks);
@@ -144,7 +149,7 @@ public final class QuantumFx {
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f m = pose.last().pose();
@@ -157,7 +162,7 @@ public final class QuantumFx {
             barrier(vc, m, e, hit, now, cam, partial, event);
         }
         if (scan) scanSphere(vc, m, mc, scanAge / SCAN_TICKS, cam, partial, event);
-        com.miophas.singularity_iteration.common.client.render.SiFxBuffers.endGlow(buffers);
+        SiFxBuffers.endGlow(buffers);
         pose.popPose();
     }
 
@@ -331,7 +336,7 @@ public final class QuantumFx {
             new int[]{3, 2, 6}, new int[]{3, 6, 8}, new int[]{3, 8, 9}, new int[]{4, 9, 5}, new int[]{2, 4, 11}, new int[]{6, 2, 10}, new int[]{8, 6, 7},
             new int[]{9, 8, 1}));
         for (int pass = 0; pass < 2; pass++) {
-            java.util.Map<Long, Integer> mids = new java.util.HashMap<>();
+            Map<Long, Integer> mids = new HashMap<>();
             List<int[]> next = new ArrayList<>();
             for (int[] f : faces) {
                 int ab = cellMid(v, mids, f[0], f[1]), bc = cellMid(v, mids, f[1], f[2]), ca = cellMid(v, mids, f[2], f[0]);
@@ -345,7 +350,7 @@ public final class QuantumFx {
         CELLS.addAll(v);
     }
 
-    private static int cellMid(List<Vec3> v, java.util.Map<Long, Integer> cache, int a, int b) {
+    private static int cellMid(List<Vec3> v, Map<Long, Integer> cache, int a, int b) {
         long key = Math.min(a, b) * 100_000L + Math.max(a, b);
         Integer have = cache.get(key);
         if (have != null) return have;
@@ -383,7 +388,7 @@ public final class QuantumFx {
         }
         // hostile creatures at the wave front (horizontal distance)
         for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(SCAN_RADIUS + 2, 8, SCAN_RADIUS + 2),
-                x -> x != p && x.isAlive() && x instanceof net.minecraft.world.entity.monster.Enemy)) {
+                x -> x != p && x.isAlive() && x instanceof Enemy)) {
             Vec3 ep = e.getPosition(partial);
             double d = Math.hypot(ep.x - c.x, ep.z - c.z);
             float near = Mth.clamp(1 - (float) Math.abs(d - r) / 1.6F, 0, 1);
@@ -426,7 +431,7 @@ public final class QuantumFx {
         for (double[] p : v) ico.add(new Vec3(p[0], p[1], p[2]).normalize());
         int[][] faces = {{0, 11, 5}, {0, 5, 1}, {0, 1, 7}, {0, 7, 10}, {0, 10, 11}, {1, 5, 9}, {5, 11, 4}, {11, 10, 2}, {10, 7, 6}, {7, 1, 8},
             {3, 9, 4}, {3, 4, 2}, {3, 2, 6}, {3, 6, 8}, {3, 8, 9}, {4, 9, 5}, {2, 4, 11}, {6, 2, 10}, {8, 6, 7}, {9, 8, 1}};
-        java.util.Map<Long, Integer> midpoints = new java.util.HashMap<>();
+        Map<Long, Integer> midpoints = new HashMap<>();
         VERTS.addAll(ico);
         Set<Long> edges = new HashSet<>();
         for (int[] f : faces) {
@@ -443,7 +448,7 @@ public final class QuantumFx {
         }
     }
 
-    private static int mid(int a, int b, java.util.Map<Long, Integer> cache) {
+    private static int mid(int a, int b, Map<Long, Integer> cache) {
         long key = Math.min(a, b) * 1000L + Math.max(a, b);
         Integer have = cache.get(key);
         if (have != null) return have;

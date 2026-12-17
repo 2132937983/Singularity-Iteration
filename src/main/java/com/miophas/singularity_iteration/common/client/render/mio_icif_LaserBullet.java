@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.culling.Frustum;
 
 /**
  * Mining-laser bolt: a slim, condensed, self-lit crimson beam drawn by {@link BeamFx}. Since
@@ -48,7 +49,7 @@ public class mio_icif_LaserBullet extends EntityRenderer<mio_icif_laser_bullet> 
     }
 
     @Override
-    public boolean shouldRender(mio_icif_laser_bullet entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+    public boolean shouldRender(mio_icif_laser_bullet entity, Frustum frustum, double x, double y, double z) {
         return entity.shouldRender(x, y, z) && frustum.isVisible(entity.getBoundingBox().inflate(MAX_LENGTH));
     }
 

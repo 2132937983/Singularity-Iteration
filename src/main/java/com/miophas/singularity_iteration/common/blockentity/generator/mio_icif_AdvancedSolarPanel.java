@@ -9,6 +9,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.SolarProfile;
+import com.miophas.singularity_iteration.common.energy.SolarRoutes;
 
 /**
  * 高级太阳能发电机 (Advanced Solar Panel)
@@ -28,8 +30,8 @@ public class mio_icif_AdvancedSolarPanel extends mio_icif_AdvancedSolarGenerator
     public static final int TIER = 1; // LV
     public static final int SLOT_COUNT = 4; // 4个电池槽
     /** 0.1.11.101: route A, concentrator (see SolarRoutes). */
-    public static final com.miophas.singularity_iteration.common.energy.SolarProfile PROFILE =
-        com.miophas.singularity_iteration.common.energy.SolarRoutes.ADVANCED;
+    public static final SolarProfile PROFILE =
+        SolarRoutes.ADVANCED;
 
     public mio_icif_AdvancedSolarPanel(BlockPos pos, BlockState state) {
         super(pos, state, DAY_POWER, NIGHT_POWER, CAPACITY, TIER, mio_icif_block_entities.ADVANCED_SOLAR_PANEL_ENTITY_TYPE.get(), PROFILE);

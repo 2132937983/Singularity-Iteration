@@ -8,6 +8,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.suit.SuitBurstSpec;
+import com.miophas.singularity_iteration.core.api.suit.SuitClass;
+import com.miophas.singularity_iteration.core.api.suit.SuitModuleTraits;
 
 /**
  * One suit upgrade unit: a built-in {@link SuitModuleType} or an addon unit of the public API
@@ -48,14 +51,14 @@ public record UnitRef(@Nullable SuitModuleType builtin, @Nullable SuitModuleSpec
     public String descriptionKey() { return builtin != null ? builtin.descriptionKey() : addon.nameKey() + ".desc"; }
 
     /** 0.1.8.5: suit classes, lattice points and burst (an addon unit registered without traits is quantum only). */
-    public com.miophas.singularity_iteration.core.api.suit.SuitModuleTraits traits() {
+    public SuitModuleTraits traits() {
         if (builtin != null) return builtin.traits();
         var entry = SuitModuleRegistry.get(addon.key());
-        return entry == null ? com.miophas.singularity_iteration.core.api.suit.SuitModuleTraits.QUANTUM_ONLY : entry.traits();
+        return entry == null ? SuitModuleTraits.QUANTUM_ONLY : entry.traits();
     }
     public int latticePoints() { return traits().latticePoints(); }
-    public boolean allows(com.miophas.singularity_iteration.core.api.suit.SuitClass suitClass) { return traits().allows(suitClass); }
-    @Nullable public com.miophas.singularity_iteration.core.api.suit.SuitBurstSpec burst() { return traits().burst(); }
+    public boolean allows(SuitClass suitClass) { return traits().allows(suitClass); }
+    @Nullable public SuitBurstSpec burst() { return traits().burst(); }
     /** False for passive hardware without a panel switch. */
     public boolean switchable() { return builtin == null || builtin.switchable(); }
 

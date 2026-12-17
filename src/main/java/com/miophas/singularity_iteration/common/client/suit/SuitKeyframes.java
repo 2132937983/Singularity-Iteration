@@ -12,6 +12,8 @@ import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.miophas.singularity_iteration.common.client.compat.geckolib.GeckoSuit;
+import net.minecraft.client.Minecraft;
 
 /**
  * 0.1.11.229 (AN1 part 3): the optional keyframe animations of a player in a quantum or nano suit, third person only. With
@@ -60,7 +62,7 @@ public final class SuitKeyframes {
     public static void init() {
         if (!ModList.get().isLoaded("geckolib")) return;
         try {
-            driver = com.miophas.singularity_iteration.common.client.compat.geckolib.GeckoSuit.create();
+            driver = GeckoSuit.create();
         } catch (Throwable t) {
             LOG.warn("GeckoLib found, but the suit keyframe driver failed to start", t);
             driver = null;
@@ -105,7 +107,7 @@ public final class SuitKeyframes {
         if (m != null && (p.tickCount - m.at >= m.kind.ticks || p.tickCount < m.at)) MARKS.remove(p.getId());
         if (ManeuverModeClient.hovering(p) && cobra < 0.08F) {
             float hoverFade = Math.max(0F, Math.min(1F, (float) ((0.16 - ManeuverModeClient.speed()) / 0.10))) * (1.0F - cobra);
-            if (p != net.minecraft.client.Minecraft.getInstance().player) hoverFade = 1.0F - cobra;
+            if (p != Minecraft.getInstance().player) hoverFade = 1.0F - cobra;
             return hoverFade > 0.02F ? new Pick("hover", 0, false, hoverFade * 0.65F) : null;
         }
         return null;

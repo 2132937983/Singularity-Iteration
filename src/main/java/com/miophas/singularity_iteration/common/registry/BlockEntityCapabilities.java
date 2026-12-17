@@ -26,6 +26,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import java.util.Collections;
 
 /**
  * 0.1.11.360 (structure review, group 3): the block capabilities of every block entity of the mod, registered once per type
@@ -96,7 +97,7 @@ public final class BlockEntityCapabilities {
     private static final Map<BlockCapability<?, ?>, Set<BlockEntityType<?>>> HANDLED = new IdentityHashMap<>();
 
     private static void handled(BlockCapability<?, ?> cap, BlockEntityType<?> type) {
-        HANDLED.computeIfAbsent(cap, c -> java.util.Collections.newSetFromMap(new IdentityHashMap<>())).add(type);
+        HANDLED.computeIfAbsent(cap, c -> Collections.newSetFromMap(new IdentityHashMap<>())).add(type);
     }
 
     private static boolean isHandled(BlockCapability<?, ?> cap, BlockEntityType<?> type) {

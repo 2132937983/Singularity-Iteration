@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.item.tools;
 
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 
 /** Electric rifle (T2): 6 a bolt, 100 EU, 2 ticks. 0.1.11.197 (T4): on {@link AbstractEnergyGun}; numbers unchanged. */
 public class mio_icif_electric_rifle extends AbstractEnergyGun {
@@ -23,7 +24,7 @@ public class mio_icif_electric_rifle extends AbstractEnergyGun {
     public mio_icif_electric_rifle(Properties properties) {
         super(properties, RIFLE_MAX_ENERGY, RIFLE_CHARGE_RATE, RIFLE_TIER, ENERGY_PER_SHOT,
             new Spec("electric_rifle", "RIFLE", 0x5AB8FF, BULLET_DAMAGE, BULLET_SPEED, BULLET_MAX_LIFE, COOLDOWN_TICKS,
-                () -> com.miophas.singularity_iteration.common.registry.mio_icif_sounds.RIFLE_SHOT.get(), 0.9F, 1.15F));
+                () -> mio_icif_sounds.RIFLE_SHOT.get(), 0.9F, 1.15F));
     }
 
     @Override protected EntityType<mio_icif_energy_bullet> bulletType() { return RIFLE_BULLET_ENTITY; }

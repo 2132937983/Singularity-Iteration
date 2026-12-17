@@ -17,6 +17,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import com.miophas.singularity_iteration.core.api.crop.IPlanter;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 /**
  * <p><b>EN:</b> Advanced Crop Scanner (0.1.8.2; the item id stays {@code crop_analyzer}, so old items
@@ -59,7 +62,7 @@ public class CropAnalyzerItem extends mio_icif_tool_elc {
         Player player = context.getPlayer();
         if (player == null) return InteractionResult.PASS;
         if (!player.isShiftKeyDown() && context.getLevel().getBlockEntity(context.getClickedPos())
-                instanceof com.miophas.singularity_iteration.core.api.crop.IPlanter crop) {
+                instanceof IPlanter crop) {
             if (!context.getLevel().isClientSide && consumeEnergy(context.getItemInHand(), DIAGNOSIS_EU)) {
                 var plant = crop.getPlant();
                 player.sendSystemMessage(Component.translatable("message.mio_icif.crop.diagnostic",
@@ -99,7 +102,7 @@ public class CropAnalyzerItem extends mio_icif_tool_elc {
      * {@code WeakHashMap} would never let go (each menu holds its stack), so scanners not ticked for a while (dropped, put
      * in a chest) are swept out, saved first.
      */
-    private static final java.util.Map<ItemStack, Background> BACKGROUND = new java.util.IdentityHashMap<>();
+    private static final Map<ItemStack, Background> BACKGROUND = new IdentityHashMap<>();
     private record Background(CropAnalyzerMenu menu, long[] lastTick) {}
     private static long lastSweep;
 

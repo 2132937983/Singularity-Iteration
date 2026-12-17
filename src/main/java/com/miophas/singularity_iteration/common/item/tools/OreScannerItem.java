@@ -22,6 +22,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.network.PacketDistributor;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.network.chat.Component;
 
 /**
  * The ore scanners, 0.1.11.199 (tool overhaul T5b, decision D7). The OD scanner (13×13×13) and the OV scanner (25×13×25)
@@ -42,7 +44,7 @@ public abstract class OreScannerItem extends mio_icif_tool_elc implements IScann
     /** Kinds with their own name in the language files; another kind shows the name of its nearest block. */
     private static final Set<String> NAMED_KINDS = Set.of("coal", "iron", "copper", "gold", "redstone", "lapis", "diamond", "emerald",
         "tin", "lead", "silver", "uranium", "aluminum", "nickel", "platinum", "zinc", "ruby", "sapphire", "quartz");
-    private static final Map<Block, String> KIND = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Block, String> KIND = new ConcurrentHashMap<>();
 
     private final SiTuning.IntValue radius;
     private final SiTuning.IntValue yRadius;
@@ -67,7 +69,7 @@ public abstract class OreScannerItem extends mio_icif_tool_elc implements IScann
         if (level.isClientSide || !(player instanceof ServerPlayer serverPlayer)) return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         long price = cost.get();
         if (!player.isCreative() && !consumeEnergy(stack, price)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mio_icif.tool.no_energy"), true);
+            player.displayClientMessage(Component.translatable("message.mio_icif.tool.no_energy"), true);
             return InteractionResultHolder.fail(stack);
         }
         Map<String, Integer> results = scan(level, player.blockPosition(), radius.get(), yRadius.get());

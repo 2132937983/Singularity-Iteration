@@ -33,9 +33,16 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.menu.producer.OilRefineryElcMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
 
 @SuppressWarnings("null")
-public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity implements BlockEntityCapabilities.FluidOwner {
 
     public static final long DEFAULT_CAPACITY = 2000L;
     public static final long DEFAULT_MAX_RECEIVE = 128L;
@@ -114,7 +121,7 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
         this.outputTank = new FluidTank(OUTPUT_TANK_CAPACITY) {
             @Override protected void onContentsChanged() { ContainerToTank.markUnsaved(mio_icif_oil_refinery_elc.this); }
         };
-        this.combinedFluidHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup
+        this.combinedFluidHandler = FluidTankGroup
             .inputOutput(inputTank, outputTank);
     }
 
@@ -131,7 +138,7 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
      */
     public static ISlotLayout getOrCreateLayout() {
         if (CACHED_LAYOUT == null) {
-            CACHED_LAYOUT = com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout.builder()
+            CACHED_LAYOUT = SlotLayout.builder()
                 .input(1).output(1).input(1).output(1).battery().upgrade(4).build();
         }
         return CACHED_LAYOUT;
@@ -167,7 +174,7 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
             .setSupportsFluids(true)
             .addFluidTank(INPUT_TANK_CAPACITY)
             .addFluidTank(OUTPUT_TANK_CAPACITY)
-            .setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType.CUSTOM)
+            .setMachineType(IMachineAPI.MachineType.CUSTOM)
             .withEntityType(mio_icif_block_entities.OIL_REFINERY_ELC_ENTITY_TYPE.get());
 
         builder.buildAndRegister("mio_icif");
@@ -199,13 +206,13 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
     public int getInputFluidTypeId() {
         FluidStack fluid = inputTank.getFluid();
         if (fluid.isEmpty()) return -1;
-        return net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(fluid.getFluid());
+        return BuiltInRegistries.FLUID.getId(fluid.getFluid());
     }
 
     public int getOutputFluidTypeId() {
         FluidStack fluid = outputTank.getFluid();
         if (fluid.isEmpty()) return -1;
-        return net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(fluid.getFluid());
+        return BuiltInRegistries.FLUID.getId(fluid.getFluid());
     }
 
     private Optional<? extends RecipeHolder<?>> findRecipe() {
@@ -402,7 +409,7 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_oil_refinery_elc blockEntity) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)
+        if (!(level instanceof ServerLevel server)
                 || !server.getServer().isSameThread() || blockEntity.isRemoved()) return;
 
         blockEntity.recalculateUpgradeStats();
@@ -438,7 +445,7 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.OilRefineryElcMenu(containerId, playerInventory, this);
+        return new OilRefineryElcMenu(containerId, playerInventory, this);
     }
 
 

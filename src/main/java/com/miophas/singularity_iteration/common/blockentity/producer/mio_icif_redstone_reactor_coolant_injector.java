@@ -11,6 +11,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.RedstoneReactorCoolantInjectorMenu;
 
 /**
  * 红石冷却液注入器 (RSH): IC2 1.12 {@code TileEntityRCI_RSH}. Redstone blocks refill the RSH
@@ -35,6 +36,6 @@ public class mio_icif_redstone_reactor_coolant_injector extends AbstractReactorC
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.RedstoneReactorCoolantInjectorMenu(containerId, playerInventory, this);
+        return new RedstoneReactorCoolantInjectorMenu(containerId, playerInventory, this);
     }
 }

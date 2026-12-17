@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import java.util.ArrayList;
 
 /** Prepare every owned recipe slot before consuming input or publishing any result. */
 public final class RecipeSlots {
@@ -140,7 +141,7 @@ public final class RecipeSlots {
     public static Optional<Prepared> prepareBatch(MachineItemHandler inventory, int inputSlot, int consumed,
                                                   int[] outputSlots, List<ItemStack> results, int times) {
         if (times <= 0) return Optional.empty();
-        var scaled = new java.util.ArrayList<ItemStack>(results.size());
+        var scaled = new ArrayList<ItemStack>(results.size());
         for (ItemStack r : results) scaled.add(r.isEmpty() ? ItemStack.EMPTY : r.copyWithCount(r.getCount() * times));
         return prepare(inventory, inputSlot, consumed * times, outputSlots, scaled);
     }

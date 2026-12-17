@@ -140,6 +140,13 @@ public final class SaveFormatGameTests {
         return out;
     }
 
+    /** The golden file in the source folder; the tests run in a folder below the project. */
+    static Path source(String golden) {
+        Path dir = Path.of(System.getProperty("user.dir"));
+        while (!Files.exists(dir.resolve("build.gradle"))) dir = dir.getParent();
+        return dir.resolve("src/contentTest/resources").resolve(golden);
+    }
+
     private static void write(GameTestHelper h, HolderLookup.Provider provider) throws IOException {
         CompoundTag all = new CompoundTag();
         blocks().forEach((id, block) -> {
@@ -147,10 +154,7 @@ public final class SaveFormatGameTests {
             entry.put("in", in);
             all.put(id, entry);
         });
-        Path file = Path.of(System.getProperty("user.dir"));
-        while (!Files.exists(file.resolve("build.gradle"))) file = file.getParent();
-        file = file.resolve("src/contentTest/resources").resolve(FILE);
-        Files.createDirectories(file.getParent());
+        Path file = source(FILE);
         Files.writeString(file, new SnbtPrinterTagVisitor("  ", 0, new ArrayList<>()).visit(all) + "\n");
         h.fail("wrote " + file + " with " + all.size() + " blocks; run the tests again without SI_GOLDEN");
     }

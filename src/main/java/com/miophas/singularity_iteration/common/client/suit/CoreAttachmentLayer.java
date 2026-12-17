@@ -42,6 +42,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import com.miophas.singularity_iteration.common.client.suit.nano.NanoModuleLayer;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
 
 /**
  * Frame core attachments (0.1.9.0): the exterior of the core in the socket of a worn nano or
@@ -85,7 +87,7 @@ public final class CoreAttachmentLayer<T extends LivingEntity, M extends Humanoi
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity,
                        float limbSwing, float limbSwingAmount, float partial, float age, float headYaw, float headPitch) {
         var parent = getParentModel();
-        com.miophas.singularity_iteration.common.client.suit.nano.NanoModuleLayer.draw(parent, pose, buffers, light, entity, partial);
+        NanoModuleLayer.draw(parent, pose, buffers, light, entity, partial);
         QuantumWornMounts.draw(parent, pose, buffers, light, entity, partial);
         if (FcsClientConfig.coreAttachments()) draw(parent, pose, buffers, light, entity, partial);
     }
@@ -126,7 +128,7 @@ public final class CoreAttachmentLayer<T extends LivingEntity, M extends Humanoi
             boolean active = core.isSolar() || SuitModules.energy(stack) > 0;
             boolean solarOn = core.isSolar() && ArmorFeatureState.isEnabled(stack, FrameCore.KEY_SOLAR);
             if (jobs == null) jobs = new ArrayList<>(2);
-            var palette = com.miophas.singularity_iteration.common.suit.SuitPalette.of(stack);
+            var palette = SuitPalette.of(stack);
             jobs.add(new Job(attachment, active, (entity.tickCount + partial) / 20F, solarOn ? motion.solar(partial) : 0F,
                 active ? motion.thrust(partial) : 0F, palette == null ? -1 : palette.accent() & 0xFFFFFF));
         }

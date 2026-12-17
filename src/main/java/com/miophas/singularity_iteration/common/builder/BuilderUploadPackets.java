@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import java.util.function.BiConsumer;
 
 /**
  * 0.1.11.182: the packets of a blueprint upload ({@link BlueprintUploads}). Client to server: {@link Begin} (the open builder
@@ -24,7 +25,7 @@ public final class BuilderUploadPackets {
     private BuilderUploadPackets() {}
 
     /** Client side: what to do with a status (set by the client setup; the server never calls it). */
-    public static volatile java.util.function.BiConsumer<Integer, Integer> CLIENT_HOOK = (code, extra) -> { };
+    public static volatile BiConsumer<Integer, Integer> CLIENT_HOOK = (code, extra) -> { };
 
     public record Begin(int containerId, String name, int size, byte[] sha) implements CustomPacketPayload {
         public static final Type<Begin> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "builder_upload_begin"));

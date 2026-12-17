@@ -34,6 +34,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.Direction;
 
 /**
  * 0.1.10.42: the Basic and the Advanced Trade Box ({@link TradeBoxBlockEntity}). The placer owns it; only the owner and
@@ -53,7 +54,7 @@ public class mio_icif_block_trade_box extends BaseEntityBlock {
     public mio_icif_block_trade_box(Properties properties, boolean advanced) {
         super(properties);
         this.advanced = advanced;
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     /** The advanced box (54 slots, return slots, filter, instant sales, bounty deliveries). */

@@ -15,6 +15,21 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+import java.util.function.IntToDoubleFunction;
+import java.util.function.Predicate;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.ZombieVillager;
+import net.minecraft.world.entity.monster.piglin.Piglin;
+import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.item.ProjectileWeaponItem;
 
 /**
  * Tactical brain of the Wingman (0.1.9.1).
@@ -81,9 +96,9 @@ public final class WingmanTactics {
     private static final class Squad {
         private final WingmanEntity self;
         private final ServerPlayer owner;
-        @Nullable private java.util.Set<LivingEntity> engaged;
+        @Nullable private Set<LivingEntity> engaged;
         /** 0.1.11.307 (audit C18): the candidates of this target choice (the suppressor counts groups among them). */
-        @Nullable java.util.List<LivingEntity> pool;
+        @Nullable List<LivingEntity> pool;
 
         /** Hostile creatures within 4 blocks of {@code e}, from the candidates when known (one query per candidate before). */
         int pack(LivingEntity e) {
@@ -98,7 +113,7 @@ public final class WingmanTactics {
 
         boolean engages(LivingEntity e) {
             if (engaged == null) {
-                engaged = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+                engaged = Collections.newSetFromMap(new IdentityHashMap<>());
                 for (WingmanEntity other : self.level().getEntitiesOfClass(WingmanEntity.class, self.getBoundingBox().inflate(48),
                         w -> w != self && owner.getUUID().equals(w.owner()))) {
                     LivingEntity t = other.currentTarget();
@@ -132,7 +147,7 @@ public final class WingmanTactics {
         boolean attacker = e == owner.getLastHurtByMob() && now - owner.getLastHurtByMobTimestamp() < 100;
         boolean hunter = e instanceof Mob mob && mob.getTarget() == owner;
         // 0.1.10.2: the Fleet Datalink mark (the creature in the owner's sights) counts as a call
-        boolean marked = e instanceof Enemy && !calm && e == com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.mark(owner);
+        boolean marked = e instanceof Enemy && !calm && e == QuantumSynergies.mark(owner);
         if (marked) called = true;
         if (!leaveAlone(self, e, called, attacker, hunter)) return Double.NEGATIVE_INFINITY;   // 0.1.11.307 (audit C13–C15)
         double toOwner = Math.sqrt(e.distanceToSqr(guard));
@@ -185,8 +200,8 @@ public final class WingmanTactics {
      * gold, which their target shows).
      */
     public static boolean calm(LivingEntity e, ServerPlayer owner) {
-        if (!(e instanceof net.minecraft.world.entity.NeutralMob) && !(e instanceof net.minecraft.world.entity.monster.piglin.Piglin)) return false;
-        if (e instanceof net.minecraft.world.entity.NeutralMob n && n.isAngryAt(owner)) return false;
+        if (!(e instanceof NeutralMob) && !(e instanceof Piglin)) return false;
+        if (e instanceof NeutralMob n && n.isAngryAt(owner)) return false;
         return !(e instanceof Mob m && hunts(m, owner));
     }
 
@@ -204,17 +219,17 @@ public final class WingmanTactics {
      */
     static boolean leaveAlone(WingmanEntity self, LivingEntity e, boolean called, boolean attacker, boolean hunter) {
         boolean ranged = self.weaponKind() == WingmanEntity.WeaponKind.RANGED;
-        if (e instanceof net.minecraft.world.entity.monster.warden.Warden) return called;
-        if (ranged && e instanceof net.minecraft.world.entity.monster.EnderMan) return called;
-        if (e instanceof net.minecraft.world.entity.boss.wither.WitherBoss wither && wither.isPowered()
-            && self.getMainHandItem().getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem) return false;
+        if (e instanceof Warden) return called;
+        if (ranged && e instanceof EnderMan) return called;
+        if (e instanceof WitherBoss wither && wither.isPowered()
+            && self.getMainHandItem().getItem() instanceof ProjectileWeaponItem) return false;
         // 0.1.11.308 (audit C10): a rocket or plasma gun does not fire next to the owner, so it picks a target farther off
         ServerPlayer owner = self.ownerPlayer();
         if (owner != null && WingmanEntity.heavyGun(self.getMainHandItem()) && e.distanceToSqr(owner) < WingmanEntity.SPLASH_CLEAR * WingmanEntity.SPLASH_CLEAR)
             return false;
         if (called || attacker || hunter) return true;
         if (e.isInvulnerable() || e instanceof Mob m && m.isLeashed()) return false;
-        if (e instanceof net.minecraft.world.entity.monster.ZombieVillager z && z.isConverting()) return false;
+        if (e instanceof ZombieVillager z && z.isConverting()) return false;
         if (e.hasCustomName()) return false;
         return !(e.isPassenger() && !(e.getVehicle() instanceof LivingEntity));
     }
@@ -222,7 +237,7 @@ public final class WingmanTactics {
     /** Best target among the mobs within {@code range} of {@code around}, or null. */
     @Nullable
     static LivingEntity select(WingmanEntity self, ServerPlayer owner, Vec3 around, double range, @Nullable LivingEntity current,
-                               java.util.function.Predicate<LivingEntity> valid) {
+                               Predicate<LivingEntity> valid) {
         return select(self, owner, around, range, current, valid, owner.position());
     }
 
@@ -240,13 +255,13 @@ public final class WingmanTactics {
      */
     @Nullable
     static LivingEntity select(WingmanEntity self, ServerPlayer owner, Vec3 around, double range, @Nullable LivingEntity current,
-                               java.util.function.Predicate<LivingEntity> valid, Vec3 guard) {
+                               Predicate<LivingEntity> valid, Vec3 guard) {
         WingmanPerception known = self.perception;
         known.update(owner, around, range);
         Squad squad = new Squad(self, owner);
         LivingEntity best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
-        java.util.List<LivingEntity> pool = self.level().getEntitiesOfClass(LivingEntity.class, new AABB(around, around).inflate(range),
+        List<LivingEntity> pool = self.level().getEntitiesOfClass(LivingEntity.class, new AABB(around, around).inflate(range),
             e -> e instanceof Mob && e.isAlive());
         squad.pool = pool;
         for (LivingEntity e : pool) {
@@ -374,7 +389,7 @@ public final class WingmanTactics {
     }
 
     /** 0.1.10.8: the Wingmen (not this one) and the hostiles (not the target) near the stations of one choice. */
-    private record StationNeighbours(java.util.List<WingmanEntity> squad, java.util.List<Mob> hostiles) { }
+    private record StationNeighbours(List<WingmanEntity> squad, List<Mob> hostiles) { }
 
     private static double stationScore(WingmanEntity self, Level level, ServerPlayer owner, Vec3 c, Vec3 p,
                                        Vec3 flank, Vec3 dir, double h, Vec3 lookFlat, StationNeighbours near) {
@@ -415,7 +430,7 @@ public final class WingmanTactics {
      * bound down, and only while a bound can still reach the best score. {@code top[0]} receives
      * the best score ({@code floor} for -1).
      */
-    static int bestIndex(double[] bounds, double floor, java.util.function.IntToDoubleFunction exact, double[] top) {
+    static int bestIndex(double[] bounds, double floor, IntToDoubleFunction exact, double[] top) {
         double bestScore = floor;
         int best = -1;
         for (int i : byBound(bounds)) {
@@ -431,7 +446,7 @@ public final class WingmanTactics {
     private static int[] byBound(double[] bounds) {
         Integer[] order = new Integer[bounds.length];
         for (int i = 0; i < order.length; i++) order[i] = i;
-        java.util.Arrays.sort(order, (x, y) -> {
+        Arrays.sort(order, (x, y) -> {
             int c = Double.compare(bounds[y], bounds[x]);
             return c != 0 ? c : Integer.compare(x, y);
         });

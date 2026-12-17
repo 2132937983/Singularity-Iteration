@@ -26,6 +26,10 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.SnowGolem;
 
 /**
  * 0.1.11.354 (bow modes): what the Nano Bow's arrows do when they land, on the server.
@@ -121,10 +125,10 @@ public final class NanoBowEffects {
     /** A creature of the shooter's side: itself, an ally, its Wingman, a pet, a golem built by players. */
     static boolean friendly(Entity owner, Entity e) {
         if (e == owner || owner.isAlliedTo(e)) return true;
-        if (e instanceof com.miophas.singularity_iteration.common.armory.WingmanEntity w) return owner.getUUID().equals(w.owner());
-        if (e instanceof net.minecraft.world.entity.OwnableEntity own && owner.getUUID().equals(own.getOwnerUUID())) return true;
-        if (e instanceof net.minecraft.world.entity.animal.IronGolem golem && golem.isPlayerCreated()) return true;
-        return e instanceof net.minecraft.world.entity.animal.SnowGolem;
+        if (e instanceof WingmanEntity w) return owner.getUUID().equals(w.owner());
+        if (e instanceof OwnableEntity own && owner.getUUID().equals(own.getOwnerUUID())) return true;
+        if (e instanceof IronGolem golem && golem.isPlayerCreated()) return true;
+        return e instanceof SnowGolem;
     }
 
     /** An enemy the chain may jump to: a monster, or a mob hunting the shooter; never a player or the shooter's side. */

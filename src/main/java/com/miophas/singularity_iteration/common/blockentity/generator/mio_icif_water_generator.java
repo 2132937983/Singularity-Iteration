@@ -18,6 +18,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics;
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.generator.WaterGeneratorMenu;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.ConsumableGeneration;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /**
  * 水力发电机方块实体类
@@ -69,8 +80,8 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
     /** What moves the water in front ({@code WaterPhysics.Source}); 3 when it moves and the biome has none: it was placed. */
     public int waterSource() {
         if (level == null) return 0;
-        var source = com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics.biomeSource(level, worldPosition);
-        return faceSpeed > 0 && source == com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics.Source.NONE ? 3 : source.ordinal();
+        var source = WaterPhysics.biomeSource(level, worldPosition);
+        return faceSpeed > 0 && source == WaterPhysics.Source.NONE ? 3 : source.ordinal();
     }
 
     /**
@@ -92,11 +103,11 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
      * 检查面前是否有水
      */
     @org.jetbrains.annotations.Nullable
-    private com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics.Source biomeSource;
+    private WaterPhysics.Source biomeSource;
 
     private void checkWaterInFront(Level level, BlockPos pos, BlockState state) {
         // 获取方块朝向
-        Direction facing = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.FACING);
+        Direction facing = state.getValue(StandardMachineBlock.FACING);
         // 检查朝向的方块是否是水
         BlockPos frontPos = pos.relative(facing);
         if (!level.isLoaded(frontPos)) { this.hasWaterInFront = false; return; }
@@ -104,10 +115,10 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
         this.hasWaterInFront = frontState.is(Blocks.WATER);
         // 0.1.11.18: the water's speed sets the output (a river, the tide, a canal or a waterfall; still water gives nothing)
         // 0.1.11.22: the biome once (it does not change), and nothing more without water in front
-        if (biomeSource == null) biomeSource = com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics.biomeSource(level, pos);
+        if (biomeSource == null) biomeSource = WaterPhysics.biomeSource(level, pos);
         if (hasWaterInFront) {
-            double biome = com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics.biomeSpeed(level, pos, biomeSource);
-            faceSpeed = com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics.cellSpeed(level, frontPos, facing, biome);
+            double biome = WaterPhysics.biomeSpeed(level, pos, biomeSource);
+            faceSpeed = WaterPhysics.cellSpeed(level, frontPos, facing, biome);
         } else faceSpeed = 0;
         faceOutput = (int) Math.min(MAX_FACE_GENERATION, Math.round(WATER_FACE_GENERATION * faceSpeed * faceSpeed * faceSpeed));
     }
@@ -172,9 +183,9 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
     protected void generateEnergy() {
         if (outputScale() == 0) return;                                  // 0.1.8.4: switched off in the config
         long room = energyStorage.scexExactAmount().roomBelow(energyStorage.getCapacity()).whole();
-        var step = com.miophas.singularity_iteration.core.runtime.energy.engine.ConsumableGeneration.plan(waterAmount, scexBufferedWaterEnergy,
-            com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, ENERGY_PER_BUCKET / WATER_PER_BUCKET), com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, 4), room,
-            hasWaterInFront && faceOutput > 0 ? com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, faceOutput) : 0);   // 0.1.8.4 output multiplier
+        var step = ConsumableGeneration.plan(waterAmount, scexBufferedWaterEnergy,
+            GeneratorOutput.rate(this, ENERGY_PER_BUCKET / WATER_PER_BUCKET), GeneratorOutput.rate(this, 4), room,
+            hasWaterInFront && faceOutput > 0 ? GeneratorOutput.rate(this, faceOutput) : 0);   // 0.1.8.4 output multiplier
         if (step.generated() > 0) {
             long generated = apiGenerateEnergy(step.generated(), false);
             if (generated != step.generated()) throw new IllegalStateException("Stable water-generation capacity changed");
@@ -189,7 +200,7 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
      */
     @Override
     protected void chargeItems() {
-        if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
+        if (SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
     }
 
     /**
@@ -228,15 +239,15 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
         if (wasGenerating != blockEntity.isGenerating) {
             // 更新方块状态
             BlockState newState = level.getBlockState(pos);
-            if (newState.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)) {
-                newState = newState.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, blockEntity.isGenerating);
+            if (newState.hasProperty(StandardMachineBlock.ACTIVE)) {
+                newState = newState.setValue(StandardMachineBlock.ACTIVE, blockEntity.isGenerating);
                 level.setBlock(pos, newState, 3);
             }
         }
 
         // 标记方块实体已更新
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /**
@@ -272,8 +283,8 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
      * <p><b>JA:</b> 0.1.8.1：水力発電機の発電中はランプを緑にする（ループ音も鳴る）。
      */
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus() {
-        return isGenerating ? com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING : super.machineStatus();
+    public MachineStatus machineStatus() {
+        return isGenerating ? MachineStatus.RUNNING : super.machineStatus();
     }
 
     /**
@@ -364,36 +375,36 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.WaterGeneratorMenu(containerId, playerInventory, this);
+        return new WaterGeneratorMenu(containerId, playerInventory, this);
     }
 
     // ---- 0.1.11.13: pipes can fill the water tank (it took water buckets only) ----------------------------------------
 
-    private final net.neoforged.neoforge.fluids.capability.IFluidHandler waterHandler = new net.neoforged.neoforge.fluids.capability.IFluidHandler() {
+    private final IFluidHandler waterHandler = new IFluidHandler() {
         @Override public int getTanks() { return 1; }
-        @Override public net.neoforged.neoforge.fluids.FluidStack getFluidInTank(int tank) {
-            return waterAmount > 0 ? new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, waterAmount)
-                : net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+        @Override public FluidStack getFluidInTank(int tank) {
+            return waterAmount > 0 ? new FluidStack(Fluids.WATER, waterAmount)
+                : FluidStack.EMPTY;
         }
         @Override public int getTankCapacity(int tank) { return WATER_CAPACITY; }
-        @Override public boolean isFluidValid(int tank, net.neoforged.neoforge.fluids.FluidStack stack) {
-            return stack.getFluid().isSame(net.minecraft.world.level.material.Fluids.WATER);
+        @Override public boolean isFluidValid(int tank, FluidStack stack) {
+            return stack.getFluid().isSame(Fluids.WATER);
         }
-        @Override public int fill(net.neoforged.neoforge.fluids.FluidStack resource, FluidAction action) {
+        @Override public int fill(FluidStack resource, FluidAction action) {
             if (resource.isEmpty() || !isFluidValid(0, resource)) return 0;
             int filled = Math.min(resource.getAmount(), Math.max(0, WATER_CAPACITY - waterAmount));
             if (filled > 0 && action.execute()) { waterAmount += filled; setChanged(); }
             return filled;
         }
-        @Override public net.neoforged.neoforge.fluids.FluidStack drain(net.neoforged.neoforge.fluids.FluidStack resource, FluidAction action) {
-            return net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+        @Override public FluidStack drain(FluidStack resource, FluidAction action) {
+            return FluidStack.EMPTY;
         }
-        @Override public net.neoforged.neoforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            return net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+        @Override public FluidStack drain(int maxDrain, FluidAction action) {
+            return FluidStack.EMPTY;
         }
     };
 
-    public net.neoforged.neoforge.fluids.capability.IFluidHandler getWaterHandler(net.minecraft.core.Direction side) {
+    public IFluidHandler getWaterHandler(Direction side) {
         return waterHandler;
     }
 }

@@ -24,13 +24,22 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.huentity.FluidHeatGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
+import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * 流体加热机
  * 通过燃烧沼气液体来产生热能
  */
 @SuppressWarnings("null")
-public class mio_icif_fluid_heat_generator extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements WorldlyContainer, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
+public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity implements WorldlyContainer, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(1)
@@ -79,7 +88,7 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
 
         this.fuelTank = new FluidTank(FUEL_CAPACITY, fluidStack ->
             SemifluidFuels.accepts(fluidStack.getFluid())) {
-                @Override protected void onContentsChanged() { com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_fluid_heat_generator.this); }
+                @Override protected void onContentsChanged() { ContainerToTank.markUnsaved(mio_icif_fluid_heat_generator.this); }
             };
     }
 
@@ -91,11 +100,11 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
         blockEntity.handleFuelBucketSlot();
         blockEntity.burnFluid();
 
-        boolean wasActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
+        boolean wasActive = state.getValue(StandardMachineBlock.ACTIVE);
         boolean shouldBeActive = blockEntity.isWorking;
 
         if (wasActive != shouldBeActive) {
-            BlockState newState = state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, shouldBeActive);
+            BlockState newState = state.setValue(StandardMachineBlock.ACTIVE, shouldBeActive);
             level.setBlock(pos, newState, 3);
         }
     }
@@ -106,7 +115,7 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
         if (content == null) return;
         ItemStack empty = emptyContainerFor(input);
         if (empty.isEmpty()) return;
-        if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.transfer(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, content, empty)) setChanged();
+        if (ContainerToTank.transfer(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, content, empty)) setChanged();
     }
 
     private void burnFluid() {
@@ -135,8 +144,8 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
                 scexHeatCredit += value.heatPerMb();
             }
         }
-        long accepted = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.offer(
-            com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(this),
+        long accepted = ThermalOutput.offer(
+            ThermalOutput.front(this),
             Math.min(rate, scexHeatCredit));
         scexHeatCredit -= accepted;
         // 输出读数用粘滞的“最近一次实际输出”，不要用实时 credit：
@@ -159,7 +168,7 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
     private void handleFuelBucketSlot() {
         ItemStack held = itemHandler.getStackInSlot(FUEL_BUCKET_SLOT);
         if (!held.isEmpty() && fuelContentOf(held) == null) {
-            if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, SemifluidFuels::accepts)) setChanged();
+            if (FluidContainerSlots.emptyInto(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, SemifluidFuels::accepts)) setChanged();
             return;
         }
         scexFillFuel();
@@ -167,7 +176,7 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
 
     private boolean isFuelBucket(ItemStack stack) {
         // 0.1.10.6: also partly filled cells and containers of other mods (through the fluid capability)
-        return fuelContentOf(stack) != null || com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(stack, SemifluidFuels::accepts);
+        return fuelContentOf(stack) != null || FluidContainerSlots.holds(stack, SemifluidFuels::accepts);
     }
 
     /** 取出容器内的半流质燃料内容（整桶/整单元），非燃料容器返回 null。 */
@@ -216,7 +225,7 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
         currentFuelHeatGenerated = s.io("currentFuelHeatGenerated", currentFuelHeatGenerated);
         if (s.loading()) {
             burnTime = Math.max(0, burnTime);
-            scexHeatCredit = com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(scexHeatCredit, HU_PER_BUCKET);
+            scexHeatCredit = BoundedUnits.clamp(scexHeatCredit, HU_PER_BUCKET);
         }
     }
 
@@ -224,7 +233,7 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
     @Nullable
     @Override
     public IMioIcifCapabilities.IHeatStorage getHeatStorageCapability(@Nullable Direction side) {
-        return side == null || side == getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING) ? this : null;
+        return side == null || side == getBlockState().getValue(BlockStateProperties.FACING) ? this : null;
     }
 
     @Nullable
@@ -367,6 +376,6 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.huentity.FluidHeatGeneratorMenu(containerId, playerInventory, this);
+        return new FluidHeatGeneratorMenu(containerId, playerInventory, this);
     }
 }

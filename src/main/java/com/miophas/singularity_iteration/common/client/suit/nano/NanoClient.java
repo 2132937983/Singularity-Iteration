@@ -31,6 +31,35 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
+import com.miophas.singularity_iteration.common.armory.WingmanCommands;
+import com.miophas.singularity_iteration.common.client.armory.SquadClient;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.client.suit.GridTelemetryFx;
+import com.miophas.singularity_iteration.common.client.suit.HeatSinkFinsFx;
+import com.miophas.singularity_iteration.common.client.suit.HoloViewFx;
+import com.miophas.singularity_iteration.common.client.suit.JammerFx;
+import com.miophas.singularity_iteration.common.client.suit.PassiveModuleFx;
+import com.miophas.singularity_iteration.common.client.suit.SelfRepairClient;
+import com.miophas.singularity_iteration.common.client.suit.ShockGelFx;
+import com.miophas.singularity_iteration.common.client.suit.SmartGuidanceFx;
+import com.miophas.singularity_iteration.common.client.suit.SuitRippleLayer;
+import com.miophas.singularity_iteration.common.client.suit.ThermalCamoFx;
+import com.miophas.singularity_iteration.common.suit.SuitModuleItem;
+import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.core.CoreConfig;
+import com.miophas.singularity_iteration.common.suit.core.CoreEvents;
+import com.miophas.singularity_iteration.common.suit.core.FrameCore;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
+import com.miophas.singularity_iteration.common.suit.nano.NanoEvents;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets;
+import java.util.Locale;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
 /**
  * Client controller of the nano suit (0.1.8.5): burst keys (V primary, B secondary), the synced
@@ -68,8 +97,8 @@ public final class NanoClient {
     /** 0.1.11.350: ticks left of the own shock gel rebound window (with the partial tick taken off), or -1 when it is not open. */
     public static float gelWindowLeft(float partial) {
         LocalPlayer p = Minecraft.getInstance().player;
-        if (p == null || !p.onGround() || NanoSuit.level(p, com.miophas.singularity_iteration.common.suit.SuitModuleType.SHOCK_GEL) == 0) return -1;
-        float left = com.miophas.singularity_iteration.common.suit.nano.NanoEvents.REBOUND_WINDOW - (ticks - landedAt) - partial + 1;
+        if (p == null || !p.onGround() || NanoSuit.level(p, SuitModuleType.SHOCK_GEL) == 0) return -1;
+        float left = NanoEvents.REBOUND_WINDOW - (ticks - landedAt) - partial + 1;
         return left > 0 ? left : -1;
     }
     private static float airFall;
@@ -85,7 +114,7 @@ public final class NanoClient {
     /** 0.1.11.230: the key that fires the core burst: V or B when the panel put it there, else its own key (unbound by default). */
     public static String coreKeyLabel() {
         NanoPackets.CoreSync s = sync;
-        String core = com.miophas.singularity_iteration.common.suit.nano.NanoSuit.CORE_BURST;
+        String core = NanoSuit.CORE_BURST;
         if (s != null && core.equals(s.primaryChoice())) return keyLabel(PRIMARY_KEY, "V");
         if (s != null && core.equals(s.secondaryChoice())) return keyLabel(SECONDARY_KEY, "B");
         return keyLabel(CORE_KEY, "-");
@@ -100,7 +129,7 @@ public final class NanoClient {
     static String compactKey(String name) {
         String s = name.trim();
         if (s.isEmpty()) return "?";
-        if (s.length() <= 3) return s.toUpperCase(java.util.Locale.ROOT);
+        if (s.length() <= 3) return s.toUpperCase(Locale.ROOT);
         String[] words = s.split("[\\s_\\-]+");
         if (words.length > 1) {
             StringBuilder out = new StringBuilder();
@@ -121,10 +150,10 @@ public final class NanoClient {
     public static final class ModEvents {
         @SubscribeEvent
         static void keys(RegisterKeyMappingsEvent event) {
-            PRIMARY_KEY = new KeyMapping("key.mio_icif.nano_burst_primary", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.category.mio_icif");
-            SECONDARY_KEY = new KeyMapping("key.mio_icif.nano_burst_secondary", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.category.mio_icif");
+            PRIMARY_KEY = new KeyMapping("key.mio_icif.nano_burst_primary", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.category.mio_icif");
+            SECONDARY_KEY = new KeyMapping("key.mio_icif.nano_burst_secondary", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.category.mio_icif");
             // 0.1.11.230 (key consolidation): unbound by default; the core burst is an action the panel puts on V or B
-            CORE_KEY = new KeyMapping("key.mio_icif.core_burst", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.category.mio_icif");
+            CORE_KEY = new KeyMapping("key.mio_icif.core_burst", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.category.mio_icif");
             event.register(PRIMARY_KEY);
             event.register(SECONDARY_KEY);
             event.register(CORE_KEY);
@@ -158,7 +187,7 @@ public final class NanoClient {
                 return view;
             };
             // 0.1.10.4: unit tooltips name the keys as they are bound now
-            com.miophas.singularity_iteration.common.suit.SuitModuleItem.ACTION_KEYS = () -> fullName(PRIMARY_KEY, "V") + "/" + fullName(SECONDARY_KEY, "B");
+            SuitModuleItem.ACTION_KEYS = () -> fullName(PRIMARY_KEY, "V") + "/" + fullName(SECONDARY_KEY, "B");
         }
 
         private static String fullName(@Nullable KeyMapping key, String fallback) {
@@ -171,7 +200,7 @@ public final class NanoClient {
     static void acceptSync(NanoPackets.CoreSync s) {
         sync = s;
         syncAt = ticks;
-        com.miophas.singularity_iteration.common.suit.nano.NanoConfig.serverDisabled = s.disabled();
+        NanoConfig.serverDisabled = s.disabled();
     }
 
     /** 0.1.11.340: client tick of the last sync; the camouflage and mesh timers count on between syncs (sent every 10 ticks). */
@@ -219,10 +248,10 @@ public final class NanoClient {
             case NanoPackets.FX_DENIED -> {
                 if (self) deny((int) fx.a());
                 // 0.1.11.335: a blocked blink shows a ripple breaking on what is in the way
-                if (self && (int) fx.a() == com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_BLOCKED) QuantumActionFx.blinkBlocked();
+                if (self && (int) fx.a() == QuantumActions.DENY_BLOCKED) QuantumActionFx.blinkBlocked();
                 // 0.1.11.336: a refused volley: a scan fan that finds nothing, or a thread that breaks
-                if (self && (int) fx.a() == com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_NO_TARGET) QuantumActionFx.volleyRefused(0);
-                if (self && (int) fx.a() == com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.DENY_NO_WINGMAN) QuantumActionFx.volleyRefused(1);
+                if (self && (int) fx.a() == QuantumActions.DENY_NO_TARGET) QuantumActionFx.volleyRefused(0);
+                if (self && (int) fx.a() == QuantumActions.DENY_NO_WINGMAN) QuantumActionFx.volleyRefused(1);
             }
             case NanoPackets.FX_MESH_ON -> {
                 if (self) usedAt[lastSlot] = ticks;
@@ -230,7 +259,7 @@ public final class NanoClient {
             }
             case NanoPackets.FX_MESH_OFF -> NanoFx.meshOff(fx.entityId());
             case NanoPackets.FX_MESH_HIT -> NanoFx.meshHit(fx.entityId(), new Vec3(fx.a(), fx.b(), fx.c()));
-            case NanoPackets.FX_ARMOR_HIT -> com.miophas.singularity_iteration.common.client.suit.SuitRippleLayer.hit(fx.entityId(),
+            case NanoPackets.FX_ARMOR_HIT -> SuitRippleLayer.hit(fx.entityId(),
                 new Vec3(fx.a(), fx.b(), fx.c()), fx.x());
             case NanoPackets.FX_RECON -> {
                 if (self) {
@@ -241,23 +270,23 @@ public final class NanoClient {
             case NanoPackets.FX_RECON_CLOUD -> NanoFx.reconCloud(fx);
             case NanoPackets.FX_REBOUND -> {
                 NanoFx.rebound(fx);
-                com.miophas.singularity_iteration.common.client.suit.ShockGelFx.rebound(fx);         // 0.1.11.350
+                ShockGelFx.rebound(fx);         // 0.1.11.350
             }
-            case NanoPackets.FX_GEL_LAND -> com.miophas.singularity_iteration.common.client.suit.ShockGelFx.land(fx);
-            case NanoPackets.FX_GEL_SAVED -> com.miophas.singularity_iteration.common.client.suit.ShockGelFx.saved(fx);
-            case NanoPackets.FX_REPAIR -> com.miophas.singularity_iteration.common.client.suit.SelfRepairClient.event(fx, self);   // 0.1.11.330
-            case NanoPackets.FX_FILTER -> com.miophas.singularity_iteration.common.client.suit.PassiveModuleFx.filtered(fx, self);   // 0.1.11.331
-            case NanoPackets.FX_THERMO -> com.miophas.singularity_iteration.common.client.suit.PassiveModuleFx.thermo(fx, self);     // 0.1.11.344
-            case NanoPackets.FX_FINS -> com.miophas.singularity_iteration.common.client.suit.HeatSinkFinsFx.state(fx);                // 0.1.11.345
-            case NanoPackets.FX_THERMAL_SCAN -> com.miophas.singularity_iteration.common.client.suit.ThermalCamoFx.scan(fx);          // 0.1.11.347
-            case NanoPackets.FX_THERMAL_SPOTTED -> com.miophas.singularity_iteration.common.client.suit.ThermalCamoFx.spotted(fx);
-            case NanoPackets.FX_JAM_LOST -> com.miophas.singularity_iteration.common.client.suit.JammerFx.lost(fx);              // 0.1.11.348
-            case NanoPackets.FX_JAM_RANGE -> com.miophas.singularity_iteration.common.client.suit.JammerFx.range(fx);
-            case NanoPackets.FX_GUIDED -> com.miophas.singularity_iteration.common.client.suit.SmartGuidanceFx.marked(fx);   // 0.1.11.332
-            case NanoPackets.FX_GUIDE_HIT -> com.miophas.singularity_iteration.common.client.suit.SmartGuidanceFx.hit(fx);
-            case NanoPackets.FX_TELEMETRY_SCAN -> com.miophas.singularity_iteration.common.client.suit.GridTelemetryFx.scan(fx, self);   // 0.1.11.333
-            case NanoPackets.FX_HOLO_VIEW -> com.miophas.singularity_iteration.common.client.suit.HoloViewFx.accept(fx);   // 0.1.11.338
-            case NanoPackets.FX_SHIELD_BREAK -> com.miophas.singularity_iteration.common.client.suit.GridTelemetryFx.shieldBreak(fx, self);
+            case NanoPackets.FX_GEL_LAND -> ShockGelFx.land(fx);
+            case NanoPackets.FX_GEL_SAVED -> ShockGelFx.saved(fx);
+            case NanoPackets.FX_REPAIR -> SelfRepairClient.event(fx, self);   // 0.1.11.330
+            case NanoPackets.FX_FILTER -> PassiveModuleFx.filtered(fx, self);   // 0.1.11.331
+            case NanoPackets.FX_THERMO -> PassiveModuleFx.thermo(fx, self);     // 0.1.11.344
+            case NanoPackets.FX_FINS -> HeatSinkFinsFx.state(fx);                // 0.1.11.345
+            case NanoPackets.FX_THERMAL_SCAN -> ThermalCamoFx.scan(fx);          // 0.1.11.347
+            case NanoPackets.FX_THERMAL_SPOTTED -> ThermalCamoFx.spotted(fx);
+            case NanoPackets.FX_JAM_LOST -> JammerFx.lost(fx);              // 0.1.11.348
+            case NanoPackets.FX_JAM_RANGE -> JammerFx.range(fx);
+            case NanoPackets.FX_GUIDED -> SmartGuidanceFx.marked(fx);   // 0.1.11.332
+            case NanoPackets.FX_GUIDE_HIT -> SmartGuidanceFx.hit(fx);
+            case NanoPackets.FX_TELEMETRY_SCAN -> GridTelemetryFx.scan(fx, self);   // 0.1.11.333
+            case NanoPackets.FX_HOLO_VIEW -> HoloViewFx.accept(fx);   // 0.1.11.338
+            case NanoPackets.FX_SHIELD_BREAK -> GridTelemetryFx.shieldBreak(fx, self);
             case NanoPackets.FX_DISCHARGE -> {
                 if (self) dischargeAt = ticks;
                 NanoFx.startDischarge(fx, self);
@@ -271,7 +300,7 @@ public final class NanoClient {
             }
             default -> {
                 // 0.1.10.0: quantum action effects share this payload (kinds 32 and up)
-                if (fx.kind() >= com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets.FX_BLINK) QuantumClient.acceptFx(fx, self);
+                if (fx.kind() >= QuantumPackets.FX_BLINK) QuantumClient.acceptFx(fx, self);
             }
         }
     }
@@ -344,7 +373,7 @@ public final class NanoClient {
                 airFall = 0;
             }
             wasOnGround = player.onGround();
-            int gecko = NanoSuit.level(player, com.miophas.singularity_iteration.common.suit.SuitModuleType.GECKO_SETAE);
+            int gecko = NanoSuit.level(player, SuitModuleType.GECKO_SETAE);
             if (gecko == 0 || player.getAbilities().flying || player.isPassenger()) return;
             Vec3 v = player.getDeltaMovement();
             if (player.isShiftKeyDown() && touchesWall(player)) {
@@ -362,9 +391,9 @@ public final class NanoClient {
 
         /** Shock gel rebound: a jump right after a landing goes higher (Mk.I x1.5, Mk.II x1.8). */
         @SubscribeEvent
-        static void jump(net.neoforged.neoforge.event.entity.living.LivingEvent.LivingJumpEvent event) {
-            if (!(event.getEntity() instanceof LocalPlayer player) || ticks - landedAt > com.miophas.singularity_iteration.common.suit.nano.NanoEvents.REBOUND_WINDOW) return;
-            int gel = NanoSuit.level(player, com.miophas.singularity_iteration.common.suit.SuitModuleType.SHOCK_GEL);
+        static void jump(LivingEvent.LivingJumpEvent event) {
+            if (!(event.getEntity() instanceof LocalPlayer player) || ticks - landedAt > NanoEvents.REBOUND_WINDOW) return;
+            int gel = NanoSuit.level(player, SuitModuleType.SHOCK_GEL);
             if (gel == 0) return;
             landedAt = -100;
             Vec3 v = player.getDeltaMovement();
@@ -390,14 +419,14 @@ public final class NanoClient {
         lastSlot = slot;
         NanoPackets.CoreSync s = sync;
         // 0.1.11.230 (key consolidation): a key set to the core burst fires the arc discharge (no nano core needed)
-        if (s != null && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.CORE_BURST.equals(slot == 0 ? s.primaryChoice() : s.secondaryChoice())) {
+        if (s != null && NanoSuit.CORE_BURST.equals(slot == 0 ? s.primaryChoice() : s.secondaryChoice())) {
             pressCore(mc, player);
             return;
         }
         // 0.1.11.311 (P8): a key set to the squad finisher releases it (the command link is checked on the server)
-        if (s != null && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.SQUAD_FINISHER.equals(slot == 0 ? s.primaryChoice() : s.secondaryChoice())) {
-            com.miophas.singularity_iteration.common.client.armory.SquadClient.send(com.miophas.singularity_iteration.common.armory.WingmanCommands.A_FINISHER,
-                com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.ALL, (byte) 0, null, -1);
+        if (s != null && NanoSuit.SQUAD_FINISHER.equals(slot == 0 ? s.primaryChoice() : s.secondaryChoice())) {
+            SquadClient.send(WingmanCommands.A_FINISHER,
+                WingmanCommandPackets.ALL, (byte) 0, null, -1);
             return;
         }
         // 0.1.10.0: the keys also serve the quantum actions (no nano core needed for those)
@@ -409,13 +438,13 @@ public final class NanoClient {
         String key = slot == 0 ? s.primaryKey() : s.secondaryKey();
         if (key.isEmpty()) { deny(NanoBursts.DENY_NONE); return; }
         int cd = slot == 0 ? s.primaryCooldown() : s.secondaryCooldown();
-        if (com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.isActionKey(key)) {
+        if (QuantumActions.isActionKey(key)) {
             int why = QuantumClient.gate(key);
             if (why != 0) { deny(why); return; }
             if (cd > 2 && !QuantumClient.togglesOff(key)) { deny(NanoBursts.DENY_COOLDOWN); return; }
         } else {
             // a running camouflage always accepts the key (it switches off)
-            boolean camoOff = key.equals(com.miophas.singularity_iteration.common.suit.SuitModuleType.OPTICAL_CAMO.id()) && s.camoTicks() > 0;
+            boolean camoOff = key.equals(SuitModuleType.OPTICAL_CAMO.id()) && s.camoTicks() > 0;
             if (!camoOff) {
                 if (s.overheated()) { deny(NanoBursts.DENY_OVERHEAT); return; }
                 if (cd > 2) { deny(NanoBursts.DENY_COOLDOWN); return; }
@@ -450,18 +479,18 @@ public final class NanoClient {
     }
 
     /** First-person blade tremble: the local player is in HF sync and holds this saber in the main hand. */
-    public static boolean hfJitter(LocalPlayer player, net.minecraft.world.item.ItemStack stack) {
+    public static boolean hfJitter(LocalPlayer player, ItemStack stack) {
         return hfSync && player.getMainHandItem() == stack;
     }
 
     /** 0.1.9.0: the core burst key. Only the advanced propulsion core has a burst. */
     private static void pressCore(Minecraft mc, LocalPlayer player) {
         if (mc.screen != null || player.isSpectator()) return;
-        var chest = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-        if (com.miophas.singularity_iteration.common.suit.core.FrameCores.core(chest) != com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION) {
+        var chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (FrameCores.core(chest) != FrameCore.PROPULSION) {
             player.displayClientMessage(Component.translatable("hud.mio_icif.core.no_burst"), true);
             coreDeniedAt = ticks;
-            coreDeniedReason = com.miophas.singularity_iteration.common.suit.core.CoreEvents.DENY_NO_CORE;
+            coreDeniedReason = CoreEvents.DENY_NO_CORE;
             return;
         }
         var connection = mc.getConnection();
@@ -471,7 +500,7 @@ public final class NanoClient {
 
     /** Ticks left of the own arc discharge cooldown (from the config value; the server decides). */
     static int dischargeCooldownLeft() {
-        return Math.max(0, com.miophas.singularity_iteration.common.suit.core.CoreConfig.dischargeCooldown() - (ticks - dischargeAt));
+        return Math.max(0, CoreConfig.dischargeCooldown() - (ticks - dischargeAt));
     }
 
     /** 0.1.10.8: the reserve, heat and coherence that the HUD draws (eased toward the synced values). */
@@ -499,7 +528,7 @@ public final class NanoClient {
     /** Effect strength from the client config. */
     static final class NanoFxIntensity {
         static float get() {
-            return com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.nanoFx();
+            return FcsClientConfig.nanoFx();
         }
     }
 }

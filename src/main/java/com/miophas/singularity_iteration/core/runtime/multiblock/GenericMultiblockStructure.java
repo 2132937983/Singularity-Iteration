@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Generic lifecycle implementation of a multiblock structure. The builder and the built-in manager both use it.
@@ -142,7 +143,7 @@ public class GenericMultiblockStructure implements IMultiblockStructure {
         if (onFormedCallback != null) {
             onFormedCallback.accept(level, controllerPos);
         }
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+        NeoForge.EVENT_BUS.post(
             new MultiblockFormedEvent(level, controllerPos, this, validator.getStructureName()));
     }
 
@@ -151,7 +152,7 @@ public class GenericMultiblockStructure implements IMultiblockStructure {
         if (onBrokenCallback != null) {
             onBrokenCallback.accept(level, controllerPos);
         }
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+        NeoForge.EVENT_BUS.post(
             new MultiblockBrokenEvent(level, controllerPos, validator.getStructureName(), formerBlocks));
     }
 

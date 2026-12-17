@@ -16,6 +16,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.generator.WindGeneratorMenu;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging;
+import com.miophas.singularity_iteration.core.runtime.world.WindSim;
+import java.util.List;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * 风力发电机方块实体类
@@ -24,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
  * 槽位结构：1个电池充电槽
  */
 @SuppressWarnings("null")
-public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider {
+public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implements WorkAreaProvider {
 
     // 槽位数量：1个电池槽
     public static final int SLOT_COUNT = 1;
@@ -92,8 +103,8 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
     private void updateWindStrength() {
         // 0.1.11.9: the dimension's wind field (the same as the kinetic wind generator and the wind meter); this machine
         // used to walk its own random wind, so two generators side by side showed different winds
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return;
-        var sim = com.miophas.singularity_iteration.core.runtime.world.WindSim.get(server);
+        if (!(level instanceof ServerLevel server)) return;
+        var sim = WindSim.get(server);
         windStrength = Math.max(MIN_WIND_STRENGTH, sim.getWindStrength());
         windBearing = sim.getWindDirection();
         rose.add(windBearing, (int) sim.getWindAt(worldPosition.getY() + 0.5));
@@ -101,11 +112,11 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
 
     // ---- 0.1.11.9: the wind rose and the menu data
     private int windBearing;
-    private final com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer rose =
-        new com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer();
+    private final WindRoseBuffer rose =
+        new WindRoseBuffer();
 
     public int getWindBearing() { return windBearing; }
-    public com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer getRose() { return rose; }
+    public WindRoseBuffer getRose() { return rose; }
 
     /** The height where output starts: one block above the dimension's sea level (64 in the overworld). */
     public int baseHeight() {
@@ -215,7 +226,7 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
      */
     @Override
     protected void chargeItems() {
-        if (com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
+        if (SolarItemCharging.chargeRange(itemHandler, BATTERY_SLOT, 1, energyStorage, getItemAPI())) setChanged();
     }
 
     /**
@@ -261,15 +272,15 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
         if (wasGenerating != blockEntity.isGenerating) {
             // 更新方块状态
             BlockState newState = level.getBlockState(pos);
-            if (newState.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)) {
-                newState = newState.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, blockEntity.isGenerating);
+            if (newState.hasProperty(StandardMachineBlock.ACTIVE)) {
+                newState = newState.setValue(StandardMachineBlock.ACTIVE, blockEntity.isGenerating);
                 level.setBlock(pos, newState, 3);
             }
         }
 
         // 标记方块实体已更新
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /**
@@ -309,8 +320,8 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
      * 当てはまらなかった。状態トラッカーがこの状態を同期するので、クライアントのループ音が始まる。
      */
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus() {
-        return isGenerating ? com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING : super.machineStatus();
+    public MachineStatus machineStatus() {
+        return isGenerating ? MachineStatus.RUNNING : super.machineStatus();
     }
 
     /**
@@ -392,13 +403,13 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.WindGeneratorMenu(containerId, playerInventory, this);
+        return new WindGeneratorMenu(containerId, playerInventory, this);
     }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
+    public List<WorkArea> workAreas() {
         // Obstacles inside this box reduce the wind output.
-        return java.util.List.of(com.miophas.singularity_iteration.common.area.WorkArea.box(worldPosition, OBSTACLE_RANGE_HORIZONTAL, OBSTACLE_RANGE_DOWN, OBSTACLE_RANGE_UP,
-            OBSTACLE_RANGE_HORIZONTAL, com.miophas.singularity_iteration.common.area.WorkArea.FIELD));
+        return List.of(WorkArea.box(worldPosition, OBSTACLE_RANGE_HORIZONTAL, OBSTACLE_RANGE_DOWN, OBSTACLE_RANGE_UP,
+            OBSTACLE_RANGE_HORIZONTAL, WorkArea.FIELD));
     }
 }

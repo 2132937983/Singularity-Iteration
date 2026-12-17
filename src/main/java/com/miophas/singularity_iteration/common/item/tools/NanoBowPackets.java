@@ -17,6 +17,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.item.NanoBowClient;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /** 0.1.11.354 (bow modes): the mode pick (client to server) and the chain marks (server to clients). */
 public final class NanoBowPackets {
@@ -67,8 +70,8 @@ public final class NanoBowPackets {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
         public static void handle(Fx fx, IPayloadContext context) {
-            if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return;
-            context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.item.NanoBowClient.fx(fx.kind(), fx.a(), fx.b()));
+            if (FMLEnvironment.dist != Dist.CLIENT) return;
+            context.enqueueWork(() -> NanoBowClient.fx(fx.kind(), fx.a(), fx.b()));
         }
 
         /** Sends to the players within 64 blocks of {@code x y z} that have this mod. */

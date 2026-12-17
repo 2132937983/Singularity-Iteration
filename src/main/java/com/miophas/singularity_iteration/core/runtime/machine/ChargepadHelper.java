@@ -13,6 +13,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.item.ChargePriority;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.function.LongUnaryOperator;
 
 public final class ChargepadHelper {
 
@@ -76,16 +80,16 @@ public final class ChargepadHelper {
         IItemAPI api = MioIcifAPI.instance().getItemAPI();
 
         // Equipment in priority order (stable: armor head-to-feet, then main and off hand).
-        java.util.List<ItemStack> equipment = new java.util.ArrayList<>(6);
+        List<ItemStack> equipment = new ArrayList<>(6);
         for (EquipmentSlot slot : CHARGE_SLOTS) equipment.add(player.getItemBySlot(slot));
         equipment.add(player.getMainHandItem());
         equipment.add(player.getOffhandItem());
-        equipment.sort(java.util.Comparator.comparingInt(
-            (ItemStack stack) -> -com.miophas.singularity_iteration.core.api.item.ChargePriority.of(stack).ordinal()));
+        equipment.sort(Comparator.comparingInt(
+            (ItemStack stack) -> -ChargePriority.of(stack).ordinal()));
         for (ItemStack stack : equipment) {
             if (totalExtracted >= availableEnergy) break;
-            if (stack.isEmpty() || com.miophas.singularity_iteration.core.api.item.ChargePriority.of(stack)
-                    == com.miophas.singularity_iteration.core.api.item.ChargePriority.OFF) continue;
+            if (stack.isEmpty() || ChargePriority.of(stack)
+                    == ChargePriority.OFF) continue;
             if (api.isElectricArmor(stack)) {
                 totalExtracted += chargeArmor(container, stack, availableEnergy - totalExtracted, maxTransferPerItem);
             } else if (api.isElectricTool(stack)) {
@@ -99,8 +103,8 @@ public final class ChargepadHelper {
             for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
                 if (totalExtracted >= availableEnergy) break;
                 ItemStack stack = player.getInventory().getItem(i);
-                if (com.miophas.singularity_iteration.core.api.item.ChargePriority.of(stack)
-                        == com.miophas.singularity_iteration.core.api.item.ChargePriority.OFF) continue;
+                if (ChargePriority.of(stack)
+                        == ChargePriority.OFF) continue;
                 totalExtracted += chargeInventoryItem(container, stack, availableEnergy - totalExtracted, maxTransferPerItem);
             }
         }
@@ -115,7 +119,7 @@ public final class ChargepadHelper {
      * charging efficiency.
      */
     private static long transfer(Source container, long offer,
-                                 java.util.function.LongUnaryOperator simulate, java.util.function.LongUnaryOperator charge) {
+                                 LongUnaryOperator simulate, LongUnaryOperator charge) {
         long accepted = Math.min(offer, Math.max(0, simulate.applyAsLong(offer)));
         if (accepted <= 0) return 0;
         long extracted = container.take(accepted);

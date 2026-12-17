@@ -20,6 +20,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.common.Tags;
 
 /**
  * Time dilation (0.1.10.0), the action of a Mk.II behaviour predictor: for
@@ -68,7 +69,7 @@ public final class QuantumDilation {
         IntOpenHashSet inside = new IntOpenHashSet();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e.distanceToSqr(c) <= r * r)) {
             if (!QuantumActions.affects(e, player, pvp)) continue;
-            boolean boss = e.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES);
+            boolean boss = e.getType().is(Tags.EntityTypes.BOSSES);
             double k = boss ? slow * 0.5 : slow;
             inside.add(e.getId());
             modifier(e.getAttribute(Attributes.MOVEMENT_SPEED), SLOW_ID, -k);

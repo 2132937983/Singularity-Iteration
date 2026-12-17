@@ -16,6 +16,9 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 
 import java.util.EnumSet;
 import java.util.Set;
+import com.miophas.singularity_iteration.common.integration.gt.GTCompat;
+import java.util.Collections;
+import java.util.concurrent.ConcurrentHashMap;
 
 @SuppressWarnings({"null", "deprecation"})
 public class EnergyBridge {
@@ -32,7 +35,7 @@ public class EnergyBridge {
 
     /** 调试日志去重缓存（仅在开关打开时写入） */
     private static final Set<String> DEBUG_ONCE =
-        java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+        Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     public static void debug(String key, String message, Object... args) {
         if (!DEBUG) return;
@@ -110,7 +113,7 @@ public class EnergyBridge {
                 if (MICompat.getMIStorage(level, pos, null) != null) return true;
             }
 
-            return com.miophas.singularity_iteration.common.integration.gt.GTCompat.findSink(level, pos, queryDir) != null;
+            return GTCompat.findSink(level, pos, queryDir) != null;
         } catch (Exception e) {
             Singularity_Iteration.LOGGER.error("[EnergyBridge] Error checking compat energy storage at {}: {}", pos, e.getMessage());
             return false;
@@ -228,7 +231,7 @@ public class EnergyBridge {
                 }
             }
 
-            var gt = com.miophas.singularity_iteration.common.integration.gt.GTCompat.findSink(level, pos, queryDir);
+            var gt = GTCompat.findSink(level, pos, queryDir);
             if (gt != null) {
                 long accepted = gt.receive(maxAmount, false);
                 if (accepted > 0) return Math.min(accepted, maxAmount);

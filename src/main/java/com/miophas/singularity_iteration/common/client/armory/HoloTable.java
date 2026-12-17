@@ -35,6 +35,12 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.client.suit.FcsProjection;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.level.Level;
 
 /**
  * 3D holo table (0.1.10.2, holomap Mk.II): a hologram of the terrain around the wearer, projected
@@ -151,7 +157,7 @@ public final class HoloTable {
         ClientLevel level = mc.level;
         LocalPlayer p = mc.player;
         if (level == null || p == null) return;
-        cells = com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.holoTableCells();
+        cells = FcsClientConfig.holoTableCells();
         int stride = stride();
         originX = p.getBlockX();
         originZ = p.getBlockZ();
@@ -216,7 +222,7 @@ public final class HoloTable {
         Vector3f left = event.getCamera().getLeftVector(), up = event.getCamera().getUpVector();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f m = pose.last().pose();
@@ -224,7 +230,7 @@ public final class HoloTable {
         frame(vc, m, cam, mc.player, t, ease, partial);
         terrain(vc, m, t, d);
         if (ease > 0.6F) markers(vc, m, cam, left, up, mc, t, partial, (ease - 0.6F) / 0.4F);
-        com.miophas.singularity_iteration.common.client.render.SiFxBuffers.endGlow(buffers);
+        SiFxBuffers.endGlow(buffers);
         pose.popPose();
     }
 
@@ -511,7 +517,7 @@ public final class HoloTable {
         for (int k = 0; k < heights.length; k++) {
             if (heights[k] == NONE) continue;
             int i = k / cells, j = k % cells;
-            float[] s = com.miophas.singularity_iteration.common.client.suit.FcsProjection.project(
+            float[] s = FcsProjection.project(
                 toTable(originX + (i - half) * stride + 0.5, heights[k] + 1, originZ + (j - half) * stride + 0.5));
             if (s == null) continue;
             double d = (s[0] - mouseX) * (s[0] - mouseX) + (s[1] - mouseY) * (s[1] - mouseY);
@@ -532,7 +538,7 @@ public final class HoloTable {
         for (Entity e : mc.level.getEntities((Entity) null, box, e -> e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof WingmanEntity)
                 && e != mc.player && e.isAlive())) {
             if (!onTable(e.getX(), e.getZ())) continue;
-            float[] s = com.miophas.singularity_iteration.common.client.suit.FcsProjection.project(toTable(e.getX(), e.getY() + e.getBbHeight() + 2, e.getZ()));
+            float[] s = FcsProjection.project(toTable(e.getX(), e.getY() + e.getBbHeight() + 2, e.getZ()));
             if (s == null) continue;
             double d = (s[0] - mouseX) * (s[0] - mouseX) + (s[1] - mouseY) * (s[1] - mouseY);
             if (d < bestD) { bestD = d; best = (LivingEntity) e; }
@@ -541,12 +547,12 @@ public final class HoloTable {
     }
 
     /** 0.1.11.309 (audit U13): the creatures on the table, looked up once a tick (it was every frame, 96 blocks round). */
-    private static final java.util.List<Entity> CREATURES = new java.util.ArrayList<>();
+    private static final List<Entity> CREATURES = new ArrayList<>();
     private static long creaturesAt = Long.MIN_VALUE;
-    private static net.minecraft.world.level.Level creaturesLevel;
+    private static Level creaturesLevel;
     private static AABB creaturesBox;
 
-    private static java.util.List<Entity> creatures(Minecraft mc, AABB box, Player p) {
+    private static List<Entity> creatures(Minecraft mc, AABB box, Player p) {
         long now = mc.level.getGameTime();
         if (now != creaturesAt || mc.level != creaturesLevel || !box.equals(creaturesBox)) {
             CREATURES.clear();

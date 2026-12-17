@@ -5,6 +5,9 @@ import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindPhysics;
+import java.util.Locale;
+import java.util.function.IntUnaryOperator;
 
 /**
  * 0.1.11.9: drawing shared by the two wind machine screens: the wind rose (16 bearings; a sector's length is how often
@@ -29,7 +32,7 @@ final class WindRoseView {
     }
 
     /** Unpacks 16 bytes from four menu ints. */
-    static int[] bytes(java.util.function.IntUnaryOperator value, int first) {
+    static int[] bytes(IntUnaryOperator value, int first) {
         int[] out = new int[16];
         for (int i = 0; i < 4; i++) {
             int v = value.applyAsInt(first + i);
@@ -96,12 +99,12 @@ final class WindRoseView {
     }
 
     static String factor(int thousandths) {
-        return String.format(java.util.Locale.ROOT, "×%.2f", thousandths / 1000.0);
+        return String.format(Locale.ROOT, "×%.2f", thousandths / 1000.0);
     }
 
     /** "49° NE" */
     static Component bearing(int degrees) {
         return Component.literal(degrees + "° ").append(Component.translatable("gui.mio_icif.wind.point."
-            + com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindPhysics.point(degrees)));
+            + WindPhysics.point(degrees)));
     }
 }

@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.core.runtime.energy.engine;
 
 import com.miophas.singularity_iteration.core.runtime.CoreConfig;
 import java.util.Locale;
+import com.mojang.logging.LogUtils;
 
 /**
  * One admission policy for numerical ownership and placement/load factories.
@@ -44,7 +45,7 @@ public final class IndependentEnergyMode {
     private static final String[] REMOVED_FEATURES = {"transformers", "specialCables", "kineticGenerators", "thermalGenerators"};
 
     static {
-        var log = com.mojang.logging.LogUtils.getLogger();
+        var log = LogUtils.getLogger();
         if ("false".equalsIgnoreCase(System.getProperty("scex.independent.energy")))
             log.warn("scex.independent.energy=false is ignored since 0.1.11.270: the independent energy network is the only one");
         for (String feature : REMOVED_FEATURES)

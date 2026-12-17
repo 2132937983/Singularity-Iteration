@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.inventory;
 
 import com.miophas.singularity_iteration.core.api.machine.ISlotType;
+import java.util.Locale;
 
 public enum SlotType implements ISlotType {
     INPUT,
@@ -34,7 +35,7 @@ public enum SlotType implements ISlotType {
 
     @Override
     public String getName() {
-        return name().toLowerCase(java.util.Locale.ROOT);
+        return name().toLowerCase(Locale.ROOT);
     }
 
     @Override

@@ -15,6 +15,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.runtime.PerfCounters;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.energy.PlatformKineticStorage;
+import com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents;
+import net.minecraft.world.item.ItemStack;
 
 @SuppressWarnings("null")
 public class AbstractKineticBlockEntity extends StatefulBlockEntity implements MenuProvider, IMioIcifCapabilities.IKineticStorage, IWrenchable {
@@ -26,7 +31,7 @@ public class AbstractKineticBlockEntity extends StatefulBlockEntity implements M
     @Override
     public void setChanged() {
         if (level != null && !level.isClientSide)
-            com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.SET_CHANGED);
+            PerfCounters.add(PerfCounters.Kind.SET_CHANGED);
         super.setChanged();
     }
 
@@ -41,7 +46,7 @@ public class AbstractKineticBlockEntity extends StatefulBlockEntity implements M
                                    int capacity, int maxReceive, int maxExtract,
                                    int maxRPM, float frictionFactor) {
         super(type, pos, state);
-        this.kineticStorage = new com.miophas.singularity_iteration.core.runtime.energy.PlatformKineticStorage(capacity, maxReceive, maxExtract, maxRPM, frictionFactor);
+        this.kineticStorage = new PlatformKineticStorage(capacity, maxReceive, maxExtract, maxRPM, frictionFactor);
     }
     
     public IMioIcifCapabilities.IKineticStorage getKineticStorage() {
@@ -51,14 +56,14 @@ public class AbstractKineticBlockEntity extends StatefulBlockEntity implements M
     @Override
     public long receiveKinetic(long toReceive, boolean simulate) {
         long received = kineticStorage.receiveKinetic(toReceive, simulate);
-        if (!simulate && received > 0) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (!simulate && received > 0) TickMarks.saved(this);
         return received;
     }
 
     @Override
     public long extractKinetic(long toExtract, boolean simulate) {
         long extracted = kineticStorage.extractKinetic(toExtract, simulate);
-        if (!simulate && extracted > 0) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (!simulate && extracted > 0) TickMarks.saved(this);
         return extracted;
     }
 
@@ -111,22 +116,22 @@ public class AbstractKineticBlockEntity extends StatefulBlockEntity implements M
     public void setKinetic(long kinetic) {
         long before = kineticStorage.getKineticStored();
         kineticStorage.setKinetic(kinetic);
-        if (kineticStorage.getKineticStored() != before) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (kineticStorage.getKineticStored() != before) TickMarks.saved(this);
     }
 
     @Override
     public void applyFrictionLoss() {
         long before = kineticStorage.getKineticStored();
         kineticStorage.applyFrictionLoss();
-        if (kineticStorage.getKineticStored() != before) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (kineticStorage.getKineticStored() != before) TickMarks.saved(this);
     }
 
     @Override
     public long generateKineticInternal(long amount, boolean simulate) {
         long generated = kineticStorage.generateKineticInternal(amount, simulate);
         if (!simulate && generated > 0) {
-            com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
-            com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.turned(this, generated);   // 0.1.11.386
+            TickMarks.saved(this);
+            MachineEvents.turned(this, generated);   // 0.1.11.386
         }
         return generated;
     }
@@ -136,8 +141,8 @@ public class AbstractKineticBlockEntity extends StatefulBlockEntity implements M
      * <p><b>ZH:</b> 带转子的子类在转子损坏时调用本方法，它会触发构建器的 {@code onRotorBreak}。
      * <p><b>JA:</b> ローターを持つサブクラスは、ローターが壊れたときに呼ぶ。ビルダーの {@code onRotorBreak} を実行する。
      */
-    protected final void rotorBroke(net.minecraft.world.item.ItemStack rotor) {
-        com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.rotorBroke(this, rotor);
+    protected final void rotorBroke(ItemStack rotor) {
+        MachineEvents.rotorBroke(this, rotor);
     }
     
     public static void tick(Level level, BlockPos pos, BlockState state, AbstractKineticBlockEntity blockEntity) {
@@ -149,7 +154,7 @@ public class AbstractKineticBlockEntity extends StatefulBlockEntity implements M
         blockEntity.kineticStorage.applyFrictionLoss();
         long kineticAfter = blockEntity.kineticStorage.getKineticStored();
         if (kineticBefore != kineticAfter) {
-            com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+            TickMarks.saved(blockEntity);
         }
         
         blockEntity.distributeKinetic();
@@ -189,7 +194,7 @@ public class AbstractKineticBlockEntity extends StatefulBlockEntity implements M
                                 var target = level.getBlockEntity(adjacentPos);
                                 if (target != null) target.setChanged();
                             }
-                            com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+                            TickMarks.saved(this);
                         }
                     }
                 }

@@ -18,6 +18,13 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumCore;
+import com.miophas.singularity_iteration.core.api.item.ArmorCapacityBonus;
+import com.miophas.singularity_iteration.core.api.item.EnergySaving;
+import com.miophas.singularity_iteration.core.api.suit.SuitModuleRegistry;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
 
 /**
  * Rules of the quantum suit upgrade units: which piece takes which unit, how many units fit,
@@ -359,7 +366,7 @@ public final class SuitModules {
         // 0.1.10.5: the drain after Energy Saving (SuitEnergyPool#canPay)
         if (type.needsPower() && !SuitEnergyPool.canPay(player, piece, Math.max(1, type.drainPerTick()))) return false;
         // unit switches are toggle features: read the switch state directly, without building the feature list
-        return com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState.isEnabled(piece, type.featureKey());
+        return ArmorFeatureState.isEnabled(piece, type.featureKey());
     }
 
     /** 0.1.8.0: the same rule for either kind of unit. */
@@ -369,7 +376,7 @@ public final class SuitModules {
         if (piece.isEmpty()) return false;
         if (unit.needsVisor() && !hasVisor(player, unit)) return false;
         if (!SuitEnergyPool.canPay(player, piece, Math.max(1, unit.drainPerTick()))) return false;
-        return com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState.isEnabled(piece, unit.featureKey());
+        return ArmorFeatureState.isEnabled(piece, unit.featureKey());
     }
 
     /**
@@ -377,8 +384,8 @@ public final class SuitModules {
      * Free when no addon unit is registered.
      */
     public static void tickAddons(Player player) {
-        if (com.miophas.singularity_iteration.core.api.suit.SuitModuleRegistry.isEmpty()) return;
-        for (var entry : com.miophas.singularity_iteration.core.api.suit.SuitModuleRegistry.all()) {
+        if (SuitModuleRegistry.isEmpty()) return;
+        for (var entry : SuitModuleRegistry.all()) {
             UnitRef unit = UnitRef.of(entry.spec());
             if (!isActive(player, unit)) continue;
             try {
@@ -396,7 +403,7 @@ public final class SuitModules {
     public static long extract(ItemStack piece, long amount) {
         // suit units and Special Maneuver Mode pay through here: Energy Saving applies
         return piece.getItem() instanceof AbstractElectricArmor armor
-            ? armor.extractEnergy(piece, com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(piece, amount)) : 0;
+            ? armor.extractEnergy(piece, EnergySaving.apply(piece, amount)) : 0;
     }
 
     /**
@@ -423,20 +430,20 @@ public final class SuitModules {
     /** 0.1.8.6: drain of one unit per second; a Mk.II unit draws 20 % less (config {@code mk2DrainFactor}). */
     public static long drainPerSecond(SuitModuleType type, int tier) {
         long base = type.drainPerTick() * DRAIN_INTERVAL;
-        return tier >= 2 ? Math.round(base * com.miophas.singularity_iteration.common.suit.nano.NanoConfig.mk2DrainFactor()) : base;
+        return tier >= 2 ? Math.round(base * NanoConfig.mk2DrainFactor()) : base;
     }
 
     /** Server, once a second: collect the drain of every active unit (shared by a full set). */
     public static void drain(Player player) {
         for (SuitModuleType type : SuitModuleType.VALUES) {
             // 0.1.11.340: a unit switched off in the server config draws nothing
-            if (type.drainPerTick() <= 0 || !com.miophas.singularity_iteration.common.suit.nano.NanoConfig.enabled(type) || !isActive(player, type)) continue;
+            if (type.drainPerTick() <= 0 || !NanoConfig.enabled(type) || !isActive(player, type)) continue;
             ItemStack piece = wornPieceWith(player, type);
             extract(player, piece, drainPerSecond(type, tier(piece, type.id())));
         }
         // 0.1.8.0: addon units of the public API pay the same way
-        if (com.miophas.singularity_iteration.core.api.suit.SuitModuleRegistry.isEmpty()) return;
-        for (var entry : com.miophas.singularity_iteration.core.api.suit.SuitModuleRegistry.all()) {
+        if (SuitModuleRegistry.isEmpty()) return;
+        for (var entry : SuitModuleRegistry.all()) {
             UnitRef unit = UnitRef.of(entry.spec());
             if (unit.drainPerTick() <= 0 || !isActive(player, unit)) continue;
             extract(player, wornPieceWith(player, unit), unit.drainPerTick() * DRAIN_INTERVAL);
@@ -460,7 +467,7 @@ public final class SuitModules {
     public static long capacityBonus(ItemStack stack) {
         if (!stack.has(mio_icif_data_components.SUIT_MODULES.get())) return 0;
         if (!installed(stack).has(SuitModuleType.MICRO_CAPACITOR) || (!isNanoPiece(stack) && !hasLivingLining(stack))) return 0;
-        long bonus = com.miophas.singularity_iteration.common.suit.nano.NanoConfig.capacitorBonus();
+        long bonus = NanoConfig.capacitorBonus();
         // 0.1.8.6 Mk.II: +400 000 EU at the default (bonus x 1.6)
         return tier(stack, SuitModuleType.MICRO_CAPACITOR.id()) >= 2 ? bonus * 8 / 5 : bonus;
     }
@@ -472,10 +479,10 @@ public final class SuitModules {
         if (bootstrapped) return;
         bootstrapped = true;
         ArmorFeatures.registerExtension(SuitModules::features);
-        com.miophas.singularity_iteration.core.api.suit.SuitModuleRegistry.setQuery((player, spec) -> isActive(player, UnitRef.of(spec)));
-        com.miophas.singularity_iteration.core.api.item.ArmorCapacityBonus.register(SuitModules::capacityBonus);
+        SuitModuleRegistry.setQuery((player, spec) -> isActive(player, UnitRef.of(spec)));
+        ArmorCapacityBonus.register(SuitModules::capacityBonus);
         ManeuverMode.bootstrap();
-        com.miophas.singularity_iteration.common.suit.nano.NanoSuit.bootstrap();
-        com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.bootstrap();   // 0.1.10.0 quantum core view
+        NanoSuit.bootstrap();
+        QuantumCore.bootstrap();   // 0.1.10.0 quantum core view
     }
 }

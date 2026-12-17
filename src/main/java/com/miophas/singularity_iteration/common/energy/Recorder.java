@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.energy;
 
+import java.util.function.IntUnaryOperator;
+
 /**
  * 0.1.11.19: a strip-chart recorder for the generator screens: {@link #SAMPLES} samples, one every {@link #EVERY}
  * ticks (12 seconds in all). A sample is a value times 4 plus a two-bit mark (0 none; the machines say what 1 and 2
@@ -47,7 +49,7 @@ public final class Recorder {
     }
 
     /** One of the records (0 or 1) back from {@link #pack}, 0..255 a sample. */
-    public static int[] unpack(java.util.function.IntUnaryOperator packed, int samples, int record) {
+    public static int[] unpack(IntUnaryOperator packed, int samples, int record) {
         int[] one = new int[samples];
         for (int i = 0; i < samples; i++) one[i] = packed.applyAsInt(i / 2) >>> i % 2 * 16 + record * 8 & 0xFF;
         return one;

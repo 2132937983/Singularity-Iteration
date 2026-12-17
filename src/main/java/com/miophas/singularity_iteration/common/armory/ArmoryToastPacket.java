@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.armory.ArmoryToastOverlay;
 
 /**
  * Server to client (the Armory owner only): the Armory repaired and recharged all stored suits.
@@ -49,6 +50,6 @@ public record ArmoryToastPacket(GlobalPos armory, int repairedPoints, long charg
 
     public static void handle(ArmoryToastPacket packet, IPayloadContext context) {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
-        context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.armory.ArmoryToastOverlay.push(packet));
+        context.enqueueWork(() -> ArmoryToastOverlay.push(packet));
     }
 }

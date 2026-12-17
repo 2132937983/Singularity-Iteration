@@ -7,6 +7,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
+import java.util.Locale;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
  * Machine builder API.
@@ -153,7 +156,7 @@ public interface IMachineBuilderAPI {
      * @param name the custom type name
      * @return always {@link com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType#CUSTOM}
      */
-    com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType registerCustomMachineType(String modId, String name);
+    IMachineAPI.MachineType registerCustomMachineType(String modId, String name);
 
     /**
      * Finds a recorded custom machine type name.
@@ -317,18 +320,18 @@ public interface IMachineBuilderAPI {
         default int getBatteryCount() { return hasBatterySlot() ? 1 : 0; }
 
         @Override
-        default com.miophas.singularity_iteration.core.api.machine.ISlotType getType(int slotIndex) {
+        default ISlotType getType(int slotIndex) {
             return getSlotType(slotIndex);
         }
 
         @Override
-        default int getCount(com.miophas.singularity_iteration.core.api.machine.ISlotType type) {
+        default int getCount(ISlotType type) {
             if (type instanceof SlotType st) return getCountByBuilderType(st);
             return 0;
         }
 
         @Override
-        default int[] getSlotsOfType(com.miophas.singularity_iteration.core.api.machine.ISlotType type) {
+        default int[] getSlotsOfType(ISlotType type) {
             if (type instanceof SlotType st) return getSlotsOfBuilderType(st);
             return new int[0];
         }
@@ -388,7 +391,7 @@ public interface IMachineBuilderAPI {
 
             @Override
             public String getName() {
-                return name().toLowerCase(java.util.Locale.ROOT);
+                return name().toLowerCase(Locale.ROOT);
             }
 
             @Override
@@ -420,19 +423,19 @@ public interface IMachineBuilderAPI {
              * Maps this type to the SlotType of the general query API.
              * Types with no match map to {@code CUSTOM}.
              */
-            public com.miophas.singularity_iteration.core.api.machine.IMachineAPI.SlotType toApiSlotType() {
+            public IMachineAPI.SlotType toApiSlotType() {
                 return switch (this) {
-                    case HAMMER_HEAD -> com.miophas.singularity_iteration.core.api.machine.IMachineAPI.SlotType.HAMMER_TOOL;
-                    case HAMMER_PLATE -> com.miophas.singularity_iteration.core.api.machine.IMachineAPI.SlotType.HAMMER_INPUT;
-                    case HAMMER_HANDLE -> com.miophas.singularity_iteration.core.api.machine.IMachineAPI.SlotType.HAMMER_OUTPUT;
-                    case CUTTER_HEAD -> com.miophas.singularity_iteration.core.api.machine.IMachineAPI.SlotType.CUTTER_TOOL;
-                    case CUTTER_PLATE -> com.miophas.singularity_iteration.core.api.machine.IMachineAPI.SlotType.CUTTER_INPUT;
-                    case CUTTER_HANDLE -> com.miophas.singularity_iteration.core.api.machine.IMachineAPI.SlotType.CUTTER_OUTPUT;
+                    case HAMMER_HEAD -> IMachineAPI.SlotType.HAMMER_TOOL;
+                    case HAMMER_PLATE -> IMachineAPI.SlotType.HAMMER_INPUT;
+                    case HAMMER_HANDLE -> IMachineAPI.SlotType.HAMMER_OUTPUT;
+                    case CUTTER_HEAD -> IMachineAPI.SlotType.CUTTER_TOOL;
+                    case CUTTER_PLATE -> IMachineAPI.SlotType.CUTTER_INPUT;
+                    case CUTTER_HANDLE -> IMachineAPI.SlotType.CUTTER_OUTPUT;
                     default -> {
                         try {
-                            yield com.miophas.singularity_iteration.core.api.machine.IMachineAPI.SlotType.valueOf(this.name());
+                            yield IMachineAPI.SlotType.valueOf(this.name());
                         } catch (IllegalArgumentException e) {
-                            yield com.miophas.singularity_iteration.core.api.machine.IMachineAPI.SlotType.CUSTOM;
+                            yield IMachineAPI.SlotType.CUSTOM;
                         }
                     }
                 };
@@ -481,7 +484,7 @@ public interface IMachineBuilderAPI {
     record MachineConfiguration(
         String name,
         String translationKey,
-        net.minecraft.world.level.block.state.BlockBehaviour.Properties blockProperties,
+        BlockBehaviour.Properties blockProperties,
         long energyCapacity,
         long maxReceive,
         long maxExtract,
@@ -497,7 +500,7 @@ public interface IMachineBuilderAPI {
         int upgradeSlots,
         int fluidTanks,
         int tankCapacity,
-        @Nullable com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType
+        @Nullable IMachineAPI.MachineType machineType
     ) {
         /**
          * Gets the total number of item slots (input + output + battery + upgrade).

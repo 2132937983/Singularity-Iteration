@@ -25,11 +25,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.menu.producer.BlockCutterMenu;
+import com.miophas.singularity_iteration.common.processing.ProcessStatus;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import java.util.List;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 
 @SuppressWarnings("null")
 public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipeInput, com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_BlockCutterRecipes.BLOCK_CUTTER_TYPE);
+    private final RecipeLookupCache<mio_icif_BlockCutterRecipeInput, mio_icif_BlockCutterRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_BlockCutterRecipes.BLOCK_CUTTER_TYPE);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -73,7 +81,7 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         case BLADE_SLOT -> isValidBlade(stack);
             case OUTPUT_SLOT -> false;
             case BATTERY_SLOT -> isBattery(stack);
-            case UPGRADE_SLOT_1, UPGRADE_SLOT_2, UPGRADE_SLOT_3, UPGRADE_SLOT_4 -> stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+            case UPGRADE_SLOT_1, UPGRADE_SLOT_2, UPGRADE_SLOT_3, UPGRADE_SLOT_4 -> stack.getItem() instanceof mio_icif_upgrade;
             default -> true;
         };
     }
@@ -89,7 +97,7 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         if (stack.isEmpty()) return true;
         if (level == null) return true;
 
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_BlockCutterRecipes.BLOCK_CUTTER_TYPE.get(), stack, mio_icif_BlockCutterRecipeInput::new);   // 0.1.11.300: shared
+        return RecipeProbe.has(level, mio_icif_BlockCutterRecipes.BLOCK_CUTTER_TYPE.get(), stack, mio_icif_BlockCutterRecipeInput::new);   // 0.1.11.300: shared
     }
 
     /**
@@ -226,7 +234,7 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         int damage = blade.getDamageValue() + whole;
         if (damage >= blade.getMaxDamage()) {
             itemHandler.setStackInSlot(BLADE_SLOT, ItemStack.EMPTY);
-            if (level != null) level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.ITEM_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.0F);
+            if (level != null) level.playSound(null, worldPosition, SoundEvents.ITEM_BREAK, SoundSource.BLOCKS, 0.8F, 1.0F);
             wearCarry = 0;
         } else {
             ItemStack worn = blade.copy();
@@ -237,17 +245,17 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
 
     /** Why the cutter runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code); 9 is no or too soft a blade. */
     public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
-        if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
+        if (level == null) return ProcessStatus.NO_INPUT;
+        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return ProcessStatus.NO_INPUT;
         var recipe = getCurrentRecipe();
-        if (recipe == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
+        if (recipe == null) return ProcessStatus.NO_RECIPE;
         ItemStack blade = itemHandler.getStackInSlot(BLADE_SLOT);
-        if (!isValidBlade(blade) || getBladeHardness(blade) < recipe.getHardness()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_BLADE;
-        if (prepareOperation().isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
-        if (isWorking()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
+        if (!isValidBlade(blade) || getBladeHardness(blade) < recipe.getHardness()) return ProcessStatus.NO_BLADE;
+        if (prepareOperation().isEmpty()) return ProcessStatus.OUTPUT_FULL;
+        if (isWorking()) return ProcessStatus.RUNNING;
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
+        return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
     }
 
     @Override
@@ -289,7 +297,7 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
                 if (blade.getDamageValue() + (int) Math.floor(wearCarry + k * wear) >= blade.getMaxDamage()) { cuts = k; break; }
             }
         }
-        int n = settleBatch(cuts, energyPerOperation, INPUT_SLOT, recipe.getIngredientCount(), new int[]{OUTPUT_SLOT}, java.util.List.of(output));
+        int n = settleBatch(cuts, energyPerOperation, INPUT_SLOT, recipe.getIngredientCount(), new int[]{OUTPUT_SLOT}, List.of(output));
         if (n > 0) wearBlade(wear * n);
         return n;
     }
@@ -318,7 +326,7 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         ItemStack output = recipe.resultFor(this.level, itemHandler.getStackInSlot(INPUT_SLOT));
         if (output.isEmpty()) return Optional.empty();
         return RecipeSlots.prepare(itemHandler, INPUT_SLOT, recipe.getIngredientCount(),
-            new int[]{OUTPUT_SLOT}, java.util.List.of(output));
+            new int[]{OUTPUT_SLOT}, List.of(output));
     }
 
     /**
@@ -365,6 +373,6 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.BlockCutterMenu(id, playerInventory, this);
+        return new BlockCutterMenu(id, playerInventory, this);
     }
 }

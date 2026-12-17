@@ -33,9 +33,17 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import java.util.Map;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 @SuppressWarnings("null")
-public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore implements BlockEntityCapabilities.FluidOwner {
 
     private static final long DEFAULT_CAPACITY = 0L;
     private static final ICableTier MAX_TIER =
@@ -105,14 +113,14 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
      * {@code recipes} (when given), then the built-in amplifiers no recipe covers, each item worth its
      * amplifier value × {@link mio_icif_large_fabricator_scrap_entity#AMPLIFIER_MULTIPLIER} EU.
      */
-    public static List<MachineConversion> conversions(@Nullable net.minecraft.world.item.crafting.RecipeManager recipes) {
+    public static List<MachineConversion> conversions(@Nullable RecipeManager recipes) {
         var core = mio_icif_blocks.LARGE_FABRICATOR_CORE.get();
         var uu = mio_icif_fluids.UUMATTER.get();
         List<MachineConversion> all = new ArrayList<>();
         all.add(MachineConversion.of(core, mio_icif_blocks.LARGE_FABRICATOR_INPUT_IV.get(), mio_icif_blocks.LARGE_FABRICATOR_TANK.get())
             .fluidOut(uu, 1).note("conversion.mio_icif.fabricator.energy", ENERGY_PER_MB).build());
-        var amplifierRecipes = recipes == null ? List.<net.minecraft.world.item.crafting.RecipeHolder<com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipe>>of()
-            : recipes.getAllRecipesFor(com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes.MASS_FABRICATOR_TYPE.get());
+        var amplifierRecipes = recipes == null ? List.<RecipeHolder<MassFabricatorRecipe>>of()
+            : recipes.getAllRecipesFor(MassFabricatorRecipes.MASS_FABRICATOR_TYPE.get());
         for (var holder : amplifierRecipes) {
             all.add(scrapConversion(holder.value().getIngredient().getItems(),
                 (long) holder.value().getCredit() * mio_icif_large_fabricator_scrap_entity.AMPLIFIER_MULTIPLIER));
@@ -190,9 +198,9 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
      * <p><b>JA:</b> 0.1.8.1：直近 1 秒以内に UU 物質を生産していれば RUNNING。状態トラッカーがクライアントへ同期する（ランプとループ音）。
      */
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus() {
+    public MachineStatus machineStatus() {
         if (level != null && level.getGameTime() - lastProducedTick <= 20)
-            return com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING;
+            return MachineStatus.RUNNING;
         return super.machineStatus();
     }
 
@@ -278,7 +286,7 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
         this.multiblockStructure = structure;
         this.setStructureComplete(true);
 
-        java.util.Map<String, Object> data = structure.getStructureData();
+        Map<String, Object> data = structure.getStructureData();
 
         Object inputObj = data.get("inputModuleCount");
         Object tankObj = data.get("tankModuleCount");
@@ -371,8 +379,8 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.large_fabricator_core");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.large_fabricator_core");
     }
 
     @Nullable

@@ -25,6 +25,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import java.util.Locale;
 
 /**
  * Entanglement Matrix (0.1.10.1): the link editor of the quantum chestplate, opened from the
@@ -227,7 +228,7 @@ public final class EntanglementScreen extends Screen {
         QuantumLinks.CoreState core = QuantumLinks.computeCoreState(player);
         if (core != QuantumLinks.CoreState.NONE) {
             int cores = QuantumLinks.activeComputeCores(player);
-            Component cs = Component.translatable("gui.mio_icif.entangle.core." + core.name().toLowerCase(java.util.Locale.ROOT));
+            Component cs = Component.translatable("gui.mio_icif.entangle.core." + core.name().toLowerCase(Locale.ROOT));
             if (cores > 1) cs = cs.copy().append(" ×" + cores);   // 0.1.10.6: stacked cores
             int csx = left + 8 + font.width(links) + 8, room = left + W - 8 - font.width(qb) - 8 - csx;
             if (room > 20) g.drawString(font, font.plainSubstrByWidth(cs.getString(), room), csx, fy,

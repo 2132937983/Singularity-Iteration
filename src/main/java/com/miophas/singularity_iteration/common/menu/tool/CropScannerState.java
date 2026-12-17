@@ -8,6 +8,8 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool;
+import java.util.Arrays;
 
 /**
  * <p><b>EN:</b> Saved state of an Advanced Crop Scanner (0.1.8.2). It lives in the scanner's custom data
@@ -50,7 +52,7 @@ public final class CropScannerState {
     public int uuMb;
 
     public CropScannerState() {
-        java.util.Arrays.fill(items, ItemStack.EMPTY);
+        Arrays.fill(items, ItemStack.EMPTY);
     }
 
     /** EN: True when the feature bit is unlocked. ZH: 该功能位已解锁时为真。JA: その機能ビットがアンロック済みなら真。 */
@@ -90,7 +92,7 @@ public final class CropScannerState {
             state.uuMb = Math.clamp(tag.getInt("UuMb"), 0, UU_CAPACITY);
         } else if (root.contains("HandHeldItems", Tag.TAG_LIST)) {
             ItemStack[] old = new ItemStack[3];
-            com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool.loadHandHeldInventory(scanner, old, registries);
+            AbstractElectricTool.loadHandHeldInventory(scanner, old, registries);
             state.items[0] = old[0];
             state.items[1] = old[1];
             state.items[SLOT_BATTERY] = old[2];

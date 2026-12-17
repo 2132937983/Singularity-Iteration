@@ -9,6 +9,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 
 /**
  * 0.1.11.185: client to server, placing a builder's blueprint in the world (the screen is closed): move it a block
@@ -32,7 +33,7 @@ public record BuilderAdjustPacket(BlockPos builder, int action, int index) imple
     public static void handle(BuilderAdjustPacket p, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)
-                || !com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.BUILDER_ADJUST)) return;
+                || !PacketRateLimit.allow(player, PacketRateLimit.BUILDER_ADJUST)) return;
             if (p.action != BlueprintBuilderBlockEntity.A_OFFSET && p.action != BlueprintBuilderBlockEntity.A_ROTATE
                 && p.action != BlueprintBuilderBlockEntity.A_MIRROR && p.action != BlueprintBuilderBlockEntity.A_PREVIEW) return;
             var level = player.serverLevel();

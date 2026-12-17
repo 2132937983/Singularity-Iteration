@@ -17,6 +17,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import com.miophas.singularity_iteration.common.network.mio_icif_Network;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 
 /** Paid laser work is limited by a persisted range and block budget. */
 public class mio_icif_laser_bullet extends IndependentElectricProjectile {
@@ -37,7 +42,7 @@ public class mio_icif_laser_bullet extends IndependentElectricProjectile {
 
     @Override protected void onHitEntity(EntityHitResult hit) {
         if (level().isClientSide) return;
-        level().playSound(null, getX(), getY(), getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ENERGY_HIT.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.7F, 1.2F);
+        level().playSound(null, getX(), getY(), getZ(), mio_icif_sounds.ENERGY_HIT.get(), SoundSource.PLAYERS, 0.7F, 1.2F);
         damage(hit.getEntity(), mode.damage);
         detonate(hit.getLocation());
         GunImpact.onEntity(this, hit.getLocation(), GunImpact.LIGHT, mio_icif_laser_miner.FX_COLOR, hit.getEntity());   // 0.1.11.327
@@ -57,7 +62,7 @@ public class mio_icif_laser_bullet extends IndependentElectricProjectile {
             return;
         }
         BlockPos pos = hit.getBlockPos();
-        if (random.nextInt(3) == 0) level.playSound(null, pos, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ENERGY_HIT.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.35F, 1.4F);
+        if (random.nextInt(3) == 0) level.playSound(null, pos, mio_icif_sounds.ENERGY_HIT.get(), SoundSource.PLAYERS, 0.35F, 1.4F);
         if (mode == mio_icif_laser_miner.Mode.THREE_BY_THREE) {
             // 0.1.10.36: the 3x3 around the hit block, in the plane of the face that was hit. The outer eight skip blocks
             // with a block entity (chests, machines); the aimed block is mined like any other.
@@ -93,7 +98,7 @@ public class mio_icif_laser_bullet extends IndependentElectricProjectile {
         return true;
     }
 
-    private void detonate(net.minecraft.world.phys.Vec3 center) {
+    private void detonate(Vec3 center) {
         boolean nuclear = mode == mio_icif_laser_miner.Mode.NUCLEAR_EXPLOSIVE;
         if (nuclear && !Singularity_Iteration_Config.ENABLE_LASER_NUCLEAR_EXPLOSIVE.get()) return;
         boolean terrain = !nuclear || Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get();
@@ -105,11 +110,11 @@ public class mio_icif_laser_bullet extends IndependentElectricProjectile {
         // (core flash, shock rings, plasma column, sparks, screen flash and shake) instead of the
         // vanilla explosion puffs; terrain and protection events are the vanilla ones. 0.1.10.36: every entity within the
         // blast radius takes 32767 (LaserUltraBlastDamage).
-        if (explode(center, mode.explosion, terrain, net.minecraft.core.particles.ParticleTypes.FLASH,
-                net.minecraft.core.particles.ParticleTypes.FLASH,
-                com.miophas.singularity_iteration.common.registry.mio_icif_sounds.LASER_ULTRA_BLAST, LaserUltraBlastDamage::new)
+        if (explode(center, mode.explosion, terrain, ParticleTypes.FLASH,
+                ParticleTypes.FLASH,
+                mio_icif_sounds.LASER_ULTRA_BLAST, LaserUltraBlastDamage::new)
                 && level() instanceof ServerLevel level) {
-            com.miophas.singularity_iteration.common.network.mio_icif_Network.sendLaserBlast(level, center.x, center.y, center.z, mode.explosion);
+            mio_icif_Network.sendLaserBlast(level, center.x, center.y, center.z, mode.explosion);
         }
     }
 

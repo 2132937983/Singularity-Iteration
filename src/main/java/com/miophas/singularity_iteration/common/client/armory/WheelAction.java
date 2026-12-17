@@ -15,6 +15,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features;
+import com.miophas.singularity_iteration.common.client.suit.FcsClient;
+import com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen;
+import com.miophas.singularity_iteration.common.client.suit.TacticalMapScreen;
+import com.miophas.singularity_iteration.common.network.mio_icif_Network;
+import java.util.Locale;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Every slot of the command wheel. 0.1.11.230 (key consolidation): the wheel is the one way in to the features that had keys
@@ -80,7 +87,7 @@ public enum WheelAction {
         public final List<WheelAction> slots;
         Page(WheelAction... slots) { this.slots = List.of(slots); }
 
-        public String key() { return "gui.mio_icif.command.page." + name().toLowerCase(java.util.Locale.ROOT); }
+        public String key() { return "gui.mio_icif.command.page." + name().toLowerCase(Locale.ROOT); }
 
         /** The pages the mouse wheel turns through. */
         public static final Page[] TURN = {SQUAD, SUIT, GEAR};
@@ -209,14 +216,14 @@ public enum WheelAction {
             case CLEAN_SLATE -> SquadClient.send(WingmanCommands.A_CLEAN_SLATE, WingmanCommandPackets.ALL, (byte) 0, null, -1);
             case QUANTUM_RECALL -> SquadClient.send(WingmanCommands.A_QUANTUM_RECALL, WingmanCommandPackets.ALL, (byte) 0, null, -1);
             case PIECE_CALL -> mc.setScreen(new PieceCallScreen());
-            case MAP -> mc.setScreen(new com.miophas.singularity_iteration.common.client.suit.TacticalMapScreen());
+            case MAP -> mc.setScreen(new TacticalMapScreen());
             case HOLO -> HoloTable.open();
-            case JETPACK -> com.miophas.singularity_iteration.common.network.mio_icif_Network.sendJetpackModeSwitch();
+            case JETPACK -> mio_icif_Network.sendJetpackModeSwitch();
             case HUD -> {
-                if (mc.player != null) com.miophas.singularity_iteration.common.client.suit.FcsClient.toggleHud(mc.player);
+                if (mc.player != null) FcsClient.toggleHud(mc.player);
             }
-            case HUD_LAYOUT -> mc.setScreen(new com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen(null));
-            case PANEL -> mc.setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features());
+            case HUD_LAYOUT -> mc.setScreen(new HudLayoutScreen(null));
+            case PANEL -> mc.setScreen(new mio_icif_gui_armor_features());
             case FOLLOW_SQUAD -> SquadClient.send(WingmanCommands.A_SQUAD, unit, (byte) 0, null, -1);
             case DEPLOY_ONE, DEPLOY_ALL -> SquadClient.send(WingmanCommands.A_DEPLOY, WingmanCommandPackets.ALL,
                 (byte) (this == DEPLOY_ALL || shift ? 1 : 0), null, -1);
@@ -236,7 +243,7 @@ public enum WheelAction {
             }
             case MODE_MENU -> { }   // the wheel opens the mode page
             case BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE ->
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new NanoBowPackets.Pick((byte) bowMode().ordinal()));
+                PacketDistributor.sendToServer(new NanoBowPackets.Pick((byte) bowMode().ordinal()));
         }
     }
 

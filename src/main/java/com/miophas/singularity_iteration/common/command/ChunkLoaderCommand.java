@@ -21,6 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
+import java.util.Locale;
 
 /**
  * {@code /mio_icif chunkloaders} (0.1.10.11, permission level 2): the SI chunk loaders of the server.
@@ -86,7 +87,7 @@ public final class ChunkLoaderCommand {
             for (var p : parked) {
                 if (n++ >= MAX_LINES) break;
                 MutableComponent line = Component.translatable("command.mio_icif.chunkloaders.parked", where(p.at()),
-                    Component.translatable("command.mio_icif.chunkloaders.reason." + p.reason().name().toLowerCase(java.util.Locale.ROOT)));
+                    Component.translatable("command.mio_icif.chunkloaders.reason." + p.reason().name().toLowerCase(Locale.ROOT)));
                 source.sendSuccess(() -> line, false);
             }
         }

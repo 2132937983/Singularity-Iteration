@@ -6,6 +6,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.damagesource.DamageSource;
 
 public class NuclearRadiationHandler {
 
@@ -18,8 +20,8 @@ public class NuclearRadiationHandler {
 
         float actualDamage = RadiationProtectionUtil.calculateRadiationDamage(entity, BASE_RADIATION_DAMAGE);
         if (actualDamage > 0.0F) {
-            entity.hurt(new net.minecraft.world.damagesource.DamageSource(
-                entity.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+            entity.hurt(new DamageSource(
+                entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                     .getHolderOrThrow(mio_icif_DamageTypes.RADIATION), null, null), actualDamage);
         }
     }

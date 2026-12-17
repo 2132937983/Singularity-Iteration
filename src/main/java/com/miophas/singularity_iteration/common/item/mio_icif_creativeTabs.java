@@ -41,6 +41,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
+import net.neoforged.fml.ModList;
 
 /**
  * The mod's creative tab, grouped by kind so that each kind sits in one run (0.1.11.160; regrouped 0.1.11.161):
@@ -322,7 +324,7 @@ public class mio_icif_creativeTabs {
 
     /** The Curios trinkets, empty then full (only with Curios). */
     private static void trinkets(CreativeModeTab.Output o) {
-        if (!net.neoforged.fml.ModList.get().isLoaded("curios")) return;
+        if (!ModList.get().isLoaded("curios")) return;
         try {
             Class<?> curios = Class.forName("com.miophas.singularity_iteration.common.integration.CuriosIntegration");
             for (String field : new String[]{"TRINKET_FIREPROOF_NECKLACE", "TRINKET_ENERGY_CRYSTAL_BELT", "TRINKET_LAPORTON_CRYSTAL_BELT",
@@ -332,7 +334,7 @@ public class mio_icif_creativeTabs {
                 o.accept(fullTool(item));
             }
         } catch (Exception e) {
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("creative-tab-curios", "Creative tab entries of the Curios trinkets", e);
+            QuietFailures.report("creative-tab-curios", "Creative tab entries of the Curios trinkets", e);
         }
     }
 

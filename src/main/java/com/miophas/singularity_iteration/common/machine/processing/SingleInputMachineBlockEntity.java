@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.crafting.Recipe;
 
 /**
  * 0.1.11.372 (architecture audit P3): a standard machine that turns one input stack into one output stack through a
@@ -20,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param <R> the recipe value type
  */
-public abstract class SingleInputMachineBlockEntity<R extends net.minecraft.world.item.crafting.Recipe<?>> extends AbstractStandardMachineBlockEntity {
+public abstract class SingleInputMachineBlockEntity<R extends Recipe<?>> extends AbstractStandardMachineBlockEntity {
     protected SingleInputMachineBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type,
             long capacity, long maxReceive, long maxExtract, int duration, SlotLayout layout,
             long energyPerTick, CableTier tier) {

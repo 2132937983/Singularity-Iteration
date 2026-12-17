@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import java.util.function.Predicate;
 
 /**
  * 0.1.11.256, server to client, for the effects of an advanced miner only: the layer it is at, and some of the blocks it
@@ -127,7 +128,7 @@ public record MinerFxPacket(BlockPos machine, int layer, boolean scanning, boole
         public void scanned(int layer, boolean first) { scannedLayer = layer; fresh |= first; }
 
         /** At the end of a tick: what is to be sent, or null. {@code blocked} tells whether an ore that is to be mined cannot be. */
-        public @org.jetbrains.annotations.Nullable MinerFxPacket take(int layer, java.util.function.Predicate<BlockPos> blocked) {
+        public @org.jetbrains.annotations.Nullable MinerFxPacket take(int layer, Predicate<BlockPos> blocked) {
             if (!watched || mined.isEmpty() && found.isEmpty() && scannedLayer < 0) { clear(); return null; }
             List<Entry> all = new ArrayList<>();
             int n = Math.min(MAX_MINED, mined.size());
@@ -141,7 +142,7 @@ public record MinerFxPacket(BlockPos machine, int layer, boolean scanning, boole
             return packet;
         }
 
-        public void send(ServerLevel level, int layer, java.util.function.Predicate<BlockPos> blocked) {
+        public void send(ServerLevel level, int layer, Predicate<BlockPos> blocked) {
             MinerFxPacket packet = take(layer, blocked);
             if (packet != null) for (ServerPlayer player : level.players()) if (sees(player)) PacketDistributor.sendToPlayer(player, packet);
         }

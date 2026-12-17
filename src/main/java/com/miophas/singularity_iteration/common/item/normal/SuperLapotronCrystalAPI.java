@@ -8,6 +8,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.component.CustomData;
 
 /**
  * 纯 API 实现的超级蓝波顿水晶。
@@ -42,10 +47,10 @@ public class SuperLapotronCrystalAPI extends Item implements IBatteryItem {
 
     @Override
     public long getEnergy(ItemStack stack) {
-        net.minecraft.world.item.component.CustomData customData = 
-            stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        CustomData customData = 
+            stack.get(DataComponents.CUSTOM_DATA);
         if (customData != null) {
-            net.minecraft.nbt.CompoundTag tag = customData.copyTag();
+            CompoundTag tag = customData.copyTag();
             if (tag.contains(ENERGY_KEY)) {
                 return tag.getLong(ENERGY_KEY);
             }
@@ -93,15 +98,15 @@ public class SuperLapotronCrystalAPI extends Item implements IBatteryItem {
     @Override
     public void setEnergy(ItemStack stack, long energy) {
         energy = Math.max(0L, Math.min(MAX_ENERGY, energy));
-        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-        net.minecraft.world.item.component.CustomData customData = 
-            stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        CompoundTag tag = new CompoundTag();
+        CustomData customData = 
+            stack.get(DataComponents.CUSTOM_DATA);
         if (customData != null) {
             tag = customData.copyTag();
         }
         tag.putLong(ENERGY_KEY, energy);
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, 
-            net.minecraft.world.item.component.CustomData.of(tag));
+        stack.set(DataComponents.CUSTOM_DATA, 
+            CustomData.of(tag));
         
         // 同步 durability bar
         updateDurabilityBar(stack, energy);
@@ -157,8 +162,8 @@ public class SuperLapotronCrystalAPI extends Item implements IBatteryItem {
     }
 
     @Override
-    public <T extends net.minecraft.world.entity.LivingEntity> int damageItem(
-            ItemStack stack, int amount, T entity, java.util.function.Consumer<Item> onBroken) {
+    public <T extends LivingEntity> int damageItem(
+            ItemStack stack, int amount, T entity, Consumer<Item> onBroken) {
         return 0; // 电池不应该被正常损坏
     }
 }

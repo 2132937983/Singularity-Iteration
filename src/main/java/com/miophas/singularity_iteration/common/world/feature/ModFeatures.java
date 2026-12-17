@@ -13,6 +13,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguratio
 import net.minecraft.world.level.levelgen.placement.*;
 
 import java.util.List;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest;
 
 @SuppressWarnings("null")
 public class ModFeatures {
@@ -26,13 +29,13 @@ public class ModFeatures {
     }
 
     public static void registerOreFeature(BootstrapContext<ConfiguredFeature<?, ?>> context, String name, 
-                                        net.minecraft.world.level.block.state.BlockState state, 
+                                        BlockState state, 
                                         int size, float discardChance) {
         context.register(createOreFeatureKey(name), new ConfiguredFeature<>(
                 Feature.ORE,
                 new OreConfiguration(List.of(
                         OreConfiguration.target(
-                                new net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest(net.minecraft.world.level.block.Blocks.STONE),
+                                new BlockMatchTest(Blocks.STONE),
                                 state
                         )
                 ), size, discardChance)
@@ -40,13 +43,13 @@ public class ModFeatures {
     }
 
     public static void registerDeepOreFeature(BootstrapContext<ConfiguredFeature<?, ?>> context, String name, 
-                                            net.minecraft.world.level.block.state.BlockState state, 
+                                            BlockState state, 
                                             int size, float discardChance) {
         context.register(createOreFeatureKey(name), new ConfiguredFeature<>(
                 Feature.ORE,
                 new OreConfiguration(List.of(
                         OreConfiguration.target(
-                                new net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest(net.minecraft.world.level.block.Blocks.DEEPSLATE),
+                                new BlockMatchTest(Blocks.DEEPSLATE),
                                 state
                         )
                 ), size, discardChance)

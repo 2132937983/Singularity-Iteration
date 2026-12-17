@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.ClientPacketHandlers;
 
 /** Server -> client: statistics and target list for an open tower GUI (sent only on change). */
 @SuppressWarnings("null")
@@ -27,6 +28,6 @@ public record LaserTowerSyncPacket(int containerId, LaserTowerStats stats, Targe
     public static void handle(LaserTowerSyncPacket packet, IPayloadContext context) {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
         context.enqueueWork(() ->
-            com.miophas.singularity_iteration.common.client.ClientPacketHandlers.handleLaserTowerSync(packet));
+            ClientPacketHandlers.handleLaserTowerSync(packet));
     }
 }

@@ -15,6 +15,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.world.level.block.SoundType;
 
 /** Registrations of the logistics additions (0.1.8.0): the Ejector Pipe. */
 @SuppressWarnings("null")
@@ -28,7 +29,7 @@ public final class LogisticsRegistry {
 
     public static final DeferredBlock<EjectorPipeBlock> EJECTOR = BLOCKS.register("pipe/block_pipe_ejector",
         () -> new EjectorPipeBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(2.0F, 6.0F)
-            .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+            .sound(SoundType.METAL).noOcclusion()));
     public static final DeferredItem<BlockItem> EJECTOR_ITEM = ITEMS.register("pipe/block_pipe_ejector",
         () -> new BlockItem(EJECTOR.get(), new Item.Properties()));
 

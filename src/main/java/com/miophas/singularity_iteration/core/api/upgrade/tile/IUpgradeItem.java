@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.core.api.upgrade.tile;
 import java.util.Collection;
 import java.util.Set;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI;
 
 /**
  * Interface for upgrade items.
@@ -65,8 +66,8 @@ public interface IUpgradeItem {
     /**
      * Gets the API-level upgrade type.
      */
-    default com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType getApiUpgradeType() {
-        return com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.CUSTOM;
+    default IUpgradeAPI.UpgradeType getApiUpgradeType() {
+        return IUpgradeAPI.UpgradeType.CUSTOM;
     }
 
     /**
@@ -77,7 +78,7 @@ public interface IUpgradeItem {
      *
      * @return the upgrade type; the default is {@code CUSTOM}
      */
-    default com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType getUpgradeType() {
+    default IUpgradeAPI.UpgradeType getUpgradeType() {
         return getApiUpgradeType();
     }
 
@@ -94,11 +95,11 @@ public interface IUpgradeItem {
      * @param stack the upgrade item stack
      * @return the upgrade effect object; never null
      */
-    default com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.IUpgradeEffect getUpgradeEffect(ItemStack stack) {
+    default IUpgradeAPI.IUpgradeEffect getUpgradeEffect(ItemStack stack) {
         // Each method calls the outer IUpgradeItem method with "IUpgradeItem.this". A plain call
         // resolves to the anonymous class itself and recurses until StackOverflowError
         // (fixed in 0.1.7.36).
-        return new com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.IUpgradeEffect() {
+        return new IUpgradeAPI.IUpgradeEffect() {
             @Override
             public double getSpeedMultiplier() {
                 return 1.0 / getSpeedBonus();

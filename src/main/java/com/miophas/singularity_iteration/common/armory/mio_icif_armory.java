@@ -34,6 +34,30 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity;
+import com.miophas.singularity_iteration.common.suit.SuitModuleItem;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.SuitRegistry;
+import com.miophas.singularity_iteration.common.suit.UnitRef;
+import com.miophas.singularity_iteration.common.suit.core.FrameCoreItem;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.core.api.armory.ArmoryEvent;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.stream.IntStream;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Armory: powered suit storage that flies its suits to its owner.
@@ -255,8 +279,8 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     }
 
     /** The pieces of suit {@code set} (empty stacks included). */
-    java.util.List<ItemStack> suit(int set) {
-        java.util.List<ItemStack> out = new java.util.ArrayList<>(ArmoryPiece.VALUES.length);
+    List<ItemStack> suit(int set) {
+        List<ItemStack> out = new ArrayList<>(ArmoryPiece.VALUES.length);
         for (ArmoryPiece p : ArmoryPiece.VALUES) out.add(piece(set, p));
         return out;
     }
@@ -285,7 +309,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         // from the suits under repair here
         if (owner != null && level != null)
             for (int set = 0; set < SETS; set++)
-                if (repairUntil[set] > now) WingmanCommands.restoreDown(owner, set, net.minecraft.core.GlobalPos.of(level.dimension(), worldPosition), repairUntil[set]);
+                if (repairUntil[set] > now) WingmanCommands.restoreDown(owner, set, GlobalPos.of(level.dimension(), worldPosition), repairUntil[set]);
         return changed;
     }
 
@@ -371,11 +395,11 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     // ------------------------------------------------------------------ 0.1.11.291: upgrades
     /** Transformer, energy storage and overclocker upgrades fit the Armory. */
     public static boolean isArmoryUpgrade(ItemStack stack) {
-        if (!(stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade up)) return false;
+        if (!(stack.getItem() instanceof mio_icif_upgrade up)) return false;
         var type = up.getLocalUpgradeType();
-        return type == com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade.UpgradeType.TRANSFORMER
-            || type == com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade.UpgradeType.ENERGY_STORAGE
-            || type == com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade.UpgradeType.OVERCLOCKER;
+        return type == mio_icif_upgrade.UpgradeType.TRANSFORMER
+            || type == mio_icif_upgrade.UpgradeType.ENERGY_STORAGE
+            || type == mio_icif_upgrade.UpgradeType.OVERCLOCKER;
     }
 
     /** Buffer: 1,000,000 EU and 1,000,000 more for each energy storage upgrade. */
@@ -468,9 +492,9 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         ArmoryPieceEntity.burstPurge(player, flying, GlobalPos.of(world.dimension(), worldPosition), (p, stack) -> store(set, p, stack));
         busyUntil = world.getGameTime() + latestArrival + 20;
         // Sequence start: warning buzzer and the launch hatch opening (each launch roars on its own).
-        world.playSound(null, worldPosition, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ARMORY_ALARM.get(),
+        world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_ALARM.get(),
             SoundSource.BLOCKS, 1.0F, 1.0F);
-        world.playSound(null, worldPosition, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ARMORY_HATCH.get(),
+        world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_HATCH.get(),
             SoundSource.BLOCKS, 1.0F, 1.0F);
         playerLevel.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.6F, 1.8F);
 
@@ -490,7 +514,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
      * Touhou Little Maid maid). Same cost and sequence as {@link #summon}; the old pieces of the
      * companion fly home to this Armory as each new piece arrives. Server side only.
      */
-    public SummonResult summonTo(ServerPlayer player, net.minecraft.world.entity.LivingEntity wearer, int set) {
+    public SummonResult summonTo(ServerPlayer player, LivingEntity wearer, int set) {
         if (!(level instanceof ServerLevel world)) return SummonResult.fail("message.mio_icif.armory.failed");
         if (set < 0 || set >= SETS) return SummonResult.fail("message.mio_icif.armory.failed");
         if (!isOwner(player)) return SummonResult.fail("message.mio_icif.armory.not_owner");
@@ -533,9 +557,9 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             latestArrival = Math.max(latestArrival, delay + ArmoryFlight.arrivalTicks(duration));
         }
         busyUntil = world.getGameTime() + latestArrival + 20;
-        world.playSound(null, worldPosition, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ARMORY_ALARM.get(),
+        world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_ALARM.get(),
             SoundSource.BLOCKS, 1.0F, 1.0F);
-        world.playSound(null, worldPosition, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ARMORY_HATCH.get(),
+        world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_HATCH.get(),
             SoundSource.BLOCKS, 1.0F, 1.0F);
         log.addFirst(new ArmoryLogEntry(System.currentTimeMillis(), world.getGameTime(), ownerOrName(player),
             setName(set), cost, sameDimension ? straight : -1, flight, flying.size(),
@@ -548,10 +572,10 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     }
 
     /** 0.1.8.0 public API: posts {@code ArmoryEvent.Summon}; true when an addon cancelled it. */
-    private boolean cancelled(Player player, net.minecraft.world.entity.LivingEntity wearer, int set, List<ArmoryPiece> pieces) {
+    private boolean cancelled(Player player, LivingEntity wearer, int set, List<ArmoryPiece> pieces) {
         List<EquipmentSlot> slots = new ArrayList<>();
         for (ArmoryPiece p : pieces) slots.add(p.slot);
-        return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.miophas.singularity_iteration.core.api.armory.ArmoryEvent.Summon(
+        return NeoForge.EVENT_BUS.post(new ArmoryEvent.Summon(
             player, wearer, worldPosition, set, slots)).isCanceled();
     }
 
@@ -594,7 +618,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
 
     // ------------------------------------------------------------------ 0.1.10.32 (A-1): what the gantry shows
     /** Client: the icon piece of each suit (synced) and the maintenance state. */
-    private final net.minecraft.core.NonNullList<ItemStack> icons = net.minecraft.core.NonNullList.withSize(SETS, ItemStack.EMPTY);
+    private final NonNullList<ItemStack> icons = NonNullList.withSize(SETS, ItemStack.EMPTY);
     private int shownMaintenance;
     /** Server: the last synced signature of the icons and the maintenance state. */
     private long iconSignature = Long.MIN_VALUE;
@@ -727,7 +751,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     }
 
     /** Client side: the icons of the stored suits (empty stacks for empty suits). */
-    public java.util.List<ItemStack> icons() { return icons; }
+    public List<ItemStack> icons() { return icons; }
 
     /** Client side: the maintenance state ({@link ArmoryMaintenance#IDLE}, WORKING, NEED_POWER, NEED_MANA). */
     public int shownMaintenance() { return shownMaintenance; }
@@ -737,7 +761,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         for (int set = 0; set < SETS; set++) {
             for (ArmoryPiece p : ArmoryPiece.COLUMNS) {
                 ItemStack s = piece(set, p);
-                h = h * 31 + (s.isEmpty() ? 0 : net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(s.getItem()) + 1);
+                h = h * 31 + (s.isEmpty() ? 0 : BuiltInRegistries.ITEM.getId(s.getItem()) + 1);
             }
         }
         return h;
@@ -857,11 +881,11 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     /** True when {@code stack} is a valid item for the Armory's integrated modification bay slot. */
     public static boolean isModItem(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        return com.miophas.singularity_iteration.common.suit.UnitRef.ofItem(stack) != null
-            || com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity.isDensifier(stack)
-            || com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity.isCore(stack)
-            || com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity.isBayExpander(stack)
-            || com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity.isLivingLining(stack);
+        return UnitRef.ofItem(stack) != null
+            || QuantumModStationBlockEntity.isDensifier(stack)
+            || QuantumModStationBlockEntity.isCore(stack)
+            || QuantumModStationBlockEntity.isBayExpander(stack)
+            || QuantumModStationBlockEntity.isLivingLining(stack);
     }
 
     /** Installs the item in {@link #MOD_SLOT} directly into the stored suit piece at {@code suitSlot}. */
@@ -880,10 +904,10 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     private Component installModInner(Player player, int suitSlot) {
         if (!mayAccess(player)) return Component.translatable("message.mio_icif.armory.not_owner");
         if (suitSlot < FIRST_SUIT_SLOT || suitSlot >= SUIT_SLOT_END) return Component.translatable("gui.mio_icif.armory.mod.select_piece");
-        var handler = (net.neoforged.neoforge.items.IItemHandlerModifiable) getItemHandler();
+        var handler = (IItemHandlerModifiable) getItemHandler();
         ItemStack suit = handler.getStackInSlot(suitSlot).copy();
         ItemStack mod = handler.getStackInSlot(MOD_SLOT).copy();
-        if (suit.isEmpty() || !com.miophas.singularity_iteration.common.suit.SuitModules.isSuitPiece(suit)) {
+        if (suit.isEmpty() || !SuitModules.isSuitPiece(suit)) {
             return Component.translatable("gui.mio_icif.station.status.not_a_suit_piece");
         }
         if (mod.isEmpty() || !isModItem(mod)) {
@@ -894,35 +918,35 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         }
 
         // 1. Frame Core
-        if (com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity.isCore(mod)) {
-            var core = ((com.miophas.singularity_iteration.common.suit.core.FrameCoreItem) mod.getItem()).core();
-            var chk = com.miophas.singularity_iteration.common.suit.core.FrameCores.check(suit, core);
-            if (chk != com.miophas.singularity_iteration.common.suit.core.FrameCores.Check.OK
-                    && chk != com.miophas.singularity_iteration.common.suit.core.FrameCores.Check.SWAP) {
-                return Component.translatable("gui.mio_icif.station.status." + chk.name().toLowerCase(java.util.Locale.ROOT));
+        if (QuantumModStationBlockEntity.isCore(mod)) {
+            var core = ((FrameCoreItem) mod.getItem()).core();
+            var chk = FrameCores.check(suit, core);
+            if (chk != FrameCores.Check.OK
+                    && chk != FrameCores.Check.SWAP) {
+                return Component.translatable("gui.mio_icif.station.status." + chk.name().toLowerCase(Locale.ROOT));
             }
-            if (chk == com.miophas.singularity_iteration.common.suit.core.FrameCores.Check.SWAP && mod.getCount() > 1) {
+            if (chk == FrameCores.Check.SWAP && mod.getCount() > 1) {
                 return Component.translatable("gui.mio_icif.station.status.upgrade_one_at_a_time");
             }
-            var old = com.miophas.singularity_iteration.common.suit.core.FrameCores.install(suit, core);
+            var old = FrameCores.install(suit, core);
             spendEnergy(MOD_INSTALL_EU);
             mod.shrink(1);
             handler.setStackInSlot(suitSlot, suit);
             handler.setStackInSlot(MOD_SLOT, old != null
-                ? new ItemStack(com.miophas.singularity_iteration.common.suit.SuitRegistry.coreItem(old)) : mod);
+                ? new ItemStack(SuitRegistry.coreItem(old)) : mod);
             setChanged();
             sync();
             if (level != null) level.playSound(null, worldPosition,
-                com.miophas.singularity_iteration.common.registry.mio_icif_sounds.CORE_INSTALL.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+                mio_icif_sounds.CORE_INSTALL.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
             return Component.translatable("gui.mio_icif.armory.mod.installed");
         }
 
         // 2. Lattice Densifier
-        if (com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity.isDensifier(mod)) {
-            if (!com.miophas.singularity_iteration.common.suit.SuitModules.isNanoPiece(suit)) {
+        if (QuantumModStationBlockEntity.isDensifier(mod)) {
+            if (!SuitModules.isNanoPiece(suit)) {
                 return Component.translatable("gui.mio_icif.station.status.wrong_class");
             }
-            if (!com.miophas.singularity_iteration.common.suit.SuitModules.densify(suit)) {
+            if (!SuitModules.densify(suit)) {
                 return Component.translatable("gui.mio_icif.station.status.lattice_max");
             }
             spendEnergy(MOD_INSTALL_EU);
@@ -936,11 +960,11 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         }
 
         // 3. Quantum Bay Expander
-        if (com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity.isBayExpander(mod)) {
-            if (!com.miophas.singularity_iteration.common.suit.SuitModules.isQuantumPiece(suit)) {
+        if (QuantumModStationBlockEntity.isBayExpander(mod)) {
+            if (!SuitModules.isQuantumPiece(suit)) {
                 return Component.translatable("gui.mio_icif.station.status.wrong_class");
             }
-            if (!com.miophas.singularity_iteration.common.suit.SuitModules.expand(suit)) {
+            if (!SuitModules.expand(suit)) {
                 return Component.translatable("gui.mio_icif.station.status.bay_max");
             }
             spendEnergy(MOD_INSTALL_EU);
@@ -954,11 +978,11 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         }
 
         // 3b. Living Nano Lining (awakens internal 4 LP nano undersuit layer on Quantum pieces)
-        if (com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity.isLivingLining(mod)) {
-            if (!com.miophas.singularity_iteration.common.suit.SuitModules.isQuantumPiece(suit)) {
+        if (QuantumModStationBlockEntity.isLivingLining(mod)) {
+            if (!SuitModules.isQuantumPiece(suit)) {
                 return Component.translatable("gui.mio_icif.station.status.wrong_class");
             }
-            if (!com.miophas.singularity_iteration.common.suit.SuitModules.installLivingLining(suit)) {
+            if (!SuitModules.installLivingLining(suit)) {
                 return Component.translatable("gui.mio_icif.station.status.lining_max");
             }
             spendEnergy(MOD_INSTALL_EU);
@@ -972,18 +996,18 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         }
 
         // 4. Suit Upgrade Module (Mk.I or Mk.II in-place upgrade)
-        var unit = com.miophas.singularity_iteration.common.suit.UnitRef.ofItem(mod);
+        var unit = UnitRef.ofItem(mod);
         if (unit == null) return Component.translatable("gui.mio_icif.station.status.idle");
-        int tier = com.miophas.singularity_iteration.common.suit.SuitModuleItem.tierOf(mod);
-        var check = com.miophas.singularity_iteration.common.suit.SuitModules.check(suit, unit, tier);
-        if (check != com.miophas.singularity_iteration.common.suit.SuitModules.InstallCheck.OK) {
-            return Component.translatable("gui.mio_icif.station.status." + check.name().toLowerCase(java.util.Locale.ROOT));
+        int tier = SuitModuleItem.tierOf(mod);
+        var check = SuitModules.check(suit, unit, tier);
+        if (check != SuitModules.InstallCheck.OK) {
+            return Component.translatable("gui.mio_icif.station.status." + check.name().toLowerCase(Locale.ROOT));
         }
-        boolean upgrade = com.miophas.singularity_iteration.common.suit.SuitModules.isUpgrade(suit, unit, tier);
+        boolean upgrade = SuitModules.isUpgrade(suit, unit, tier);
         if (upgrade && mod.getCount() > 1) {
             return Component.translatable("gui.mio_icif.station.status.upgrade_one_at_a_time");
         }
-        if (!com.miophas.singularity_iteration.common.suit.SuitModules.install(suit, unit, tier)) {
+        if (!SuitModules.install(suit, unit, tier)) {
             return Component.translatable("gui.mio_icif.station.status.idle");
         }
         spendEnergy(MOD_INSTALL_EU);
@@ -999,13 +1023,13 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     /** Ejects the {@code unitIndex}-th installed module from {@code suitSlot} into {@link #MOD_SLOT} or player inventory. */
     public boolean removeModUnit(Player player, int suitSlot, int unitIndex) {
         if (!mayAccess(player) || suitSlot < FIRST_SUIT_SLOT || suitSlot >= SUIT_SLOT_END) return false;
-        var handler = (net.neoforged.neoforge.items.IItemHandlerModifiable) getItemHandler();
+        var handler = (IItemHandlerModifiable) getItemHandler();
         ItemStack suit = handler.getStackInSlot(suitSlot).copy();
-        var units = com.miophas.singularity_iteration.common.suit.SuitModules.installed(suit).units();
+        var units = SuitModules.installed(suit).units();
         if (unitIndex < 0 || unitIndex >= units.size()) return false;
         var unit = units.get(unitIndex);
-        int tier = Math.max(1, com.miophas.singularity_iteration.common.suit.SuitModules.tier(suit, unit.key()));
-        if (!com.miophas.singularity_iteration.common.suit.SuitModules.remove(suit, unit)) return false;
+        int tier = Math.max(1, SuitModules.tier(suit, unit.key()));
+        if (!SuitModules.remove(suit, unit)) return false;
         handler.setStackInSlot(suitSlot, suit);
         giveOrModSlot(player, unit.unitStack(tier));
         setChanged();
@@ -1017,12 +1041,12 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     /** Ejects the installed Frame Core from {@code suitSlot} into {@link #MOD_SLOT} or player inventory. */
     public boolean removeModCore(Player player, int suitSlot) {
         if (!mayAccess(player) || suitSlot < FIRST_SUIT_SLOT || suitSlot >= SUIT_SLOT_END) return false;
-        var handler = (net.neoforged.neoforge.items.IItemHandlerModifiable) getItemHandler();
+        var handler = (IItemHandlerModifiable) getItemHandler();
         ItemStack suit = handler.getStackInSlot(suitSlot).copy();
-        var removed = com.miophas.singularity_iteration.common.suit.core.FrameCores.remove(suit);
+        var removed = FrameCores.remove(suit);
         if (removed == null) return false;
         handler.setStackInSlot(suitSlot, suit);
-        giveOrModSlot(player, new ItemStack(com.miophas.singularity_iteration.common.suit.SuitRegistry.coreItem(removed)));
+        giveOrModSlot(player, new ItemStack(SuitRegistry.coreItem(removed)));
         setChanged();
         sync();
         if (level != null) level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.6F, 1.1F);
@@ -1030,7 +1054,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     }
 
     private void giveOrModSlot(Player player, ItemStack out) {
-        var handler = (net.neoforged.neoforge.items.IItemHandlerModifiable) getItemHandler();
+        var handler = (IItemHandlerModifiable) getItemHandler();
         ItemStack inMod = handler.getStackInSlot(MOD_SLOT);
         if (inMod.isEmpty()) {
             handler.setStackInSlot(MOD_SLOT, out);
@@ -1055,7 +1079,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     }
 
     private static final int[] BATTERY_ONLY = {BATTERY_SLOT};
-    private static final int[] ALL_SLOTS = java.util.stream.IntStream.range(0, SUIT_SLOT_END).toArray();
+    private static final int[] ALL_SLOTS = IntStream.range(0, SUIT_SLOT_END).toArray();
 
     /** The battery is always reachable; the suits only as far as {@link Automation} allows. */
     @Override
@@ -1118,8 +1142,8 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
                     if (!checkedUpper) {
                         checkedUpper = true;
                         // 0.1.11.290: the Armory is one block tall (the table); the old gantry half goes
-                        if (up.is(state.getBlock()) && up.getValue(ArmoryBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) {
-                            level.setBlock(above, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3 | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+                        if (up.is(state.getBlock()) && up.getValue(ArmoryBlock.HALF) == DoubleBlockHalf.UPPER) {
+                            level.setBlock(above, Blocks.AIR.defaultBlockState(), 3 | Block.UPDATE_SUPPRESS_DROPS);
                         }
                     }
                 }
@@ -1132,7 +1156,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (owner == null) return;
         ServerPlayer player = server.getServer().getPlayerList().getPlayer(owner);
         if (player == null) return;
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new ArmoryToastPacket(
+        PacketDistributor.sendToPlayer(player, new ArmoryToastPacket(
             GlobalPos.of(server.dimension(), worldPosition), report.repairedPoints(), report.chargedEu(), report.manaUsed()));
     }
 
@@ -1191,7 +1215,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
                 automation = Automation.LOCKED;
             }
             mana = Math.max(0, Math.min(MANA_CAPACITY, tag.getInt("ArmoryMana")));
-            java.util.Arrays.fill(sorties, null);   // 0.1.11.39 (absent in older saves: no suit out)
+            Arrays.fill(sorties, null);   // 0.1.11.39 (absent in older saves: no suit out)
             for (Tag raw : tag.getList("ArmorySorties", Tag.TAG_COMPOUND)) {
                 if (raw instanceof CompoundTag t && t.hasUUID("Sortie") && t.getInt("Set") >= 0 && t.getInt("Set") < SETS) sorties[t.getInt("Set")] = t.getUUID("Sortie");
             }
@@ -1204,7 +1228,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (owner != null) tag.putUUID("ArmoryOwner", owner);
         tag.putString("ArmoryOwnerName", ownerName);
         ListTag names = new ListTag();
-        for (String n : setNames) names.add(net.minecraft.nbt.StringTag.valueOf(n));
+        for (String n : setNames) names.add(StringTag.valueOf(n));
         tag.put("ArmorySetNames", names);
     }
 
@@ -1228,7 +1252,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     }
 
     @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

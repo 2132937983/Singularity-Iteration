@@ -21,6 +21,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import java.util.Locale;
+import net.minecraft.network.chat.Style;
 
 /**
  * Blueprint Builder screen (0.1.8.0), drawn in the shared Modern-IC theme without a texture:
@@ -239,7 +241,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
         for (int r = 0; r < ROWS && scroll + r < count; r++) {
             var f = localFiles.get(scroll + r);
             String name = f.name();
-            String size = f.size() < 0 ? "?" : f.size() < 1024 ? f.size() + " B" : String.format(java.util.Locale.ROOT, "%,d KB", (f.size() + 1023) / 1024);
+            String size = f.size() < 0 ? "?" : f.size() < 1024 ? f.size() + " B" : String.format(Locale.ROOT, "%,d KB", (f.size() + 1023) / 1024);
             int ry = LIST_Y + r * ROW_H;
             if (scroll + r == hover) g.fill(SX + 2, ry - 1, SX + SW - 2, ry + ROW_H - 1, 0x30FFFFFF);
             int sw = (int) Math.ceil(font.width(size) * 0.75F);
@@ -333,7 +335,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
             lines.add(Component.translatable("gui.mio_icif.builder.help.title").withStyle(ChatFormatting.WHITE));
             for (int i = 1; i <= 4; i++) {
                 for (var line : font.getSplitter().splitLines(Component.translatable("gui.mio_icif.builder.help." + i).getString(), 220,
-                        net.minecraft.network.chat.Style.EMPTY)) lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
+                        Style.EMPTY)) lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
             }
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
         }

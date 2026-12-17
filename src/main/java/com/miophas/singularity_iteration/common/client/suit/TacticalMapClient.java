@@ -13,6 +13,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import org.lwjgl.glfw.GLFW;
+import com.miophas.singularity_iteration.common.client.armory.HeldKeys;
+import com.miophas.singularity_iteration.common.client.armory.HoloTable;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 
 /**
  * Key binding of the tactical map (0.1.8.0). The map needs the holomap unit (quantum helmet).
@@ -31,7 +34,7 @@ public final class TacticalMapClient {
 
     /** Called when the holo table closes: a still held map key must not open the map. */
     public static void waitForRelease() {
-        waitRelease = com.miophas.singularity_iteration.common.client.armory.HeldKeys.down(KEY);
+        waitRelease = HeldKeys.down(KEY);
     }
 
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
@@ -39,7 +42,7 @@ public final class TacticalMapClient {
         @SubscribeEvent
         static void keys(RegisterKeyMappingsEvent event) {
             // 0.1.11.230 (key consolidation): unbound by default; the command wheel's gear fan opens the map
-            KEY = new KeyMapping("key.mio_icif.tactical_map", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.category.mio_icif");
+            KEY = new KeyMapping("key.mio_icif.tactical_map", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.category.mio_icif");
             event.register(KEY);
         }
     }
@@ -49,7 +52,7 @@ public final class TacticalMapClient {
         @SubscribeEvent
         static void tick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
-            if (waitRelease && !com.miophas.singularity_iteration.common.client.armory.HeldKeys.down(KEY)) waitRelease = false;
+            if (waitRelease && !HeldKeys.down(KEY)) waitRelease = false;
             while (KEY != null && KEY.consumeClick()) {
                 if (mc.player == null || mc.screen != null) continue;
                 // 0.1.11.40 (U-2): a key repeat is no new press: it neither restarts the hold timer nor reopens what the key closed
@@ -59,17 +62,17 @@ public final class TacticalMapClient {
                     waitRelease = true;
                     continue;
                 }
-                if (com.miophas.singularity_iteration.common.client.armory.HoloTable.available()) { held = 0; continue; }
+                if (HoloTable.available()) { held = 0; continue; }
                 mc.setScreen(new TacticalMapScreen());
                 waitRelease = true;
             }
             // 0.1.10.2: tap = tactical map, hold = holo table
             if (held >= 0) {
                 if (mc.player == null || mc.screen != null) { held = -1; return; }
-                if (com.miophas.singularity_iteration.common.client.armory.HeldKeys.down(KEY)) {
+                if (HeldKeys.down(KEY)) {
                     if (++held >= HOLD_TICKS) {
                         held = -1;
-                        com.miophas.singularity_iteration.common.client.armory.HoloTable.open();
+                        HoloTable.open();
                     }
                 } else {
                     held = -1;

@@ -21,6 +21,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactors;
+import com.miophas.singularity_iteration.common.network.ReactorAuditPacket;
+import java.util.Collections;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * 0.1.10.12: the reactor incident log of a server (saved with the overworld, the last {@value #LIMIT}
@@ -126,7 +131,7 @@ public final class ReactorIncidents {
         log.incidents.put(id, tag);
         while (log.incidents.size() > LIMIT) log.incidents.remove(log.incidents.keySet().iterator().next());
         log.setDirty();
-        com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.info(
+        Singularity_Iteration.LOGGER.info(
             "Reactor incident #{} ({}) at {} {}: {}", id, facts.type(), dimension, pos.toShortString(), findings.get(0).code());
         return id;
     }
@@ -142,7 +147,7 @@ public final class ReactorIncidents {
         Log log = log(server);
         if (log == null) return List.of();
         var out = new ArrayList<>(log.incidents.values());
-        java.util.Collections.reverse(out);
+        Collections.reverse(out);
         return out;
     }
 
@@ -167,8 +172,8 @@ public final class ReactorIncidents {
 
     /** Opens the audit screen of {@code incident} for {@code player}. */
     public static void open(ServerPlayer player, CompoundTag incident) {
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-            new com.miophas.singularity_iteration.common.network.ReactorAuditPacket(incident.copy()));
+        PacketDistributor.sendToPlayer(player,
+            new ReactorAuditPacket(incident.copy()));
     }
 
     /** The main cause code of an incident. */
@@ -184,7 +189,7 @@ public final class ReactorIncidents {
     public static void dropBlackbox(ServerLevel level, BlockPos pos, int id) {
         if (id <= 0) return;
         CompoundTag incident = get(level.getServer(), id);
-        ItemStack stack = new ItemStack(com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactors.REACTOR_BLACKBOX.get());
+        ItemStack stack = new ItemStack(mio_icif_reactors.REACTOR_BLACKBOX.get());
         CompoundTag data = new CompoundTag();
         data.putInt(ITEM_ID, id);
         if (incident != null) { data.putString(ITEM_CAUSE, mainCause(incident)); data.putLong(ITEM_TIME, incident.getLong("Time")); }

@@ -22,6 +22,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
 
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
 @SuppressWarnings("null")
@@ -100,7 +101,7 @@ public class TooltipInteractionHandler {
         } catch (RuntimeException e) {
             frozenLines = new ArrayList<>();
             frozenItem = ItemStack.EMPTY;
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("tooltip-freeze", "Tooltip freeze (Alt)", e);
+            QuietFailures.report("tooltip-freeze", "Tooltip freeze (Alt)", e);
         }
     }
 
@@ -144,7 +145,7 @@ public class TooltipInteractionHandler {
                 if (width > maxWidth) maxWidth = width;
             }
         } catch (RuntimeException e) {
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("tooltip-measure", "Measuring a tooltip", e);
+            QuietFailures.report("tooltip-measure", "Measuring a tooltip", e);
         }
 
         lastTooltipWidth = maxWidth;

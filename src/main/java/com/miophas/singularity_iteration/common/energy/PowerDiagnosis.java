@@ -29,6 +29,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority;
 
 /**
  * 0.1.11.277: why a machine gets no power, or too little. The checks run in a fixed order and the first that holds is the
@@ -174,7 +175,7 @@ public final class PowerDiagnosis {
         if (reading.notReachedTicks() * 2 > reading.ticks()) return walk.result(Reason.NOT_REACHED, got, wanted, pos);
         if (reading.lossCutTicks() * 2 > reading.ticks()) return walk.result(Reason.LINE_LOSS, got, wanted, pos);
         if (reading.windowTicks() > 0 && reading.outrankedTicks() * 2 > reading.windowTicks()) {
-            int priority = be instanceof com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority p ? p.loadPriority().ordinal() : 1;
+            int priority = be instanceof ILoadPriority p ? p.loadPriority().ordinal() : 1;
             Result r = walk.result(Reason.OUTRANKED, got, wanted, pos);
             return new Result(r.reason, r.got, r.wanted, r.at, priority, r.generators, r.storages, r.idleGenerators, r.emptyStorages, r.idle);
         }

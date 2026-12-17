@@ -17,6 +17,9 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.item.resource.mio_icif_memory;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 /**
  * The pattern storage's screen. 0.1.11.260: the calm layout, 176 x 240. For the pattern in the middle the window shows what
@@ -64,7 +67,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
     private void updateButtons() {
         previous.active = next.active = menu.maxIndex.get() > 1;
         ItemStack crystal = menu.getSlot(PatternStorageMenu.MEMORY_SLOT).getItem();
-        boolean full = crystal.getItem() instanceof com.miophas.singularity_iteration.common.item.resource.mio_icif_memory memory && memory.hasData(crystal);
+        boolean full = crystal.getItem() instanceof mio_icif_memory memory && memory.hasData(crystal);
         load.active = full;
         store.active = !crystal.isEmpty() && !full && menu.maxIndex.get() > 0;
     }
@@ -204,7 +207,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         int i = button == 0 ? libraryAt(mouseX, mouseY) : -1;
         if (i >= 0 && minecraft != null && minecraft.gameMode != null) {
             if (i != menu.currentIndex.get()) {
-                minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, PatternStorageMenu.PICK + i);
             }
             return true;

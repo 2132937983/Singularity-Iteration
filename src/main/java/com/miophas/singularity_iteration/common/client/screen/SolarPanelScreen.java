@@ -13,6 +13,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.block.generator.SolarFootprint;
+import com.miophas.singularity_iteration.common.util.EuText;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.sounds.SoundEvents;
 
 /**
  * 0.1.11.14: the screen of every solar panel, 248 x 204. A pyranometer record of today: the irradiance on the panel
@@ -93,8 +98,8 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
     private Look look() {
         if (resonance()) return Look.PHOTON;
         int tie = menu.tie.get();
-        if (tie == com.miophas.singularity_iteration.common.block.generator.SolarFootprint.Tie.ALL.ordinal()) return Look.BASIC;
-        if (tie == com.miophas.singularity_iteration.common.block.generator.SolarFootprint.Tie.NONE.ordinal()) return Look.QUANTUM;
+        if (tie == SolarFootprint.Tie.ALL.ordinal()) return Look.BASIC;
+        if (tie == SolarFootprint.Tie.NONE.ordinal()) return Look.QUANTUM;
         return Look.ADVANCED;
     }
 
@@ -247,7 +252,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
             boolean record = rx >= 50;
             if (record != showRecord && minecraft != null) {
                 showRecord = record;
-                minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             }
             return true;
         }
@@ -299,7 +304,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
         VanillaFrame.inset(g, x, y, INFO_W, WIN_H, 0xFFB9B9B9);
         int left = x + 4, right = x + INFO_W - 4, w = INFO_W - 8, n = menu.panels.get();
         int tie = menu.tie.get();
-        boolean none = tie == com.miophas.singularity_iteration.common.block.generator.SolarFootprint.Tie.NONE.ordinal();
+        boolean none = tie == SolarFootprint.Tie.NONE.ordinal();
         if (n > 1) {
             Component t = Component.translatable(K + "tie." + tie);
             int tw = Math.min(font.width(t), w / 2);
@@ -418,7 +423,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
             case mio_icif_solar_generator.NO_SKY -> "shade.no_sky";
             default -> "shade.dark";
         };
-        net.minecraft.network.chat.MutableComponent env = concentrator()
+        MutableComponent env = concentrator()
             ? Component.translatable(K + "env_line_direct", f2(menu.cloud.get() / 1000.0), f1(menu.cellTemperature.get() / 10.0), f3(menu.derate.get() / 1000.0))
                 .append(" · ").append(heldCell() ? Component.translatable(K + "cooling_held")
                     : Component.translatable(K + "cooling", Math.round(menu.cooling.get() / 10.0)))
@@ -447,7 +452,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
 
     /** EU in full below ten million, else in k, M or G with three figures. */
     private static String compact(long v) {
-        return com.miophas.singularity_iteration.common.util.EuText.compact(v, 10_000_000L);
+        return EuText.compact(v, 10_000_000L);
     }
 
     @Override

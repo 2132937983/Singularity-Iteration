@@ -30,6 +30,20 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.common.crop.CropEnvironment;
+import com.miophas.singularity_iteration.common.crop.OreRootCrop;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import java.util.Locale;
+import java.util.function.Predicate;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.FarmBlock;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * <p><b>EN:</b> Crop planter block entity (crop sticks). It stores the plant, the three traits,
@@ -45,7 +59,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * 256 tick ごとに IC2 作物サイクル（{@link #performCropCycle()}）を 1 回実行する。計算式は {@link CropGrowthMath}。
  * 見える値が変わったときだけクライアントへ更新を送る（{@link #syncAfterCycle()} を参照）。
  */
-public class mio_icif_crop_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements IPlanter {
+public class mio_icif_crop_entity extends StatefulBlockEntity implements IPlanter {
     public static final int FERTILIZER_COOLDOWN = 200;
     public static final int CROP_TICK_RATE = CropGrowthMath.CYCLE_TICKS;
 
@@ -201,8 +215,8 @@ public class mio_icif_crop_entity extends com.miophas.singularity_iteration.core
     }
 
     private void spreadWeed() {
-        var directions = new net.minecraft.core.Direction[]{net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH,
-            net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST};
+        var directions = new Direction[]{Direction.NORTH, Direction.SOUTH,
+            Direction.WEST, Direction.EAST};
         BlockPos pos = worldPosition.relative(directions[level.random.nextInt(4)]);
         if (!level.isLoaded(pos)) return;
         if (level.getBlockEntity(pos) instanceof IPlanter other) {
@@ -331,8 +345,8 @@ public class mio_icif_crop_entity extends com.miophas.singularity_iteration.core
         }
         if (initial || cropTicker % 1024 == 0) {
             BlockState soil = level.getBlockState(worldPosition.below());
-            boolean wet = soil.hasProperty(net.minecraft.world.level.block.FarmBlock.MOISTURE)
-                && soil.getValue(net.minecraft.world.level.block.FarmBlock.MOISTURE) >= 7;
+            boolean wet = soil.hasProperty(FarmBlock.MOISTURE)
+                && soil.getValue(FarmBlock.MOISTURE) >= 7;
             humidity = CropGrowthMath.humidity(biomeHumidity, wet, water);
         }
         if (initial || (cropTicker + 256) % 1024 == 0) {
@@ -346,7 +360,7 @@ public class mio_icif_crop_entity extends com.miophas.singularity_iteration.core
             int dirt = 0;
             for (int i = 2; i < 5 && level.getBlockState(worldPosition.below(i)).is(Blocks.DIRT); i++) dirt++;
             soilNutrients = CropGrowthMath.soilNutrients(
-                com.miophas.singularity_iteration.common.crop.CropEnvironment.nutrientBonus(biome), dirt, nutrients);
+                CropEnvironment.nutrientBonus(biome), dirt, nutrients);
         }
         if (initial || (cropTicker + 512) % 1024 == 0) {
             int fresh = 9;
@@ -429,14 +443,14 @@ public class mio_icif_crop_entity extends com.miophas.singularity_iteration.core
      * プレイヤーには収穫物が「消えた」ように見えた。
      */
     @Override
-    public boolean doManualHarvest(net.minecraft.world.entity.player.Player player) {
+    public boolean doManualHarvest(Player player) {
         if (player == null || level == null || level.isClientSide) return doManualHarvest();
         List<ItemStack> drops = doHarvest();
         if (drops.isEmpty()) return false;
         for (ItemStack drop : drops) {
-            if (!drop.isEmpty()) net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(player, drop);
+            if (!drop.isEmpty()) ItemHandlerHelper.giveItemToPlayer(player, drop);
         }
-        level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.CROP_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.1F);
+        level.playSound(null, worldPosition, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, 0.8F, 1.1F);
         return true;
     }
 
@@ -535,7 +549,7 @@ public class mio_icif_crop_entity extends com.miophas.singularity_iteration.core
         }
     }
 
-    private boolean findRoot(java.util.function.Predicate<BlockState> match) {
+    private boolean findRoot(Predicate<BlockState> match) {
         if (level == null || plant == null) return false;
         for (int i = 1; i < plant.getRootDepth(this); i++) {
             BlockPos pos = worldPosition.below(i);
@@ -548,12 +562,12 @@ public class mio_icif_crop_entity extends com.miophas.singularity_iteration.core
     @Override public boolean isBlockBelow(Block block) { return findRoot(state -> state.is(block)); }
     @Override public boolean isBlockBelow(String id) {
         String tag = id;
-        if (id.startsWith("ore") && !id.contains(":")) tag = "c:ores/" + id.substring(3).toLowerCase(java.util.Locale.ROOT);
-        if (id.startsWith("block") && !id.contains(":")) tag = "c:storage_blocks/" + id.substring(5).toLowerCase(java.util.Locale.ROOT);
+        if (id.startsWith("ore") && !id.contains(":")) tag = "c:ores/" + id.substring(3).toLowerCase(Locale.ROOT);
+        if (id.startsWith("block") && !id.contains(":")) tag = "c:storage_blocks/" + id.substring(5).toLowerCase(Locale.ROOT);
         ResourceLocation location = ResourceLocation.tryParse(tag.startsWith("#") ? tag.substring(1) : tag);
         if (location == null) return false;
-        var blockTag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, location);
-        var itemTag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, location);
+        var blockTag = TagKey.create(Registries.BLOCK, location);
+        var itemTag = TagKey.create(Registries.ITEM, location);
         return findRoot(state -> state.is(blockTag) || state.getBlock().asItem().builtInRegistryHolder().is(itemTag)
             || BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(location));
     }
@@ -594,7 +608,7 @@ public class mio_icif_crop_entity extends com.miophas.singularity_iteration.core
         if (!s.loading()) return;
         plant = mod.isEmpty() || id.isEmpty() ? null : PlantRegistry.instance.getPlant(mod, id);
         if (cycle < 1 && plant != null && plant.usesIc2CropCycle()) progress = 0;
-        if (cycle < 2 && plant instanceof com.miophas.singularity_iteration.common.crop.OreRootCrop) progress = 0;
+        if (cycle < 2 && plant instanceof OreRootCrop) progress = 0;
         if (plant != null && hybridBase) { hybridBase = false; crossStick = ItemStack.EMPTY; }
         environmentReady = false;
     }
@@ -608,7 +622,7 @@ public class mio_icif_crop_entity extends com.miophas.singularity_iteration.core
         }
     }
 
-    @Override public void onDataPacket(net.minecraft.network.Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
+    @Override public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
         super.onDataPacket(net, pkt, registries);
         if (level != null && level.isClientSide()) {
             requestModelDataUpdate();

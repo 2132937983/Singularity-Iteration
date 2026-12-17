@@ -23,6 +23,12 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /**
  * Pattern scanner block.
@@ -84,9 +90,9 @@ public class mio_icif_block_scanner_elc extends mio_icif_entity_block {
             if (blockEntity instanceof mio_icif_scanner_elc scanner&&scanner.hasStoredScanData()) {
                 if(!level.isClientSide()) {
                     var packed=new ItemStack(this);
-                    packed.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
-                        net.minecraft.world.item.component.CustomData.of(scanner.saveWithId(level.registryAccess())));
-                    level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,packed));
+                    packed.set(DataComponents.BLOCK_ENTITY_DATA,
+                        CustomData.of(scanner.saveWithId(level.registryAccess())));
+                    level.addFreshEntity(new ItemEntity(level,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,packed));
                 }
                 level.removeBlockEntity(pos);
             }
@@ -95,9 +101,9 @@ public class mio_icif_block_scanner_elc extends mio_icif_entity_block {
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder params) {
-        var tile=params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY);
-        if(tile instanceof mio_icif_scanner_elc scanner&&scanner.hasStoredScanData())return java.util.List.of();
+    public List<ItemStack> getDrops(BlockState state,LootParams.Builder params) {
+        var tile=params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if(tile instanceof mio_icif_scanner_elc scanner&&scanner.hasStoredScanData())return List.of();
         return super.getDrops(state,params);
     }
 

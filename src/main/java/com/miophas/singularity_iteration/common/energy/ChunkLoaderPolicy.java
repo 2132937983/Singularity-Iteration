@@ -26,6 +26,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.jetbrains.annotations.Nullable;
+import java.util.Objects;
+import net.minecraft.server.TickTask;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * 0.1.10.11: server rules and bookkeeping of the SI chunk loaders.
@@ -74,7 +77,7 @@ public final class ChunkLoaderPolicy {
         randomTicks = ticks;
         ownerOnlyEdit = ownerOnly;
         generation++;
-        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         // switch turned on again, or limits raised: wake the loaders parked for these reasons
         if (server != null) server.execute(() -> {
             if (on && !wasEnabled) wakeParked(server, p -> p.reason() == Reason.CONFIG);
@@ -149,7 +152,7 @@ public final class ChunkLoaderPolicy {
         if (parking == null) return;
         GlobalPos at = GlobalPos.of(level.dimension(), pos.immutable());
         Parked old = parking.parked.get(at);
-        if (old != null && old.reason() == reason && java.util.Objects.equals(old.owner(), owner)) return;
+        if (old != null && old.reason() == reason && Objects.equals(old.owner(), owner)) return;
         parking.parked.put(at, new Parked(at, owner, reason));
         parking.setDirty();
     }
@@ -170,7 +173,7 @@ public final class ChunkLoaderPolicy {
      */
     public static void budgetFreed(MinecraftServer server, @Nullable UUID owner) {
         if (owner == null || maxChunksPerPlayer == 0 && maxLoadersPerPlayer == 0) return;
-        server.tell(new net.minecraft.server.TickTask(server.getTickCount(),
+        server.tell(new TickTask(server.getTickCount(),
             () -> wakeParked(server, p -> p.reason() == Reason.LIMIT && owner.equals(p.owner()))));
     }
 

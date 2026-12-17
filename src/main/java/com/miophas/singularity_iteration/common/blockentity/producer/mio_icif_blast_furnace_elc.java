@@ -24,6 +24,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
+import java.util.List;
 
 @SuppressWarnings("null")
 public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
@@ -98,7 +100,7 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
             .setCableTier(getOrCreateTier())
             .useStandardLayout(1, 1, true, 4)
             .setSupportsUpgrades(true)
-            .setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType.PROCESSOR)
+            .setMachineType(IMachineAPI.MachineType.PROCESSOR)
             .withEntityType(mio_icif_block_entities.BLAST_FURNACE_ELC_ENTITY_TYPE.get());
 
         builder.buildAndRegister("mio_icif");
@@ -154,7 +156,7 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
         int count = api.getRecipeIngredientCount(recipe.get());
         ItemStack result = api.getRecipeOutput(recipe.get());
         if (count <= 0 || result.isEmpty()) return 0;
-        return settleBatch(operations, energyPerOperation, inputSlot, count, new int[]{outputSlot}, java.util.List.of(result));
+        return settleBatch(operations, energyPerOperation, inputSlot, count, new int[]{outputSlot}, List.of(result));
     }
 
     @Override

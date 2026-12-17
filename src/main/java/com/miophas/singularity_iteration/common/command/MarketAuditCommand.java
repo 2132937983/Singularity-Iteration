@@ -10,6 +10,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import java.util.Locale;
 
 /**
  * {@code /mio_icif market audit [pairs]} (0.1.10.21, permission level 2): the state of the exchange for operators.
@@ -62,7 +63,7 @@ public final class MarketAuditCommand {
         }
         source.sendSuccess(() -> Component.translatable(K + "pairs", total[0]), false);
         for (ExchangeService.PairVolume p : pairs) {
-            String share = String.format(java.util.Locale.ROOT, "%.0f%%", 100.0 * p.quantity() / Math.max(1, total[0]));
+            String share = String.format(Locale.ROOT, "%.0f%%", 100.0 * p.quantity() / Math.max(1, total[0]));
             source.sendSuccess(() -> Component.translatable(K + "pair", name(server, p.a()), name(server, p.b()), p.quantity(), p.trades(),
                 p.value(), share), false);
         }

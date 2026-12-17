@@ -9,6 +9,10 @@ import net.neoforged.neoforge.capabilities.ItemCapability;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
+import com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage;
+import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
 
 /**
  * How the Armory charges stored equipment, whatever energy system the item speaks.
@@ -21,7 +25,7 @@ import java.lang.reflect.Method;
 public final class ArmoryItemEnergy {
     private ArmoryItemEnergy() {}
 
-    public static final int FE_PER_EU = com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage.FE_PER_EU;
+    public static final int FE_PER_EU = ILongEnergyStorage.FE_PER_EU;
 
     /**
      * 0.1.11.291: EU/t the item takes at most: its own charge rate for Singularity Iteration electric armour and items
@@ -29,11 +33,11 @@ public final class ArmoryItemEnergy {
      */
     public static long rate(ItemStack stack) {
         if (stack.isEmpty()) return 0;
-        if (stack.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) {
+        if (stack.getItem() instanceof AbstractElectricArmor armor) {
             return Math.max(1, armor.getChargeRate(stack));
         }
         try {
-            var electric = stack.getCapability(com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities.ELECTRIC_ITEM);
+            var electric = stack.getCapability(IMioIcifCapabilities.ELECTRIC_ITEM);
             if (electric != null) {
                 long r = electric.getTransferLimit(stack);
                 if (r > 0) return r;
@@ -71,7 +75,7 @@ public final class ArmoryItemEnergy {
         if (a.isEmpty() || b.isEmpty() || !ItemStack.isSameItem(a, b) || a.getCount() != b.getCount()) return false;
         ItemStack probe = a.copy();
         // batteries, electric armour and electric tools all keep their charge through IBatteryItem
-        if (!(a.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem battery)) return false;
+        if (!(a.getItem() instanceof IBatteryItem battery)) return false;
         battery.setEnergy(probe, battery.getEnergy(b));
         return ItemStack.matches(probe, b);
     }

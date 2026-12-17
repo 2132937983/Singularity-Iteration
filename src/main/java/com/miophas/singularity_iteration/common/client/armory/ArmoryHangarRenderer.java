@@ -31,6 +31,14 @@ import org.joml.Matrix4f;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import com.miophas.singularity_iteration.common.armory.WingmanService;
+import com.miophas.singularity_iteration.common.client.render.FxBudget;
+import net.minecraft.client.gui.Font;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ModelEvent;
 
 /**
  * 0.1.11.293: the Armory hangar once built: the top frame over the four posts, light strips on the deck and the posts, six
@@ -135,7 +143,7 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
         pose.popPose();
 
         // the pad: its ring and the iris (Wingmen)
-        int tier = com.miophas.singularity_iteration.common.client.render.FxBudget.tier(net.minecraft.world.phys.Vec3.atCenterOf(hangar.getBlockPos()));
+        int tier = FxBudget.tier(Vec3.atCenterOf(hangar.getBlockPos()));
         float open = Math.max(ArmoryRenderer.hatchAt(level, hangar.padTop(), partial), WingmanDeployFx.hatchOpen(hangar.getBlockPos(), time));
         ArmoryRenderer.irisAt(pose, buffers, 1.004F, open, inside, tier);
         if (!IrisCompat.isShadowPass()) {
@@ -179,12 +187,12 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
     @Override
     public int getViewDistance() { return 64; }
 
-    @net.neoforged.fml.common.EventBusSubscriber(modid = "mio_icif", value = net.neoforged.api.distmarker.Dist.CLIENT)
+    @EventBusSubscriber(modid = "mio_icif", value = Dist.CLIENT)
     public static final class Registration {
         private Registration() {}
 
-        @net.neoforged.bus.api.SubscribeEvent
-        static void registerModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        @SubscribeEvent
+        static void registerModels(ModelEvent.RegisterAdditional event) {
             event.register(BEAM);
             event.register(SKIRT);
             event.register(RACK);
@@ -201,14 +209,14 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
     /** 0.1.11.304 (C1): the time left of the repair, small, over the rack (on its front, like the suit). */
     private static void countdown(PoseStack pose, MultiBufferSource buffers, int ticks) {
         var font = Minecraft.getInstance().font;
-        String text = com.miophas.singularity_iteration.common.armory.WingmanService.formatSeconds((ticks + 19) / 20);
+        String text = WingmanService.formatSeconds((ticks + 19) / 20);
         pose.pushPose();
         pose.translate(0, HangarRules.RACK_HEIGHT + 0.25, 0);
         pose.mulPose(Axis.YP.rotationDegrees(180F));
         float s = 0.014F;
         pose.scale(-s, -s, s);
         font.drawInBatch(text, -font.width(text) / 2F, 0, 0xFF7CFF9A, false, pose.last().pose(), buffers,
-            net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0x60000000, 0xF000F0);
+            Font.DisplayMode.NORMAL, 0x60000000, 0xF000F0);
         pose.popPose();
     }
 }

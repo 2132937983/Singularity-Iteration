@@ -24,6 +24,13 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.ReplicatorElcMenu;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /**
  * 复制机方块类
@@ -81,7 +88,7 @@ public class mio_icif_block_replicator_elc extends mio_icif_entity_block {
                     return InteractionResult.CONSUME;
                 }
                 MenuProvider menuProvider = new SimpleMenuProvider(
-                    (containerId, playerInventory, playerEntity) -> new com.miophas.singularity_iteration.common.menu.producer.ReplicatorElcMenu(containerId, playerInventory, replicator),
+                    (containerId, playerInventory, playerEntity) -> new ReplicatorElcMenu(containerId, playerInventory, replicator),
                     Component.translatable("container.mio_icif.replicator_elc")
                 );
                 player.openMenu(menuProvider);
@@ -104,9 +111,9 @@ public class mio_icif_block_replicator_elc extends mio_icif_entity_block {
                 if(replicator.hasHeldReplicationData()) {
                     if(!level.isClientSide()) {
                         var packed=new ItemStack(this);
-                        packed.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
-                            net.minecraft.world.item.component.CustomData.of(replicator.saveWithId(level.registryAccess())));
-                        level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,packed));
+                        packed.set(DataComponents.BLOCK_ENTITY_DATA,
+                            CustomData.of(replicator.saveWithId(level.registryAccess())));
+                        level.addFreshEntity(new ItemEntity(level,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,packed));
                     }
                     // Custody is in the packed item; prevent the container base
                     // from also emitting the same inventory as loose items.
@@ -121,9 +128,9 @@ public class mio_icif_block_replicator_elc extends mio_icif_entity_block {
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder params) {
-        var tile=params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY);
-        if(tile instanceof mio_icif_replicator_elc machine&&machine.hasHeldReplicationData())return java.util.List.of();
+    public List<ItemStack> getDrops(BlockState state,LootParams.Builder params) {
+        var tile=params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if(tile instanceof mio_icif_replicator_elc machine&&machine.hasHeldReplicationData())return List.of();
         return super.getDrops(state,params);
     }
 

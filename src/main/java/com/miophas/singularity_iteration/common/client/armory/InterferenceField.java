@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
 import net.minecraft.util.Mth;
+import java.util.Arrays;
 
 /**
  * 0.1.11.241 (SlashBlade collab R3): the interference of the quantum blade's paths on the ground, plain numbers (the GameTests
@@ -98,11 +99,11 @@ public final class InterferenceField {
     /** The intensity of every pixel {@link #prepare} worked out, as {@link #at}. */
     public void fill(float[] out, float lock, float time) {
         int n = out.length;
-        java.util.Arrays.fill(out, 0);
+        Arrays.fill(out, 0);
         float[] re = new float[n], im = new float[n];
         for (int g = 0; g < share.length; g++) {
-            java.util.Arrays.fill(re, 0);
-            java.util.Arrays.fill(im, 0);
+            Arrays.fill(re, 0);
+            Arrays.fill(im, 0);
             boolean any = false;
             for (int i = 0; i < x.length; i++) {
                 if (group[i] != g) continue;

@@ -14,11 +14,15 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
+import com.miophas.singularity_iteration.common.item.tuning.ITunableItem;
+import com.miophas.singularity_iteration.core.api.item.BatteryTargetProviders;
+import com.miophas.singularity_iteration.core.api.tool.IToolModeProvider;
+import java.util.ArrayList;
 
 /** Optional Curios bridge for the two SI jetpacks. */
 public final class JetpackCuriosAdapter implements ICurioItem {
     public static void register(IEventBus bus) {
-        com.miophas.singularity_iteration.core.api.item.BatteryTargetProviders.register(JetpackCuriosAdapter::appendFunctionalBatteryTargets);
+        BatteryTargetProviders.register(JetpackCuriosAdapter::appendFunctionalBatteryTargets);
         bus.addListener(JetpackCuriosAdapter::onCommonSetup);
     }
 
@@ -115,14 +119,14 @@ public final class JetpackCuriosAdapter implements ICurioItem {
 
     // ---- equipment console: every functional accessory with settings (tuning sliders, modes, charge)
     private static boolean manageable(ItemStack stack) {
-        return stack.getCount() == 1 && (stack.getItem() instanceof com.miophas.singularity_iteration.common.item.tuning.ITunableItem
-            || stack.getItem() instanceof com.miophas.singularity_iteration.core.api.tool.IToolModeProvider
+        return stack.getCount() == 1 && (stack.getItem() instanceof ITunableItem
+            || stack.getItem() instanceof IToolModeProvider
             || stack.getItem() instanceof IBatteryItem);
     }
 
     /** Accessory slots for the console as {id, stack}; ids are {@code curio:<slotType>:<index>}. The back-slot armor is listed separately. */
     public static List<Object[]> accessorySlots(Player player) {
-        List<Object[]> out = new java.util.ArrayList<>();
+        List<Object[]> out = new ArrayList<>();
         var inventory = CuriosApi.getCuriosInventory(player).orElse(null);
         if (inventory == null) return out;
         for (var entry : inventory.getCurios().entrySet()) {
@@ -139,7 +143,7 @@ public final class JetpackCuriosAdapter implements ICurioItem {
 
     /** Every non-empty item in the player's Curios slots (Armory Remote lookup and similar). */
     public static List<ItemStack> allAccessoryStacks(Player player) {
-        List<ItemStack> out = new java.util.ArrayList<>();
+        List<ItemStack> out = new ArrayList<>();
         var inventory = CuriosApi.getCuriosInventory(player).orElse(null);
         if (inventory == null) return out;
         for (var entry : inventory.getCurios().values()) {

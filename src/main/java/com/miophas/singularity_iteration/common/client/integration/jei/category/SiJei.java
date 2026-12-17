@@ -14,6 +14,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The shared look of the SI JEI recipe categories: JEI's own slot backgrounds (18 px inputs, 26 px
@@ -104,7 +105,7 @@ public final class SiJei {
      * {@code role}, so looking up the fluid finds recipes that make or use its containers.
      */
     public static void contents(IRecipeLayoutBuilder builder, RecipeIngredientRole role, List<ItemStack> stacks) {
-        java.util.Map<Fluid, Integer> fluids = RecipeViews.fluidsInside(stacks);
+        Map<Fluid, Integer> fluids = RecipeViews.fluidsInside(stacks);
         if (fluids.isEmpty()) return;
         var acceptor = builder.addInvisibleIngredients(role);
         fluids.forEach(acceptor::addFluidStack);

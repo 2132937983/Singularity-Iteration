@@ -12,6 +12,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import com.miophas.singularity_iteration.core.api.crop.IPlanter;
+import com.miophas.singularity_iteration.core.api.crop.PlantType;
+import com.miophas.singularity_iteration.core.runtime.crop.PlantRegistry;
+import net.minecraft.world.level.block.Blocks;
 
 @SuppressWarnings("null")
 public class mio_icif_block_weed extends BushBlock {
@@ -47,9 +51,9 @@ public class mio_icif_block_weed extends BushBlock {
 
     @Override
     protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.is(net.minecraft.world.level.block.Blocks.FARMLAND)
-                || state.is(net.minecraft.world.level.block.Blocks.DIRT)
-                || state.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+        return state.is(Blocks.FARMLAND)
+                || state.is(Blocks.DIRT)
+                || state.is(Blocks.GRASS_BLOCK);
     }
 
     /**
@@ -81,17 +85,17 @@ public class mio_icif_block_weed extends BushBlock {
             BlockState targetState = level.getBlockState(targetPos);
             BlockState belowState = level.getBlockState(targetPos.below());
 
-            if (targetState.isAir() && belowState.is(net.minecraft.world.level.block.Blocks.FARMLAND)) {
+            if (targetState.isAir() && belowState.is(Blocks.FARMLAND)) {
                 level.setBlock(targetPos, this.defaultBlockState(), 3);
             }
         }
 
         if (random.nextInt(20) == 0) {
-            var weed = com.miophas.singularity_iteration.core.runtime.crop.PlantRegistry.instance.getPlant("mio_icif", "weed");
+            var weed = PlantRegistry.instance.getPlant("mio_icif", "weed");
             if (weed == null) return;
             for (BlockPos offset : new BlockPos[]{pos.north(), pos.south(), pos.east(), pos.west()}) {
                 if (!level.isLoaded(offset)) continue;
-                if (level.getBlockEntity(offset) instanceof com.miophas.singularity_iteration.core.api.crop.IPlanter planter) {
+                if (level.getBlockEntity(offset) instanceof IPlanter planter) {
                     if (planter.getWeedControl() > 0) continue;
 
                     if (planter.getPlant() == null) {
@@ -112,8 +116,8 @@ public class mio_icif_block_weed extends BushBlock {
         }
     }
 
-    private static void becomeWeed(com.miophas.singularity_iteration.core.api.crop.IPlanter planter,
-                                   com.miophas.singularity_iteration.core.api.crop.PlantType weed) {
+    private static void becomeWeed(IPlanter planter,
+                                   PlantType weed) {
         planter.reset();
         planter.setPlant(weed);
         planter.setGrowthStage(1);

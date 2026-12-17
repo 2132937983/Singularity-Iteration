@@ -27,6 +27,15 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.suit.TargetRating;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 /**
  * Smart Trajectory Guidance, HUD and lock logic (0.1.8.0).
@@ -80,7 +89,7 @@ public final class SmartGuidanceClient {
         List<LivingEntity> candidates = new ArrayList<>(mc.level.getEntitiesOfClass(LivingEntity.class,
             new AABB(player.position(), player.position()).inflate(range), e -> eligible(player, e)));
         candidates.sort((a, b) -> Double.compare(a.distanceToSqr(player), b.distanceToSqr(player)));
-        java.util.Set<Integer> inside = new java.util.HashSet<>();
+        Set<Integer> inside = new HashSet<>();
         for (int i = 0; i < candidates.size() && i < MAX_CANDIDATES; i++) {
             LivingEntity e = candidates.get(i);
             float[] p = FcsProjection.project(e.getBoundingBox().getCenter());
@@ -123,7 +132,7 @@ public final class SmartGuidanceClient {
             if (en.getValue() < 1) continue;
             locked.add(en.getKey());
             if (!TRACKS.containsKey(en.getKey()) && mc.level.getEntity(en.getKey()) instanceof LivingEntity l) {
-                MobTrack track = new MobTrack(com.miophas.singularity_iteration.common.suit.TargetRating.flies(l));
+                MobTrack track = new MobTrack(TargetRating.flies(l));
                 track.observe(l.getX(), l.getY(), l.getZ());
                 TRACKS.put(en.getKey(), track);
             }
@@ -139,8 +148,8 @@ public final class SmartGuidanceClient {
         while (locked.size() > max) TRACKS.remove(locked.remove(locked.size() - 1));
         for (int id : locked) {
             if (!LOCKED.contains(id)) {
-                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                    com.miophas.singularity_iteration.common.registry.mio_icif_sounds.FCS_LOCK.get(), 1.35F, 0.4F));
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                    mio_icif_sounds.FCS_LOCK.get(), 1.35F, 0.4F));
             }
         }
         lockSounds(mc, inside, locked);
@@ -154,7 +163,7 @@ public final class SmartGuidanceClient {
      * 0.1.11.332: the lock sounds, this client only: a soft tick every 3 ticks while a lock builds (higher as it fills),
      * and a low note when a full lock is lost while its creature lives (the full lock keeps its {@code FCS_LOCK}).
      */
-    private static void lockSounds(Minecraft mc, java.util.Set<Integer> inside, List<Integer> locked) {
+    private static void lockSounds(Minecraft mc, Set<Integer> inside, List<Integer> locked) {
         var sounds = mc.getSoundManager();
         float building = -1;
         for (int id : inside) {
@@ -162,12 +171,12 @@ public final class SmartGuidanceClient {
             if (k != null && k < 1) building = Math.max(building, k);
         }
         if (building >= 0 && mc.level.getGameTime() % 3 == 0)
-            sounds.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 1.3F + 0.6F * building, 0.12F));
+            sounds.play(SimpleSoundInstance.forUI(
+                SoundEvents.NOTE_BLOCK_HAT.value(), 1.3F + 0.6F * building, 0.12F));
         for (int id : LOCKED) {
             if (locked.contains(id) || !(mc.level.getEntity(id) instanceof LivingEntity l) || !l.isAlive()) continue;
-            sounds.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F, 0.3F));
+            sounds.play(SimpleSoundInstance.forUI(
+                SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F, 0.3F));
             break;
         }
     }
@@ -177,10 +186,10 @@ public final class SmartGuidanceClient {
      * and 2 inside one's own time dilation (the Frozen Volley combo locks at once).
      */
     static int lockTicks(LocalPlayer player) {
-        var q = com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient.sync();
+        var q = QuantumClient.sync();
         if (q != null && q.dilationTicks() > 0) return 2;
-        boolean sync = com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.active(player,
-            com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.BALLISTIC_SYNC);
+        boolean sync = QuantumLinks.active(player,
+            QuantumSynergy.BALLISTIC_SYNC);
         return sync ? Math.round(LOCK_TICKS * 0.7F) : LOCK_TICKS;
     }
 

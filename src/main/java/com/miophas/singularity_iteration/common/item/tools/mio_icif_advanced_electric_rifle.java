@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.item.tools;
 
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 
 /**
  * Advanced electric rifle (T4). 0.1.11.197 (T4, D5): 30 a bolt for 3,000 EU (it was 25 for 5,000): 60 damage a second on
@@ -26,7 +27,7 @@ public class mio_icif_advanced_electric_rifle extends AbstractEnergyGun {
     public mio_icif_advanced_electric_rifle(Properties properties) {
         super(properties, RIFLE_MAX_ENERGY, RIFLE_CHARGE_RATE, RIFLE_TIER, ENERGY_PER_SHOT,
             new Spec("advanced_electric_rifle", "A-RIFLE", 0x7C8CFF, BULLET_DAMAGE, BULLET_SPEED, BULLET_MAX_LIFE, COOLDOWN_TICKS,
-                () -> com.miophas.singularity_iteration.common.registry.mio_icif_sounds.RIFLE_SHOT.get(), 0.9F, 0.95F));
+                () -> mio_icif_sounds.RIFLE_SHOT.get(), 0.9F, 0.95F));
     }
 
     @Override protected EntityType<mio_icif_energy_bullet> bulletType() { return RIFLE_BULLET_ENTITY; }

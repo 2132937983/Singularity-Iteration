@@ -54,6 +54,25 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import com.miophas.singularity_iteration.common.armory.WingmanRig;
+import com.miophas.singularity_iteration.common.client.render.FxBudget;
+import com.miophas.singularity_iteration.common.client.render.FxLodRules;
+import com.miophas.singularity_iteration.common.client.render.PhaseBursts;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.render.WarpFx;
+import com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx;
+import com.miophas.singularity_iteration.common.suit.FlightImpact;
+import com.miophas.singularity_iteration.common.suit.FlightPoseRules;
+import com.miophas.singularity_iteration.common.suit.FlightVfxRules;
+import com.miophas.singularity_iteration.common.suit.QuantumNozzles;
+import com.miophas.singularity_iteration.common.suit.RcsAllocator;
+import com.miophas.singularity_iteration.common.suit.WarpRules;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Special Maneuver Mode, client half (0.1.7.34). Original SI implementation. The one console
@@ -227,7 +246,7 @@ public final class ManeuverModeClient {
      * Removes the visual state of entity ids that are not a player in {@code level}. With a
      * null level (no world) it removes all entries. Called by {@code ClientSessionCleanup}.
      */
-    public static void pruneVisuals(@org.jetbrains.annotations.Nullable net.minecraft.client.multiplayer.ClientLevel level) {
+    public static void pruneVisuals(@org.jetbrains.annotations.Nullable ClientLevel level) {
         if (level == null) {
             VISUALS.clear();
             BOOMS.clear();
@@ -282,7 +301,7 @@ public final class ManeuverModeClient {
         LocalPlayer me = Minecraft.getInstance().player;
         if (me == null) return 0F;
         Visual vis = VISUALS.get(me.getId());
-        return vis == null ? 0F : com.miophas.singularity_iteration.common.suit.FlightPoseRules.slamCrouchEnvelope(vis.slamLandTimer);
+        return vis == null ? 0F : FlightPoseRules.slamCrouchEnvelope(vis.slamLandTimer);
     }
     /** Preserves or updates client maneuver velocity across a Quantum Blink (Momentum Tunneling). */
     public static void preserveMomentum(Vec3 nextVel) {
@@ -465,7 +484,7 @@ public final class ManeuverModeClient {
                 ownSlipstreamAt = System.currentTimeMillis();
                 FlightImpactClient.jump(player);
                 ManeuverChaseCam.kickDistance(4.10F);
-                if (!FcsClientConfig.classicFlightFx() && player.level() instanceof net.minecraft.client.multiplayer.ClientLevel cl) {
+                if (!FcsClientConfig.classicFlightFx() && player.level() instanceof ClientLevel cl) {
                     Vec3 slipAxis = velocity.lengthSqr() > 1.0E-3 ? velocity.normalize() : player.getViewVector(1.0F);
                     FlightParticles.spawnBreachCloudRing(cl, player.position().add(0, player.getBbHeight() * 0.5, 0),
                         slipAxis, true, Minecraft.getInstance().options.getCameraType().isFirstPerson());
@@ -676,7 +695,7 @@ public final class ManeuverModeClient {
         BlockPos below = player.blockPosition().below();
         var state = level.getBlockState(below);
         if (!FcsClientConfig.classicFlightFx()) {   // 0.1.11.74 (W4): the take-off is one ring of light, no dust or cloud
-            com.miophas.singularity_iteration.common.client.render.PhaseBursts.ground(player.position(), 1F, true);
+            PhaseBursts.ground(player.position(), 1F, true);
             return;
         }
         for (int i = 0; i < 40; i++) {
@@ -757,7 +776,7 @@ public final class ManeuverModeClient {
         boolean own = cue.entityId() == me.getId();
         if (cue.kind() == ManeuverRules.CUE_GRAVITON_SLAM) {
             Visual slamVis = VISUALS.computeIfAbsent(cue.entityId(), k -> new Visual());
-            slamVis.slamLandTimer = com.miophas.singularity_iteration.common.suit.FlightPoseRules.SLAM_LAND_SECONDS;
+            slamVis.slamLandTimer = FlightPoseRules.SLAM_LAND_SECONDS;
             slamVis.wasSlamming = false;
             slamVis.slamDiveSec = 0F;
         }
@@ -897,12 +916,12 @@ public final class ManeuverModeClient {
                 // 0.1.10.2: a touchdown from maneuver flight raises a dust ring
                 if (vis.wasFlying && p.onGround()) {
                     // 0.1.11.68 (R2): a hard landing cracks the ground and shakes the camera
-                    float hard = com.miophas.singularity_iteration.common.suit.FlightImpact.landing((float) vis.lastVy);
+                    float hard = FlightImpact.landing((float) vis.lastVy);
                     // (not again when the touchdown tick in flight already had it)
                     if (hard > 0 && p.tickCount - vis.hardTick > 10) { FlightImpactClient.hardLanding(p, hard); vis.hardTick = p.tickCount; }
                     float strength = (float) Mth.clamp(0.55 + Math.abs(vis.lastVy) * 1.6, 0.55, 1.4);
                     // the plain landing ring only for a soft landing (a hard one has its cracks and heavy ring)
-                    if (p.tickCount - vis.hardTick > 10) com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx.landing(p, strength);
+                    if (p.tickCount - vis.hardTick > 10) ThrusterFx.landing(p, strength);
                 }
                 vis.wasFlying = false;
                 // 0.1.11.185: a gather (the ring closing on the flyer before the barrier) ends with the flight; it was only
@@ -936,7 +955,7 @@ public final class ManeuverModeClient {
         }
         vis.wasShock = shock;
         recordTrail(p, vis, thr);
-        if (!FcsClientConfig.classicFlightFx() && p.level() instanceof net.minecraft.client.multiplayer.ClientLevel cl) {
+        if (!FcsClientConfig.classicFlightFx() && p.level() instanceof ClientLevel cl) {
             double curMach = machOf(p);
             float curSlip = slipBlendOf(p);
             boolean ownFp = local && Minecraft.getInstance().options.getCameraType().isFirstPerson();
@@ -957,7 +976,7 @@ public final class ManeuverModeClient {
     private static void impacts(Player p, Visual vis, float thr, boolean local) {
         boolean ground = p.onGround(), landed = false;
         if (ground && !vis.grounded && vis.wasFlying) {
-            float hard = com.miophas.singularity_iteration.common.suit.FlightImpact.landing((float) vis.lastVy);
+            float hard = FlightImpact.landing((float) vis.lastVy);
             if (hard > 0) { FlightImpactClient.hardLanding(p, hard); landed = true; vis.hardTick = p.tickCount; }
         }
         vis.grounded = ground;
@@ -966,15 +985,15 @@ public final class ManeuverModeClient {
         Vec3 dir = vis.lastMove.lengthSqr() > 1.0E-6 ? vis.lastMove.normalize() : Vec3.ZERO;
         if (vis.wasFlying && !landed && dir != Vec3.ZERO) {   // a dive into the ground is a landing, not a wall hit
             Vec3 ahead = p.position().add(0, p.getBbHeight() * 0.5, 0).add(dir.scale(0.9));
-            boolean solid = !p.level().getBlockState(net.minecraft.core.BlockPos.containing(ahead)).getCollisionShape(p.level(),
-                net.minecraft.core.BlockPos.containing(ahead)).isEmpty();
-            float hit = com.miophas.singularity_iteration.common.suit.FlightImpact.wallHit(vis.rawSpeed, raw, solid && (!local || p.horizontalCollision || p.verticalCollision));
+            boolean solid = !p.level().getBlockState(BlockPos.containing(ahead)).getCollisionShape(p.level(),
+                BlockPos.containing(ahead)).isEmpty();
+            float hit = FlightImpact.wallHit(vis.rawSpeed, raw, solid && (!local || p.horizontalCollision || p.verticalCollision));
             if (hit > 0) {
                 // the face of the wall: a ray from the body centre along the last move
                 Vec3 centre = p.position().add(0, p.getBbHeight() * 0.5, 0);
-                var ray = p.level().clip(new net.minecraft.world.level.ClipContext(centre, centre.add(dir.scale(2)),
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
-                boolean face = ray.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK;
+                var ray = p.level().clip(new ClipContext(centre, centre.add(dir.scale(2)),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+                boolean face = ray.getType() == HitResult.Type.BLOCK;
                 Vec3 normal = face ? Vec3.atLowerCornerOf(ray.getDirection().getNormal()) : dir.scale(-1);
                 FlightImpactClient.wallHit(p, face ? ray.getLocation() : centre.add(dir.scale(0.3)), normal, hit);
                 vis.hardTick = p.tickCount;
@@ -990,7 +1009,7 @@ public final class ManeuverModeClient {
         }
         vis.tickThrottle = thr;
         rcsSample(p, vis, thr);
-        if (vis.brake >= com.miophas.singularity_iteration.common.suit.RcsAllocator.HARD_BRAKE && !vis.braking) {
+        if (vis.brake >= RcsAllocator.HARD_BRAKE && !vis.braking) {
             vis.braking = true;
             FlightImpactClient.brake(p, vis.brake);
         } else if (vis.brake < 0.3F) vis.braking = false;
@@ -1003,15 +1022,15 @@ public final class ManeuverModeClient {
      */
     private static void warpTick(Player p, Visual vis, double mach, boolean shock, boolean local) {
         if (vis.gatherTick == Integer.MIN_VALUE) {
-            if (!shock && com.miophas.singularity_iteration.common.suit.WarpRules.gatherStarts(vis.lastMach, mach)) {
+            if (!shock && WarpRules.gatherStarts(vis.lastMach, mach)) {
                 vis.gatherTick = p.tickCount;
                 if (!FcsClientConfig.classicFlightFx()) {
-                    p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS,
+                    p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS,
                         local ? 0.7F : 1.2F, 1.6F, false);
                     FlightImpactClient.gather(p);
                 }
             }
-        } else if (com.miophas.singularity_iteration.common.suit.WarpRules.gatherCancels(mach, p.tickCount - vis.gatherTick)) {
+        } else if (WarpRules.gatherCancels(mach, p.tickCount - vis.gatherTick)) {
             vis.gatherTick = Integer.MIN_VALUE;
         }
         vis.lastMach = mach;
@@ -1021,7 +1040,7 @@ public final class ManeuverModeClient {
     public static float warpGather(Player p, float partial) {
         Visual vis = VISUALS.get(p.getId());
         if (vis == null || vis.gatherTick == Integer.MIN_VALUE || !inManeuver(p)) return 0F;   // 0.1.11.185: never out of flight
-        return com.miophas.singularity_iteration.common.suit.WarpRules.gather(p.tickCount - vis.gatherTick + partial);
+        return WarpRules.gather(p.tickCount - vis.gatherTick + partial);
     }
 
     /** 0.1.11.72 (W2): ticks since a flyer's last barrier crossing (large when long ago or never). */
@@ -1083,10 +1102,10 @@ public final class ManeuverModeClient {
         boolean ownView = local && Minecraft.getInstance().options.getCameraType().isFirstPerson();
         // 0.1.11.63 (Q2): the constructivist boom: one white ring across the flight with a black one behind it, no puffs
         if (!FcsClientConfig.classicFlightFx()) {
-            if (player.level() instanceof net.minecraft.client.multiplayer.ClientLevel cl) {
+            if (player.level() instanceof ClientLevel cl) {
                 FlightParticles.spawnBreachCloudRing(cl, centre, axis, local && slipstream, ownView);
             }
-            player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.ILLUSIONER_MIRROR_MOVE,
+            player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE,
                 SoundSource.PLAYERS, local ? 1.0F : 1.6F, 0.6F, false);
             FlightImpactClient.jump(player);
         } else
@@ -1336,7 +1355,7 @@ public final class ManeuverModeClient {
         } else {
             if (vis.wasSlamming && (p.onGround() || p.verticalCollision || vis.slamDiveSec > 0.08F)) {
                 vis.slamLandTimer = Math.max(vis.slamLandTimer,
-                    com.miophas.singularity_iteration.common.suit.FlightPoseRules.SLAM_LAND_SECONDS);
+                    FlightPoseRules.SLAM_LAND_SECONDS);
             }
             vis.slamDiveSec = 0F;
             if (vis.slamLandTimer > 0F) {
@@ -1346,7 +1365,7 @@ public final class ManeuverModeClient {
         vis.wasSlamming = slammingNow;
 
         vis.transition = Mth.clamp(vis.transition + (flyingNow ? dt * 2.4F : -dt * 2.4F), 0, 1);
-        float crouchEnv = com.miophas.singularity_iteration.common.suit.FlightPoseRules.slamCrouchEnvelope(vis.slamLandTimer);
+        float crouchEnv = FlightPoseRules.slamCrouchEnvelope(vis.slamLandTimer);
         if (vis.transition <= 0.001F && !slammingNow && crouchEnv <= 0.001F) return;
 
         float thr = throttleOf(p, partial);
@@ -1375,29 +1394,29 @@ public final class ManeuverModeClient {
             vis.peakBrakeFlare = vis.brakeFlare;
         } else if (vis.peakBrakeFlare >= 0.28F && vis.brakeFlare < 0.22F) {
             // Fire stop-to-hover inertial settle overshoot rock!
-            vis.settleVel += com.miophas.singularity_iteration.common.suit.FlightPoseRules.brakeSettleImpulse(vis.peakBrakeFlare);
+            vis.settleVel += FlightPoseRules.brakeSettleImpulse(vis.peakBrakeFlare);
             vis.peakBrakeFlare = 0F;
         } else if (vis.brakeFlare < 0.05F) {
             vis.peakBrakeFlare = 0F;
         }
 
-        var spring = com.miophas.singularity_iteration.common.suit.FlightPoseRules.stepSettleSpring(vis.settleAngle, vis.settleVel, dt);
+        var spring = FlightPoseRules.stepSettleSpring(vis.settleAngle, vis.settleVel, dt);
         vis.settleAngle = spring.angleDeg();
         vis.settleVel = spring.velDegPerSec();
 
         // Giant Wings of Light snap open violently when breaching 230 km/h (Phase Breach / Metric Slipstream)
-        float wingTarget = com.miophas.singularity_iteration.common.suit.FlightVfxRules.giantWingTarget(
+        float wingTarget = FlightVfxRules.giantWingTarget(
             vis.wasShock, slipBlendOf(p)) * (1.0F - 0.62F * vis.brakeFlare);
         float wingRate = wingTarget > vis.giantWing ? 13.5F : 4.8F;
         vis.giantWing += (wingTarget - vis.giantWing) * Math.min(1F, dt * wingRate);
 
         float gather = warpGather(p, partial);
-        var poseIn = new com.miophas.singularity_iteration.common.suit.FlightPoseRules.PoseInput(
+        var poseIn = new FlightPoseRules.PoseInput(
             cruise, vis.giantWing, slipBlendOf(p), gather, vis.brakeFlare, vis.settleAngle,
             vis.lean, lookPitch, stick[0], stick[1], (float) (p.getY() - p.yo),
             turnNorm, vis.turnLag, vis.heave, slammingNow, vis.slamDiveSec, vis.slamLandTimer
         );
-        var wb = com.miophas.singularity_iteration.common.suit.FlightPoseRules.computeWholeBody(poseIn, vis.transition);
+        var wb = FlightPoseRules.computeWholeBody(poseIn, vis.transition);
 
         float trackRate = (slammingNow || crouchEnv > 0.02F) ? 26.0F : (vis.brakeFlare > 0.15F ? 14.0F : 6.2F);
         float k = 1.0F - (float) Math.exp(-trackRate * dt);
@@ -1465,7 +1484,7 @@ public final class ManeuverModeClient {
      * Restores initial rest pivots before vanilla {@code HumanoidModel.setupAnim} runs so non-vanilla pivot axes
      * ({@code body.x/z/yRot/zRot}, {@code head.x/z/zRot}, {@code leg.x}) never leak after exiting flight or slam recovery.
      */
-    public static void prepareModelForSetup(net.minecraft.client.model.HumanoidModel<?> model, Player p) {
+    public static void prepareModelForSetup(HumanoidModel<?> model, Player p) {
         if (!POSED_RIG_ENTITIES.remove(p.getId())) return;
         restoreInitialPivot(model.head);
         restoreInitialPivot(model.body);
@@ -1475,7 +1494,7 @@ public final class ManeuverModeClient {
         restoreInitialPivot(model.leftLeg);
     }
 
-    private static void restoreInitialPivot(net.minecraft.client.model.geom.ModelPart part) {
+    private static void restoreInitialPivot(ModelPart part) {
         var init = part.getInitialPose();
         part.x = init.x;
         part.y = init.y;
@@ -1489,13 +1508,13 @@ public final class ManeuverModeClient {
         POSED_RIG_ENTITIES.add(p.getId());
     }
 
-    public static void applyLimbPose(net.minecraft.client.model.HumanoidModel<?> model, Player p) {
+    public static void applyLimbPose(HumanoidModel<?> model, Player p) {
         Visual vis = VISUALS.get(p.getId());
         if (vis == null) return;
         boolean slammingNow = isSlammingOf(p);
-        float crouchEnv = com.miophas.singularity_iteration.common.suit.FlightPoseRules.slamCrouchEnvelope(vis.slamLandTimer);
+        float crouchEnv = FlightPoseRules.slamCrouchEnvelope(vis.slamLandTimer);
         float slamWeight = slammingNow
-            ? com.miophas.singularity_iteration.common.suit.FlightVfxRules.smoothstep(0.0F, 0.06F, Math.max(0.01F, vis.slamDiveSec))
+            ? FlightVfxRules.smoothstep(0.0F, 0.06F, Math.max(0.01F, vis.slamDiveSec))
             : crouchEnv;
         float w = Math.max(vis.transition, slamWeight);
         if (w <= 0.001F) return;
@@ -1508,26 +1527,26 @@ public final class ManeuverModeClient {
         float turnNorm = Mth.clamp(vis.turnSpeed / 115.0F, -1.0F, 1.0F);
         float gather = warpGather(p, 1.0F);
 
-        var poseIn = new com.miophas.singularity_iteration.common.suit.FlightPoseRules.PoseInput(
+        var poseIn = new FlightPoseRules.PoseInput(
             cruise, vis.giantWing, slipBlendOf(p), gather, vis.brakeFlare, vis.settleAngle,
             vis.lean, p.getXRot(), stick[0], stick[1], (float) (p.getY() - p.yo),
             turnNorm, vis.turnLag, vis.heave, slammingNow, vis.slamDiveSec, vis.slamLandTimer
         );
-        var parts = com.miophas.singularity_iteration.common.suit.FlightPoseRules.computeRigPose(
+        var parts = FlightPoseRules.computeRigPose(
             poseIn, model.head.yRot, model.head.xRot);
 
-        mixPart(model.body, parts[com.miophas.singularity_iteration.common.armory.WingmanRig.BODY], 0F, 0F, 0F, w);
-        mixPart(model.head, parts[com.miophas.singularity_iteration.common.armory.WingmanRig.HEAD], 0F, 0F, 0F, w);
-        mixPart(model.rightArm, parts[com.miophas.singularity_iteration.common.armory.WingmanRig.RIGHT_ARM], -5F, 2F, 0F, w);
-        mixPart(model.leftArm, parts[com.miophas.singularity_iteration.common.armory.WingmanRig.LEFT_ARM], 5F, 2F, 0F, w);
-        mixPart(model.rightLeg, parts[com.miophas.singularity_iteration.common.armory.WingmanRig.RIGHT_LEG], -1.9F, 12F, 0F, w);
-        mixPart(model.leftLeg, parts[com.miophas.singularity_iteration.common.armory.WingmanRig.LEFT_LEG], 1.9F, 12F, 0F, w);
+        mixPart(model.body, parts[WingmanRig.BODY], 0F, 0F, 0F, w);
+        mixPart(model.head, parts[WingmanRig.HEAD], 0F, 0F, 0F, w);
+        mixPart(model.rightArm, parts[WingmanRig.RIGHT_ARM], -5F, 2F, 0F, w);
+        mixPart(model.leftArm, parts[WingmanRig.LEFT_ARM], 5F, 2F, 0F, w);
+        mixPart(model.rightLeg, parts[WingmanRig.RIGHT_LEG], -1.9F, 12F, 0F, w);
+        mixPart(model.leftLeg, parts[WingmanRig.LEFT_LEG], 1.9F, 12F, 0F, w);
     }
 
     /** Syncs outer skin layers and snapshots the final blended pose into {@link AfterimageFx}. */
-    public static void finishPoseAndCaptureAfterimage(net.minecraft.client.model.HumanoidModel<?> model, Player p) {
+    public static void finishPoseAndCaptureAfterimage(HumanoidModel<?> model, Player p) {
         model.hat.copyFrom(model.head);
-        if (model instanceof net.minecraft.client.model.PlayerModel<?> pm) {
+        if (model instanceof PlayerModel<?> pm) {
             pm.jacket.copyFrom(pm.body);
             pm.rightSleeve.copyFrom(pm.rightArm);
             pm.leftSleeve.copyFrom(pm.leftArm);
@@ -1540,8 +1559,8 @@ public final class ManeuverModeClient {
         }
     }
 
-    private static void mixPart(net.minecraft.client.model.geom.ModelPart part,
-                                com.miophas.singularity_iteration.common.armory.WingmanRig.Part target,
+    private static void mixPart(ModelPart part,
+                                WingmanRig.Part target,
                                 float refX, float refY, float refZ, float w) {
         var init = part.getInitialPose();
         float tx = init.x + (target.x() - refX);
@@ -1608,15 +1627,15 @@ public final class ManeuverModeClient {
      * 0.1.11.67 (R1): the output of each nozzle of a flyer, in the order of {@code nozzles}, by {@link
      * com.miophas.singularity_iteration.common.suit.RcsAllocator}: null when the flyer has no flight visual.
      */
-    public static float[] nozzleOutput(Player p, java.util.List<com.miophas.singularity_iteration.common.suit.QuantumNozzles.Nozzle> nozzles, float partial) {
+    public static float[] nozzleOutput(Player p, List<QuantumNozzles.Nozzle> nozzles, float partial) {
         Visual vis = VISUALS.get(p.getId());
         float[] limbs = thrusterOutput(p);
         if (vis == null || limbs == null) return null;
         float thr = throttleOf(p, partial);
         float[] stick = stickOf(p);
-        var command = com.miophas.singularity_iteration.common.suit.RcsAllocator.command(Mth.clamp(thr / 0.35F, 0, 1),
+        var command = RcsAllocator.command(Mth.clamp(thr / 0.35F, 0, 1),
             stick[0], stick[1], vis.viewVelocity, vis.turnSpeed, vis.pitchRate, vis.brake);
-        float[] out = com.miophas.singularity_iteration.common.suit.RcsAllocator.allocate(nozzles, command, limbs, thr, vis.brake, p.tickCount);
+        float[] out = RcsAllocator.allocate(nozzles, command, limbs, thr, vis.brake, p.tickCount);
         for (int i = 0; i < out.length; i++) out[i] *= vis.transition;
         return out;
     }
@@ -1682,7 +1701,7 @@ public final class ManeuverModeClient {
 
         if (!TRANSIT_FLASHES.isEmpty() || (!vapour && !BOOMS.isEmpty())) {
             // Pass A: Soft 3D cupped SHOCK_HALO_TEX shockwave bells (world-anchored at breach/slam point)
-            VertexConsumer haloVc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.texturedGlow(
+            VertexConsumer haloVc = SiFxBuffers.texturedGlow(
                 buffers, SiRenderTypes.SHOCK_HALO_TEX);
             for (TransitFlash tf : TRANSIT_FLASHES) {
                 if (tf.own && firstPerson && tf.kind != ManeuverRules.CUE_GRAVITON_SLAM) continue;
@@ -1697,30 +1716,30 @@ public final class ManeuverModeClient {
                     phaseBoom(haloVc, m, b, age, b.pos.add(b.axis.scale(0.55 * age)));
                 }
             }
-            com.miophas.singularity_iteration.common.client.render.SiFxBuffers.endTexturedGlow(
+            SiFxBuffers.endTexturedGlow(
                 buffers, SiRenderTypes.SHOCK_HALO_TEX);
 
             // Pass B: Volumetric PLASMA_STREAM_TEX crossed Doppler beams & Graviton collapse pillars
             if (!TRANSIT_FLASHES.isEmpty()) {
-                VertexConsumer streamVc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.texturedGlow(
+                VertexConsumer streamVc = SiFxBuffers.texturedGlow(
                     buffers, SiRenderTypes.PLASMA_STREAM_TEX);
                 for (TransitFlash tf : TRANSIT_FLASHES) {
                     if (tf.own && firstPerson && tf.kind != ManeuverRules.CUE_GRAVITON_SLAM) continue;
                     long life = tf.kind == ManeuverRules.CUE_GRAVITON_SLAM ? 950L : 1150L;
                     renderTransitStream(streamVc, m, tf, (now - tf.startMs) / (float) life, (now % 100_000L) * 0.001F);
                 }
-                com.miophas.singularity_iteration.common.client.render.SiFxBuffers.endTexturedGlow(
+                SiFxBuffers.endTexturedGlow(
                     buffers, SiRenderTypes.PLASMA_STREAM_TEX);
 
                 // Pass C (Drawn AFTER additive flashes!): Pitch-Black Singularity Event Horizon Void Sphere!
-                VertexConsumer voidVc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.translucent(buffers);
+                VertexConsumer voidVc = SiFxBuffers.translucent(buffers);
                 for (TransitFlash tf : TRANSIT_FLASHES) {
                     if (tf.own && firstPerson && tf.kind != ManeuverRules.CUE_GRAVITON_SLAM) continue;
                     if (tf.kind != ManeuverRules.CUE_SLIPSTREAM_IGNITE && tf.kind != ManeuverRules.CUE_GRAVITON_SLAM) continue;
                     long life = tf.kind == ManeuverRules.CUE_GRAVITON_SLAM ? 950L : 1150L;
                     renderSingularityVoidSphere(voidVc, m, tf, (now - tf.startMs) / (float) life, cam);
                 }
-                com.miophas.singularity_iteration.common.client.render.SiFxBuffers.endTranslucent(buffers);
+                SiFxBuffers.endTranslucent(buffers);
             }
         }
 
@@ -1733,7 +1752,7 @@ public final class ManeuverModeClient {
         for (Player p : mc.level.players()) {
             Visual vis = VISUALS.get(p.getId());
             if (vis == null) continue;
-            if (!vis.trail.isEmpty() && com.miophas.singularity_iteration.common.client.render.FxBudget.tier(p) != com.miophas.singularity_iteration.common.client.render.FxLodRules.FAR) wake(vc, m, vis, cam);     // 0.1.10.32 (P-3)
+            if (!vis.trail.isEmpty() && FxBudget.tier(p) != FxLodRules.FAR) wake(vc, m, vis, cam);     // 0.1.10.32 (P-3)
         }
         buffers.endBatch(SiRenderTypes.VAPOR);
         // 0.1.8.0: the condensation cone is an alpha-blended white veil, so it shows on a bright sky.
@@ -1971,7 +1990,7 @@ public final class ManeuverModeClient {
      * third-person camera within two ticks. Without the flyer the crossing point.
      */
     private static Vec3 boomCentre(Minecraft mc, Boom b, float age, float partial) {
-        net.minecraft.world.entity.Entity e = mc.level.getEntity(b.entity());
+        Entity e = mc.level.getEntity(b.entity());
         Vec3 body = e != null ? e.getPosition(partial).add(0, e.getBbHeight() * 0.5, 0) : b.pos;
         return body.subtract(b.axis.scale(0.6 + 1.8 * age));
     }
@@ -2044,7 +2063,7 @@ public final class ManeuverModeClient {
 
         // 1. Man of Steel scale Monumental Cupped Shock Bells (expanding out to 10.6m and 14.8m radius!)
         float rPrimary = 1.45F + 9.20F * ease;
-        com.miophas.singularity_iteration.common.client.render.WarpFx.drawSoftCuppedHalo(
+        WarpFx.drawSoftCuppedHalo(
             haloVc, m, c, b.axis, rPrimary, -0.85F - 1.15F * ease,
             new float[]{0.32F, 0.92F, 1.0F}, fade * 0.88F, rot);
 
@@ -2054,7 +2073,7 @@ public final class ManeuverModeClient {
             float oEase = 1F - (1F - outerAge) * (1F - outerAge);
             float oFade = (float) Math.pow(1F - outerAge, 1.65) * alphaScale;
             Vec3 cOuter = c.subtract(b.axis.scale(0.55 + 1.25 * outerAge));
-            com.miophas.singularity_iteration.common.client.render.WarpFx.drawSoftCuppedHalo(
+            WarpFx.drawSoftCuppedHalo(
                 haloVc, m, cOuter, b.axis, 2.05F + 12.75F * oEase, -1.15F - 1.45F * oEase,
                 new float[]{0.64F, 0.36F, 1.0F}, oFade * 0.78F, -rot * 0.8F);
         }
@@ -2099,17 +2118,17 @@ public final class ManeuverModeClient {
         if (tf.kind == ManeuverRules.CUE_GRAVITON_SLAM) {
             Vec3 up = new Vec3(0, 1, 0);
             float r = 1.6F + 8.8F * ease;
-            com.miophas.singularity_iteration.common.client.render.WarpFx.drawSoftCuppedHalo(
+            WarpFx.drawSoftCuppedHalo(
                 haloVc, m, tf.pos.add(0, 0.14, 0), up, r, 0.35F * ease,
                 new float[]{1.0F, 0.80F, 0.42F}, fade * 0.90F, rot);
-            com.miophas.singularity_iteration.common.client.render.WarpFx.drawSoftCuppedHalo(
+            WarpFx.drawSoftCuppedHalo(
                 haloVc, m, tf.pos.add(0, 0.42 + 0.75 * ease, 0), up, r * 0.65F, 0.55F * ease,
                 new float[]{0.68F, 0.38F, 1.0F}, fade * 0.75F, -rot);
             return;
         }
         if (tf.kind == ManeuverRules.CUE_DECOHERENCE_COLLAPSE) {
             float r = 5.2F * (1F - ease) + 0.55F;
-            com.miophas.singularity_iteration.common.client.render.WarpFx.drawSoftCuppedHalo(
+            WarpFx.drawSoftCuppedHalo(
                 haloVc, m, tf.pos, tf.axis, r, 0.45F * (1F - ease),
                 new float[]{1.0F, 0.24F, 0.52F}, fade * 0.88F, -rot * 1.4F);
             return;
@@ -2117,7 +2136,7 @@ public final class ManeuverModeClient {
         boolean slip = tf.kind == ManeuverRules.CUE_SLIPSTREAM_IGNITE;
         float rRing = (slip ? 2.2F : 1.55F) + (slip ? 10.5F : 8.2F) * ease;
         float[] col = slip ? new float[]{1.0F, 0.30F, 0.88F} : new float[]{0.28F, 0.92F, 1.0F};
-        com.miophas.singularity_iteration.common.client.render.WarpFx.drawSoftCuppedHalo(
+        WarpFx.drawSoftCuppedHalo(
             haloVc, m, tf.pos, tf.axis, rRing, -0.85F - 1.15F * ease, col, fade * 0.92F, rot);
     }
 
@@ -2197,13 +2216,13 @@ public final class ManeuverModeClient {
     private static void emitTexturedQuad(VertexConsumer vc, Matrix4f m,
                                          Vec3 p0L, Vec3 p1L, Vec3 p1R, Vec3 p0R,
                                          float u0, float u1, float[] c0, float[] c1, float a0, float a1) {
-        com.miophas.singularity_iteration.common.client.render.SiFxBuffers.uvVertex(
+        SiFxBuffers.uvVertex(
             vc, m, (float) p0L.x, (float) p0L.y, (float) p0L.z, u0, 0.02F, c0[0], c0[1], c0[2], a0, true);
-        com.miophas.singularity_iteration.common.client.render.SiFxBuffers.uvVertex(
+        SiFxBuffers.uvVertex(
             vc, m, (float) p1L.x, (float) p1L.y, (float) p1L.z, u1, 0.02F, c1[0], c1[1], c1[2], a1, true);
-        com.miophas.singularity_iteration.common.client.render.SiFxBuffers.uvVertex(
+        SiFxBuffers.uvVertex(
             vc, m, (float) p1R.x, (float) p1R.y, (float) p1R.z, u1, 0.98F, c1[0], c1[1], c1[2], a1, true);
-        com.miophas.singularity_iteration.common.client.render.SiFxBuffers.uvVertex(
+        SiFxBuffers.uvVertex(
             vc, m, (float) p0R.x, (float) p0R.y, (float) p0R.z, u0, 0.98F, c0[0], c0[1], c0[2], a0, true);
     }
 
@@ -2413,9 +2432,9 @@ public final class ManeuverModeClient {
     private static final long EDGE_FLASH_MS = 450;
 
     /** 0.1.9.0: vectoring multiplier of the worn chestplate (the advanced propulsion core sharpens the vectors). */
-    static double propulsionVectoring(net.minecraft.world.entity.player.Player player) {
-        var chest = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-        return com.miophas.singularity_iteration.common.suit.core.FrameCores.core(chest) == com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION
-            ? com.miophas.singularity_iteration.common.suit.core.FrameCores.PROPULSION_VECTORING : 1.0;
+    static double propulsionVectoring(Player player) {
+        var chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        return FrameCores.core(chest) == FrameCore.PROPULSION
+            ? FrameCores.PROPULSION_VECTORING : 1.0;
     }
 }

@@ -2,6 +2,10 @@ package com.miophas.singularity_iteration.common.item.tools;
 
 import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /**
  * mio_icif 内部电动工具基类。
@@ -43,12 +47,12 @@ public class mio_icif_tool_elc extends AbstractElectricTool {
      * every wielder. Players add it to their 1 base damage; mobs (and maids of maid mods, which only
      * take an item with an attack damage modifier as a weapon) to theirs.
      */
-    protected static net.minecraft.world.item.component.ItemAttributeModifiers attackDamage(double amount) {
-        return net.minecraft.world.item.component.ItemAttributeModifiers.builder()
-            .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
-                new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_DAMAGE_ID, amount,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
-                net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+    protected static ItemAttributeModifiers attackDamage(double amount) {
+        return ItemAttributeModifiers.builder()
+            .add(Attributes.ATTACK_DAMAGE,
+                new AttributeModifier(BASE_ATTACK_DAMAGE_ID, amount,
+                    AttributeModifier.Operation.ADD_VALUE),
+                EquipmentSlotGroup.MAINHAND)
             .build();
     }
 

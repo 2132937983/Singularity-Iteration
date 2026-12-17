@@ -6,6 +6,16 @@ import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Nuclear_Reactor_Generator;
+import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_steam_tunnel;
+import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_advanced_miner_elc;
+import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc;
+import com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
+import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
 
 /**
  * Jade plugin for Industrial Craft In Future.
@@ -41,31 +51,31 @@ public class ICIFJadePlugin implements IWailaPlugin {
                 BlockEntity.class
         );
         registration.registerBlockDataProvider(SteamTunnelProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelBlockEntity.class);   // 0.1.10.39
+                SteamTunnelBlockEntity.class);   // 0.1.10.39
         registration.registerBlockDataProvider(ReactorStatusProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator.class);   // 0.1.10.39
+                mio_icif_nuclear_reactor_generator.class);   // 0.1.10.39
         registration.registerBlockDataProvider(MinerProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity.class);   // 0.1.11.251
+                MinerBlockEntity.class);   // 0.1.11.251
         registration.registerBlockDataProvider(MinerProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity.class);
+                AdvancedMinerBlockEntity.class);
         registration.registerEntityDataProvider(WingmanProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.armory.WingmanEntity.class);   // 0.1.11.41
+                WingmanEntity.class);   // 0.1.11.41
     }
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         // 0.1.10.39: the Steam Tunnel controller (no menu)
         registration.registerEntityComponent(WingmanProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.armory.WingmanEntity.class);   // 0.1.11.41
+                WingmanEntity.class);   // 0.1.11.41
         registration.registerBlockComponent(MinerProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc.class);   // 0.1.11.251
+                mio_icif_block_miner_elc.class);   // 0.1.11.251
         registration.registerBlockComponent(MinerProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.block.producer.mio_icif_block_advanced_miner_elc.class);
+                mio_icif_block_advanced_miner_elc.class);
         registration.registerBlockComponent(SteamTunnelProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.block.generator.mio_icif_block_steam_tunnel.class);
+                mio_icif_block_steam_tunnel.class);
         // 0.1.10.39: why a reactor makes nothing; fluid mode makes hot coolant, no EU
         registration.registerBlockComponent(ReactorStatusProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Nuclear_Reactor_Generator.class);
+                mio_icif_Block_Nuclear_Reactor_Generator.class);
         // 注册 EU 能量客户端组件提供器
         registration.registerBlockComponent(
                 EUEnergyStorageProvider.INSTANCE,
@@ -87,13 +97,13 @@ public class ICIFJadePlugin implements IWailaPlugin {
         // 注册双流体槽客户端组件提供器（热交换机、斯特林动能机）
         registration.registerBlockComponent(
                 DualFluidStorageProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.class   // 0.1.11.379: shows only with the data of a two-tank machine
+                StandardMachineBlock.class   // 0.1.11.379: shows only with the data of a two-tank machine
         );
 
         // 注册双流体槽客户端组件提供器（针对核反应堆）
         registration.registerBlockComponent(
                 DualFluidStorageProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Nuclear_Reactor_Generator.class
+                mio_icif_Block_Nuclear_Reactor_Generator.class
         );
     }
 }

@@ -38,6 +38,13 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.generator.StirlingKineticGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
 
 /**
  * 斯特林动能发生机（对齐原版 IC2 {@code TileEntityStirlingKineticGenerator}）。
@@ -62,7 +69,7 @@ import java.util.List;
  * </ul>
  */
 @SuppressWarnings("null")
-public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEntity implements IKineticGeneratorBlock, IBurnControl, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
+public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEntity implements IKineticGeneratorBlock, IBurnControl, BlockEntityCapabilities.HeatOwner, BlockEntityCapabilities.KineticOwner {
 
     // ==================== IC2 对齐参数 ====================
 
@@ -138,10 +145,10 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
     private long kuBuffer = 0;
     /** 已累计、尚未转化为热水的液热（HU·mB 等价）。 */
     private int liquidHeatStored = 0;
-    private final com.miophas.singularity_iteration.common.energy.StirlingPhysics.Head head = new com.miophas.singularity_iteration.common.energy.StirlingPhysics.Head(RATED_HU);
+    private final StirlingPhysics.Head head = new StirlingPhysics.Head(RATED_HU);
     private double kuCarry;
     private long lastHu, lastKu, lastDelivered, deliveredThisTick;
-    public com.miophas.singularity_iteration.common.energy.StirlingPhysics.Head head() { return head; }
+    public StirlingPhysics.Head head() { return head; }
     /** HU through the engine, KU made and KU given to the front in the last tick. */
     public long getLastHu() { return lastHu; }
     public long getLastKu() { return lastKu; }
@@ -173,7 +180,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
         // 热水槽：只接受热水
         this.hotWaterTank = new FluidTank(FLUID_CAPACITY, fluidStack ->
             fluidStack.getFluid() == mio_icif_fluids.HOTWATER.get());
-        this.combinedFluidHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup
+        this.combinedFluidHandler = FluidTankGroup
             .inputOutput(waterTank, hotWaterTank);
 
         this.itemHandler = new MachineItemHandler(LAYOUT) {
@@ -211,7 +218,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
 
     private boolean isValidWaterContainer(ItemStack stack) {
         // 0.1.10.6: also partly filled cells and water containers of other mods (through the fluid capability)
-        return isKnownWaterContainer(stack) || com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(stack, Fluids.WATER);
+        return isKnownWaterContainer(stack) || FluidContainerSlots.holds(stack, Fluids.WATER);
     }
 
     private boolean isKnownWaterContainer(ItemStack stack) {
@@ -231,7 +238,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
             return;
         }
         if (!isKnownWaterContainer(input)) {
-            if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, COOL_FLUID_INPUT_SLOT, COOL_OUTPUT_SLOT, waterTank, Fluids.WATER)) setChanged();
+            if (FluidContainerSlots.emptyInto(itemHandler, COOL_FLUID_INPUT_SLOT, COOL_OUTPUT_SLOT, waterTank, Fluids.WATER)) setChanged();
             return;
         }
         if (waterTank.getFluidAmount() + FluidType.BUCKET_VOLUME > waterTank.getCapacity()) {
@@ -609,7 +616,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
 
         blockEntity.updateBlockState(blockEntity.isWorking(), state, level, pos);
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     private Direction getFacing() {
@@ -625,10 +632,10 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
             return;
         }
         Boolean currentActive = state.getValue(
-            com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
+            StandardMachineBlock.ACTIVE);
         if (currentActive != working) {
             level.setBlock(pos, state.setValue(
-                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,
+                StandardMachineBlock.ACTIVE,
                 working), 3);
         }
     }
@@ -890,7 +897,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.StirlingKineticGeneratorMenu(
+        return new StirlingKineticGeneratorMenu(
             containerId, playerInventory, this);
     }
 

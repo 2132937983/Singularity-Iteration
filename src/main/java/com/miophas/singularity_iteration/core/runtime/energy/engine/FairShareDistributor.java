@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.LinkedHashMap;
 
 /**
  * <p><b>EN:</b> Deterministic fair-share distributor for the smart grid mode.
@@ -725,11 +726,11 @@ public final class FairShareDistributor {
      * is a pool of one.
      */
     static int[][] pools(int[] order, int[] sourceClass, int[] rank, boolean[] charges, int[][] linked, double[][] fraction) {
-        var groups = new java.util.LinkedHashMap<Object, java.util.ArrayList<Integer>>();
+        var groups = new LinkedHashMap<Object, ArrayList<Integer>>();
         for (int source : order) {
             // 0.1.11.281: sources with line loss pool too; the pool plans with the largest fraction and each member pays its own
             Object key = new PoolKey(sourceClass[source], rank[source], charges[source], linked[source]);
-            groups.computeIfAbsent(key, ignored -> new java.util.ArrayList<>()).add(source);
+            groups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(source);
         }
         int[][] result = new int[groups.size()][];
         int at = 0;

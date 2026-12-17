@@ -8,6 +8,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import java.util.Objects;
 import java.util.function.Consumer;
+import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 
 /** Persistent ownership between two non-transactional inventory handlers. */
 public final class ItemTransferBuffer {
@@ -27,7 +28,7 @@ public final class ItemTransferBuffer {
     /** Deliver known-owned input even when the original inventory no longer exists. */
     public int deliverPending(IItemHandler target, int slot, int budget) {
         if (!hasPending()) return 0;
-        return move(net.neoforged.neoforge.items.wrapper.EmptyItemHandler.INSTANCE, 0, target, slot, budget);
+        return move(EmptyItemHandler.INSTANCE, 0, target, slot, budget);
     }
 
     /** Only confirmed ownership is released. Uncertain external calls are never refunded. */

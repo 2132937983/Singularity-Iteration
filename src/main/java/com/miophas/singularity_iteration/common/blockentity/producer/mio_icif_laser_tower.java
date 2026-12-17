@@ -38,6 +38,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.core.api.MioIcifAPI;
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
+import java.util.Arrays;
 
 /**
  * Laser defence towers: multi-target hitscan turrets paid per target in EU.
@@ -58,7 +63,7 @@ import java.util.List;
  * the tower off (the redstone-inverter upgrade flips it).
  */
 @SuppressWarnings("null")
-public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider {
+public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity implements WorkAreaProvider {
 
     /** Tower tuning. Ranges in blocks, energy in EU, intervals in ticks. */
     public record Spec(String id, long capacity, long maxReceive, CableTier tier, int maxTargets,
@@ -176,7 +181,7 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
 
     /** Upgrades that mean something to a tower: overclocker, transformer (HV), energy storage, redstone inverter. */
     public static boolean isTowerUpgrade(ItemStack stack) {
-        String type = com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getItemAPI().getUpgradeType(stack);
+        String type = MioIcifAPI.instance().getItemAPI().getUpgradeType(stack);
         return type != null && switch (type) {
             case "overclocker", "transformer", "energy_storage", "redstone_inverter" -> true;
             default -> false;
@@ -191,14 +196,14 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
 
     /** EU per target: IC2 overclocker rule, x1.6 per overclocker. */
     public long energyPerTarget() {
-        double factor = Math.pow(com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER,
+        double factor = Math.pow(MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER,
             effectiveOverclockers());
         return Math.max(1L, (long) Math.ceil(spec.energyPerTarget() * factor - 1e-6));
     }
 
     /** Ticks between volleys: IC2 overclocker rule, x0.7 per overclocker. */
     public int volleyInterval() {
-        double factor = Math.pow(com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER,
+        double factor = Math.pow(MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER,
             effectiveOverclockers());
         return Math.max(MIN_VOLLEY_INTERVAL, (int) Math.round(spec.volleyInterval() * factor));
     }
@@ -311,7 +316,7 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
         if (hits == 0) return;
         stats.recordVolley();
         setChanged();
-        int[] fired = java.util.Arrays.copyOf(hitIds, hits);
+        int[] fired = Arrays.copyOf(hitIds, hits);
         broadcast(level, pos, LaserTowerBeamPacket.KIND_FIRE, fired);
         Vec3 m = muzzle();
         float pitch = spec.beamStyle() == LaserTowerBeamPacket.STYLE_SKY ? 0.85F : 1.1F;
@@ -403,9 +408,9 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
+    public List<WorkArea> workAreas() {
         AABB box = scanBox();
-        return java.util.List.of(new com.miophas.singularity_iteration.common.area.WorkArea(new AABB(Math.floor(box.minX), Math.floor(box.minY), Math.floor(box.minZ),
-            Math.ceil(box.maxX), Math.ceil(box.maxY), Math.ceil(box.maxZ)), com.miophas.singularity_iteration.common.area.WorkArea.DEFENCE, com.miophas.singularity_iteration.common.area.WorkArea.PRIMARY));
+        return List.of(new WorkArea(new AABB(Math.floor(box.minX), Math.floor(box.minY), Math.floor(box.minZ),
+            Math.ceil(box.maxX), Math.ceil(box.maxY), Math.ceil(box.maxZ)), WorkArea.DEFENCE, WorkArea.PRIMARY));
     }
 }

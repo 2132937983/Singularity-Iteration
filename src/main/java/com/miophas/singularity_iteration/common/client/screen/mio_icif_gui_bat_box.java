@@ -14,6 +14,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.util.EuText;
+import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
 
 /**
  * The screen of every battery box (BatBox to EESU and their charge pads). 0.1.11.268: the machine chamber with the bank map,
@@ -178,7 +180,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         VanillaFrame.inset(g, x, y, INFO_W, MAP_H, 0xFFB9B9B9);
         int left = x + 4, right = x + INFO_W - 4, w = INFO_W - 8, n = menu.bankSize.get();
         if (n > 1) {
-            Component p = Component.translatable(K + "packets", Math.min(n, com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND));
+            Component p = Component.translatable(K + "packets", Math.min(n, EnergyPacketPolicy.MAX_PACKETS_PER_ROUND));
             int pw = Math.min(font.width(p), w / 2);
             drawFitted(g, font, Component.translatable(K + "bank", n), left, y + 4, w - pw - 4, SiGuiTheme.INK, false);
             drawFitted(g, font, p, right - pw, y + 4, pw, SiGuiTheme.DIM, false);
@@ -200,7 +202,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
 
     /** EU in full below ten thousand, else in k, M or B with up to three figures. */
     private static String compact(long v) {
-        return com.miophas.singularity_iteration.common.util.EuText.compact(v);   // 0.1.11.367: was B
+        return EuText.compact(v);   // 0.1.11.367: was B
     }
 
     @Override

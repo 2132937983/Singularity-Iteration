@@ -11,6 +11,9 @@ import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Random;
 
 @SuppressWarnings("null")
 public class RubberWoodDecorator extends TreeDecorator {
@@ -49,8 +52,8 @@ public class RubberWoodDecorator extends TreeDecorator {
         int targetCount = minCount + random.nextInt(range);
         int placed = 0;
 
-        List<BlockPos> shuffledLogs = new java.util.ArrayList<>(logs);
-        java.util.Collections.shuffle(shuffledLogs, new java.util.Random(random.nextLong()));
+        List<BlockPos> shuffledLogs = new ArrayList<>(logs);
+        Collections.shuffle(shuffledLogs, new Random(random.nextLong()));
 
         for (BlockPos logPos : shuffledLogs) {
             if (placed >= targetCount) {

@@ -9,6 +9,9 @@ import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.miophas.singularity_iteration.common.suit.core.FrameCore;
+import com.miophas.singularity_iteration.common.suit.core.LegacyArmor;
+import net.minecraft.world.item.Rarity;
 
 /**
  * Equipment item registration
@@ -21,10 +24,10 @@ public class mio_icif_items_armors {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Singularity_Iteration.MOD_ID);
 
     // ==================== 青铜护甲 (Bronze Armor) ====================
-    public static final DeferredItem<Item> ARMOR_BRONZE_HELMET = ITEMS.register("armor/item_armor_bronze_helmet", () -> new mio_icif_helmet_bronze(ArmorMaterials.IRON, new Item.Properties().stacksTo(1).durability(net.minecraft.world.item.ArmorItem.Type.HELMET.getDurability(15))));
-    public static final DeferredItem<Item> ARMOR_BRONZE_CHESTPLATE = ITEMS.register("armor/item_armor_bronze_chestplate", () -> new mio_icif_chestplate_bronze(ArmorMaterials.IRON, new Item.Properties().stacksTo(1).durability(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE.getDurability(15))));
-    public static final DeferredItem<Item> ARMOR_BRONZE_LEGGINGS = ITEMS.register("armor/item_armor_bronze_leggings", () -> new mio_icif_leggings_bronze(ArmorMaterials.IRON, new Item.Properties().stacksTo(1).durability(net.minecraft.world.item.ArmorItem.Type.LEGGINGS.getDurability(15))));
-    public static final DeferredItem<Item> ARMOR_BRONZE_BOOTS = ITEMS.register("armor/item_armor_bronze_boots", () -> new mio_icif_boots_bronze(ArmorMaterials.IRON, new Item.Properties().stacksTo(1).durability(net.minecraft.world.item.ArmorItem.Type.BOOTS.getDurability(15))));
+    public static final DeferredItem<Item> ARMOR_BRONZE_HELMET = ITEMS.register("armor/item_armor_bronze_helmet", () -> new mio_icif_helmet_bronze(ArmorMaterials.IRON, new Item.Properties().stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(15))));
+    public static final DeferredItem<Item> ARMOR_BRONZE_CHESTPLATE = ITEMS.register("armor/item_armor_bronze_chestplate", () -> new mio_icif_chestplate_bronze(ArmorMaterials.IRON, new Item.Properties().stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(15))));
+    public static final DeferredItem<Item> ARMOR_BRONZE_LEGGINGS = ITEMS.register("armor/item_armor_bronze_leggings", () -> new mio_icif_leggings_bronze(ArmorMaterials.IRON, new Item.Properties().stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(15))));
+    public static final DeferredItem<Item> ARMOR_BRONZE_BOOTS = ITEMS.register("armor/item_armor_bronze_boots", () -> new mio_icif_boots_bronze(ArmorMaterials.IRON, new Item.Properties().stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(15))));
 
     // ==================== 电力护甲注册位置 ====================
 
@@ -36,7 +39,7 @@ public class mio_icif_items_armors {
     public static final DeferredItem<Item> ARMOR_ADV_BATPACK = ITEMS.register("armor/item_armor_advbatpack", () -> new mio_icif_chestplate_advbatpack(ArmorMaterials.DIAMOND, new Item.Properties()));
     public static final DeferredItem<Item> ARMOR_ENERGYPACK = ITEMS.register("armor/item_armor_energypack", () -> new mio_icif_chestplate_energypack(ArmorMaterials.DIAMOND, new Item.Properties()));
     // IC2 原版 Lappack 稀有度为 UNCOMMON
-    public static final DeferredItem<Item> ARMOR_LAPPACK = ITEMS.register("armor/item_armor_lappack", () -> new mio_icif_chestplate_lappack(ArmorMaterials.DIAMOND, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final DeferredItem<Item> ARMOR_LAPPACK = ITEMS.register("armor/item_armor_lappack", () -> new mio_icif_chestplate_lappack(ArmorMaterials.DIAMOND, new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     // 纳米装甲 (NanoSuit)
     public static final DeferredItem<Item> ARMOR_NANO_HELMET = ITEMS.register("armor/item_armor_nano_helmet", () -> new mio_icif_helmet_nano(MioIcifArmorMaterials.NANO, new Item.Properties()));
@@ -67,27 +70,27 @@ public class mio_icif_items_armors {
     // 0.1.9.0: the heavy and advanced quantum chestplates and the solar helmets are retired. The ids
     // stay as hidden legacy shells that turn into the standard piece with a frame core (LegacyArmor).
     public static final DeferredItem<Item> ARMOR_HEAVY_QUANTUM_CHESTPLATE = ITEMS.register("armor/item_armor_heavy_quantum_chestplate",
-        () -> new com.miophas.singularity_iteration.common.suit.core.LegacyArmor.Shell(MioIcifArmorMaterials.HEAVY_QUANTUM, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
-            () -> com.miophas.singularity_iteration.common.suit.core.LegacyArmor.quantumChest(com.miophas.singularity_iteration.common.suit.core.FrameCore.GRAVITON)));
+        () -> new LegacyArmor.Shell(MioIcifArmorMaterials.HEAVY_QUANTUM, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+            () -> LegacyArmor.quantumChest(FrameCore.GRAVITON)));
     public static final DeferredItem<Item> ARMOR_ADVANCED_QUANTUM_CHESTPLATE = ITEMS.register("armor/item_armor_advanced_quantum_chestplate",
-        () -> new com.miophas.singularity_iteration.common.suit.core.LegacyArmor.Shell(MioIcifArmorMaterials.ADVANCED_QUANTUM, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
-            () -> com.miophas.singularity_iteration.common.suit.core.LegacyArmor.quantumChest(com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION)));
+        () -> new LegacyArmor.Shell(MioIcifArmorMaterials.ADVANCED_QUANTUM, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+            () -> LegacyArmor.quantumChest(FrameCore.PROPULSION)));
     public static final DeferredItem<Item> ARMOR_ADVANCED_SOLAR_HELMET = ITEMS.register("armor/item_armor_advanced_solar_helmet",
-        () -> new com.miophas.singularity_iteration.common.suit.core.LegacyArmor.Shell(ArmorMaterials.DIAMOND, ArmorItem.Type.HELMET, new Item.Properties(),
-            () -> com.miophas.singularity_iteration.common.suit.core.LegacyArmor.nanoHelmet(com.miophas.singularity_iteration.common.suit.core.FrameCore.SOLAR_ARRAY_1)));
+        () -> new LegacyArmor.Shell(ArmorMaterials.DIAMOND, ArmorItem.Type.HELMET, new Item.Properties(),
+            () -> LegacyArmor.nanoHelmet(FrameCore.SOLAR_ARRAY_1)));
     public static final DeferredItem<Item> ARMOR_HYBRID_SOLAR_HELMET = ITEMS.register("armor/item_armor_hybrid_solar_helmet",
-        () -> new com.miophas.singularity_iteration.common.suit.core.LegacyArmor.Shell(ArmorMaterials.DIAMOND, ArmorItem.Type.HELMET, new Item.Properties(),
-            () -> com.miophas.singularity_iteration.common.suit.core.LegacyArmor.quantumHelmet(com.miophas.singularity_iteration.common.suit.core.FrameCore.SOLAR_ARRAY_2)));
+        () -> new LegacyArmor.Shell(ArmorMaterials.DIAMOND, ArmorItem.Type.HELMET, new Item.Properties(),
+            () -> LegacyArmor.quantumHelmet(FrameCore.SOLAR_ARRAY_2)));
     public static final DeferredItem<Item> ARMOR_ULTIMATE_SOLAR_HELMET = ITEMS.register("armor/item_armor_ultimate_solar_helmet",
-        () -> new com.miophas.singularity_iteration.common.suit.core.LegacyArmor.Shell(ArmorMaterials.NETHERITE, ArmorItem.Type.HELMET, new Item.Properties(),
-            () -> com.miophas.singularity_iteration.common.suit.core.LegacyArmor.quantumHelmet(com.miophas.singularity_iteration.common.suit.core.FrameCore.SOLAR_ARRAY_3)));
+        () -> new LegacyArmor.Shell(ArmorMaterials.NETHERITE, ArmorItem.Type.HELMET, new Item.Properties(),
+            () -> LegacyArmor.quantumHelmet(FrameCore.SOLAR_ARRAY_3)));
 
     // ==================== Hazmat Suit ====================
 
-    public static final DeferredItem<Item> HAZMAT_HELMET = ITEMS.register("armor/item_armor_hazmat_helmet", () -> new mio_icif_hazmat_helmet(ArmorMaterials.LEATHER, new Item.Properties().stacksTo(1).durability(net.minecraft.world.item.ArmorItem.Type.HELMET.getDurability(5))));
-    public static final DeferredItem<Item> HAZMAT_CHESTPLATE = ITEMS.register("armor/item_armor_hazmat_chestplate", () -> new mio_icif_hazmat_chestplate(ArmorMaterials.LEATHER, new Item.Properties().stacksTo(1).durability(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE.getDurability(5))));
-    public static final DeferredItem<Item> HAZMAT_LEGGINGS = ITEMS.register("armor/item_armor_hazmat_leggings", () -> new mio_icif_hazmat_leggings(ArmorMaterials.LEATHER, new Item.Properties().stacksTo(1).durability(net.minecraft.world.item.ArmorItem.Type.LEGGINGS.getDurability(5))));
-    public static final DeferredItem<Item> HAZMAT_BOOTS = ITEMS.register("armor/item_armor_hazmat_boots", () -> new mio_icif_hazmat_boots(ArmorMaterials.LEATHER, new Item.Properties().stacksTo(1).durability(net.minecraft.world.item.ArmorItem.Type.BOOTS.getDurability(5))));
+    public static final DeferredItem<Item> HAZMAT_HELMET = ITEMS.register("armor/item_armor_hazmat_helmet", () -> new mio_icif_hazmat_helmet(ArmorMaterials.LEATHER, new Item.Properties().stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(5))));
+    public static final DeferredItem<Item> HAZMAT_CHESTPLATE = ITEMS.register("armor/item_armor_hazmat_chestplate", () -> new mio_icif_hazmat_chestplate(ArmorMaterials.LEATHER, new Item.Properties().stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(5))));
+    public static final DeferredItem<Item> HAZMAT_LEGGINGS = ITEMS.register("armor/item_armor_hazmat_leggings", () -> new mio_icif_hazmat_leggings(ArmorMaterials.LEATHER, new Item.Properties().stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(5))));
+    public static final DeferredItem<Item> HAZMAT_BOOTS = ITEMS.register("armor/item_armor_hazmat_boots", () -> new mio_icif_hazmat_boots(ArmorMaterials.LEATHER, new Item.Properties().stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(5))));
 
     // ==================== 注册方法 ====================
     /**

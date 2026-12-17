@@ -23,6 +23,8 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.function.Consumer;
+import com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge;
+import java.util.Locale;
 
 /**
  * Abstract base class for batteries. It gives a complete default energy storage implementation.
@@ -381,7 +383,7 @@ public class AbstractBattery extends Item implements IBatteryItem {
                 .withStyle(ChatFormatting.GRAY)
         );
         if (this instanceof IEnergyDistributable d && d.supportsAutoCharge()) {
-            boolean on = com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge.isOn(stack);
+            boolean on = BatteryAutoCharge.isOn(stack);
             tooltipComponents.add(Component.translatable(on ? "tooltip.mio_icif.bat.auto_on" : "tooltip.mio_icif.bat.auto_off")
                 .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
         }
@@ -392,14 +394,14 @@ public class AbstractBattery extends Item implements IBatteryItem {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         if (!level.isClientSide && this instanceof IEnergyDistributable d && d.supportsAutoCharge() && entity instanceof Player player) {
-            com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge.tick(player, stack, this, chargeRate, slotId);
+            BatteryAutoCharge.tick(player, stack, this, chargeRate, slotId);
         }
     }
 
     /** Auto-charge mode shows as the enchantment glint. */
     @Override
     public boolean isFoil(ItemStack stack) {
-        return super.isFoil(stack) || com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge.isOn(stack);
+        return super.isFoil(stack) || BatteryAutoCharge.isOn(stack);
     }
 
     @Override
@@ -419,7 +421,7 @@ public class AbstractBattery extends Item implements IBatteryItem {
 
     /** 0.1.11.194: an EU amount with grouped digits, as tooltips show it. */
     public static String formatEu(long eu) {
-        return String.format(java.util.Locale.ROOT, "%,d", eu);
+        return String.format(Locale.ROOT, "%,d", eu);
     }
 
     /**

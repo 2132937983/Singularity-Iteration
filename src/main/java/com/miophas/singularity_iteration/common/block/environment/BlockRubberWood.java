@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.ItemAbilities;
 import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.common.ItemAbility;
 
 @SuppressWarnings("null")
 public class BlockRubberWood extends HorizontalDirectionalBlock implements IRubberWood {
@@ -98,7 +99,7 @@ public class BlockRubberWood extends HorizontalDirectionalBlock implements IRubb
     }
 
     @Override
-    public @Nullable BlockState getToolModifiedState(BlockState state, UseOnContext context, net.neoforged.neoforge.common.ItemAbility itemAbility, boolean simulate) {
+    public @Nullable BlockState getToolModifiedState(BlockState state, UseOnContext context, ItemAbility itemAbility, boolean simulate) {
         // 检查是否是斧头剥皮动作
         if (itemAbility == ItemAbilities.AXE_STRIP) {
             // 返回被剥皮的橡胶木，保持朝向

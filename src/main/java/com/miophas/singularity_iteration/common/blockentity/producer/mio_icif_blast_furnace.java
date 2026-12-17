@@ -35,13 +35,22 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe;
+import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
+import com.miophas.singularity_iteration.core.runtime.energy.PlatformHeatStorage;
+import com.miophas.singularity_iteration.core.runtime.processing.LostReceipt;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** R113 independent implementation from R112 ordinary observations and SI public integration.
  * Existing SI recipes remain data driven. Only the measured iron recipe is aligned to6000ticks.
  * No predecessor body or original mod API/implementation was used. */
-public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
+public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner, BlockEntityCapabilities.HeatOwner {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput, com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe> recipeCache1 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
+    private final RecipeLookupCache<mio_icif_BlastFurnaceRecipeInput, mio_icif_BlastFurnaceRecipe> recipeCache1 = new RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
     public static final int INPUT_SLOT=0,OUTPUT_SLOT_1=1,OUTPUT_SLOT_2=2,AIR_CELL_SLOT=3,EMPTY_CELL_SLOT=4,
             UPGRADE_SLOT_START=5,UPGRADE_SLOT_COUNT=2,TOTAL_SLOTS=7;
     public static final int HEAT_CAPACITY=50000,HEAT_STORAGE_CAPACITY=50100,MAX_HEAT_RECEIVE=1000,MAX_HEAT_EXTRACT=0,
@@ -54,7 +63,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
     private boolean working,changing,pulling;
     private long frame=Long.MIN_VALUE,received,uncertain;
     private String failure="";
-    private final com.miophas.singularity_iteration.core.runtime.processing.LostReceipt lost=new com.miophas.singularity_iteration.core.runtime.processing.LostReceipt("blast-furnace-heat","Blast furnace heat from a neighbour");   // 0.1.11.384
+    private final LostReceipt lost=new LostReceipt("blast-furnace-heat","Blast furnace heat from a neighbour");   // 0.1.11.384
     private CompoundTag plan=new CompoundTag(),hold=new CompoundTag(),computedPlan=new CompoundTag();
     private RecipeHolder<mio_icif_BlastFurnaceRecipe> currentRecipe;
     private ItemStack cachedInput=ItemStack.EMPTY;
@@ -62,7 +71,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
 
     public mio_icif_blast_furnace(BlockPos pos,BlockState state){this(pos,state,mio_icif_block_entities.BLAST_FURNACE_ENTITY_TYPE.get());}
     public mio_icif_blast_furnace(BlockPos pos,BlockState state,BlockEntityType<?> type){
-        super(type,pos,state,LAYOUT,new com.miophas.singularity_iteration.core.runtime.energy.PlatformHeatStorage(HEAT_STORAGE_CAPACITY,MAX_HEAT_RECEIVE,0,20,MAX_TEMP,0));
+        super(type,pos,state,LAYOUT,new PlatformHeatStorage(HEAT_STORAGE_CAPACITY,MAX_HEAT_RECEIVE,0,20,MAX_TEMP,0));
         air=new FluidTank(AIR_TANK_CAPACITY,f->f.getFluid()==mio_icif_fluids.AIR.get()){
             @Override protected void onContentsChanged(){dirty();}
         };
@@ -72,7 +81,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
         return new MachineItemHandler(layout){
             @Override public boolean isItemValid(int slot,ItemStack stack){return isItemValidForSlot(slot,stack);}
             @Override protected void onContentsChanged(int slot){
-                if(layout!=null&&layout.isType(slot,com.miophas.singularity_iteration.core.prefab.inventory.SlotType.UPGRADE)){
+                if(layout!=null&&layout.isType(slot,SlotType.UPGRADE)){
                     markUpgradeStatsDirty();
                 }
                 recipeChecked=Long.MIN_VALUE;dirty();
@@ -85,7 +94,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
         var c=s.getChunkSource().getChunkNow(worldPosition.getX()>>4,worldPosition.getZ()>>4);
         return c!=null&&c.getBlockEntity(worldPosition,LevelChunk.EntityCreationType.CHECK)==this;
     }
-    private Direction front(){return getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);}
+    private Direction front(){return getBlockState().getValue(BlockStateProperties.FACING);}
     private boolean held(){return !hold.isEmpty()||uncertain!=0;}
     public boolean hasUnmappedState(){return held();}
     public long getUncertainHeat(){return uncertain;}
@@ -102,7 +111,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
     }
     public boolean isItemValidForSlot(int slot,ItemStack stack){
         if(stack.isEmpty())return false;
-        if(slot==INPUT_SLOT)return level==null||com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level,mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE.get(),stack,mio_icif_BlastFurnaceRecipeInput::new);   // 0.1.11.300: shared, any count
+        if(slot==INPUT_SLOT)return level==null||RecipeProbe.has(level,mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE.get(),stack,mio_icif_BlastFurnaceRecipeInput::new);   // 0.1.11.300: shared, any count
         if(slot==AIR_CELL_SLOT)return mio_icif_cells.isCellContainingFluid(stack,mio_icif_fluids.AIR.get());
         return slot>=UPGRADE_SLOT_START&&slot<TOTAL_SLOTS&&MioIcifAPI.instance().getItemAPI().isUpgrade(stack);
     }

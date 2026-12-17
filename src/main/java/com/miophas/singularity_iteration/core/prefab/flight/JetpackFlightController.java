@@ -8,6 +8,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.core.api.item.EnergySaving;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 /**
  * <p><b>EN:</b> Jetpack flight controller (a reusable base). An item that implements
@@ -75,8 +78,8 @@ public final class JetpackFlightController {
      * 0.1.9.0 hooks for equipment upgrades installed in the jetpack stack (set by the mod; core does
      * not know them): a thrust multiplier and "no flight ceiling".
      */
-    public static volatile java.util.function.ToDoubleFunction<ItemStack> THRUST_SCALE = s -> 1.0;
-    public static volatile java.util.function.Predicate<ItemStack> NO_CEILING = s -> false;
+    public static volatile ToDoubleFunction<ItemStack> THRUST_SCALE = s -> 1.0;
+    public static volatile Predicate<ItemStack> NO_CEILING = s -> false;
 
     public static void tick(Player player, ItemStack stack, IJetpackItem jetpack,
             long hoverCost, double maxAscentSpeed, double hoverAscentSpeed,
@@ -327,7 +330,7 @@ public final class JetpackFlightController {
 
     private static boolean consumeExact(ItemStack stack, IJetpackItem jetpack, long cost) {
         if (cost == 0L) return true;
-        cost = com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(stack, cost);
+        cost = EnergySaving.apply(stack, cost);
         if (jetpack.getEnergy(stack) < cost) return false;
         long extracted = jetpack.extractEnergy(stack, cost);
         if (extracted == cost) return true;

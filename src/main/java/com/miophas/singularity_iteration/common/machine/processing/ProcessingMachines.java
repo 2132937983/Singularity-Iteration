@@ -10,6 +10,7 @@ import com.miophas.singularity_iteration.common.machine.MachineDefinition;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.List;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 
 /**
  * 0.1.11.371 (architecture audit P3 pilot): the basic and advanced processing machines as {@link MachineDefinition}s.
@@ -19,7 +20,7 @@ public final class ProcessingMachines {
     private ProcessingMachines() {}
 
     /** Basic machines: the share of non-empty slots, 0..15. */
-    private static <E extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity>
+    private static <E extends AbstractProcessingMachineBlockEntity>
             MachineDefinition.Comparator<E> byFill() {
         return machine -> MachineDefinition.filledSlots(machine.getItemHandler(), 15);
     }

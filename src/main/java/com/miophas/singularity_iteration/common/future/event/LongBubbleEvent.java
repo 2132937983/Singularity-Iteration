@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.future.event;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import java.util.function.DoubleSupplier;
 
 
 /**
@@ -24,7 +25,7 @@ public class LongBubbleEvent extends FuturePriceEvent {
     }
 
     @Override
-    public int applyEffect(int currentPrice, int basePrice, int dayOffset, java.util.function.DoubleSupplier random) {
+    public int applyEffect(int currentPrice, int basePrice, int dayOffset, DoubleSupplier random) {
         double totalChange;
 
         // Find whether the day is in the rise phase or in the crash phase.

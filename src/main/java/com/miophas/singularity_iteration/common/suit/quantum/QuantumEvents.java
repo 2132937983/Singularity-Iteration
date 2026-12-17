@@ -21,6 +21,13 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 
 /**
  * Server events of the quantum actions (0.1.10.0): the phase shift rules (creature, projectile
@@ -44,16 +51,16 @@ public final class QuantumEvents {
         if (s.phased() && passesThrough(source)) {
             QuantumSynergies.absorbed(player, s, event.getAmount());      // 0.1.10.1 Phase Counter synergy
             event.setCanceled(true);
-            net.minecraft.world.phys.Vec3 from = source.getSourcePosition();
+            Vec3 from = source.getSourcePosition();
             if (from == null && source.getDirectEntity() != null) from = source.getDirectEntity().position();
-            passed(player, s, from, source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile p ? p : null);
+            passed(player, s, from, source.getDirectEntity() instanceof Projectile p ? p : null);
         }
     }
 
     /** 0.1.10.1 Afterimage Decoy: a creature drawn by the decoy cannot take the wearer while it lasts. */
     @SubscribeEvent
-    public static void onChangeTarget(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
-        if (event.getNewAboutToBeSetTarget() instanceof ServerPlayer player && event.getEntity() instanceof net.minecraft.world.entity.Mob mob
+    public static void onChangeTarget(LivingChangeTargetEvent event) {
+        if (event.getNewAboutToBeSetTarget() instanceof ServerPlayer player && event.getEntity() instanceof Mob mob
                 && QuantumSynergies.drawnByDecoy(mob, player)) {
             event.setCanceled(true);
         }
@@ -67,18 +74,18 @@ public final class QuantumEvents {
      * crossed ({@code FX_PHASE_PASS}). {@code from}: where it came from (null: straight ahead). At most one every
      * {@link #PASS_GAP} ticks; returns true when it was sent.
      */
-    static boolean passed(ServerPlayer player, QuantumCoreState s, @org.jetbrains.annotations.Nullable net.minecraft.world.phys.Vec3 from,
-                          @org.jetbrains.annotations.Nullable net.minecraft.world.entity.projectile.Projectile projectile) {
+    static boolean passed(ServerPlayer player, QuantumCoreState s, @org.jetbrains.annotations.Nullable Vec3 from,
+                          @org.jetbrains.annotations.Nullable Projectile projectile) {
         long now = player.level().getGameTime();
         if (now - s.passFxAt < PASS_GAP && now >= s.passFxAt) return false;
         s.passFxAt = now;
-        net.minecraft.world.phys.Vec3 c = player.position().add(0, player.getBbHeight() * 0.55, 0);
-        net.minecraft.world.phys.Vec3 dir = from == null ? player.getLookAngle() : from.subtract(c);
-        if (projectile != null) c = new net.minecraft.world.phys.Vec3(c.x, net.minecraft.util.Mth.clamp(projectile.getY(), player.getY() + 0.2,
+        Vec3 c = player.position().add(0, player.getBbHeight() * 0.55, 0);
+        Vec3 dir = from == null ? player.getLookAngle() : from.subtract(c);
+        if (projectile != null) c = new Vec3(c.x, Mth.clamp(projectile.getY(), player.getY() + 0.2,
             player.getY() + player.getBbHeight() - 0.1), c.z);
-        dir = dir.lengthSqr() < 1.0E-6 ? new net.minecraft.world.phys.Vec3(0, 0, 1) : dir.normalize();
-        net.minecraft.world.phys.Vec3 at = c.add(dir.x * 0.3, 0, dir.z * 0.3);
-        com.miophas.singularity_iteration.common.suit.nano.NanoPackets.broadcast(player, new com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx(
+        dir = dir.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : dir.normalize();
+        Vec3 at = c.add(dir.x * 0.3, 0, dir.z * 0.3);
+        NanoPackets.broadcast(player, new NanoPackets.Fx(
             player.getId(), QuantumPackets.FX_PHASE_PASS, (float) at.x, (float) at.y, (float) at.z, (float) dir.x, (float) dir.y, (float) dir.z,
             projectile == null ? new int[0] : new int[] {projectile.getId()}, new float[0]), 64);
         return true;
@@ -154,8 +161,8 @@ public final class QuantumEvents {
      * not found, and forgotten: projectiles kept NoGravity in mid-air for good, mobs kept the slow modifiers.
      * Lowest priority, so a travel another mod cancels does not end the field.
      */
-    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
-    public static void onTravelToDimension(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onTravelToDimension(EntityTravelToDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) settle(player);
     }
 

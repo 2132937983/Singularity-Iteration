@@ -22,7 +22,7 @@ public interface IElectricArmorItem extends IBatteryItem {
     }
 
     default boolean consumeEnergy(ItemStack stack, long amount) {
-        return com.miophas.singularity_iteration.core.api.item.BatteryTransfer.consume(stack, this, amount);
+        return BatteryTransfer.consume(stack, this, amount);
     }
 
     default List<ArmorFeatureInfo> getFeatures(ItemStack stack) {

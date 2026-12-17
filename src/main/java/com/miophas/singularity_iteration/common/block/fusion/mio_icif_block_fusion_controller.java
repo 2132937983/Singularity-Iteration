@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.Direction;
 
 /**
  * 0.1.11.92: the fusion reactor's controller block (it was a plain part in 0.1.11.89-91). It faces the player who places it; the
@@ -34,7 +35,7 @@ public class mio_icif_block_fusion_controller extends mio_icif_entity_block {
 
     public mio_icif_block_fusion_controller(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH).setValue(ACTIVE, false).setValue(FORMED, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ACTIVE, false).setValue(FORMED, false));
     }
 
     @Override

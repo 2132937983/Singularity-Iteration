@@ -30,9 +30,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.block.ConnectedFaces;
+import com.miophas.singularity_iteration.core.api.block.IChargepadBlock;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
 
 @SuppressWarnings("null")
-public class mio_icif_eesu_charger extends mio_icif_entity_block implements com.miophas.singularity_iteration.core.api.block.IChargepadBlock {
+public class mio_icif_eesu_charger extends mio_icif_entity_block implements IChargepadBlock {
 
     private static final long CAPACITY = 400000000L;
     private static final ICableTier TIER = MioIcifAPI.instance().getEnergyNetAPI().getCableTier("iv");
@@ -47,12 +52,12 @@ public class mio_icif_eesu_charger extends mio_icif_entity_block implements com.
     public mio_icif_eesu_charger(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
-        this.registerDefaultState(com.miophas.singularity_iteration.common.block.ConnectedFaces.none(this.defaultBlockState()));   // 0.1.11.269
+        this.registerDefaultState(ConnectedFaces.none(this.defaultBlockState()));   // 0.1.11.269
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        com.miophas.singularity_iteration.common.block.ConnectedFaces.add(builder);   // 0.1.11.269
+        ConnectedFaces.add(builder);   // 0.1.11.269
         super.createBlockStateDefinition(builder);
         builder.add(LIT);
     }
@@ -68,7 +73,7 @@ public class mio_icif_eesu_charger extends mio_icif_entity_block implements com.
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+    public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
         return OCCLUSION_SHAPE;
     }
 
@@ -125,7 +130,7 @@ public class mio_icif_eesu_charger extends mio_icif_entity_block implements com.
     }
 
     @Override
-    protected int getSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof IEnergyContainerBlock container) {
             return container.getRedstoneSignalStrength();
@@ -134,20 +139,20 @@ public class mio_icif_eesu_charger extends mio_icif_entity_block implements com.
     }
 
     @Override
-    protected int getDirectSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction direction) {
+    protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return getSignal(state, level, pos, direction);
     }
 
     /** 0.1.11.269: the faces linked to the blocks around it. */
     @Override
-    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
-        return com.miophas.singularity_iteration.common.block.ConnectedFaces.of(super.getStateForPlacement(context), context.getLevel(), context.getClickedPos());
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return ConnectedFaces.of(super.getStateForPlacement(context), context.getLevel(), context.getClickedPos());
     }
 
     /** 0.1.11.269: a face follows the block beside it (connected textures). */
     @Override
-    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighborState,
-            net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, net.minecraft.core.BlockPos neighborPos) {
-        return com.miophas.singularity_iteration.common.block.ConnectedFaces.update(super.updateShape(state, direction, neighborState, level, pos, neighborPos), direction, neighborState);
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
+            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return ConnectedFaces.update(super.updateShape(state, direction, neighborState, level, pos, neighborPos), direction, neighborState);
     }
 }

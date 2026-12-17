@@ -2,6 +2,9 @@
 package com.miophas.singularity_iteration.core.api.energy;
 
 import net.minecraft.world.level.block.Block;
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * API interface for cable/wire blocks that expose their voltage tier.
@@ -15,7 +18,7 @@ public interface ICableBlock {
      * 0.1.11.31: what is left when the energy net melts this cable in {@code state} (the cable itself is lost): for
      * example the scaffold or the set wall it was laid in. Nothing by default.
      */
-    default java.util.List<net.minecraft.world.item.ItemStack> meltDrops(net.minecraft.world.level.block.state.BlockState state) {
-        return java.util.List.of();
+    default List<ItemStack> meltDrops(BlockState state) {
+        return List.of();
     }
 }

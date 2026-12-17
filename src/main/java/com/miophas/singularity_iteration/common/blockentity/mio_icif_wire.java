@@ -25,6 +25,12 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import com.miophas.singularity_iteration.core.api.energy.CableInsulation;
+import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
+import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import java.util.Objects;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * Wire block entity implementing IC2-style IEnergyConductor. The independent network finds it through the conductor
@@ -39,23 +45,23 @@ import java.util.Set;
  * </ul>
  */
 @SuppressWarnings("null")
-public class mio_icif_wire extends AbstractWireBlockEntity implements com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile {
-    private net.minecraft.world.item.DyeColor cableColor = net.minecraft.world.item.DyeColor.BLACK;
-    @Override public net.minecraft.world.item.DyeColor getEnergyColor(Direction side) {
-        return cableColor == net.minecraft.world.item.DyeColor.BLACK ? null : cableColor;
+public class mio_icif_wire extends AbstractWireBlockEntity implements IColoredEnergyTile {
+    private DyeColor cableColor = DyeColor.BLACK;
+    @Override public DyeColor getEnergyColor(Direction side) {
+        return cableColor == DyeColor.BLACK ? null : cableColor;
     }
-    public net.minecraft.world.item.DyeColor getCableColor() { return cableColor; }
-    public boolean canColor(net.minecraft.world.item.DyeColor color) {
+    public DyeColor getCableColor() { return cableColor; }
+    public boolean canColor(DyeColor color) {
         // 0.1.11.29: not the superconductor (flagged insulated, but it has no colour band to show it)
         return color != cableColor && !mio_icif_block_wire.foamlogged(getBlockState())
             && (insulated || getCableTier() == CableTier.IV) && getCableTier() != CableTier.UNLIMITED;
     }
-    public void setCableColor(net.minecraft.world.item.DyeColor color) {
+    public void setCableColor(DyeColor color) {
         if (!canColor(color)) return;
         cableColor = color;
         setChanged();
         if (level != null && !level.isClientSide) {
-            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.conductorColorChanged(this);
+            IndependentSiEnergy.conductorColorChanged(this);
             // Re-evaluate this wire too: notifying neighbours alone is not
             // sufficient when none of their block states changes in response.
             var state = getBlockState();
@@ -87,7 +93,7 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
         }
     }
     private static <T extends Comparable<T>> BlockState copyProperty(BlockState target, BlockState source,
-            net.minecraft.world.level.block.state.properties.Property<T> property) {
+            Property<T> property) {
         return target.hasProperty(property) ? target.setValue(property, source.getValue(property)) : target;
     }
 
@@ -239,7 +245,7 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
              conductorBreakdownEnergy,
              insulationBreakdownEnergy,
              insulationEnergyAbsorption >= 0 ? insulationEnergyAbsorption
-                 : com.miophas.singularity_iteration.core.api.energy.CableInsulation.absorption(cableTier,
+                 : CableInsulation.absorption(cableTier,
                      state.getBlock() instanceof mio_icif_block_wire wire ? wire.getInsulationLayers() : insulated ? 1 : 0),
              conductionLoss,
              electricDamage);
@@ -312,7 +318,7 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
     public void blockDirection(Direction dir) {
         if (blockedDirections.add(dir)) {
             setChanged();
-            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.conductorPortsChanged(this);
+            IndependentSiEnergy.conductorPortsChanged(this);
             refreshRegistration();
         }
     }
@@ -320,7 +326,7 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
     public void unblockDirection(Direction dir) {
         if (blockedDirections.remove(dir)) {
             setChanged();
-            com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.conductorPortsChanged(this);
+            IndependentSiEnergy.conductorPortsChanged(this);
             refreshRegistration();
         }
     }
@@ -332,12 +338,12 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
         var previousColor = cableColor;
         var previousDisguise = disguisedBlockId;
         super.state(s);
-        cableColor = net.minecraft.world.item.DyeColor.byId(s.io("CableColor", cableColor.getId(), StateIO.SYNC));
+        cableColor = DyeColor.byId(s.io("CableColor", cableColor.getId(), StateIO.SYNC));
         s.sides("BlockedDirections", blockedDirections, StateIO.SYNC);
         disguisedBlockId = s.opt(TAG_DISGUISED_BLOCK, disguisedBlockId, StateIO.SYNC);
         if (!s.loading()) return;
-        com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.conductorColorChanged(this);
-        if (previousColor != cableColor || !java.util.Objects.equals(previousDisguise, disguisedBlockId)) refreshClientModel();
+        IndependentSiEnergy.conductorColorChanged(this);
+        if (previousColor != cableColor || !Objects.equals(previousDisguise, disguisedBlockId)) refreshClientModel();
     }
 
     @Override

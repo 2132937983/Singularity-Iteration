@@ -15,6 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.core.api.item.EnergySaving;
 
 /**
  * Core logic of the rubber tree system.
@@ -150,7 +151,7 @@ public final class RubberTreeSystem {
                 return RubberHarvestResult.NONE;
             }
             if (!player.isCreative()) {
-                electricTool.extractEnergy(tool, com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(tool, electricTool.getEnergyPerUse()));
+                electricTool.extractEnergy(tool, EnergySaving.apply(tool, electricTool.getEnergyPerUse()));
             }
             electric = true;
         } else {

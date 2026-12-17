@@ -18,6 +18,9 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 
 /**
  * 电动鱼竿
@@ -59,7 +62,7 @@ public class mio_icif_electric_fishing_rod extends mio_icif_tool_elc implements 
                 1.0F,
                 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F)
             );
-            player.gameEvent(net.minecraft.world.level.gameevent.GameEvent.ITEM_INTERACT_FINISH);
+            player.gameEvent(GameEvent.ITEM_INTERACT_FINISH);
         } else {
             // 抛竿
             level.playSound(
@@ -79,7 +82,7 @@ public class mio_icif_electric_fishing_rod extends mio_icif_tool_elc implements 
             }
 
             player.awardStat(Stats.ITEM_USED.get(this));
-            player.gameEvent(net.minecraft.world.level.gameevent.GameEvent.ITEM_INTERACT_START);
+            player.gameEvent(GameEvent.ITEM_INTERACT_START);
         }
 
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -96,8 +99,8 @@ public class mio_icif_electric_fishing_rod extends mio_icif_tool_elc implements 
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, net.neoforged.neoforge.common.ItemAbility itemAbility) {
-        return net.neoforged.neoforge.common.ItemAbilities.DEFAULT_FISHING_ROD_ACTIONS.contains(itemAbility);
+    public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
+        return ItemAbilities.DEFAULT_FISHING_ROD_ACTIONS.contains(itemAbility);
     }
 
     @Override

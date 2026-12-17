@@ -21,6 +21,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.client.suit.SuitBoot;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Sound and particle choreography of the suit-up, run on each client from the piece's
@@ -47,8 +51,8 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
     public void tick(ArmoryPieceEntity piece) {
         if (piece.item().isEmpty() && !piece.isReturn()) return;
         // 0.1.11.64 (Q3): the straight Clean Slate pieces fly home bare in the constructivist style (no sparks, ion trail or gate)
-        if (piece.isStraight() && !com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.classicFlightFx()) return;
-        if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.motionFx()) PieceFx.record(piece);   // 0.1.10.31 ion trail
+        if (piece.isStraight() && !FcsClientConfig.classicFlightFx()) return;
+        if (FcsClientConfig.motionFx()) PieceFx.record(piece);   // 0.1.10.31 ion trail
         GateFx.tick(piece);                                         // 0.1.10.32 transfer gates of far summons
         float age = piece.age(0);
         if (piece.isReturn()) {
@@ -143,8 +147,8 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
         if (latch >= ArmoryFlight.LATCH_TICKS - 1) once(piece, HISS, () -> {
             play(piece, mio_icif_sounds.ARMORY_HISS.get(), 0.7F, 1.0F);
             // 0.1.10.32 (A-5): the last piece of the suit-up locked: the suit boots with 3-beat Core Ignition
-            if (piece.target() instanceof net.minecraft.world.entity.LivingEntity wearer && lastToLock(piece)) {
-                com.miophas.singularity_iteration.common.client.suit.SuitBoot.start(wearer);
+            if (piece.target() instanceof LivingEntity wearer && lastToLock(piece)) {
+                SuitBoot.start(wearer);
                 SuitUpFx.fullBoot(wearer);
             }
         });
@@ -167,20 +171,20 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
         float hover = age - flight;
         float snap = hover - ArmoryFlight.HOVER_TICKS;
         if (snap >= 0 && snap < ArmoryFlight.SNAP_TICKS) {
-            once(piece, SNAP, () -> play(piece, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, 0.55F, 1.35F));
+            once(piece, SNAP, () -> play(piece, SoundEvents.PLAYER_ATTACK_SWEEP, 0.55F, 1.35F));
             return;
         }
         float latch = snap - ArmoryFlight.SNAP_TICKS;
         if (latch >= 0) {
             once(piece, LATCH, () -> {
-                play(piece, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, 0.65F, 1.45F);
-                play(piece, net.minecraft.sounds.SoundEvents.AMETHYST_CLUSTER_HIT, 0.75F, 1.65F);
+                play(piece, SoundEvents.PLAYER_ATTACK_SWEEP, 0.65F, 1.45F);
+                play(piece, SoundEvents.AMETHYST_CLUSTER_HIT, 0.75F, 1.65F);
                 burst(piece, ParticleTypes.ELECTRIC_SPARK, 8, 0.22);
                 SuitUpFx.bladeCatch(piece.target(), piece.flightPosition(0), SlashBladeResharpedBridge.bladeColor(piece.item()));
             });
             if (latch >= ArmoryFlight.LATCH_TICKS - 1) once(piece, HISS, () -> {
-                if (piece.target() instanceof net.minecraft.world.entity.LivingEntity wearer && lastToLock(piece)) {
-                    com.miophas.singularity_iteration.common.client.suit.SuitBoot.start(wearer);
+                if (piece.target() instanceof LivingEntity wearer && lastToLock(piece)) {
+                    SuitBoot.start(wearer);
                     SuitUpFx.fullBoot(wearer);
                 }
             });
@@ -202,7 +206,7 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
     private void tickReturn(ArmoryPieceEntity piece, float age) {
         boolean blade = ArmoryPieceRenderer.isDrawnBlade(piece.item());
         once(piece, UNLOCK, () -> {
-            play(piece, blade ? net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP : mio_icif_sounds.ARMORY_UNLOCK.get(),
+            play(piece, blade ? SoundEvents.PLAYER_ATTACK_SWEEP : mio_icif_sounds.ARMORY_UNLOCK.get(),
                 blade ? 0.65F : 0.9F, blade ? 1.35F : 1.0F);
             burst(piece, ParticleTypes.ELECTRIC_SPARK, 6, 0.2);
         });

@@ -16,6 +16,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 
 /**
  * 0.1.10.27 (X2): the bulk actions of a settlement slot (proposal B5). The container's items are treated like the items of
@@ -185,7 +186,7 @@ public final class Settlement {
 
     /** 0.1.10.29: the coins of the container onto the coin account. */
     public static Result depositCoins(ServerPlayer player, SettlementStorage st) {
-        net.minecraft.world.item.Item coin = com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.COIN.get();
+        Item coin = mio_icif_normal.COIN.get();
         long have = st.plain(coin);
         if (have <= 0) return Result.fail("no_coins");
         long got = st.extract(new ItemStack(coin), have, false);

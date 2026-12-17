@@ -28,6 +28,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.LinkedHashMap;
 
 /**
  * GuideME integration (0.1.8.0). Before 0.1.8.0 the manual was a data-driven guide
@@ -132,7 +133,7 @@ public final class GuideMeIntegration {
             StructureBlueprint blueprint = blueprint(compiler, parent, el);
             if (blueprint == null) return;
             // 0.1.11.94: keys of the same blocks and rule (one block in several facings) make one line
-            Map<String, Integer> lines = new java.util.LinkedHashMap<>();
+            Map<String, Integer> lines = new LinkedHashMap<>();
             for (Map.Entry<StructureBlueprint.Key, Integer> entry : blueprint.counts().entrySet()) {
                 StringBuilder names = new StringBuilder();
                 for (StructureBlueprint.BlockRef ref : entry.getKey().blocks()) {

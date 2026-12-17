@@ -20,6 +20,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
+import com.miophas.singularity_iteration.common.suit.UnitRef;
 
 /**
  * Curved Helmet-Visor Quantum HUD (Plan E + F):
@@ -245,7 +246,7 @@ public final class QuantumHud {
     }
 
     private static void chargePips(GuiGraphics g, QuantumPackets.CoreSync q, String key, float x, float y, float a) {
-        if (QuantumActions.kind(com.miophas.singularity_iteration.common.suit.UnitRef.byKey(key)) != QuantumActions.Kind.BLINK || q.blinkMax() < 2) return;
+        if (QuantumActions.kind(UnitRef.byKey(key)) != QuantumActions.Kind.BLINK || q.blinkMax() < 2) return;
         for (int i = 0; i < q.blinkMax(); i++) {
             float px = x - (q.blinkMax() - 1) * 3.5F + i * 7F;
             boolean full = i < q.blinkCharges();

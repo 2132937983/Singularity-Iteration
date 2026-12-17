@@ -17,6 +17,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.level.material.Fluids;
 
 /**
  * Pump screen. 0.1.11.7: 248 x 222. 0.1.11.147 (calm layout, docs/gui_processing_machines.md): the tank on the left
@@ -107,7 +109,7 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
         int id = menu.bodyFluid.get();
         if (id < 0) return null;
         Fluid f = BuiltInRegistries.FLUID.byId(id);
-        return f == null || f.isSame(net.minecraft.world.level.material.Fluids.EMPTY) ? null : f;
+        return f == null || f.isSame(Fluids.EMPTY) ? null : f;
     }
 
     // ------------------------------------------------------------------ readings
@@ -137,7 +139,7 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
         g.drawString(font, side, right - font.width(side), y + HEAD_Y + 4, stateColour, false);
         // the fluid, flow and lift; then the time left (or why there is none)
         Fluid fluid = bodyFluid();
-        net.minecraft.network.chat.MutableComponent l1 = (fluid == null ? Component.literal("\u2014") : fluid.getFluidType().getDescription().copy())
+        MutableComponent l1 = (fluid == null ? Component.literal("\u2014") : fluid.getFluidType().getDescription().copy())
             .append(" \u00B7 ").append(Component.translatable(K + "flow", String.format(Locale.ROOT, ppt == 1 ? "%.0f" : "%.1f", (double) ppt)));
         int lift = menu.lift.get();
         if (lift != Integer.MIN_VALUE) l1.append(" \u00B7 ").append(dis ? Component.translatable(K + "drop", String.valueOf(Math.max(0, -lift)))

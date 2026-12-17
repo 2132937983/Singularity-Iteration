@@ -26,6 +26,10 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Block class for the electric miner.
@@ -60,15 +64,15 @@ public class mio_icif_block_miner_elc extends mio_icif_entity_block {
 
     /** 0.1.11.254 (K4): dust of the ground round the chuck while it works, when the derrick is up. */
     @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         super.animateTick(state, level, pos, random);
         if (!state.getValue(LIT) || random.nextBoolean() || !level.getBlockState(pos.above()).isAir() || !level.getBlockState(pos.above(2)).isAir()
             || !(level.getBlockEntity(pos) instanceof MinerBlockEntity miner)) return;
         var view = miner.rig().view();
         if (!view.working() || !view.pipes()) return;
-        var ground = (view.tip() < 0 ? net.minecraft.world.level.block.Blocks.DEEPSLATE : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState();
+        var ground = (view.tip() < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState();
         double angle = random.nextDouble() * Math.PI * 2;
-        level.addParticle(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ground),
+        level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground),
             pos.getX() + 0.5 + 0.25 * Math.cos(angle), pos.getY() + 0.95, pos.getZ() + 0.5 + 0.25 * Math.sin(angle), 0, 0.05, 0);
     }
 

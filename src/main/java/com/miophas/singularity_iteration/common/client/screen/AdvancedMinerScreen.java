@@ -20,6 +20,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import net.minecraft.client.gui.components.Tooltip;
 
 /**
  * Advanced miner screen. 0.1.11.253 (miner overhaul K3): the calm layout, 176 x 240: a cut through the scanned ground in
@@ -74,7 +77,7 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
         boolean changed = !shownMode.isEmpty();
         shownMode = mode;
         modeButton.setMessage(Component.translatable(mode));
-        modeButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(mode + ".hint")));
+        modeButton.setTooltip(Tooltip.create(Component.translatable(mode + ".hint")));
         if (menu.whitelist.on()) menu.showFilters = true; else if (changed) menu.showFilters = false;
     }
 
@@ -276,7 +279,7 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
     }
 
     /** 0.1.11.299: one stack an ore while the screen is open (a new one for each cell, each frame before). */
-    private final java.util.Map<Block, ItemStack> icons = new java.util.IdentityHashMap<>();
+    private final Map<Block, ItemStack> icons = new IdentityHashMap<>();
 
     private ItemStack icon(Block ore) { return icons.computeIfAbsent(ore, ItemStack::new); }
 }

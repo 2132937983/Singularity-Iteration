@@ -33,6 +33,21 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
+import com.miophas.singularity_iteration.common.processing.ProcessStatus;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import com.miophas.singularity_iteration.core.api.fluid.ISeparateFluidPorts;
+import com.miophas.singularity_iteration.core.api.item.IFluidCellItem;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.capabilities.Capabilities;
 
 /**
  * 流体/固体装罐机方块实体类
@@ -50,7 +65,7 @@ import java.util.Optional;
  * 4. MIX - 混合流体与固体（使用水槽或单元）
  */
 @SuppressWarnings("null")
-public class mio_icif_canner_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.core.api.fluid.ISeparateFluidPorts, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_canner_elc extends AbstractProcessingMachineBlockEntity implements ISeparateFluidPorts, BlockEntityCapabilities.FluidOwner {
 
     // 工作模式枚举
     public enum Mode {
@@ -175,7 +190,7 @@ public final FluidTank inputFluidTank;
         
         // 初始化输出流体存储，接受任何流体
         this.outputFluidTank = createFluidTank();
-        this.combinedFluidHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup
+        this.combinedFluidHandler = FluidTankGroup
             .inputOutput(inputFluidTank, outputFluidTank);
     }
 
@@ -189,7 +204,7 @@ public final FluidTank inputFluidTank;
         
         // 初始化输出流体存
     this.outputFluidTank = createFluidTank();
-        this.combinedFluidHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup
+        this.combinedFluidHandler = FluidTankGroup
             .inputOutput(inputFluidTank, outputFluidTank);
     }
 
@@ -199,14 +214,14 @@ public final FluidTank inputFluidTank;
             protected void onContentsChanged() {
                 // Defer visible state changes until the tick has committed all tank/item mutations.
                 setChanged();
-                com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_canner_elc.this);
+                ContainerToTank.markUnsaved(mio_icif_canner_elc.this);
             }
         };
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.canner_elc");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.canner_elc");
     }
 
     @Override
@@ -245,12 +260,12 @@ public final FluidTank inputFluidTank;
             case EMPTY_TO_TANK -> {
                 // 0.1.10.6: also any other container that can give fluid (milk bucket, containers of other mods)
                 yield (mio_icif_cells.isFluidCell(stack) && !mio_icif_cells.isEmptyCell(stack))
-                    || stack.getItem() instanceof net.minecraft.world.item.BucketItem
-                    || !com.miophas.singularity_iteration.common.util.FluidContainerSlots.peek(stack).isEmpty();
+                    || stack.getItem() instanceof BucketItem
+                    || !FluidContainerSlots.peek(stack).isEmpty();
             }
             case FILL_FROM_TANK -> {
                 yield mio_icif_cells.isEmptyCell(stack)
-                    || stack.is(net.minecraft.world.item.Items.BUCKET);
+                    || stack.is(Items.BUCKET);
             }
             // 容器槽：只放还能继续装液的流体容器（空单元 / 部分填充单元 / 空桶）
             case MIX -> isMixContainer(stack);
@@ -265,8 +280,8 @@ public final FluidTank inputFluidTank;
      */
     public static boolean isMixContainer(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        if (stack.is(net.minecraft.world.item.Items.BUCKET)) return true;
-        return stack.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFluidCellItem cell
+        if (stack.is(Items.BUCKET)) return true;
+        return stack.getItem() instanceof IFluidCellItem cell
             && !cell.isFull(stack);
     }
 
@@ -275,7 +290,7 @@ public final FluidTank inputFluidTank;
     /** 0.1.11.300: shared per recipe generation (pipes ask for many items in a row). */
     private static boolean hasMatchingCanningCan(@Nullable Level level, ItemStack can) {
         if (level == null) return true;
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.test(level, CANNING_CAN, can, mio_icif_canner_elc::scanCanningCan);
+        return RecipeProbe.test(level, CANNING_CAN, can, mio_icif_canner_elc::scanCanningCan);
     }
 
     private static boolean scanCanningCan(Level level, ItemStack can) {
@@ -331,7 +346,7 @@ public final FluidTank inputFluidTank;
         if (level == null) return true;
         if (material.isEmpty()) return false;
         // 0.1.11.300: shared per recipe generation
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.test(level, MIX_MATERIAL, material, mio_icif_canner_elc::scanMixMaterial);
+        return RecipeProbe.test(level, MIX_MATERIAL, material, mio_icif_canner_elc::scanMixMaterial);
     }
 
     private static boolean scanMixMaterial(Level level, ItemStack material) {
@@ -595,7 +610,7 @@ public final FluidTank inputFluidTank;
         }
         // A bucket is a whole-container operation. A third-party bucket that
         // can only simulate a partial drain must stay in the input slot.
-        if (input.getItem() instanceof net.minecraft.world.item.BucketItem && fluid.getAmount() < 1000) {
+        if (input.getItem() instanceof BucketItem && fluid.getAmount() < 1000) {
             return false;
         }
 
@@ -634,12 +649,12 @@ public final FluidTank inputFluidTank;
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
 
         // 检查输入槽是否为空单元或空桶
-        boolean isEmptyCell = input.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFluidCellItem cellItem
+        boolean isEmptyCell = input.getItem() instanceof IFluidCellItem cellItem
             && cellItem.getFluid(input).isEmpty();
-        boolean isPartiallyFilledCell = input.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFluidCellItem cellItem
+        boolean isPartiallyFilledCell = input.getItem() instanceof IFluidCellItem cellItem
             && !cellItem.getFluid(input).isEmpty()
             && !cellItem.isFull(input);
-        boolean isEmptyBucket = input.is(net.minecraft.world.item.Items.BUCKET);
+        boolean isEmptyBucket = input.is(Items.BUCKET);
 
         if (!isEmptyCell && !isPartiallyFilledCell && !isEmptyBucket) {
             return false;
@@ -653,7 +668,7 @@ public final FluidTank inputFluidTank;
         FluidStack fluid = inputFluidTank.getFluid();
 
         // 对于单元：检查是否可以接受该流体
-        if (input.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFluidCellItem cellItem) {
+        if (input.getItem() instanceof IFluidCellItem cellItem) {
             if (!cellItem.canHoldFluid(fluid.getFluid())) {
                 return false;
             }
@@ -684,7 +699,7 @@ public final FluidTank inputFluidTank;
             if (isEmptyCell || isPartiallyFilledCell) {
                 expectedOutput = input.copy();
                 expectedOutput.setCount(1);
-                if (input.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFluidCellItem cellItem) {
+                if (input.getItem() instanceof IFluidCellItem cellItem) {
                     FluidStack currentCellFluid = cellItem.getFluid(input);
                     int remainingCapacity = cellItem.getCapacity() - currentCellFluid.getAmount();
                     int fillAmount = Math.min(remainingCapacity, fluid.getAmount());
@@ -716,12 +731,12 @@ public final FluidTank inputFluidTank;
             return ItemStack.EMPTY;
         }
 
-        net.minecraft.world.level.material.Fluid fluidType = fluid.getFluid();
+        Fluid fluidType = fluid.getFluid();
 
         // 如果是空桶
-        if (emptyContainer.is(net.minecraft.world.item.Items.BUCKET)) {
+        if (emptyContainer.is(Items.BUCKET)) {
             Item bucketItem = fluidType.getBucket();
-            if (bucketItem != null && bucketItem != net.minecraft.world.item.Items.BUCKET) {
+            if (bucketItem != null && bucketItem != Items.BUCKET) {
                 return new ItemStack(bucketItem);
             }
             return ItemStack.EMPTY;
@@ -729,7 +744,7 @@ public final FluidTank inputFluidTank;
 
         // 使用 IFluidCellItem API 获取填充后的容器
         // 这支持任何实现 IFluidCellItem 接口的容器，包括附属模组的单元
-        if (emptyContainer.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFluidCellItem cellItem) {
+        if (emptyContainer.getItem() instanceof IFluidCellItem cellItem) {
             return cellItem.getFilledContainer(emptyContainer, fluidType);
         }
 
@@ -760,7 +775,7 @@ public final FluidTank inputFluidTank;
         // ===== CF喷枪补充特殊处理（对齐 IC2：灌装机给喷枪注入建筑泡沫流体） =====
         if (material.getItem() instanceof CFSprayerItem sprayer) {
             FluidStack inputFluid = inputFluidTank.getFluid();
-            if (inputFluid.getFluid() != com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.CONSTRUCTIONFOAM.get()) {
+            if (inputFluid.getFluid() != mio_icif_fluids.CONSTRUCTIONFOAM.get()) {
                 return false; // 不是建筑泡沫流体
             }
             if (inputFluid.getAmount() < FOAM_REFILL_FLUID_AMOUNT) {
@@ -815,7 +830,7 @@ public final FluidTank inputFluidTank;
         if (!container.isEmpty()) {
             ItemStack single = container.copyWithCount(1);
             IFluidHandlerItem handler = single.getCapability(
-                net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
+                Capabilities.FluidHandler.ITEM);
             if (handler != null) {
                 int accepted = handler.fill(remaining.copy(), IFluidHandler.FluidAction.SIMULATE);
                 if (accepted > 0) {
@@ -872,16 +887,16 @@ public final FluidTank inputFluidTank;
             return ItemStack.EMPTY;
         }
 
-        if (input.getItem() instanceof net.minecraft.world.item.BucketItem) {
-            return new ItemStack(net.minecraft.world.item.Items.BUCKET);
+        if (input.getItem() instanceof BucketItem) {
+            return new ItemStack(Items.BUCKET);
         }
 
-        if (input.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFluidCellItem cellItem) {
+        if (input.getItem() instanceof IFluidCellItem cellItem) {
             return cellItem.getEmptyContainer(input);
         }
 
         // 0.1.10.6: another container: what is left after it gives all its fluid (EMPTY if it vanishes)
-        IFluidHandlerItem handler = input.copyWithCount(1).getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem handler = input.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
         if (handler != null && !handler.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE).isEmpty()) {
             return handler.getContainer();
         }
@@ -890,8 +905,8 @@ public final FluidTank inputFluidTank;
 
     /** True for containers that the canner knows by type (buckets and SI cells); others use the fluid capability. */
     private static boolean isTypedContainer(ItemStack input) {
-        return input.getItem() instanceof net.minecraft.world.item.BucketItem
-            || input.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFluidCellItem;
+        return input.getItem() instanceof BucketItem
+            || input.getItem() instanceof IFluidCellItem;
     }
 
     /**
@@ -903,8 +918,8 @@ public final FluidTank inputFluidTank;
             return FluidStack.EMPTY;
         }
 
-        if (input.getItem() instanceof net.minecraft.world.item.BucketItem) {
-            IFluidHandlerItem fluidHandler = input.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
+        if (input.getItem() instanceof BucketItem) {
+            IFluidHandlerItem fluidHandler = input.getCapability(Capabilities.FluidHandler.ITEM);
             if (fluidHandler != null) {
                 FluidStack drained = fluidHandler.drain(1000, IFluidHandler.FluidAction.SIMULATE);
                 if (!drained.isEmpty()) {
@@ -913,7 +928,7 @@ public final FluidTank inputFluidTank;
             }
         }
 
-        if (input.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFluidCellItem cellItem) {
+        if (input.getItem() instanceof IFluidCellItem cellItem) {
             FluidStack content = cellItem.getFluid(input);
             if (!content.isEmpty()) {
                 return content;
@@ -921,7 +936,7 @@ public final FluidTank inputFluidTank;
         }
 
         if (!isTypedContainer(input)) {
-            return com.miophas.singularity_iteration.common.util.FluidContainerSlots.peek(input);
+            return FluidContainerSlots.peek(input);
         }
         return FluidStack.EMPTY;
     }
@@ -1135,7 +1150,7 @@ public final FluidTank inputFluidTank;
         if (fluid.isEmpty()) {
             return false; // 输入物品没有流体
         }
-        if (input.getItem() instanceof net.minecraft.world.item.BucketItem && fluid.getAmount() < 1000) {
+        if (input.getItem() instanceof BucketItem && fluid.getAmount() < 1000) {
             return false;
         }
 
@@ -1195,7 +1210,7 @@ public final FluidTank inputFluidTank;
         FluidStack tankFluid = inputFluidTank.getFluid();
 
         // 处理流体单元（支持部分填充）
-        if (input.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IFluidCellItem cellItem) {
+        if (input.getItem() instanceof IFluidCellItem cellItem) {
             FluidStack currentCellFluid = cellItem.getFluid(input);
 
             // 验证流体兼容性
@@ -1243,7 +1258,7 @@ public final FluidTank inputFluidTank;
         }
 
         // 处理桶（固定 1000mB）
-        if (input.is(net.minecraft.world.item.Items.BUCKET)) {
+        if (input.is(Items.BUCKET)) {
             if (tankFluid.getAmount() < 1000) {
                 return false;
             }
@@ -1283,7 +1298,7 @@ public final FluidTank inputFluidTank;
         // ===== CF喷枪补充特殊处理（对齐 IC2：灌装机给喷枪注入建筑泡沫流体） =====
         if (material.getItem() instanceof CFSprayerItem sprayer) {
             FluidStack inputFluid = inputFluidTank.getFluid();
-            if (inputFluid.getFluid() != com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.CONSTRUCTIONFOAM.get()) {
+            if (inputFluid.getFluid() != mio_icif_fluids.CONSTRUCTIONFOAM.get()) {
                 return false;
             }
             if (inputFluid.getAmount() < FOAM_REFILL_FLUID_AMOUNT) {
@@ -1502,7 +1517,7 @@ public final FluidTank inputFluidTank;
     public int getInputFluidTypeId() {
         FluidStack fluid = inputFluidTank.getFluid();
         if (fluid.isEmpty()) return -1;
-        return net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(fluid.getFluid());
+        return BuiltInRegistries.FLUID.getId(fluid.getFluid());
     }
 
     /**
@@ -1511,7 +1526,7 @@ public final FluidTank inputFluidTank;
     public int getOutputFluidTypeId() {
         FluidStack fluid = outputFluidTank.getFluid();
         if (fluid.isEmpty()) return -1;
-        return net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(fluid.getFluid());
+        return BuiltInRegistries.FLUID.getId(fluid.getFluid());
     }
 
     /**
@@ -1572,13 +1587,13 @@ tick 更新逻辑
      * stand with an input and power is "no recipe" (nothing to can, fill, empty or mix with what is there, or no room).
      */
     public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
-        if (isWorking) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
+        if (level == null) return ProcessStatus.NO_INPUT;
+        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (isWorking) return ProcessStatus.RUNNING;
         if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty() && currentMode != Mode.MIX)
-            return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!hasEnoughEnergy()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
-        return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
+            return ProcessStatus.NO_INPUT;
+        if (!hasEnoughEnergy()) return ProcessStatus.NO_POWER;
+        return ProcessStatus.NO_RECIPE;
     }
 
     /**
@@ -1656,7 +1671,7 @@ tick 更新逻辑
      * 获取组合流体处理器（用于Jade等显示双槽）
      * @return 包含输入槽和输出槽的组合流体处理
  */
-    public net.neoforged.neoforge.fluids.capability.IFluidHandler getCombinedFluidHandler() {
+    public IFluidHandler getCombinedFluidHandler() {
         return combinedFluidHandler;
     }
 

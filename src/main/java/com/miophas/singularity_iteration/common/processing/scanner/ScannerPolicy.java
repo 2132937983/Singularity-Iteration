@@ -23,6 +23,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.material.Fluid;
+import java.util.ArrayList;
 
 /**
  * 0.1.10.36: the datapack settings of the Scanner's pricing (reloaded with the recipes).
@@ -68,7 +69,7 @@ public record ScannerPolicy(Set<String> namespaces, List<String> prefixes, doubl
 
     static ScannerPolicy load(ResourceManager resources) {
         Set<String> namespaces = new HashSet<>();
-        List<String> prefixes = new java.util.ArrayList<>();
+        List<String> prefixes = new ArrayList<>();
         for (var resource : resources.getResourceStack(EXCLUDED)) {
             try (var reader = resource.openAsReader()) {
                 JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();

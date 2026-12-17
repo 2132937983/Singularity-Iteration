@@ -13,12 +13,28 @@ import net.minecraft.world.phys.HitResult;
 
 import java.util.HashSet;
 import java.util.Set;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffectInstance;
 
 @SuppressWarnings("null")
 public class mio_icif_energy_bullet extends ThrowableProjectile {
     /** 0.1.11.193 (T0, W-13): passes through the shooter's allies and a Wingman's owner. */
     @Override
-    protected boolean canHitEntity(net.minecraft.world.entity.Entity target) {
+    protected boolean canHitEntity(Entity target) {
         return super.canHitEntity(target) && !ProjectileFriendlyFire.spares(getOwner(), target);
     }
 
@@ -31,17 +47,17 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
     /** 0.1.8.4: false for AI shooters (Wingman): the explosion hurts entities but breaks no blocks. Not saved. */
     private boolean terrainDamage = true;
     private int remainingPierces = 0;
-    private net.minecraft.world.effect.MobEffectInstance potionEffect = null;
+    private MobEffectInstance potionEffect = null;
     private final Set<Entity> hitEntities = new HashSet<>();
     // Tachyon disfission upgrades: extra hits per target, blocks it may pass through, share of true damage
     private int extraHits;
     private int blockPierce;
     private float trueFraction;
-    private final Set<net.minecraft.core.BlockPos> piercedBlocks = new HashSet<>();
+    private final Set<BlockPos> piercedBlocks = new HashSet<>();
 
-    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> TACHYON_TRUE =
-        net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "tachyon_true"));
+    public static final ResourceKey<DamageType> TACHYON_TRUE =
+        ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath("mio_icif", "tachyon_true"));
 
     public mio_icif_energy_bullet(EntityType<? extends mio_icif_energy_bullet> entityType, Level level) {
         super(entityType, level);
@@ -60,13 +76,13 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
     }
 
     /** 0.1.8.3: beam colour (0xRRGGBB) and power (0..1, from the shot energy) for the client renderer. */
-    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_COLOR =
-        net.minecraft.network.syncher.SynchedEntityData.defineId(mio_icif_energy_bullet.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
-    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> DATA_POWER =
-        net.minecraft.network.syncher.SynchedEntityData.defineId(mio_icif_energy_bullet.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_COLOR =
+        SynchedEntityData.defineId(mio_icif_energy_bullet.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_POWER =
+        SynchedEntityData.defineId(mio_icif_energy_bullet.class, EntityDataSerializers.FLOAT);
 
     @Override
-    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_COLOR, 0x5AB8FF);
         builder.define(DATA_POWER, 0.6F);
     }
@@ -115,7 +131,7 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
         this.remainingPierces = count;
     }
 
-    public void setPotionEffect(net.minecraft.world.effect.MobEffectInstance effect) {
+    public void setPotionEffect(MobEffectInstance effect) {
         this.potionEffect = effect;
     }
 
@@ -141,7 +157,7 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
     // 0.1.11.3: the shot's settings are saved (a bullet in a chunk that unloaded came back with damage 5 and lost its
     // explosion, area damage, pierce, effect and tachyon settings).
     @Override
-    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("Damage", damage);
         tag.putInt("MaxLife", maxLife);
@@ -160,7 +176,7 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
     }
 
     @Override
-    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (!tag.contains("Damage")) return;   // saved before 0.1.11.3
         damage = tag.getFloat("Damage");
@@ -176,7 +192,7 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
         trueFraction = tag.getFloat("TrueFraction");
         this.entityData.set(DATA_COLOR, tag.getInt("BeamColor") & 0xFFFFFF);
         this.entityData.set(DATA_POWER, tag.getFloat("BeamPower"));
-        potionEffect = tag.contains("Effect") ? net.minecraft.world.effect.MobEffectInstance.load(tag.getCompound("Effect")) : null;
+        potionEffect = tag.contains("Effect") ? MobEffectInstance.load(tag.getCompound("Effect")) : null;
     }
 
     public void setGravity(boolean gravity) {
@@ -232,25 +248,25 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
                 strike(living, source, this.damage);
                 // multi-hit: each follow-up pulse lands at 60% and ignores the hurt cooldown
                 for (int k = 0; k < extraHits && living.isAlive(); k++) strike(living, source, this.damage * 0.6F);
-                if (this.level() instanceof net.minecraft.server.level.ServerLevel server) {
-                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, living.getX(), living.getY(0.5), living.getZ(),
+                if (this.level() instanceof ServerLevel server) {
+                    server.sendParticles(ParticleTypes.ELECTRIC_SPARK, living.getX(), living.getY(0.5), living.getZ(),
                         6 + 4 * extraHits, 0.3, 0.4, 0.3, 0.4);
                     server.playSound(null, living.getX(), living.getY(), living.getZ(),
-                        com.miophas.singularity_iteration.common.registry.mio_icif_sounds.TACHYON_HIT.get(),
-                        net.minecraft.sounds.SoundSource.PLAYERS, 0.9F, 0.9F + 0.05F * extraHits);
+                        mio_icif_sounds.TACHYON_HIT.get(),
+                        SoundSource.PLAYERS, 0.9F, 0.9F + 0.05F * extraHits);
                 }
             } else {
                 if (ignoreHurtTime) living.invulnerableTime = 0;
                 living.hurt(source, this.damage);
                 this.level().playSound(null, living.getX(), living.getY(), living.getZ(),
-                    com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ENERGY_HIT.get(),
-                    net.minecraft.sounds.SoundSource.PLAYERS, 0.7F, 1.0F + this.random.nextFloat() * 0.2F);
+                    mio_icif_sounds.ENERGY_HIT.get(),
+                    SoundSource.PLAYERS, 0.7F, 1.0F + this.random.nextFloat() * 0.2F);
             }
             // 0.1.11.327 (gun audit B): the hit-stop, the burst and the stagger on every client near it
             GunImpact.onEntity(this, result.getLocation(), GunImpact.tier(beamPower()), beamColor(), living);
             if (this.potionEffect != null) {
                 // 0.1.11.197 (T4, W-12): a copy per target; one shared instance counted down once per target each tick
-                living.addEffect(new net.minecraft.world.effect.MobEffectInstance(this.potionEffect));
+                living.addEffect(new MobEffectInstance(this.potionEffect));
             }
             this.hitEntities.add(entity);
             this.remainingPierces--;
@@ -275,8 +291,8 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
         }
         if (!this.level().isClientSide) {
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ENERGY_HIT.get(),
-                net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, 0.8F + this.random.nextFloat() * 0.2F);
+                mio_icif_sounds.ENERGY_HIT.get(),
+                SoundSource.PLAYERS, 0.5F, 0.8F + this.random.nextFloat() * 0.2F);
         }
 
         burst(owner, null);
@@ -289,7 +305,7 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
     }
 
     @Override
-    protected void onHitBlock(net.minecraft.world.phys.BlockHitResult result) {
+    protected void onHitBlock(BlockHitResult result) {
     }
 
     /** The area damage and the blast of a splash bolt where it ends; {@code struck} (hit directly) takes no area damage too. */
@@ -306,7 +322,7 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
 
         if (this.explosionPower > 0.0F && owner != null) {
             this.level().explode(owner, this.getX(), this.getY(), this.getZ(),
-                this.explosionPower, terrainDamage && com.miophas.singularity_iteration.common.Singularity_Iteration_Config.weaponsDamageTerrain()
+                this.explosionPower, terrainDamage && Singularity_Iteration_Config.weaponsDamageTerrain()
                     ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);   // 0.1.11.197 (D6)
         }
     }
@@ -316,11 +332,11 @@ public class mio_icif_energy_bullet extends ThrowableProjectile {
      * beam colour. Sent by the server, so every player near the impact sees it.
      */
     private void spawnImpactParticles() {
-        if (!(this.level() instanceof net.minecraft.server.level.ServerLevel server)) return;
+        if (!(this.level() instanceof ServerLevel server)) return;
         int c = beamColor();
-        var dust = new net.minecraft.core.particles.DustParticleOptions(
+        var dust = new DustParticleOptions(
             new org.joml.Vector3f((c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F), 0.9F + 0.8F * beamPower());
-        server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 8, 0.12, 0.12, 0.12, 0.35);
+        server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 8, 0.12, 0.12, 0.12, 0.35);
         server.sendParticles(dust, getX(), getY(), getZ(), 6, 0.15, 0.15, 0.15, 0.0);
     }
 

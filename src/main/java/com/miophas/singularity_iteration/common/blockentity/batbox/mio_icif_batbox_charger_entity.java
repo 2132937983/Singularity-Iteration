@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import com.miophas.singularity_iteration.core.runtime.machine.ChargepadHelper;
 
 
 /**
@@ -45,7 +46,7 @@ public class mio_icif_batbox_charger_entity extends mio_icif_batbox_entity {
         AbstractEnergyStorageBlockEntity.tick(level, pos, state, blockEntity);
 
         // 检查是否有玩家站在充电座上并为其充电
-        boolean isCharging = com.miophas.singularity_iteration.core.runtime.machine.ChargepadHelper.chargeNearbyPlayer(blockEntity, MAX_TRANSFER_PER_ITEM);
+        boolean isCharging = ChargepadHelper.chargeNearbyPlayer(blockEntity, MAX_TRANSFER_PER_ITEM);
 
         // 切换 lit 状态
         boolean currentLit = state.getValue(mio_icif_batbox_charger.LIT);

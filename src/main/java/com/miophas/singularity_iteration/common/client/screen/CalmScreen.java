@@ -15,6 +15,9 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.function.IntSupplier;
+import net.minecraft.core.Direction;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * 0.1.11.401: a machine screen without a texture. The panel and the slot frames are drawn from the menu, so a frame is always
@@ -86,7 +89,7 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
         tank(x, y, w, h, tank::fluid, tank::capacity, Component.translatable("gui.mio_icif.gauge.empty"));
     }
 
-    protected final void tank(int x, int y, int w, int h, Supplier<net.neoforged.neoforge.fluids.FluidStack> fluid, java.util.function.IntSupplier capacity,
+    protected final void tank(int x, int y, int w, int h, Supplier<FluidStack> fluid, IntSupplier capacity,
                               Component emptyName) {
         gauges.add(new Gauge(x, y, w, h, (g, px, py) -> {
             VanillaFrame.inset(g, px, py, w, h, VanillaFrame.SLOT);
@@ -116,7 +119,7 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
     protected boolean ownTooltip(GuiGraphics g, int mouseX, int mouseY) { return false; }
 
     /** The name of a side of the block. */
-    protected static Component side(net.minecraft.core.Direction side) {
+    protected static Component side(Direction side) {
         return Component.translatable("item.mio_icif.upgrade.direction." + side.getName());
     }
 

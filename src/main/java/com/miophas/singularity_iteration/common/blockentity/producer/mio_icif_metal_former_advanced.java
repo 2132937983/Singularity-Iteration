@@ -28,9 +28,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.block.BlockStateMirror;
+import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_metal_former_advanced;
+import com.miophas.singularity_iteration.common.processing.ProcessStatus;
+import java.util.List;
 
 @SuppressWarnings("null")
-public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity implements com.miophas.singularity_iteration.common.block.BlockStateMirror {
+public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity implements BlockStateMirror {
 
     public static final long DEFAULT_CAPACITY = 1000L;
     public static final long DEFAULT_MAX_RECEIVE = 128L;
@@ -148,7 +152,7 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
         if (recipe.isEmpty()) return Optional.empty();
         var api = MioIcifAPI.instance().getRecipeAPI();
         return RecipeSlots.prepare(itemHandler, inputSlot, api.getRecipeIngredientCount(recipe.get()),
-            new int[]{outputSlot}, java.util.List.of(api.getRecipeOutput(recipe.get())));
+            new int[]{outputSlot}, List.of(api.getRecipeOutput(recipe.get())));
     }
 
     @Override
@@ -198,14 +202,14 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
 
     /** 0.1.11.115: why the metal former runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
-        if (itemHandler.getStackInSlot(inputSlot).isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (findRecipeForMode().isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        if (prepareOperation().isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
-        if (isWorking()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
+        if (level == null) return ProcessStatus.NO_INPUT;
+        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (itemHandler.getStackInSlot(inputSlot).isEmpty()) return ProcessStatus.NO_INPUT;
+        if (findRecipeForMode().isEmpty()) return ProcessStatus.NO_RECIPE;
+        if (prepareOperation().isEmpty()) return ProcessStatus.OUTPUT_FULL;
+        if (isWorking()) return ProcessStatus.RUNNING;
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
+        return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
     }
 
     @Override
@@ -239,7 +243,7 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
         int count = api.getRecipeIngredientCount(recipe.get());
         ItemStack result = api.getRecipeOutput(recipe.get());
         if (count <= 0 || result.isEmpty()) return 0;
-        return settleBatch(operations, energyPerOperation, inputSlot, count, new int[]{outputSlot}, java.util.List.of(result));
+        return settleBatch(operations, energyPerOperation, inputSlot, count, new int[]{outputSlot}, List.of(result));
     }
 
     private void finishProcessing() {
@@ -285,9 +289,9 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
 
     @Override
     public void mirrorToBlockState() {
-        var prop = com.miophas.singularity_iteration.common.block.producer.mio_icif_block_metal_former_advanced.MODE;
+        var prop = mio_icif_block_metal_former_advanced.MODE;
         if (level == null || level.isClientSide || !getBlockState().hasProperty(prop)) return;
-        var want = com.miophas.singularity_iteration.common.block.producer.mio_icif_block_metal_former_advanced.MetalFormerMode.valueOf(currentMode.name());
+        var want = mio_icif_block_metal_former_advanced.MetalFormerMode.valueOf(currentMode.name());
         if (getBlockState().getValue(prop) != want) level.setBlockAndUpdate(worldPosition, getBlockState().setValue(prop, want));
     }
 

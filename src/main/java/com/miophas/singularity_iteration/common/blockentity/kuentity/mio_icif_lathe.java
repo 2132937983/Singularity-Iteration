@@ -22,6 +22,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.producer.LatheMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess;
+import com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats;
+import com.miophas.singularity_iteration.core.api.machine.IProducerBlock;
+import com.miophas.singularity_iteration.core.api.machine.IWorkCompleteCallback;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Lathe block entity, aligned with IC2 TileEntityLathe (2.2.828 experimental).
@@ -37,7 +49,7 @@ import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
  * </ul>
  */
 @SuppressWarnings("null")
-public class mio_icif_lathe extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, Container, com.miophas.singularity_iteration.core.api.machine.IProducerBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
+public class mio_icif_lathe extends StatefulBlockEntity implements MenuProvider, Container, IProducerBlock, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.KineticOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .tool()
@@ -84,7 +96,7 @@ public class mio_icif_lathe extends com.miophas.singularity_iteration.core.prefa
             if (accepted <= 0) return 0;
             if (!simulate) {
                 kUBuffer += (int) accepted;
-                com.miophas.singularity_iteration.core.runtime.TickMarks.saved(mio_icif_lathe.this);
+                TickMarks.saved(mio_icif_lathe.this);
             }
             return accepted;
         }
@@ -133,7 +145,7 @@ public class mio_icif_lathe extends com.miophas.singularity_iteration.core.prefa
         blockEntity.requestKU();
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /**
@@ -232,9 +244,9 @@ public class mio_icif_lathe extends com.miophas.singularity_iteration.core.prefa
     protected void updateBlockState() {
         if (level == null || level.isClientSide()) return;
         BlockState state = getBlockState();
-        if (state.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT)) {
+        if (state.hasProperty(StandardMachineBlock.LIT)) {
             level.setBlock(worldPosition, state.setValue(
-                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT, active), 3);
+                StandardMachineBlock.LIT, active), 3);
         }
     }
 
@@ -319,8 +331,8 @@ public class mio_icif_lathe extends com.miophas.singularity_iteration.core.prefa
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats getUpgradeStats() {
-        return com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.empty();
+    public IMachineUpgradeStats getUpgradeStats() {
+        return MachineUpgradeStats.empty();
     }
 
     @Override
@@ -334,8 +346,8 @@ public class mio_icif_lathe extends com.miophas.singularity_iteration.core.prefa
     }
 
     @Override
-    public java.util.List<ItemStack> getUpgrades() {
-        return java.util.Collections.emptyList();
+    public List<ItemStack> getUpgrades() {
+        return Collections.emptyList();
     }
 
     @Override
@@ -369,12 +381,12 @@ public class mio_icif_lathe extends com.miophas.singularity_iteration.core.prefa
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess getEnergyStorage() {
+    public IEnergyStorageAccess getEnergyStorage() {
         return null;
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.IWorkCompleteCallback getWorkCompleteCallback() {
+    public IWorkCompleteCallback getWorkCompleteCallback() {
         return null;
     }
 
@@ -413,6 +425,6 @@ public class mio_icif_lathe extends com.miophas.singularity_iteration.core.prefa
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.LatheMenu(id, playerInventory, this);
+        return new LatheMenu(id, playerInventory, this);
     }
 }

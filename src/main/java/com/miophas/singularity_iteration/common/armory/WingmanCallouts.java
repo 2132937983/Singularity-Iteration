@@ -20,6 +20,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import java.util.function.Consumer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * 0.1.11.58 (gaze and Iron Man phase P6, decisions A / all four groups): short J.A.R.V.I.S.-style callouts of the
@@ -84,7 +86,7 @@ public final class WingmanCallouts {
     }
 
     /** Client hook (set by the client setup). */
-    public static volatile java.util.function.Consumer<Line> HOOK;
+    public static volatile Consumer<Line> HOOK;
 
     /** {@code w} says {@code kind} to its owner (when the limits allow); its squad label ("W1"..) is the first argument. */
     public static boolean say(WingmanEntity w, Kind kind, Object... args) {
@@ -139,7 +141,7 @@ public final class WingmanCallouts {
     }
 
     @SubscribeEvent
-    static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_SQUAD.remove(event.getEntity().getUUID());
         WingmanEntity.forgetSquad(event.getEntity().getUUID());   // 0.1.11.317
     }

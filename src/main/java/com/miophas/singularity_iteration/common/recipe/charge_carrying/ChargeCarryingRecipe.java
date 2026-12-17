@@ -9,6 +9,10 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.nano.NanoRebuild;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 
 /**
  * 电量传递的有序合成配方（合成时把材料上的电量汇总进产物）。
@@ -50,20 +54,20 @@ public class ChargeCarryingRecipe extends ShapedRecipe {
             chargeResult(ret, totalCharge);
         }
         // 0.1.11.340: a nano piece rebuilt into a quantum piece keeps its shared units on the result itself
-        if (com.miophas.singularity_iteration.common.suit.SuitModules.isQuantumPiece(ret)) {
+        if (SuitModules.isQuantumPiece(ret)) {
             for (int i = 0; i < input.size(); i++) {
                 ItemStack in = input.getItem(i);
-                if (com.miophas.singularity_iteration.common.suit.SuitModules.isNanoPiece(in)) {
-                    com.miophas.singularity_iteration.common.suit.nano.NanoRebuild.carry(in, ret);
+                if (SuitModules.isNanoPiece(in)) {
+                    NanoRebuild.carry(in, ret);
                     break;
                 }
             }
         }
         if (this.carryContents) {
             for (int i = 0; i < input.size(); i++) {
-                net.minecraft.world.item.component.CustomData data = input.getItem(i).get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                CustomData data = input.getItem(i).get(DataComponents.CUSTOM_DATA);
                 if (data != null) {
-                    ret.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, data);
+                    ret.set(DataComponents.CUSTOM_DATA, data);
                     break;
                 }
             }

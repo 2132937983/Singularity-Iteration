@@ -33,9 +33,26 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import com.miophas.singularity_iteration.common.entity.mio_icif_Entity_Nuke_Primed;
+import com.miophas.singularity_iteration.common.network.mio_icif_Network;
+import com.miophas.singularity_iteration.common.reactor.ExplosionWorkScheduler;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.runtime.reactor.NuclearBlastProfile;
+import java.util.ArrayList;
+import java.util.UUID;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Containers;
+import net.minecraft.world.level.block.Blocks;
 
 @SuppressWarnings("null")
-public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements WorldlyContainer, MenuProvider, IReactorChamber {
+public class mio_icif_reactor_nuke extends StatefulBlockEntity implements WorldlyContainer, MenuProvider, IReactorChamber {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(8)
@@ -79,7 +96,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
     };
 
     public mio_icif_reactor_nuke(BlockPos pos, BlockState state) {
-        super(com.miophas.singularity_iteration.common.registry.mio_icif_block_entities.NUKE_ENTITY_TYPE.get(), pos, state);
+        super(mio_icif_block_entities.NUKE_ENTITY_TYPE.get(), pos, state);
         this.itemHandler = new MachineItemHandler(LAYOUT) {
             @Override
             protected void onContentsChanged(int slot) {
@@ -211,7 +228,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
             CompoundTag tag = s.tag();
             if (tag.contains("Items", Tag.TAG_LIST)) {
                 // 旧存档兼容：用ContainerHelper 格式读取
-                net.minecraft.core.NonNullList<ItemStack> oldItems = net.minecraft.core.NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
+                NonNullList<ItemStack> oldItems = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
                 ContainerHelper.loadAllItems(tag, oldItems, s.registries());
                 for (int i = 0; i < oldItems.size(); i++) {
                     itemHandler.setStackInSlot(i, oldItems.get(i));
@@ -238,8 +255,8 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
     }
 
     public float calculateExplosionPower(){
-        return com.miophas.singularity_iteration.core.runtime.reactor.NuclearBlastProfile.calculate(
-            calculateBaseExplosionPower(),com.miophas.singularity_iteration.common.Singularity_Iteration_Config.NUKE_EXPLOSION_MULTIPLIER.get()).power();
+        return NuclearBlastProfile.calculate(
+            calculateBaseExplosionPower(),Singularity_Iteration_Config.NUKE_EXPLOSION_MULTIPLIER.get()).power();
     }
     /** Unscaled legacy charge yield for integrations and zero-multiplier fallback. */
     public float calculateBaseExplosionPower() {
@@ -289,8 +306,8 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
             
             // 播放激活音效
             level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(),
-                net.minecraft.sounds.SoundSource.BLOCKS,
+                SoundEvents.NOTE_BLOCK_PLING.value(),
+                SoundSource.BLOCKS,
                 2.0F, 0.5F);
             
             // 转换为实体模式（TNT实体）
@@ -307,16 +324,16 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
             if (blockEntity.countdownTicks % 20 == 0) {
                 float pitch = remainingSeconds <= 5 ? 2.0F : 1.0F;
                 level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(),
-                    net.minecraft.sounds.SoundSource.BLOCKS,
+                    SoundEvents.NOTE_BLOCK_HAT.value(),
+                    SoundSource.BLOCKS,
                     1.5F, pitch);
             }
             
             // 最后5秒播放警告音效
             if (blockEntity.countdownTicks <= 100 && blockEntity.countdownTicks % 10 == 0) {
                 level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(),
-                    net.minecraft.sounds.SoundSource.BLOCKS,
+                    SoundEvents.NOTE_BLOCK_BASS.value(),
+                    SoundSource.BLOCKS,
                     2.0F, 1.5F);
             }
             
@@ -338,18 +355,18 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
         if (level.isClientSide) return;
         
         // 保存所有物品的副本
-        java.util.List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>();
+        List<ItemStack> items = new ArrayList<>();
         for (int i = 0; i < blockEntity.itemHandler.getSlots(); i++) {
             items.add(blockEntity.itemHandler.getStackInSlot(i).copy());
         }
         
         // 移除方块实体不触发掉落
         level.removeBlockEntity(pos);
-        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         
         // 创建核弹实体
-        com.miophas.singularity_iteration.common.entity.mio_icif_Entity_Nuke_Primed nukeEntity = 
-            new com.miophas.singularity_iteration.common.entity.mio_icif_Entity_Nuke_Primed(
+        mio_icif_Entity_Nuke_Primed nukeEntity = 
+            new mio_icif_Entity_Nuke_Primed(
                 level,
                 pos.getX() + 0.5,
                 pos.getY(),
@@ -365,7 +382,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
      * 服务端发送警告粒子（核弹方块使用sendParticles）
      */
     private static void spawnWarningParticlesServer(Level level, BlockPos pos, int countdownTicks) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
+        if (!(level instanceof ServerLevel serverLevel)) return;
         
         double x = pos.getX() + 0.5;
         double y = pos.getY() + 0.5;
@@ -387,7 +404,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
         if (countdownTicks % flashInterval == 0) {
             int particleCount = countdownTicks <= 100 ? 32 : 16;
             serverLevel.sendParticles(
-                net.minecraft.core.particles.ParticleTypes.END_ROD,
+                ParticleTypes.END_ROD,
                 x, y, z,
                 particleCount,
                 0.75, 0.75, 0.75,
@@ -397,7 +414,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
             // 添加强烈闪光效果
             if (countdownTicks % (flashInterval * 2) == 0) {
                 serverLevel.sendParticles(
-                    net.minecraft.core.particles.ParticleTypes.FLASH,
+                    ParticleTypes.FLASH,
                     x, y, z,
                     8,
                     0.6, 0.6, 0.6,
@@ -409,7 +426,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
         // 持续产生烟雾粒子
         if (countdownTicks % 5 == 0) {
             serverLevel.sendParticles(
-                net.minecraft.core.particles.ParticleTypes.SMOKE,
+                ParticleTypes.SMOKE,
                 x, y + 0.3, z,
                 1,
                 0.4, 0.1, 0.4,
@@ -422,7 +439,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
             // 红石粒子 - 表示核反应活跃
             int redstoneCount = countdownTicks <= 100 ? 6 : 3;
             serverLevel.sendParticles(
-                new net.minecraft.core.particles.DustParticleOptions(
+                new DustParticleOptions(
                     new org.joml.Vector3f(1.0F, 0.0F, 0.0F),
                     1.5F
                 ),
@@ -435,7 +452,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
             // 大烟雾粒子
             int ashCount = countdownTicks <= 100 ? 4 : 2;
             serverLevel.sendParticles(
-                net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
+                ParticleTypes.LARGE_SMOKE,
                 x, y + 0.5, z,
                 ashCount,
                 0.4, 0.5, 0.4,
@@ -445,7 +462,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
             // 灵魂火焰粒子 - 表示辐射扩散
             if (countdownTicks <= 200) {
                 serverLevel.sendParticles(
-                    net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME,
+                    ParticleTypes.SOUL_FIRE_FLAME,
                     x, y, z,
                     2,
                     0.5, 0.5, 0.5,
@@ -457,7 +474,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
         // 最后5秒添加更多警告粒子
         if (countdownTicks <= 100 && countdownTicks % 5 == 0) {
             serverLevel.sendParticles(
-                net.minecraft.core.particles.ParticleTypes.LAVA,
+                ParticleTypes.LAVA,
                 x, y, z,
                 12,
                 0.9, 0.9, 0.9,
@@ -476,31 +493,31 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
         if (!(level instanceof ServerLevel serverLevel)) return false;
         float basePower=blockEntity.calculateBaseExplosionPower();
         if(basePower<=0)return true;
-        var profile=com.miophas.singularity_iteration.core.runtime.reactor.NuclearBlastProfile.calculate(
-            basePower,com.miophas.singularity_iteration.common.Singularity_Iteration_Config.NUKE_EXPLOSION_MULTIPLIER.get());
+        var profile=NuclearBlastProfile.calculate(
+            basePower,Singularity_Iteration_Config.NUKE_EXPLOSION_MULTIPLIER.get());
         float explosionPower=profile.power();
         boolean attached = level.getBlockEntity(pos) == blockEntity;
         boolean maxYield = blockEntity.isMaxYield();
-        if (!com.miophas.singularity_iteration.common.Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get()||profile.disabled()) {
+        if (!Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get()||profile.disabled()) {
             blockEntity.clearContent();
             level.explode(null, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, 1.5F, Level.ExplosionInteraction.NONE);
             if (attached && level.getBlockEntity(pos) == blockEntity) {
-                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             }
-            com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(serverLevel, pos, "trinity", "nuke_detonated");
-            if (maxYield) com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(serverLevel, pos, "big_ivan", "max_yield_nuke");
+            MioAchievements.at(serverLevel, pos, "trinity", "nuke_detonated");
+            if (maxYield) MioAchievements.at(serverLevel, pos, "big_ivan", "max_yield_nuke");
             return true;
         }
         int explosionRadius=profile.radius();
         Vec3 center = Vec3.atCenterOf(pos);
-        if (!com.miophas.singularity_iteration.common.reactor.ExplosionWorkScheduler.hasCapacity(serverLevel)) {
+        if (!ExplosionWorkScheduler.hasCapacity(serverLevel)) {
             blockEntity.countdownTicks = 20;
             blockEntity.setChanged();
             return false;
         }
         ItemStack[] contents = null;
         NukeExplosionTask task = null;
-        java.util.UUID radiationId = null;
+        UUID radiationId = null;
         boolean admitted = false;
         try {
             contents = new ItemStack[blockEntity.itemHandler.getSlots()];
@@ -517,7 +534,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
             task.bindFallout(radiationId);
             blockEntity.clearContent();
             // A primed entity uses an unattached temporary inventory. Its original block is already gone.
-            if (attached && !level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3))
+            if (attached && !level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3))
                 throw new IllegalStateException("Nuclear reactor block removal was rejected");
         } catch (RuntimeException failure) {
             if (admitted && task != null) NukeExplosionScheduler.cancelExplosion(serverLevel, task);
@@ -525,18 +542,18 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
             if (contents != null && (!attached || level.getBlockEntity(pos) == blockEntity))
                 for (int i = 0; i < contents.length; i++) blockEntity.itemHandler.setStackInSlot(i, contents[i]);
             blockEntity.countdownTicks = 20; blockEntity.setChanged();
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error(
+            Singularity_Iteration.LOGGER.error(
                 "Nuclear blast admission failed at {}; source retained for retry", pos, failure);
             return false;
         }
         // Publish only after admission and inventory/block commit. A cosmetic failure must not cancel a real blast.
         try {
-            com.miophas.singularity_iteration.common.network.mio_icif_Network.sendNuclearExplosionAnimation(
+            mio_icif_Network.sendNuclearExplosionAnimation(
                 serverLevel, center.x, center.y, center.z, explosionRadius);
-            com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(serverLevel, pos, "trinity", "nuke_detonated");
-            if (maxYield) com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(serverLevel, pos, "big_ivan", "max_yield_nuke");
+            MioAchievements.at(serverLevel, pos, "trinity", "nuke_detonated");
+            if (maxYield) MioAchievements.at(serverLevel, pos, "big_ivan", "max_yield_nuke");
         } catch (RuntimeException failure) {
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Nuclear blast presentation failed at {}", pos, failure);
+            Singularity_Iteration.LOGGER.error("Nuclear blast presentation failed at {}", pos, failure);
         }
         return true;
     }
@@ -559,7 +576,7 @@ public class mio_icif_reactor_nuke extends com.miophas.singularity_iteration.cor
         for (int i = 0; i < itemHandler.getSlots(); i++) {
             ItemStack itemStack = itemHandler.getStackInSlot(i);
             if (!itemStack.isEmpty()) {
-                net.minecraft.world.Containers.dropItemStack(this.level, this.worldPosition.getX(), this.worldPosition.getY(), this.worldPosition.getZ(), itemStack);
+                Containers.dropItemStack(this.level, this.worldPosition.getX(), this.worldPosition.getY(), this.worldPosition.getZ(), itemStack);
             }
         }
     }

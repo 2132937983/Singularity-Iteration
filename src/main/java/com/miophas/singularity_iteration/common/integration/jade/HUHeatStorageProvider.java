@@ -12,6 +12,8 @@ import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
+import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_heat_generator_elc;
+import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_heat_source_fluid;
 
 /**
  * Jade HU 热能存储显示提供器，参照 EUEnergyStorageProvider / KUKineticStorageProvider 实现。
@@ -76,10 +78,10 @@ public enum HUHeatStorageProvider implements IBlockComponentProvider, IServerDat
         }
 
         // IC2 TileEntityHeatSourceInventory#getOutput()：给出 "最近一次实际传输 / 上限"
-        if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_heat_source_fluid heatSource) {
+        if (blockEntity instanceof mio_icif_heat_source_fluid heatSource) {
             data.putInt("HeatTransmit", heatSource.getTransmitHeat());
             data.putInt("HeatEmitLimit", heatSource.getCurrentHeatOutput());
-        } else if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_heat_generator_elc heatGenerator) {
+        } else if (blockEntity instanceof mio_icif_heat_generator_elc heatGenerator) {
             data.putInt("HeatTransmit", heatGenerator.getTransmitHeat());
             data.putInt("HeatEmitLimit", heatGenerator.getMaxHeatEmittedPerTick());
         }

@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.ArrayDeque;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import java.util.ArrayList;
 
 /**
  * 0.1.11.256 (miner overhaul K5): how the effects of an advanced miner move. The server sends what it is doing and, with
@@ -144,7 +145,7 @@ public final class MinerCore {
 
     /** The blocks that broke up since the last call, not those of long ago (nobody looked). */
     public List<Lock> broken(double now) {
-        List<Lock> out = new java.util.ArrayList<>();
+        List<Lock> out = new ArrayList<>();
         for (Lock lock : locks) {
             double since = now - lock.start - LOCK;
             if (since < 0 || lock.id <= brokenId) continue;

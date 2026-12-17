@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeMap;
+import java.util.Arrays;
 
 /**
  * 0.1.10.12: reads a reactor blackbox and names the causes of an accident. Pure logic (no world access),
@@ -39,7 +40,7 @@ public final class ReactorAccidentAnalyzer {
     /** One finding: the cause code and its arguments (already formatted numbers or codes). */
     public record Finding(String code, List<String> args) {
         public Finding(String code, Object... args) {
-            this(code, java.util.Arrays.stream(args).map(String::valueOf).toList());
+            this(code, Arrays.stream(args).map(String::valueOf).toList());
         }
     }
 

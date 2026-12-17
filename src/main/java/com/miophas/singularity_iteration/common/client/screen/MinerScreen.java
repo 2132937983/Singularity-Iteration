@@ -13,6 +13,11 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * Miner screen. 0.1.11.253 (miner overhaul K3): the calm layout, 176 x 240: the shaft and the layer that is mined in the
@@ -64,8 +69,8 @@ public class MinerScreen extends mio_icif_screen<MinerMenu> {
         retractButton.setMessage(Component.translatable(mode ? "gui.mio_icif.miner.mine" : "gui.mio_icif.miner.retract"));
         Component tip = Component.translatable("gui.mio_icif.miner.retract_help");
         if (status > 0) tip = tip.copy().append("\n").append(Component.translatable("gui.mio_icif.miner.status." + status)
-            .withStyle(status == 1 ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED));
-        retractButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tip));
+            .withStyle(status == 1 ? ChatFormatting.GREEN : ChatFormatting.RED));
+        retractButton.setTooltip(Tooltip.create(tip));
     }
 
     @Override
@@ -135,7 +140,7 @@ public class MinerScreen extends mio_icif_screen<MinerMenu> {
         if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14)
             g.renderTooltip(font, Component.translatable("gui.mio_icif.pump.tip.energy", menu.energy.get(), menu.maxEnergy.get()), mouseX, mouseY);
         else if (rx >= VIEW_X && rx < VIEW_X + MinerGroundView.W && ry >= VIEW_Y && ry < VIEW_Y + MinerGroundView.LAYER_H) {
-            java.util.List<net.minecraft.util.FormattedCharSequence> tip = new java.util.ArrayList<>(font.split(Component.translatable(MinerReadout.K + "view"), 200));
+            List<FormattedCharSequence> tip = new ArrayList<>(font.split(Component.translatable(MinerReadout.K + "view"), 200));
             if (menu.reading(REMAINING) >= 0) tip.addAll(font.split(Component.translatable(MinerReadout.K + "remaining_layer", menu.reading(REMAINING)), 200));
             g.renderTooltip(font, tip, mouseX, mouseY);
         }

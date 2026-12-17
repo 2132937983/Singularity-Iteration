@@ -65,6 +65,15 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyTimings;
+import com.mojang.logging.LogUtils;
+import java.util.Collections;
+import java.util.EnumSet;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
  * The default SI energy engine. It moves EU from sources to sinks through
@@ -462,9 +471,9 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * right-click passes through, so the block can open its menu.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void interact(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+    public void interact(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.getServer() != server
-                || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
+                || event.getHand() != InteractionHand.MAIN_HAND
                 || !event.getItemStack().isEmpty()
                 || event.getEntity().isSpectator() || !event.getEntity().mayBuild()
                 || !level.mayInteract(event.getEntity(), event.getPos())) return;
@@ -484,10 +493,10 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         // shows when a resource pack has no key, for example on a core-only install.
         String key = next == 0 ? "step_up" : next == 1 ? "step_down" : "redstone_control";
         String fallback = next == 0 ? "Step-Up Mode" : next == 1 ? "Step-Down Mode" : "Redstone Control";
-        var label = net.minecraft.network.chat.Component.translatableWithFallback("gui.mio_icif.transformer.mode." + key, fallback);
-        event.getEntity().displayClientMessage(net.minecraft.network.chat.Component.translatableWithFallback(
+        var label = Component.translatableWithFallback("gui.mio_icif.transformer.mode." + key, fallback);
+        event.getEntity().displayClientMessage(Component.translatableWithFallback(
             "message.mio_icif.transformer.mode_switched", "Transformer: %s. Sneak + empty-hand right click to switch.", label), true);
-        event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
 
@@ -602,10 +611,10 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * @throws IllegalStateException when the level belongs to another server or
      *         the caller is not on the server thread
      */
-    public com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyTimings.Snapshot performanceMetrics(ServerLevel level) {
+    public EnergyTimings.Snapshot performanceMetrics(ServerLevel level) {
         if (level.getServer() != server || !server.isSameThread()) throw new IllegalStateException("Wrong diagnostics context");
         var grid = worlds.get(level);
-        return grid == null ? new com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyTimings.Snapshot(0,0,0,0,0) : grid.timings.snapshot();
+        return grid == null ? new EnergyTimings.Snapshot(0,0,0,0,0) : grid.timings.snapshot();
     }
     /**
      * Creates the engine of a server and registers it on the event bus.
@@ -908,7 +917,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     static HashSet<BlockPos> affectedEndpoints(WorldGrid grid, Set<BlockPos> changes) {
         var result = new HashSet<BlockPos>(changes);
         var graph = grid.conductors.snapshot();
-        var islands = java.util.Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        var islands = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
         var firsts = new ArrayList<BlockPos>();
         for (var at : changes) {
             var island = graph.island(point(at));
@@ -945,7 +954,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     }
     /** 0.1.11.0 (P-9): an endpoint whose emitters are not just its own position (see {@link PortFacts#emissionPositions}). */
     private static boolean irregular(BlockPos at, BlockEntity tile) {
-        return tile instanceof com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource || !at.equals(tile.getBlockPos());
+        return tile instanceof IEnergyEmissionSource || !at.equals(tile.getBlockPos());
     }
     /** 0.1.11.0 (P-9): true when a face of one of {@code emitters} touches a conductor of {@code islands}. */
     private static boolean touches(ConductorRegistry.Snapshot graph, Set<Object> islands, List<BlockPos> emitters) {
@@ -1025,7 +1034,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * without a restart.
      */
     private void fail(ServerLevel level, WorldGrid grid, RuntimeException error) {
-        com.mojang.logging.LogUtils.getLogger().error("SI energy rebuilding {} after an isolated failure", level.dimension().location(), error);
+        LogUtils.getLogger().error("SI energy rebuilding {} after an isolated failure", level.dimension().location(), error);
         grid.catchUp = false;
         topology.rebuild(level, error.toString());
     }
@@ -1216,7 +1225,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     public Set<Direction> connections(ServerLevel level, BlockPos at) {
         var grid = worlds.get(level);
         if (grid == null || !loaded(level, at) || !accessible(level, grid)) return Set.of();
-        var result = java.util.EnumSet.noneOf(Direction.class);
+        var result = EnumSet.noneOf(Direction.class);
         var graph = grid.conductors.snapshot();
         int own = graph.contains(point(at)) ? faceMask(grid.conductorOwners.get(at)) : 0;
         // Build the port view once. This API is queried by the compatibility

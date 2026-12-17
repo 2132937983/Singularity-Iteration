@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
+import java.util.Locale;
 
 /**
  * Shared tooltip rendering for equipment features.
@@ -63,7 +64,7 @@ public final class ArmorFeatureTooltip {
 
     /** Makes the click command. If the feature has no slot, the slot is "chest". */
     public static String toggleCommand(ArmorFeatureInfo feature) {
-        String slot = feature.slot() == null ? "chest" : feature.slot().getName().toLowerCase(java.util.Locale.ROOT);
+        String slot = feature.slot() == null ? "chest" : feature.slot().getName().toLowerCase(Locale.ROOT);
         return "/" + COMMAND_ROOT + " " + COMMAND_TOGGLE + " " + slot + " " + feature.featureKey();
     }
 

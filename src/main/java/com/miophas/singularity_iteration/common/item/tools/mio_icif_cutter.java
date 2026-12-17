@@ -4,6 +4,10 @@ import com.miophas.singularity_iteration.core.api.item.ICutterItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
+import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.LevelReader;
 
 @SuppressWarnings("null")
 public class mio_icif_cutter extends Item implements ICutterItem {
@@ -54,9 +58,9 @@ public class mio_icif_cutter extends Item implements ICutterItem {
      * Before this fix, the strip code of the cable block was never reached.
      */
     @Override
-    public boolean doesSneakBypassUse(ItemStack stack, net.minecraft.world.level.LevelReader level,
-                                      net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player) {
-        return level.getBlockState(pos).getBlock() instanceof com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
+    public boolean doesSneakBypassUse(ItemStack stack, LevelReader level,
+                                      BlockPos pos, Player player) {
+        return level.getBlockState(pos).getBlock() instanceof mio_icif_block_wire;
     }
 }
 

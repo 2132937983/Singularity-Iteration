@@ -22,6 +22,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import com.miophas.singularity_iteration.common.suit.core.FrameCore;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumCore;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 
 /**
  * Special Maneuver Mode of the quantum chestplates (server half, 0.1.7.34).
@@ -270,10 +275,10 @@ public final class ManeuverMode {
             if (player.level().getGameTime() - st.slamArmedTick > 160) st.slamArmed = false;
         }
 
-        boolean graviton = com.miophas.singularity_iteration.common.suit.core.FrameCores.active(
-            player, com.miophas.singularity_iteration.common.suit.core.FrameCore.GRAVITON);
-        boolean propulsion = com.miophas.singularity_iteration.common.suit.core.FrameCores.active(
-            player, com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION);
+        boolean graviton = FrameCores.active(
+            player, FrameCore.GRAVITON);
+        boolean propulsion = FrameCores.active(
+            player, FrameCore.PROPULSION);
         boolean breachNow = !graviton && ManeuverRules.breached(st.wasBreach, speed);
         if (breachNow && !st.wasBreach) {
             broadcastTransitCue(player, st.lastDir, ManeuverRules.CUE_PHASE_BREACH);
@@ -285,7 +290,7 @@ public final class ManeuverMode {
             if (!propulsion || graviton) {
                 endServerSlipstream(player, st);
             } else if (!creative) {
-                com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.drainSlipstream(
+                QuantumCore.drainSlipstream(
                     player, ManeuverRules.SLIPSTREAM_COHERENCE_PER_SEC / 20.0F);
             }
         }
@@ -318,13 +323,13 @@ public final class ManeuverMode {
         ServerFlight st = serverStates.computeIfAbsent(player.getUUID(), k -> new ServerFlight());
         boolean allowed = canUse(player) && player.getAbilities().flying && !player.isPassenger();
         byte cleanFlags = allowed ? rawFlags : 0;
-        boolean graviton = allowed && com.miophas.singularity_iteration.common.suit.core.FrameCores.active(
-            player, com.miophas.singularity_iteration.common.suit.core.FrameCore.GRAVITON);
-        boolean propulsion = allowed && com.miophas.singularity_iteration.common.suit.core.FrameCores.active(
-            player, com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION);
+        boolean graviton = allowed && FrameCores.active(
+            player, FrameCore.GRAVITON);
+        boolean propulsion = allowed && FrameCores.active(
+            player, FrameCore.PROPULSION);
 
         // 1. Validate Metric Slipstream request against Propulsion core and Quantum Core coherence
-        var qs = com.miophas.singularity_iteration.common.suit.quantum.QuantumCore.state(player);
+        var qs = QuantumCore.state(player);
         boolean wantSlip = (cleanFlags & ManeuverRules.FLAG_SLIPSTREAM) != 0;
         if (wantSlip && propulsion && !graviton && qs.decoherentTicks == 0
                 && (qs.slipstreamOn || player.isCreative() || qs.coherence >= ManeuverRules.SLIPSTREAM_MIN_COHERENCE)) {
@@ -377,10 +382,10 @@ public final class ManeuverMode {
     private static double serverClearance(ServerPlayer player) {
         Vec3 start = player.position().add(0, 0.1, 0);
         Vec3 end = start.add(0, -40.0, 0);
-        var hit = player.level().clip(new net.minecraft.world.level.ClipContext(
-            start, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-            net.minecraft.world.level.ClipContext.Fluid.ANY, player));
-        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS
+        var hit = player.level().clip(new ClipContext(
+            start, end, ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.ANY, player));
+        return hit.getType() == HitResult.Type.MISS
             ? 40.0 : Math.max(0.0, player.getY() - hit.getLocation().y);
     }
 
@@ -474,8 +479,8 @@ public final class ManeuverMode {
         st.slamArmed = false;
         st.flags &= ~ManeuverRules.FLAG_GRAVITON_SLAM;
         if (player.level().getGameTime() - st.slamArmedTick > 160) return 0.0;
-        if (!com.miophas.singularity_iteration.common.suit.core.FrameCores.active(
-                player, com.miophas.singularity_iteration.common.suit.core.FrameCore.GRAVITON)) return 0.0;
+        if (!FrameCores.active(
+                player, FrameCore.GRAVITON)) return 0.0;
         double drop = st.slamStartY - player.getY();
         return drop >= ManeuverRules.SLAM_MIN_ALTITUDE * 0.8 ? drop : 0.0;
     }

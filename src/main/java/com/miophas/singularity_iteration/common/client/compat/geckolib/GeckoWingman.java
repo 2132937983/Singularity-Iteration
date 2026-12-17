@@ -26,6 +26,7 @@ import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.util.GeckoLibUtil;
+import java.util.Set;
 
 /**
  * 0.1.11.225 (Wingman motion A0): the GeckoLib side of the Wingman's keyframe animations. Loaded only when GeckoLib is
@@ -59,8 +60,8 @@ public final class GeckoWingman implements WingmanKeyframes.Driver {
     }
 
     /** 0.1.11.229: action animations that loop, and those that hold their last frame. */
-    private static final java.util.Set<String> ACTION_LOOPS = java.util.Set.of("aim_rifle", "aim_pistol", "cover_crouch", "slam_fall"),
-        ACTION_HOLDS = java.util.Set.of("bow_draw", "peek_left", "peek_right");
+    private static final Set<String> ACTION_LOOPS = Set.of("aim_rifle", "aim_pistol", "cover_crouch", "slam_fall"),
+        ACTION_HOLDS = Set.of("bow_draw", "peek_left", "peek_right");
     private static final Map<String, RawAnimation> ACTIONS = new HashMap<>();
 
     private static RawAnimation action(String name) {
@@ -72,7 +73,7 @@ public final class GeckoWingman implements WingmanKeyframes.Driver {
     }
 
     /** Animations that loop by themselves (0.1.11.226: the gaits and the air). */
-    private static final java.util.Set<String> LOOPS = java.util.Set.of("idle_stand", "walk", "run", "skate", "air_rise", "air_fall", "cover_crouch",
+    private static final Set<String> LOOPS = Set.of("idle_stand", "walk", "run", "skate", "air_rise", "air_fall", "cover_crouch",
         "turn_l", "turn_r");   // 0.1.11.324 (C2): the steps round while it turns
 
     private static RawAnimation base(String name) {
@@ -118,7 +119,7 @@ public final class GeckoWingman implements WingmanKeyframes.Driver {
         }
 
         /** The last trigger each Wingman's action controller started (a new one restarts the animation). */
-        private final java.util.Map<Integer, Integer> triggers = new java.util.HashMap<>();
+        private final Map<Integer, Integer> triggers = new HashMap<>();
 
         private PlayState action(AnimationState<Animatable> state) {
             if (!(state.getData(DataTickets.ENTITY) instanceof WingmanEntity w)) return PlayState.STOP;

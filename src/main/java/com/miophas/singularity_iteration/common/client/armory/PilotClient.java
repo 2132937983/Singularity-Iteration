@@ -31,6 +31,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * 0.1.11.60 (gaze and Iron Man phase P8): remote piloting on the client. The pilot key (default U) asks to fly the selected
@@ -78,7 +79,7 @@ public final class PilotClient {
 
         @SubscribeEvent
         static void layers(RegisterGuiLayersEvent event) {
-            event.registerAbove(VanillaGuiLayers.CROSSHAIR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID,
+            event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID,
                 "wingman_pilot"), PilotClient::render);
         }
     }

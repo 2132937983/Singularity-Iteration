@@ -26,6 +26,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.Map;
+import com.miophas.singularity_iteration.common.client.terminal.EnergyTerminalClient;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 /** Energy Management Terminal: console desk that monitors and switches its cable network. */
 @SuppressWarnings("null")
@@ -33,15 +39,15 @@ public class mio_icif_block_energy_terminal extends mio_icif_entity_block {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public static final MapCodec<mio_icif_block_energy_terminal> CODEC = simpleCodec(mio_icif_block_energy_terminal::new);
 
-    private static final Map<net.minecraft.core.Direction, VoxelShape> SHAPES = new EnumMap<>(net.minecraft.core.Direction.class);
+    private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
     static {
         // modelled facing north; the monitor sits toward the back (+Z)
-        for (var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+        for (var dir : Direction.Plane.HORIZONTAL) {
             SHAPES.put(dir, Shapes.or(rotate(0, 0, 1, 16, 8.5, 16, dir), rotate(1.5, 8.5, 8, 14.5, 16, 14, dir)));
         }
     }
 
-    private static VoxelShape rotate(double x0, double y0, double z0, double x1, double y1, double z1, net.minecraft.core.Direction facing) {
+    private static VoxelShape rotate(double x0, double y0, double z0, double x1, double y1, double z1, Direction facing) {
         return switch (facing) {
             case SOUTH -> Block.box(16 - x1, y0, 16 - z1, 16 - x0, y1, 16 - z0);
             case EAST -> Block.box(16 - z1, y0, x0, 16 - z0, y1, x1);
@@ -73,7 +79,7 @@ public class mio_icif_block_energy_terminal extends mio_icif_entity_block {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.getOrDefault(state.getValue(FACING), SHAPES.get(net.minecraft.core.Direction.NORTH));
+        return SHAPES.getOrDefault(state.getValue(FACING), SHAPES.get(Direction.NORTH));
     }
 
     @Override
@@ -91,8 +97,8 @@ public class mio_icif_block_energy_terminal extends mio_icif_entity_block {
     }
 
     @Override
-    protected void addBlockTooltip(net.minecraft.world.item.ItemStack stack, java.util.List<net.minecraft.network.chat.Component> tooltip) {
-        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.energy_terminal").withStyle(net.minecraft.ChatFormatting.GRAY));
+    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
+        tooltip.add(Component.translatable("tooltip.mio_icif.energy_terminal").withStyle(ChatFormatting.GRAY));
     }
 
     @Nullable
@@ -106,7 +112,7 @@ public class mio_icif_block_energy_terminal extends mio_icif_entity_block {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide()) {
             return createTickerHelper(type, mio_icif_block_entities.ENERGY_TERMINAL.get(),
-                (lvl, pos, st, be) -> com.miophas.singularity_iteration.common.client.terminal.EnergyTerminalClient.tick(lvl, pos, st, be));
+                (lvl, pos, st, be) -> EnergyTerminalClient.tick(lvl, pos, st, be));
         }
         return createTickerHelper(type, mio_icif_block_entities.ENERGY_TERMINAL.get(), EnergyTerminalBlockEntity::serverTick);
     }

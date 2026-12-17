@@ -1,6 +1,8 @@
 package com.miophas.singularity_iteration.core.api.item;
 
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Interface for weapon items.
@@ -95,7 +97,7 @@ public interface IWeaponItem extends IBatteryItem {
      * @return ticks until the weapon can fire again, or -1 if it did not fire (no energy, no
      *         ammunition, not supported)
      */
-    default int fireFrom(ItemStack stack, net.minecraft.world.entity.LivingEntity shooter, net.minecraft.world.phys.Vec3 direction, boolean mainHand) {
+    default int fireFrom(ItemStack stack, LivingEntity shooter, Vec3 direction, boolean mainHand) {
         return -1;
     }
 

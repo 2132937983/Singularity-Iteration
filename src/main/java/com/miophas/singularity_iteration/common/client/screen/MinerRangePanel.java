@@ -16,6 +16,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import java.util.function.IntConsumer;
+import net.minecraft.client.gui.screens.Screen;
 
 /**
  * 0.1.11.255: the range of a miner. Its size stands in the corner of the window; a click turns the window into the panel
@@ -29,14 +31,14 @@ final class MinerRangePanel {
 
     private final AbstractMinerMenu<?> menu;
     private final int colour, width, height;
-    private final java.util.function.IntConsumer press;
+    private final IntConsumer press;
     private int x, y;
     private boolean open, dragging;
     /** The radius that is chosen here but not at the machine yet, or -1. */
     private int draft = -1;
     private long sendAt = -1, draftUntil;
 
-    MinerRangePanel(AbstractMinerMenu<?> menu, int colour, int width, int height, java.util.function.IntConsumer press) {
+    MinerRangePanel(AbstractMinerMenu<?> menu, int colour, int width, int height, IntConsumer press) {
         this.menu = menu; this.colour = colour; this.width = width; this.height = height; this.press = press;
     }
 
@@ -162,7 +164,7 @@ final class MinerRangePanel {
     /** One block a notch, five with Shift. */
     boolean scrolled(double mx, double my, double amount) {
         if (!open || max() <= 0 || amount == 0 || mx < x || mx >= x + width || my < y || my >= y + height) return false;
-        int step = net.minecraft.client.gui.screens.Screen.hasShiftDown() ? 5 : 1;
+        int step = Screen.hasShiftDown() ? 5 : 1;
         draft = Math.clamp(radius() + (amount > 0 ? step : -step), 1, max());
         sendAt = Util.getMillis() + SEND_DELAY;
         return true;

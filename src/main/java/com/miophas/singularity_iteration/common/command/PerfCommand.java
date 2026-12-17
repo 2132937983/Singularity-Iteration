@@ -11,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
 import java.util.Locale;
+import com.miophas.singularity_iteration.core.runtime.processing.MachineSleep;
 
 /**
  * {@code /mio_icif perf} (0.1.10.7, permission level 2): the cost of the SI energy network on this
@@ -69,7 +70,7 @@ public final class PerfCommand {
         source.sendSuccess(() -> Component.translatable("command.mio_icif.perf.paths", metrics.deliveryCount(),
             counters[0], counters[1], counters[2], counters[3]), false);
         // 0.1.10.8: native windows from the plan cache, machine ticks skipped by idle sleep
-        long skipped = com.miophas.singularity_iteration.core.runtime.processing.MachineSleep.skippedTicks();
+        long skipped = MachineSleep.skippedTicks();
         source.sendSuccess(() -> Component.translatable("command.mio_icif.perf.reuse", counters[4], skipped), false);
         // 0.1.10.20: grid zones (G1) and steady windows (G2)
         long[] zones = engine.gridReuseCounters();

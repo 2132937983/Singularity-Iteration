@@ -10,13 +10,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
+import net.minecraft.network.chat.Component;
 
 /**
  * 0.1.11.157: the TESU input port, as the GESU input module: it takes packets of any voltage (up to MAX) into a buffer of two
  * MAX packets and hands up to one MAX packet a tick to its controller. Unbound (no formed TESU) it only fills its buffer.
  */
 @SuppressWarnings("null")
-public class TesuInputPortBlockEntity extends MultiblockEnergyPart implements com.miophas.singularity_iteration.core.api.machine.IStorageMember {
+public class TesuInputPortBlockEntity extends MultiblockEnergyPart implements IStorageMember {
 
     private static final ICableTier MAX_TIER = MioIcifAPI.instance().getEnergyNetAPI().getCableTier("max");
     public static final long RATE = MAX_TIER.getPowerRating();
@@ -71,7 +73,7 @@ public class TesuInputPortBlockEntity extends MultiblockEnergyPart implements co
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.tesu_input");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.tesu_input");
     }
 }

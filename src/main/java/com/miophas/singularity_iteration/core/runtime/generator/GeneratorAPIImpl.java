@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 import java.util.*;
+import com.miophas.singularity_iteration.core.runtime.machine.GeneratorHelper;
 
 /**
  * Implementation of the generator API.
@@ -68,13 +69,13 @@ public class GeneratorAPIImpl implements IGeneratorAPI {
     @Override
     @Deprecated(since = "0.1.7.14")
     public boolean forceStart(Level world, BlockPos pos) {
-        return com.miophas.singularity_iteration.core.runtime.machine.GeneratorHelper.forceStartGenerator(world, pos);
+        return GeneratorHelper.forceStartGenerator(world, pos);
     }
 
     @Override
     @Deprecated(since = "0.1.7.14")
     public boolean forceStop(Level world, BlockPos pos) {
-        return com.miophas.singularity_iteration.core.runtime.machine.GeneratorHelper.forceStopGenerator(world, pos);
+        return GeneratorHelper.forceStopGenerator(world, pos);
     }
 
     @Override

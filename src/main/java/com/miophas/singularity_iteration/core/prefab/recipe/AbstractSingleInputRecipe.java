@@ -6,6 +6,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeInput;
 
 
 /**
@@ -13,7 +14,7 @@ import net.minecraft.world.item.crafting.Recipe;
  * Machines such as the electric furnace, the recycler and the fermenter use it.
  */
 @SuppressWarnings("null")
-public abstract class AbstractSingleInputRecipe<T extends net.minecraft.world.item.crafting.RecipeInput> implements Recipe<T>, IRecipeProcessingInfo {
+public abstract class AbstractSingleInputRecipe<T extends RecipeInput> implements Recipe<T>, IRecipeProcessingInfo {
 
     protected final String group;
     protected final Ingredient ingredient;

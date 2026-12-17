@@ -8,6 +8,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
 
 /** Owned custody of loot after world removal and before inventory/entity delivery. */
 public final class PendingDrops {
@@ -77,11 +80,11 @@ public final class PendingDrops {
             return moved;
         } finally { delivering = false; }
     }
-    public boolean spawn(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+    public boolean spawn(ServerLevel level, BlockPos pos) {
         if (isBusy() || pending.isEmpty() || !level.getServer().isSameThread()) return false;
         delivering = true;
         try {
-            var entity = new net.minecraft.world.entity.item.ItemEntity(level, pos.getX() + .5, pos.getY() + .5,
+            var entity = new ItemEntity(level, pos.getX() + .5, pos.getY() + .5,
                 pos.getZ() + .5, pending.getFirst().copy());
             if (!level.addFreshEntity(entity)) return false;
             pending.removeFirst(); changed.run(); return true;

@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.items.IItemHandler;
 
 @SuppressWarnings("null")
 public class mio_icif_block_item_distributor_elc extends mio_icif_entity_block {
@@ -68,7 +69,7 @@ public class mio_icif_block_item_distributor_elc extends mio_icif_entity_block {
 
     /** 0.1.11.362: the inventory the shared removal hook spills (it had its own copy of that hook). */
     @Override
-    protected net.neoforged.neoforge.items.IItemHandler spilledInventory(net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
-        return blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_item_distributor_elc owner ? owner.getItemHandler() : super.spilledInventory(blockEntity);
+    protected IItemHandler spilledInventory(BlockEntity blockEntity) {
+        return blockEntity instanceof mio_icif_item_distributor_elc owner ? owner.getItemHandler() : super.spilledInventory(blockEntity);
     }
 }

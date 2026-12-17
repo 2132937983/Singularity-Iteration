@@ -15,13 +15,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import java.util.Objects;
 
 /**
  * 建筑泡沫方块实体
  * 存储遮蔽器复制的方块和强化泡沫内的脚手架种类。
  */
 @SuppressWarnings("null")
-public class mio_icif_block_foam_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
+public class mio_icif_block_foam_entity extends StatefulBlockEntity {
 
     private static final String TAG_DISGUISED_BLOCK = "DisguisedBlockId";
     private static final String TAG_SOURCE_SCAFFOLD = "SourceScaffold";
@@ -88,13 +90,13 @@ public class mio_icif_block_foam_entity extends com.miophas.singularity_iteratio
         if (!s.loading()) return;
         sourceScaffold = scaffold != null && BuiltInRegistries.BLOCK.get(scaffold) instanceof mio_icif_block_scaffold block
                 && block.getStrength() >= 3 ? block : null;
-        if (level != null && level.isClientSide && !java.util.Objects.equals(previous, disguisedBlockId)) refreshClientModel();
+        if (level != null && level.isClientSide && !Objects.equals(previous, disguisedBlockId)) refreshClientModel();
     }
 
     private void refreshClientModel() {
         requestModelDataUpdate();
         var state = getBlockState();
-        level.sendBlockUpdated(worldPosition, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_IMMEDIATE);
+        level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS | Block.UPDATE_IMMEDIATE);
     }
 
     @Nullable

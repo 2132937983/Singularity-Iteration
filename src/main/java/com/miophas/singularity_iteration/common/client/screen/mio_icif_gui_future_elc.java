@@ -32,6 +32,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import com.miophas.singularity_iteration.common.exchange.BondRules;
+import com.miophas.singularity_iteration.common.exchange.FundRules;
 
 /**
  * 0.1.10.21 (futures M4): the exchange panel of the futures machine, a full-screen data panel in eight tabs (market,
@@ -94,8 +96,8 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
         createNumberBox(Box.SHOP_PRICE, 1, ShopRules.MAX_PRICE, 10);
         createNumberBox(Box.SHOP_UNITS, 1, ShopRules.MAX_UNITS, 16);
         createNumberBox(Box.SHOP_N, 1, ShopRules.MAX_COUNT, 8);
-        createNumberBox(Box.BOND_UNITS, 1, com.miophas.singularity_iteration.common.exchange.BondRules.MAX_UNITS, 10);   // 0.1.10.43
-        createNumberBox(Box.FUND_UNITS, 1, com.miophas.singularity_iteration.common.exchange.FundRules.MAX_UNITS, 10);
+        createNumberBox(Box.BOND_UNITS, 1, BondRules.MAX_UNITS, 10);   // 0.1.10.43
+        createNumberBox(Box.FUND_UNITS, 1, FundRules.MAX_UNITS, 10);
         request();
     }
 

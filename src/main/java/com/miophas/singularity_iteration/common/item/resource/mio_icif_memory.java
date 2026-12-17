@@ -10,6 +10,14 @@ import net.minecraft.world.item.component.CustomData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.processing.StoredPattern;
+import com.miophas.singularity_iteration.common.processing.UuFormat;
+import java.util.Locale;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 
 /**
  * 记忆水晶物品。
@@ -61,19 +69,19 @@ public class mio_icif_memory extends Item {
         CompoundTag tag = getDataTag(stack);
         if (tag == null || stack.getItem()!=this || stack.getCount()!=1) return ItemStack.EMPTY;
         if(tag.contains(CONTAINER_VERSION)) {
-            if(!tag.contains(CONTAINER_VERSION,net.minecraft.nbt.Tag.TAG_INT)||tag.getInt(CONTAINER_VERSION)!=1)return ItemStack.EMPTY;
+            if(!tag.contains(CONTAINER_VERSION,Tag.TAG_INT)||tag.getInt(CONTAINER_VERSION)!=1)return ItemStack.EMPTY;
             var contents=stack.get(DataComponents.CONTAINER);
             if(contents==null||contents.getSlots()!=1)return ItemStack.EMPTY;
             var item=contents.copyOne();
             return item.getCount()==1?item:ItemStack.EMPTY;
         }
-        if (tag.contains("item_id",net.minecraft.nbt.Tag.TAG_STRING)&&tag.contains("item_count",net.minecraft.nbt.Tag.TAG_INT)
+        if (tag.contains("item_id",Tag.TAG_STRING)&&tag.contains("item_count",Tag.TAG_INT)
                 &&!stack.has(DataComponents.CONTAINER)) {
             String itemId = tag.getString("item_id");
-            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(itemId);
+            ResourceLocation id = ResourceLocation.tryParse(itemId);
             if (id != null) {
-                net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
-                if (item != null && item != net.minecraft.world.item.Items.AIR) {
+                Item item = BuiltInRegistries.ITEM.get(id);
+                if (item != null && item != Items.AIR) {
                     int count = tag.getInt("item_count");
                     if (count == 1) return new ItemStack(item);
                 }
@@ -106,7 +114,7 @@ public class mio_icif_memory extends Item {
      * 存储扫描结果到记忆水晶（旧版，使用物品名称字符串）
      */
     public void storeData(ItemStack stack, String itemName, double uuMatterCostBuckets, long energyCost) {
-        if(!canReplace(stack)||itemName==null||itemName.isBlank()||!com.miophas.singularity_iteration.common.processing.StoredPattern.validCosts(uuMatterCostBuckets,energyCost))return;
+        if(!canReplace(stack)||itemName==null||itemName.isBlank()||!StoredPattern.validCosts(uuMatterCostBuckets,energyCost))return;
         CompoundTag tag = cleanOwnedTag(stack);
         tag.putString("item_name", itemName);
         tag.putDouble("uu_matter_cost_buckets", uuMatterCostBuckets);
@@ -123,10 +131,10 @@ public class mio_icif_memory extends Item {
     }
 
     public boolean tryStoreData(ItemStack stack,ItemStack storedItem,double uuMatterCostBuckets,long energyCost) {
-        if(!canReplace(stack)||!com.miophas.singularity_iteration.common.processing.StoredPattern.valid(storedItem,uuMatterCostBuckets,energyCost))return false;
-        var content=net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(storedItem));
+        if(!canReplace(stack)||!StoredPattern.valid(storedItem,uuMatterCostBuckets,energyCost))return false;
+        var content=ItemContainerContents.fromItems(List.of(storedItem));
         CompoundTag tag = cleanOwnedTag(stack);
-        String itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(storedItem.getItem()).toString();
+        String itemId = BuiltInRegistries.ITEM.getKey(storedItem.getItem()).toString();
         tag.putString("item_id", itemId);
         tag.putInt("item_count", storedItem.getCount());
         tag.putDouble("uu_matter_cost_buckets", uuMatterCostBuckets);
@@ -139,7 +147,7 @@ public class mio_icif_memory extends Item {
     }
 
     private boolean ownsContainer(ItemStack stack) {
-        var tag=getDataTag(stack);return tag!=null&&tag.contains(CONTAINER_VERSION,net.minecraft.nbt.Tag.TAG_INT)&&tag.getInt(CONTAINER_VERSION)==1;
+        var tag=getDataTag(stack);return tag!=null&&tag.contains(CONTAINER_VERSION,Tag.TAG_INT)&&tag.getInt(CONTAINER_VERSION)==1;
     }
     private boolean canReplace(ItemStack stack) {
         if(stack.getItem()!=this||stack.getCount()!=1)return false;
@@ -152,12 +160,12 @@ public class mio_icif_memory extends Item {
         for(var key:OWNED_KEYS)tag.remove(key);return tag;
     }
     private static double buckets(CompoundTag tag) {
-        if(tag.contains("uu_matter_cost_buckets",net.minecraft.nbt.Tag.TAG_DOUBLE))return tag.getDouble("uu_matter_cost_buckets");
-        if(tag.contains("uu_matter_cost",net.minecraft.nbt.Tag.TAG_LONG))return tag.getLong("uu_matter_cost")/1000.0;
+        if(tag.contains("uu_matter_cost_buckets",Tag.TAG_DOUBLE))return tag.getDouble("uu_matter_cost_buckets");
+        if(tag.contains("uu_matter_cost",Tag.TAG_LONG))return tag.getLong("uu_matter_cost")/1000.0;
         return Double.NaN;
     }
     private static boolean validCosts(CompoundTag tag) {
-        return tag.contains("energy_cost",net.minecraft.nbt.Tag.TAG_LONG)&&com.miophas.singularity_iteration.common.processing.StoredPattern.validCosts(buckets(tag),tag.getLong("energy_cost"));
+        return tag.contains("energy_cost",Tag.TAG_LONG)&&StoredPattern.validCosts(buckets(tag),tag.getLong("energy_cost"));
     }
 
     /**
@@ -191,8 +199,8 @@ public class mio_icif_memory extends Item {
 
             // 0.1.11.260: both are of the scan; the Replicator takes the price of the day
             tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.scan_price",
-                com.miophas.singularity_iteration.common.processing.UuFormat.mb(getUuMatterCost(stack))));
-            tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.scan_energy", String.format(java.util.Locale.ROOT, "%,d", getEnergyCost(stack))));
+                UuFormat.mb(getUuMatterCost(stack))));
+            tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.scan_energy", String.format(Locale.ROOT, "%,d", getEnergyCost(stack))));
             tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.current_price"));
         } else {
             // 显示空状态

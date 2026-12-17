@@ -12,6 +12,7 @@ import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.util.EuText;
 
 /**
  * 0.1.11.6: the observation window of the Molecular Transformer screen, drawn as photographic film: the record a real
@@ -446,7 +447,7 @@ public final class MolecularObservationWindow {
     }
 
     private static String si(long v) {
-        return com.miophas.singularity_iteration.common.util.EuText.compact(v);
+        return EuText.compact(v);
     }
 
     // ------------------------------------------------------------------ drawing helpers

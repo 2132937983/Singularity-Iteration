@@ -28,6 +28,8 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.Item;
 
 /**
  * 0.1.10.11: Creative Generator block (debug). Creative mode only:
@@ -44,7 +46,7 @@ public class mio_icif_block_creative_generator extends mio_icif_entity_block {
     public mio_icif_block_creative_generator(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any()
-            .setValue(FACING, net.minecraft.core.Direction.NORTH)
+            .setValue(FACING, Direction.NORTH)
             .setValue(ACTIVE, true));
     }
 
@@ -118,7 +120,7 @@ public class mio_icif_block_creative_generator extends mio_icif_entity_block {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         // no voltage-tier line: the output has no tier
         tooltip.add(Component.translatable("tooltip.mio_icif.creative_generator.line1").withStyle(ChatFormatting.LIGHT_PURPLE));
         tooltip.add(Component.translatable("tooltip.mio_icif.creative_generator.line2").withStyle(ChatFormatting.GRAY));

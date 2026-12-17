@@ -30,6 +30,14 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import java.util.Arrays;
+import java.util.function.Predicate;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * <p><b>EN:</b> Menu of the Advanced Crop Scanner (0.1.8.2). Three pages:
@@ -252,11 +260,11 @@ public class CropAnalyzerMenu extends AbstractContainerMenu {
      * JA: 0.1.10.6：触媒スロットは UU 物質セル、バケツ、その他の UU 容器も受け付け、内蔵 UU タンクに空ける。
      */
     public static boolean isCatalystInput(ItemStack stack) {
-        return isCatalyst(stack) || com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(stack, uuMatter());
+        return isCatalyst(stack) || FluidContainerSlots.holds(stack, uuMatter());
     }
 
-    private static net.minecraft.world.level.material.Fluid uuMatter() {
-        return com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.UUMATTER.get();
+    private static Fluid uuMatter() {
+        return mio_icif_fluids.UUMATTER.get();
     }
 
     private boolean client() { return player != null && player.level().isClientSide; }
@@ -531,12 +539,12 @@ public class CropAnalyzerMenu extends AbstractContainerMenu {
     private void fillUuTank() {
         ItemStack held = state.items[SLOT_CATALYST];
         if (held.isEmpty() || isCatalyst(held) || state.uuMb >= CropScannerState.UU_CAPACITY) return;
-        var tank = new net.neoforged.neoforge.fluids.capability.templates.FluidTank(CropScannerState.UU_CAPACITY,
+        var tank = new FluidTank(CropScannerState.UU_CAPACITY,
             f -> f.getFluid().isSame(uuMatter()));
-        if (state.uuMb > 0) tank.setFluid(new net.neoforged.neoforge.fluids.FluidStack(uuMatter(), state.uuMb));
-        var work = new net.neoforged.neoforge.items.ItemStackHandler(2);
+        if (state.uuMb > 0) tank.setFluid(new FluidStack(uuMatter(), state.uuMb));
+        var work = new ItemStackHandler(2);
         work.setStackInSlot(0, held.copy());
-        if (!com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(work, 0, 1, tank, uuMatter())) return;
+        if (!FluidContainerSlots.emptyInto(work, 0, 1, tank, uuMatter())) return;
         state.uuMb = Math.min(CropScannerState.UU_CAPACITY, tank.getFluidAmount());
         state.items[SLOT_CATALYST] = work.getStackInSlot(0);
         ItemStack rest = work.getStackInSlot(1);
@@ -692,8 +700,8 @@ public class CropAnalyzerMenu extends AbstractContainerMenu {
     // ------------------------------------------------------------------ inner classes
     private final class PageSlot extends Slot {
         private final int pageOf, max;
-        private final java.util.function.Predicate<ItemStack> filter;
-        PageSlot(Container container, int index, int x, int y, int pageOf, int max, java.util.function.Predicate<ItemStack> filter) {
+        private final Predicate<ItemStack> filter;
+        PageSlot(Container container, int index, int x, int y, int pageOf, int max, Predicate<ItemStack> filter) {
             super(container, index, x, y);
             this.pageOf = pageOf;
             this.max = max;
@@ -733,7 +741,7 @@ public class CropAnalyzerMenu extends AbstractContainerMenu {
         }
         @Override public void setItem(int slot, ItemStack stack) { if (slot >= 0 && slot < SIZE) { state.items[slot] = stack; dirty = true; } }
         @Override public void setChanged() { dirty = true; }
-        @Override public void clearContent() { java.util.Arrays.fill(state.items, ItemStack.EMPTY); dirty = true; }
+        @Override public void clearContent() { Arrays.fill(state.items, ItemStack.EMPTY); dirty = true; }
         @Override public boolean stillValid(Player player) { return true; }
     }
 

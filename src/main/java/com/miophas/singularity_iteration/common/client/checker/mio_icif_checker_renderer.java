@@ -10,6 +10,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Voltage checker renderer.
@@ -78,7 +79,7 @@ public class mio_icif_checker_renderer {
     /**
      * 渲染电压文本到准心右上方
      */
-    private static void renderVoltageText(net.minecraft.client.gui.GuiGraphics graphics, String voltageText, String inputEnergyText, Font font) {
+    private static void renderVoltageText(GuiGraphics graphics, String voltageText, String inputEnergyText, Font font) {
         Minecraft mc = Minecraft.getInstance();
 
         // 获取屏幕中心（准心位置）

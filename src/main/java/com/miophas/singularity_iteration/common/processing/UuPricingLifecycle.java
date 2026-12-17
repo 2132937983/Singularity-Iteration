@@ -20,6 +20,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Publishes one immutable generation after startup/reload; no work on player joins or machine ticks. */
 public final class UuPricingLifecycle {
@@ -83,7 +85,7 @@ public final class UuPricingLifecycle {
                     .orElseThrow(() -> new IOException("Missing processing UU policy")).openAsReader()) {
                 processingPolicy = UuProcessingPolicy.read(reader);
             }
-            java.util.Set<IndependentUuValueIndex.Key> scanEligible;
+            Set<IndependentUuValueIndex.Key> scanEligible;
             try (var reader = server.getResourceManager().getResource(SCAN_ELIGIBILITY)
                     .orElseThrow(() -> new IOException("Missing explicit scanner eligibility")).openAsReader()) {
                 scanEligible = UuScanEligibility.read(reader, server.registryAccess(), reference.denied());
@@ -94,7 +96,7 @@ public final class UuPricingLifecycle {
             var overrides = UuReplicationOverrides.load(server.getResourceManager(), server.registryAccess());
             reference = overrides.apply(reference);
             var stillDenied = reference.denied();
-            scanEligible = scanEligible.stream().filter(stillDenied::contains).collect(java.util.stream.Collectors.toUnmodifiableSet());
+            scanEligible = scanEligible.stream().filter(stillDenied::contains).collect(Collectors.toUnmodifiableSet());
             long catalogNanos = System.nanoTime() - started;
             long solveStarted = System.nanoTime();
             var recipes = UuCraftingRecipes.read(server.getRecipeManager(), server.registryAccess());
@@ -148,7 +150,7 @@ public final class UuPricingLifecycle {
             if (prices.containsKey(key)) throw new IllegalArgumentException("Mapped denial conflicts with finite quote");
             denied.add(key);
         }
-        return new UuReferenceCatalog.Catalog(Map.copyOf(prices), java.util.Set.copyOf(denied),
+        return new UuReferenceCatalog.Catalog(Map.copyOf(prices), Set.copyOf(denied),
                 first.unmapped() + second.unmapped(), first.entries() + second.entries());
     }
 }

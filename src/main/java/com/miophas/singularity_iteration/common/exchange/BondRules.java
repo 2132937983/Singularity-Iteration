@@ -4,6 +4,8 @@ package com.miophas.singularity_iteration.common.exchange;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.math.BigInteger;
+import java.util.Locale;
 
 /**
  * 0.1.10.43 (exchange proposal idea 5, Q9): treasury bonds. Pure (the offline harness runs it).
@@ -75,8 +77,8 @@ public final class BondRules {
     /** The interest of {@code principal} at {@code ratePpm} a week for {@code termDays} market days (rounded down). */
     public static long interest(long principal, int ratePpm, int termDays) {
         if (principal <= 0 || ratePpm <= 0 || termDays <= 0) return 0;
-        java.math.BigInteger v = java.math.BigInteger.valueOf(principal).multiply(java.math.BigInteger.valueOf(ratePpm))
-            .multiply(java.math.BigInteger.valueOf(termDays)).divide(java.math.BigInteger.valueOf(7L * PPM));
+        BigInteger v = BigInteger.valueOf(principal).multiply(BigInteger.valueOf(ratePpm))
+            .multiply(BigInteger.valueOf(termDays)).divide(BigInteger.valueOf(7L * PPM));
         return v.bitLength() < 63 ? v.longValue() : Long.MAX_VALUE;
     }
 
@@ -179,6 +181,6 @@ public final class BondRules {
 
     /** "0.85%" for {@code ppm} (two decimals). */
     public static String percent(int ppm) {
-        return String.format(java.util.Locale.ROOT, "%.2f%%", ppm / 10_000.0);
+        return String.format(Locale.ROOT, "%.2f%%", ppm / 10_000.0);
     }
 }

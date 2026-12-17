@@ -43,6 +43,10 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.armory.ArmoryEvent;
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
+import net.minecraft.core.GlobalPos;
 
 /**
  * Quantum command, server side (0.1.10.2): the orders of the command wheel (key X, since 0.1.11.230) and the holo
@@ -85,7 +89,7 @@ public final class WingmanCommands {
     static final TicketType<ChunkPos> RECALL_TICKET = TicketType.create("mio_icif_wingman_recall", Comparator.comparingLong(ChunkPos::toLong),
         RECALL_TICKET_TICKS);
 
-    private record Pending(ResourceKey<Level> dimension, UUID owner, long deadline, net.minecraft.world.phys.Vec3 pos) { }
+    private record Pending(ResourceKey<Level> dimension, UUID owner, long deadline, Vec3 pos) { }
     /** 0.1.11.307 (audit S9): recalls that found no Wingman, per Wingman; the roster forgets it after {@link #RECALL_TRIES}. */
     private static final Map<UUID, Integer> FAILED = new HashMap<>();
     static final int RECALL_TRIES = 3;
@@ -251,7 +255,7 @@ public final class WingmanCommands {
             }
             case A_PILOT -> {
                 // 0.1.11.60 (P8): the owner flies one Wingman: the selected one, or with "all" the nearest
-                WingmanEntity one = units.stream().min(java.util.Comparator.comparingDouble(w -> w.distanceToSqr(player))).orElse(null);
+                WingmanEntity one = units.stream().min(Comparator.comparingDouble(w -> w.distanceToSqr(player))).orElse(null);
                 Component refused = WingmanPilot.start(player, one);
                 if (refused != null) player.displayClientMessage(refused, true);
                 else player.displayClientMessage(Component.translatable("message.mio_icif.wingman.pilot.on", one.getName()), true);
@@ -260,13 +264,13 @@ public final class WingmanCommands {
             }
             case A_SUIT_UP -> {
                 // 0.1.11.54 (P2): one Wingman swaps suits with the owner: the selected one, or with "all" the nearest
-                WingmanEntity nearest = units.stream().min(java.util.Comparator.comparingDouble(w -> w.distanceToSqr(player))).orElse(null);
+                WingmanEntity nearest = units.stream().min(Comparator.comparingDouble(w -> w.distanceToSqr(player))).orElse(null);
                 units = List.of(nearest);
                 name = "SUIT_UP";
             }
             default -> { return; }
         }
-        if (NeoForge.EVENT_BUS.post(new com.miophas.singularity_iteration.core.api.armory.ArmoryEvent.WingmanCommand(player, name, units.size(),
+        if (NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanCommand(player, name, units.size(),
                 point, focus)).isCanceled()) {
             refuse(player, "message.mio_icif.armory.cancelled");
             return;
@@ -412,7 +416,7 @@ public final class WingmanCommands {
             refuse(player, "message.mio_icif.wingman.none");
             return 0;
         }
-        if (NeoForge.EVENT_BUS.post(new com.miophas.singularity_iteration.core.api.armory.ArmoryEvent.WingmanCommand(player, "QUANTUM_RECALL",
+        if (NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanCommand(player, "QUANTUM_RECALL",
                 loaded.size() + far.size(), null, null)).isCanceled()) {
             refuse(player, "message.mio_icif.armory.cancelled");
             return 0;
@@ -489,12 +493,12 @@ public final class WingmanCommands {
     }
 
     /** 0.1.11.309 (audit U4): a Wingman of the owner shot down, until its suit's repair ends (server; for the squad view). */
-    record Down(UUID wingman, int set, @Nullable net.minecraft.core.GlobalPos armory, long until) { }
+    record Down(UUID wingman, int set, @Nullable GlobalPos armory, long until) { }
     private static final Map<UUID, List<Down>> DOWN = new HashMap<>();
 
-    static void noteDown(UUID owner, UUID wingman, int set, @Nullable net.minecraft.core.GlobalPos armory, long until) {
+    static void noteDown(UUID owner, UUID wingman, int set, @Nullable GlobalPos armory, long until) {
         List<Down> list = DOWN.computeIfAbsent(owner, k -> new ArrayList<>());
-        list.removeIf(d -> d.wingman().equals(wingman) || d.set() == set && java.util.Objects.equals(d.armory(), armory));
+        list.removeIf(d -> d.wingman().equals(wingman) || d.set() == set && Objects.equals(d.armory(), armory));
         list.add(new Down(wingman, set, armory, until));
         while (list.size() > WingmanCommandPackets.Squad.MAX_UNITS) list.remove(0);
     }
@@ -503,12 +507,12 @@ public final class WingmanCommands {
      * 0.1.11.320 (review 4): a card for a suit under repair that has none (after a restart): no reinforcement is scheduled,
      * the Wingman's id is made from the Armory and the row.
      */
-    static void restoreDown(UUID owner, int set, net.minecraft.core.GlobalPos armory, long until) {
+    static void restoreDown(UUID owner, int set, GlobalPos armory, long until) {
         List<Down> list = DOWN.get(owner);
         if (list != null && list.stream().anyMatch(d -> d.set() == set && armory.equals(d.armory()))) return;
         if (list == null) DOWN.put(owner, list = new ArrayList<>());
         if (list.size() >= WingmanCommandPackets.Squad.MAX_UNITS) return;
-        UUID id = UUID.nameUUIDFromBytes((armory.dimension().location() + "|" + armory.pos().asLong() + "|" + set).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        UUID id = UUID.nameUUIDFromBytes((armory.dimension().location() + "|" + armory.pos().asLong() + "|" + set).getBytes(StandardCharsets.UTF_8));
         list.add(new Down(id, set, armory, until));
     }
 
@@ -517,7 +521,7 @@ public final class WingmanCommands {
         List<Down> list = DOWN.get(owner.getUUID());
         if (list == null) return List.of();
         long now = owner.server.overworld().getGameTime();
-        list.removeIf(d -> d.until() <= now || flying.stream().anyMatch(w -> w.set() == d.set() && java.util.Objects.equals(w.armory(), d.armory())));
+        list.removeIf(d -> d.until() <= now || flying.stream().anyMatch(w -> w.set() == d.set() && Objects.equals(w.armory(), d.armory())));
         if (list.isEmpty()) DOWN.remove(owner.getUUID());
         return list;
     }

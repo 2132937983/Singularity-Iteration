@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.function.BooleanSupplier;
 
 /** The core of a large storage (GESU, TESU): what it holds, its parts, and what its structure lacks. */
 @OnlyIn(Dist.CLIENT)
@@ -20,7 +21,7 @@ public class StorageCoreScreen<T extends StorageCoreMenu<?>> extends CalmScreen<
 
     private static final int TEXT_X = 84, TEXT_W = 84;
     private final Supplier<List<Component>> parts;
-    private final java.util.function.BooleanSupplier formed;
+    private final BooleanSupplier formed;
 
     public static StorageCoreScreen<GESUCoreMenu> gesu(GESUCoreMenu m, Inventory inventory, Component title) {
         return new StorageCoreScreen<>(m, inventory, title, () -> m.inputModuleCount.get() > 0 || m.outputModuleCount.get() > 0, () ->
@@ -43,7 +44,7 @@ public class StorageCoreScreen<T extends StorageCoreMenu<?>> extends CalmScreen<
         });
     }
 
-    private StorageCoreScreen(T menu, Inventory inventory, Component title, java.util.function.BooleanSupplier formed, Supplier<List<Component>> parts) {
+    private StorageCoreScreen(T menu, Inventory inventory, Component title, BooleanSupplier formed, Supplier<List<Component>> parts) {
         super(menu, inventory, title, 176, 196);
         this.formed = formed;
         this.parts = parts;

@@ -4,6 +4,8 @@ import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.common.recipe.generic.*;
 import com.miophas.singularity_iteration.core.prefab.recipe.*;
 import net.minecraft.world.item.crafting.RecipeType;
+import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes;
+import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipes;
 
 /**
  * 配方类型内部持有者的集中适配层。
@@ -40,8 +42,8 @@ final class RecipeTypeBridge {
     static RecipeType<?> vacuumFreezer() { return VacuumFreezerRecipes.VACUUM_FREEZER_TYPE.get(); }
     static RecipeType<?> blender() { return BlenderRecipes.BLENDER_TYPE.get(); }
     static RecipeType<?> electrolyzer() { return ElectrolyzerRecipes.ELECTROLYZER_TYPE.get(); }
-    static RecipeType<?> fermenter() { return com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes.FERMENTER_TYPE.get(); }
+    static RecipeType<?> fermenter() { return FermenterRecipes.FERMENTER_TYPE.get(); }
     static RecipeType<?> recycler() { return RecyclerRecipes.RECYCLER_TYPE.get(); }
     static RecipeType<?> neutronPolymerizer() { return NeutronPolymerizerRecipes.NEUTRON_POLYMERIZER_TYPE.get(); }
-    static RecipeType<?> fluidRefining() { return com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipes.FLUID_REFINING_TYPE.get(); }
+    static RecipeType<?> fluidRefining() { return FluidRefiningRecipes.FLUID_REFINING_TYPE.get(); }
 }

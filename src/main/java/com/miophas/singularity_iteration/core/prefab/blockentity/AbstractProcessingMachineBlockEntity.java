@@ -34,6 +34,29 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.energy.WirelessEnergySources;
+import com.miophas.singularity_iteration.core.api.machine.INeighbourSignalTracking;
+import com.miophas.singularity_iteration.core.api.machine.IProducerBlock;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds;
+import com.miophas.singularity_iteration.core.runtime.PerfCounters;
+import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
+import com.miophas.singularity_iteration.core.runtime.processing.MachineSleep;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
  * <p><b>EN:</b> Base class of the electric production machines (EU, no fuel). It gives the work
@@ -49,7 +72,7 @@ import java.util.List;
  * レシピ検索と電力操作は API 層を通す。サブクラスは protected メソッドを上書きして動作を変えるので、アドオンは安全に機械を拡張できる。
  */
 @SuppressWarnings("null")
-public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnergyBlockEntity implements WorldlyContainer, ISlotValidator, com.miophas.singularity_iteration.core.api.machine.IProducerBlock {
+public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnergyBlockEntity implements WorldlyContainer, ISlotValidator, IProducerBlock {
     /** The ejector and pulling upgrades, for items and for fluids. */
     private final MachineAutomation automation = new MachineAutomation(this);
     /**
@@ -127,29 +150,29 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * Subclasses can override this method to supply custom recipe lookup logic.
      */
     @SuppressWarnings("deprecation")
-    protected <T extends net.minecraft.world.item.crafting.Recipe<?>> java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder<T>> apiFindRecipe(
-            net.minecraft.world.item.crafting.RecipeType<T> type, ItemStack input, Level level) {
+    protected <T extends Recipe<?>> Optional<RecipeHolder<T>> apiFindRecipe(
+            RecipeType<T> type, ItemStack input, Level level) {
         return getRecipeAPI().findRecipe(type, input, level);
     }
 
     /**
      * Gets the recipe output through the API.
      */
-    protected ItemStack apiGetRecipeOutput(net.minecraft.world.item.crafting.RecipeHolder<?> recipe) {
+    protected ItemStack apiGetRecipeOutput(RecipeHolder<?> recipe) {
         return getRecipeAPI().getRecipeOutput(recipe);
     }
 
     /**
      * Gets the recipe processing time through the API.
      */
-    protected int apiGetRecipeProcessTime(net.minecraft.world.item.crafting.RecipeHolder<?> recipe) {
+    protected int apiGetRecipeProcessTime(RecipeHolder<?> recipe) {
         return getRecipeAPI().getRecipeProcessTime(recipe);
     }
 
     /**
      * Gets the recipe energy cost through the API.
      */
-    protected long apiGetRecipeEnergyCost(net.minecraft.world.item.crafting.RecipeHolder<?> recipe) {
+    protected long apiGetRecipeEnergyCost(RecipeHolder<?> recipe) {
         return getRecipeAPI().getRecipeEnergyCost(recipe);
     }
 
@@ -402,7 +425,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     protected boolean isBattery(ItemStack stack) {
         return getItemAPI().isBattery(stack)
             || EmergencyChargePolicy.applies(stack)
-            || com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge.dischargeable(stack);
+            || FeMachineBridge.dischargeable(stack);
     }
 
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
@@ -426,7 +449,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         // anything they move changes the inventory and wakes the machine at the next tick.
         if (blockEntity.asleep) {
             if (blockEntity.stillAsleep(level)) {
-                com.miophas.singularity_iteration.core.runtime.processing.MachineSleep.noteSkipped();
+                MachineSleep.noteSkipped();
                 blockEntity.chargeWirelessly();
                 blockEntity.handleAutomationUpgrades();
                 return;
@@ -435,11 +458,11 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
             // 0.1.10.38: woken only by the recheck timer (nothing changed), one quiet tick puts it back to sleep. It used to
             // count QUIET_TICKS full ticks again, so an idle machine ran every second tick in full (20 awake, 20 asleep).
             blockEntity.sleepQuietTicks = blockEntity.wokeByTimerOnly()
-                ? com.miophas.singularity_iteration.core.runtime.processing.MachineSleep.QUIET_TICKS - 1 : 0;
+                ? MachineSleep.QUIET_TICKS - 1 : 0;
         }
         long stampBefore = blockEntity.sleepStamp;
         boolean production = false;
-        com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.MACHINE_TICKS);
+        PerfCounters.add(PerfCounters.Kind.MACHINE_TICKS);
 
         // Refresh the upgrade statistics and apply their effects.
         blockEntity.recalculateUpgradeStats();
@@ -507,7 +530,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /** The sleep holds while nothing changed: stamp, work, progress, stored energy, and the recheck time. */
     private boolean stillAsleep(Level level) {
-        return com.miophas.singularity_iteration.core.runtime.processing.MachineSleep.enabled()
+        return MachineSleep.enabled()
             && sleepStamp == sleepStampSeen && !isWorking && progress == 0
             && level.getGameTime() < sleepUntil && apiGetStoredEnergy() == sleepEnergy && !isRemoved();
     }
@@ -527,12 +550,12 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     protected final boolean redstoneSignal() {
         if (level == null) return false;
         long now = level.getGameTime();
-        boolean tracked = getBlockState().getBlock() instanceof com.miophas.singularity_iteration.core.api.machine.INeighbourSignalTracking;
+        boolean tracked = getBlockState().getBlock() instanceof INeighbourSignalTracking;
         if (!tracked || !redstoneKnown || now - redstoneReadAt >= REDSTONE_REFRESH) {
             redstoneCached = level.hasNeighborSignal(worldPosition);
             redstoneKnown = true;
             redstoneReadAt = now;
-            com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.REDSTONE_READS);
+            PerfCounters.add(PerfCounters.Kind.REDSTONE_READS);
         }
         return redstoneCached;
     }
@@ -560,7 +583,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * work. Each change is a full block update (clients rebuild the chunk section, neighbours and the energy topology are told),
      * and a machine short of power or fed slowly used to switch every tick or two.
      */
-    protected final void syncLit(Level level, BlockPos pos, BlockState state, net.minecraft.world.level.block.state.properties.BooleanProperty lit) {
+    protected final void syncLit(Level level, BlockPos pos, BlockState state, BooleanProperty lit) {
         lamp.sync(level, pos, state, lit, isWorking);
     }
 
@@ -585,14 +608,14 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /** 0.1.10.38: the sleep ended only because its recheck time came: stamp, work, progress and stored energy are unchanged. */
     private boolean wokeByTimerOnly() {
-        return com.miophas.singularity_iteration.core.runtime.processing.MachineSleep.enabled()
+        return MachineSleep.enabled()
             && sleepStamp == sleepStampSeen && !isWorking && progress == 0 && apiGetStoredEnergy() == sleepEnergy && !isRemoved();
     }
 
     /** After a full tick: count a quiet idle tick, and sleep after {@code MachineSleep.QUIET_TICKS} of them. */
     private void noteQuiet(Level level, boolean production, long stampBefore) {
         // most machines do not sleep: nothing more to do for them
-        if (!idleSleepAllowed() || !com.miophas.singularity_iteration.core.runtime.processing.MachineSleep.enabled()) {
+        if (!idleSleepAllowed() || !MachineSleep.enabled()) {
             sleepQuietTicks = 0;
             return;
         }
@@ -602,14 +625,14 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
             && (battery < 0 || battery >= itemHandler.getSlots() || itemHandler.getStackInSlot(battery).isEmpty());
         sleepEnergy = energy;
         if (!quiet) { sleepQuietTicks = 0; return; }
-        if (++sleepQuietTicks < com.miophas.singularity_iteration.core.runtime.processing.MachineSleep.QUIET_TICKS) return;
+        if (++sleepQuietTicks < MachineSleep.QUIET_TICKS) return;
         asleep = true;
         sleepStampSeen = sleepStamp;
-        sleepUntil = level.getGameTime() + com.miophas.singularity_iteration.core.runtime.processing.MachineSleep.RECHECK_TICKS;
+        sleepUntil = level.getGameTime() + MachineSleep.RECHECK_TICKS;
     }
 
     /** Override for an addon-specific sound, or return null for a silent machine. */
-    protected @org.jetbrains.annotations.Nullable net.minecraft.sounds.SoundEvent getWorkSound() {
+    protected @org.jetbrains.annotations.Nullable SoundEvent getWorkSound() {
         return MachinePresentation.workSound();
     }
 
@@ -659,7 +682,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * {@link com.miophas.singularity_iteration.core.api.upgrade.tile.WorkCycleContext#recipeId()} reports it.
      * Called on the server only, at most once per cycle start and only when a work cycle upgrade is installed.
      */
-    protected @Nullable net.minecraft.resources.ResourceLocation currentRecipeId() {
+    protected @Nullable ResourceLocation currentRecipeId() {
         return null;
     }
 
@@ -763,10 +786,10 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * whatever its voltage, as far as the source has energy.
      */
     protected void chargeWirelessly() {
-        if (wirelessUpgrades <= 0 || !(level instanceof net.minecraft.server.level.ServerLevel server)) return;
+        if (wirelessUpgrades <= 0 || !(level instanceof ServerLevel server)) return;
         long room = energyStorage.getCapacity() - energyStorage.getAmount();
         if (room <= 0) return;
-        long got = com.miophas.singularity_iteration.core.api.energy.WirelessEnergySources.draw(server, worldPosition, room);
+        long got = WirelessEnergySources.draw(server, worldPosition, room);
         if (got > 0) energyStorage.generateEnergyInternal(got, false);
     }
 
@@ -778,7 +801,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      */
     protected int countWirelessUpgrades(int start, int count) {
         int wireless = 0;
-        var itemApi = com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getItemAPI();
+        var itemApi = MioIcifAPI.instance().getItemAPI();
         for (int i = start; i < start + count && i < itemHandler.getSlots(); i++) {
             var stack = itemHandler.getStackInSlot(i);
             if (!stack.isEmpty() && "wireless".equals(itemApi.getUpgradeType(stack))) wireless += stack.getCount();
@@ -887,9 +910,9 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * power divided by {@code ops^(1 + ln(1.6 x 0.7) / -ln 0.7)}, ops being the overclock's operations a tick.
      */
     public static final double PARALLEL_ENERGY_EXPONENT = 1 + Math.log(
-        com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER
-            * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER)
-        / -Math.log(com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER);
+        MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER
+            * MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER)
+        / -Math.log(MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER);
 
     /** 0.1.11.287: the energy of one parallel operation for a tick's power {@code power} (see {@link #PARALLEL_ENERGY_EXPONENT}). */
     protected final long parallelEnergyFor(long power) {
@@ -945,7 +968,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * (at least one operation at its frozen energy, so it does not jump while a rotor spins up).
      */
     protected final long parallelCapacity() {
-        long fixed = baseCapacity + (long) upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS;
+        long fixed = baseCapacity + (long) upgradeStats.getEnergyStorageCount() * MachineUpgradeStats.ENERGY_STORAGE_BONUS;
         long extra = Math.max(parallelEnergyPerOperation(), parallelBufferExtra());
         return extra > Long.MAX_VALUE - fixed ? Long.MAX_VALUE : fixed + extra;
     }
@@ -973,7 +996,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /** 0.1.11.287: the voltage tier the machine has without transformer upgrades (index into CableTier.allTiers()). */
     public final int baseCableTierIndex() {
-        var tiers = com.miophas.singularity_iteration.core.api.energy.storage.CableTier.allTiers();
+        var tiers = CableTier.allTiers();
         long rating = ((ICableTier) energyStorage.getCableTier()).getPowerRating();
         for (int i = 0; i < tiers.size(); i++) if (tiers.get(i).powerRating >= rating) return i;
         return tiers.size() - 1;
@@ -1039,7 +1062,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         if (done > 0 && level != null) lastFinishTick = level.getGameTime();
         // 0.1.11.295: the full call (comparators) once, and only when the batch changed something; else the energy paid
         if (batchChanged || done > 0) { batchChanged = false; setChanged(); }
-        else com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(this);
+        else ContainerToTank.markUnsaved(this);
         completeWorkCycles(finishedOperations - finished);
     }
 
@@ -1080,10 +1103,10 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      */
     protected final int settleBatch(int operations, long energyPerOperation, int inputSlot, int consumed, int[] outputSlots,
                                     List<ItemStack> results) {
-        int n = com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.batchFits(itemHandler, inputSlot, consumed,
+        int n = RecipeSlots.batchFits(itemHandler, inputSlot, consumed,
             outputSlots, results, affordableOperations(operations, energyPerOperation));
         if (n <= 0) return 0;
-        var batch = com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.prepareBatch(itemHandler, inputSlot,
+        var batch = RecipeSlots.prepareBatch(itemHandler, inputSlot,
             consumed, outputSlots, results, n);
         if (batch.isEmpty() || !batch.get().commit()) return 0;
         payParallelOperations(n, energyPerOperation);
@@ -1299,12 +1322,12 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /** Ticks after a transfer with a processing machine during which items do not go the other way. */
     public static final int PING_PONG_TICKS = 200;
-    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> AUTOMATION_STORAGE =
-        net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "automation/storage"));
-    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> AUTOMATION_PROCESSOR =
-        net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "automation/processor"));
+    public static final TagKey<Block> AUTOMATION_STORAGE =
+        TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath("mio_icif", "automation/storage"));
+    public static final TagKey<Block> AUTOMATION_PROCESSOR =
+        TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath("mio_icif", "automation/processor"));
 
     /**
      * Kind of the neighbour on {@code face} for the routing order: 0 storage, 1 other, 2 processing
@@ -1356,14 +1379,14 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     /** Called only for block replacement, never for chunk unload or normal save. */
     public final void dropPendingItems() {
         if (level == null || level.isClientSide) return;
-        java.util.function.Consumer<ItemStack> drop = stack -> net.minecraft.world.Containers.dropItemStack(
+        Consumer<ItemStack> drop = stack -> Containers.dropItemStack(
                 level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
         automation.drop(drop);
         dropMachineSpecificPending(drop);
     }
 
     /** Machines buffering items outside their inventory (mined loot, ...) spill them here on removal. */
-    protected void dropMachineSpecificPending(java.util.function.Consumer<ItemStack> drop) {
+    protected void dropMachineSpecificPending(Consumer<ItemStack> drop) {
     }
 
     /**
@@ -1546,7 +1569,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         if (now - lastCompleteSound < COMPLETE_SOUND_COOLDOWN) return;
         lastCompleteSound = now;
         level.playSound(null, getBlockPos(),
-            com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds.MACHINE_COMPLETE.get(),
+            CoreSounds.MACHINE_COMPLETE.get(),
             SoundSource.BLOCKS, 0.35F, 0.96F + level.random.nextFloat() * 0.08F);
     }
 
@@ -1582,7 +1605,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         if (getLevel() != null && !getLevel().isClientSide) {
             BlockState state = getBlockState();
             for (var property : state.getProperties()) {
-                if (property instanceof net.minecraft.world.level.block.state.properties.BooleanProperty boolProp
+                if (property instanceof BooleanProperty boolProp
                     && "lit".equals(boolProp.getName())) {
                     if (state.getValue(boolProp) != lit) {
                         getLevel().setBlock(getBlockPos(), state.setValue(boolProp, lit), 3);
@@ -1600,9 +1623,9 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * empty and unpowered.
      */
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus() {
-        if (isWorking || runFlag()) return com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.core.api.machine.MachineStatus.BLOCKED;
+    public MachineStatus machineStatus() {
+        if (isWorking || runFlag()) return MachineStatus.RUNNING;
+        if (!canWorkRedstone()) return MachineStatus.BLOCKED;
         long stored = apiGetStoredEnergy();
         long need = Math.max(1, runsParallel() ? parallelEnergyPerOperation() : normalTickEnergy());   // 0.1.11.294
         int[] inputs = getInputSlots();
@@ -1611,11 +1634,11 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
             if (slot >= 0 && slot < itemHandler.getSlots() && !itemHandler.getStackInSlot(slot).isEmpty()) { hasInput = true; break; }
         }
         if (inputs.length == 0 || hasInput) {
-            return stored < need ? com.miophas.singularity_iteration.core.api.machine.MachineStatus.NO_POWER
-                : com.miophas.singularity_iteration.core.api.machine.MachineStatus.BLOCKED;
+            return stored < need ? MachineStatus.NO_POWER
+                : MachineStatus.BLOCKED;
         }
-        return stored > 0 ? com.miophas.singularity_iteration.core.api.machine.MachineStatus.BLOCKED
-            : com.miophas.singularity_iteration.core.api.machine.MachineStatus.OFF;
+        return stored > 0 ? MachineStatus.BLOCKED
+            : MachineStatus.OFF;
     }
 
     @Override
@@ -1960,8 +1983,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     // ==================== IProducerBlock interface implementation ====================
 
     @Override
-    public java.util.List<ItemStack> getUpgrades() {
-        java.util.List<ItemStack> upgrades = new java.util.ArrayList<>();
+    public List<ItemStack> getUpgrades() {
+        List<ItemStack> upgrades = new ArrayList<>();
         int start = getUpgradeSlotStart();
         int count = getUpgradeSlotCount();
         for (int i = 0; i < count; i++) {

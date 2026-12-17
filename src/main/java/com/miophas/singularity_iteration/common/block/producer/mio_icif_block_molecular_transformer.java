@@ -23,6 +23,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class mio_icif_block_molecular_transformer extends mio_icif_entity_block {
 
@@ -34,7 +39,7 @@ public class mio_icif_block_molecular_transformer extends mio_icif_entity_block 
     public mio_icif_block_molecular_transformer(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any()
-            .setValue(FACING, net.minecraft.core.Direction.NORTH)
+            .setValue(FACING, Direction.NORTH)
             .setValue(LIT, false));
     }
 
@@ -54,12 +59,12 @@ public class mio_icif_block_molecular_transformer extends mio_icif_entity_block 
      * (corner clamps and closure, y 0..3), the 8x8 glass chamber (y 3..13) and the upper layer (y 13..16). The 2-wide notches
      * in the middle of each edge are left solid. The model is symmetric, so the shape does not turn with FACING.
      */
-    public static final net.minecraft.world.phys.shapes.VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(
+    public static final VoxelShape SHAPE = Shapes.or(
         Block.box(0, 0, 0, 16, 3, 16), Block.box(4, 3, 4, 12, 13, 12), Block.box(0, 13, 0, 16, 16, 16));
 
     @Override
-    protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level,
-                                                                  BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+    protected VoxelShape getShape(BlockState state, BlockGetter level,
+                                                                  BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 

@@ -6,6 +6,10 @@ import java.util.function.Predicate;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 
 /**
  * Shared rules for the self-acting carried devices (nutrition supply, first-aid life support), 0.1.11.193 (T0, U-01).
@@ -36,14 +40,14 @@ public final class PassiveDeviceRules {
     }
 
     /** Set by the Curios bridge: the player's functional accessory stacks, in slot order. */
-    public static volatile java.util.function.Function<Player, java.util.List<ItemStack>> wornCopies;
+    public static volatile Function<Player, List<ItemStack>> wornCopies;
 
     /** 0.1.11.201 (T5d): the tooltip line that says where the device works (an accessory slot with Curios). */
-    public static void appendWornHint(java.util.List<net.minecraft.network.chat.Component> tooltip, String curiosSlot) {
+    public static void appendWornHint(List<Component> tooltip, String curiosSlot) {
         if (fromInventory()) return;
-        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.passive_device.worn",
-            net.minecraft.network.chat.Component.translatable("curios.identifier." + curiosSlot))
-            .withStyle(net.minecraft.ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("tooltip.mio_icif.passive_device.worn",
+            Component.translatable("curios.identifier." + curiosSlot))
+            .withStyle(ChatFormatting.GOLD));
     }
 
     /** Is it this device's turn: the interval has come round for {@code player}? */

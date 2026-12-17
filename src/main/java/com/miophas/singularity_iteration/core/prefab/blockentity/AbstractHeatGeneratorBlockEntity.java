@@ -19,6 +19,10 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * Base class for HU heat generator block entities.
@@ -99,7 +103,7 @@ protected static final int FUEL_SLOT = 0;
     protected MachineItemHandler createItemHandler(SlotLayout layout) {
         return new MachineItemHandler(layout) {
             @Override protected void onContentsChanged(int slot) {
-                if (layout != null && layout.isType(slot, com.miophas.singularity_iteration.core.prefab.inventory.SlotType.UPGRADE)) {
+                if (layout != null && layout.isType(slot, SlotType.UPGRADE)) {
                     AbstractHeatGeneratorBlockEntity.this.markUpgradeStatsDirty();
                 }
                 AbstractHeatGeneratorBlockEntity.this.setChanged();
@@ -116,12 +120,12 @@ protected static final int FUEL_SLOT = 0;
         if (level == null) return false;
 
         // Get the block facing
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         BlockPos frontPos = worldPosition.relative(facing);
         if (!level.isLoaded(frontPos)) return false;
 
         // Get the heat storage of the front block
-    IMioIcifCapabilities.IHeatStorage frontHeat = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, facing);
+    IMioIcifCapabilities.IHeatStorage frontHeat = NeighbourCaps.get(this, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, facing);
 
         // Check if the front machine can receive heat
     if (frontHeat != null && frontHeat.canReceiveHeat()) {
@@ -188,7 +192,7 @@ protected static final int FUEL_SLOT = 0;
         
         // Mark the block entity as changed
     // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-    com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+    TickMarks.saved(blockEntity);
     }
     
     /**

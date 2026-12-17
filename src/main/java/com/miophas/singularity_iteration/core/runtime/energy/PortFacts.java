@@ -27,6 +27,15 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import com.miophas.singularity_iteration.core.api.energy.ICableBlock;
+import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource;
+import com.miophas.singularity_iteration.core.api.machine.IEnergyBlock;
+import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyCore;
+import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 0.1.11.400: what the engine reads from one block: its storage and capacity, its faces, its packet policy, its limits,
@@ -108,13 +117,13 @@ final class PortFacts {
             for (Direction side : Direction.values()) if (wire.isDirectionBlocked(side))
                 result &= ~(1 << side.get3DDataValue());
         }
-        if (tile instanceof com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile colored
+        if (tile instanceof IColoredEnergyTile colored
                 && tile.getLevel() instanceof ServerLevel level) {
             for (Direction side : Direction.values()) {
                 if (colored.getEnergyColor(side) == null) continue;
                 var at = tile.getBlockPos().relative(side);
                 var chunk = level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
-                if (chunk != null && !com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile.connects(
+                if (chunk != null && !IColoredEnergyTile.connects(
                         tile, chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK), side))
                     result &= ~(1 << side.ordinal());
             }
@@ -197,12 +206,12 @@ final class PortFacts {
             var role = profile == null ? null : profile.role();
             storage = role != EnergyNodeProfile.Role.CONSUMER && (role == EnergyNodeProfile.Role.STORAGE || storageBlock(tile));
             conductorFaces = faceMask(tile);
-            emitters = tile instanceof com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource ? null : emissionPositions(tile);
+            emitters = tile instanceof IEnergyEmissionSource ? null : emissionPositions(tile);
         }
         private static boolean storageBlock(BlockEntity tile) {
             return tile instanceof AbstractEnergyStorageBlockEntity
-                || tile instanceof com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyCore
-                || tile instanceof com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
+                || tile instanceof MultiblockEnergyCore
+                || tile instanceof MultiblockEnergyPart;
         }
     }
 
@@ -229,7 +238,7 @@ final class PortFacts {
      * positions of a multi-block source, else the tile position only.
      */
     static List<BlockPos> emissionPositions(BlockEntity tile){
-        return tile instanceof com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource reactor
+        return tile instanceof IEnergyEmissionSource reactor
             ?reactor.electricalContactPositions():List.of(tile.getBlockPos());
     }
 
@@ -240,7 +249,7 @@ final class PortFacts {
      */
     static Long tierReceiverLimit(BlockEntity tile) {
         if (tile instanceof EnergyComponentHost host) return host.energyComponent().tier().getPowerRating();
-        if (tile instanceof com.miophas.singularity_iteration.core.api.machine.IEnergyBlock block) return block.getEffectiveCableTier().getPowerRating();
+        if (tile instanceof IEnergyBlock block) return block.getEffectiveCableTier().getPowerRating();
         return null;
     }
 
@@ -282,7 +291,7 @@ final class PortFacts {
     static EnergyPacketPolicy packetPolicy(BlockEntity tile, EnergyNodeProfile profile,
             CustomEUEnergyStorage.NetworkQuote quote, EnergyPacketPolicy known) {
         if (tile instanceof IEnergyPacketSource provider) {
-            var own = java.util.Objects.requireNonNull(provider.getEnergyPacketPolicy(), "energy packet policy");
+            var own = Objects.requireNonNull(provider.getEnergyPacketPolicy(), "energy packet policy");
             return own.equals(known) ? known : own;
         }
         int count = tile instanceof IEnergySource source
@@ -303,13 +312,13 @@ final class PortFacts {
         var known = TIER_FUSE_LIMITS.get(type);
         if (known != null) return known.orElse(null);
         var block = BuiltInRegistries.BLOCK.get(type);
-        Long limit = block instanceof com.miophas.singularity_iteration.core.api.energy.ICableBlock cable
+        Long limit = block instanceof ICableBlock cable
             ? Long.valueOf(cable.getCableTier().getConductorBreakdownEnergy()) : null;
-        TIER_FUSE_LIMITS.put(type, java.util.Optional.ofNullable(limit));
+        TIER_FUSE_LIMITS.put(type, Optional.ofNullable(limit));
         return limit;
     }
 
-    static final java.util.concurrent.ConcurrentHashMap<ResourceLocation, java.util.Optional<Long>> TIER_FUSE_LIMITS = new java.util.concurrent.ConcurrentHashMap<>();
+    static final ConcurrentHashMap<ResourceLocation, Optional<Long>> TIER_FUSE_LIMITS = new ConcurrentHashMap<>();
 
     /** The fuse limit of a conductor type: its cable tier, else its registry profile, else {@code null}. */
     static Long fuseLimit(ResourceLocation type) {

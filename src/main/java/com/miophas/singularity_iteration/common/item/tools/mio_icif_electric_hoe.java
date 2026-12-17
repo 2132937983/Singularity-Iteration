@@ -60,6 +60,9 @@ import net.neoforged.neoforge.event.enchanting.GetEnchantmentLevelEvent;
 import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick;
 import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick_upgraded;
 import com.miophas.singularity_iteration.common.item.resource.MatronFertilizerItem;
+import com.miophas.singularity_iteration.common.util.mio_icif_tags;
+import java.util.function.Consumer;
+import net.minecraft.world.item.Item;
 
 /**
  * 电动锄（Electric Hoe，对应 IC2 1.12.2 的 {@code ic2:electric_hoe}）。
@@ -361,7 +364,7 @@ public class mio_icif_electric_hoe extends mio_icif_tool_elc
 
         int harvested = 0;
         // 0.1.11.196 (T3, M-12): the drops of the whole chain are merged and land at the clicked crop, with one sound
-        List<ItemStack> drops = new java.util.ArrayList<>();
+        List<ItemStack> drops = new ArrayList<>();
         while (!queue.isEmpty() && harvested < MAX_CHAIN_HARVESTS && visited.size() <= MAX_CHAIN_VISITS) {
             if (!hasEnoughEnergy(stack)) break;
             BlockPos pos = queue.poll();
@@ -397,14 +400,14 @@ public class mio_icif_electric_hoe extends mio_icif_tool_elc
 
     /** Merges equal stacks and splits them into full stacks, so a big field drops a few item entities, not hundreds. */
     private static List<ItemStack> mergeDrops(List<ItemStack> drops) {
-        List<ItemStack> merged = new java.util.ArrayList<>();
+        List<ItemStack> merged = new ArrayList<>();
         for (ItemStack drop : drops) {
             if (drop.isEmpty()) continue;
             ItemStack into = null;
             for (ItemStack m : merged) if (ItemStack.isSameItemSameComponents(m, drop)) { into = m; break; }
             if (into == null) merged.add(drop.copy()); else into.grow(drop.getCount());
         }
-        List<ItemStack> out = new java.util.ArrayList<>();
+        List<ItemStack> out = new ArrayList<>();
         for (ItemStack m : merged) {
             int max = Math.max(1, m.getMaxStackSize());
             while (m.getCount() > max) out.add(m.split(max));
@@ -425,10 +428,10 @@ public class mio_icif_electric_hoe extends mio_icif_tool_elc
         if (replanted != null) {
             if (level instanceof ServerLevel serverLevel) {
                 // Block.getDrops 会查询工具的时运等级，本工具通过 GetEnchantmentLevelEvent 自带时运 3
-                List<ItemStack> drops = new java.util.ArrayList<>(Block.getDrops(state, serverLevel, pos, null, player, stack));
+                List<ItemStack> drops = new ArrayList<>(Block.getDrops(state, serverLevel, pos, null, player, stack));
                 level.setBlock(pos, replanted, Block.UPDATE_ALL);
                 // 0.1.11.196 (T3, M-12): replanting takes one seed from the harvest, as a player replanting by hand does
-                net.minecraft.world.item.Item seed = state.getBlock().asItem();
+                Item seed = state.getBlock().asItem();
                 for (ItemStack drop : drops) {
                     if (drop.is(seed)) { drop.shrink(1); break; }
                 }
@@ -671,15 +674,15 @@ public class mio_icif_electric_hoe extends mio_icif_tool_elc
     public float getDestroySpeed(ItemStack stack, BlockState state) {
         if (!hasEnoughEnergy(stack)) return 1.0F;
         // 0.1.10.39: crop sticks break at once (by hand they take 1.5 s, and a slip breaks the wrong one)
-        if (state.is(com.miophas.singularity_iteration.common.util.mio_icif_tags.CROP_STICKS)) return CROP_STICK_SPEED;
-        if (state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_HOE)) return HOE_EFFICIENCY;
+        if (state.is(mio_icif_tags.CROP_STICKS)) return CROP_STICK_SPEED;
+        if (state.is(BlockTags.MINEABLE_WITH_HOE)) return HOE_EFFICIENCY;
         return 1.0F;
     }
 
     @Override
     public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
         if (!hasEnoughEnergy(stack)) return false;
-        return state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_HOE);
+        return state.is(BlockTags.MINEABLE_WITH_HOE);
     }
 
     @Override
@@ -697,7 +700,7 @@ public class mio_icif_electric_hoe extends mio_icif_tool_elc
 
     @Override
     public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity,
-            java.util.function.Consumer<net.minecraft.world.item.Item> onBroken) {
+            Consumer<Item> onBroken) {
         return 0;
     }
 

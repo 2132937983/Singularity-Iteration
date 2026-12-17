@@ -13,6 +13,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.MioIcifAPI;
+import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * Machine work complete event.
@@ -116,7 +119,7 @@ public class MachineWorkCompleteEvent extends Event {
             if (storage != null && storage.getCableTier() != null) {
                 return storage.getCableTier();
             }
-            return com.miophas.singularity_iteration.core.api.MioIcifAPI.instance()
+            return MioIcifAPI.instance()
                 .getEnergyNetAPI().getDefaultCableTier();
         }
         @Override public ItemStack getInputItem() {
@@ -125,8 +128,8 @@ public class MachineWorkCompleteEvent extends Event {
         }
         @Override public ItemStack getOutputItem() { return ItemStack.EMPTY; }
         @Override public Collection<ItemStack> getInputItems() {
-            com.miophas.singularity_iteration.core.api.machine.ISlotLayout layout = machine.getSlotLayout();
-            net.neoforged.neoforge.items.IItemHandler handler = machine.getItemHandler();
+            ISlotLayout layout = machine.getSlotLayout();
+            IItemHandler handler = machine.getItemHandler();
             if (handler == null || layout == null) return Collections.emptyList();
             int[] inputSlots = layout.getInputSlots();
             List<ItemStack> items = new ArrayList<>(inputSlots.length);

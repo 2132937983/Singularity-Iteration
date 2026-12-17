@@ -28,6 +28,9 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import java.util.function.BiConsumer;
+import java.util.function.IntFunction;
 
 /**
  * IC2 1.12 {@code TileEntityAbstractRCI} (2.8.221): the Redstone (RSH) and Lapis (LZH) Coolant Injectors.
@@ -97,7 +100,7 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
     /** IC2 {@code InvSlotUpgrade.accepts}: only upgrades for item consuming machines (the pulling upgrade). */
     @Override
     public boolean acceptsUpgrade(int slot, ItemStack stack) {
-        return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade upgrade
+        return stack.getItem() instanceof mio_icif_upgrade upgrade
             && upgrade.isSuitableFor(stack, getUpgradableProperties());
     }
 
@@ -172,7 +175,7 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
     }
 
     /** Each condensator that needs it takes 1 coolant and 1,000 EU (coolant first, as in IC2) and is emptied. */
-    private void refill(int size, java.util.function.IntFunction<ItemStack> get, java.util.function.BiConsumer<Integer, ItemStack> set) {
+    private void refill(int size, IntFunction<ItemStack> get, BiConsumer<Integer, ItemStack> set) {
         boolean changed = false;
         for (int i = 0; i < size; i++) {
             ItemStack part = get.apply(i);

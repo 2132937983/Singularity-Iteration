@@ -28,6 +28,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 @SuppressWarnings("null")
 public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEntity implements ShaftMachine {
@@ -73,7 +80,7 @@ public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEnti
     public mio_icif_turbo_kinetic_generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type != null ? type : mio_icif_block_entities.TURBO_KINETIC_GENERATOR_ENTITY_TYPE.get(),
               SlotLayout.builder().extra(2).build(), ENERGY_GENERATION_RATE, ENERGY_CAPACITY, MAX_RECEIVE, MAX_EXTRACT, CableTier.HV);
-        this.kineticStorage = new KineticReceiver(20000, 2000, () -> com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this));
+        this.kineticStorage = new KineticReceiver(20000, 2000, () -> TickMarks.saved(this));
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_turbo_kinetic_generator blockEntity) {
@@ -96,18 +103,18 @@ public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEnti
         long euAfter = blockEntity.getEnergyStorage().getAmount();
         blockEntity.lastProduction = euAfter - euBefore;
         // 0.1.11.79: EU made from kinetic energy: "Full of Kinetics" for players nearby (checked once a second)
-        if (blockEntity.lastProduction > 0 && level.getGameTime() % 20 == 0) com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(level, pos, "kinetic_running", "running");
+        if (blockEntity.lastProduction > 0 && level.getGameTime() % 20 == 0) MioAchievements.at(level, pos, "kinetic_running", "running");
 
         blockEntity.chargeItems();
 
         boolean shouldBeActive = blockEntity.isBurning();
-        boolean isActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
+        boolean isActive = state.getValue(StandardMachineBlock.ACTIVE);
         if (shouldBeActive != isActive) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, shouldBeActive), 3);
+            level.setBlock(pos, state.setValue(StandardMachineBlock.ACTIVE, shouldBeActive), 3);
         }
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /**
@@ -117,15 +124,15 @@ public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEnti
      * "nothing in front" and got the full rate. With nothing in front the rate stays, for the KU left in the buffer.
      */
     private void updateEffectivePercent(Level level, BlockPos pos, BlockState state) {
-        Direction facing = state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        net.minecraft.world.level.block.entity.BlockEntity adjacentBe = level.getBlockEntity(pos.relative(facing));
+        Direction facing = state.getValue(BlockStateProperties.FACING);
+        BlockEntity adjacentBe = level.getBlockEntity(pos.relative(facing));
         if (adjacentBe == null) return;
         effectivePercent = isNaturalKineticSource(adjacentBe) ? EFFECTIVE_PERCENT_NATURAL : EFFECTIVE_PERCENT_ARTIFICIAL;
     }
 
-    private boolean isNaturalKineticSource(net.minecraft.world.level.block.entity.BlockEntity be) {
-        return be instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator
-            || be instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
+    private boolean isNaturalKineticSource(BlockEntity be) {
+        return be instanceof mio_icif_Wind_Kinetic_Generator
+            || be instanceof mio_icif_Water_Kinetic_Generator;
     }
 
     private void pullKineticFromFront() {
@@ -133,7 +140,7 @@ public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEnti
         if (space <= 0) return;
 
         Direction facing = getBlockState().getValue(
-            net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+            BlockStateProperties.FACING);
 
         IMioIcifCapabilities.IKineticStorage source = KineticOutput.neighbour(this, facing);
 
@@ -184,7 +191,7 @@ public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEnti
             return null;
         }
         Direction facing = getBlockState().getValue(
-            net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+            BlockStateProperties.FACING);
         if (side == facing) {
             return kineticStorage;
         }

@@ -16,6 +16,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * A Mass Fabricator amplifier (IC2 matter amplifier, like scrap): one item that matches the ingredient
@@ -85,7 +86,7 @@ public class MassFabricatorRecipe implements Recipe<mio_icif_SingleItemRecipeInp
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.IRON_BLOCK);
+        return new ItemStack(Blocks.IRON_BLOCK);
     }
 
     public static final class Serializer implements RecipeSerializer<MassFabricatorRecipe> {

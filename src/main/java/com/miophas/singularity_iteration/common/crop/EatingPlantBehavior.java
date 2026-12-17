@@ -12,6 +12,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import java.util.Collections;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 final class EatingPlantBehavior {
     private EatingPlantBehavior() {}
@@ -26,23 +33,23 @@ final class EatingPlantBehavior {
         }
         double x = pos.getX() + 0.5, z = pos.getZ() + 0.5;
         var entities = world.getEntitiesOfClass(LivingEntity.class, new AABB(x - 1, pos.getY(), z - 1, x + 1, pos.getY() + 2, z + 1));
-        for (int i = entities.size() - 1; i > 0; i--) java.util.Collections.swap(entities, i, world.random.nextInt(i + 1));
+        for (int i = entities.size() - 1; i > 0; i--) Collections.swap(entities, i, world.random.nextInt(i + 1));
         for (LivingEntity entity : entities) {
             if (entity instanceof Player player && (player.isCreative() || player.isSpectator())) continue;
             entity.setDeltaMovement((x - entity.getX()) * 0.5, Math.min(-0.05, entity.getDeltaMovement().y), (z - entity.getZ()) * 0.5);
             entity.hurtMarked = true;
-            entity.hurt(new net.minecraft.world.damagesource.DamageSource(world.registryAccess()
-                .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(
-                    net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "crop_eating")))), crop.getGrowthStage() * 2);
+            entity.hurt(new DamageSource(world.registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(
+                    ResourceKey.create(Registries.DAMAGE_TYPE,
+                        ResourceLocation.fromNamespaceAndPath("mio_icif", "crop_eating")))), crop.getGrowthStage() * 2);
             boolean metal = false;
             if (entity instanceof Player) for (ItemStack armor : entity.getArmorSlots()) {
                 if (armor.getItem() instanceof com.miophas.singularity_iteration.core.api.armor.IMetalArmor metalArmor
                         && metalArmor.isMetalArmor(armor, entity)) metal = true;
                 if (armor.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IMetalArmor metalArmor
                         && metalArmor.isMetalArmor(armor, (Player) entity)) metal = true;
-                if (armor.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "metal_armor")))) metal = true;
+                if (armor.is(TagKey.create(Registries.ITEM,
+                        ResourceLocation.fromNamespaceAndPath("mio_icif", "metal_armor")))) metal = true;
             }
             if (!metal) {
                 entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 64, 50));
@@ -64,6 +71,6 @@ final class EatingPlantBehavior {
      * 印を付ける。付けないとチャンク保存で腐った肉のドロップが失われることがある。
      */
     private static void markDirty(IPlanter crop) {
-        if (crop instanceof net.minecraft.world.level.block.entity.BlockEntity entity) entity.setChanged();
+        if (crop instanceof BlockEntity entity) entity.setChanged();
     }
 }

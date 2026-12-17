@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import java.util.Arrays;
+
 /**
  * 0.1.10.31 (S-4): when a player wearing the quantum boots makes a boost jump or lands hard, and when the quantum leggings
  * sprint. Pure (java.* only); {@code SuitMotionFx} feeds it once per client tick for every nearby player.
@@ -75,7 +77,7 @@ public final class MotionFxRules {
                 air = !onGround && !flight;
                 jumped = true;                       // no boost jump out of a flight or out of nowhere
                 groundY = maxY = target;
-                java.util.Arrays.fill(fall, 0);
+                Arrays.fill(fall, 0);
                 return NONE;
             }
             if (!onGround) {
@@ -84,7 +86,7 @@ public final class MotionFxRules {
                     jumped = false;
                     airTicks = 0;
                     maxY = Math.max(y, target);
-                    java.util.Arrays.fill(fall, 0);
+                    Arrays.fill(fall, 0);
                 }
                 airTicks++;
                 maxY = Math.max(maxY, Math.max(y, target));

@@ -22,6 +22,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.block.ConnectedFaces;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.LevelAccessor;
 
 /**
  * 终极混合太阳能发电机方块
@@ -33,12 +36,12 @@ public class mio_icif_Block_UltimateHybridSolarPanel extends mio_icif_entity_blo
 
     public mio_icif_Block_UltimateHybridSolarPanel(Properties properties) {
         super(properties);
-        this.registerDefaultState(com.miophas.singularity_iteration.common.block.ConnectedFaces.none(this.defaultBlockState()));   // 0.1.11.269
+        this.registerDefaultState(ConnectedFaces.none(this.defaultBlockState()));   // 0.1.11.269
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        com.miophas.singularity_iteration.common.block.ConnectedFaces.add(builder);   // 0.1.11.269
+        ConnectedFaces.add(builder);   // 0.1.11.269
         builder.add(ACTIVE);
         super.createBlockStateDefinition(builder);
     }
@@ -56,7 +59,7 @@ public class mio_icif_Block_UltimateHybridSolarPanel extends mio_icif_entity_blo
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         // 0.1.11.154: not where the cells its model reaches into are taken (SolarFootprint)
-        return com.miophas.singularity_iteration.common.block.ConnectedFaces.of(SolarFootprint.place(context, this.defaultBlockState()
+        return ConnectedFaces.of(SolarFootprint.place(context, this.defaultBlockState()
             .setValue(FACING, context.getHorizontalDirection().getOpposite())
             .setValue(ACTIVE, false)), context.getLevel(), context.getClickedPos());
     }
@@ -93,8 +96,8 @@ public class mio_icif_Block_UltimateHybridSolarPanel extends mio_icif_entity_blo
 
     /** 0.1.11.269: a face follows the block beside it (connected textures). */
     @Override
-    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighborState,
-            net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, net.minecraft.core.BlockPos neighborPos) {
-        return com.miophas.singularity_iteration.common.block.ConnectedFaces.update(super.updateShape(state, direction, neighborState, level, pos, neighborPos), direction, neighborState);
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
+            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return ConnectedFaces.update(super.updateShape(state, direction, neighborState, level, pos, neighborPos), direction, neighborState);
     }
 }

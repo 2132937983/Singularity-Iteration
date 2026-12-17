@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.network.chat.Component;
 
 @SuppressWarnings("null")
 public class mio_icif_block_teleporter_elc extends mio_icif_entity_block {
@@ -68,10 +69,10 @@ public class mio_icif_block_teleporter_elc extends mio_icif_entity_block {
             if (blockEntity instanceof mio_icif_teleporter_elc teleporter) {
                 if (teleporter.hasTarget()) {
                     BlockPos target = teleporter.getTargetPos();
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                    player.sendSystemMessage(Component.translatable(
                         "block.mio_icif.teleporter_elc.linked", target.getX(), target.getY(), target.getZ()));
                 } else {
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                    player.sendSystemMessage(Component.translatable(
                         "block.mio_icif.teleporter_elc.unlinked"));
                 }
             }

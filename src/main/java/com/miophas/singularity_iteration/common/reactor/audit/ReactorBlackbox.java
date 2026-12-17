@@ -7,6 +7,11 @@ import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
+import com.miophas.singularity_iteration.core.runtime.reactor.ReactorCycle;
+import java.util.Arrays;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 0.1.10.12: the flight recorder of one nuclear reactor. The reactor writes one {@link Sample} per
@@ -76,14 +81,14 @@ public final class ReactorBlackbox {
         }
 
         /** The slot of {@code stack} with its cycle state {@code part} (null: not a reactor component). */
-        public static Slot of(net.minecraft.world.item.ItemStack stack, com.miophas.singularity_iteration.core.runtime.reactor.ReactorCycle.Part part) {
+        public static Slot of(ItemStack stack, ReactorCycle.Part part) {
             if (stack.isEmpty()) return EMPTY;
-            String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
             int flags = id.contains("deplete") ? FLAG_DEPLETED : 0;
             if (part == null) return new Slot(id, -1, 0, 0, 0, 0, flags);
             int max = 0;
-            if (part.profile().kind() == com.miophas.singularity_iteration.core.runtime.reactor.ReactorCycle.Kind.FUEL) {
-                var durability = stack.get(com.miophas.singularity_iteration.common.registry.mio_icif_data_components.FUEL_ROD_DURABILITY.get());
+            if (part.profile().kind() == ReactorCycle.Kind.FUEL) {
+                var durability = stack.get(mio_icif_data_components.FUEL_ROD_DURABILITY.get());
                 max = durability == null ? 0 : durability.maxUses();
             }
             return new Slot(id, part.profile().kind().ordinal(), part.stored(), part.profile().capacity(), part.remaining(), max, flags);
@@ -101,7 +106,7 @@ public final class ReactorBlackbox {
     private Slot[] layout = filled();
     private int automationIn, automationOut, dropped;
 
-    private static Slot[] filled() { Slot[] s = new Slot[54]; java.util.Arrays.fill(s, Slot.EMPTY); return s; }
+    private static Slot[] filled() { Slot[] s = new Slot[54]; Arrays.fill(s, Slot.EMPTY); return s; }
 
     /** Counts an item that automation put in or took out (counted into the next sample). */
     public void automation(boolean insert) { if (insert) automationIn++; else automationOut++; }

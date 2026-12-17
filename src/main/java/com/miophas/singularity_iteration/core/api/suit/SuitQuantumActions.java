@@ -7,6 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * <p><b>EN:</b> Quantum actions of addon units (public API since 0.1.10.0). Register the unit with
@@ -43,8 +45,8 @@ public final class SuitQuantumActions {
     public static void register(ResourceLocation unit, SuitActionSpec spec, SuitActionBehavior behavior) {
         if (unit.getNamespace().isEmpty() || "minecraft".equals(unit.getNamespace()))
             throw new IllegalArgumentException("an action unit id needs the addon namespace: " + unit);
-        java.util.Objects.requireNonNull(spec, "spec");
-        java.util.Objects.requireNonNull(behavior, "behavior");
+        Objects.requireNonNull(spec, "spec");
+        Objects.requireNonNull(behavior, "behavior");
         ENTRIES.put(unit.toString(), new Entry(unit, spec, behavior));
     }
 
@@ -54,7 +56,7 @@ public final class SuitQuantumActions {
 
     /** EN: All registered actions in registration order (a copy). ZH: 按注册顺序的全部行动（副本）。JA: 登録順のすべてのアクション（コピー）。 */
     public static Collection<Entry> all() {
-        synchronized (ENTRIES) { return java.util.List.copyOf(ENTRIES.values()); }
+        synchronized (ENTRIES) { return List.copyOf(ENTRIES.values()); }
     }
 
     /** EN: True when no action is registered. ZH: 没有注册任何行动时为真。JA: アクションが 1 つも登録されていなければ真。 */

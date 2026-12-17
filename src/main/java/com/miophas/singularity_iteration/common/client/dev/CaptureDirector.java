@@ -43,6 +43,231 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlock;
+import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
+import com.miophas.singularity_iteration.common.armory.ArmoryPieceCall;
+import com.miophas.singularity_iteration.common.armory.ArmoryRemoteService;
+import com.miophas.singularity_iteration.common.armory.SlashBladeCombat;
+import com.miophas.singularity_iteration.common.armory.WingmanCleanSlate;
+import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
+import com.miophas.singularity_iteration.common.armory.WingmanCommands;
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.armory.WingmanMode;
+import com.miophas.singularity_iteration.common.armory.WingmanOrder;
+import com.miophas.singularity_iteration.common.armory.WingmanPilot;
+import com.miophas.singularity_iteration.common.armory.WingmanService;
+import com.miophas.singularity_iteration.common.armory.blade.BladeCore;
+import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
+import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
+import com.miophas.singularity_iteration.common.block.wire.WireCasing;
+import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_block_foam_entity;
+import com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_QuantumGenerator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_stirling_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_creative_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_diesel_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_geo_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_rt_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_stirling_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_water_generator;
+import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_rt_heat_generator;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_steam_kinetic_generator;
+import com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator;
+import com.miophas.singularity_iteration.common.blockentity.mio_icif_wire;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_condenser;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_neutron_polymerizer;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_repressurizer;
+import com.miophas.singularity_iteration.common.blockentity.reactor.NukeRadiationZoneManager;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_nuke;
+import com.miophas.singularity_iteration.common.blockentity.wiring.mio_icif_wireless_power_transmission_node;
+import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
+import com.miophas.singularity_iteration.common.builder.BlueprintReader;
+import com.miophas.singularity_iteration.common.client.armory.ArmoryScreen;
+import com.miophas.singularity_iteration.common.client.armory.ArmoryToastOverlay;
+import com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer;
+import com.miophas.singularity_iteration.common.client.armory.CommandWheelClient;
+import com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen;
+import com.miophas.singularity_iteration.common.client.armory.HoloTable;
+import com.miophas.singularity_iteration.common.client.armory.PieceCallScreen;
+import com.miophas.singularity_iteration.common.client.armory.SquadClient;
+import com.miophas.singularity_iteration.common.client.builder.BuilderGhosts;
+import com.miophas.singularity_iteration.common.client.integration.jei.JeiBridge;
+import com.miophas.singularity_iteration.common.client.machine.MachineSoundManager;
+import com.miophas.singularity_iteration.common.client.render.PhaseBursts;
+import com.miophas.singularity_iteration.common.client.screen.EnergyTerminalScreen;
+import com.miophas.singularity_iteration.common.client.screen.GridScadaScreen;
+import com.miophas.singularity_iteration.common.client.screen.IdCardScreen;
+import com.miophas.singularity_iteration.common.client.screen.ProtectionSettingsScreen;
+import com.miophas.singularity_iteration.common.client.screen.TradeTerminalScreen;
+import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features;
+import com.miophas.singularity_iteration.common.client.split.EntityShatters;
+import com.miophas.singularity_iteration.common.client.split.EntitySplits;
+import com.miophas.singularity_iteration.common.client.split.EntityTides;
+import com.miophas.singularity_iteration.common.client.suit.FcsClient;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.client.suit.FlightImpactClient;
+import com.miophas.singularity_iteration.common.client.suit.HoloMap;
+import com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen;
+import com.miophas.singularity_iteration.common.client.suit.LightTrails;
+import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
+import com.miophas.singularity_iteration.common.client.suit.NozzleDraw;
+import com.miophas.singularity_iteration.common.client.suit.OreScanner;
+import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
+import com.miophas.singularity_iteration.common.client.suit.SuitKeyframes;
+import com.miophas.singularity_iteration.common.energy.ChunkLoaderPolicy;
+import com.miophas.singularity_iteration.common.energy.GeomagPhysics;
+import com.miophas.singularity_iteration.common.exchange.IdCards;
+import com.miophas.singularity_iteration.common.exchange.TerminalPackets;
+import com.miophas.singularity_iteration.common.fusion.FusionDemo;
+import com.miophas.singularity_iteration.common.fusion.FusionPlasma;
+import com.miophas.singularity_iteration.common.item.armor.ArmorFeatureSlots;
+import com.miophas.singularity_iteration.common.item.lathe.LatheTurningBlanksItem;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
+import com.miophas.singularity_iteration.common.item.reactor.ReactorConfigCardItem;
+import com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactors;
+import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner;
+import com.miophas.singularity_iteration.common.item.tuning.ITunableItem;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
+import com.miophas.singularity_iteration.common.menu.generator.FluidReactorMenu;
+import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
+import com.miophas.singularity_iteration.common.network.KeyboardStatePacket;
+import com.miophas.singularity_iteration.common.network.mio_icif_KeyboardManager;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
+import com.miophas.singularity_iteration.common.split.EntitySplitPacket;
+import com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity;
+import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
+import com.miophas.singularity_iteration.common.suit.SuitRegistry;
+import com.miophas.singularity_iteration.common.suit.SuitSensorData;
+import com.miophas.singularity_iteration.common.suit.UnitRef;
+import com.miophas.singularity_iteration.common.suit.core.FrameCore;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
+import com.miophas.singularity_iteration.core.api.MioIcifAPI;
+import com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge;
+import com.miophas.singularity_iteration.core.api.item.EnergySaving;
+import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
+import com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
+import com.miophas.singularity_iteration.core.runtime.world.WindSim;
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
+import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.Supplier;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.ChatVisiblity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Development-only screenshot director (excluded from the release jar).
@@ -63,23 +288,23 @@ public final class CaptureDirector {
     private static void hover(Minecraft mc, int gx, int gy) {
         double scale = mc.getWindow().getGuiScale();
         double px = 2, py = mc.getWindow().getScreenHeight() - 2;
-        if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> acs && gx > -1000) {
+        if (mc.screen instanceof AbstractContainerScreen<?> acs && gx > -1000) {
             px = (acs.getGuiLeft() + gx) * scale;
             py = (acs.getGuiTop() + gy) * scale;
         }
         try {
-            var m = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onMove", long.class, double.class, double.class);
+            var m = MouseHandler.class.getDeclaredMethod("onMove", long.class, double.class, double.class);
             m.setAccessible(true);
             m.invoke(mc.mouseHandler, mc.getWindow().getWindow(), px, py);
         } catch (ReflectiveOperationException ignored) { }
     }
 
-    private record Step(int delayTicks, Runnable action, java.util.function.BooleanSupplier until) {
+    private record Step(int delayTicks, Runnable action, BooleanSupplier until) {
         Step(int delayTicks, Runnable action) { this(delayTicks, action, null); }
     }
 
     /** Waits (up to maxTicks) until the condition holds, then runs nothing. */
-    private static void until(int maxTicks, java.util.function.BooleanSupplier condition) {
+    private static void until(int maxTicks, BooleanSupplier condition) {
         STEPS.add(new Step(maxTicks, () -> { }, condition));
     }
 
@@ -117,7 +342,7 @@ public final class CaptureDirector {
      */
     private static void guiBench(Minecraft mc, String name) {
         if (mc.screen == null) return;
-        var g = new net.minecraft.client.gui.GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        var g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
         int mx = -4000, my = 4000;
         for (int i = 0; i < 60; i++) { mc.screen.render(g, mx, my, 0); g.flush(); }
         org.lwjgl.opengl.GL11.glFinish();
@@ -129,7 +354,7 @@ public final class CaptureDirector {
             org.lwjgl.opengl.GL11.glFinish();
             each[i] = System.nanoTime() - t;
         }
-        java.util.Arrays.sort(each);
+        Arrays.sort(each);
         long sum = 0;
         for (long v : each) sum += v;
         org.slf4j.LoggerFactory.getLogger(CaptureDirector.class).info("[guibench] {} ({}) | mean {} us | p50 {} us | p90 {} us",
@@ -204,13 +429,13 @@ public final class CaptureDirector {
             mc.resizeDisplay();
         });
         // JEI builds its runtime after the world is joined
-        until(600, () -> !com.miophas.singularity_iteration.common.client.integration.jei.JeiBridge.categories("mio_icif").isEmpty());
+        until(600, () -> !JeiBridge.categories("mio_icif").isEmpty());
         client(20, () -> {
-            java.util.List<ResourceLocation> uids = "ALL".equals(list)
-                ? com.miophas.singularity_iteration.common.client.integration.jei.JeiBridge.categories("mio_icif")
-                : java.util.Arrays.stream(list.split(",")).map(s -> ResourceLocation.parse(s.contains(":") ? s.strip() : "mio_icif:" + s.strip())).toList();
+            List<ResourceLocation> uids = "ALL".equals(list)
+                ? JeiBridge.categories("mio_icif")
+                : Arrays.stream(list.split(",")).map(s -> ResourceLocation.parse(s.contains(":") ? s.strip() : "mio_icif:" + s.strip())).toList();
             for (var uid : uids) {
-                client(2, () -> com.miophas.singularity_iteration.common.client.integration.jei.JeiBridge.showCategory(uid));
+                client(2, () -> JeiBridge.showCategory(uid));
                 shot(15, "jei/" + uid.getPath());
                 client(1, () -> Minecraft.getInstance().setScreen(null));
             }
@@ -230,10 +455,10 @@ public final class CaptureDirector {
             level.setDayTime(6000);
             sp.setGameMode(GameType.CREATIVE);
             sp.teleportTo(level, 0.5, -60, 0.5, 0, 0);
-            level.setBlock(table, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
+            level.setBlock(table, Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
             level.setBlock(bench, block("producer/block_industrial_workbench").defaultBlockState(), 3);
         });
-        until(600, () -> !com.miophas.singularity_iteration.common.client.integration.jei.JeiBridge.categories("mio_icif").isEmpty());
+        until(600, () -> !JeiBridge.categories("mio_icif").isEmpty());
         transferCase(table, "shaped_8_batbox", true, false, false);
         transferCase(table, "shaped_8_batbox", false, false, false);
         transferCase(table, "shaped_9_mfe", true, false, false);
@@ -256,21 +481,21 @@ public final class CaptureDirector {
                 ItemStack[] options = ingredient.getItems();
                 if (options.length == 0) continue;
                 ItemStack stack = options[0].copyWithCount(1);
-                if (uncutBlank && stack.getItem() instanceof com.miophas.singularity_iteration.common.item.lathe.LatheTurningBlanksItem) {
+                if (uncutBlank && stack.getItem() instanceof LatheTurningBlanksItem) {
                     stack = new ItemStack(stack.getItem());
                 }
-                if (charged && stack.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem) {
-                    var items = com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getItemAPI();
+                if (charged && stack.getItem() instanceof IBatteryItem) {
+                    var items = MioIcifAPI.instance().getItemAPI();
                     items.setBatteryEnergy(stack, items.getBatteryCapacity(stack));
                 }
                 if (hotbar) sp.getInventory().setItem(slot++, stack);
                 else sp.getInventory().add(stack);
             }
             var level = sp.serverLevel();
-            if (level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.CRAFTING_TABLE)) {
-                sp.openMenu(new net.minecraft.world.SimpleMenuProvider((containerId, inventory, player) -> new net.minecraft.world.inventory.CraftingMenu(
-                    containerId, inventory, net.minecraft.world.inventory.ContainerLevelAccess.create(level, at)), net.minecraft.network.chat.Component.literal("Crafting")));
-            } else if (level.getBlockEntity(at) instanceof net.minecraft.world.MenuProvider provider) {
+            if (level.getBlockState(at).is(Blocks.CRAFTING_TABLE)) {
+                sp.openMenu(new SimpleMenuProvider((containerId, inventory, player) -> new CraftingMenu(
+                    containerId, inventory, ContainerLevelAccess.create(level, at)), Component.literal("Crafting")));
+            } else if (level.getBlockEntity(at) instanceof MenuProvider provider) {
                 sp.openMenu(provider);
             }
         });
@@ -278,11 +503,11 @@ public final class CaptureDirector {
             var menu = Minecraft.getInstance().player.containerMenu;
             String line = recipe + (charged ? " charged" : " empty") + (uncutBlank ? " uncut-blank" : "") + (hotbar ? " hotbar" : "")
                 + " in " + menu.getClass().getSimpleName() + ": "
-                + com.miophas.singularity_iteration.common.client.integration.jei.JeiBridge.transferCheck(id) + "\n";
+                + JeiBridge.transferCheck(id) + "\n";
             try {
-                java.nio.file.Files.writeString(java.nio.file.Path.of(OUT, "jei_transfer.txt"), line,
-                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
-            } catch (java.io.IOException ignored) { }
+                Files.writeString(Path.of(OUT, "jei_transfer.txt"), line,
+                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            } catch (IOException ignored) { }
         });
     }
 
@@ -300,39 +525,39 @@ public final class CaptureDirector {
                 // 0.1.11.110: -Dsi.capture.galleryInput=item_id puts 32 of it in slot 0 (machines shot while working)
                 String input = System.getProperty("si.capture.galleryInput");
                 if (input != null && level.getBlockEntity(at) != null) {
-                    var handler = level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity pm
+                    var handler = level.getBlockEntity(at) instanceof AbstractProcessingMachineBlockEntity pm
                         ? pm.getItemHandler() : null;
-                    var item = BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(input));
-                    if (handler instanceof net.neoforged.neoforge.items.IItemHandlerModifiable m) m.setStackInSlot(0, new net.minecraft.world.item.ItemStack(item, 32));
+                    var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(input));
+                    if (handler instanceof IItemHandlerModifiable m) m.setStackInSlot(0, new ItemStack(item, 32));
                     // 0.1.11.115: -Dsi.capture.gallerySlot1=item_id puts one of it in slot 1 (the block cutter's blade)
                     String second = System.getProperty("si.capture.gallerySlot1");
-                    if (second != null && handler instanceof net.neoforged.neoforge.items.IItemHandlerModifiable m2)
-                        m2.setStackInSlot(1, new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(second))));
+                    if (second != null && handler instanceof IItemHandlerModifiable m2)
+                        m2.setStackInSlot(1, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(second))));
                     if (level.getBlockEntity(at) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(e.getEnergyStorageInternal().getCapacity());
                 }
                 // 0.1.11.401: -Dsi.capture.galleryNbt=file loads the SNBT of the file over the block entity's own saved values
                 String nbt = System.getProperty("si.capture.galleryNbt");
                 if (nbt != null && level.getBlockEntity(at) != null) try {
                     var saved = level.getBlockEntity(at).saveWithFullMetadata(level.registryAccess());
-                    level.getBlockEntity(at).loadWithComponents(saved.merge(net.minecraft.nbt.TagParser.parseTag(java.nio.file.Files.readString(java.nio.file.Path.of(nbt)))), level.registryAccess());
-                } catch (com.mojang.brigadier.exceptions.CommandSyntaxException | java.io.IOException e) {
+                    level.getBlockEntity(at).loadWithComponents(saved.merge(TagParser.parseTag(Files.readString(Path.of(nbt)))), level.registryAccess());
+                } catch (CommandSyntaxException | IOException e) {
                     throw new IllegalArgumentException(nbt, e);
                 }
                 // 0.1.11.114: -Dsi.capture.galleryWater=mB fills the machine's tank with water
                 Integer water = Integer.getInteger("si.capture.galleryWater");
                 if (water != null) {
-                    var tank = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, at, null);
-                    if (tank != null) tank.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, water),
-                        net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                    var tank = level.getCapability(Capabilities.FluidHandler.BLOCK, at, null);
+                    if (tank != null) tank.fill(new FluidStack(Fluids.WATER, water),
+                        IFluidHandler.FluidAction.EXECUTE);
                 }
                 sp.teleportTo(level, at.getX() + 0.5, -60, at.getZ() - 2.5, 0, 20);
-                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
+                var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false);
                 level.getBlockState(at).useWithoutItem(level, sp, hit);
                 level.sendBlockUpdated(at, level.getBlockState(at), level.getBlockState(at), 3);
                 // 0.1.11.403: "#fluid" shows a reactor's fluid screen without its pressure vessel, "#scanner" what an OD scanner finds there
-                if (page.equals("fluid") && level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor)
-                    sp.openMenu(new net.minecraft.world.SimpleMenuProvider((menuId, inventory, player) ->
-                        new com.miophas.singularity_iteration.common.menu.generator.FluidReactorMenu(menuId, inventory, reactor), reactor.getDisplayName()));
+                if (page.equals("fluid") && level.getBlockEntity(at) instanceof mio_icif_nuclear_reactor_generator reactor)
+                    sp.openMenu(new SimpleMenuProvider((menuId, inventory, player) ->
+                        new FluidReactorMenu(menuId, inventory, reactor), reactor.getDisplayName()));
                 if (page.equals("scanner")) {
                     String[] ores = {"iron_ore", "coal_ore", "copper_ore", "gold_ore", "diamond_ore", "redstone_ore", "lapis_ore", "emerald_ore",
                         "deepslate_iron_ore", "nether_quartz_ore", "deepslate_gold_ore", "deepslate_coal_ore"};
@@ -343,7 +568,7 @@ public final class CaptureDirector {
                     scanner.use(level, sp, InteractionHand.MAIN_HAND);
                 }
                 // 0.1.11.401: a block that opens its menu only from useItemOn (the industrial workbench)
-                if (sp.containerMenu == sp.inventoryMenu && level.getBlockEntity(at) instanceof net.minecraft.world.MenuProvider menu) sp.openMenu(menu);
+                if (sp.containerMenu == sp.inventoryMenu && level.getBlockEntity(at) instanceof MenuProvider menu) sp.openMenu(menu);
             });
             if (!page.isEmpty()) client(10, () -> galleryPage(page));
             client(Integer.getInteger("si.capture.galleryWait", 20), () -> { });   // 0.1.11.110: longer wait on request
@@ -355,16 +580,16 @@ public final class CaptureDirector {
     }
 
     /** What the page needs to have something to show: an owner, ID cards, or a small grid behind the Energy Terminal. */
-    private static void galleryScene(ServerPlayer sp, net.minecraft.server.level.ServerLevel level, BlockPos at, String page) {
+    private static void galleryScene(ServerPlayer sp, ServerLevel level, BlockPos at, String page) {
         level.getBlockState(at).getBlock().setPlacedBy(level, at, level.getBlockState(at), sp, ItemStack.EMPTY);
         if (page.startsWith("card") || page.equals("5")) {
-            sp.getInventory().setItem(8, new ItemStack(com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.ID_CARD.get(), 16));
+            sp.getInventory().setItem(8, new ItemStack(mio_icif_normal.ID_CARD.get(), 16));
             for (String name : List.of("Steve", "Alexandria_Long"))
-                com.miophas.singularity_iteration.common.exchange.IdCards.issue(sp, new com.mojang.authlib.GameProfile(
-                    net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(name), name), 2, 30);
-            sp.getInventory().setItem(0, com.miophas.singularity_iteration.common.exchange.IdCards.writePersonal(sp));
+                IdCards.issue(sp, new GameProfile(
+                    UUIDUtil.createOfflinePlayerUUID(name), name), 2, 30);
+            sp.getInventory().setItem(0, IdCards.writePersonal(sp));
             sp.getInventory().selected = 0;
-            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));
+            sp.connection.send(new ClientboundSetCarriedItemPacket(0));
         }
         if (!page.startsWith("scada") && !page.equals("protection")) return;
         for (int z = 1; z <= 7; z++) place(level, at.south(z), z == 4 ? "wiring/block_eu_breaker_cable" : "wiring/cable/block_cable", Direction.NORTH);
@@ -379,7 +604,7 @@ public final class CaptureDirector {
     private static void pointerAway() {
         try {
             for (String axis : List.of("xpos", "ypos")) {
-                var f = net.minecraft.client.MouseHandler.class.getDeclaredField(axis);
+                var f = MouseHandler.class.getDeclaredField(axis);
                 f.setAccessible(true);
                 f.setDouble(Minecraft.getInstance().mouseHandler, 1);
             }
@@ -392,27 +617,27 @@ public final class CaptureDirector {
     private static void galleryPage(String page) {
         var mc = Minecraft.getInstance();
         if (page.startsWith("card")) {
-            mc.setScreen(new com.miophas.singularity_iteration.common.client.screen.IdCardScreen());
+            mc.setScreen(new IdCardScreen());
             page = page.substring(4);
         }
         if (page.equals("protection")) {
-            com.miophas.singularity_iteration.common.client.screen.ProtectionSettingsScreen.open(mc.player.blockPosition().south(7));
+            ProtectionSettingsScreen.open(mc.player.blockPosition().south(7));
             return;
         }
-        if (page.startsWith("scada") && mc.screen instanceof com.miophas.singularity_iteration.common.client.screen.EnergyTerminalScreen s) {
-            mc.setScreen(new com.miophas.singularity_iteration.common.client.screen.GridScadaScreen(s.getMenu(), mc.player.getInventory(), s.getTitle()));
+        if (page.startsWith("scada") && mc.screen instanceof EnergyTerminalScreen s) {
+            mc.setScreen(new GridScadaScreen(s.getMenu(), mc.player.getInventory(), s.getTitle()));
             page = page.substring(5);
         }
-        if (mc.screen instanceof com.miophas.singularity_iteration.common.client.screen.TradeTerminalScreen) {
+        if (mc.screen instanceof TradeTerminalScreen) {
             for (int i = 0; i < 2; i++)
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.exchange.TerminalPackets.TAction(
-                    com.miophas.singularity_iteration.common.exchange.TerminalPackets.ORDER_SET, -1, "minecraft:wheat", 64, 20, 4 + i));
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.exchange.TerminalPackets.TAction(
-                com.miophas.singularity_iteration.common.exchange.TerminalPackets.ACCESS_SET, 0, "Steve", 2, 0, 0));
+                PacketDistributor.sendToServer(new TerminalPackets.TAction(
+                    TerminalPackets.ORDER_SET, -1, "minecraft:wheat", 64, 20, 4 + i));
+            PacketDistributor.sendToServer(new TerminalPackets.TAction(
+                TerminalPackets.ACCESS_SET, 0, "Steve", 2, 0, 0));
         }
         try {
             Object owner = mc.screen;
-            java.lang.reflect.Field tab;
+            Field tab;
             try {
                 tab = owner.getClass().getDeclaredField("tab");
             } catch (NoSuchFieldException e) {
@@ -430,16 +655,16 @@ public final class CaptureDirector {
 
     /** Every SI block whose block entity opens a menu (GUI review gallery). */
     private static String[] allMenuBlocks() {
-        java.util.List<String> out = new java.util.ArrayList<>();
+        List<String> out = new ArrayList<>();
         for (var e : BuiltInRegistries.BLOCK.entrySet()) {
             var key = e.getKey().location();
-            if (!key.getNamespace().equals("mio_icif") || !(e.getValue() instanceof net.minecraft.world.level.block.EntityBlock eb)) continue;
+            if (!key.getNamespace().equals("mio_icif") || !(e.getValue() instanceof EntityBlock eb)) continue;
             try {
                 var be = eb.newBlockEntity(BlockPos.ZERO, e.getValue().defaultBlockState());
-                if (be instanceof net.minecraft.world.MenuProvider) out.add(key.getPath());
+                if (be instanceof MenuProvider) out.add(key.getPath());
             } catch (RuntimeException ignored) { }
         }
-        java.util.Collections.sort(out);
+        Collections.sort(out);
         return out.toArray(String[]::new);
     }
 
@@ -452,7 +677,7 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             sp.setGameMode(GameType.CREATIVE);
             ItemStack laser = item("item_tool_laser_miner");
-            if (laser.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(laser, b.getMaxEnergy(laser));
+            if (laser.getItem() instanceof IBatteryItem b) b.setEnergy(laser, b.getMaxEnergy(laser));
             sp.setItemInHand(InteractionHand.MAIN_HAND, laser);
             sp.getAbilities().flying = false;
             sp.onUpdateAbilities();
@@ -478,7 +703,7 @@ public final class CaptureDirector {
         });
         for (int k = 0; k < 2; k++) {
             server(10, sp -> {
-                var type = com.miophas.singularity_iteration.common.item.tools.mio_icif_laser_miner.LASER_BULLET_ENTITY;
+                var type = mio_icif_laser_miner.LASER_BULLET_ENTITY;
                 var bolt = type.create(sp.serverLevel());
                 if (bolt == null) return;
                 bolt.setPos(-5, -58.4, -4);
@@ -496,12 +721,12 @@ public final class CaptureDirector {
             for (var at : new BlockPos[]{new BlockPos(20, -60, 20), new BlockPos(24, -60, 20)})
                 if (level.getBlockEntity(at) instanceof mio_icif_laser_tower tower) tower.getEnergyStorageInternal().setStored(400_000);
             for (int i = 0; i < 3; i++) {
-                var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                var z = EntityType.ZOMBIE.create(level);
                 if (z == null) continue;
                 z.moveTo(17.5 + i * 4, -60, 25.5, 180, 0);
                 z.setNoAi(true);
                 z.setHealth(z.getMaxHealth());
-                z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 2000, 4));
+                z.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 2000, 4));
                 level.addFreshEntity(z);
             }
             sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -540,19 +765,19 @@ public final class CaptureDirector {
         // tachyon tuning sliders
         server(10, sp -> {
             ItemStack gun = item("item_tool_tachyon_disruptor");
-            if (gun.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(gun, b.getMaxEnergy(gun));
-            if (gun.getItem() instanceof com.miophas.singularity_iteration.common.item.tuning.ITunableItem t) {
-                com.miophas.singularity_iteration.common.item.tuning.ITunableItem.set(gun, t.spec(gun, "output"), 150);
-                com.miophas.singularity_iteration.common.item.tuning.ITunableItem.set(gun, t.spec(gun, "multi"), 2);
-                com.miophas.singularity_iteration.common.item.tuning.ITunableItem.set(gun, t.spec(gun, "true_damage"), 50);
+            if (gun.getItem() instanceof IBatteryItem b) b.setEnergy(gun, b.getMaxEnergy(gun));
+            if (gun.getItem() instanceof ITunableItem t) {
+                ITunableItem.set(gun, t.spec(gun, "output"), 150);
+                ITunableItem.set(gun, t.spec(gun, "multi"), 2);
+                ITunableItem.set(gun, t.spec(gun, "true_damage"), 50);
             }
             sp.setItemInHand(InteractionHand.MAIN_HAND, gun);
         });
-        client(10, () -> Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features().select("mainhand")));
+        client(10, () -> Minecraft.getInstance().setScreen(new mio_icif_gui_armor_features().select("mainhand")));
         shot(15, "scene2/tachyon_tuning");
         client(2, () -> Minecraft.getInstance().setScreen(null));
         server(2, sp -> sp.setItemInHand(InteractionHand.MAIN_HAND, item("item_trinket_life_support_ring")));
-        client(10, () -> Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features().select("mainhand")));
+        client(10, () -> Minecraft.getInstance().setScreen(new mio_icif_gui_armor_features().select("mainhand")));
         shot(15, "scene2/ring_tuning");
         client(2, () -> Minecraft.getInstance().setScreen(null));
         // held models: tachyon (third person) and the light generator with a visible light marker
@@ -601,8 +826,8 @@ public final class CaptureDirector {
                 armory.rename(sp, 1, "Parade Gold");
             }
             level.setBlock(showcaseAt, block("producer/block_armor_showcase").defaultBlockState()
-                .setValue(com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlock.FACING, Direction.EAST), 3);
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(showcaseAt), Direction.UP, showcaseAt, false);
+                .setValue(ArmorShowcaseBlock.FACING, Direction.EAST), 3);
+            var hit = new BlockHitResult(Vec3.atCenterOf(showcaseAt), Direction.UP, showcaseAt, false);
             for (ItemStack stack : new ItemStack[]{new ItemStack(Items.NETHERITE_HELMET), new ItemStack(Items.NETHERITE_CHESTPLATE),
                     new ItemStack(Items.NETHERITE_LEGGINGS), new ItemStack(Items.NETHERITE_BOOTS)}) {
                 sp.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -611,7 +836,7 @@ public final class CaptureDirector {
             sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             ItemStack remote = new ItemStack(ArmoryRegistry.REMOTE.get());
             remote.set(ArmoryComponents.TARGET.get(), GlobalPos.of(level.dimension(), armoryAt));
-            if (!com.miophas.singularity_iteration.common.item.armor.ArmorFeatureSlots.write(sp, "curio:charm:0", remote)) sp.getInventory().add(remote);
+            if (!ArmorFeatureSlots.write(sp, "curio:charm:0", remote)) sp.getInventory().add(remote);
             sp.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
             sp.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
             sp.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
@@ -624,20 +849,20 @@ public final class CaptureDirector {
         });
         // console: Armory section (Curios-worn remote, suits + showcase)
         client(20, () -> { Minecraft.getInstance().options.hideGui = false;
-            Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features()
-                .tab(com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features.TAB_ARMORY)); });
+            Minecraft.getInstance().setScreen(new mio_icif_gui_armor_features()
+                .tab(mio_icif_gui_armor_features.TAB_ARMORY)); });
         shot(40, "scene3/console_armory");
         client(2, () -> Minecraft.getInstance().setScreen(null));
         // burst purge + exchange with the showcase, then segmented assembly
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
-        server(5, sp -> com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.handle(sp,
-            com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.SHOWCASE, 0));
+        server(5, sp -> ArmoryRemoteService.handle(sp,
+            ArmoryRemoteService.SHOWCASE, 0));
         for (int f = 0; f < 45; f++) shot(1, String.format("scene3/burst/f%03d", f));
         for (int f = 0; f < 70; f++) shot(2, String.format("scene3/assembly/f%03d", f));
         shot(20, "scene3/after_exchange");
         // summon the Armory suit (netherite bursts off and flies home to the Armory)
-        server(5, sp -> com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.handle(sp,
-            com.miophas.singularity_iteration.common.armory.ArmoryRemoteService.SUMMON, 0));
+        server(5, sp -> ArmoryRemoteService.handle(sp,
+            ArmoryRemoteService.SUMMON, 0));
         for (int f = 0; f < 60; f++) shot(2, String.format("scene3/summon/f%03d", f));
         client(40, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; });
         // energy statistics: electric suit with features on, a crystal belt charging it
@@ -647,24 +872,24 @@ public final class CaptureDirector {
                 {"LEGS", "armor/item_armor_quantum_leggings"}, {"FEET", "armor/item_armor_nano_boots"}};
             for (String[] p : suit) {
                 ItemStack st = item(p[1]);
-                if (st.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(st, b.getMaxEnergy(st) * 3 / 5);
-                for (var f : com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.features(st))
-                    if (!f.isMode() && !com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.isEnabled(st, f.featureKey()))
-                        com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.toggle(st, f.featureKey());
+                if (st.getItem() instanceof IBatteryItem b) b.setEnergy(st, b.getMaxEnergy(st) * 3 / 5);
+                for (var f : ArmorFeatures.features(st))
+                    if (!f.isMode() && !ArmorFeatures.isEnabled(st, f.featureKey()))
+                        ArmorFeatures.toggle(st, f.featureKey());
                 sp.setItemSlot(EquipmentSlot.valueOf(p[0]), st);
             }
             ItemStack belt = item("item_trinket_energy_crystal_belt");
-            if (belt.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(belt, b.getMaxEnergy(belt) / 2);
-            com.miophas.singularity_iteration.common.item.armor.ArmorFeatureSlots.write(sp, "curio:belt:0", belt);
+            if (belt.getItem() instanceof IBatteryItem b) b.setEnergy(belt, b.getMaxEnergy(belt) / 2);
+            ArmorFeatureSlots.write(sp, "curio:belt:0", belt);
             ItemStack laser = item("item_tool_laser_miner");
-            if (laser.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(laser, b.getMaxEnergy(laser) / 3);
+            if (laser.getItem() instanceof IBatteryItem b) b.setEnergy(laser, b.getMaxEnergy(laser) / 3);
             sp.setItemInHand(InteractionHand.MAIN_HAND, laser);
             sp.setSprinting(true);
         });
-        client(160, () -> Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features()
-            .tab(com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features.TAB_ENERGY)));
+        client(160, () -> Minecraft.getInstance().setScreen(new mio_icif_gui_armor_features()
+            .tab(mio_icif_gui_armor_features.TAB_ENERGY)));
         shot(30, "scene3/console_energy");
-        client(2, () -> Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features()));
+        client(2, () -> Minecraft.getInstance().setScreen(new mio_icif_gui_armor_features()));
         shot(10, "scene3/console_equip");
         // refined machine models: status slits / indicator LEDs (running = glowing), by night and by day
         client(2, () -> { Minecraft.getInstance().setScreen(null); Minecraft.getInstance().options.hideGui = true; });
@@ -678,7 +903,7 @@ public final class CaptureDirector {
                 place(level, at, ids[i], Direction.NORTH);
                 BlockState st = level.getBlockState(at);
                 var lit = st.getBlock().getStateDefinition().getProperty("lit");
-                if (lit instanceof net.minecraft.world.level.block.state.properties.BooleanProperty b && i % 2 == 0) {
+                if (lit instanceof BooleanProperty b && i % 2 == 0) {
                     level.setBlock(at, st.setValue(b, true), 3);
                     level.removeBlockEntity(at);          // display piece: keep the running look without a ticking machine
                 }
@@ -702,7 +927,7 @@ public final class CaptureDirector {
             for (int i = 0; i < users.length; i++) {
                 BlockPos at = new BlockPos(-24 + i, -60, 59);
                 place(level, at, users[i], Direction.NORTH);
-                var handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at, null);
+                var handler = level.getCapability(Capabilities.ItemHandler.BLOCK, at, null);
                 if (handler != null) handler.insertItem(0, new ItemStack(i < 2 ? Items.CACTUS : Items.COBBLESTONE, 64), false);
             }
             level.setDayTime(6000);
@@ -710,7 +935,7 @@ public final class CaptureDirector {
         });
         server(240, sp -> {
             var level = sp.serverLevel();
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(term), Direction.SOUTH, term, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(term), Direction.SOUTH, term, false);
             level.getBlockState(term).useWithoutItem(level, sp, hit);
         });
         client(1, () -> Minecraft.getInstance().options.hideGui = false);
@@ -734,7 +959,7 @@ public final class CaptureDirector {
             for (int i = 0; i < ids.length && i < 36; i++) sp.getInventory().setItem(i, item(ids[i]));
         });
         client(20, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false;
-            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+            mc.setScreen(new InventoryScreen(mc.player)); });
         shot(30, "scene4/inventory_icons");
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -751,7 +976,7 @@ public final class CaptureDirector {
             for (int i = 0; i < 4; i++) {
                 BlockPos at = new BlockPos(i, -60, 4);
                 place(level, at, "producer/block_furnace_elc", Direction.NORTH);
-                var items = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at, null);
+                var items = level.getCapability(Capabilities.ItemHandler.BLOCK, at, null);
                 if (items != null && (i == 0 || i == 1)) items.insertItem(0, new ItemStack(Items.CACTUS, 64), false);
                 if (level.getBlockEntity(at) instanceof AbstractEnergyBlockEntity e)
                     e.getEnergyStorageInternal().setStored(i == 0 || i == 2 ? e.getEnergyStorageInternal().getCapacity() : 0);
@@ -804,9 +1029,9 @@ public final class CaptureDirector {
             place(level, new BlockPos(6, -60, 7), "producer/block_furnace_elc", Direction.NORTH);
             place(level, new BlockPos(5, -60, 5), "producer/block_compressor_elc", Direction.NORTH);
             place(level, terminal, "wiring/block_energy_terminal", Direction.SOUTH);
-            var mac = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, new BlockPos(8, -60, 6), null);
+            var mac = level.getCapability(Capabilities.ItemHandler.BLOCK, new BlockPos(8, -60, 6), null);
             if (mac != null) mac.insertItem(0, new ItemStack(Items.COBBLESTONE, 64), false);
-            var fur = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, new BlockPos(6, -60, 7), null);
+            var fur = level.getCapability(Capabilities.ItemHandler.BLOCK, new BlockPos(6, -60, 7), null);
             if (fur != null) fur.insertItem(0, new ItemStack(Items.CACTUS, 64), false);
             // physical fronts: storage sockets, kinetic shafts, heat ports
             String[] fronts = {"wiring/block_bat_box", "wiring/block_cesu", "wiring/block_mfe", "wiring/block_mfsu",
@@ -824,18 +1049,18 @@ public final class CaptureDirector {
         });
         // 1) inventory screens (crashed before: AreaPreview queried InventoryMenu#getType)
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false;
-            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+            mc.setScreen(new InventoryScreen(mc.player)); });
         shot(20, "scene6/inventory_survival");
         client(2, () -> Minecraft.getInstance().setScreen(null));
         server(2, sp -> sp.setGameMode(GameType.CREATIVE));
         client(10, () -> { Minecraft mc = Minecraft.getInstance();
-            mc.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true)); });
+            mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true)); });
         shot(20, "scene6/inventory_creative");
         client(2, () -> Minecraft.getInstance().setScreen(null));
         // 2) energy terminal: local, then global across the transformer
         server(5, sp -> {
             var level = sp.serverLevel();
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(terminal), Direction.NORTH, terminal, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(terminal), Direction.NORTH, terminal, false);
             level.getBlockState(terminal).useWithoutItem(level, sp, hit);
         });
         shot(50, "scene6/terminal_local");
@@ -845,8 +1070,8 @@ public final class CaptureDirector {
         // 3) voltage detector GUI on a bare LV cable
         server(5, sp -> {
             BlockPos cable = new BlockPos(6, -60, 6);
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(cable), Direction.UP, cable, false);
-            sp.getMainHandItem().onItemUseFirst(new net.minecraft.world.item.context.UseOnContext(sp, InteractionHand.MAIN_HAND, hit));
+            var hit = new BlockHitResult(Vec3.atCenterOf(cable), Direction.UP, cable, false);
+            sp.getMainHandItem().onItemUseFirst(new UseOnContext(sp, InteractionHand.MAIN_HAND, hit));
         });
         shot(80, "scene6/meter_cable");
         server(1, ServerPlayer::closeContainer);
@@ -867,14 +1092,14 @@ public final class CaptureDirector {
             sp.setItemSlot(EquipmentSlot.LEGS, item("armor/item_armor_nano_leggings"));
             sp.setItemSlot(EquipmentSlot.FEET, item("armor/item_armor_nano_boots"));
             sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            var stand = new net.minecraft.world.entity.decoration.ArmorStand(level, suitAt.getX() + 1.6, suitAt.getY(), suitAt.getZ() + 0.5);
+            var stand = new ArmorStand(level, suitAt.getX() + 1.6, suitAt.getY(), suitAt.getZ() + 0.5);
             stand.moveTo(suitAt.getX() + 1.6, suitAt.getY(), suitAt.getZ() + 0.5, 180, 0);
             stand.setYHeadRot(180); stand.setYBodyRot(180);
             stand.setItemSlot(EquipmentSlot.HEAD, item("armor/item_armor_quantum_helmet"));
             stand.setItemSlot(EquipmentSlot.CHEST, item("armor/item_armor_quantum_chestplate"));
             stand.setItemSlot(EquipmentSlot.LEGS, item("armor/item_armor_quantum_leggings"));
             stand.setItemSlot(EquipmentSlot.FEET, item("armor/item_armor_quantum_boots"));
-            try { var m = net.minecraft.world.entity.decoration.ArmorStand.class.getDeclaredMethod("setShowArms", boolean.class); m.setAccessible(true); m.invoke(stand, true); } catch (ReflectiveOperationException ignored) { }
+            try { var m = ArmorStand.class.getDeclaredMethod("setShowArms", boolean.class); m.setAccessible(true); m.invoke(stand, true); } catch (ReflectiveOperationException ignored) { }
             level.addFreshEntity(stand);
             sp.getAbilities().flying = false;
             sp.onUpdateAbilities();
@@ -894,8 +1119,8 @@ public final class CaptureDirector {
         shot(30, "scene6/suits_angle_day");
         // 7) Equipment Console appearance tab
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON);
-            mc.setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features()
-                .tab(com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features.TAB_APPEARANCE)); });
+            mc.setScreen(new mio_icif_gui_armor_features()
+                .tab(mio_icif_gui_armor_features.TAB_APPEARANCE)); });
         shot(30, "scene6/console_appearance");
         // 8) classic look: fronts + suits + icons (0.1.10.24: the only look; the experimental pack and its switch are gone)
         shot(20, "scene6/console_appearance_classic");
@@ -914,7 +1139,7 @@ public final class CaptureDirector {
                 "wiring/block_bat_box", "kugenerator/block_wind_kinetic_generator", "hugenerator/block_solid_heat_generator", "generator/block_geo_generator", "wiring/transformer_lv_mv"};
             for (int i = 0; i < ids.length; i++) sp.getInventory().setItem(9 + i, item(ids[i])); });
         client(10, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false;
-            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+            mc.setScreen(new InventoryScreen(mc.player)); });
         shot(20, "scene6/classic_icons");
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -1036,7 +1261,7 @@ public final class CaptureDirector {
                 for (int i = 0; i < 36 && from + i < ids.length; i++) sp.getInventory().setItem(i, item(ids[from + i]));
             });
             client(10, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false;
-                mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+                mc.setScreen(new InventoryScreen(mc.player)); });
             String name = "scene7/items_" + page;
             shot(20, name);
             client(2, () -> Minecraft.getInstance().setScreen(null));
@@ -1049,7 +1274,7 @@ public final class CaptureDirector {
             sp.setItemSlot(EquipmentSlot.CHEST, item("armor/item_armor_nano_chestplate"));
             sp.setItemSlot(EquipmentSlot.LEGS, item("armor/item_armor_nano_leggings"));
             sp.setItemSlot(EquipmentSlot.FEET, item("armor/item_armor_nano_boots"));
-            var stand = new net.minecraft.world.entity.decoration.ArmorStand(level, suitAt.getX() + 1.6, suitAt.getY(), suitAt.getZ() + 0.5);
+            var stand = new ArmorStand(level, suitAt.getX() + 1.6, suitAt.getY(), suitAt.getZ() + 0.5);
             stand.moveTo(suitAt.getX() + 1.6, suitAt.getY(), suitAt.getZ() + 0.5, 180, 0);
             stand.setYHeadRot(180); stand.setYBodyRot(180);
             stand.setItemSlot(EquipmentSlot.HEAD, item("armor/item_armor_quantum_helmet"));
@@ -1087,7 +1312,7 @@ public final class CaptureDirector {
             place(level, new BlockPos(8, -60, 6), "producer/block_furnace_elc", Direction.NORTH);
             place(level, new BlockPos(7, -60, 5), "producer/block_powder_elc", Direction.NORTH);
             place(level, terminal, "wiring/block_energy_terminal", Direction.SOUTH);
-            var fur = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, new BlockPos(8, -60, 6), null);
+            var fur = level.getCapability(Capabilities.ItemHandler.BLOCK, new BlockPos(8, -60, 6), null);
             if (fur != null) fur.insertItem(0, new ItemStack(Items.CACTUS, 64), false);
             for (int i = 0; i < row.length; i++) place(level, new BlockPos(-1 + i, -60, 12), row[i], Direction.NORTH);
             sp.getInventory().clearContent();
@@ -1104,14 +1329,14 @@ public final class CaptureDirector {
         // detector on the alloy cable between the two transformers
         server(1, sp -> {
             BlockPos cable = new BlockPos(4, -60, 6);
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(cable), Direction.UP, cable, false);
-            sp.getMainHandItem().onItemUseFirst(new net.minecraft.world.item.context.UseOnContext(sp, InteractionHand.MAIN_HAND, hit));
+            var hit = new BlockHitResult(Vec3.atCenterOf(cable), Direction.UP, cable, false);
+            sp.getMainHandItem().onItemUseFirst(new UseOnContext(sp, InteractionHand.MAIN_HAND, hit));
         });
         shot(80, "scene8/meter_between_transformers");
         server(1, ServerPlayer::closeContainer);
         server(5, sp -> {
             var level = sp.serverLevel();
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(terminal), Direction.NORTH, terminal, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(terminal), Direction.NORTH, terminal, false);
             level.getBlockState(terminal).useWithoutItem(level, sp, hit);
         });
         shot(50, "scene8/terminal_default_global");
@@ -1123,10 +1348,10 @@ public final class CaptureDirector {
         server(1, sp -> look(sp, 3.5, -59.4, 9.0, 0, 8));
         shot(25, "scene8/default_blocks");
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false;
-            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+            mc.setScreen(new InventoryScreen(mc.player)); });
         shot(20, "scene8/default_items");
-        client(2, () -> { Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features()
-            .tab(com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features.TAB_APPEARANCE)); });
+        client(2, () -> { Minecraft.getInstance().setScreen(new mio_icif_gui_armor_features()
+            .tab(mio_icif_gui_armor_features.TAB_APPEARANCE)); });
         shot(20, "scene8/look_tab_default");
         // 0.1.10.24: the experimental look (built-in pack) is gone, no second set of shots
         client(10, () -> Minecraft.getInstance().stop());
@@ -1142,7 +1367,7 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             sp.setGameMode(GameType.SURVIVAL);
             place(level, miner, "producer/block_advanced_miner_elc", Direction.NORTH);
-            if (level.getBlockEntity(miner) instanceof com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity m) {
+            if (level.getBlockEntity(miner) instanceof AdvancedMinerBlockEntity m) {
                 m.setFilterStack(0, new ItemStack(Items.DIRT));
                 m.setFilterStack(1, new ItemStack(Items.GRASS_BLOCK));
                 m.setFilterStack(4, new ItemStack(Items.DIAMOND_ORE));
@@ -1151,7 +1376,7 @@ public final class CaptureDirector {
                 m.getEnergyStorageInternal().setStored(m.getEnergyStorageInternal().getCapacity());
             }
             look(sp, 2.5, -60, 1.5, 0, 20);
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(miner), Direction.NORTH, miner, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(miner), Direction.NORTH, miner, false);
             level.getBlockState(miner).useWithoutItem(level, sp, hit);
         });
         client(5, () -> Minecraft.getInstance().options.hideGui = false);
@@ -1168,10 +1393,10 @@ public final class CaptureDirector {
             Minecraft mc = Minecraft.getInstance();
             var clientBe = mc.level.getBlockEntity(miner);
             var sb = new StringBuilder("client:");
-            if (clientBe instanceof com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity m)
+            if (clientBe instanceof AdvancedMinerBlockEntity m)
                 for (int i = 0; i < 6; i++) sb.append(' ').append(m.getFilterStack(i).getItem());
-            try { java.nio.file.Files.writeString(java.nio.file.Path.of(OUT, "scene9_state.txt"), sb + "\n",
-                java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (java.io.IOException ignored) { }
+            try { Files.writeString(Path.of(OUT, "scene9_state.txt"), sb + "\n",
+                StandardOpenOption.CREATE, StandardOpenOption.APPEND); } catch (IOException ignored) { }
         });
         server(1, ServerPlayer::closeContainer);
         // wrench pick-up and re-place two blocks east, then reopen the GUI
@@ -1181,22 +1406,22 @@ public final class CaptureDirector {
             ItemStack wrench = item("item_tool_wrench");
             sp.setItemInHand(InteractionHand.MAIN_HAND, wrench);
             try {
-                var m = wrench.getItem().getClass().getDeclaredMethod("dismantleBlock", net.minecraft.world.level.Level.class, BlockPos.class,
-                    BlockState.class, net.minecraft.world.entity.player.Player.class, ItemStack.class, InteractionHand.class);
+                var m = wrench.getItem().getClass().getDeclaredMethod("dismantleBlock", Level.class, BlockPos.class,
+                    BlockState.class, Player.class, ItemStack.class, InteractionHand.class);
                 m.setAccessible(true);
                 m.invoke(wrench.getItem(), level, miner, level.getBlockState(miner), sp, wrench, InteractionHand.MAIN_HAND);
             } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
             ItemStack machine = ItemStack.EMPTY;
-            for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(miner).inflate(2))) {
+            for (var e : level.getEntitiesOfClass(ItemEntity.class, new AABB(miner).inflate(2))) {
                 if (e.getItem().is(block("producer/block_advanced_miner_elc").asItem())) { machine = e.getItem().copy(); }
                 e.discard();
             }
             sp.setItemInHand(InteractionHand.MAIN_HAND, machine);
             var below = again.below();
-            machine.useOn(new net.minecraft.world.item.context.UseOnContext(sp, InteractionHand.MAIN_HAND,
-                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(below).add(0, 0.5, 0), Direction.UP, below, false)));
+            machine.useOn(new UseOnContext(sp, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(below).add(0, 0.5, 0), Direction.UP, below, false)));
             sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(again), Direction.NORTH, again, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(again), Direction.NORTH, again, false);
             level.getBlockState(again).useWithoutItem(level, sp, hit);
         });
         shot(40, "scene9/miner_gui_after_wrench_replace");
@@ -1222,7 +1447,7 @@ public final class CaptureDirector {
         for (String id : guns) {
             server(2, sp -> {
                 ItemStack gun = item(id);
-                if (gun.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(gun, b.getMaxEnergy(gun));
+                if (gun.getItem() instanceof IBatteryItem b) b.setEnergy(gun, b.getMaxEnergy(gun));
                 sp.setItemInHand(InteractionHand.MAIN_HAND, gun);
                 sp.getInventory().add(item("item_rocket").copyWithCount(16));
                 sp.teleportTo(sp.serverLevel(), 0.5, -60, 0.5, 150, 0);
@@ -1255,19 +1480,19 @@ public final class CaptureDirector {
             level.setBlock(at, block("producer/block_canner_elc").defaultBlockState(), 3);
             var be = level.getBlockEntity(at);
             if (be instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(e.getEnergyStorageInternal().getCapacity());
-            if (be instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity m
-                    && m.getItemHandler() instanceof net.neoforged.neoforge.items.IItemHandlerModifiable inv) {
+            if (be instanceof AbstractProcessingMachineBlockEntity m
+                    && m.getItemHandler() instanceof IItemHandlerModifiable inv) {
                 inv.setStackInSlot(0, item("normal/item_tin_empty_can").copyWithCount(32));
                 ItemStack modFood = new ItemStack(Items.STICK);   // stands in for another mod's food: food component only
-                modFood.set(net.minecraft.core.component.DataComponents.FOOD,
-                    new net.minecraft.world.food.FoodProperties.Builder().nutrition(6).saturationModifier(0.4F).build());
-                modFood.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Mod Larva (food component)"));
+                modFood.set(DataComponents.FOOD,
+                    new FoodProperties.Builder().nutrition(6).saturationModifier(0.4F).build());
+                modFood.set(DataComponents.CUSTOM_NAME, Component.literal("Mod Larva (food component)"));
                 inv.setStackInSlot(2, modFood.copyWithCount(3));
             }
         });
         server(200, sp -> {
             var level = sp.serverLevel();
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false);
             level.getBlockState(at).useWithoutItem(level, sp, hit);
         });
         client(5, () -> Minecraft.getInstance().options.hideGui = false);
@@ -1302,16 +1527,16 @@ public final class CaptureDirector {
             var at = new BlockPos(0, -60, 64);
             if (reactor) {
                 level.setBlock(at, block("generator/block_nuclear_reactor_generator").defaultBlockState(), 3);
-                level.setBlock(at.east(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
-                var machine = (com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator) level.getBlockEntity(at);
+                level.setBlock(at.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                var machine = (mio_icif_nuclear_reactor_generator) level.getBlockEntity(at);
                 for (int slot = 0; slot < 3; slot++)
                     machine.getItemHandler().insertItem(slot, item("reactor/item_reactor_uranium_quad"), false);
                 machine.getHeatStorage().setHeat(9999L);
             } else {
                 level.setBlock(at, block("reactor/block_reactor_nuke").defaultBlockState(), 3);
-                var nuke = (com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_nuke) level.getBlockEntity(at);
+                var nuke = (mio_icif_reactor_nuke) level.getBlockEntity(at);
                 nuke.setItem(0, item("reactor/block_ic_tnt").copyWithCount(64));
-                com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_nuke.triggerExplosion(level, at, level.getBlockState(at), nuke);
+                mio_icif_reactor_nuke.triggerExplosion(level, at, level.getBlockState(at), nuke);
             }
         });
         if (reactor) server(24, sp -> {
@@ -1337,13 +1562,13 @@ public final class CaptureDirector {
                 BlockPos at = new BlockPos(x, -60, 4);
                 level.setBlock(at, block("wiring/cable/block_tin_cable_1").defaultBlockState(), 3);
                 var st = level.getBlockState(at);
-                var casing = new com.miophas.singularity_iteration.common.block.wire.WireCasing[]{com.miophas.singularity_iteration.common.block.wire.WireCasing.NONE, com.miophas.singularity_iteration.common.block.wire.WireCasing.SCAFFOLD, com.miophas.singularity_iteration.common.block.wire.WireCasing.REINFORCED_FOAM, com.miophas.singularity_iteration.common.block.wire.WireCasing.CONSTRUCTION_WALL}[x];
-                level.setBlock(at, com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire.withCasing(st, casing), 3);
+                var casing = new WireCasing[]{WireCasing.NONE, WireCasing.SCAFFOLD, WireCasing.REINFORCED_FOAM, WireCasing.CONSTRUCTION_WALL}[x];
+                level.setBlock(at, mio_icif_block_wire.withCasing(st, casing), 3);
             }
             place(level, new BlockPos(6, -60, 4), "wiring/block_wireless_power_transmission_node", Direction.NORTH);
             place(level, new BlockPos(9, -60, 4), "wiring/block_wireless_power_transmission_node", Direction.NORTH);
             place(level, new BlockPos(10, -60, 4), "producer/block_furnace_elc", Direction.NORTH);
-            if (level.getBlockEntity(new BlockPos(6, -60, 4)) instanceof com.miophas.singularity_iteration.common.blockentity.wiring.mio_icif_wireless_power_transmission_node tx) {
+            if (level.getBlockEntity(new BlockPos(6, -60, 4)) instanceof mio_icif_wireless_power_transmission_node tx) {
                 tx.setTargetPosition(new BlockPos(9, -60, 4));
                 tx.getEnergyStorageInternal().setStored(tx.getEnergyStorageInternal().getCapacity());
             }
@@ -1362,7 +1587,7 @@ public final class CaptureDirector {
         server(30, sp -> {
             var level = sp.serverLevel();
             BlockPos module = new BlockPos(20, -58, 3);
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(module), Direction.NORTH, module, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(module), Direction.NORTH, module, false);
             level.getBlockState(module).useWithoutItem(level, sp, hit);
         });
         client(5, () -> Minecraft.getInstance().options.hideGui = false);
@@ -1378,13 +1603,13 @@ public final class CaptureDirector {
         server(10, sp -> {
             var level = sp.serverLevel();
             BlockPos at = new BlockPos(30, -60, 4);
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false);
             level.getBlockState(at).useWithoutItem(level, sp, hit);
         });
         shot(30, "scene12/futures_datapack");
         server(1, ServerPlayer::closeContainer);
         server(5, sp -> sp.setItemInHand(InteractionHand.MAIN_HAND, item("item_tool_nanosaber")));
-        client(10, () -> Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features()));
+        client(10, () -> Minecraft.getInstance().setScreen(new mio_icif_gui_armor_features()));
         client(5, () -> { var sc = Minecraft.getInstance().screen; if (sc != null) for (int i = 0; i < 4; i++) sc.keyPressed(264, 0, 0); });
         shot(20, "scene12/console_tool_traits");
         client(10, () -> Minecraft.getInstance().stop());
@@ -1395,9 +1620,9 @@ public final class CaptureDirector {
 
     private static ItemStack suitPiece(String path, String... units) {
         ItemStack stack = item(path);
-        if (stack.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor a) a.setEnergy(stack, a.getMaxEnergy(stack));
-        for (String u : units) com.miophas.singularity_iteration.common.suit.SuitModules.install(stack,
-            com.miophas.singularity_iteration.common.suit.SuitModuleType.byId(u));
+        if (stack.getItem() instanceof AbstractElectricArmor a) a.setEnergy(stack, a.getMaxEnergy(stack));
+        for (String u : units) SuitModules.install(stack,
+            SuitModuleType.byId(u));
         return stack;
     }
 
@@ -1408,14 +1633,14 @@ public final class CaptureDirector {
         sp.setItemSlot(EquipmentSlot.FEET, suitPiece("armor/item_armor_quantum_boots", "ore_scanner"));
     }
 
-    private static <T extends net.minecraft.world.entity.Mob> T mob(ServerLevel level, net.minecraft.world.entity.EntityType<T> type, double x, double y, double z,
+    private static <T extends Mob> T mob(ServerLevel level, EntityType<T> type, double x, double y, double z,
                                                                   boolean noAi, ServerPlayer face) {
         T m = type.create(level);
         m.moveTo(x, y, z, 0, 0);
         m.setNoAi(noAi);
         m.setPersistenceRequired();
         level.addFreshEntity(m);
-        if (face != null) m.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, face.getEyePosition());
+        if (face != null) m.lookAt(EntityAnchorArgument.Anchor.EYES, face.getEyePosition());
         if (face != null) { m.setYBodyRot(m.getYRot()); m.setYHeadRot(m.getYRot()); }
         return m;
     }
@@ -1445,18 +1670,18 @@ public final class CaptureDirector {
             sp.onUpdateAbilities();
             suitUp(sp);
             var crossbow = new ItemStack(Items.CROSSBOW);
-            crossbow.set(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES,
-                net.minecraft.world.item.component.ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+            crossbow.set(DataComponents.CHARGED_PROJECTILES,
+                ChargedProjectiles.of(new ItemStack(Items.ARROW)));
             sp.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
-            var husk = mob(level, net.minecraft.world.entity.EntityType.HUSK, 3.5, -60, 9.5, true, sp);
+            var husk = mob(level, EntityType.HUSK, 3.5, -60, 9.5, true, sp);
             husk.setTarget(sp);
-            var husk2 = mob(level, net.minecraft.world.entity.EntityType.HUSK, -1.5, -60, 15.5, true, sp);
+            var husk2 = mob(level, EntityType.HUSK, -1.5, -60, 15.5, true, sp);
             husk2.setTarget(sp);
-            mob(level, net.minecraft.world.entity.EntityType.WOLF, 5.5, -60, 6.5, true, sp);
-            mob(level, net.minecraft.world.entity.EntityType.COW, -5.5, -60, 12.5, true, null);
-            var pig = mob(level, net.minecraft.world.entity.EntityType.PIG, 1.5, -60, 7.5, false, null);
+            mob(level, EntityType.WOLF, 5.5, -60, 6.5, true, sp);
+            mob(level, EntityType.COW, -5.5, -60, 12.5, true, null);
+            var pig = mob(level, EntityType.PIG, 1.5, -60, 7.5, false, null);
             pig.setDeltaMovement(0.12, 0, 0);
-            var tnt = new net.minecraft.world.entity.item.PrimedTnt(level, 6.5, -60, 12.5, null);
+            var tnt = new PrimedTnt(level, 6.5, -60, 12.5, null);
             tnt.setFuse(500);
             level.addFreshEntity(tnt);
         });
@@ -1465,22 +1690,22 @@ public final class CaptureDirector {
         // telemetry: look at the macerator
         server(5, sp -> sp.teleportTo(sp.serverLevel(), -2.5, -60, 5.0, 0, 14));
         client(45, () -> Singularity_Iteration.LOGGER.warn("[scene13] ores={} first={} telemetryPos={} reply={} hit={}",
-            com.miophas.singularity_iteration.common.client.suit.OreScanner.hits().size(),
-            com.miophas.singularity_iteration.common.client.suit.OreScanner.hits().isEmpty() ? null : com.miophas.singularity_iteration.common.client.suit.OreScanner.hits().get(0).pos(),
-            com.miophas.singularity_iteration.common.client.suit.FcsClient.telemetryPos(),
-            com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket.latest(), Minecraft.getInstance().hitResult));
+            OreScanner.hits().size(),
+            OreScanner.hits().isEmpty() ? null : OreScanner.hits().get(0).pos(),
+            FcsClient.telemetryPos(),
+            MeterHudPacket.latest(), Minecraft.getInstance().hitResult));
         shot(5, "scene13/fcs_grid_telemetry");
         // deflector: hits from three sides, third person front
         server(5, sp -> {
             sp.teleportTo(sp.serverLevel(), 0.5, -60, 0.5, 180, 0);
-            sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.PrimedTnt.class, sp.getBoundingBox().inflate(40)).forEach(e -> e.discard());
+            sp.serverLevel().getEntitiesOfClass(PrimedTnt.class, sp.getBoundingBox().inflate(40)).forEach(e -> e.discard());
         });
         client(5, () -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         for (int i = 0; i < 3; i++) {
             final int k = i;
             server(i == 0 ? 20 : 3, sp -> {
                 var level = sp.serverLevel();
-                var src = level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(30)).stream().findFirst().orElse(null);
+                var src = level.getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(30)).stream().findFirst().orElse(null);
                 if (src == null) return;
                 double[][] at = {{-1.2, 1.1, -1.4}, {1.4, 1.5, -0.6}, {0.2, 0.6, -1.6}};
                 src.moveTo(sp.getX() + at[k][0], sp.getY() + at[k][1] - 1, sp.getZ() + at[k][2]);
@@ -1489,12 +1714,12 @@ public final class CaptureDirector {
             });
         }
         client(1, () -> Singularity_Iteration.LOGGER.warn("[scene13] shield hits on client: {}",
-            com.miophas.singularity_iteration.common.suit.SuitSensorData.shieldHits().size()));
+            SuitSensorData.shieldHits().size()));
         shot(3, "scene13/deflector_field");
         // Special Maneuver Mode
         server(30, sp -> {
             var chest = sp.getItemBySlot(EquipmentSlot.CHEST);
-            com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.setEnabled(chest, "special_maneuver", true);
+            ArmorFeatures.setEnabled(chest, "special_maneuver", true);
             sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             sp.teleportTo(sp.serverLevel(), 0.5, -40, -60.5, 0, -4);
             sp.getAbilities().mayfly = true;
@@ -1509,8 +1734,8 @@ public final class CaptureDirector {
         });
         client(20, () -> { var pl = Minecraft.getInstance().player;
             Singularity_Iteration.LOGGER.warn("[scene13] flight: pos={} abilitiesFlying={} maneuver={} speed={}", pl.position(), pl.getAbilities().flying,
-                com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.isFlying(),
-                com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.speed()); });
+                ManeuverModeClient.isFlying(),
+                ManeuverModeClient.speed()); });
         shot(2, "scene13/maneuver_flight_back");
         client(1, () -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
         shot(6, "scene13/maneuver_flight_hud");
@@ -1527,12 +1752,12 @@ public final class CaptureDirector {
             sp.onUpdateAbilities();
             BlockPos at = new BlockPos(30, -60, 4);
             place(level, at, "producer/block_quantum_modification_station", Direction.NORTH);
-            if (level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity st) {
+            if (level.getBlockEntity(at) instanceof QuantumModStationBlockEntity st) {
                 st.getEnergyStorageInternal().setStored(30_000);
-                var h = (net.neoforged.neoforge.items.IItemHandlerModifiable) st.getItemHandler();
+                var h = (IItemHandlerModifiable) st.getItemHandler();
                 h.setStackInSlot(1, suitPiece("armor/item_armor_quantum_helmet", "entity_esp", "holomap"));
-                h.setStackInSlot(2, new ItemStack(com.miophas.singularity_iteration.common.suit.SuitRegistry.unitItem(
-                    com.miophas.singularity_iteration.common.suit.SuitModuleType.BALLISTIC), 2));
+                h.setStackInSlot(2, new ItemStack(SuitRegistry.unitItem(
+                    SuitModuleType.BALLISTIC), 2));
             }
             sp.teleportTo(level, 30.5, -60, 1.6, 0, 28);
         });
@@ -1541,15 +1766,15 @@ public final class CaptureDirector {
         server(2, sp -> {
             var level = sp.serverLevel();
             BlockPos at = new BlockPos(30, -60, 4);
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false);
             level.getBlockState(at).useWithoutItem(level, sp, hit);
         });
         client(5, () -> Minecraft.getInstance().options.hideGui = false);
         shot(25, "scene13/station_gui");
         server(1, ServerPlayer::closeContainer);
-        client(5, () -> Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen(null)));
+        client(5, () -> Minecraft.getInstance().setScreen(new HudLayoutScreen(null)));
         shot(15, "scene13/hud_layout_editor");
-        client(2, () -> Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features().select("chest")));
+        client(2, () -> Minecraft.getInstance().setScreen(new mio_icif_gui_armor_features().select("chest")));
         shot(15, "scene13/console_maneuver_units");
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -1577,15 +1802,15 @@ public final class CaptureDirector {
                 level.setBlock(new BlockPos(ores[i][0], ores[i][1], ores[i][2]),
                     BuiltInRegistries.BLOCK.get(ResourceLocation.parse(kinds[i])).defaultBlockState(), 3);
             // structures for the holomap: a walled yard, a tower and a pit
-            var bricks = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
-            var glass = net.minecraft.world.level.block.Blocks.CYAN_STAINED_GLASS.defaultBlockState();
+            var bricks = Blocks.STONE_BRICKS.defaultBlockState();
+            var glass = Blocks.CYAN_STAINED_GLASS.defaultBlockState();
             for (int x = -9; x <= -3; x++) for (int y = -60; y <= -58; y++) { level.setBlock(new BlockPos(x, y, -6), bricks, 3); level.setBlock(new BlockPos(x, y, -1), bricks, 3); }
             for (int z = -6; z <= -1; z++) for (int y = -60; y <= -58; y++) level.setBlock(new BlockPos(-9, y, z), bricks, 3);
             for (int y = -60; y <= -52; y++) for (int x = 6; x <= 8; x++) for (int z = -5; z <= -3; z++)
                 if (x != 7 || z != -4) level.setBlock(new BlockPos(x, y, z), y % 3 == 0 ? glass : bricks, 3);
             for (int x = -2; x <= 2; x++) for (int z = -10; z <= -7; z++) for (int y = -63; y <= -61; y++)
-                level.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-            level.setBlock(new BlockPos(0, -63, -9), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(0, -63, -9), Blocks.WATER.defaultBlockState(), 3);
             place(level, new BlockPos(-4, -60, 9), "generator/block_geo_generator", Direction.EAST);
             place(level, new BlockPos(-3, -60, 9), "wiring/block_mfe", Direction.EAST);
             place(level, new BlockPos(-2, -60, 9), "producer/block_powder_elc", Direction.SOUTH);
@@ -1595,33 +1820,33 @@ public final class CaptureDirector {
             sp.onUpdateAbilities();
             suitUp(sp);
             sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SNOWBALL, 16));
-            mob(level, net.minecraft.world.entity.EntityType.HUSK, 3.5, -60, 9.5, true, sp).setTarget(sp);
-            mob(level, net.minecraft.world.entity.EntityType.WOLF, 5.5, -60, 6.5, true, sp);
-            mob(level, net.minecraft.world.entity.EntityType.COW, -5.5, -60, 12.5, true, null);
+            mob(level, EntityType.HUSK, 3.5, -60, 9.5, true, sp).setTarget(sp);
+            mob(level, EntityType.WOLF, 5.5, -60, 6.5, true, sp);
+            mob(level, EntityType.COW, -5.5, -60, 12.5, true, null);
         });
         client(5, () -> {
             Minecraft mc = Minecraft.getInstance();
             mc.options.hideGui = false;
             mc.options.setCameraType(CameraType.FIRST_PERSON);
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.setShowCompass(true);
+            FcsClientConfig.setShowCompass(true);
         });
         // ore echo: restart the scanner to fire a fresh pulse, shoot it mid-glitch, mid-wave and after
-        client(60, () -> com.miophas.singularity_iteration.common.client.suit.OreScanner.reset());
+        client(60, () -> OreScanner.reset());
         shot(8, "scene14/ore_echo_glitch");
         shot(14, "scene14/ore_echo_wave");
         shot(40, "scene14/ore_echo_revealed");
         client(1, () -> Singularity_Iteration.LOGGER.warn("[scene14] ores={} echo={}",
-            com.miophas.singularity_iteration.common.client.suit.OreScanner.hits().size(),
-            com.miophas.singularity_iteration.common.client.suit.OreScanner.echoProgress()));
+            OreScanner.hits().size(),
+            OreScanner.echoProgress()));
         // ballistic: snowball arc, then crossbow lock on the husk
         server(2, sp -> sp.teleportTo(sp.serverLevel(), 0.5, -60, 0.5, 35, -22));
         shot(25, "scene14/ballistic_arc");
         server(2, sp -> {
             var crossbow = new ItemStack(Items.CROSSBOW);
-            crossbow.set(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES,
-                net.minecraft.world.item.component.ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+            crossbow.set(DataComponents.CHARGED_PROJECTILES,
+                ChargedProjectiles.of(new ItemStack(Items.ARROW)));
             sp.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
-            var husk = sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(30)).stream().findFirst().orElse(null);
+            var husk = sp.serverLevel().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(30)).stream().findFirst().orElse(null);
             if (husk != null) {
                 var d = husk.getEyePosition().subtract(sp.getEyePosition());
                 float yaw = (float) (Math.toDegrees(Math.atan2(-d.x, d.z)));
@@ -1635,37 +1860,37 @@ public final class CaptureDirector {
             var level = sp.serverLevel();
             sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             sp.teleportTo(level, 0.5, -60, 0.5, 0, 22);
-            var a = new net.minecraft.world.entity.item.PrimedTnt(level, 2.0, -60, 4.5, null);
+            var a = new PrimedTnt(level, 2.0, -60, 4.5, null);
             a.setFuse(80);
             level.addFreshEntity(a);
-            var b = new net.minecraft.world.entity.item.PrimedTnt(level, -1.5, -60, -2.0, null);
+            var b = new PrimedTnt(level, -1.5, -60, -2.0, null);
             b.setFuse(110);
             level.addFreshEntity(b);
         });
         shot(34, "scene14/blast_warning");
-        server(1, sp -> sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.PrimedTnt.class, sp.getBoundingBox().inflate(40)).forEach(e -> e.discard()));
+        server(1, sp -> sp.serverLevel().getEntitiesOfClass(PrimedTnt.class, sp.getBoundingBox().inflate(40)).forEach(e -> e.discard()));
         // overview with the refined panels and the cube holomap, then the holomap enlarged, then compass off
         server(2, sp -> sp.teleportTo(sp.serverLevel(), -1.5, -60, 3.5, 200, 12));
         shot(40, "scene14/fcs_panels_overview");
-        client(1, () -> { if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.loaded())
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.HOLOMAP_SCALE.set(1.8); });
+        client(1, () -> { if (FcsClientConfig.loaded())
+            FcsClientConfig.HOLOMAP_SCALE.set(1.8); });
         shot(10, "scene14/holomap_cube");
         server(2, sp -> sp.teleportTo(sp.serverLevel(), -1.5, -60, 3.5, 120, 12));
         shot(20, "scene14/holomap_cube_turned");
         client(1, () -> {
-            if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.loaded())
-                com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.HOLOMAP_SCALE.set(1.0);
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.setShowCompass(false);
+            if (FcsClientConfig.loaded())
+                FcsClientConfig.HOLOMAP_SCALE.set(1.0);
+            FcsClientConfig.setShowCompass(false);
         });
         shot(5, "scene14/compass_off");
-        client(1, () -> com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.setShowCompass(true));
-        client(3, () -> Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen(null)));
+        client(1, () -> FcsClientConfig.setShowCompass(true));
+        client(3, () -> Minecraft.getInstance().setScreen(new HudLayoutScreen(null)));
         shot(12, "scene14/hud_layout_compass_toggle");
         client(2, () -> Minecraft.getInstance().setScreen(null));
         // Special Maneuver Mode: hover (front + back), cruise, shock barrier, flight HUD
         server(10, sp -> {
             var chest = sp.getItemBySlot(EquipmentSlot.CHEST);
-            com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.setEnabled(chest, "special_maneuver", true);
+            ArmorFeatures.setEnabled(chest, "special_maneuver", true);
             sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             sp.teleportTo(sp.serverLevel(), 0.5, -52, -20.5, 0, 8);
             sp.getAbilities().mayfly = true;
@@ -1685,26 +1910,26 @@ public final class CaptureDirector {
         });
         shot(22, "scene14/maneuver_cruise");
         client(1, () -> Singularity_Iteration.LOGGER.warn("[scene14] cruise: flying={} throttle={} speed={}",
-            com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.isFlying(),
-            com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.throttle(),
-            com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.speed()));
+            ManeuverModeClient.isFlying(),
+            ManeuverModeClient.throttle(),
+            ManeuverModeClient.speed()));
         // a gentle turn while the throttle passes the shock barrier: drift, bank and vapour cone
         client(8, () -> { var pl = Minecraft.getInstance().player; pl.setYRot(pl.getYRot() + 6); });
         client(2, () -> { var pl = Minecraft.getInstance().player; pl.setYRot(pl.getYRot() + 6); });
         // 0.1.11.5: the barrier is the measured speed, so wait for it instead of a fixed tick
-        until(120, () -> com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.supersonic(Minecraft.getInstance().player));
+        until(120, () -> ManeuverModeClient.supersonic(Minecraft.getInstance().player));
         shot(3, "scene14/maneuver_shock_barrier");
         shot(10, "scene14/maneuver_supersonic");
         // drop below M 0.9 and cross again in first person: the edge flash of the own boom
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.keySprint.setDown(false); });
-        until(120, () -> !com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.supersonic(Minecraft.getInstance().player));
+        until(120, () -> !ManeuverModeClient.supersonic(Minecraft.getInstance().player));
         client(1, () -> Minecraft.getInstance().options.keySprint.setDown(true));
-        until(160, () -> com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.supersonic(Minecraft.getInstance().player));
+        until(160, () -> ManeuverModeClient.supersonic(Minecraft.getInstance().player));
         shot(2, "scene14/maneuver_boom_first_person");
         shot(12, "scene14/maneuver_flight_hud");
         client(1, () -> Singularity_Iteration.LOGGER.warn("[scene14] supersonic: throttle={} speed={}",
-            com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.throttle(),
-            com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.speed()));
+            ManeuverModeClient.throttle(),
+            ManeuverModeClient.speed()));
         client(2, () -> {
             Minecraft mc = Minecraft.getInstance();
             mc.options.keyUp.setDown(false);
@@ -1734,7 +1959,7 @@ public final class CaptureDirector {
             Minecraft mc = Minecraft.getInstance();
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             mc.options.hideGui = false;
-            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            mc.setScreen(new InventoryScreen(mc.player));
         });
         shot(15, "scene14/nano_icons_inventory");
         client(10, () -> Minecraft.getInstance().stop());
@@ -1765,8 +1990,8 @@ public final class CaptureDirector {
                 for (int c = 0; c < 6; c++) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
                 armory.rename(sp, 0, "Diamond Mk.II");
             }
-            var enchantments = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
-            var saving = enchantments.getOrThrow(com.miophas.singularity_iteration.core.api.item.EnergySaving.KEY);
+            var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+            var saving = enchantments.getOrThrow(EnergySaving.KEY);
             String[] pieces = {"helmet", "chestplate", "leggings", "boots"};
             EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
             for (int i = 0; i < 4; i++) {
@@ -1775,17 +2000,17 @@ public final class CaptureDirector {
                 sp.getInventory().setItem(i, st.copy());
             }
             ItemStack sword = item("item_tool_quantum_sword");
-            if (sword.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(sword, b.getMaxEnergy(sword) / 2);
+            if (sword.getItem() instanceof IBatteryItem b) b.setEnergy(sword, b.getMaxEnergy(sword) / 2);
             sword.enchant(saving, 5);
             sp.getInventory().setItem(4, sword);
             ItemStack battery = item("normal/item_lapotron_crystal_lev0");
             if (battery.isEmpty()) battery = item("normal/item_crystal_lev0");
-            if (battery.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(battery, b.getMaxEnergy(battery));
-            com.miophas.singularity_iteration.core.api.item.BatteryAutoCharge.toggle(battery);
+            if (battery.getItem() instanceof IBatteryItem b) b.setEnergy(battery, b.getMaxEnergy(battery));
+            BatteryAutoCharge.toggle(battery);
             sp.getInventory().setItem(5, battery);
             ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-            book.set(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS,
-                new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY) {{ set(saving, 5); }}.toImmutable());
+            book.set(DataComponents.STORED_ENCHANTMENTS,
+                new ItemEnchantments.Mutable(ItemEnchantments.EMPTY) {{ set(saving, 5); }}.toImmutable());
             sp.getInventory().setItem(6, book);
             sp.getInventory().selected = 7;
             sp.teleportTo(level, 8.5, -60, 9.0, 0, 20);
@@ -1804,7 +2029,7 @@ public final class CaptureDirector {
         client(1, () -> hoverGui = new int[]{-4000, 4000});
         server(1, ServerPlayer::closeContainer);
         // inventory: 3D nano icons, battery and Energy Saving tooltips
-        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new InventoryScreen(mc.player)); });
         shot(15, "scene15/nano_icons_3d_inventory");
         client(1, () -> hoverGui = new int[]{8 + 5 * 18 + 8, 150});
         shot(5, "scene15/battery_auto_charge_tooltip");
@@ -1868,15 +2093,15 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             for (int x = -8; x <= 10; x++) for (int z = -12; z <= 8; z++)
-                level.setBlock(at1136(x, -1, z), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 3);
-            var protection = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION);
+                level.setBlock(at1136(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+            var protection = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.PROTECTION);
             String[] pieces = {"helmet", "chestplate", "leggings", "boots"};
             EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
             String[] sets = {"bronze", "nano", "quantum", "quantum"};
             for (int s = 0; s < sets.length; s++) {
                 BlockPos p = at1136(-3 + s * 2, 0, 0);
-                var stand = new net.minecraft.world.entity.decoration.ArmorStand(level, p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+                var stand = new ArmorStand(level, p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
                 stand.setYRot(180); stand.setYBodyRot(180); stand.setYHeadRot(180);
                 for (int i = 0; i < 4; i++) {
                     ItemStack st = item("armor/item_armor_" + sets[s] + "_" + pieces[i]);
@@ -1919,14 +2144,14 @@ public final class CaptureDirector {
         // inventory: the survival screen shows the worn pieces and the icons
         server(1, sp -> sp.setGameMode(GameType.SURVIVAL));
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON);
-            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+            mc.setScreen(new InventoryScreen(mc.player)); });
         shot(20, "scene1136/glint_inventory_icons");
         client(1, () -> Minecraft.getInstance().setScreen(null));
         // the Miner: Retract button and its tooltip
         server(5, sp -> {
             BlockPos miner = at1136(6, 0, 4);
             sp.teleportTo(sp.serverLevel(), miner.getX() + 0.5, miner.getY(), miner.getZ() - 2.5, 0, 30);
-            if (sp.serverLevel().getBlockEntity(miner) instanceof net.minecraft.world.MenuProvider menu)
+            if (sp.serverLevel().getBlockEntity(miner) instanceof MenuProvider menu)
                 sp.openMenu(menu, buf -> buf.writeBlockPos(miner));
         });
         client(1, () -> hoverGui = new int[]{-4000, 4000});
@@ -1957,51 +2182,51 @@ public final class CaptureDirector {
     private static BlockPos ghostBase = BlockPos.ZERO;
 
     /** A structure file of the given blocks (relative positions) in the server's schematics folder. */
-    private static void ghostFile(String name, java.util.Map<BlockPos, BlockState> blocks) {
-        java.util.List<BlockState> palette = new java.util.ArrayList<>();
-        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+    private static void ghostFile(String name, Map<BlockPos, BlockState> blocks) {
+        List<BlockState> palette = new ArrayList<>();
+        ListTag list = new ListTag();
         int sx = 1, sy = 1, sz = 1;
         for (var e : blocks.entrySet()) {
             int i = palette.indexOf(e.getValue());
             if (i < 0) { i = palette.size(); palette.add(e.getValue()); }
-            var b = new net.minecraft.nbt.CompoundTag();
+            var b = new CompoundTag();
             b.putInt("state", i);
-            var pos = new net.minecraft.nbt.ListTag();
-            pos.add(net.minecraft.nbt.IntTag.valueOf(e.getKey().getX()));
-            pos.add(net.minecraft.nbt.IntTag.valueOf(e.getKey().getY()));
-            pos.add(net.minecraft.nbt.IntTag.valueOf(e.getKey().getZ()));
+            var pos = new ListTag();
+            pos.add(IntTag.valueOf(e.getKey().getX()));
+            pos.add(IntTag.valueOf(e.getKey().getY()));
+            pos.add(IntTag.valueOf(e.getKey().getZ()));
             b.put("pos", pos);
             list.add(b);
             sx = Math.max(sx, e.getKey().getX() + 1); sy = Math.max(sy, e.getKey().getY() + 1); sz = Math.max(sz, e.getKey().getZ() + 1);
         }
-        var root = new net.minecraft.nbt.CompoundTag();
-        var pal = new net.minecraft.nbt.ListTag();
-        for (BlockState st : palette) pal.add(net.minecraft.nbt.NbtUtils.writeBlockState(st));
+        var root = new CompoundTag();
+        var pal = new ListTag();
+        for (BlockState st : palette) pal.add(NbtUtils.writeBlockState(st));
         root.put("palette", pal);
         root.put("blocks", list);
-        var size = new net.minecraft.nbt.ListTag();
-        size.add(net.minecraft.nbt.IntTag.valueOf(sx)); size.add(net.minecraft.nbt.IntTag.valueOf(sy)); size.add(net.minecraft.nbt.IntTag.valueOf(sz));
+        var size = new ListTag();
+        size.add(IntTag.valueOf(sx)); size.add(IntTag.valueOf(sy)); size.add(IntTag.valueOf(sz));
         root.put("size", size);
         try {
-            var dir = com.miophas.singularity_iteration.common.builder.BlueprintReader.folder();
-            java.nio.file.Files.createDirectories(dir);
-            net.minecraft.nbt.NbtIo.writeCompressed(root, dir.resolve(name));
-        } catch (java.io.IOException e) {
+            var dir = BlueprintReader.folder();
+            Files.createDirectories(dir);
+            NbtIo.writeCompressed(root, dir.resolve(name));
+        } catch (IOException e) {
             note("ghost file " + name + ": " + e);
         }
     }
 
     /** Loads the schematics file {@code name} into the builder at {@code at} (steps from the first file: load the files in their order). */
     private static void ghostLoad(ServerPlayer sp, BlockPos at, String name) {
-        if (!(sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity b)) return;
-        b.action(sp, com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity.A_STOP, 0);
+        if (!(sp.serverLevel().getBlockEntity(at) instanceof BlueprintBuilderBlockEntity b)) return;
+        b.action(sp, BlueprintBuilderBlockEntity.A_STOP, 0);
         int index = b.files().indexOf(name);
-        for (int k = 0; k < index; k++) b.action(sp, com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity.A_FILE_NEXT, 0);
-        b.action(sp, com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity.A_LOAD, 0);
+        for (int k = 0; k < index; k++) b.action(sp, BlueprintBuilderBlockEntity.A_FILE_NEXT, 0);
+        b.action(sp, BlueprintBuilderBlockEntity.A_LOAD, 0);
         note("ghost load " + name + " (index " + index + ", " + b.total() + " blocks)");
     }
 
-    private static final java.util.List<Integer> GHOST_FPS = new java.util.ArrayList<>();
+    private static final List<Integer> GHOST_FPS = new ArrayList<>();
 
     /** Records the frame rate each second for {@code seconds}, then notes the mean as {@code label}. */
     private static void ghostFps(String label, int seconds) {
@@ -2024,48 +2249,48 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             sp.setGameMode(GameType.CREATIVE);
-            java.util.Map<BlockPos, BlockState> house = new java.util.LinkedHashMap<>();
-            for (int x = 0; x < 9; x++) for (int z = 0; z < 7; z++) house.put(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState());
+            Map<BlockPos, BlockState> house = new LinkedHashMap<>();
+            for (int x = 0; x < 9; x++) for (int z = 0; z < 7; z++) house.put(new BlockPos(x, 0, z), Blocks.STONE_BRICKS.defaultBlockState());
             for (int y = 1; y <= 4; y++) for (int x = 0; x < 9; x++) for (int z = 0; z < 7; z++) {
                 boolean wall = x == 0 || x == 8 || z == 0 || z == 6;
                 if (!wall) continue;
                 boolean corner = (x == 0 || x == 8) && (z == 0 || z == 6);
-                BlockState st = corner ? net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState()
-                    : y == 2 && (x == 2 || x == 6) ? net.minecraft.world.level.block.Blocks.GLASS_PANE.defaultBlockState()
-                    : net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState();
+                BlockState st = corner ? Blocks.OAK_LOG.defaultBlockState()
+                    : y == 2 && (x == 2 || x == 6) ? Blocks.GLASS_PANE.defaultBlockState()
+                    : Blocks.OAK_PLANKS.defaultBlockState();
                 if (z == 0 && x == 4 && y <= 2) continue;   // the doorway
                 house.put(new BlockPos(x, y, z), st);
             }
-            for (int x = 0; x < 9; x++) for (int z = 0; z < 7; z++) house.put(new BlockPos(x, 5, z), net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState());
-            for (int x = 1; x < 8; x++) for (int z = 1; z < 6; z++) house.put(new BlockPos(x, 6, z), net.minecraft.world.level.block.Blocks.SPRUCE_SLAB.defaultBlockState());
-            house.put(new BlockPos(2, 1, 3), net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState());
-            house.put(new BlockPos(6, 1, 3), net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState());
+            for (int x = 0; x < 9; x++) for (int z = 0; z < 7; z++) house.put(new BlockPos(x, 5, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
+            for (int x = 1; x < 8; x++) for (int z = 1; z < 6; z++) house.put(new BlockPos(x, 6, z), Blocks.SPRUCE_SLAB.defaultBlockState());
+            house.put(new BlockPos(2, 1, 3), Blocks.CRAFTING_TABLE.defaultBlockState());
+            house.put(new BlockPos(6, 1, 3), Blocks.FURNACE.defaultBlockState());
             ghostFile("si_ghost_1_house.nbt", house);
-            java.util.Map<BlockPos, BlockState> big = new java.util.LinkedHashMap<>();
-            BlockState[] layers = {net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), net.minecraft.world.level.block.Blocks.ANDESITE.defaultBlockState(),
-                net.minecraft.world.level.block.Blocks.GRANITE.defaultBlockState(), net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()};
+            Map<BlockPos, BlockState> big = new LinkedHashMap<>();
+            BlockState[] layers = {Blocks.STONE.defaultBlockState(), Blocks.ANDESITE.defaultBlockState(),
+                Blocks.GRANITE.defaultBlockState(), Blocks.OAK_LEAVES.defaultBlockState()};
             for (int y = 0; y < 24; y++) for (int x = 0; x < 64; x++) for (int z = 0; z < 64; z++)
                 if ((x + z + y) % 7 != 0) big.put(new BlockPos(x, y, z), layers[(y / 3) % layers.length]);
             ghostFile("si_ghost_2_big.nbt", big);
-            for (int x = -2; x <= 70; x++) for (int z = -2; z <= 70; z++) level.setBlock(ghostBase.offset(x, -1, z), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+            for (int x = -2; x <= 70; x++) for (int z = -2; z <= 70; z++) level.setBlock(ghostBase.offset(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState(), 2);
             place(level, ghostBase, "producer/block_blueprint_builder", Direction.NORTH);
         });
         server(5, sp -> {
-            if (sp.serverLevel().getBlockEntity(ghostBase) instanceof com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity b)
-                b.action(sp, com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity.A_REFRESH, 0);
+            if (sp.serverLevel().getBlockEntity(ghostBase) instanceof BlueprintBuilderBlockEntity b)
+                b.action(sp, BlueprintBuilderBlockEntity.A_REFRESH, 0);
         });
         server(5, sp -> {
             ghostLoad(sp, ghostBase, "si_ghost_1_house.nbt");
             // part of it built already: the floor and the first ring of the walls (only the rest shows)
             var level = sp.serverLevel();
-            for (int x = 0; x < 9; x++) for (int z = 0; z < 7; z++) level.setBlock(ghostBase.offset(1 + x, 0, 1 + z), net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState(), 3);
+            for (int x = 0; x < 9; x++) for (int z = 0; z < 7; z++) level.setBlock(ghostBase.offset(1 + x, 0, 1 + z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
             look(sp, ghostBase.getX() - 5.5, ghostBase.getY() + 7.5, ghostBase.getZ() - 6.5, -40, 28);
         });
-        client(1, () -> com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.mode = com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.BLOCKS);
+        client(1, () -> BuilderGhosts.mode = BuilderGhosts.BLOCKS);
         shot(80, "ghost_house_blocks");
-        client(1, () -> com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.mode = com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.LAYER);
+        client(1, () -> BuilderGhosts.mode = BuilderGhosts.LAYER);
         shot(40, "ghost_house_layer");
-        client(1, () -> com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.mode = com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.FRAME);
+        client(1, () -> BuilderGhosts.mode = BuilderGhosts.FRAME);
         shot(20, "ghost_house_frame");
         // the large blueprint: the frame rate with the blocks shown and with the frame only
         client(1, () -> {   // no frame cap, no vsync: the frame rate shows the cost
@@ -2078,13 +2303,13 @@ public final class CaptureDirector {
             ghostLoad(sp, ghostBase, "si_ghost_2_big.nbt");
             look(sp, ghostBase.getX() - 18.5, ghostBase.getY() + 34.5, ghostBase.getZ() - 18.5, -45, 35);
         });
-        client(1, () -> com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.mode = com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.FRAME);
+        client(1, () -> BuilderGhosts.mode = BuilderGhosts.FRAME);
         ghostFps("big frame", 6);
-        client(1, () -> com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.mode = com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.BLOCKS);
+        client(1, () -> BuilderGhosts.mode = BuilderGhosts.BLOCKS);
         ghostFps("big blocks (baking)", 3);
         ghostFps("big blocks", 6);
         shot(5, "ghost_big_blocks");
-        client(1, () -> com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.mode = com.miophas.singularity_iteration.common.client.builder.BuilderGhosts.LAYER);
+        client(1, () -> BuilderGhosts.mode = BuilderGhosts.LAYER);
         ghostFps("big layer", 4);
         shot(5, "ghost_big_layer");
         client(20, () -> Minecraft.getInstance().stop());
@@ -2106,37 +2331,37 @@ public final class CaptureDirector {
     /** Machine sounds that reached the sound engine, after the mute filter (feedback scene). */
     private static int machineSoundsPlayed, playedBefore;
 
-    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
-    static void countMachineSounds(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void countMachineSounds(PlaySoundEvent event) {
         if (OUT == null || event.getSound() == null) return;
         var id = event.getSound().getLocation();
         if (id.getNamespace().equals(Singularity_Iteration.MOD_ID) && id.getPath().startsWith("machine.")) machineSoundsPlayed++;
     }
 
     @SubscribeEvent
-    static void recordChat(net.neoforged.neoforge.client.event.ClientChatReceivedEvent event) {
+    static void recordChat(ClientChatReceivedEvent event) {
         if (OUT != null) CHAT.add(event.getMessage().getString());
     }
 
     private static void note(String line) {
         Singularity_Iteration.LOGGER.info("[feedback] {}", line);
         try {
-            java.nio.file.Files.writeString(java.nio.file.Path.of(OUT, "feedback.txt"), line + "\n",
-                java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
-        } catch (java.io.IOException ignored) { }
+            Files.writeString(Path.of(OUT, "feedback.txt"), line + "\n",
+                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException ignored) { }
     }
 
     /** Machine sound instances the sound engine is playing now. */
     private static int activeMachineSounds() {
         try {
-            var engineField = net.minecraft.client.sounds.SoundManager.class.getDeclaredField("soundEngine");
+            var engineField = SoundManager.class.getDeclaredField("soundEngine");
             engineField.setAccessible(true);
             Object engine = engineField.get(Minecraft.getInstance().getSoundManager());
-            var channels = net.minecraft.client.sounds.SoundEngine.class.getDeclaredField("instanceToChannel");
+            var channels = SoundEngine.class.getDeclaredField("instanceToChannel");
             channels.setAccessible(true);
             int n = 0;
-            for (Object o : ((java.util.Map<?, ?>) channels.get(engine)).keySet()) {
-                var id = ((net.minecraft.client.resources.sounds.SoundInstance) o).getLocation();
+            for (Object o : ((Map<?, ?>) channels.get(engine)).keySet()) {
+                var id = ((SoundInstance) o).getLocation();
                 if (id.getNamespace().equals(Singularity_Iteration.MOD_ID) && id.getPath().startsWith("machine.")) n++;
             }
             return n;
@@ -2150,25 +2375,25 @@ public final class CaptureDirector {
         boolean ok = expectSound ? active > 0 : active == 0 && played == 0;
         var head = Minecraft.getInstance().player.getItemBySlot(EquipmentSlot.HEAD);
         note((ok ? "PASS " : "FAIL ") + phase + ": head slot " + (head.isEmpty() ? "empty" : head.getItem()) + ", playing " + active + " machine sounds, " + played + " new machine sounds since the phase began, muted "
-            + com.miophas.singularity_iteration.common.client.machine.MachineSoundManager.muted() + "; " + com.miophas.singularity_iteration.common.client.machine.MachineSoundManager.describe());
+            + MachineSoundManager.muted() + "; " + MachineSoundManager.describe());
     }
 
     /** The job-finished chime from the server, next to the player (what a finishing machine sends). */
     private static void chime(ServerPlayer sp) {
-        sp.serverLevel().playSound(null, sp.blockPosition(), com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds.MACHINE_COMPLETE.get(),
-            net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+        sp.serverLevel().playSound(null, sp.blockPosition(), CoreSounds.MACHINE_COMPLETE.get(),
+            SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     /** Puts {@code stack} into the Curios head slot (reflection: Curios is optional). False without Curios. */
     private static boolean curiosHead(ServerPlayer sp, ItemStack stack) {
-        if (!net.neoforged.fml.ModList.get().isLoaded("curios")) return false;
+        if (!ModList.get().isLoaded("curios")) return false;
         try {
             Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
-            Object inventory = ((java.util.Optional<?>) api.getMethod("getCuriosInventory", net.minecraft.world.entity.LivingEntity.class).invoke(null, sp)).orElseThrow();
-            Object handler = ((java.util.Optional<?>) Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler")
+            Object inventory = ((Optional<?>) api.getMethod("getCuriosInventory", LivingEntity.class).invoke(null, sp)).orElseThrow();
+            Object handler = ((Optional<?>) Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler")
                 .getMethod("getStacksHandler", String.class).invoke(inventory, "head")).orElseThrow();
             Object stacks = Class.forName("top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler").getMethod("getStacks").invoke(handler);
-            ((net.neoforged.neoforge.items.IItemHandlerModifiable) stacks).setStackInSlot(0, stack);
+            ((IItemHandlerModifiable) stacks).setStackInSlot(0, stack);
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             note("FAIL Curios head slot: " + e);
@@ -2184,9 +2409,9 @@ public final class CaptureDirector {
     }
 
     private static void sendSafetyKey(boolean down) {
-        int state = down ? 1 << com.miophas.singularity_iteration.common.network.mio_icif_KeyboardManager.KEY_SAFETY : 0;
-        com.miophas.singularity_iteration.common.network.mio_icif_KeyboardManager.processKeyUpdate(Minecraft.getInstance().player, state);
-        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.miophas.singularity_iteration.common.network.KeyboardStatePacket(state));
+        int state = down ? 1 << mio_icif_KeyboardManager.KEY_SAFETY : 0;
+        mio_icif_KeyboardManager.processKeyUpdate(Minecraft.getInstance().player, state);
+        PacketDistributor.sendToServer(new KeyboardStatePacket(state));
     }
 
     /**
@@ -2208,9 +2433,9 @@ public final class CaptureDirector {
             sp.teleportTo(level, 0.5, -60, 0.5, 0, 15);
             level.setBlock(fab, block("producer/block_matter_elc").defaultBlockState(), 3);
             level.setBlock(gen, block("generator/block_creative_generator").defaultBlockState(), 3);
-            if (level.getBlockEntity(gen) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_creative_generator g) g.configure(100_000L, true);
+            if (level.getBlockEntity(gen) instanceof mio_icif_creative_generator g) g.configure(100_000L, true);
             level.setBlock(furnace, block("producer/block_furnace_elc").defaultBlockState(), 3);
-            if (level.getBlockEntity(furnace) instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity m) {
+            if (level.getBlockEntity(furnace) instanceof AbstractProcessingMachineBlockEntity m) {
                 var slots = m.getItemHandler();
                 ItemStack upgrade = item("upgrade/transformer_upgrade");
                 for (int i = 0; i < slots.getSlots(); i++) {
@@ -2230,8 +2455,8 @@ public final class CaptureDirector {
             mc.options.showSubtitles().set(true);
             mc.options.guiScale().set(3);
             mc.resizeDisplay();
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.MACHINE_SOUNDS.set(true);
-            note("Curios installed: " + net.neoforged.fml.ModList.get().isLoaded("curios"));
+            FcsClientConfig.MACHINE_SOUNDS.set(true);
+            note("Curios installed: " + ModList.get().isLoaded("curios"));
         });
         // ---- cable icons: gold (HV) bare, 1x, 2x; iron (EV) bare, 1x, 2x, 3x; slot 9 the earmuffs
         shot(40, "feedback/cable_icons_hotbar");
@@ -2239,12 +2464,12 @@ public final class CaptureDirector {
         client(1, () -> playedBefore = machineSoundsPlayed);
         client(100, () -> soundPhase("baseline (machine_sounds on, no earmuffs)", true));
         shot(1, "feedback/sounds_1_baseline");
-        client(1, () -> com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.MACHINE_SOUNDS.set(false));
+        client(1, () -> FcsClientConfig.MACHINE_SOUNDS.set(false));
         client(20, () -> playedBefore = machineSoundsPlayed);
         server(1, CaptureDirector::chime);
         client(60, () -> soundPhase("machine_sounds = false (loops and a server chime)", false));
         shot(1, "feedback/sounds_2_toggle_off");
-        client(1, () -> com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.MACHINE_SOUNDS.set(true));
+        client(1, () -> FcsClientConfig.MACHINE_SOUNDS.set(true));
         client(1, () -> playedBefore = machineSoundsPlayed);
         client(80, () -> soundPhase("machine_sounds back on", true));
         server(1, sp -> sp.setItemSlot(EquipmentSlot.HEAD, item("armor/item_soundproof_earmuffs")));
@@ -2252,7 +2477,7 @@ public final class CaptureDirector {
         server(1, CaptureDirector::chime);
         client(60, () -> soundPhase("earmuffs in the helmet slot (loops and a server chime)", false));
         shot(1, "feedback/sounds_3_earmuffs_helmet");
-        client(1, () -> Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(Minecraft.getInstance().player)));
+        client(1, () -> Minecraft.getInstance().setScreen(new InventoryScreen(Minecraft.getInstance().player)));
         shot(10, "feedback/earmuffs_helmet_inventory");
         client(1, () -> { Minecraft.getInstance().setScreen(null); Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
         shot(10, "feedback/earmuffs_worn_front");
@@ -2264,22 +2489,22 @@ public final class CaptureDirector {
         client(20, () -> playedBefore = machineSoundsPlayed);
         server(1, CaptureDirector::chime);
         client(60, () -> {
-            if (net.neoforged.fml.ModList.get().isLoaded("curios")) soundPhase("earmuffs in the Curios head slot (loops and a server chime)", false);
+            if (ModList.get().isLoaded("curios")) soundPhase("earmuffs in the Curios head slot (loops and a server chime)", false);
         });
         shot(1, "feedback/sounds_4_earmuffs_curios");
         server(1, sp -> curiosHead(sp, ItemStack.EMPTY));
         client(1, () -> playedBefore = machineSoundsPlayed);
         client(80, () -> {
-            if (net.neoforged.fml.ModList.get().isLoaded("curios")) soundPhase("earmuffs out of the Curios head slot", true);
+            if (ModList.get().isLoaded("curios")) soundPhase("earmuffs out of the Curios head slot", true);
         });
         // ---- Transformer Upgrade: a click without the Safety Key is refused with a chat line
         client(1, () -> { showChat = true; CHAT.clear(); });
-        server(1, sp -> { if (sp.serverLevel().getBlockEntity(furnace) instanceof net.minecraft.world.MenuProvider p) sp.openMenu(p); });
+        server(1, sp -> { if (sp.serverLevel().getBlockEntity(furnace) instanceof MenuProvider p) sp.openMenu(p); });
         client(10, () -> {
             Minecraft mc = Minecraft.getInstance();
             int slot = transformerSlot();
             if (slot < 0) { note("FAIL no Transformer Upgrade slot in " + mc.player.containerMenu.getClass().getSimpleName()); return; }
-            mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot, 0, net.minecraft.world.inventory.ClickType.PICKUP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot, 0, ClickType.PICKUP, mc.player);
         });
         client(10, () -> {
             var menu = Minecraft.getInstance().player.containerMenu;
@@ -2291,11 +2516,11 @@ public final class CaptureDirector {
         shot(5, "feedback/transformer_refused_chat");
         // with the Safety Key held the same click takes it
         client(1, () -> sendSafetyKey(true));
-        server(2, sp -> { if (sp.serverLevel().getBlockEntity(furnace) instanceof net.minecraft.world.MenuProvider p) sp.openMenu(p); });
+        server(2, sp -> { if (sp.serverLevel().getBlockEntity(furnace) instanceof MenuProvider p) sp.openMenu(p); });
         client(10, () -> {
             Minecraft mc = Minecraft.getInstance();
             int slot = transformerSlot();
-            if (slot >= 0) mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot, 0, net.minecraft.world.inventory.ClickType.PICKUP, mc.player);
+            if (slot >= 0) mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot, 0, ClickType.PICKUP, mc.player);
         });
         client(10, () -> {
             var carried = Minecraft.getInstance().player.containerMenu.getCarried();
@@ -2319,22 +2544,22 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             level.getServer().setDifficulty(Difficulty.NORMAL, true);
             sp.setGameMode(GameType.SURVIVAL);
-            var bricks = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
-            var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
-            var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            var bricks = Blocks.STONE_BRICKS.defaultBlockState();
+            var stone = Blocks.STONE.defaultBlockState();
+            var air = Blocks.AIR.defaultBlockState();
             // open yard: an L wall and a tower (west), a pit with water (north)
             for (int x = -9; x <= -3; x++) for (int y = -60; y <= -58; y++) level.setBlock(new BlockPos(x, y, -6), bricks, 3);
             for (int z = -6; z <= -1; z++) for (int y = -60; y <= -58; y++) level.setBlock(new BlockPos(-9, y, z), bricks, 3);
             for (int y = -60; y <= -54; y++) for (int x = 6; x <= 8; x++) for (int z = -5; z <= -3; z++) level.setBlock(new BlockPos(x, y, z), bricks, 3);
             for (int x = -2; x <= 2; x++) for (int z = -10; z <= -7; z++) for (int y = -63; y <= -61; y++) level.setBlock(new BlockPos(x, y, z), air, 3);
-            level.setBlock(new BlockPos(0, -63, -9), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(0, -63, -9), Blocks.WATER.defaultBlockState(), 3);
             // bunker at x 30..44, z -7..7: stone shell, roof at -55, a lava pool and a 3-deep pit inside, a ledge
             for (int x = 30; x <= 44; x++) for (int z = -7; z <= 7; z++) {
                 level.setBlock(new BlockPos(x, -55, z), stone, 3);
                 for (int y = -60; y <= -56; y++) if (x == 30 || x == 44 || z == -7 || z == 7) level.setBlock(new BlockPos(x, y, z), stone, 3);
             }
             for (int y = -60; y <= -58; y++) level.setBlock(new BlockPos(30, y, 0), air, 3);   // doorway
-            for (int x = 39; x <= 41; x++) for (int z = 2; z <= 4; z++) level.setBlock(new BlockPos(x, -61, z), net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState(), 3);
+            for (int x = 39; x <= 41; x++) for (int z = 2; z <= 4; z++) level.setBlock(new BlockPos(x, -61, z), Blocks.LAVA.defaultBlockState(), 3);
             for (int x = 35; x <= 37; x++) for (int z = -5; z <= -3; z++) for (int y = -63; y <= -61; y++) level.setBlock(new BlockPos(x, y, z), air, 3);
             for (int x = 41; x <= 43; x++) for (int z = -6; z <= -4; z++) for (int y = -60; y <= -58; y++) level.setBlock(new BlockPos(x, y, z), stone, 3);
             for (int z = -2; z <= 2; z++) for (int y = -60; y <= -57; y++) level.setBlock(new BlockPos(38, y, z), bricks, 3);   // inner wall
@@ -2343,23 +2568,23 @@ public final class CaptureDirector {
             sp.onUpdateAbilities();
             suitUp(sp);
             // yard creatures: a husk ahead, a wolf, a cow, a zombie on the tower (above), a skeleton in the pit (below), a far creeper
-            mob(level, net.minecraft.world.entity.EntityType.HUSK, 3.5, -60, 7.5, true, sp);
-            mob(level, net.minecraft.world.entity.EntityType.WOLF, 5.5, -60, 3.5, true, sp);
-            mob(level, net.minecraft.world.entity.EntityType.COW, -5.5, -60, 9.5, true, null);
-            mob(level, net.minecraft.world.entity.EntityType.ZOMBIE, 7.5, -53, -3.5, true, sp);
-            mob(level, net.minecraft.world.entity.EntityType.SKELETON, 0.5, -63, -8.5, true, sp);
-            mob(level, net.minecraft.world.entity.EntityType.CREEPER, 0.5, -60, 19.5, true, sp);
+            mob(level, EntityType.HUSK, 3.5, -60, 7.5, true, sp);
+            mob(level, EntityType.WOLF, 5.5, -60, 3.5, true, sp);
+            mob(level, EntityType.COW, -5.5, -60, 9.5, true, null);
+            mob(level, EntityType.ZOMBIE, 7.5, -53, -3.5, true, sp);
+            mob(level, EntityType.SKELETON, 0.5, -63, -8.5, true, sp);
+            mob(level, EntityType.CREEPER, 0.5, -60, 19.5, true, sp);
             // bunker creatures: a zombie behind the inner wall, a skeleton in the pit, a spider on the ledge
-            mob(level, net.minecraft.world.entity.EntityType.ZOMBIE, 41.5, -60, 0.5, true, null);
-            mob(level, net.minecraft.world.entity.EntityType.SKELETON, 36.5, -63, -3.5, true, null);
-            mob(level, net.minecraft.world.entity.EntityType.SPIDER, 42.5, -57, -4.5, true, null);
+            mob(level, EntityType.ZOMBIE, 41.5, -60, 0.5, true, null);
+            mob(level, EntityType.SKELETON, 36.5, -63, -3.5, true, null);
+            mob(level, EntityType.SPIDER, 42.5, -57, -4.5, true, null);
         });
         client(5, () -> {
             Minecraft mc = Minecraft.getInstance();
             mc.options.hideGui = false;
             mc.options.setCameraType(CameraType.FIRST_PERSON);
-            if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.loaded())
-                com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.HOLOMAP_SCALE.set(1.8);
+            if (FcsClientConfig.loaded())
+                FcsClientConfig.HOLOMAP_SCALE.set(1.8);
         });
         server(40, sp -> sp.teleportTo(sp.serverLevel(), 0.5, -60, 0.5, 0, 15));
         shot(30, "holo/1_yard");
@@ -2368,24 +2593,24 @@ public final class CaptureDirector {
         server(2, sp -> sp.teleportTo(sp.serverLevel(), 33.5, -60, 0.5, 270, 10));
         shot(40, "holo/3_bunker");
         // 0.1.11.5: the detail view (held key), zoomed, then a steeper elevation
-        client(1, () -> { com.miophas.singularity_iteration.common.client.suit.FcsClient.forceDetail = true;
-            com.miophas.singularity_iteration.common.client.suit.HoloMap.resetDetailView(); });
+        client(1, () -> { FcsClient.forceDetail = true;
+            HoloMap.resetDetailView(); });
         shot(10, "holo/4_detail_bunker");
-        client(1, () -> { for (int i = 0; i < 3; i++) com.miophas.singularity_iteration.common.client.suit.HoloMap.scroll(1, false); });
+        client(1, () -> { for (int i = 0; i < 3; i++) HoloMap.scroll(1, false); });
         shot(10, "holo/5_detail_zoom");
-        client(1, () -> { for (int i = 0; i < 5; i++) com.miophas.singularity_iteration.common.client.suit.HoloMap.scroll(1, true); });
+        client(1, () -> { for (int i = 0; i < 5; i++) HoloMap.scroll(1, true); });
         shot(10, "holo/6_detail_tilt");
-        client(1, () -> { com.miophas.singularity_iteration.common.client.suit.FcsClient.forceDetail = false;
-            com.miophas.singularity_iteration.common.client.suit.HoloMap.resetDetailView(); });
+        client(1, () -> { FcsClient.forceDetail = false;
+            HoloMap.resetDetailView(); });
         // 0.1.11.5: passive: no hostile left, the small map goes away after its linger time
         server(2, sp -> {
             sp.teleportTo(sp.serverLevel(), 0.5, -60, 0.5, 0, 15);
-            sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, sp.getBoundingBox().inflate(80),
-                m -> m instanceof net.minecraft.world.entity.monster.Enemy).forEach(m -> m.discard());
+            sp.serverLevel().getEntitiesOfClass(Mob.class, sp.getBoundingBox().inflate(80),
+                m -> m instanceof Enemy).forEach(m -> m.discard());
         });
         shot(120, "holo/7_passive_hidden");
-        client(1, () -> { if (com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.loaded())
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.HOLOMAP_SCALE.set(1.0); });
+        client(1, () -> { if (FcsClientConfig.loaded())
+            FcsClientConfig.HOLOMAP_SCALE.set(1.0); });
         client(10, () -> Minecraft.getInstance().stop());
     }
 
@@ -2406,7 +2631,7 @@ public final class CaptureDirector {
         });
         server(5, sp -> {
             var level = sp.serverLevel();
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false);
             level.getBlockState(at).useWithoutItem(level, sp, hit);
         });
         mtLoad(at, "minecraft:iron_ingot");
@@ -2430,8 +2655,8 @@ public final class CaptureDirector {
         mtFeed(at, 4096, 60);
         shot(1, "mt/7_low_power");
         server(1, sp -> {
-            if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer mt
-                && mt.getItemHandler() instanceof net.neoforged.neoforge.items.IItemHandlerModifiable h) h.setStackInSlot(0, ItemStack.EMPTY);
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_molecular_transformer mt
+                && mt.getItemHandler() instanceof IItemHandlerModifiable h) h.setStackInSlot(0, ItemStack.EMPTY);
         });
         shot(30, "mt/8_idle");
         client(10, () -> Minecraft.getInstance().stop());
@@ -2440,8 +2665,8 @@ public final class CaptureDirector {
     /** Puts 64 of {@code id} in the transformer's input and empties the output. */
     private static void mtLoad(BlockPos at, String id) {
         server(2, sp -> {
-            if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer mt
-                && mt.getItemHandler() instanceof net.neoforged.neoforge.items.IItemHandlerModifiable h) {
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_molecular_transformer mt
+                && mt.getItemHandler() instanceof IItemHandlerModifiable h) {
                 h.setStackInSlot(0, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)), 64));
                 h.setStackInSlot(1, ItemStack.EMPTY);
             }
@@ -2456,7 +2681,7 @@ public final class CaptureDirector {
             });
         }
         server(0, sp -> {
-            if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer mt) {
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_molecular_transformer mt) {
                 Singularity_Iteration.LOGGER.warn("[mt] progress={} working={} recipeEU={} euPerTick={} in={} out={}", mt.getRecipePercent(), mt.isWorking(), mt.getRecipeEU(), mt.getLastEnergyPerTick(),
                     mt.getItemHandler().getStackInSlot(0), mt.getItemHandler().getStackInSlot(1));
             }
@@ -2476,17 +2701,17 @@ public final class CaptureDirector {
             for (int z = 4; z <= 12; z++) {
                 int depth = 1 + (z >= 6 && z <= 10 ? 1 : 0) + (z >= 7 && z <= 9 ? 1 : 0);
                 for (int x = 3; x <= 9; x++) for (int y = -61; y > -61 - depth; y--)
-                    level.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState(), 3);
+                    level.setBlock(new BlockPos(x, y, z), Blocks.LAVA.defaultBlockState(), 3);
             }
             level.setBlock(pump, block("producer/block_pump_elc").defaultBlockState()
-                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.SOUTH), 3);
+                .setValue(BlockStateProperties.FACING, Direction.SOUTH), 3);
             sp.teleportTo(level, 6.5, -60, -1.5, 0, 30);
         });
         server(5, sp -> openAt(sp, pump));
         pumpFeed(pump, 60);
         shot(1, "pump/1_lava_pool");
         server(1, sp -> {
-            if (sp.serverLevel().getBlockEntity(pump) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc p)
+            if (sp.serverLevel().getBlockEntity(pump) instanceof mio_icif_pump_elc p)
                 for (int i = 0; i < 4; i++) p.handleButton(5);                     // keep 40 buckets
         });
         pumpFeed(pump, 240);
@@ -2497,12 +2722,12 @@ public final class CaptureDirector {
             for (int z = 4; z <= 12; z++) {
                 int depth = 1 + (z >= 6 && z <= 10 ? 1 : 0) + (z >= 7 && z <= 9 ? 1 : 0);
                 for (int x = 3; x <= 9; x++) for (int y = -61; y > -61 - depth; y--)
-                    level.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                    level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
             }
             for (int z = 4; z <= 12; z++) {
                 int depth = 1 + (z >= 6 && z <= 10 ? 1 : 0) + (z >= 7 && z <= 9 ? 1 : 0);
                 for (int x = 3; x <= 9; x++) for (int y = -61; y > -61 - depth; y--)
-                    level.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+                    level.setBlock(new BlockPos(x, y, z), Blocks.WATER.defaultBlockState(), 3);
             }
         });
         pumpFeed(pump, 160);
@@ -2513,14 +2738,14 @@ public final class CaptureDirector {
             var level = sp.serverLevel();
             sp.closeContainer();
             for (int x = 21; x <= 27; x++) for (int z = 4; z <= 8; z++) for (int y = -61; y >= -63; y--)
-                level.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(pump2, block("producer/block_pump_elc").defaultBlockState()
-                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.DOWN), 3);
-            if (level.getBlockEntity(pump2) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc p) {
+                .setValue(BlockStateProperties.FACING, Direction.DOWN), 3);
+            if (level.getBlockEntity(pump2) instanceof mio_icif_pump_elc p) {
                 p.handleButton(0);
                 p.handleButton(8);
-                p.getFluidHandler().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 8000),
-                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                p.getFluidHandler().fill(new FluidStack(Fluids.LAVA, 8000),
+                    IFluidHandler.FluidAction.EXECUTE);
             }
             sp.teleportTo(level, 24.5, -60, 1.5, 0, 30);
         });
@@ -2530,9 +2755,9 @@ public final class CaptureDirector {
         client(10, () -> Minecraft.getInstance().stop());
     }
 
-    private static void openAt(net.minecraft.server.level.ServerPlayer sp, BlockPos at) {
+    private static void openAt(ServerPlayer sp, BlockPos at) {
         var level = sp.serverLevel();
-        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
+        var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false);
         level.getBlockState(at).useWithoutItem(level, sp, hit);
     }
 
@@ -2542,9 +2767,9 @@ public final class CaptureDirector {
             server(1, sp -> {
                 if (sp.serverLevel().getBlockEntity(at) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(20);
                 // a pipe that takes the pumped fluid away (the tank never fills up and stalls the pump)
-                if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc p
+                if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_pump_elc p
                         && !p.discharging())
-                    p.getFluidHandler().drain(8000, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                    p.getFluidHandler().drain(8000, IFluidHandler.FluidAction.EXECUTE);
             });
         }
     }
@@ -2562,11 +2787,11 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setBlock(at, block("producer/block_neutron_polymerizer").defaultBlockState(), 3);
             sp.teleportTo(level, 0.5, -60, 0.5, 0, 20);
-            polyInput(sp, at, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 16));
+            polyInput(sp, at, new ItemStack(Items.IRON_INGOT, 16));
         });
         server(5, sp -> openAt(sp, at));
         server(2, sp -> {
-            if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_neutron_polymerizer p) {
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_neutron_polymerizer p) {
                 p.cycleTarget();
                 p.cycleTarget();                                                    // nano living metal, then neutron plate
             }
@@ -2581,7 +2806,7 @@ public final class CaptureDirector {
         polyJob(at, 3000 + 1100);
         polyFeed(at, 25);
         shot(1, "poly/3_neutron_plate");
-        server(1, sp -> polyInput(sp, at, new ItemStack(net.minecraft.world.item.Items.COAL, 16)));
+        server(1, sp -> polyInput(sp, at, new ItemStack(Items.COAL, 16)));
         polyFeed(at, 4);
         polyJob(at, 900);
         polyFeed(at, 6);
@@ -2592,16 +2817,16 @@ public final class CaptureDirector {
         client(10, () -> Minecraft.getInstance().stop());
     }
 
-    private static void polyInput(net.minecraft.server.level.ServerPlayer sp, BlockPos at, ItemStack stack) {
-        if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_neutron_polymerizer p
-                && p.getItemHandler() instanceof net.neoforged.neoforge.items.IItemHandlerModifiable h)
+    private static void polyInput(ServerPlayer sp, BlockPos at, ItemStack stack) {
+        if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_neutron_polymerizer p
+                && p.getItemHandler() instanceof IItemHandlerModifiable h)
             h.setStackInSlot(p.getSlotLayout().getInputSlots()[0], stack);
     }
 
     /** Sets the job progress (a step takes 1500 ticks; the scene jumps through them). */
     private static void polyJob(BlockPos at, double ticks) {
         server(1, sp -> {
-            if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_neutron_polymerizer p) {
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_neutron_polymerizer p) {
                 try {
                     var f = p.getClass().getDeclaredField("jobProgress");
                     f.setAccessible(true);
@@ -2633,22 +2858,22 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setBlock(core, block("generator/block_nuclear_reactor_generator").defaultBlockState(), 3);
             for (Direction d : Direction.values()) level.setBlock(core.relative(d), block("reactor/block_reactor_chamber").defaultBlockState(), 3);
-            level.setBlock(core.east(2), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            level.setBlock(core.east(2), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
             sp.getAbilities().mayfly = true;
             sp.getAbilities().flying = true;
             sp.onUpdateAbilities();
             sp.teleportTo(level, 0.5, -57, 2.5, 0, 10);
         });
         server(25, sp -> {
-            if (!(sp.serverLevel().getBlockEntity(core) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator r)) return;
+            if (!(sp.serverLevel().getBlockEntity(core) instanceof mio_icif_nuclear_reactor_generator r)) return;
             var quad = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "reactor/item_reactor_uranium_quad"));
             var vent = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "reactor/item_reactor_golden_vent"));
             int[][] rods = {{1, 1}, {1, 4}, {1, 7}, {4, 1}, {4, 4}, {4, 7}};
             for (int[] rc : rods) {
-                r.getItemHandler().insertItem(rc[0] * 9 + rc[1], new net.minecraft.world.item.ItemStack(quad), false);
+                r.getItemHandler().insertItem(rc[0] * 9 + rc[1], new ItemStack(quad), false);
                 for (int[] d : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
                     int row = rc[0] + d[0], col = rc[1] + d[1];
-                    if (row >= 0 && row < 6 && col >= 0 && col < 9) r.getItemHandler().insertItem(row * 9 + col, new net.minecraft.world.item.ItemStack(vent), false);
+                    if (row >= 0 && row < 6 && col >= 0 && col < 9) r.getItemHandler().insertItem(row * 9 + col, new ItemStack(vent), false);
                 }
             }
             r.setScramSetpoint(70);
@@ -2658,7 +2883,7 @@ public final class CaptureDirector {
         server(800, sp -> {});
         shot(1, "reactor/1_control_room");
         server(1, sp -> {
-            if (sp.serverLevel().getBlockEntity(core) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator r) r.scram();
+            if (sp.serverLevel().getBlockEntity(core) instanceof mio_icif_nuclear_reactor_generator r) r.scram();
         });
         server(60, sp -> {});
         shot(1, "reactor/2_tripped");
@@ -2675,11 +2900,11 @@ public final class CaptureDirector {
         ResourceLocation quadId = ResourceLocation.fromNamespaceAndPath("mio_icif", "reactor/item_reactor_uranium_quad");
         ResourceLocation ventId = ResourceLocation.fromNamespaceAndPath("mio_icif", "reactor/item_reactor_golden_vent");
         int[][] rods = {{1, 1}, {1, 4}, {1, 7}, {4, 1}, {4, 4}, {4, 7}};
-        java.util.function.Consumer<ServerPlayer> cardIn = sp -> {
+        Consumer<ServerPlayer> cardIn = sp -> {
             var m = sp.containerMenu;
             var inv = sp.getInventory();
             for (int i = 0; i < inv.items.size(); i++)
-                if (inv.items.get(i).getItem() instanceof com.miophas.singularity_iteration.common.item.reactor.ReactorConfigCardItem) {
+                if (inv.items.get(i).getItem() instanceof ReactorConfigCardItem) {
                     m.getSlot(m.slots.size() - 1).set(inv.removeItemNoUpdate(i));
                     return;
                 }
@@ -2699,10 +2924,10 @@ public final class CaptureDirector {
             sp.onUpdateAbilities();
             sp.teleportTo(level, 2.5, -57, 2.5, 0, 10);
             sp.getInventory().clearContent();
-            sp.getInventory().add(new ItemStack(com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactors.REACTOR_CONFIG_CARD.get()));
+            sp.getInventory().add(new ItemStack(mio_icif_reactors.REACTOR_CONFIG_CARD.get()));
         });
         server(25, sp -> {
-            if (!(sp.serverLevel().getBlockEntity(a) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator r)) return;
+            if (!(sp.serverLevel().getBlockEntity(a) instanceof mio_icif_nuclear_reactor_generator r)) return;
             for (int[] rc : rods) {
                 r.getItemHandler().insertItem(rc[0] * 9 + rc[1], new ItemStack(BuiltInRegistries.ITEM.get(quadId)), false);
                 for (int[] d : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
@@ -2720,7 +2945,7 @@ public final class CaptureDirector {
         client(1, () -> hoverGui = new int[]{-4000, 4000});
         server(1, ServerPlayer::closeContainer);
         server(5, sp -> {
-            if (sp.serverLevel().getBlockEntity(b) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator r) {
+            if (sp.serverLevel().getBlockEntity(b) instanceof mio_icif_nuclear_reactor_generator r) {
                 r.getItemHandler().insertItem(13, new ItemStack(BuiltInRegistries.ITEM.get(quadId)), false);
                 r.getItemHandler().insertItem(10, new ItemStack(BuiltInRegistries.ITEM.get(ventId)), false);
             }
@@ -2768,8 +2993,8 @@ public final class CaptureDirector {
             look(sp, 44.5, -45, 28.5, 130, 16);
         });
         server(20, sp -> {
-            com.miophas.singularity_iteration.common.fusion.FusionDemo.placeStructure(sp.serverLevel(), c);
-            com.miophas.singularity_iteration.common.fusion.FusionDemo.equip(sp.serverLevel(), c, false);
+            FusionDemo.placeStructure(sp.serverLevel(), c);
+            FusionDemo.equip(sp.serverLevel(), c, false);
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); hoverGui = null; mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
         shot(80, "fusion_coils/1_overview");
@@ -2812,15 +3037,15 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setWeatherParameters(6000, 0, false, false);
             sp.getAbilities().mayfly = true;
-            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            sp.setGameMode(GameType.CREATIVE);
             for (int i = 0; i < names.length; i++) {
-                var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "fusion/block_fusion_" + names[i]));
+                var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "fusion/block_fusion_" + names[i]));
                 int x0 = -40 + i * 5;
                 for (int dx = 0; dx < 3; dx++)
                     for (int dy = 0; dy < 3; dy++) level.setBlock(new BlockPos(x0 + dx, -60 + dy, -30), block.defaultBlockState(), 3);
                 level.setBlock(new BlockPos(x0 + 1, -60, -26), block.defaultBlockState(), 3);   // a lone one in front
             }
-            var vessel = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "fusion/block_fusion_vacuum_vessel"));
+            var vessel = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "fusion/block_fusion_vacuum_vessel"));
             for (int k = 0; k < 4; k++) { level.setBlock(new BlockPos(-14 + k, -60, -30), vessel.defaultBlockState(), 3); level.setBlock(new BlockPos(-14, -60, -30 + k), vessel.defaultBlockState(), 3); }
             for (int dx = 0; dx < 2; dx++) for (int dy = 0; dy < 2; dy++) for (int dz = 0; dz < 2; dz++)
                 level.setBlock(new BlockPos(-8 + dx, -60 + dy, -30 + dz), vessel.defaultBlockState(), 3);
@@ -2839,7 +3064,7 @@ public final class CaptureDirector {
         client(1, () -> { if (Minecraft.getInstance().screen != null) Minecraft.getInstance().setScreen(null); });
         shot(30, "fusion_ctm/4_corners");
         server(1, sp -> {
-            com.miophas.singularity_iteration.common.fusion.FusionDemo.placeStructure(sp.serverLevel(), new BlockPos(30, -55, 10));
+            FusionDemo.placeStructure(sp.serverLevel(), new BlockPos(30, -55, 10));
             look(sp, 44.5, -45, 28.5, 130, 16);
         });
         client(1, () -> { if (Minecraft.getInstance().screen != null) Minecraft.getInstance().setScreen(null); });
@@ -2864,9 +3089,9 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setWeatherParameters(6000, 0, false, false);
             sp.getAbilities().mayfly = true;
-            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-            var viewport = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "fusion/block_fusion_viewport")).defaultBlockState();
-            var vessel = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "fusion/block_fusion_vacuum_vessel")).defaultBlockState();
+            sp.setGameMode(GameType.CREATIVE);
+            var viewport = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "fusion/block_fusion_viewport")).defaultBlockState();
+            var vessel = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "fusion/block_fusion_vacuum_vessel")).defaultBlockState();
             BlockPos o = new BlockPos(0, -60, -20);
             for (int dx = 0; dx < 3; dx++)
                 for (int dy = 0; dy < 3; dy++) {
@@ -2915,22 +3140,22 @@ public final class CaptureDirector {
         server(40, sp -> {
             sp.serverLevel().setDayTime(6000);
             sp.serverLevel().getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, sp.serverLevel().getServer());
-            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            sp.setGameMode(GameType.CREATIVE);
         });
         for (int i = 0; i < machines.length; i++) {
             String[] m = machines[i];
             BlockPos at = new BlockPos(3 * i, -60, 6);
             server(5, sp -> {
                 var level = sp.serverLevel();
-                net.minecraft.world.level.block.Block block = null;
+                Block block = null;
                 for (int k = 1; k < m.length && block == null; k++) {
-                    var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", m[k]);
-                    if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id)) block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id);
+                    var id = ResourceLocation.fromNamespaceAndPath("mio_icif", m[k]);
+                    if (BuiltInRegistries.BLOCK.containsKey(id)) block = BuiltInRegistries.BLOCK.get(id);
                 }
                 if (block == null) { Singularity_Iteration.LOGGER.warn("Capture: no block for {}", m[0]); return; }
                 level.setBlock(at, block.defaultBlockState(), 3);
                 look(sp, at.getX() + 0.5, -60, at.getZ() - 2.5, 0, 20);
-                var hit = new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.NORTH, at, false);
+                var hit = new BlockHitResult(at.getCenter(), Direction.NORTH, at, false);
                 level.getBlockState(at).useWithoutItem(level, sp, hit);
             });
             client(25, () -> { CaptureDirector.hoverGui = null; });
@@ -2958,11 +3183,11 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setWeatherParameters(6000, 0, false, false);
             sp.getAbilities().mayfly = true;
-            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-            java.util.function.Function<String, net.minecraft.world.level.block.Block> block = path ->
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", path));
-            var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
-            var south = net.minecraft.core.Direction.SOUTH;
+            sp.setGameMode(GameType.CREATIVE);
+            Function<String, Block> block = path ->
+                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", path));
+            var facing = BlockStateProperties.HORIZONTAL_FACING;
+            var south = Direction.SOUTH;
             for (int i = 0; i < panels.length; i++)
                 level.setBlock(new BlockPos(3 * i, -60, -20), block.apply("generator/" + panels[i]).defaultBlockState().setValue(facing, south), 3);
             // the advanced grid: left to right, one cable to an MFSU
@@ -2996,7 +3221,7 @@ public final class CaptureDirector {
             var level = sp.serverLevel();
             BlockPos at = new BlockPos(1, -60, -27);
             look(sp, 1.5, -60, -24.5, 180, 20);
-            var hit = new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.SOUTH, at, false);
+            var hit = new BlockHitResult(at.getCenter(), Direction.SOUTH, at, false);
             level.getBlockState(at).useWithoutItem(level, sp, hit);
         });
         client(30, () -> { CaptureDirector.hoverGui = null; Minecraft.getInstance().options.hideGui = false; });
@@ -3018,11 +3243,11 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setWeatherParameters(6000, 0, false, false);
             sp.getAbilities().mayfly = true;
-            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-            java.util.function.Function<String, net.minecraft.world.level.block.state.BlockState> block = id ->
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(id)).defaultBlockState();
+            sp.setGameMode(GameType.CREATIVE);
+            Function<String, BlockState> block = id ->
+                BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)).defaultBlockState();
             try (var in = CaptureDirector.class.getResourceAsStream("/data/mio_icif/multiblock/tesu.json")) {
-                var layout = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                var layout = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
                 BlockPos full = new BlockPos(0, -60, -30), cut = new BlockPos(12, -60, -30);
                 for (var e : layout.getAsJsonArray("blocks")) {
                     var b = e.getAsJsonArray();
@@ -3034,7 +3259,7 @@ public final class CaptureDirector {
                         case "glass" -> block.apply("mio_icif:build/block_alloy_glass");
                         case "cell" -> block.apply("mio_icif:wiring/block_tesu_cell");
                         case "controller" -> block.apply("mio_icif:wiring/block_tesu_controller")
-                            .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.SOUTH);
+                            .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
                         case "port" -> block.apply(z == 0 || z == 4 ? "mio_icif:wiring/block_tesu_output" : "mio_icif:wiring/block_tesu_input");
                         default -> throw new IllegalStateException("unknown TESU role " + role);   // 0.1.11.166: no electrode
                     };
@@ -3042,8 +3267,8 @@ public final class CaptureDirector {
                     level.setBlock(full.offset(6 - x, y, 6 - z), state, 3);
                     if (!(x >= 3 && z <= 3)) level.setBlock(cut.offset(6 - x, y, 6 - z), state, 3);
                 }
-            } catch (java.io.IOException e) {
-                throw new java.io.UncheckedIOException(e);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
             }
             look(sp, 9.5, -56, -6.5, 180, 12);
         });
@@ -3064,7 +3289,7 @@ public final class CaptureDirector {
             var level = sp.serverLevel();
             BlockPos at = new BlockPos(3, -59, -24);   // the controller: local (3, 1, 0) turned to face south
             look(sp, 3.5, -60, -21.5, 180, 15);
-            level.getBlockState(at).useWithoutItem(level, sp, new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.SOUTH, at, false));
+            level.getBlockState(at).useWithoutItem(level, sp, new BlockHitResult(at.getCenter(), Direction.SOUTH, at, false));
         });
         client(30, () -> { CaptureDirector.hoverGui = null; Minecraft.getInstance().options.hideGui = false; });
         shot(1, "tesu_preview/5_screen");
@@ -3073,9 +3298,9 @@ public final class CaptureDirector {
 
     private static void sceneFusionFx() {
         BlockPos c = new BlockPos(30, -55, 10);
-        var ref = new java.util.concurrent.atomic.AtomicReference<com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity>();
-        var lever = new java.util.concurrent.atomic.AtomicReference<BlockPos>();
-        java.util.function.Function<com.miophas.singularity_iteration.common.fusion.FusionPlasma.State, java.util.function.BooleanSupplier> reached =
+        var ref = new AtomicReference<FusionControllerBlockEntity>();
+        var lever = new AtomicReference<BlockPos>();
+        Function<FusionPlasma.State, BooleanSupplier> reached =
             st -> () -> ref.get() != null && ref.get().plasma().state() == st;
         client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
         server(40, sp -> {
@@ -3084,27 +3309,27 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setWeatherParameters(6000, 0, false, false);
             sp.getAbilities().mayfly = true;
-            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            sp.setGameMode(GameType.CREATIVE);
             look(sp, 32.5, -55, 6.5, 90, 0);
         });
         server(20, sp -> {
             var level = sp.serverLevel();
-            com.miophas.singularity_iteration.common.fusion.FusionDemo.placeStructure(level, c);
-            lever.set(com.miophas.singularity_iteration.common.fusion.FusionDemo.equip(level, c, false));
-            if (level.getBlockEntity(c) instanceof com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity f) ref.set(f);
+            FusionDemo.placeStructure(level, c);
+            lever.set(FusionDemo.equip(level, c, false));
+            if (level.getBlockEntity(c) instanceof FusionControllerBlockEntity f) ref.set(f);
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
         until(400, () -> ref.get() != null && ref.get().isFormed());
         server(1, sp -> look(sp, 32.5, -55, 6.5, 90, 0));
         client(1, () -> { if (Minecraft.getInstance().screen != null) Minecraft.getInstance().setScreen(null); });
         shot(20, "fusion_fx/1_viewports_cold");
-        server(1, sp -> com.miophas.singularity_iteration.common.fusion.FusionDemo.lever(sp.serverLevel(), lever.get(), true));
-        until(2400, reached.apply(com.miophas.singularity_iteration.common.fusion.FusionPlasma.State.HEATING));
+        server(1, sp -> FusionDemo.lever(sp.serverLevel(), lever.get(), true));
+        until(2400, reached.apply(FusionPlasma.State.HEATING));
         client(1, () -> { if (Minecraft.getInstance().screen != null) Minecraft.getInstance().setScreen(null); });
         shot(4, "fusion_fx/2_breakdown");
         client(1, () -> { if (Minecraft.getInstance().screen != null) Minecraft.getInstance().setScreen(null); });
         shot(36, "fusion_fx/3_growing");
-        until(1200, reached.apply(com.miophas.singularity_iteration.common.fusion.FusionPlasma.State.BURNING));
+        until(1200, reached.apply(FusionPlasma.State.BURNING));
         client(1, () -> { if (Minecraft.getInstance().screen != null) Minecraft.getInstance().setScreen(null); });
         shot(200, "fusion_fx/4_burning");
         server(1, sp -> look(sp, 44.5, -45, 28.5, 130, 16));
@@ -3116,8 +3341,8 @@ public final class CaptureDirector {
             var level = sp.serverLevel();
             BlockPos centre = new BlockPos(18, -55, 6);
             for (BlockPos p : BlockPos.betweenClosed(centre.offset(-13, -6, -13), centre.offset(13, 6, 13)))
-                if (level.getBlockState(p).is(com.miophas.singularity_iteration.common.registry.mio_icif_blocks.FUSION_TOROIDAL_COIL.get()) && p.getX() < 10) {
-                    level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+                if (level.getBlockState(p).is(mio_icif_blocks.FUSION_TOROIDAL_COIL.get()) && p.getX() < 10) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                     break;
                 }
         });
@@ -3130,8 +3355,8 @@ public final class CaptureDirector {
 
     private static void sceneFusionMeltdown() {
         BlockPos c = new BlockPos(30, -55, 10);
-        var ref = new java.util.concurrent.atomic.AtomicReference<com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity>();
-        var lever = new java.util.concurrent.atomic.AtomicReference<BlockPos>();
+        var ref = new AtomicReference<FusionControllerBlockEntity>();
+        var lever = new AtomicReference<BlockPos>();
         client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
         server(40, sp -> {
             var level = sp.serverLevel();
@@ -3139,19 +3364,19 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setWeatherParameters(6000, 0, false, false);
             sp.getAbilities().mayfly = true;
-            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            sp.setGameMode(GameType.CREATIVE);
             look(sp, 44.5, -45, 28.5, 130, 16);
         });
         server(20, sp -> {
             var level = sp.serverLevel();
-            com.miophas.singularity_iteration.common.fusion.FusionDemo.placeStructure(level, c);
-            lever.set(com.miophas.singularity_iteration.common.fusion.FusionDemo.equip(level, c, false));
-            if (level.getBlockEntity(c) instanceof com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity f) ref.set(f);
+            FusionDemo.placeStructure(level, c);
+            lever.set(FusionDemo.equip(level, c, false));
+            if (level.getBlockEntity(c) instanceof FusionControllerBlockEntity f) ref.set(f);
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
         until(400, () -> ref.get() != null && ref.get().isFormed());
-        server(1, sp -> com.miophas.singularity_iteration.common.fusion.FusionDemo.lever(sp.serverLevel(), lever.get(), true));
-        until(3000, () -> ref.get() != null && ref.get().plasma().state() == com.miophas.singularity_iteration.common.fusion.FusionPlasma.State.BURNING);
+        server(1, sp -> FusionDemo.lever(sp.serverLevel(), lever.get(), true));
+        until(3000, () -> ref.get() != null && ref.get().plasma().state() == FusionPlasma.State.BURNING);
         server(40, sp -> look(sp, 44.5, -45, 28.5, 130, 16));
         shot(10, "fusion_meltdown/1_burning");
         server(1, sp -> {
@@ -3165,8 +3390,8 @@ public final class CaptureDirector {
             BlockPos centre = new BlockPos(18, -55, 6);
             org.slf4j.LoggerFactory.getLogger(CaptureDirector.class).info("[fusioncapture] meltdown | console {} | radiation at centre {} | zone {}",
                 level.getBlockState(c).getBlock(), String.format("%.2f",
-                    com.miophas.singularity_iteration.common.blockentity.reactor.NukeRadiationZoneManager.getRadiationIntensity(level, centre)),
-                com.miophas.singularity_iteration.common.blockentity.reactor.NukeRadiationZoneManager.isInRadiationZone(level, centre.offset(40, 0, 0)));
+                    NukeRadiationZoneManager.getRadiationIntensity(level, centre)),
+                NukeRadiationZoneManager.isInRadiationZone(level, centre.offset(40, 0, 0)));
             look(sp, 44.5, -45, 28.5, 130, 16);
         });
         shot(20, "fusion_meltdown/2_after");
@@ -3178,11 +3403,11 @@ public final class CaptureDirector {
     private static void sceneFusion() {
         BlockPos c = new BlockPos(30, -55, 10);   // the structure stands on the grass (y -61) from x 6 to 30, z -6 to 18
         BlockPos gesu = new BlockPos(22, -59, -9);
-        var ref = new java.util.concurrent.atomic.AtomicReference<com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity>();
-        var lever = new java.util.concurrent.atomic.AtomicReference<BlockPos>();
-        java.util.function.Function<com.miophas.singularity_iteration.common.fusion.FusionPlasma.State, java.util.function.BooleanSupplier> reached =
+        var ref = new AtomicReference<FusionControllerBlockEntity>();
+        var lever = new AtomicReference<BlockPos>();
+        Function<FusionPlasma.State, BooleanSupplier> reached =
             s -> () -> ref.get() != null && ref.get().plasma().state() == s;
-        java.util.function.Consumer<String> log = name -> {
+        Consumer<String> log = name -> {
             var f = ref.get();
             if (f == null) return;
             org.slf4j.LoggerFactory.getLogger(CaptureDirector.class).info("[fusioncapture] {} | state {} | {} keV | fusion {} | output {} | stored {} | buffer {} | D {} | T {} | hull {}/{}",
@@ -3200,9 +3425,9 @@ public final class CaptureDirector {
         });
         server(20, sp -> {
             var level = sp.serverLevel();
-            com.miophas.singularity_iteration.common.fusion.FusionDemo.placeStructure(level, c);
-            lever.set(com.miophas.singularity_iteration.common.fusion.FusionDemo.equip(level, c, true));
-            if (level.getBlockEntity(c) instanceof com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity f) ref.set(f);
+            FusionDemo.placeStructure(level, c);
+            lever.set(FusionDemo.equip(level, c, true));
+            if (level.getBlockEntity(c) instanceof FusionControllerBlockEntity f) ref.set(f);
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
         until(400, () -> ref.get() != null && ref.get().isFormed());
@@ -3213,24 +3438,24 @@ public final class CaptureDirector {
         shot(30, "fusion/3_controller_lever_supply");
         // the lever is pulled; the controller screen from here on
         server(1, sp -> {
-            com.miophas.singularity_iteration.common.fusion.FusionDemo.lever(sp.serverLevel(), lever.get(), true);
+            FusionDemo.lever(sp.serverLevel(), lever.get(), true);
             look(sp, 32.5, -55, 10.5, 90, 0);
         });
         server(5, sp -> openAt(sp, c));
         client(1, () -> Minecraft.getInstance().options.hideGui = false);
-        until(100, reached.apply(com.miophas.singularity_iteration.common.fusion.FusionPlasma.State.COOLING));
+        until(100, reached.apply(FusionPlasma.State.COOLING));
         client(100, () -> log.accept("4_cooling"));
         shot(1, "fusion/4_gui_cooling");
-        until(900, reached.apply(com.miophas.singularity_iteration.common.fusion.FusionPlasma.State.CHARGING));
+        until(900, reached.apply(FusionPlasma.State.CHARGING));
         client(40, () -> log.accept("5_charging"));
         shot(1, "fusion/5_gui_charging");
-        until(900, reached.apply(com.miophas.singularity_iteration.common.fusion.FusionPlasma.State.HEATING));
+        until(900, reached.apply(FusionPlasma.State.HEATING));
         client(30, () -> log.accept("6_heating"));
         shot(1, "fusion/6_gui_heating");
-        until(1200, reached.apply(com.miophas.singularity_iteration.common.fusion.FusionPlasma.State.BURNING));
+        until(1200, reached.apply(FusionPlasma.State.BURNING));
         client(5, () -> log.accept("7_ignition"));
         shot(1, "fusion/7_gui_ignition");
-        until(2400, () -> ref.get() != null && ref.get().output() >= com.miophas.singularity_iteration.common.fusion.FusionPlasma.FULL_POWER);
+        until(2400, () -> ref.get() != null && ref.get().output() >= FusionPlasma.FULL_POWER);
         client(40, () -> log.accept("8_full_power"));
         shot(1, "fusion/8_gui_full_power");
         // 0.1.11.133: the plasma's power balance over the readouts
@@ -3272,7 +3497,7 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             sp.setGameMode(GameType.CREATIVE);
             var foam = block("build/block_construction_foam");
-            var disguised = (net.minecraft.world.level.block.state.properties.BooleanProperty) foam.getStateDefinition().getProperty("disguised");
+            var disguised = (BooleanProperty) foam.getStateDefinition().getProperty("disguised");
             for (int i = 0; i < looks.length; i++) disguiseFoam(level, new BlockPos(i * 2, -60, 6), foam, disguised, looks[i]);
             String[] wires = {"oak_planks", "grass_block", null};
             for (int i = 0; i < wires.length; i++) disguiseWire(level, new BlockPos(11 + i * 2, -60, 6), wires[i]);
@@ -3296,18 +3521,18 @@ public final class CaptureDirector {
         client(10, () -> Minecraft.getInstance().stop());
     }
 
-    private static void disguiseFoam(ServerLevel level, BlockPos at, Block foam, net.minecraft.world.level.block.state.properties.BooleanProperty disguised, String look) {
+    private static void disguiseFoam(ServerLevel level, BlockPos at, Block foam, BooleanProperty disguised, String look) {
         level.setBlock(at, foam.defaultBlockState().setValue(disguised, true), 3);
-        if (level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.build.mio_icif_block_foam_entity f)
+        if (level.getBlockEntity(at) instanceof mio_icif_block_foam_entity f)
             f.setDisguisedBlockId(ResourceLocation.withDefaultNamespace(look));
     }
 
     private static void disguiseWire(ServerLevel level, BlockPos at, String look) {
         var state = block("wiring/cable/block_tin_cable_1").defaultBlockState();
         // 0.1.11.33: a disguise needs foam (casing); without a look the cable stays bare
-        if (look != null) state = com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire.withCasing(state, com.miophas.singularity_iteration.common.block.wire.WireCasing.DISGUISED_FOAM);
+        if (look != null) state = mio_icif_block_wire.withCasing(state, WireCasing.DISGUISED_FOAM);
         level.setBlock(at, state, 3);
-        if (look != null && level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.mio_icif_wire w)
+        if (look != null && level.getBlockEntity(at) instanceof mio_icif_wire w)
             w.setDisguisedBlockId(ResourceLocation.withDefaultNamespace(look));
     }
 
@@ -3333,7 +3558,7 @@ public final class CaptureDirector {
             sp.setGameMode(GameType.SURVIVAL);
             int i = 0;
             for (Block b : BuiltInRegistries.BLOCK) {
-                if (!(b instanceof com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire)) continue;
+                if (!(b instanceof mio_icif_block_wire)) continue;
                 int col = i % 6, row = i / 6;
                 int bx = col * 4 - 10, bz = 4 + row * 3;
                 for (int x = 0; x < 3; x++) level.setBlock(new BlockPos(bx + x, -60, bz), b.defaultBlockState(), 3);
@@ -3359,13 +3584,13 @@ public final class CaptureDirector {
         // cable under wet foam and set
         server(1, sp -> {
             var level = sp.serverLevel();
-            var values = com.miophas.singularity_iteration.common.block.wire.WireCasing.values();
+            var values = WireCasing.values();
             for (int i = 0; i < values.length + 2; i++) {
                 boolean detector = i >= values.length;
-                var casing = detector ? (i == values.length ? com.miophas.singularity_iteration.common.block.wire.WireCasing.FOAM : com.miophas.singularity_iteration.common.block.wire.WireCasing.CF_WALL) : values[i];
+                var casing = detector ? (i == values.length ? WireCasing.FOAM : WireCasing.CF_WALL) : values[i];
                 var at = new BlockPos(-11 + i * 2, -60, -2);
-                level.setBlock(at, com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire.withCasing(block(detector ? "wiring/block_eu_detector_cable" : "wiring/cable/block_tin_cable_1").defaultBlockState(), casing), 3);
-                if (casing.disguised && level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.mio_icif_wire w)
+                level.setBlock(at, mio_icif_block_wire.withCasing(block(detector ? "wiring/block_eu_detector_cable" : "wiring/cable/block_tin_cable_1").defaultBlockState(), casing), 3);
+                if (casing.disguised && level.getBlockEntity(at) instanceof mio_icif_wire w)
                     w.setDisguisedBlockId(ResourceLocation.withDefaultNamespace("stone"));
             }
             sp.teleportTo(level, 0.5, -56.5, -13.5, 0, 22);
@@ -3391,7 +3616,7 @@ public final class CaptureDirector {
                 sp.getInventory().setItem(slot++, stack);
             }
         });
-        client(10, () -> Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(Minecraft.getInstance().player)));
+        client(10, () -> Minecraft.getInstance().setScreen(new InventoryScreen(Minecraft.getInstance().player)));
         shot(20, "cables/4_inventory");
         // 0.1.11.30: the tooltip of the bare tin cable (hotbar slot 0), then the meter HUD on a powered cable
         client(1, () -> hoverGui = new int[]{8 + 8, 142 + 8});
@@ -3400,8 +3625,8 @@ public final class CaptureDirector {
         server(1, sp -> {
             var level = sp.serverLevel();
             level.setBlock(new BlockPos(30, -60, 10), block("generator/block_thermal_generator").defaultBlockState(), 3);
-            if (level.getBlockEntity(new BlockPos(30, -60, 10)) instanceof com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator g)
-                ((net.neoforged.neoforge.items.IItemHandlerModifiable) g.getItemHandler()).setStackInSlot(0, new ItemStack(net.minecraft.world.item.Items.COAL, 64));
+            if (level.getBlockEntity(new BlockPos(30, -60, 10)) instanceof mio_icif_Thermal_Generator g)
+                ((IItemHandlerModifiable) g.getItemHandler()).setStackInSlot(0, new ItemStack(Items.COAL, 64));
             for (int x = 31; x <= 35; x++) level.setBlock(new BlockPos(x, -60, 10), block("wiring/cable/block_tin_cable").defaultBlockState(), 3);
             place(level, new BlockPos(36, -60, 10), "wiring/block_bat_box", Direction.EAST);   // output away from the cable
             sp.getInventory().setItem(0, item("item_tool_meter"));
@@ -3419,7 +3644,7 @@ public final class CaptureDirector {
             level.setBlock(breakerAt.east(), block("wiring/cable/block_tin_cable_1").defaultBlockState(), 3);
             sp.teleportTo(level, 0.5, -59, 6.5, 0, 30);
         });
-        client(20, () -> com.miophas.singularity_iteration.common.client.screen.ProtectionSettingsScreen.open(breakerAt));
+        client(20, () -> ProtectionSettingsScreen.open(breakerAt));
         shot(30, "cables/9_protection");
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -3436,15 +3661,15 @@ public final class CaptureDirector {
         client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
         BlockPos at = new BlockPos(8, 70, 8);
         server(40, sp -> {
-            var nether = sp.server.getLevel(net.minecraft.world.level.Level.NETHER);
+            var nether = sp.server.getLevel(Level.NETHER);
             sp.setGameMode(GameType.CREATIVE);
             sp.teleportTo(nether, at.getX() + 0.5, at.getY() + 2, at.getZ() - 1.5, 0, 40);
         });
         server(60, sp -> {
             var nether = sp.serverLevel();
-            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) nether.setBlock(at.offset(x, -1, z), net.minecraft.world.level.block.Blocks.NETHERRACK.defaultBlockState(), 3);
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) nether.setBlock(at.offset(x, -1, z), Blocks.NETHERRACK.defaultBlockState(), 3);
             nether.setBlock(at, block("producer/block_chunk_loader").defaultBlockState(), 3);
-            if (nether.getBlockEntity(at) instanceof net.minecraft.world.MenuProvider provider) sp.openMenu(provider, buf -> buf.writeBlockPos(at));
+            if (nether.getBlockEntity(at) instanceof MenuProvider provider) sp.openMenu(provider, buf -> buf.writeBlockPos(at));
         });
         shot(60, "chunkloader/1_nether_map");
         // 0.1.11.38: the overworld map: a 3 x 3 loading, its running ring, two selected chunks waiting over a limit of 9
@@ -3456,9 +3681,9 @@ public final class CaptureDirector {
         });
         server(40, sp -> {
             var level = sp.serverLevel();
-            com.miophas.singularity_iteration.common.energy.ChunkLoaderPolicy.configure(true, 9, 0, 0, -1, 1.0, true, false);
+            ChunkLoaderPolicy.configure(true, 9, 0, 0, -1, 1.0, true, false);
             level.setBlock(home, block("producer/block_chunk_loader").defaultBlockState(), 3);
-            if (level.getBlockEntity(home) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader loader) {
+            if (level.getBlockEntity(home) instanceof mio_icif_chunk_loader loader) {
                 loader.getEnergyStorageInternal().setStored(2500);
                 loader.selectArea(-1, -1, 1, 1, true);
                 loader.selectArea(3, -3, 3, -2, true);
@@ -3507,18 +3732,18 @@ public final class CaptureDirector {
             }
             ItemStack remote = new ItemStack(ArmoryRegistry.REMOTE.get());
             remote.set(ArmoryComponents.TARGET.get(), GlobalPos.of(level.dimension(), armoryAt));
-            if (!com.miophas.singularity_iteration.common.item.armor.ArmorFeatureSlots.write(sp, "curio:charm:0", remote)) sp.getInventory().add(remote);
+            if (!ArmorFeatureSlots.write(sp, "curio:charm:0", remote)) sp.getInventory().add(remote);
         });
         server(20, sp -> {
             if (sp.serverLevel().getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
-                var msg = com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0,
-                    com.miophas.singularity_iteration.common.armory.WingmanMode.ESCORT);
+                var msg = WingmanService.deploy(sp, armory, 0,
+                    WingmanMode.ESCORT);
                 Singularity_Iteration.LOGGER.info("capture wingman: {}", msg.getString());
             }
         });
         client(40, () -> { Minecraft.getInstance().options.hideGui = false;
-            Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features()
-                .tab(com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features.TAB_ARMORY)); });
+            Minecraft.getInstance().setScreen(new mio_icif_gui_armor_features()
+                .tab(mio_icif_gui_armor_features.TAB_ARMORY)); });
         shot(50, "wingman/1_console_out");
         client(2, () -> Minecraft.getInstance().setScreen(null));
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
@@ -3550,8 +3775,8 @@ public final class CaptureDirector {
             sp.getAbilities().flying = false;
             sp.onUpdateAbilities();
             ItemStack helmet = suitPiece("armor/item_armor_quantum_helmet", "entity_esp");
-            com.miophas.singularity_iteration.common.suit.SuitModules.install(helmet,
-                com.miophas.singularity_iteration.common.suit.UnitRef.of(com.miophas.singularity_iteration.common.suit.SuitModuleType.HOLOMAP), 2);
+            SuitModules.install(helmet,
+                UnitRef.of(SuitModuleType.HOLOMAP), 2);
             sp.setItemSlot(EquipmentSlot.HEAD, helmet);
             sp.setItemSlot(EquipmentSlot.CHEST, suitPiece("armor/item_armor_quantum_chestplate", "entanglement_relay"));
             sp.setItemSlot(EquipmentSlot.LEGS, suitPiece("armor/item_armor_quantum_leggings"));
@@ -3565,25 +3790,25 @@ public final class CaptureDirector {
                 inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.MAINHAND), new ItemStack(Items.DIAMOND_SWORD), false);
                 inv.insertItem(mio_icif_armory.slotOf(2, ArmoryPiece.CHEST), new ItemStack(Items.IRON_CHESTPLATE), false);
                 inv.insertItem(mio_icif_armory.slotOf(2, ArmoryPiece.MAINHAND), new ItemStack(Items.BOW), false);
-                com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 2,
-                    com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
-                com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0,
-                    com.miophas.singularity_iteration.common.armory.WingmanMode.ESCORT);
+                WingmanService.deploy(sp, armory, 2,
+                    WingmanMode.OFFENSIVE);
+                WingmanService.deploy(sp, armory, 0,
+                    WingmanMode.ESCORT);
             }
-            mob(level, net.minecraft.world.entity.EntityType.ZOMBIE, 0.5, -60, 14.5, true, sp);
+            mob(level, EntityType.ZOMBIE, 0.5, -60, 14.5, true, sp);
         });
         server(60, sp -> {
-            for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(sp)) {
-                if (w.set() == 2) w.order(com.miophas.singularity_iteration.common.armory.WingmanOrder.HOLD, new net.minecraft.world.phys.Vec3(8.5, -60, 18.5), null);
+            for (var w : WingmanService.of(sp)) {
+                if (w.set() == 2) w.order(WingmanOrder.HOLD, new Vec3(8.5, -60, 18.5), null);
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.guiScale().set(3); mc.resizeDisplay(); });
         shot(60, "wingman_ui/1_hud_en");
         Runnable wheel = () -> {
             Minecraft mc = Minecraft.getInstance();
-            var target = new com.miophas.singularity_iteration.common.client.armory.CommandWheelClient.Target(
-                new net.minecraft.world.phys.Vec3(0.5, -60, 14.5), false, -1, null, 14);
-            mc.setScreen(new com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen(target));
+            var target = new CommandWheelClient.Target(
+                new Vec3(0.5, -60, 14.5), false, -1, null, 14);
+            mc.setScreen(new CommandWheelScreen(target));
         };
         client(5, wheel);
         shot(20, "wingman_ui/2_wheel_scale3");
@@ -3598,7 +3823,7 @@ public final class CaptureDirector {
         client(5, wheel);
         shot(20, "wingman_ui/5_wheel_zh");
         client(2, () -> Minecraft.getInstance().setScreen(null));
-        client(5, com.miophas.singularity_iteration.common.client.armory.HoloTable::open);
+        client(5, HoloTable::open);
         shot(60, "wingman_ui/6_holo_zh");
         client(2, () -> Minecraft.getInstance().setScreen(null));
         client(5, () -> { Minecraft mc = Minecraft.getInstance();
@@ -3649,8 +3874,8 @@ public final class CaptureDirector {
                     for (int c = 0; c < 6; c++)
                         if (!suits[st][c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.COLUMNS[c]), suits[st][c], false);
                 for (int st = 0; st < suits.length; st++)
-                    Singularity_Iteration.LOGGER.info("capture motion deploy {}: {}", st, com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, st,
-                        com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE).getString());
+                    Singularity_Iteration.LOGGER.info("capture motion deploy {}: {}", st, WingmanService.deploy(sp, armory, st,
+                        WingmanMode.OFFENSIVE).getString());
             }
             Singularity_Iteration.LOGGER.info("capture motion: player at {} yaw {}", sp.position(), sp.getYRot());
         });
@@ -3665,14 +3890,14 @@ public final class CaptureDirector {
         server(1, sp -> {
             var level = sp.serverLevel();
             for (double[] at : new double[][]{{-4.5, 8.5}, {5.5, 10.5}}) {
-                var z = mob(level, net.minecraft.world.entity.EntityType.ZOMBIE, at[0], -60, at[1], true, sp);
+                var z = mob(level, EntityType.ZOMBIE, at[0], -60, at[1], true, sp);
                 z.setHealth(z.getMaxHealth());
                 z.setInvulnerable(true);
                 Singularity_Iteration.LOGGER.info("capture motion zombie at {}", z.position());
             }
         });
         for (int f = 0; f < 50; f++) shot(2, String.format("wingman_motion/fight_%02d", f));
-        server(1, sp -> { for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, sp.getBoundingBox().inflate(40))) e.discard(); });
+        server(1, sp -> { for (var e : sp.serverLevel().getEntitiesOfClass(Zombie.class, sp.getBoundingBox().inflate(40))) e.discard(); });
         shot(120, "wingman_motion/90_landed");
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -3710,14 +3935,14 @@ public final class CaptureDirector {
                 ItemStack[] suit = {new ItemStack(Items.DIAMOND_HELMET), new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(Items.DIAMOND_LEGGINGS),
                     new ItemStack(Items.DIAMOND_BOOTS), new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY};
                 for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
-                Singularity_Iteration.LOGGER.info("capture keyframes deploy: {}", com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0,
-                    com.miophas.singularity_iteration.common.armory.WingmanMode.ESCORT).getString());
+                Singularity_Iteration.LOGGER.info("capture keyframes deploy: {}", WingmanService.deploy(sp, armory, 0,
+                    WingmanMode.ESCORT).getString());
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
         // the Wingman lands after 40 still ticks of its owner
         server(160, sp -> {
-            var w = sp.serverLevel().getEntitiesOfClass(com.miophas.singularity_iteration.common.armory.WingmanEntity.class, sp.getBoundingBox().inflate(16)).stream().findFirst().orElse(null);
+            var w = sp.serverLevel().getEntitiesOfClass(WingmanEntity.class, sp.getBoundingBox().inflate(16)).stream().findFirst().orElse(null);
             if (w == null) { Singularity_Iteration.LOGGER.warn("capture keyframes: no Wingman"); return; }
             Singularity_Iteration.LOGGER.info("capture keyframes: Wingman at {} landed {} yaw {}", w.position(), w.landed(), w.getYRot());
             double yaw = Math.toRadians(w.getYRot());
@@ -3727,7 +3952,7 @@ public final class CaptureDirector {
         client(3, CaptureDirector::attachCaptureCamera);
         for (int f = 0; f < 6; f++) shot(f == 0 ? 2 : 20, String.format("wingman_keyframes/side_%02d", f));
         server(1, sp -> {
-            var w = sp.serverLevel().getEntitiesOfClass(com.miophas.singularity_iteration.common.armory.WingmanEntity.class, sp.getBoundingBox().inflate(16)).stream().findFirst().orElse(null);
+            var w = sp.serverLevel().getEntitiesOfClass(WingmanEntity.class, sp.getBoundingBox().inflate(16)).stream().findFirst().orElse(null);
             if (w == null) return;
             double yaw = Math.toRadians(w.getYRot());
             double fx = -Math.sin(yaw), fz = Math.cos(yaw);
@@ -3736,7 +3961,7 @@ public final class CaptureDirector {
         client(3, CaptureDirector::attachCaptureCamera);
         for (int f = 0; f < 4; f++) shot(f == 0 ? 2 : 20, String.format("wingman_keyframes/front_%02d", f));
         // two light blows (the hit reactions)
-        server(1, sp -> sp.serverLevel().getEntitiesOfClass(com.miophas.singularity_iteration.common.armory.WingmanEntity.class, sp.getBoundingBox().inflate(16))
+        server(1, sp -> sp.serverLevel().getEntitiesOfClass(WingmanEntity.class, sp.getBoundingBox().inflate(16))
             .forEach(w -> w.hurt(sp.serverLevel().damageSources().generic(), 0.5F)));
         for (int f = 0; f < 6; f++) shot(1, String.format("wingman_keyframes/hit_%02d", f));
         client(10, () -> Minecraft.getInstance().stop());
@@ -3766,8 +3991,8 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             level.getServer().setDifficulty(Difficulty.NORMAL, true);
-            BlockState stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), glass = net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(),
-                air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            BlockState stone = Blocks.STONE.defaultBlockState(), glass = Blocks.GLASS.defaultBlockState(),
+                air = Blocks.AIR.defaultBlockState();
             for (int x = x0 - 1; x <= x1 + 1; x++) for (int y = -61; y <= -57; y++) for (int zz = z - 2; zz <= z + 2; zz++) {
                 boolean inside = x >= x0 && x <= x1 && y >= -60 && y <= -58 && zz >= z - 1 && zz <= z + 1;
                 level.setBlock(new BlockPos(x, y, zz), inside ? air : zz == z - 2 && y >= -60 && y <= -58 && x >= x0 && x <= x1 ? glass : stone, 3);
@@ -3786,10 +4011,10 @@ public final class CaptureDirector {
                 ItemStack[] suit = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
                     new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY};
                 for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
-                Singularity_Iteration.LOGGER.info("capture cave deploy: {}", com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0,
-                    com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE).getString());
+                Singularity_Iteration.LOGGER.info("capture cave deploy: {}", WingmanService.deploy(sp, armory, 0,
+                    WingmanMode.OFFENSIVE).getString());
             }
-            var w = level.getEntitiesOfClass(com.miophas.singularity_iteration.common.armory.WingmanEntity.class, sp.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
+            var w = level.getEntitiesOfClass(WingmanEntity.class, sp.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
             if (w != null) w.teleportTo(x0 + 3.5, -60, z + 0.5);   // into the tunnel at once (the deploy places it by the owner)
             lightTrailCamera(sp, 9.5, -59.2, z - 7.5, 9.5, -59.2, z + 0.5);
         });
@@ -3797,15 +4022,15 @@ public final class CaptureDirector {
         client(3, CaptureDirector::attachCaptureCamera);
         shot(40, "wingman_cave/00_set_down");
         server(1, sp -> {
-            var zombie = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.ZOMBIE, 22.5, -59, z + 0.5, true, sp);
+            var zombie = mob(sp.serverLevel(), EntityType.ZOMBIE, 22.5, -59, z + 0.5, true, sp);
             zombie.setTarget(sp);
             zombie.setHealth(zombie.getMaxHealth());
             zombie.setInvulnerable(true);
         });
         for (int f = 0; f < 50; f++) shot(3, String.format("wingman_cave/fight_%02d", f));
         server(1, sp -> {
-            for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, sp.getBoundingBox().inflate(60))) e.discard();
-            var w = sp.serverLevel().getEntitiesOfClass(com.miophas.singularity_iteration.common.armory.WingmanEntity.class, sp.getBoundingBox().inflate(60)).stream().findFirst().orElse(null);
+            for (var e : sp.serverLevel().getEntitiesOfClass(Zombie.class, sp.getBoundingBox().inflate(60))) e.discard();
+            var w = sp.serverLevel().getEntitiesOfClass(WingmanEntity.class, sp.getBoundingBox().inflate(60)).stream().findFirst().orElse(null);
             if (w != null) Singularity_Iteration.LOGGER.info("capture cave: Wingman at {} ground {} onGround {} hops {}", w.position(), w.ground(), w.onGround(), w.hops());
         });
         for (int f = 0; f < 10; f++) shot(10, String.format("wingman_cave/back_%02d", f));
@@ -3814,13 +4039,13 @@ public final class CaptureDirector {
             Minecraft mc = Minecraft.getInstance();
             mc.options.hideGui = false;
             mc.setCameraEntity(mc.player);
-            var target = new com.miophas.singularity_iteration.common.client.armory.CommandWheelClient.Target(mc.player.position(), false, -1, null, 8);
-            var screen = new com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen(target);
+            var target = new CommandWheelClient.Target(mc.player.position(), false, -1, null, 8);
+            var screen = new CommandWheelScreen(target);
             mc.setScreen(screen);
             try {
                 Class<?> k = screen.getClass();
                 Class<?> entry = Class.forName(k.getName() + "$Entry");
-                Object control = java.util.Arrays.stream(entry.getEnumConstants()).filter(e -> ((Enum<?>) e).name().equals("CONTROL")).findFirst().orElseThrow();
+                Object control = Arrays.stream(entry.getEnumConstants()).filter(e -> ((Enum<?>) e).name().equals("CONTROL")).findFirst().orElseThrow();
                 var hover = k.getDeclaredField("hover"); hover.setAccessible(true); hover.setInt(screen, ((Enum<?>) control).ordinal());
                 var fan = k.getDeclaredField("fanOwner"); fan.setAccessible(true); fan.set(screen, control);
                 var sub = k.getDeclaredField("sub"); sub.setAccessible(true); sub.setInt(screen, 6);
@@ -3864,14 +4089,14 @@ public final class CaptureDirector {
                 ItemStack[] suit = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
                     new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY};
                 for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
-                com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0, com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+                WingmanService.deploy(sp, armory, 0, WingmanMode.OFFENSIVE);
             }
             lightTrailCamera(sp, 0.5, -59.0, 4.5, 8.5, -59.0, 4.5);
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; });
         client(3, CaptureDirector::attachCaptureCamera);
         server(30, sp -> {
-            var z = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.ZOMBIE, 8.5, -60, 9.5, true, sp);
+            var z = mob(sp.serverLevel(), EntityType.ZOMBIE, 8.5, -60, 9.5, true, sp);
             z.setHealth(z.getMaxHealth());
             z.setInvulnerable(true);
             z.setTarget(sp);
@@ -3880,17 +4105,17 @@ public final class CaptureDirector {
         client(2, CaptureDirector::attachCaptureCamera);
         for (int f = 0; f < 70; f++) shot(2, String.format("wingman_combat/fight_%02d", f));
         server(1, sp -> {
-            for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, sp.getBoundingBox().inflate(60))) e.discard();
+            for (var e : sp.serverLevel().getEntitiesOfClass(Zombie.class, sp.getBoundingBox().inflate(60))) e.discard();
             sp.setItemSlot(EquipmentSlot.HEAD, item("armor/item_armor_quantum_helmet"));
             sp.setItemSlot(EquipmentSlot.CHEST, item("armor/item_armor_quantum_chestplate"));
             sp.setItemSlot(EquipmentSlot.LEGS, item("armor/item_armor_quantum_leggings"));
             sp.setItemSlot(EquipmentSlot.FEET, item("armor/item_armor_quantum_boots"));
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.setCameraEntity(mc.player); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.mark(mc.player, com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.Kind.SUIT_UP); });
+            SuitKeyframes.mark(mc.player, SuitKeyframes.Kind.SUIT_UP); });
         for (int f = 0; f < 10; f++) shot(3, String.format("wingman_combat/suit_up_%02d", f));
-        client(2, () -> com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.mark(Minecraft.getInstance().player,
-            com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.Kind.POINT));
+        client(2, () -> SuitKeyframes.mark(Minecraft.getInstance().player,
+            SuitKeyframes.Kind.POINT));
         for (int f = 0; f < 4; f++) shot(3, String.format("wingman_combat/point_%02d", f));
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -3909,8 +4134,8 @@ public final class CaptureDirector {
      * a quantum chestplate with the entanglement relay, so the squad HUD shows.
      */
     /** A mob that takes every hit and does not die in a scene: 2000 health. */
-    private static void tough(net.minecraft.world.entity.LivingEntity m) {
-        var hp = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+    private static void tough(LivingEntity m) {
+        var hp = m.getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(2000);
         m.setHealth(2000);
     }
@@ -3942,24 +4167,24 @@ public final class CaptureDirector {
                         new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.BOW), ItemStack.EMPTY}};
                 for (int s = 0; s < 2; s++)
                     for (int c = 0; c < 6; c++) if (!sets[s][c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), sets[s][c], false);
-                com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0, com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+                WingmanService.deploy(sp, armory, 0, WingmanMode.OFFENSIVE);
             }
             lightTrailCamera(sp, 0.5, -59.0, 4.5, 8.5, -59.0, 4.5);
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; });
         client(3, CaptureDirector::attachCaptureCamera);
         server(30, sp -> {
-            var z = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, 8.5, -60, 9.5, true, sp);
+            var z = mob(sp.serverLevel(), EntityType.HUSK, 8.5, -60, 9.5, true, sp);
             tough(z);   // hits land (an invulnerable target refuses them), it does not die
             lightTrailCamera(sp, 3.0, -58.2, 5.0, 8.5, -58.7, 9.5);
         });
         client(2, CaptureDirector::attachCaptureCamera);
         for (int f = 0; f < 120; f++) shot(1, String.format("wingman_impact/hit_%03d", f));
         server(1, sp -> {
-            for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(60))) e.discard();
+            for (var e : sp.serverLevel().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(60))) e.discard();
             sp.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             for (int i = 0; i < 3; i++) {
-                var z = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, 6.5 + i * 2.5, -60, 9.5 + (i & 1), false, sp);
+                var z = mob(sp.serverLevel(), EntityType.HUSK, 6.5 + i * 2.5, -60, 9.5 + (i & 1), false, sp);
                 z.setHealth(3);
                 z.setTarget(sp);
             }
@@ -3968,13 +4193,13 @@ public final class CaptureDirector {
         client(2, () -> { Minecraft mc = Minecraft.getInstance(); attachCaptureCamera(); mc.options.hideGui = false; });
         for (int f = 0; f < 60; f++) shot(1, String.format("wingman_impact/kill_%03d", f));
         server(1, sp -> {
-            for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(60))) e.discard();
-            com.miophas.singularity_iteration.common.armory.WingmanService.recall(sp, -1);
+            for (var e : sp.serverLevel().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(60))) e.discard();
+            WingmanService.recall(sp, -1);
             if (sp.serverLevel().getBlockEntity(armoryAt) instanceof mio_icif_armory armory)
-                com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 1, com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+                WingmanService.deploy(sp, armory, 1, WingmanMode.OFFENSIVE);
         });
         server(60, sp -> {
-            var z = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, 8.5, -60, 16.5, true, sp);
+            var z = mob(sp.serverLevel(), EntityType.HUSK, 8.5, -60, 16.5, true, sp);
             tough(z);   // hits land (an invulnerable target refuses them), it does not die
             lightTrailCamera(sp, 4.0, -58.5, 13.0, 8.5, -59.2, 16.5);
         });
@@ -4015,14 +4240,14 @@ public final class CaptureDirector {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
                 var inv = armory.getItemHandler();
-                net.minecraft.world.item.Item[] weapons = {Items.IRON_SWORD, Items.IRON_SWORD, Items.IRON_AXE, Items.BOW};
+                Item[] weapons = {Items.IRON_SWORD, Items.IRON_SWORD, Items.IRON_AXE, Items.BOW};
                 for (int s = 0; s < 4; s++) {
                     ItemStack[] set = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
                         new ItemStack(Items.IRON_BOOTS), new ItemStack(weapons[s]), ItemStack.EMPTY};
                     for (int c = 0; c < 6; c++) if (!set[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), set[c], false);
                 }
                 for (int s = 0; s < 4; s++)
-                    com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, s, com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+                    WingmanService.deploy(sp, armory, s, WingmanMode.OFFENSIVE);
             }
             lightTrailCamera(sp, 8.5, -51.0, -1.5, 8.5, -60.0, 9.0);
         });
@@ -4031,18 +4256,18 @@ public final class CaptureDirector {
         server(30, sp -> {
             double[][] at = {{8.5, 10.5}, {13.5, 8.0}, {4.0, 12.0}};
             for (double[] p : at) {
-                var m = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], true, sp);
+                var m = mob(sp.serverLevel(), EntityType.HUSK, p[0], -60, p[1], true, sp);
                 tough(m);
                 m.addTag("si_relay");
             }
-            var archer = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.SKELETON, 15.0, -60, 13.5, true, sp);
+            var archer = mob(sp.serverLevel(), EntityType.SKELETON, 15.0, -60, 13.5, true, sp);
             tough(archer);
             archer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));   // no burning
         });
         client(2, CaptureDirector::attachCaptureCamera);
         for (int f = 0; f < 90; f++) {
             if (f % 5 == 0) server(0, sp -> {
-                for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(60)))
+                for (var e : sp.serverLevel().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(60)))
                     if (e.getTags().contains("si_relay") && Math.abs(e.getX() - 8.5) < 0.6 && Math.abs(e.getZ() - 10.5) < 0.6) sp.setLastHurtMob(e);
             });
             shot(2, String.format("wingman_roles/f_%03d", f));
@@ -4076,14 +4301,14 @@ public final class CaptureDirector {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
                 var inv = armory.getItemHandler();
-                net.minecraft.world.item.Item[] weapons = {Items.IRON_SWORD, Items.IRON_SWORD, Items.IRON_AXE, Items.BOW};
+                Item[] weapons = {Items.IRON_SWORD, Items.IRON_SWORD, Items.IRON_AXE, Items.BOW};
                 for (int s = 0; s < 4; s++) {
                     ItemStack[] set = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
                         new ItemStack(Items.IRON_BOOTS), new ItemStack(weapons[s]), ItemStack.EMPTY};
                     for (int c = 0; c < 6; c++) if (!set[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), set[c], false);
                 }
                 for (int s = 0; s < 4; s++)
-                    com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, s, com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+                    WingmanService.deploy(sp, armory, s, WingmanMode.OFFENSIVE);
             }
             lightTrailCamera(sp, 8.5, -51.0, -1.5, 8.5, -60.0, 9.0);
         });
@@ -4092,7 +4317,7 @@ public final class CaptureDirector {
         server(30, sp -> {
             double[][] at = {{8.5, 10.5}, {13.5, 8.0}, {4.0, 12.0}};
             for (double[] p : at) {
-                var m = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], true, sp);
+                var m = mob(sp.serverLevel(), EntityType.HUSK, p[0], -60, p[1], true, sp);
                 tough(m);
                 m.addTag("si_relay");
             }
@@ -4100,7 +4325,7 @@ public final class CaptureDirector {
         client(2, CaptureDirector::attachCaptureCamera);
         for (int f = 0; f < 110; f++) {
             if (f % 5 == 0) server(0, sp -> {
-                for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(60)))
+                for (var e : sp.serverLevel().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(60)))
                     if (e.getTags().contains("si_relay") && Math.abs(e.getX() - 8.5) < 0.6 && Math.abs(e.getZ() - 10.5) < 0.6) sp.setLastHurtMob(e);
             });
             shot(2, String.format("wingman_relay/f_%03d", f));
@@ -4157,7 +4382,7 @@ public final class CaptureDirector {
                     for (int c = 0; c < 6; c++) if (!set[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), set[c], false);
                 }
                 for (int s = 0; s < 2; s++)
-                    com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, s, com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+                    WingmanService.deploy(sp, armory, s, WingmanMode.OFFENSIVE);
             }
             lightTrailCamera(sp, 6.0, -55.5, -15.0, 2.5, -58.5, 3.0);
         });
@@ -4165,14 +4390,14 @@ public final class CaptureDirector {
         client(3, CaptureDirector::attachCaptureCamera);
         server(30, sp -> {
             double[][] at = {{5.5, 6.5}, {-1.5, 8.0}};
-            for (double[] p : at) tough(mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], true, sp));
+            for (double[] p : at) tough(mob(sp.serverLevel(), EntityType.HUSK, p[0], -60, p[1], true, sp));
         });
         client(2, CaptureDirector::attachCaptureCamera);
         for (int f = 0; f < 120; f++) {
             final int frame = f;
             if (f % 6 == 0 && f <= 60 || f == 72) server(0, sp -> {
-                var squad = com.miophas.singularity_iteration.common.armory.WingmanService.of(sp);
-                var husks = sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(60));
+                var squad = WingmanService.of(sp);
+                var husks = sp.serverLevel().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(60));
                 if (squad.isEmpty() || husks.isEmpty()) return;
                 var w = squad.stream().filter(x -> x.set() == 0).findFirst().orElse(null);
                 if (w == null) return;
@@ -4203,15 +4428,15 @@ public final class CaptureDirector {
         server(40, sp -> { sp.setGameMode(GameType.SURVIVAL); look(sp, 0.5, -60, 0.5, 0, 10); });
         client(5, () -> {
             Minecraft mc = Minecraft.getInstance();
-            var target = new com.miophas.singularity_iteration.common.client.armory.CommandWheelClient.Target(mc.player.position(), false, -1, null, 8);
-            mc.setScreen(new com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen(target));
+            var target = new CommandWheelClient.Target(mc.player.position(), false, -1, null, 8);
+            mc.setScreen(new CommandWheelScreen(target));
         });
         shot(15, "wheel_gear/0_wheel");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("GEAR", 0); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof CommandWheelScreen w) w.previewPage("GEAR", 0); });
         shot(5, "wheel_gear/1_gear");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SUIT", 5); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof CommandWheelScreen w) w.previewPage("SUIT", 5); });
         shot(5, "wheel_gear/2_clean_slate");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SUIT", -1); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof CommandWheelScreen w) w.previewPage("SUIT", -1); });
         shot(5, "wheel_gear/3_suit");
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -4228,13 +4453,13 @@ public final class CaptureDirector {
         try {
             Class<?> def = Class.forName("mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition");
             @SuppressWarnings("unchecked")
-            var key = (net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<Object>>) def.getField("REGISTRY_KEY").get(null);
+            var key = (ResourceKey<Registry<Object>>) def.getField("REGISTRY_KEY").get(null);
             Object d = level.registryAccess().registryOrThrow(key).get(ResourceLocation.fromNamespaceAndPath("mio_icif", name));
             if (d == null) {
                 Singularity_Iteration.LOGGER.warn("capture sb1: no named blade mio_icif:{}", name);
                 return ItemStack.EMPTY;
             }
-            return (ItemStack) def.getMethod("getBlade", net.minecraft.core.HolderLookup.Provider.class).invoke(d, level.registryAccess());
+            return (ItemStack) def.getMethod("getBlade", HolderLookup.Provider.class).invoke(d, level.registryAccess());
         } catch (ReflectiveOperationException | RuntimeException e) {
             Singularity_Iteration.LOGGER.warn("capture sb1: cannot make mio_icif:{}", name, e);
             return ItemStack.EMPTY;
@@ -4267,9 +4492,9 @@ public final class CaptureDirector {
             }
             // a wall 4 blocks south with the three blades in item frames (seen later from the front)
             for (int x = -2; x <= 2; x++) for (int y = -60; y <= -57; y++)
-                level.setBlock(new BlockPos(x, y, 8), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x, y, 8), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
             for (int i = 0; i < blades.length; i++) {
-                var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, new BlockPos(i - 1, -59, 7), Direction.NORTH);
+                var frame = new ItemFrame(level, new BlockPos(i - 1, -59, 7), Direction.NORTH);
                 frame.setItem(namedBlade(level, blades[i]));
                 level.addFreshEntity(frame);
             }
@@ -4300,7 +4525,7 @@ public final class CaptureDirector {
                     var key = Minecraft.getInstance().options.keyAttack;
                     if (frame % 9 == 0) {
                         key.setDown(true);
-                        net.minecraft.client.KeyMapping.click(key.getKey());
+                        KeyMapping.click(key.getKey());
                     } else if (frame % 9 == 3) key.setDown(false);
                 });
                 shot(1, String.format("sb1_blades/%s_2_swing%02d", name, f));
@@ -4314,7 +4539,7 @@ public final class CaptureDirector {
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; });
         shot(20, "sb1_blades/3_hotbar");
-        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new InventoryScreen(mc.player)); });
         shot(15, "sb1_blades/4_inventory");
         client(1, () -> Minecraft.getInstance().setScreen(null));
         // the item frames, close up
@@ -4323,20 +4548,20 @@ public final class CaptureDirector {
         shot(30, "sb1_blades/5_frames");
         // 0.1.11.233 (B1): the low-EU card right of the hotbar, for each blade (0.1.11.238: shown below 25%); the Armory's charge path
         server(1, sp -> {
-            var c = com.miophas.singularity_iteration.common.armory.blade.BladeCore.class;
+            var c = BladeCore.class;
             Object[][] cores = {
-                {new com.miophas.singularity_iteration.common.armory.blade.BladeCore("nano_blade", 40_000)},
-                {new com.miophas.singularity_iteration.common.armory.blade.BladeCore("quantum_blade", 80_000)},
-                {new com.miophas.singularity_iteration.common.armory.blade.BladeCore("singularity_blade", 400_000)}};
+                {new BladeCore("nano_blade", 40_000)},
+                {new BladeCore("quantum_blade", 80_000)},
+                {new BladeCore("singularity_blade", 400_000)}};
             for (int k = 0; k < blades.length; k++) {
                 ItemStack b = sp.getInventory().getItem(k);
                 Singularity_Iteration.LOGGER.info("capture sb1: {} is {}, Armory room before {} EU", blades[k],
-                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.of(b),
-                    com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.room(b));
-                com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
-                    (com.miophas.singularity_iteration.common.armory.blade.BladeCore) cores[k][0]);
+                    CollabBlade.of(b),
+                    ArmoryItemEnergy.room(b));
+                CollabBlade.set(b,
+                    (BladeCore) cores[k][0]);
                 Singularity_Iteration.LOGGER.info("capture sb1: {} charged by the Armory path: {} EU", blades[k],
-                    com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.charge(b, 1000, false));
+                    ArmoryItemEnergy.charge(b, 1000, false));
             }
             look(sp, 0.5, -60, 0.5, 0, 10);
             sp.getAbilities().flying = false;
@@ -4353,37 +4578,37 @@ public final class CaptureDirector {
         for (int i = 0; i < blades.length; i++) {
             final String id = blades[i];
             for (long eu : new long[]{0, 100_000}) {
-                final List<net.minecraft.world.entity.LivingEntity> husks = new ArrayList<>();
+                final List<LivingEntity> husks = new ArrayList<>();
                 server(5, sp -> {
                     var level = sp.serverLevel();
                     ItemStack b = namedBlade(level, id);
-                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
-                        new com.miophas.singularity_iteration.common.armory.blade.BladeCore(id, eu));
+                    CollabBlade.set(b,
+                        new BladeCore(id, eu));
                     sp.getInventory().setItem(0, b);
                     sp.getInventory().selected = 0;
                     level.getServer().setDifficulty(Difficulty.NORMAL, true);
                     for (double x : new double[]{0.5, 3.0}) {
-                        var husk = mob(level, net.minecraft.world.entity.EntityType.HUSK, x, -60, -8.5, true, sp);
-                        husk.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
-                        husk.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(net.minecraft.world.item.Items.DIAMOND_LEGGINGS));
+                        var husk = mob(level, EntityType.HUSK, x, -60, -8.5, true, sp);
+                        husk.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+                        husk.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
                         husks.add(husk);
                     }
                 });
                 server(2, sp -> {
-                    ((net.minecraft.world.entity.Mob) husks.get(1)).setNoAi(false);   // only the neighbour can be moved
-                    husks.get(1).getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                    ((Mob) husks.get(1)).setNoAi(false);   // only the neighbour can be moved
+                    husks.get(1).getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
                     husks.get(0).hurt(sp.damageSources().playerAttack(sp), 8);
                     Singularity_Iteration.LOGGER.info("capture R0: {} with {} EU, 8 damage: target {} / 20, neighbour {} / 20 moving {}, core {}", id, eu,
                         husks.get(0).getHealth(), husks.get(1).getHealth(), husks.get(1).getDeltaMovement(),
-                        com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem()));
+                        CollabBlade.core(sp.getMainHandItem()));
                 });
                 server(12, sp -> {
                     Singularity_Iteration.LOGGER.info("capture R0: {} with {} EU, 12 ticks later: target {} / 20, neighbour {} / 20 at x {}", id, eu,
                         husks.get(0).getHealth(), husks.get(1).getHealth(), husks.get(1).getX());
-                    var combo = com.miophas.singularity_iteration.common.armory.SlashBladeCombat.slashArts(sp, null);
+                    var combo = SlashBladeCombat.slashArts(sp, null);
                     Singularity_Iteration.LOGGER.info("capture R0: {} with {} EU, slash art -> {}, core {}", id, eu, combo,
-                        com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem()));
-                    husks.forEach(net.minecraft.world.entity.Entity::discard);
+                        CollabBlade.core(sp.getMainHandItem()));
+                    husks.forEach(Entity::discard);
                 });
                 server(40, sp -> { });
             }
@@ -4392,23 +4617,23 @@ public final class CaptureDirector {
         for (double share : new double[]{1.0, 0.2}) {
             final long[] before = new long[1];
             server(5, sp -> {
-                var api = com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getItemAPI();
+                var api = MioIcifAPI.instance().getItemAPI();
                 ItemStack chest = item("armor/item_armor_nano_chestplate");
                 long max = api.getElectricArmorMaxEnergy(chest);
                 api.dischargeElectricArmor(chest, Long.MAX_VALUE, false);
                 for (int n = 0; n < 4000 && api.getElectricArmorStored(chest) < max * share; n++)
                     api.chargeElectricArmor(chest, (long) (max * share) - api.getElectricArmorStored(chest), false);
-                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chest);
+                sp.setItemSlot(EquipmentSlot.CHEST, chest);
                 sp.getInventory().setItem(0, namedBlade(sp.serverLevel(), "nano_blade"));
                 before[0] = api.getElectricArmorStored(chest);
             });
             server(45, sp -> {
-                var api = com.miophas.singularity_iteration.core.api.MioIcifAPI.instance().getItemAPI();
-                ItemStack chest = sp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+                var api = MioIcifAPI.instance().getItemAPI();
+                ItemStack chest = sp.getItemBySlot(EquipmentSlot.CHEST);
                 Singularity_Iteration.LOGGER.info("capture R0: suit charge from {} of {}: suit {} -> {}, blade {}", before[0],
                     api.getElectricArmorMaxEnergy(chest), before[0], api.getElectricArmorStored(chest),
-                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getInventory().getItem(0)));
-                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY);
+                    CollabBlade.core(sp.getInventory().getItem(0)));
+                sp.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
             });
         }
         // 0.1.11.234 (B2): each blade's slash art, released on the server at a still husk 5 blocks ahead (a frame a tick);
@@ -4421,7 +4646,7 @@ public final class CaptureDirector {
             level.getServer().setDifficulty(Difficulty.NORMAL, true);
             // 0.1.11.235 (B3): three still husks, so the collapse cut falls on several targets
             for (double[] at : new double[][]{{0.5, -8.5}, {-3.5, -7.5}, {4.5, -9.5}}) {
-                var husk = mob(level, net.minecraft.world.entity.EntityType.HUSK, at[0], -60, at[1], true, sp);
+                var husk = mob(level, EntityType.HUSK, at[0], -60, at[1], true, sp);
                 husk.setInvulnerable(true);
                 husk.setNoAi(true);
             }
@@ -4433,7 +4658,7 @@ public final class CaptureDirector {
             server(5, sp -> {
                 var level = sp.serverLevel();
                 ItemStack b = namedBlade(level, blades[slot]);
-                com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b, new com.miophas.singularity_iteration.common.armory.blade.BladeCore(
+                CollabBlade.set(b, new BladeCore(
                     blades[slot], 1_000_000));
                 sp.getInventory().setItem(0, b);
                 sp.getInventory().selected = 0;
@@ -4441,13 +4666,13 @@ public final class CaptureDirector {
             client(3, () -> Minecraft.getInstance().player.getInventory().selected = 0);
             server(10, sp -> {
                 ItemStack b = sp.getMainHandItem();
-                var before = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(b);
-                net.minecraft.world.entity.Entity target = sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
+                var before = CollabBlade.core(b);
+                Entity target = sp.serverLevel().getEntitiesOfClass(Husk.class,
                     sp.getBoundingBox().inflate(12)).stream().findFirst().orElse(null);
-                var combo = com.miophas.singularity_iteration.common.armory.SlashBladeCombat.slashArts(sp, target);
+                var combo = SlashBladeCombat.slashArts(sp, target);
                 Singularity_Iteration.LOGGER.info("capture sb1 art: {} -> combo {}, {} husks near, core {} -> {}", blades[slot], combo,
-                    sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(12)).size(), before,
-                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem()));
+                    sp.serverLevel().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(12)).size(), before,
+                    CollabBlade.core(sp.getMainHandItem()));
             });
             for (int f = 0; f < 36; f++) {
                 // two ticks in, the camera turns 75 degrees: the standing wave along the first look is seen from the side
@@ -4465,7 +4690,7 @@ public final class CaptureDirector {
      * four mobs, each cut across its middle and killed, and the last group with a boss and a survivor (both get the seam).
      */
     private static void sceneNanoSplit() {
-        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
+        final Entity[] eye = new Entity[1];
         client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
         server(40, sp -> {
             var level = sp.serverLevel();
@@ -4479,15 +4704,15 @@ public final class CaptureDirector {
             sp.getAbilities().flying = false;
             sp.onUpdateAbilities();
             ItemStack b = namedBlade(level, "nano_blade");
-            com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
-                new com.miophas.singularity_iteration.common.armory.blade.BladeCore("nano_blade", 100_000));
+            CollabBlade.set(b,
+                new BladeCore("nano_blade", 100_000));
             sp.getInventory().setItem(0, b);
             sp.getInventory().selected = 0;
-            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+            var stand = EntityType.ARMOR_STAND.create(level);
             stand.setInvisible(true);
             stand.setNoGravity(true);
             stand.moveTo(-2.2, -60.2, 4.2, 0, 0);
-            stand.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0.5, -59.0, 0.8));
+            stand.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(0.5, -59.0, 0.8));
             stand.setYHeadRot(stand.getYRot());
             level.addFreshEntity(stand);
             eye[0] = stand;
@@ -4503,10 +4728,10 @@ public final class CaptureDirector {
         server(1, sp -> {
             try {
                 var stack = sp.getMainHandItem();
-                Object state = ((java.util.Optional<?>) Class.forName("mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess")
+                Object state = ((Optional<?>) Class.forName("mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess")
                     .getMethod("of", ItemStack.class).invoke(null, stack)).orElseThrow();
                 Class.forName("mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState")
-                    .getMethod("updateComboSeq", net.minecraft.world.entity.LivingEntity.class, ResourceLocation.class)
+                    .getMethod("updateComboSeq", LivingEntity.class, ResourceLocation.class)
                     .invoke(state, sp, ResourceLocation.fromNamespaceAndPath("mio_icif", "piezo_cleave"));
                 Singularity_Iteration.LOGGER.info("capture R1: the nano cut started");
             } catch (ReflectiveOperationException e) {
@@ -4517,29 +4742,29 @@ public final class CaptureDirector {
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.setCameraEntity(mc.player); });
 
         var types = List.of(
-            List.of(net.minecraft.world.entity.EntityType.ZOMBIE, net.minecraft.world.entity.EntityType.SKELETON,
-                net.minecraft.world.entity.EntityType.SPIDER, net.minecraft.world.entity.EntityType.CREEPER),
-            List.of(net.minecraft.world.entity.EntityType.ENDERMAN, net.minecraft.world.entity.EntityType.SLIME,
-                net.minecraft.world.entity.EntityType.COW, net.minecraft.world.entity.EntityType.BLAZE),
-            List.of(net.minecraft.world.entity.EntityType.IRON_GOLEM, net.minecraft.world.entity.EntityType.VILLAGER,
-                net.minecraft.world.entity.EntityType.WARDEN, net.minecraft.world.entity.EntityType.GUARDIAN),
-            List.of(net.minecraft.world.entity.EntityType.WITHER, net.minecraft.world.entity.EntityType.HUSK));
+            List.of(EntityType.ZOMBIE, EntityType.SKELETON,
+                EntityType.SPIDER, EntityType.CREEPER),
+            List.of(EntityType.ENDERMAN, EntityType.SLIME,
+                EntityType.COW, EntityType.BLAZE),
+            List.of(EntityType.IRON_GOLEM, EntityType.VILLAGER,
+                EntityType.WARDEN, EntityType.GUARDIAN),
+            List.of(EntityType.WITHER, EntityType.HUSK));
         for (int g = 0; g < types.size(); g++) {
             final int group = g;
-            final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+            final List<Mob> mobs = new ArrayList<>();
             server(10, sp -> {
                 var level = sp.serverLevel();
                 look(sp, 0.5, -60, 0.5, 180, 4);
                 sp.getInventory().setItem(0, ItemStack.EMPTY);
                 for (int i = 0; i < types.get(group).size(); i++) {
                     @SuppressWarnings("unchecked")
-                    var type = (net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob>) types.get(group).get(i);
+                    var type = (EntityType<? extends Mob>) types.get(group).get(i);
                     var m = mob(level, type, -4.0 + i * 3.0, -60, -6.5, true, sp);
-                    if (m instanceof net.minecraft.world.entity.monster.Slime slime) slime.setSize(3, true);
-                    if (m instanceof net.minecraft.world.entity.monster.Zombie && group == 0) {
-                        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
-                        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
-                        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+                    if (m instanceof Slime slime) slime.setSize(3, true);
+                    if (m instanceof Zombie && group == 0) {
+                        m.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+                        m.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+                        m.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
                     }
                     m.setSilent(true);
                     mobs.add(m);
@@ -4552,20 +4777,20 @@ public final class CaptureDirector {
                     var m = mobs.get(i);
                     boolean survives = group == 3 && i == 1;
                     m.hurt(m.damageSources().genericKill(), survives ? 2 : Float.MAX_VALUE);
-                    net.minecraft.world.phys.Vec3 at = m.position().add(0, m.getBbHeight() * 0.55, 0);
-                    net.minecraft.world.phys.Vec3 normal = new net.minecraft.world.phys.Vec3(Math.sin(0.36), Math.cos(0.36), 0.12);
+                    Vec3 at = m.position().add(0, m.getBbHeight() * 0.55, 0);
+                    Vec3 normal = new Vec3(Math.sin(0.36), Math.cos(0.36), 0.12);
                     int[] one = {m.getId()}, none = {};
                     boolean dead = m.isDeadOrDying();
-                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
-                        new com.miophas.singularity_iteration.common.split.EntitySplitPacket(at, normal, dead ? one : none, dead ? none : one));
+                    PacketDistributor.sendToPlayer(sp,
+                        new EntitySplitPacket(at, normal, dead ? one : none, dead ? none : one));
                 }
             });
             for (int f = 0; f < 30; f++) {
                 if (f == 2) client(0, () -> Singularity_Iteration.LOGGER.info("capture R1: group {}: {}", group,
-                    com.miophas.singularity_iteration.common.client.split.EntitySplits.status()));
+                    EntitySplits.status()));
                 shot(1, String.format("nano_split/2_%d_%02d", g, f));
             }
-            server(30, sp -> mobs.forEach(net.minecraft.world.entity.Entity::discard));
+            server(30, sp -> mobs.forEach(Entity::discard));
         }
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -4576,8 +4801,8 @@ public final class CaptureDirector {
      * killed. Then one cut through 24 mobs, and modded mobs (GeckoLib) when their mod is installed. The log has the damage.
      */
     private static void sceneNanoSa() {
-        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
-        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        final Entity[] eye = new Entity[1];
+        final List<Mob> mobs = new ArrayList<>();
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.enableVsync().set(false); });
         server(40, sp -> {
             var level = sp.serverLevel();
@@ -4587,11 +4812,11 @@ public final class CaptureDirector {
             level.getServer().setDifficulty(Difficulty.NORMAL, true);
             sp.setGameMode(GameType.SURVIVAL);
             sp.getAbilities().invulnerable = true;
-            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+            var stand = EntityType.ARMOR_STAND.create(level);
             stand.setInvisible(true);
             stand.setNoGravity(true);
             stand.moveTo(8.6, -59.6, -4.2, 0, 0);
-            stand.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0.5, -59.2, -5.2));
+            stand.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(0.5, -59.2, -5.2));
             stand.setYHeadRot(stand.getYRot());
             level.addFreshEntity(stand);
             eye[0] = stand;
@@ -4606,13 +4831,13 @@ public final class CaptureDirector {
                 sp.getAbilities().flying = false;
                 sp.onUpdateAbilities();
                 ItemStack b = namedBlade(level, "nano_blade");
-                com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
-                    new com.miophas.singularity_iteration.common.armory.blade.BladeCore("nano_blade", 200_000));
+                CollabBlade.set(b,
+                    new BladeCore("nano_blade", 200_000));
                 sp.getInventory().setItem(0, b);
                 sp.getInventory().selected = 0;
-                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.forEach(Entity::discard);
                 mobs.clear();
-                var E = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
+                var E = BuiltInRegistries.ENTITY_TYPE;
                 List<ResourceLocation> types = new ArrayList<>();
                 if ("crowd".equals(view)) {
                     for (int i = 0; i < 24; i++) types.add(ResourceLocation.withDefaultNamespace(new String[]{"husk", "creeper", "spider", "villager"}[i % 4]));
@@ -4628,14 +4853,14 @@ public final class CaptureDirector {
                     if (type == null) continue;
                     double x = "crowd".equals(view) ? -1.4 + (i % 4) * 1.25 : "modded".equals(view) ? -1.2 + (i % 2) * 2.6 : at[i][0];
                     double z = "crowd".equals(view) ? -4 - (i / 4) * 1.9 : "modded".equals(view) ? -4.5 - (i / 2) * 2.8 : at[i][1];
-                    if (!(type.create(level) instanceof net.minecraft.world.entity.Mob m)) continue;
+                    if (!(type.create(level) instanceof Mob m)) continue;
                     m.moveTo(x, -60, z, 0, 0);
                     m.setNoAi(true);
                     m.setPersistenceRequired();
                     m.setSilent(true);
                     level.addFreshEntity(m);
                     if (i == 4 && at.length == types.size()) {   // the one that lives
-                        m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);
+                        m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
                         m.setHealth(500);
                     }
                     mobs.add(m);
@@ -4648,34 +4873,34 @@ public final class CaptureDirector {
                 mc.options.setCameraType("third".equals(view) || "crowd".equals(view) || "modded".equals(view) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
                 var cam = mc.level.getEntity(eye[0].getId());
                 mc.setCameraEntity("side".equals(view) && cam != null ? cam : mc.player);
-                com.miophas.singularity_iteration.common.client.split.EntitySplits.status();
+                EntitySplits.status();
             });
             server(10, sp -> {
                 if (!"crowd".equals(view) && !"modded".equals(view)) mobs.forEach(m -> { m.setNoAi(false); m.setTarget(sp); });
                 StringBuilder before = new StringBuilder();
                 for (var m : mobs) before.append(m.getType().toShortString()).append(' ').append(Math.round(m.getHealth())).append(String.format(" z%.1f; ", m.getZ()));
-                var combo = com.miophas.singularity_iteration.common.armory.SlashBladeCombat.slashArts(sp, null);
+                var combo = SlashBladeCombat.slashArts(sp, null);
                 Singularity_Iteration.LOGGER.info("capture R2 {}: {} -> {}", view, before, combo);
             });
             for (int f = 0; f < 26; f++) {
                 shot(1, String.format("nano_sa/%s_%02d", view, f));
                 if (f == 5 && "third".equals(view)) server(0, sp -> Singularity_Iteration.LOGGER.info("capture R2 third: the mouse is clicked while the cut waits -> {}",
-                    com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, null)));
+                    SlashBladeCombat.attack(sp, null)));
                 if (f == 7) server(0, sp -> {
                     StringBuilder wait = new StringBuilder();
                     for (var m : mobs) wait.append(Math.round(m.getHealth())).append(String.format(" z%.1f; ", m.getZ()));
                     Singularity_Iteration.LOGGER.info("capture R2 {}: waiting: {}", view, wait);
                 });
                 if (f == 14 || f == 20) client(0, () -> Singularity_Iteration.LOGGER.info("capture R2 {}: {}", view,
-                    com.miophas.singularity_iteration.common.client.split.EntitySplits.status()));
+                    EntitySplits.status()));
             }
             if ("third".equals(view)) server(0, sp -> Singularity_Iteration.LOGGER.info("capture R2 third: a click after the sheath -> {}",
-                com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, null)));
+                SlashBladeCombat.attack(sp, null)));
             server(10, sp -> {
                 StringBuilder after = new StringBuilder();
                 for (var m : mobs) after.append(m.getType().toShortString()).append(m.isAlive() ? " " + Math.round(m.getHealth()) : " killed").append("; ");
                 Singularity_Iteration.LOGGER.info("capture R2 {}: after: {} blade {}", view, after,
-                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem()));
+                    CollabBlade.core(sp.getMainHandItem()));
             });
         }
         client(10, () -> Minecraft.getInstance().stop());
@@ -4687,8 +4912,8 @@ public final class CaptureDirector {
      * night), and nobody. The log has who was chosen, the damage and the slowest frame.
      */
     private static void sceneQuantumSa() {
-        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
-        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        final Entity[] eye = new Entity[1];
+        final List<Mob> mobs = new ArrayList<>();
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.enableVsync().set(false); });
         server(40, sp -> {
             var level = sp.serverLevel();
@@ -4698,7 +4923,7 @@ public final class CaptureDirector {
             level.getServer().setDifficulty(Difficulty.NORMAL, true);
             sp.setGameMode(GameType.SURVIVAL);
             sp.getAbilities().invulnerable = true;
-            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+            var stand = EntityType.ARMOR_STAND.create(level);
             stand.setInvisible(true);
             stand.setNoGravity(true);
             level.addFreshEntity(stand);
@@ -4715,19 +4940,19 @@ public final class CaptureDirector {
                 sp.getAbilities().flying = false;
                 sp.onUpdateAbilities();
                 for (int x = -4; x <= 4; x++) level.setBlock(new BlockPos(x, -60, -7), ("first".equals(view)
-                    ? net.minecraft.world.level.block.Blocks.SMOOTH_STONE_SLAB : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 3);
+                    ? Blocks.SMOOTH_STONE_SLAB : Blocks.AIR).defaultBlockState(), 3);
                 eye[0].moveTo("six".equals(view) ? 7.5 : 8.0, "six".equals(view) ? -55.5 : -58.6, "six".equals(view) ? -1.0 : -2.0, 0, 0);
-                ((net.minecraft.world.entity.LivingEntity) eye[0]).lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
-                    new net.minecraft.world.phys.Vec3(0.5, -59.2, -4.2));
+                ((LivingEntity) eye[0]).lookAt(EntityAnchorArgument.Anchor.EYES,
+                    new Vec3(0.5, -59.2, -4.2));
                 eye[0].setYHeadRot(eye[0].getYRot());
                 ItemStack b = namedBlade(level, "quantum_blade");
-                com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
-                    new com.miophas.singularity_iteration.common.armory.blade.BladeCore("quantum_blade", 400_000));
+                CollabBlade.set(b,
+                    new BladeCore("quantum_blade", 400_000));
                 sp.getInventory().setItem(0, b);
                 if ("six".equals(view)) suitUp(sp);   // 0.1.11.245: the echoes wear the suit too
                 else for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) sp.setItemSlot(slot, ItemStack.EMPTY);
                 sp.getInventory().selected = 0;
-                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.forEach(Entity::discard);
                 mobs.clear();
                 double[][] at = switch (view) {
                     case "one" -> new double[][]{{0.5, -5}};
@@ -4735,13 +4960,13 @@ public final class CaptureDirector {
                     case "six" -> new double[][]{{-3, -3}, {0.5, -4}, {4, -3}, {-2.5, -7}, {1.2, -8}, {4.2, -7}};
                     default -> new double[0][];
                 };
-                var types = List.of(net.minecraft.world.entity.EntityType.HUSK, net.minecraft.world.entity.EntityType.CREEPER,
-                    net.minecraft.world.entity.EntityType.SPIDER);
+                var types = List.of(EntityType.HUSK, EntityType.CREEPER,
+                    EntityType.SPIDER);
                 for (int i = 0; i < at.length; i++) {
                     var m = mob(level, types.get(i % 3), at[i][0], -60, at[i][1], true, sp);
                     m.setSilent(true);
                     if ("one".equals(view)) {
-                        m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+                        m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
                         m.setHealth(1000);
                     }
                     mobs.add(m);
@@ -4754,32 +4979,32 @@ public final class CaptureDirector {
                 mc.options.setCameraType("three".equals(view) || "none".equals(view) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
                 var cam = mc.level.getEntity(eye[0].getId());
                 mc.setCameraEntity(("one".equals(view) || "six".equals(view)) && cam != null ? cam : mc.player);
-                com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.slowest();
+                BladeFxRenderer.slowest();
             });
             server(10, sp -> {
-                var combo = com.miophas.singularity_iteration.common.armory.SlashBladeCombat.slashArts(sp, null);
+                var combo = SlashBladeCombat.slashArts(sp, null);
                 Singularity_Iteration.LOGGER.info("capture R3 {}: {} mobs -> {}", view, mobs.size(), combo);
             });
             for (int f = 0; f < 26; f++) {
                 shot(1, String.format("quantum_sa/%s_%02d", view, f));
                 if (f == 7 && "three".equals(view)) server(0, sp -> Singularity_Iteration.LOGGER.info("capture R3 three: the mouse is clicked while it waits -> {}",
-                    com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, null)));
+                    SlashBladeCombat.attack(sp, null)));
                 if (f == 8) server(0, sp -> {
                     StringBuilder wait = new StringBuilder();
                     for (var m : mobs) wait.append(Math.round(m.getHealth())).append(String.format(" (%.1f, %.1f); ", m.getX(), m.getZ()));
                     Singularity_Iteration.LOGGER.info("capture R3 {}: waiting: {}", view, wait);
                 });
                 if (f == 14) client(0, () -> Singularity_Iteration.LOGGER.info("capture R3 {}: {}", view,
-                    com.miophas.singularity_iteration.common.client.split.EntityShatters.status()));
+                    EntityShatters.status()));
             }
             client(0, () -> Singularity_Iteration.LOGGER.info("capture R3 {}: slowest frame of the effects {} us, {}", view,
-                com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.slowest() / 1000,
-                com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.echoes()));
+                BladeFxRenderer.slowest() / 1000,
+                BladeFxRenderer.echoes()));
             server(14, sp -> {
                 StringBuilder after = new StringBuilder();
                 for (var m : mobs) after.append(m.getType().toShortString()).append(m.isAlive() ? String.format(" %.1f (%.1f, %.1f, %.1f)", m.getHealth(), m.getX(), m.getY(), m.getZ()) : " killed").append("; ");
                 Singularity_Iteration.LOGGER.info("capture R3 {}: after: {} blade {}", view, after,
-                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem()));
+                    CollabBlade.core(sp.getMainHandItem()));
             });
         }
         client(10, () -> Minecraft.getInstance().stop());
@@ -4791,8 +5016,8 @@ public final class CaptureDirector {
      * iron golem (which cannot be moved; not a target) at dusk, and with the blade put away in between (no burst).
      */
     private static void sceneSingularitySa() {
-        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
-        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        final Entity[] eye = new Entity[1];
+        final List<Mob> mobs = new ArrayList<>();
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.enableVsync().set(false); });
         server(40, sp -> {
             var level = sp.serverLevel();
@@ -4804,16 +5029,16 @@ public final class CaptureDirector {
             sp.getAbilities().invulnerable = true;
             // something for the light to bend round: pillars and a lit wall behind the hole
             for (int x = -9; x <= 10; x += 3) for (int y = 0; y < 5; y++) {
-                level.setBlock(new BlockPos(x, -60 + y, -14), (y == 3 ? net.minecraft.world.level.block.Blocks.SEA_LANTERN
-                    : net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR).defaultBlockState(), 3);
-                level.setBlock(new BlockPos(-11, -60 + y, -13 + (x + 9)), (y == 3 ? net.minecraft.world.level.block.Blocks.SEA_LANTERN
-                    : net.minecraft.world.level.block.Blocks.BRICKS).defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x, -60 + y, -14), (y == 3 ? Blocks.SEA_LANTERN
+                    : Blocks.QUARTZ_PILLAR).defaultBlockState(), 3);
+                level.setBlock(new BlockPos(-11, -60 + y, -13 + (x + 9)), (y == 3 ? Blocks.SEA_LANTERN
+                    : Blocks.BRICKS).defaultBlockState(), 3);
             }
-            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+            var stand = EntityType.ARMOR_STAND.create(level);
             stand.setInvisible(true);
             stand.setNoGravity(true);
             stand.moveTo(9.5, -59.4, -3.0, 0, 0);
-            stand.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0.5, -58.6, -4.2));
+            stand.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(0.5, -58.6, -4.2));
             stand.setYHeadRot(stand.getYRot());
             level.addFreshEntity(stand);
             eye[0] = stand;
@@ -4828,24 +5053,24 @@ public final class CaptureDirector {
                 sp.getAbilities().flying = false;
                 sp.onUpdateAbilities();
                 ItemStack b = namedBlade(level, "singularity_blade");
-                com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
-                    new com.miophas.singularity_iteration.common.armory.blade.BladeCore("singularity_blade", 2_000_000));
+                CollabBlade.set(b,
+                    new BladeCore("singularity_blade", 2_000_000));
                 sp.getInventory().setItem(0, b);
                 sp.getInventory().setItem(1, ItemStack.EMPTY);
                 sp.getInventory().selected = 0;
-                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.forEach(Entity::discard);
                 mobs.clear();
                 double[][] at = "strong".equals(view) ? new double[][]{{2.5, -8}, {-3.5, -5}}
                     : new double[][]{{-4.5, -4}, {4.5, -5}, {-3, -10}, {3.5, -10.5}, {0.5, -12}, {5.5, -8}};
                 for (int i = 0; i < at.length; i++) {
-                    net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type = "strong".equals(view)
-                        ? (i == 0 ? net.minecraft.world.entity.EntityType.HUSK : net.minecraft.world.entity.EntityType.IRON_GOLEM)
-                        : i % 3 == 0 ? net.minecraft.world.entity.EntityType.HUSK : i % 3 == 1 ? net.minecraft.world.entity.EntityType.CREEPER
-                            : net.minecraft.world.entity.EntityType.SPIDER;
+                    EntityType<? extends Mob> type = "strong".equals(view)
+                        ? (i == 0 ? EntityType.HUSK : EntityType.IRON_GOLEM)
+                        : i % 3 == 0 ? EntityType.HUSK : i % 3 == 1 ? EntityType.CREEPER
+                            : EntityType.SPIDER;
                     var m = mob(level, type, at[i][0], -60, at[i][1], false, sp);
                     m.setSilent(true);
                     if ("strong".equals(view) && i == 0) {
-                        m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+                        m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
                         m.setHealth(1000);
                     }
                     mobs.add(m);
@@ -4858,37 +5083,37 @@ public final class CaptureDirector {
                 mc.options.setCameraType("third".equals(view) || "away".equals(view) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
                 var cam = mc.level.getEntity(eye[0].getId());
                 mc.setCameraEntity(("side".equals(view) || "strong".equals(view)) && cam != null ? cam : mc.player);
-                com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.slowest();
+                BladeFxRenderer.slowest();
             });
             server(5, sp -> {
-                var combo = com.miophas.singularity_iteration.common.armory.SlashBladeCombat.slashArts(sp, null);
+                var combo = SlashBladeCombat.slashArts(sp, null);
                 Singularity_Iteration.LOGGER.info("capture R4 {}: {} mobs -> {}", view, mobs.size(), combo);
             });
             for (int f = 0; f < 32; f++) {
                 shot(1, String.format("singularity_sa/%s_%02d", view, f));
                 if (f == 8 && "third".equals(view)) server(0, sp -> Singularity_Iteration.LOGGER.info("capture R4 third: the mouse is clicked while it waits -> {}",
-                    com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, null)));
+                    SlashBladeCombat.attack(sp, null)));
                 if (f == 8 && "away".equals(view)) client(0, () -> Minecraft.getInstance().player.getInventory().selected = 1);
                 if (f == 14) {
                     server(0, sp -> {
-                        var hole = new net.minecraft.world.phys.Vec3(0.5, -58.1, -5.5);
+                        var hole = new Vec3(0.5, -58.1, -5.5);
                         StringBuilder wait = new StringBuilder();
                         for (var m : mobs) wait.append(m.getType().toShortString()).append(String.format(" %.0f, %.1f from the hole; ", m.getHealth(),
                             m.position().add(0, m.getBbHeight() * 0.5, 0).distanceTo(hole)));
                         Singularity_Iteration.LOGGER.info("capture R4 {}: before the burst: {}", view, wait);
                     });
                     client(0, () -> Singularity_Iteration.LOGGER.info("capture R4 {}: {} stretched", view,
-                        com.miophas.singularity_iteration.common.client.split.EntityTides.count()));
+                        EntityTides.count()));
                 }
             }
             client(0, () -> Singularity_Iteration.LOGGER.info("capture R4 {}: slowest frame of the effects {} us, {} stretched at the end", view,
-                com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer.slowest() / 1000,
-                com.miophas.singularity_iteration.common.client.split.EntityTides.count()));
+                BladeFxRenderer.slowest() / 1000,
+                EntityTides.count()));
             server(14, sp -> {
                 StringBuilder after = new StringBuilder();
                 for (var m : mobs) after.append(m.getType().toShortString()).append(m.isAlive() ? String.format(" %.1f", m.getHealth()) : " killed").append("; ");
                 Singularity_Iteration.LOGGER.info("capture R4 {}: after: {} blade {}", view, after,
-                    com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getInventory().getItem(0)));
+                    CollabBlade.core(sp.getInventory().getItem(0)));
             });
         }
         client(10, () -> Minecraft.getInstance().stop());
@@ -4934,7 +5159,7 @@ public final class CaptureDirector {
     /** The SlashBlade state of a blade (its members by name: SlashBlade is not on the class path of every run). */
     private static Object bladeState(ItemStack stack) throws ReflectiveOperationException {
         Object found = Class.forName("mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess").getMethod("of", ItemStack.class).invoke(null, stack);
-        return ((java.util.Optional<?>) found).orElseThrow();
+        return ((Optional<?>) found).orElseThrow();
     }
 
     private static ItemStack swords(ItemStack blade, int colour) {
@@ -4961,7 +5186,7 @@ public final class CaptureDirector {
     /** A collab blade as it is when it has just been made (refine 10, 20, 40), with a thousand kills so that it has super arts. */
     private static ItemStack benchBlade(ServerLevel level, int kind, long eu) {
         int[] refine = {10, 20, 40};
-        var of = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind];
+        var of = CollabBlade.values()[kind];
         ItemStack b = namedBlade(level, of.id);
         try {
             Object s = bladeState(b);
@@ -4971,17 +5196,17 @@ public final class CaptureDirector {
         } catch (ReflectiveOperationException e) {
             Singularity_Iteration.LOGGER.error("capture R5: the blade cannot be set up", e);
         }
-        com.miophas.singularity_iteration.common.armory.blade.CollabBlade.set(b,
-            new com.miophas.singularity_iteration.common.armory.blade.BladeCore(of.id, eu));
+        CollabBlade.set(b,
+            new BladeCore(of.id, eu));
         return b;
     }
 
     /** Fires the held blade's slash art: 0 normal, 1 just, 2 super (by SlashBlade's own way in for each). */
-    private static String benchArt(ServerPlayer sp, net.minecraft.world.entity.Entity target, int variant) {
+    private static String benchArt(ServerPlayer sp, Entity target, int variant) {
         try {
             Object s = bladeState(sp.getMainHandItem());
             Class<?> type = bladeStateType();
-            type.getMethod("setTargetEntityId", net.minecraft.world.entity.Entity.class).invoke(s, target);
+            type.getMethod("setTargetEntityId", Entity.class).invoke(s, target);
             if (variant == 2) {
                 Class.forName("mods.flammpfeil.slashblade.ability.SuperSlashArts").getMethod("releaseSSA", ServerPlayer.class).invoke(null, sp);
             } else {
@@ -4995,7 +5220,7 @@ public final class CaptureDirector {
         }
     }
 
-    private static final Class<?> LIVING = net.minecraft.world.entity.LivingEntity.class;
+    private static final Class<?> LIVING = LivingEntity.class;
 
     private static void benchStart(ServerPlayer sp) {
         var level = sp.serverLevel();
@@ -5012,9 +5237,9 @@ public final class CaptureDirector {
     /** Takes the style rank back to nothing: from S on SlashBlade adds to the damage, and the rank outlasts a measurement. */
     private static void benchNoRank(ServerPlayer sp) {
         try {
-            var type = (java.util.function.Supplier<?>) Class.forName("mods.flammpfeil.slashblade.capability.concentrationrank.CapabilityConcentrationRank")
+            var type = (Supplier<?>) Class.forName("mods.flammpfeil.slashblade.capability.concentrationrank.CapabilityConcentrationRank")
                 .getField("RANK_POINT").get(null);
-            Object rank = sp.getData((net.neoforged.neoforge.attachment.AttachmentType<?>) type.get());
+            Object rank = sp.getData((AttachmentType<?>) type.get());
             Class<?> of = Class.forName("mods.flammpfeil.slashblade.capability.concentrationrank.IConcentrationRank");
             of.getMethod("setRawRankPoint", long.class).invoke(rank, 0L);
             of.getMethod("setLastUpdte", long.class).invoke(rank, sp.level().getGameTime());
@@ -5039,7 +5264,7 @@ public final class CaptureDirector {
      * armour's protection (20, toughness 8). Then five seconds of clicks with and without EU (the passives). Logged only.
      */
     private static void sceneSbBalance() {
-        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        final List<Mob> mobs = new ArrayList<>();
         final float full = 1000;   // the health attribute's cap is 1024
         final float[] dealt = new float[1];
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.enableVsync().set(false); });
@@ -5049,10 +5274,10 @@ public final class CaptureDirector {
             // runs 0-2: the collab art; 3-5: without EU; 6, 7: five seconds of clicks with and without EU; 8: nothing (control)
             if (c == 2 && run > 2 && run != 3 && run != 6 && run != 7 || run == 8) continue;
             final int kind = k, crowd = c, what = run;
-            final long eu = what < 3 || what == 6 ? com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax : 0;
+            final long eu = what < 3 || what == 6 ? CollabBlade.values()[kind].euMax : 0;
             final long[] left = new long[1];
             server(6, sp -> {
-                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.forEach(Entity::discard);
                 mobs.clear();
                 dealt[0] = 0;
                 benchStand(sp, benchBlade(sp.serverLevel(), kind, eu));
@@ -5060,11 +5285,11 @@ public final class CaptureDirector {
                     : what >= 6 ? new double[][]{{0.5, -2}, {-0.6, -2}, {1.6, -2}, {0, -2.8}, {1, -2.8}, {0.5, -3.4}}
                         : new double[][]{{0.5, -3.5}, {-0.7, -4.5}, {1.7, -4.5}, {-0.2, -5.6}, {1.2, -5.6}, {0.5, -6.6}};
                 for (double[] p : at) {
-                    var m = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], true, sp);
+                    var m = mob(sp.serverLevel(), EntityType.HUSK, p[0], -60, p[1], true, sp);
                     m.setSilent(true);
-                    m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(full);
-                    m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(crowd == 2 ? 20 : 0);
-                    m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS).setBaseValue(crowd == 2 ? 8 : 0);
+                    m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(full);
+                    m.getAttribute(Attributes.ARMOR).setBaseValue(crowd == 2 ? 20 : 0);
+                    m.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(crowd == 2 ? 8 : 0);
                     m.setHealth(full);
                     mobs.add(m);
                 }
@@ -5072,12 +5297,12 @@ public final class CaptureDirector {
             if (what < 6) {
                 server(16, sp -> {
                     String combo = benchArt(sp, mobs.get(0), what % 3);
-                    left[0] = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem()).eu();
+                    left[0] = CollabBlade.core(sp.getMainHandItem()).eu();
                     Singularity_Iteration.LOGGER.info("capture R5 fired {}", combo);
                 });
                 client(90, () -> { });
             } else {
-                for (int i = 0; i < 25; i++) server(i == 0 ? 16 : 3, sp -> com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, mobs.get(0)));
+                for (int i = 0; i < 25; i++) server(i == 0 ? 16 : 3, sp -> SlashBladeCombat.attack(sp, mobs.get(0)));
                 client(30, () -> { });
             }
             server(1, sp -> {
@@ -5087,12 +5312,12 @@ public final class CaptureDirector {
                     dealt[0] += d;
                     each.append(String.format(" %.1f%s", d, m.isAlive() ? "" : "!"));
                 }
-                var of = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind];
-                var core = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(sp.getMainHandItem());
+                var of = CollabBlade.values()[kind];
+                var core = CollabBlade.core(sp.getMainHandItem());
                 Singularity_Iteration.LOGGER.info("capture R5 | {} | {} | {} | total {} | each{} | EU {} -> {} | wear {} | attack {}", of.id, crowds[crowd],
                     what < 3 ? "collab " + variants[what] : what < 6 ? "no EU " + variants[what - 3] : what == 6 ? "clicks, EU" : "clicks, no EU",
                     String.format("%.1f", dealt[0]), each, eu, core.eu(), sp.getMainHandItem().getDamageValue(),
-                    String.format("%.1f", sp.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)));
+                    String.format("%.1f", sp.getAttributeValue(Attributes.ATTACK_DAMAGE)));
             });
         }
         client(10, () -> Minecraft.getInstance().stop());
@@ -5108,12 +5333,12 @@ public final class CaptureDirector {
     /** Something behind the art for the screen effects and the light bending: a row of pillars with lamps. */
     private static void benchPillars(ServerLevel level) {
         for (int x = -9; x <= 10; x += 3) for (int y = 0; y < 5; y++)
-            level.setBlock(new BlockPos(x, -60 + y, -14), (y == 3 ? net.minecraft.world.level.block.Blocks.SEA_LANTERN
-                : net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR).defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x, -60 + y, -14), (y == 3 ? Blocks.SEA_LANTERN
+                : Blocks.QUARTZ_PILLAR).defaultBlockState(), 3);
     }
 
-    private static String benchMob(net.minecraft.world.entity.Entity e) {
-        return e.getType().toShortString() + (e instanceof net.minecraft.world.entity.LivingEntity l && l.isAlive()
+    private static String benchMob(Entity e) {
+        return e.getType().toShortString() + (e instanceof LivingEntity l && l.isAlive()
             ? String.format(" %.1f (%.1f, %.1f, %.1f)", l.getHealth(), l.getX(), l.getY(), l.getZ()) : " killed") + "; ";
     }
 
@@ -5123,24 +5348,24 @@ public final class CaptureDirector {
      * shares the copy of the picture with the black hole).
      */
     private static void sceneSbEdge() {
-        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        final List<Mob> mobs = new ArrayList<>();
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.enableVsync().set(false); });
         server(40, sp -> { benchStart(sp); benchPillars(sp.serverLevel()); });
-        List<net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob>> bosses = List.of(
-            net.minecraft.world.entity.EntityType.WITHER, net.minecraft.world.entity.EntityType.WARDEN,
-            net.minecraft.world.entity.EntityType.RAVAGER, net.minecraft.world.entity.EntityType.ENDER_DRAGON);
+        List<EntityType<? extends Mob>> bosses = List.of(
+            EntityType.WITHER, EntityType.WARDEN,
+            EntityType.RAVAGER, EntityType.ENDER_DRAGON);
         for (int b = 0; b < bosses.size(); b++) for (int k = 0; k < 3; k++) {
             final int boss = b, kind = k;
             server(10, sp -> {
-                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.forEach(Entity::discard);
                 mobs.clear();
                 sp.serverLevel().setDayTime(6000);
-                benchStand(sp, benchBlade(sp.serverLevel(), kind, com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax));
+                benchStand(sp, benchBlade(sp.serverLevel(), kind, CollabBlade.values()[kind].euMax));
                 var m = mob(sp.serverLevel(), bosses.get(boss), 0.5, boss == 3 ? -57 : -60, boss == 3 ? -9 : -7, false, sp);
-                if (m instanceof net.minecraft.world.entity.boss.wither.WitherBoss wither) wither.setInvulnerableTicks(0);
+                if (m instanceof WitherBoss wither) wither.setInvulnerableTicks(0);
                 // without this a warden digs itself in at once
                 if (boss == 1) m.finalizeSpawn(sp.serverLevel(), sp.serverLevel().getCurrentDifficultyAt(m.blockPosition()),
-                    net.minecraft.world.entity.MobSpawnType.COMMAND, null);
+                    MobSpawnType.COMMAND, null);
                 m.setSilent(true);
                 mobs.add(m);
             });
@@ -5158,23 +5383,23 @@ public final class CaptureDirector {
             }
         }
         // the options: the warp screen effect off
-        client(1, () -> com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.WARP_POST.set(false));
+        client(1, () -> FcsClientConfig.WARP_POST.set(false));
         for (int k = 0; k < 3; k++) {
             final int kind = k;
             server(10, sp -> {
-                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.forEach(Entity::discard);
                 mobs.clear();
-                benchStand(sp, benchBlade(sp.serverLevel(), kind, com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax));
+                benchStand(sp, benchBlade(sp.serverLevel(), kind, CollabBlade.values()[kind].euMax));
                 for (double[] p : new double[][]{{-1.5, -6}, {0.5, -7}, {2.5, -6}})
-                    mobs.add(mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], false, sp));
+                    mobs.add(mob(sp.serverLevel(), EntityType.HUSK, p[0], -60, p[1], false, sp));
             });
             server(10, sp -> benchArt(sp, mobs.get(0), 1));
             for (int f = 0; f < 10; f++) shot(4, String.format("sb_edge/off%d_%d", kind, f));
         }
-        client(1, () -> com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.WARP_POST.set(true));
+        client(1, () -> FcsClientConfig.WARP_POST.set(true));
         // the nano suit's camouflage
         server(10, sp -> {
-            mobs.forEach(net.minecraft.world.entity.Entity::discard);
+            mobs.forEach(Entity::discard);
             mobs.clear();
             benchStand(sp, ItemStack.EMPTY);
             sp.teleportTo(sp.serverLevel(), 0.5, -60, -10, 180, 4);
@@ -5185,7 +5410,7 @@ public final class CaptureDirector {
         });
         shot(30, "sb_edge/camo_0");
         server(1, sp -> {
-            var s = com.miophas.singularity_iteration.common.suit.nano.NanoSuit.state(sp);
+            var s = NanoSuit.state(sp);
             s.reserve = 100;
             s.camoTicks = 19;
         });
@@ -5202,7 +5427,7 @@ public final class CaptureDirector {
      * blades broke in this fight.
      */
     private static void sceneSbWingman() {
-        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
+        final List<Mob> mobs = new ArrayList<>();
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.hideGui = true; });
         server(40, CaptureDirector::benchStart);
         for (int k = 0; k < 3; k++) {
@@ -5211,8 +5436,8 @@ public final class CaptureDirector {
             BlockPos armoryAt = new BlockPos(-30 - 6 * k, -60, 30);
             server(10, sp -> {
                 var level = sp.serverLevel();
-                for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(sp)) w.discard();
-                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                for (var w : WingmanService.of(sp)) w.discard();
+                mobs.forEach(Entity::discard);
                 mobs.clear();
                 look(sp, -29.5, -60, 33.5, 0, 6);
                 place(level, armoryAt, "producer/block_armory", Direction.NORTH);
@@ -5220,20 +5445,20 @@ public final class CaptureDirector {
                     armory.getEnergyStorageInternal().setStored(900_000);
                     armory.tryBind(sp);
                     var inv = armory.getItemHandler();
-                    ItemStack blade = benchBlade(level, kind, com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax);
+                    ItemStack blade = benchBlade(level, kind, CollabBlade.values()[kind].euMax);
                     ItemStack[] suit = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
                         new ItemStack(Items.IRON_BOOTS), blade, ItemStack.EMPTY};
                     for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
-                    Singularity_Iteration.LOGGER.info("capture R5 wingman {} deploy: {}", kind, com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0,
-                        com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE).getString());
+                    Singularity_Iteration.LOGGER.info("capture R5 wingman {} deploy: {}", kind, WingmanService.deploy(sp, armory, 0,
+                        WingmanMode.OFFENSIVE).getString());
                 }
             });
             client(1, () -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
             server(60, sp -> {
                 for (int i = 0; i < 4; i++) {
-                    var m = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, -31.5 + i * 1.4, -60, 42.5 + (i & 1), true, sp);
+                    var m = mob(sp.serverLevel(), EntityType.HUSK, -31.5 + i * 1.4, -60, 42.5 + (i & 1), true, sp);
                     m.setSilent(true);
-                    m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+                    m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
                     m.setHealth(1000);
                     mobs.add(m);
                 }
@@ -5241,7 +5466,7 @@ public final class CaptureDirector {
             for (int t = 0; t < 340; t++) {
                 final int tick = t;
                 server(0, sp -> {
-                    for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(sp)) {
+                    for (var w : WingmanService.of(sp)) {
                         try {
                             String now = String.valueOf(bladeStateType().getMethod("getComboSeq").invoke(bladeState(w.getMainHandItem())));
                             if (now.equals(combo[0])) continue;
@@ -5249,7 +5474,7 @@ public final class CaptureDirector {
                             float left = 0;
                             for (var m : mobs) left += m.isAlive() ? m.getHealth() : 0;
                             Singularity_Iteration.LOGGER.info("capture R5 wingman {} step {} time {}: {} wear {} EU {} husks {} at {} from the first", kind, tick,
-                                sp.level().getGameTime(), now, w.getMainHandItem().getDamageValue() + "/" + w.getMainHandItem().getMaxDamage(), com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(w.getMainHandItem()).eu(),
+                                sp.level().getGameTime(), now, w.getMainHandItem().getDamageValue() + "/" + w.getMainHandItem().getMaxDamage(), CollabBlade.core(w.getMainHandItem()).eu(),
                                 String.format("%.0f", left), String.format("%.1f", w.distanceTo(mobs.get(0))));
                         } catch (ReflectiveOperationException | RuntimeException e) {
                             Singularity_Iteration.LOGGER.error("capture R5 wingman: {}", e.toString());
@@ -5271,7 +5496,7 @@ public final class CaptureDirector {
         if (FRAMES.isEmpty()) { Singularity_Iteration.LOGGER.warn("capture R5 perf {}: no frames", what); return; }
         long[] t = FRAMES.stream().mapToLong(Long::longValue).sorted().toArray();
         Singularity_Iteration.LOGGER.info("capture R5 perf | {} | {} frames | mean {} ms | median {} | 99% {} | worst {}", what, t.length,
-            String.format("%.2f", java.util.Arrays.stream(t).average().orElse(0) / 1e6), String.format("%.2f", t[t.length / 2] / 1e6),
+            String.format("%.2f", Arrays.stream(t).average().orElse(0) / 1e6), String.format("%.2f", t[t.length / 2] / 1e6),
             String.format("%.2f", t[(int) (t.length * 0.99)] / 1e6), String.format("%.2f", t[t.length - 1] / 1e6));
     }
 
@@ -5281,8 +5506,8 @@ public final class CaptureDirector {
      * the eye, in front of a wall. Nothing else may run on the machine. No pictures are taken.
      */
     private static void sceneSbPerf() {
-        final List<net.minecraft.world.entity.Mob> mobs = new ArrayList<>();
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Post.class, e -> {
+        final List<Mob> mobs = new ArrayList<>();
+        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> {
             if (!timing) { frameBegan = 0; return; }
             org.lwjgl.opengl.GL11.glFinish();
             long now = System.nanoTime();
@@ -5305,18 +5530,18 @@ public final class CaptureDirector {
             final boolean close = k == 3;
             final String name = names[k];
             server(20, sp -> {
-                mobs.forEach(net.minecraft.world.entity.Entity::discard);
+                mobs.forEach(Entity::discard);
                 mobs.clear();
-                benchStand(sp, benchBlade(sp.serverLevel(), kind, com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind].euMax));
+                benchStand(sp, benchBlade(sp.serverLevel(), kind, CollabBlade.values()[kind].euMax));
                 if (close) for (int x = -4; x <= 4; x++) for (int y = 0; y < 4; y++)
-                    sp.serverLevel().setBlock(new BlockPos(x, -60 + y, -3), net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState(), 3);
+                    sp.serverLevel().setBlock(new BlockPos(x, -60 + y, -3), Blocks.BRICKS.defaultBlockState(), 3);
                 double[][] at = close ? new double[][]{{-1.5, -1.2}, {2.5, -1.2}, {-2, 1}, {3, 1}}
                     : new double[][]{{-2, -5}, {3, -5}, {0.5, -6}, {-1, -8}, {2, -8}, {0.5, -10}};
                 for (double[] p : at) {
-                    var m = mob(sp.serverLevel(), net.minecraft.world.entity.EntityType.HUSK, p[0], -60, p[1], false, sp);
+                    var m = mob(sp.serverLevel(), EntityType.HUSK, p[0], -60, p[1], false, sp);
                     m.setSilent(true);
                 }
-                mobs.addAll(sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(32)));
+                mobs.addAll(sp.serverLevel().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(32)));
             });
             client(1, () -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
             client(20, () -> { FRAMES.clear(); timing = true; });
@@ -5350,22 +5575,22 @@ public final class CaptureDirector {
      */
     private static void sceneBladeLook() {
         final int kind = Integer.getInteger("si.capture.blade", 1);
-        final var of = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind];
-        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
+        final var of = CollabBlade.values()[kind];
+        final Entity[] eye = new Entity[1];
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false; mc.options.hideGui = true; mc.options.fov().set(30); });
         server(40, sp -> {
             benchStart(sp);
             var level = sp.serverLevel();
             for (int x = -2; x <= 2; x++) for (int y = -60; y <= -57; y++)
-                level.setBlock(new BlockPos(x, y, 12), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x, y, 12), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
             for (int i = 0; i < 3; i++) {
                 ItemStack b = benchBlade(level, kind, i == 1 ? 0 : of.euMax);
                 if (i == 2) benchBreak(b);
-                var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, new BlockPos(1 - i, -59, 11), Direction.NORTH);
+                var frame = new ItemFrame(level, new BlockPos(1 - i, -59, 11), Direction.NORTH);
                 frame.setItem(b);
                 level.addFreshEntity(frame);
             }
-            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+            var stand = EntityType.ARMOR_STAND.create(level);
             stand.setInvisible(true);
             stand.setNoGravity(true);
             stand.moveTo(0.5, -60, 5, 0, 0);
@@ -5390,7 +5615,7 @@ public final class CaptureDirector {
                 final double[] at = from[v];
                 server(1, sp -> {
                     eye[0].moveTo(0.5 + at[0], -60 + at[1] - 0.75, 0.5 + at[2], 0, 0);
-                    eye[0].lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0.5, -59.2, 0.1));
+                    eye[0].lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(0.5, -59.2, 0.1));
                     eye[0].setYHeadRot(eye[0].getYRot());
                 });
                 client(8, () -> Minecraft.getInstance().setCameraEntity(Minecraft.getInstance().level.getEntity(eye[0].getId())));
@@ -5412,21 +5637,21 @@ public final class CaptureDirector {
                 sp.getAbilities().flying = false;
                 sp.onUpdateAbilities();
                 eye[0].moveTo(0.5 + at[0], -60, 0.5 + at[1], 0, 0);
-                eye[0].lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0.5, -58.8, 0.8));
+                eye[0].lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(0.5, -58.8, 0.8));
                 eye[0].setYHeadRot(eye[0].getYRot());
             });
             client(10, () -> {
                 Minecraft mc = Minecraft.getInstance();
-                com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.WARP_POST.set(false);   // the screen effect would hide the colours
+                FcsClientConfig.WARP_POST.set(false);   // the screen effect would hide the colours
                 mc.setCameraEntity(mc.level.getEntity(eye[0].getId()));
             });
             server(10, sp -> Singularity_Iteration.LOGGER.info("capture look: {} {}", name, combo
-                ? com.miophas.singularity_iteration.common.armory.SlashBladeCombat.attack(sp, null) : benchArt(sp, null, 1)));
+                ? SlashBladeCombat.attack(sp, null) : benchArt(sp, null, 1)));
             for (int f = 0; f < (combo ? 12 : 34); f++) shot(1, String.format("blade_look/%s_%s_%02d", of.folder(), name, f));
         }
         client(1, () -> {
             Minecraft mc = Minecraft.getInstance();
-            com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.WARP_POST.set(true);
+            FcsClientConfig.WARP_POST.set(true);
             mc.setCameraEntity(mc.player);
             mc.options.fov().set(70);
             mc.options.hideGui = false;
@@ -5439,7 +5664,7 @@ public final class CaptureDirector {
             }
         });
         shot(20, "blade_look/" + of.folder() + "_first");
-        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+        client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new InventoryScreen(mc.player)); });
         shot(15, "blade_look/" + of.folder() + "_inventory");
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(null); mc.options.hideGui = true; });
         server(1, sp -> { look(sp, 0.5, -59.9, 9.2, 0, 0); });
@@ -5470,11 +5695,11 @@ public final class CaptureDirector {
      */
     private static void sceneBladeExtra() {
         final int kind = Integer.getInteger("si.capture.blade", 1);
-        final var of = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.values()[kind];
-        final net.minecraft.world.entity.Entity[] eye = new net.minecraft.world.entity.Entity[1];
-        java.util.function.BiConsumer<double[], double[]> aim = (at, to) -> {
+        final var of = CollabBlade.values()[kind];
+        final Entity[] eye = new Entity[1];
+        BiConsumer<double[], double[]> aim = (at, to) -> {
             eye[0].moveTo(at[0], at[1], at[2], 0, 0);
-            eye[0].lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(to[0], to[1], to[2]));
+            eye[0].lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(to[0], to[1], to[2]));
             eye[0].setYHeadRot(eye[0].getYRot());
         };
         Runnable watch = () -> Minecraft.getInstance().setCameraEntity(Minecraft.getInstance().level.getEntity(eye[0].getId()));
@@ -5482,7 +5707,7 @@ public final class CaptureDirector {
         server(40, sp -> {
             benchStart(sp);
             sp.serverLevel().setDayTime(6000);
-            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(sp.serverLevel());
+            var stand = EntityType.ARMOR_STAND.create(sp.serverLevel());
             stand.setInvisible(true);
             stand.setNoGravity(true);
             sp.serverLevel().addFreshEntity(stand);
@@ -5494,7 +5719,7 @@ public final class CaptureDirector {
             aim.accept(new double[]{4.2, -60.6, -0.6}, new double[]{0.5, -59.1, -0.2});
         });
         if (kind == 2) {        // 0.1.11.248: the summoned swords of a blade made before, and of one whose owner chose a colour
-            int[] given = {com.miophas.singularity_iteration.common.armory.blade.CollabBlade.OLD_SWORDS, 0x33CC66};
+            int[] given = {CollabBlade.OLD_SWORDS, 0x33CC66};
             server(1, sp -> {
                 for (int i = 0; i < given.length; i++) sp.getInventory().setItem(7 + i, swords(benchBlade(sp.serverLevel(), kind, of.euMax), given[i]));
             });
@@ -5509,7 +5734,7 @@ public final class CaptureDirector {
         client(10, () -> {
             var key = Minecraft.getInstance().options.keyUse;
             key.setDown(true);
-            net.minecraft.client.KeyMapping.click(key.getKey());
+            KeyMapping.click(key.getKey());
         });
         for (int f = 0; f < 10; f++) shot(4, "blade_extra/" + of.folder() + "_charge_" + f);
         server(0, sp -> Singularity_Iteration.LOGGER.info("capture extra: charging for {} ticks", sp.getTicksUsingItem()));
@@ -5542,7 +5767,7 @@ public final class CaptureDirector {
         server(20, sp -> {
             var level = sp.serverLevel();
             for (int i = 0; i < 2; i++) {
-                var item = new net.minecraft.world.entity.item.ItemEntity(level, 4.5 + i * 2, -59.5, 6.5, benchBlade(level, kind, i == 0 ? of.euMax : 0), 0, 0, 0);
+                var item = new ItemEntity(level, 4.5 + i * 2, -59.5, 6.5, benchBlade(level, kind, i == 0 ? of.euMax : 0), 0, 0, 0);
                 item.setPickUpDelay(32767);
                 level.addFreshEntity(item);
             }
@@ -5552,32 +5777,32 @@ public final class CaptureDirector {
             look(sp, 2.5, -60, 6.5, 0, 0);
             try {       // what SlashBlade does when a blade breaks in its wielder's hand
                 @SuppressWarnings("unchecked")
-                var broken = (Consumer<net.minecraft.world.entity.LivingEntity>) Class.forName("mods.flammpfeil.slashblade.item.ItemSlashBlade")
+                var broken = (Consumer<LivingEntity>) Class.forName("mods.flammpfeil.slashblade.item.ItemSlashBlade")
                     .getMethod("getOnBroken", ItemStack.class).invoke(null, sp.getMainHandItem());
                 broken.accept(sp);
             } catch (ReflectiveOperationException e) {
                 Singularity_Iteration.LOGGER.error("capture extra: the blade cannot be broken", e);
             }
             for (var e : level.getEntities(sp, sp.getBoundingBox().inflate(4)))
-                if (e.getClass() == net.minecraft.world.entity.item.ItemEntity.class && !(((net.minecraft.world.entity.item.ItemEntity) e).getItem().is(sp.getMainHandItem().getItem()))) e.discard();   // the burning souls hide the piece
-                else if (e instanceof net.minecraft.world.entity.item.ItemEntity x) {
-                    if (x.getClass() != net.minecraft.world.entity.item.ItemEntity.class) {
+                if (e.getClass() == ItemEntity.class && !(((ItemEntity) e).getItem().is(sp.getMainHandItem().getItem()))) e.discard();   // the burning souls hide the piece
+                else if (e instanceof ItemEntity x) {
+                    if (x.getClass() != ItemEntity.class) {
                         x.setPickUpDelay(32767);
-                        x.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                        x.setDeltaMovement(Vec3.ZERO);
                         x.setPos(2.5, -60, 6.5);
                     }
                     Singularity_Iteration.LOGGER.info("capture extra: on the ground {} {} at {}", e.getType(), x.getItem(), e.position());
                 }
             sp.getInventory().setItem(0, ItemStack.EMPTY);
             for (int x = 8; x <= 11; x++) for (int y = -60; y <= -58; y++)
-                level.setBlock(new BlockPos(x, y, 8), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x, y, 8), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
             try {
-                var type = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("slashblade", "bladestand_1"));
+                var type = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("slashblade", "bladestand_1"));
                 Object s = Class.forName("mods.flammpfeil.slashblade.entity.BladeStandEntity").getMethod("createInstanceFromPos",
-                    net.minecraft.world.level.Level.class, BlockPos.class, Direction.class, net.minecraft.world.item.Item.class)
+                    Level.class, BlockPos.class, Direction.class, Item.class)
                     .invoke(null, level, new BlockPos(9, -60, 6), Direction.UP, type);
-                ((net.minecraft.world.entity.decoration.ItemFrame) s).setItem(benchBlade(level, kind, of.euMax));
-                Singularity_Iteration.LOGGER.info("capture extra: stand {} added {}", type, level.addFreshEntity((net.minecraft.world.entity.Entity) s));
+                ((ItemFrame) s).setItem(benchBlade(level, kind, of.euMax));
+                Singularity_Iteration.LOGGER.info("capture extra: stand {} added {}", type, level.addFreshEntity((Entity) s));
             } catch (ReflectiveOperationException e) {
                 Singularity_Iteration.LOGGER.error("capture extra: no stand", e);
             }
@@ -5627,20 +5852,20 @@ public final class CaptureDirector {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
                 var inv = armory.getItemHandler();
-                ItemStack blade = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("slashblade", "slashblade_white")));
+                ItemStack blade = new ItemStack(BuiltInRegistries.ITEM.get(
+                    ResourceLocation.fromNamespaceAndPath("slashblade", "slashblade_white")));
                 Singularity_Iteration.LOGGER.info("capture blade: {}, the Armory takes it: {}", blade,
                     inv.isItemValid(mio_icif_armory.slotOf(0, ArmoryPiece.MAINHAND), blade));
                 ItemStack[] suit = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
                     new ItemStack(Items.IRON_BOOTS), blade, ItemStack.EMPTY};
                 for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
-                Singularity_Iteration.LOGGER.info("capture blade deploy: {}", com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0,
-                    com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE).getString());
+                Singularity_Iteration.LOGGER.info("capture blade deploy: {}", WingmanService.deploy(sp, armory, 0,
+                    WingmanMode.OFFENSIVE).getString());
             }
         });
         // 0.1.11.49 (F0): the Armory takes the blade as it is (no connector kit): the Wingman deployed from it holds the blade
         server(10, sp -> {
-            for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(sp))
+            for (var w : WingmanService.of(sp))
                 Singularity_Iteration.LOGGER.info("capture blade held by the Wingman: {}", w.getMainHandItem());
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
@@ -5649,11 +5874,11 @@ public final class CaptureDirector {
         // chains); every click and the combo it led to is logged ("blade ... click ->"); a frame every 2 ticks
         server(1, sp -> {
             var level = sp.serverLevel();
-            var z = mob(level, net.minecraft.world.entity.EntityType.ZOMBIE, 2.5, -60, 6.5, true, sp);
+            var z = mob(level, EntityType.ZOMBIE, 2.5, -60, 6.5, true, sp);
             z.setInvulnerable(true);
-            for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(sp)) {
+            for (var w : WingmanService.of(sp)) {
                 w.teleportTo(0.5, -55.5, 6.5);
-                w.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                w.setDeltaMovement(Vec3.ZERO);
             }
             look(sp, 0.5, -60, 0.0, 0, 8);   // looking south at the fight from the side
         });
@@ -5694,15 +5919,15 @@ public final class CaptureDirector {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
                 var inv = armory.getItemHandler();
-                net.minecraft.world.item.Item[][] sets = {
+                Item[][] sets = {
                     {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS, Items.DIAMOND_SWORD},
                     {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS, Items.BOW},
                     {Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS, Items.CROSSBOW},
                     {Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS, Items.TRIDENT}};
                 for (int st = 0; st < sets.length; st++) {
                     for (int c = 0; c < 5; c++) inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.COLUMNS[c]), new ItemStack(sets[st][c]), false);
-                    Singularity_Iteration.LOGGER.info("capture escort deploy {}: {}", st, com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, st,
-                        com.miophas.singularity_iteration.common.armory.WingmanMode.ESCORT).getString());
+                    Singularity_Iteration.LOGGER.info("capture escort deploy {}: {}", st, WingmanService.deploy(sp, armory, st,
+                        WingmanMode.ESCORT).getString());
                 }
             }
         });
@@ -5712,12 +5937,12 @@ public final class CaptureDirector {
         shot(1, "wingman_escort/00_formed");
         // the flight runs on the server tick (a client step can come every other server tick), 600 ticks; at the end the
         // owner looks back over the shoulder while flying on (the formation follows the flight, not the view)
-        java.util.concurrent.atomic.AtomicBoolean lookBack = new java.util.concurrent.atomic.AtomicBoolean();
+        AtomicBoolean lookBack = new AtomicBoolean();
         server(1, sp -> {
             var uuid = sp.getUUID();
             int[] tick = {0};
             double[] angle = {0};
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) -> {
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> {
                 if (tick[0] >= 600) return;
                 ServerPlayer p = e.getServer().getPlayerList().getPlayer(uuid);
                 if (p == null) return;
@@ -5730,9 +5955,9 @@ public final class CaptureDirector {
                 p.connection.teleport(cx + Math.cos(a) * radius, height, cz + Math.sin(a) * radius, yaw, lookBack.get() ? 5 : 10);
                 if (t % 20 == 19) {
                     StringBuilder line = new StringBuilder();
-                    for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(p))
-                        line.append(String.format(java.util.Locale.ROOT, " [%.1f m, %.2f b/t]", w.distanceTo(p), w.getDeltaMovement().length()));
-                    Singularity_Iteration.LOGGER.info("capture escort t={} speed {}:{}", t + 1, String.format(java.util.Locale.ROOT, "%.2f", speed), line);
+                    for (var w : WingmanService.of(p))
+                        line.append(String.format(Locale.ROOT, " [%.1f m, %.2f b/t]", w.distanceTo(p), w.getDeltaMovement().length()));
+                    Singularity_Iteration.LOGGER.info("capture escort t={} speed {}:{}", t + 1, String.format(Locale.ROOT, "%.2f", speed), line);
                 }
             });
         });
@@ -5776,22 +6001,22 @@ public final class CaptureDirector {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
                 var inv = armory.getItemHandler();
-                net.minecraft.world.item.Item[] set = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS,
+                Item[] set = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS,
                     Items.DIAMOND_SWORD};
                 for (int c = 0; c < 5; c++) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), new ItemStack(set[c]), false);
-                Singularity_Iteration.LOGGER.info("capture swap deploy: {}", com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0,
-                    com.miophas.singularity_iteration.common.armory.WingmanMode.ESCORT).getString());
+                Singularity_Iteration.LOGGER.info("capture swap deploy: {}", WingmanService.deploy(sp, armory, 0,
+                    WingmanMode.ESCORT).getString());
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });
         shot(120, "wingman_swap/00_before");
         server(1, sp -> {
-            for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(sp))
+            for (var w : WingmanService.of(sp))
                 Singularity_Iteration.LOGGER.info("capture swap start: {}", w.suitUp(sp));
         });
         for (int f = 0; f < 70; f++) shot(2, String.format("wingman_swap/f%02d", f));
         server(1, sp -> {
-            for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(sp))
+            for (var w : WingmanService.of(sp))
                 Singularity_Iteration.LOGGER.info("capture swap after: owner {} {} / Wingman {} {} phase {}", sp.getItemBySlot(EquipmentSlot.CHEST),
                     sp.getMainHandItem(), w.getItemBySlot(EquipmentSlot.CHEST), w.getMainHandItem(), w.swapPhase());
         });
@@ -5841,10 +6066,10 @@ public final class CaptureDirector {
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
         shot(40, "wingman_eject/00_before");
         server(1, sp -> Singularity_Iteration.LOGGER.info("capture eject: {}",
-            com.miophas.singularity_iteration.common.armory.WingmanService.eject(sp).getString()));
+            WingmanService.eject(sp).getString()));
         for (int f = 0; f < 40; f++) shot(2, String.format("wingman_eject/f%02d", f));
         server(1, sp -> {
-            for (var w : com.miophas.singularity_iteration.common.armory.WingmanService.of(sp))
+            for (var w : WingmanService.of(sp))
                 Singularity_Iteration.LOGGER.info("capture eject after: owner chest {} / Wingman {} {} mode {}", sp.getItemBySlot(EquipmentSlot.CHEST),
                     w.getItemBySlot(EquipmentSlot.CHEST), w.getMainHandItem(), w.mode());
         });
@@ -5884,11 +6109,11 @@ public final class CaptureDirector {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
                 var inv = armory.getItemHandler();
-                net.minecraft.world.item.Item[] set = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS,
+                Item[] set = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS,
                     Items.DIAMOND_SWORD};
                 for (int c = 0; c < 5; c++) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), new ItemStack(set[c]), false);
-                Singularity_Iteration.LOGGER.info("capture rescue deploy: {}", com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0,
-                    com.miophas.singularity_iteration.common.armory.WingmanMode.ESCORT).getString());
+                Singularity_Iteration.LOGGER.info("capture rescue deploy: {}", WingmanService.deploy(sp, armory, 0,
+                    WingmanMode.ESCORT).getString());
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });
@@ -5898,8 +6123,8 @@ public final class CaptureDirector {
             int frame = f;
             server(0, sp -> {
                 if (frame % 5 == 0) Singularity_Iteration.LOGGER.info("capture rescue f{}: y {} fall {} slow {} chest {}", frame,
-                    String.format(java.util.Locale.ROOT, "%.1f", sp.getY()), String.format(java.util.Locale.ROOT, "%.1f", sp.fallDistance),
-                    sp.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), sp.getItemBySlot(EquipmentSlot.CHEST));
+                    String.format(Locale.ROOT, "%.1f", sp.getY()), String.format(Locale.ROOT, "%.1f", sp.fallDistance),
+                    sp.hasEffect(MobEffects.SLOW_FALLING), sp.getItemBySlot(EquipmentSlot.CHEST));
             });
             shot(2, String.format("wingman_rescue/f%02d", f));
         }
@@ -5942,11 +6167,11 @@ public final class CaptureDirector {
                 sp.getInventory().setItem(8, remote);
             }
         });
-        client(5, () -> Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.armory.PieceCallScreen()));
+        client(5, () -> Minecraft.getInstance().setScreen(new PieceCallScreen()));
         shot(20, "piece_call/00_wheel");
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(null); mc.options.hideGui = true;
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
-        server(5, sp -> Singularity_Iteration.LOGGER.info("capture piece call: {}", com.miophas.singularity_iteration.common.armory.ArmoryPieceCall.call(sp,
+        server(5, sp -> Singularity_Iteration.LOGGER.info("capture piece call: {}", ArmoryPieceCall.call(sp,
             sp.serverLevel().getBlockEntity(armoryAt) instanceof mio_icif_armory a ? a : null, ArmoryPiece.HEAD.ordinal()).getString()));
         for (int f = 0; f < 50; f++) shot(2, String.format("piece_call/f%02d", f));
         server(1, sp -> Singularity_Iteration.LOGGER.info("capture piece call after: head {} chest {}", sp.getItemBySlot(EquipmentSlot.HEAD),
@@ -5984,21 +6209,21 @@ public final class CaptureDirector {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
                 var inv = armory.getItemHandler();
-                net.minecraft.world.item.Item[] set = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS, Items.IRON_SWORD};
+                Item[] set = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS, Items.IRON_SWORD};
                 for (int c = 0; c < 5; c++) {
                     ItemStack stack = new ItemStack(set[c]);
                     if (c == 1) stack.setDamageValue(stack.getMaxDamage() - stack.getMaxDamage() / 5);   // 20 %: sparks and smoke
                     inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), stack, false);
                 }
-                Singularity_Iteration.LOGGER.info("capture callouts deploy: {}", com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, 0,
-                    com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE).getString());
+                Singularity_Iteration.LOGGER.info("capture callouts deploy: {}", WingmanService.deploy(sp, armory, 0,
+                    WingmanMode.OFFENSIVE).getString());
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); });
         server(60, sp -> {
             var level = sp.serverLevel();
-            mob(level, net.minecraft.world.entity.EntityType.ZOMBIE, -2.5, -60, 6.5, true, sp);
-            mob(level, net.minecraft.world.entity.EntityType.ZOMBIE, 3.5, -60, 7.5, true, sp);
+            mob(level, EntityType.ZOMBIE, -2.5, -60, 6.5, true, sp);
+            mob(level, EntityType.ZOMBIE, 3.5, -60, 7.5, true, sp);
         });
         for (int f = 0; f < 24; f++) shot(10, String.format("wingman_callouts/f%02d", f));
         client(10, () -> Minecraft.getInstance().stop());
@@ -6033,22 +6258,22 @@ public final class CaptureDirector {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
                 var inv = armory.getItemHandler();
-                net.minecraft.world.item.Item[][] sets = {
+                Item[][] sets = {
                     {Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS},
                     {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS},
                     {Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS}};
                 for (int st = 0; st < sets.length; st++) {
                     for (int c = 0; c < 4; c++) inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.COLUMNS[c]), new ItemStack(sets[st][c]), false);
-                    com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, st,
-                        com.miophas.singularity_iteration.common.armory.WingmanMode.ESCORT);
+                    WingmanService.deploy(sp, armory, st,
+                        WingmanMode.ESCORT);
                 }
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
         shot(120, "clean_slate/00_formed");
         server(1, sp -> {
-            Singularity_Iteration.LOGGER.info("capture clean slate 1: {}", com.miophas.singularity_iteration.common.armory.WingmanCleanSlate.request(sp).getString());
-            Singularity_Iteration.LOGGER.info("capture clean slate 2: {}", com.miophas.singularity_iteration.common.armory.WingmanCleanSlate.request(sp).getString());
+            Singularity_Iteration.LOGGER.info("capture clean slate 1: {}", WingmanCleanSlate.request(sp).getString());
+            Singularity_Iteration.LOGGER.info("capture clean slate 2: {}", WingmanCleanSlate.request(sp).getString());
         });
         server(5, sp -> look(sp, sp.getX(), sp.getY(), sp.getZ(), 0, -70));
         for (int f = 0; f < 40; f++) shot(3, String.format("clean_slate/f%02d", f));
@@ -6056,7 +6281,7 @@ public final class CaptureDirector {
             var level = sp.serverLevel();
             if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory)
                 Singularity_Iteration.LOGGER.info("capture clean slate after: Wingmen {}, Armory chest pieces {} {} {}",
-                    com.miophas.singularity_iteration.common.armory.WingmanService.of(sp).size(), armory.piece(0, ArmoryPiece.CHEST),
+                    WingmanService.of(sp).size(), armory.piece(0, ArmoryPiece.CHEST),
                     armory.piece(1, ArmoryPiece.CHEST), armory.piece(2, ArmoryPiece.CHEST));
         });
         client(10, () -> Minecraft.getInstance().stop());
@@ -6087,45 +6312,45 @@ public final class CaptureDirector {
             sp.onUpdateAbilities();
             look(sp, 0.5, -60, 0.5, 0, 5);
             ItemStack chest = item("armor/item_armor_quantum_chestplate");
-            if (chest.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(chest, armor.getMaxEnergy(chest));
-            com.miophas.singularity_iteration.common.suit.SuitModules.install(chest, com.miophas.singularity_iteration.common.suit.SuitModuleType.ENTANGLEMENT_RELAY);
+            if (chest.getItem() instanceof AbstractElectricArmor armor) armor.setEnergy(chest, armor.getMaxEnergy(chest));
+            SuitModules.install(chest, SuitModuleType.ENTANGLEMENT_RELAY);
             sp.setItemSlot(EquipmentSlot.CHEST, chest);
             place(level, armoryAt, "producer/block_armory", Direction.NORTH);
             if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
                 var inv = armory.getItemHandler();
-                net.minecraft.world.item.Item[][] sets = {
+                Item[][] sets = {
                     {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS, Items.IRON_SWORD},
                     {Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS, Items.BOW}};
                 for (int st = 0; st < sets.length; st++) {
                     for (int c = 0; c < 5; c++) inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.COLUMNS[c]), new ItemStack(sets[st][c]), false);
-                    com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, st,
-                        com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+                    WingmanService.deploy(sp, armory, st,
+                        WingmanMode.OFFENSIVE);
                 }
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); });
         server(100, sp -> {
-            var list = com.miophas.singularity_iteration.common.armory.WingmanService.of(sp);
+            var list = WingmanService.of(sp);
             var w = list.stream().filter(x -> x.getMainHandItem().is(Items.IRON_SWORD)).findFirst().orElse(list.get(0));
-            Singularity_Iteration.LOGGER.info("capture pilot start: {} (relay {})", com.miophas.singularity_iteration.common.armory.WingmanPilot.start(sp, w),
-                com.miophas.singularity_iteration.common.armory.WingmanCommands.commander(sp));
+            Singularity_Iteration.LOGGER.info("capture pilot start: {} (relay {})", WingmanPilot.start(sp, w),
+                WingmanCommands.commander(sp));
         });
         shot(20, "wingman_pilot/00_remote_view");
-        client(1, () -> net.minecraft.client.KeyMapping.set(Minecraft.getInstance().options.keyUp.getKey(), true));
+        client(1, () -> KeyMapping.set(Minecraft.getInstance().options.keyUp.getKey(), true));
         for (int f = 0; f < 6; f++) shot(5, String.format("wingman_pilot/f%02d_ahead", f));
-        client(1, () -> net.minecraft.client.KeyMapping.set(Minecraft.getInstance().options.keyUp.getKey(), false));
+        client(1, () -> KeyMapping.set(Minecraft.getInstance().options.keyUp.getKey(), false));
         client(10, () -> { var p = Minecraft.getInstance().player; if (p != null) { p.setYRot(180); p.setXRot(15); } });
         shot(10, "wingman_pilot/10_look_back");
         server(1, sp -> Singularity_Iteration.LOGGER.info("capture pilot during: piloting {}, body at {}",
-            com.miophas.singularity_iteration.common.armory.WingmanPilot.piloting(sp), sp.position()));
-        client(1, () -> com.miophas.singularity_iteration.common.client.armory.SquadClient.send(
-            com.miophas.singularity_iteration.common.armory.WingmanCommands.A_PILOT_EXIT,
-            com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.ALL, (byte) 0, null, -1));
+            WingmanPilot.piloting(sp), sp.position()));
+        client(1, () -> SquadClient.send(
+            WingmanCommands.A_PILOT_EXIT,
+            WingmanCommandPackets.ALL, (byte) 0, null, -1));
         shot(20, "wingman_pilot/20_back_in_body");
         server(1, sp -> Singularity_Iteration.LOGGER.info("capture pilot after: piloting {}",
-            com.miophas.singularity_iteration.common.armory.WingmanPilot.piloting(sp)));
+            WingmanPilot.piloting(sp)));
         client(10, () -> Minecraft.getInstance().stop());
     }
 
@@ -6150,8 +6375,8 @@ public final class CaptureDirector {
             sp.setGameMode(GameType.SURVIVAL);
             look(sp, 0.5, -60, 0.5, 0, 5);
             ItemStack chest = item("armor/item_armor_quantum_chestplate");
-            if (chest.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(chest, armor.getMaxEnergy(chest));
-            com.miophas.singularity_iteration.common.suit.SuitModules.install(chest, com.miophas.singularity_iteration.common.suit.SuitModuleType.ENTANGLEMENT_RELAY);
+            if (chest.getItem() instanceof AbstractElectricArmor armor) armor.setEnergy(chest, armor.getMaxEnergy(chest));
+            SuitModules.install(chest, SuitModuleType.ENTANGLEMENT_RELAY);
             sp.setItemSlot(EquipmentSlot.CHEST, chest);
             place(level, armoryAt, "producer/block_armory", Direction.NORTH);
             if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
@@ -6161,58 +6386,58 @@ public final class CaptureDirector {
                 for (int st = 0; st < 2; st++) {
                     inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.CHEST), new ItemStack(Items.IRON_CHESTPLATE), false);
                     inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.HEAD), new ItemStack(Items.IRON_HELMET), false);
-                    com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, st,
-                        com.miophas.singularity_iteration.common.armory.WingmanMode.OFFENSIVE);
+                    WingmanService.deploy(sp, armory, st,
+                        WingmanMode.OFFENSIVE);
                 }
             }
         });
         client(120, () -> {
             Minecraft mc = Minecraft.getInstance();
-            var screen = new com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen(
-                new com.miophas.singularity_iteration.common.client.armory.CommandWheelClient.Target(mc.player.position(), false, -1, null, 0));
+            var screen = new CommandWheelScreen(
+                new CommandWheelClient.Target(mc.player.position(), false, -1, null, 0));
             mc.setScreen(screen);
             screen.previewPage("MODE", 0);
         });
         shot(20, "wheel_fans/1_mode");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SUIT", 2); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof CommandWheelScreen w) w.previewPage("SUIT", 2); });
         shot(10, "wheel_fans/2_suit");
         // 0.1.11.310 (Wingman audit batch 4): the orders fan and the gear fan, then the same with a paired remote and no relay
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SQUAD", 0); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof CommandWheelScreen w) w.previewPage("SQUAD", 0); });
         shot(10, "wheel_fans/3_squad");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("GEAR", 3); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof CommandWheelScreen w) w.previewPage("GEAR", 3); });
         shot(10, "wheel_fans/4_gear");
         server(1, sp -> {
             ItemStack plain = item("armor/item_armor_quantum_chestplate");
-            if (plain.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(plain, armor.getMaxEnergy(plain));
+            if (plain.getItem() instanceof AbstractElectricArmor armor) armor.setEnergy(plain, armor.getMaxEnergy(plain));
             sp.setItemSlot(EquipmentSlot.CHEST, plain);
             ItemStack remote = item("normal/item_armory_remote");
-            remote.set(com.miophas.singularity_iteration.common.armory.ArmoryComponents.TARGET.get(),
-                net.minecraft.core.GlobalPos.of(sp.level().dimension(), armoryAt));
+            remote.set(ArmoryComponents.TARGET.get(),
+                GlobalPos.of(sp.level().dimension(), armoryAt));
             sp.getInventory().add(remote);
         });
-        client(40, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SUIT", 5); });
+        client(40, () -> { if (Minecraft.getInstance().screen instanceof CommandWheelScreen w) w.previewPage("SUIT", 5); });
         shot(10, "wheel_fans/5_remote_suit");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SQUAD", 1); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof CommandWheelScreen w) w.previewPage("SQUAD", 1); });
         shot(10, "wheel_fans/6_remote_squad");
         // 0.1.11.311 (Wingman audit batch 5): a full finisher with a target near (the orders fan names its style), then the
         // squad panel with the finisher strip and the boss card of a Wither
         server(1, sp -> {
             var level = sp.serverLevel();
-            sp.getData(com.miophas.singularity_iteration.common.suit.SuitRegistry.WINGMAN_COMMAND).finisherCharge = 100;
-            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);   // peaceful removes the mobs
-            var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+            sp.getData(SuitRegistry.WINGMAN_COMMAND).finisherCharge = 100;
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);   // peaceful removes the mobs
+            var zombie = EntityType.ZOMBIE.create(level);
             zombie.moveTo(4.5, -60, 6.5);
             zombie.setNoAi(true);
-            zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+            zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
             zombie.setHealth(400);
             level.addFreshEntity(zombie);
-            var wither = net.minecraft.world.entity.EntityType.WITHER.create(level);
+            var wither = EntityType.WITHER.create(level);
             wither.moveTo(-6.5, -58, 14.5);
             wither.setNoAi(true);
             wither.setHealth(wither.getMaxHealth() * 0.7F);
             level.addFreshEntity(wither);
         });
-        client(40, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen w) w.previewPage("SQUAD", 4); });
+        client(40, () -> { if (Minecraft.getInstance().screen instanceof CommandWheelScreen w) w.previewPage("SQUAD", 4); });
         shot(10, "wheel_fans/7_finisher_ready");
         client(1, () -> Minecraft.getInstance().setScreen(null));
         shot(20, "wheel_fans/8_squad_finisher_boss");
@@ -6258,11 +6483,11 @@ public final class CaptureDirector {
                     {"LEGS", "armor/item_armor_quantum_leggings"}, {"FEET", "armor/item_armor_quantum_boots"}};
                 for (String[] p : suit) {
                     ItemStack st = item(p[1]);
-                    if (st.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(st, b.getMaxEnergy(st));
+                    if (st.getItem() instanceof IBatteryItem b) b.setEnergy(st, b.getMaxEnergy(st));
                     if (p[0].equals("CHEST")) {
-                        com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.setEnabled(st, "special_maneuver", true);
-                        if (core != null) com.miophas.singularity_iteration.common.suit.core.FrameCores.install(st,
-                            com.miophas.singularity_iteration.common.suit.core.FrameCore.valueOf(core));
+                        ArmorFeatures.setEnabled(st, "special_maneuver", true);
+                        if (core != null) FrameCores.install(st,
+                            FrameCore.valueOf(core));
                     }
                     sp.setItemSlot(EquipmentSlot.valueOf(p[0]), st);
                 }
@@ -6303,18 +6528,18 @@ public final class CaptureDirector {
     }
 
     /** 0.1.11.67: puts on the full charged quantum suit, maneuver armed, with a frame core (null: none), flying at a spot. */
-    private static void quantumFlyer(net.minecraft.server.level.ServerPlayer sp, String core, double x, double y, double z) {
+    private static void quantumFlyer(ServerPlayer sp, String core, double x, double y, double z) {
         sp.getAbilities().flying = false;
         sp.onUpdateAbilities();
         String[][] suit = {{"HEAD", "armor/item_armor_quantum_helmet"}, {"CHEST", "armor/item_armor_quantum_chestplate"},
             {"LEGS", "armor/item_armor_quantum_leggings"}, {"FEET", "armor/item_armor_quantum_boots"}};
         for (String[] p : suit) {
             ItemStack st = item(p[1]);
-            if (st.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(st, b.getMaxEnergy(st));
+            if (st.getItem() instanceof IBatteryItem b) b.setEnergy(st, b.getMaxEnergy(st));
             if (p[0].equals("CHEST")) {
-                com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.setEnabled(st, "special_maneuver", true);
-                if (core != null) com.miophas.singularity_iteration.common.suit.core.FrameCores.install(st,
-                    com.miophas.singularity_iteration.common.suit.core.FrameCore.valueOf(core));
+                ArmorFeatures.setEnabled(st, "special_maneuver", true);
+                if (core != null) FrameCores.install(st,
+                    FrameCore.valueOf(core));
             }
             sp.setItemSlot(EquipmentSlot.valueOf(p[0]), st);
         }
@@ -6329,7 +6554,7 @@ public final class CaptureDirector {
     private static void releaseKeys() {
         Minecraft mc = Minecraft.getInstance();
         mc.setScreen(null);
-        for (var k : new net.minecraft.client.KeyMapping[]{mc.options.keyUp, mc.options.keyDown, mc.options.keyLeft, mc.options.keyRight, mc.options.keySprint})
+        for (var k : new KeyMapping[]{mc.options.keyUp, mc.options.keyDown, mc.options.keyLeft, mc.options.keyRight, mc.options.keySprint})
             k.setDown(false);
     }
 
@@ -6355,9 +6580,9 @@ public final class CaptureDirector {
         for (int i = 0; i < 6; i++) client(1, () -> { var pl = Minecraft.getInstance().player; pl.setYRot(pl.getYRot() + 9); });
         shot(1, "rcs/1_hover_yaw_right");
         client(0, () -> { var pl = Minecraft.getInstance().player;   // 0.1.11.127 (E4): which ports fire at the shot
-            var nz = com.miophas.singularity_iteration.common.client.suit.NozzleDraw.worn(pl, 0F);
-            Singularity_Iteration.LOGGER.info("capture rcs outputs {}", java.util.Arrays.toString(
-                com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.nozzleOutput(pl, nz, 0F))); });
+            var nz = NozzleDraw.worn(pl, 0F);
+            Singularity_Iteration.LOGGER.info("capture rcs outputs {}", Arrays.toString(
+                ManeuverModeClient.nozzleOutput(pl, nz, 0F))); });
         // hover, strafing left
         client(10, () -> { releaseKeys(); Minecraft.getInstance().options.keyLeft.setDown(true); });
         shot(6, "rcs/2_hover_strafe_left");
@@ -6408,36 +6633,36 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             sp.setGameMode(GameType.SURVIVAL);
-            var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            var stone = Blocks.STONE.defaultBlockState();
             for (int x = -8; x <= 8; x++) for (int y = -60; y <= -44; y++) level.setBlock(new BlockPos(x, y, 40), stone, 3);
             // 0.1.11.69 (R3): a ring of pigs around the touchdown, for the shockwave
             for (int i = 0; i < 8; i++) {
                 double a = i * Math.PI / 4, r = i % 2 == 0 ? 2.2 : 3.6;
-                var pig = net.minecraft.world.entity.EntityType.PIG.create(level);
+                var pig = EntityType.PIG.create(level);
                 if (pig == null) continue;
                 pig.moveTo(0.5 + Math.cos(a) * r, -60, -20.5 + Math.sin(a) * r, (float) Math.toDegrees(a), 0);
                 pig.setPersistenceRequired();   // with AI: a mob without AI takes no push at all
                 level.addFreshEntity(pig);
             }
             quantumFlyer(sp, null, 0.5, -36, -20.5);
-            Singularity_Iteration.LOGGER.warn("[impact] pigs placed: {}", level.getEntitiesOfClass(net.minecraft.world.entity.animal.Pig.class,
+            Singularity_Iteration.LOGGER.warn("[impact] pigs placed: {}", level.getEntitiesOfClass(Pig.class,
                 sp.getBoundingBox().inflate(40)).size());
         });
         // the dive: straight down at full throttle
         client(5, () -> { releaseKeys(); Minecraft mc = Minecraft.getInstance(); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); mc.player.setXRot(90); });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.player.setXRot(90); mc.options.keyUp.setDown(true); mc.options.keySprint.setDown(true); });
-        until(200, () -> com.miophas.singularity_iteration.common.client.suit.FlightImpactClient.trauma() > 0.3F);
+        until(200, () -> FlightImpactClient.trauma() > 0.3F);
         client(1, CaptureDirector::releaseKeys);
         shot(3, "impact/1_hard_landing");
         server(1, sp -> Singularity_Iteration.LOGGER.warn("[impact] pigs after the touchdown at {}: {}", sp.position(), sp.serverLevel().getEntitiesOfClass(
-            net.minecraft.world.entity.animal.Pig.class, sp.getBoundingBox().inflate(40)).stream().map(e -> e.position().toString()).toList()));
+            Pig.class, sp.getBoundingBox().inflate(40)).stream().map(e -> e.position().toString()).toList()));
         client(1, () -> Minecraft.getInstance().player.setXRot(55));
         shot(4, "impact/2_hard_landing_cracks");
         // the take-off burst at the feet (staged: a capture cannot double-tap the jump key)
         server(30, sp -> quantumFlyer(sp, null, 0.5, -59.6, -10.5));
         client(3, () -> { releaseKeys(); var pl = Minecraft.getInstance().player; pl.setXRot(35);
-            com.miophas.singularity_iteration.common.client.render.PhaseBursts.ground(pl.position(), 1F, true);
-            com.miophas.singularity_iteration.common.client.suit.FlightImpactClient.takeoff(pl); });
+            PhaseBursts.ground(pl.position(), 1F, true);
+            FlightImpactClient.takeoff(pl); });
         shot(2, "impact/3_takeoff_burst");
         // the boost out of the hover, then the hard brake
         server(30, sp -> quantumFlyer(sp, null, 0.5, -45, -40.5));
@@ -6451,7 +6676,7 @@ public final class CaptureDirector {
         server(10, sp -> quantumFlyer(sp, null, 0.5, -52, -50.5));
         client(20, () -> { releaseKeys(); Minecraft.getInstance().player.setXRot(0); });
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.keyUp.setDown(true); mc.options.keySprint.setDown(true); });
-        until(240, () -> com.miophas.singularity_iteration.common.client.suit.FlightImpactClient.trauma() > 0.5F);
+        until(240, () -> FlightImpactClient.trauma() > 0.5F);
         client(1, CaptureDirector::releaseKeys);
         shot(2, "impact/6_wall_hit");
         // stand back from the wall to see its cracks
@@ -6482,8 +6707,8 @@ public final class CaptureDirector {
             sp.setGameMode(GameType.SURVIVAL);
             quantumFlyer(sp, null, 0.5, -40, -200.5);
         });
-        java.util.function.Supplier<Float> gather = () -> com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.warpGather(Minecraft.getInstance().player, 1F);
-        java.util.function.Supplier<Float> since = () -> com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient.warpSince(Minecraft.getInstance().player, 0F);
+        Supplier<Float> gather = () -> ManeuverModeClient.warpGather(Minecraft.getInstance().player, 1F);
+        Supplier<Float> since = () -> ManeuverModeClient.warpSince(Minecraft.getInstance().player, 0F);
         for (String view : new String[]{"back", "first"}) {
             client(20, () -> { releaseKeys(); Minecraft mc = Minecraft.getInstance();
                 mc.options.setCameraType(view.equals("back") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON); mc.player.setXRot(-2); });
@@ -6532,7 +6757,7 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             sp.setGameMode(GameType.SURVIVAL);
         });
-        java.util.function.DoubleSupplier speed = com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient::speed;
+        DoubleSupplier speed = ManeuverModeClient::speed;
         Runnable go = () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(null); mc.options.keyUp.setDown(true); mc.options.keySprint.setDown(true); };
         // {side offset (x), height offset, ahead (z), name, day time}
         Object[][] passes = {{9.0, 0.5, 34.0, "1_side_day", 6000L}, {6.0, 1.5, 44.0, "2_ahead_day", 6000L}, {9.0, 0.5, 34.0, "3_side_night", 18000L}};
@@ -6549,7 +6774,7 @@ public final class CaptureDirector {
             for (int f = 0; f < 4; f++) {
                 String name = "lighttrail/" + pass[3] + "_" + f;
                 shot(f == 0 ? 0 : 2, name);
-                client(0, () -> Singularity_Iteration.LOGGER.info("capture lighttrail {}:{}", name, com.miophas.singularity_iteration.common.client.suit.LightTrails.describe()));
+                client(0, () -> Singularity_Iteration.LOGGER.info("capture lighttrail {}:{}", name, LightTrails.describe()));
             }
             client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setCameraEntity(mc.player); });
             server(1, CaptureDirector::dropCaptureCameras);
@@ -6564,7 +6789,7 @@ public final class CaptureDirector {
         server(1, sp -> lightTrailCamera(sp, sp.getX() + 7, sp.getY() + 0.5, sp.getZ() + 8, sp.getX(), sp.getY() + 0.8, sp.getZ() + 6));
         client(2, CaptureDirector::attachCaptureCamera);
         shot(1, "lighttrail/4_slowing");
-        client(0, () -> Singularity_Iteration.LOGGER.info("capture lighttrail {}:{}", "slow " + speed.getAsDouble(), com.miophas.singularity_iteration.common.client.suit.LightTrails.describe()));
+        client(0, () -> Singularity_Iteration.LOGGER.info("capture lighttrail {}:{}", "slow " + speed.getAsDouble(), LightTrails.describe()));
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setCameraEntity(mc.player); });
         server(1, CaptureDirector::dropCaptureCameras);
         // the Wingmen: an escort pair flies a circle with its owner (as in "wingman_escort"), past a camera outside the circle
@@ -6583,13 +6808,13 @@ public final class CaptureDirector {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
                 var inv = armory.getItemHandler();
-                net.minecraft.world.item.Item[][] sets = {
+                Item[][] sets = {
                     {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS, Items.DIAMOND_SWORD},
                     {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS, Items.BOW}};
                 for (int st = 0; st < sets.length; st++) {
                     for (int c = 0; c < 5; c++) inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.COLUMNS[c]), new ItemStack(sets[st][c]), false);
-                    com.miophas.singularity_iteration.common.armory.WingmanService.deploy(sp, armory, st,
-                        com.miophas.singularity_iteration.common.armory.WingmanMode.ESCORT);
+                    WingmanService.deploy(sp, armory, st,
+                        WingmanMode.ESCORT);
                 }
             }
         });
@@ -6598,7 +6823,7 @@ public final class CaptureDirector {
             var uuid = sp.getUUID();
             int[] tick = {0};
             double[] angle = {0};
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) -> {
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> {
                 if (tick[0] >= 400) return;
                 ServerPlayer p = e.getServer().getPlayerList().getPlayer(uuid);
                 if (p == null) return;
@@ -6610,18 +6835,18 @@ public final class CaptureDirector {
         });
         // a camera placed ahead of the first Wingman and out to the side of its path, once the circle is at full speed
         server(120, sp -> {
-            var squad = com.miophas.singularity_iteration.common.armory.WingmanService.of(sp);
+            var squad = WingmanService.of(sp);
             if (squad.isEmpty()) return;
             var w = squad.get(0);
-            net.minecraft.world.phys.Vec3 at = w.position(), v = at.subtract(w.xo, w.yo, w.zo), ahead = at.add(v.scale(7));
-            net.minecraft.world.phys.Vec3 out = new net.minecraft.world.phys.Vec3(ahead.x - cx, 0, ahead.z - cz).normalize();
+            Vec3 at = w.position(), v = at.subtract(w.xo, w.yo, w.zo), ahead = at.add(v.scale(7));
+            Vec3 out = new Vec3(ahead.x - cx, 0, ahead.z - cz).normalize();
             lightTrailCamera(sp, ahead.x + out.x * 8, ahead.y + 1.2, ahead.z + out.z * 8, ahead.x, ahead.y + 0.6, ahead.z);
         });
         client(2, CaptureDirector::attachCaptureCamera);
         for (int f = 0; f < 6; f++) {
             String name = String.format("lighttrail/5_wingmen_%02d", f);
             shot(f == 0 ? 2 : 1, name);
-            client(0, () -> Singularity_Iteration.LOGGER.info("capture lighttrail {}:{}", name, com.miophas.singularity_iteration.common.client.suit.LightTrails.describe()));
+            client(0, () -> Singularity_Iteration.LOGGER.info("capture lighttrail {}:{}", name, LightTrails.describe()));
         }
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -6653,7 +6878,7 @@ public final class CaptureDirector {
             client(3, CaptureDirector::attachCaptureCamera);
             for (int f = 0; f < 2; f++) shot(f == 0 ? 10 : 8, "hover/" + pass[0] + "_side_" + f);
             client(0, () -> { Minecraft mc = Minecraft.getInstance(); Singularity_Iteration.LOGGER.info("capture hover {}: weight {}, y {}", pass[0],
-                com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts.hoverWeight(mc.player, 1F), mc.player.getY()); });
+                QuantumWornMounts.hoverWeight(mc.player, 1F), mc.player.getY()); });
             server(1, sp -> lightTrailCamera(sp, sp.getX() + 1.5, sp.getY() - 1.2, sp.getZ() + 3.2, sp.getX(), sp.getY() - 0.6, sp.getZ()));
             client(3, CaptureDirector::attachCaptureCamera);
             for (int f = 0; f < 2; f++) shot(f == 0 ? 6 : 8, "hover/" + pass[0] + "_low_" + f);
@@ -6674,11 +6899,11 @@ public final class CaptureDirector {
     private static void lightTrailCamera(ServerPlayer sp, double x, double y, double z, double tx, double ty, double tz) {
         dropCaptureCameras(sp);
         var level = sp.serverLevel();
-        var cam = new net.minecraft.world.entity.decoration.ArmorStand(level, x, y, z);
+        var cam = new ArmorStand(level, x, y, z);
         cam.setInvisible(true);
         cam.setNoGravity(true);
         cam.addTag("si_capture_camera");
-        cam.setCustomName(net.minecraft.network.chat.Component.literal("si_capture_camera"));
+        cam.setCustomName(Component.literal("si_capture_camera"));
         cam.setCustomNameVisible(false);
         double dx = tx - x, dz = tz - z, dy = ty - cam.getEyeY();
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)), pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
@@ -6694,8 +6919,8 @@ public final class CaptureDirector {
     }
 
     private static void dropCaptureCameras(ServerPlayer sp) {
-        sp.serverLevel().getEntities((net.minecraft.world.entity.Entity) null, sp.getBoundingBox().inflate(200),
-            e -> e.getTags().contains("si_capture_camera")).forEach(net.minecraft.world.entity.Entity::discard);
+        sp.serverLevel().getEntities((Entity) null, sp.getBoundingBox().inflate(200),
+            e -> e.getTags().contains("si_capture_camera")).forEach(Entity::discard);
     }
 
     static {
@@ -6729,7 +6954,7 @@ public final class CaptureDirector {
         server(1, sp -> sp.teleportTo(sp.serverLevel(), -0.6, -59.0, 6.4, 180, 30));
         shot(30, "resin/3_back");
         client(1, () -> Minecraft.getInstance().options.hideGui = false);
-        client(10, () -> Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(Minecraft.getInstance().player)));
+        client(10, () -> Minecraft.getInstance().setScreen(new InventoryScreen(Minecraft.getInstance().player)));
         shot(20, "resin/4_item");
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -6764,19 +6989,19 @@ public final class CaptureDirector {
             for (int i = 0; i < stands.length; i++) {
                 Object[] d = stands[i];
                 double x = i * 1.6 - 4.8, z = 5.5;
-                var stand = new net.minecraft.world.entity.decoration.ArmorStand(level, x, -60, z);
+                var stand = new ArmorStand(level, x, -60, z);
                 stand.moveTo(x, -60, z, 180, 0);
                 stand.setYHeadRot(180); stand.setYBodyRot(180);
                 for (int k = 0; k < 4; k++) {
                     ItemStack st = item("armor/item_armor_" + d[0] + "_" + pieces[k]);
-                    if ((int) d[1] >= 0) st.set(com.miophas.singularity_iteration.common.registry.mio_icif_data_components.SUIT_PALETTE.get(),
-                        new com.miophas.singularity_iteration.common.suit.SuitPalette((int) d[1], (int) d[2]));
-                    if (k == 0 && d[3] != null) st.set(com.miophas.singularity_iteration.common.registry.mio_icif_data_components.SUIT_CORE.get(), (String) d[3]);
-                    if (k == 1 && d[4] != null) st.set(com.miophas.singularity_iteration.common.registry.mio_icif_data_components.SUIT_CORE.get(), (String) d[4]);
-                    if (st.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(st, Long.MAX_VALUE / 4);
+                    if ((int) d[1] >= 0) st.set(mio_icif_data_components.SUIT_PALETTE.get(),
+                        new SuitPalette((int) d[1], (int) d[2]));
+                    if (k == 0 && d[3] != null) st.set(mio_icif_data_components.SUIT_CORE.get(), (String) d[3]);
+                    if (k == 1 && d[4] != null) st.set(mio_icif_data_components.SUIT_CORE.get(), (String) d[4]);
+                    if (st.getItem() instanceof AbstractElectricArmor armor) armor.setEnergy(st, Long.MAX_VALUE / 4);
                     stand.setItemSlot(slots[k], st);
                 }
-                try { var m = net.minecraft.world.entity.decoration.ArmorStand.class.getDeclaredMethod("setShowArms", boolean.class); m.setAccessible(true); m.invoke(stand, true); } catch (ReflectiveOperationException ignored) { }
+                try { var m = ArmorStand.class.getDeclaredMethod("setShowArms", boolean.class); m.setAccessible(true); m.invoke(stand, true); } catch (ReflectiveOperationException ignored) { }
                 level.addFreshEntity(stand);
             }
             look(sp, 0.0, -59.0, 1.0, 0, 8);
@@ -6797,7 +7022,7 @@ public final class CaptureDirector {
             sp.serverLevel().setDayTime(6000);
             for (int k = 0; k < 4; k++) {
                 ItemStack st = item("armor/item_armor_quantum_" + pieces[k]);
-                if (st.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(st, Long.MAX_VALUE / 4);
+                if (st.getItem() instanceof AbstractElectricArmor armor) armor.setEnergy(st, Long.MAX_VALUE / 4);
                 sp.setItemSlot(slots[k], st);
             }
             sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -6838,7 +7063,7 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             sp.setGameMode(GameType.CREATIVE);
             ItemStack laser = item("item_tool_laser_miner");
-            if (laser.getItem() instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem b) b.setEnergy(laser, b.getMaxEnergy(laser));
+            if (laser.getItem() instanceof IBatteryItem b) b.setEnergy(laser, b.getMaxEnergy(laser));
             sp.getInventory().clearContent();
             sp.setItemInHand(InteractionHand.MAIN_HAND, laser);
             sp.getInventory().setItem(1, item("build/item_cf_sprayer"));
@@ -6847,12 +7072,12 @@ public final class CaptureDirector {
             sp.teleportTo(level, 0.5, -60, 0.5, 180, 0);
             // on the ground and in item frames, a few blocks ahead (north)
             for (int i = 0; i < 2; i++) {
-                var drop = new net.minecraft.world.entity.item.ItemEntity(level, -0.5 + i * 2, -60, -3.5, item(i == 0 ? "item_tool_laser_miner" : "build/item_cf_sprayer"));
+                var drop = new ItemEntity(level, -0.5 + i * 2, -60, -3.5, item(i == 0 ? "item_tool_laser_miner" : "build/item_cf_sprayer"));
                 drop.setNoPickUpDelay(); drop.setPickUpDelay(32767); drop.setNeverPickUp(); drop.setUnlimitedLifetime();
                 drop.setDeltaMovement(0, 0, 0);
                 level.addFreshEntity(drop);
-                level.setBlock(new BlockPos(-1 + i * 2, -59, -6), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 3);
-                var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, new BlockPos(-1 + i * 2, -59, -5), Direction.SOUTH);
+                level.setBlock(new BlockPos(-1 + i * 2, -59, -6), Blocks.OAK_PLANKS.defaultBlockState(), 3);
+                var frame = new ItemFrame(level, new BlockPos(-1 + i * 2, -59, -5), Direction.SOUTH);
                 frame.setItem(item(i == 0 ? "item_tool_laser_miner" : "build/item_cf_sprayer"), false);
                 level.addFreshEntity(frame);
             }
@@ -6881,7 +7106,7 @@ public final class CaptureDirector {
         client(1, () -> Minecraft.getInstance().options.hideGui = true);
         shot(30, "guns/9_ground_and_frames");
         client(1, () -> Minecraft.getInstance().options.hideGui = false);
-        client(10, () -> Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(Minecraft.getInstance().player)));
+        client(10, () -> Minecraft.getInstance().setScreen(new InventoryScreen(Minecraft.getInstance().player)));
         shot(20, "guns/10_inventory");
         client(10, () -> Minecraft.getInstance().stop());
     }
@@ -6979,15 +7204,15 @@ public final class CaptureDirector {
         server(40, sp -> {
             var level = sp.serverLevel();
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
-            var pellet = new net.minecraft.world.item.ItemStack(com.miophas.singularity_iteration.common.item.resource.mio_icif_resources.RTG_PELLET.get());
+            var pellet = new ItemStack(mio_icif_resources.RTG_PELLET.get());
             level.setBlock(rtg, block("generator/block_rt_generator").defaultBlockState(), 3);
-            level.setBlock(rtg.east(), net.minecraft.world.level.block.Blocks.ICE.defaultBlockState(), 3);
-            if (level.getBlockEntity(rtg) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_rt_generator r)
+            level.setBlock(rtg.east(), Blocks.ICE.defaultBlockState(), 3);
+            if (level.getBlockEntity(rtg) instanceof mio_icif_rt_generator r)
                 for (int i = 0; i < 6; i++) r.getItemHandler().insertItem(i, pellet.copy(), false);
             level.setBlock(heat, block("hugenerator/block_rt_heat_generator").defaultBlockState(), 3);
-            if (level.getBlockEntity(heat) instanceof com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_rt_heat_generator r)
+            if (level.getBlockEntity(heat) instanceof mio_icif_rt_heat_generator r)
                 for (int i = 0; i < 4; i++) r.getItemHandler().insertItem(i, pellet.copy(), false);
-            for (int y = 50; y < 70; y++) level.setBlock(new BlockPos(0, y, 8), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            for (int y = 50; y < 70; y++) level.setBlock(new BlockPos(0, y, 8), Blocks.STONE.defaultBlockState(), 3);
             for (BlockPos p : new BlockPos[]{geo.offset(1, -1, 0), geo.offset(-1, -1, 0), geo.offset(0, -1, 1), geo.offset(0, -1, -1)})
                 level.setBlock(p, block("generator/block_geomagnetic_pedestal").defaultBlockState(), 3);
             level.setBlock(geo, block("generator/block_geomagnetic_generator").defaultBlockState(), 3);
@@ -6996,7 +7221,7 @@ public final class CaptureDirector {
             long seed = level.getSeed();
             long time = 6000;
             for (long d = 3; d < 400; d++) {
-                var storm = com.miophas.singularity_iteration.common.energy.GeomagPhysics.storm(seed, d);
+                var storm = GeomagPhysics.storm(seed, d);
                 if (storm != null) { time = storm.start() + 1500; break; }
             }
             level.setDayTime(time);
@@ -7042,13 +7267,13 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setBlock(geo, block("generator/block_geo_generator").defaultBlockState(), 3);
             for (BlockPos l : new BlockPos[]{geo.below(), geo.south(), geo.offset(1, -1, 1), geo.offset(-1, -1, 1)})
-                level.setBlock(l, net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState(), 3);
+                level.setBlock(l, Blocks.LAVA.defaultBlockState(), 3);
             for (BlockPos stone : new BlockPos[]{geo.offset(0, -2, 0), geo.offset(1, -2, 1), geo.offset(-1, -2, 1), geo.offset(0, -2, 1), geo.offset(0, -1, 2),
                     geo.offset(1, -1, 2), geo.offset(-1, -1, 2), geo.offset(2, -1, 1), geo.offset(-2, -1, 1), geo.offset(0, 0, 2), geo.offset(1, 0, 1), geo.offset(-1, 0, 1)})
-                level.setBlock(stone, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
-            if (level.getBlockEntity(geo) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_geo_generator g)
-                g.getLavaHandler().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 6000),
-                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+            if (level.getBlockEntity(geo) instanceof mio_icif_geo_generator g)
+                g.getLavaHandler().fill(new FluidStack(Fluids.LAVA, 6000),
+                    IFluidHandler.FluidAction.EXECUTE);
             level.setBlock(inc, block("generator/block_drop_generator").defaultBlockState(), 3);
             level.setBlock(xp, block("generator/block_experience_generator").defaultBlockState(), 3);
             sp.getAbilities().mayfly = true;
@@ -7064,12 +7289,12 @@ public final class CaptureDirector {
                 if (level.getBlockEntity(xp) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(0);
                 if (level.getBlockEntity(geo) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(0);
                 if (step % 20 == 0) {
-                    var item = step % 100 == 40 || step % 100 == 60 ? net.minecraft.world.item.Items.COBBLESTONE : net.minecraft.world.item.Items.COAL;
-                    level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, inc.getX() + 0.5, inc.getY() + 0.5, inc.getZ() + 0.5,
-                        new net.minecraft.world.item.ItemStack(item)));
+                    var item = step % 100 == 40 || step % 100 == 60 ? Items.COBBLESTONE : Items.COAL;
+                    level.addFreshEntity(new ItemEntity(level, inc.getX() + 0.5, inc.getY() + 0.5, inc.getZ() + 0.5,
+                        new ItemStack(item)));
                 }
                 if (step % 40 == 0)
-                    level.addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(level, xp.getX() + 0.5, xp.getY() + 0.5, xp.getZ() + 0.5, 7));
+                    level.addFreshEntity(new ExperienceOrb(level, xp.getX() + 0.5, xp.getY() + 0.5, xp.getZ() + 0.5, 7));
             });
         }
         server(1, sp -> openAt(sp, geo));
@@ -7102,17 +7327,17 @@ public final class CaptureDirector {
             level.setDayTime(6000);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setBlock(rotor, facing(block("kugenerator/block_water_kinetic_generator").defaultBlockState(), Direction.NORTH), 3);
-            if (level.getBlockEntity(rotor) instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator w)
-                w.setRotorStack(new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "rotors/item_iron_rotor"))));
+            if (level.getBlockEntity(rotor) instanceof mio_icif_Water_Kinetic_Generator w)
+                w.setRotorStack(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "rotors/item_iron_rotor"))));
             // a waterfall over the disc (z = 5, x -3..3, y -60..-54): sources above it, stones in three cells
-            for (int x = -3; x <= 3; x++) level.setBlock(new BlockPos(x, -53, 5), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
-            for (int x = -3; x <= 3; x++) level.setBlock(new BlockPos(x, -52, 5), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            for (int x = -3; x <= 3; x++) level.setBlock(new BlockPos(x, -53, 5), Blocks.WATER.defaultBlockState(), 3);
+            for (int x = -3; x <= 3; x++) level.setBlock(new BlockPos(x, -52, 5), Blocks.STONE.defaultBlockState(), 3);
             for (BlockPos stone : new BlockPos[]{new BlockPos(2, -56, 5), new BlockPos(3, -56, 5), new BlockPos(2, -57, 5)})
-                level.setBlock(stone, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
             level.setBlock(gen, facing(block("generator/block_water_generator").defaultBlockState(), Direction.NORTH), 3);
-            level.setBlock(gen.north().above(3), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
-            if (level.getBlockEntity(gen) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_water_generator g)
-                g.getItemHandler().insertItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WATER_BUCKET), false);
+            level.setBlock(gen.north().above(3), Blocks.WATER.defaultBlockState(), 3);
+            if (level.getBlockEntity(gen) instanceof mio_icif_water_generator g)
+                g.getItemHandler().insertItem(0, new ItemStack(Items.WATER_BUCKET), false);
             sp.getAbilities().mayfly = true;
             sp.getAbilities().flying = true;
             sp.onUpdateAbilities();
@@ -7149,7 +7374,7 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setBlock(basic, block("generator/block_stirling_generator").defaultBlockState(), 3);
             level.setBlock(advanced, block("generator/block_advanced_stirling_generator").defaultBlockState(), 3);
-            level.setBlock(water, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+            level.setBlock(water, Blocks.WATER.defaultBlockState(), 3);
             level.setBlock(kinetic, facing(block("kugenerator/block_stirling_kinetic_generator").defaultBlockState(), Direction.NORTH), 3);
             level.setBlock(kgen, facing(block("generator/block_kinetic_generator").defaultBlockState(), Direction.SOUTH), 3);
             level.setBlock(turbo, facing(block("generator/block_turbo_kinetic_generator").defaultBlockState(), Direction.NORTH), 3);
@@ -7179,21 +7404,21 @@ public final class CaptureDirector {
         for (int i = 0; i < ticks; i++) {
             server(1, sp -> {
                 var level = sp.serverLevel();
-                if (level.getBlockEntity(basic) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_stirling_generator s) {
+                if (level.getBlockEntity(basic) instanceof mio_icif_stirling_generator s) {
                     s.getHeatStorageCapability(null).receiveHeat(200, false);
                     s.getEnergyStorage().setEnergy(0);
                 }
-                if (level.getBlockEntity(advanced) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_stirling_generator a) {
+                if (level.getBlockEntity(advanced) instanceof mio_icif_advanced_stirling_generator a) {
                     var heat = a.getHeatStorageCapability(Direction.UP);
                     if (heat != null) heat.receiveHeat(150, false);
                     a.getEnergyStorage().setEnergy(0);
                 }
-                if (level.getBlockEntity(kinetic) instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator k) {
+                if (level.getBlockEntity(kinetic) instanceof mio_icif_Stirling_Kinetic_Generator k) {
                     var heat = k.getHeatStorageCapability(Direction.SOUTH);
                     if (heat != null) heat.receiveHeat(400, false);
-                    k.getWaterTank().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 2000),
-                        net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
-                    k.getHotWaterTank().drain(2000, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                    k.getWaterTank().fill(new FluidStack(Fluids.WATER, 2000),
+                        IFluidHandler.FluidAction.EXECUTE);
+                    k.getHotWaterTank().drain(2000, IFluidHandler.FluidAction.EXECUTE);
                 }
                 if (level.getBlockEntity(kgen) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(0);
             });
@@ -7236,20 +7461,20 @@ public final class CaptureDirector {
                 tag.putFloat("systemHeat", 100F + 221F / 220F * 100F * 2.74F);
                 be.loadWithComponents(tag, level.registryAccess());
             }
-            if (be instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator b)
-                b.getWaterTank().fill(new net.neoforged.neoforge.fluids.FluidStack(
-                    com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.DISTILLEDWATER.get(), 8000),
-                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
-            if (level.getBlockEntity(kinetic) instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_steam_kinetic_generator k)
-                k.getItemHandler().setStackInSlot(2, new net.minecraft.world.item.ItemStack(
+            if (be instanceof mio_icif_steam_generator b)
+                b.getWaterTank().fill(new FluidStack(
+                    mio_icif_fluids.DISTILLEDWATER.get(), 8000),
+                    IFluidHandler.FluidAction.EXECUTE);
+            if (level.getBlockEntity(kinetic) instanceof mio_icif_steam_kinetic_generator k)
+                k.getItemHandler().setStackInSlot(2, new ItemStack(
                     BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "normal/item_steam_turbin"))));
-            if (level.getBlockEntity(condenser2) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_condenser c)
-                for (int slot = 0; slot < 4; slot++) c.getItemHandler().insertItem(slot, new net.minecraft.world.item.ItemStack(
+            if (level.getBlockEntity(condenser2) instanceof mio_icif_condenser c)
+                for (int slot = 0; slot < 4; slot++) c.getItemHandler().insertItem(slot, new ItemStack(
                     BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "reactor/item_reactor_vent"))), false);
-            if (level.getBlockEntity(repress) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_repressurizer r)
-                r.getInputTank().fill(new net.neoforged.neoforge.fluids.FluidStack(
-                    com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.SUPERHEATEDSTEAM.get(), 6000),
-                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            if (level.getBlockEntity(repress) instanceof mio_icif_steam_repressurizer r)
+                r.getInputTank().fill(new FluidStack(
+                    mio_icif_fluids.SUPERHEATEDSTEAM.get(), 6000),
+                    IFluidHandler.FluidAction.EXECUTE);
         });
         steamRun(boiler, turbine, kinetic, kgen, condenser2, 80);
         server(1, sp -> openAt(sp, boiler));
@@ -7270,11 +7495,11 @@ public final class CaptureDirector {
         client(10, () -> Minecraft.getInstance().stop());
     }
 
-    private static net.minecraft.world.level.block.state.BlockState facing(net.minecraft.world.level.block.state.BlockState state, Direction d) {
-        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING))
-            return state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, d);
-        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING))
-            return state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, d);
+    private static BlockState facing(BlockState state, Direction d) {
+        if (state.hasProperty(BlockStateProperties.FACING))
+            return state.setValue(BlockStateProperties.FACING, d);
+        if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
+            return state.setValue(BlockStateProperties.HORIZONTAL_FACING, d);
         return state;
     }
 
@@ -7283,18 +7508,18 @@ public final class CaptureDirector {
         for (int i = 0; i < ticks; i++) {
             server(1, sp -> {
                 var level = sp.serverLevel();
-                if (level.getBlockEntity(boiler) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator b) {
+                if (level.getBlockEntity(boiler) instanceof mio_icif_steam_generator b) {
                     var heat = b.getHeatStorageCapability(null);
                     if (heat != null) heat.receiveHeat(b.getSystemHeat() < 376 ? 1200 : 300, false);
                 }
                 if (level.getBlockEntity(turbine) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(0);
                 if (level.getBlockEntity(kgen) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(0);
                 if (level.getBlockEntity(condenser2) instanceof AbstractEnergyBlockEntity e) e.getEnergyStorageInternal().setStored(e.getEnergyStorageInternal().getCapacity());
-                if (level.getBlockEntity(kinetic) instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_steam_kinetic_generator k
+                if (level.getBlockEntity(kinetic) instanceof mio_icif_steam_kinetic_generator k
                         && k.getSteamTank().getFluidAmount() < 8000)
-                    k.getSteamTank().fill(new net.neoforged.neoforge.fluids.FluidStack(
-                        com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.STEAM.get(), 4000),
-                        net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                    k.getSteamTank().fill(new FluidStack(
+                        mio_icif_fluids.STEAM.get(), 4000),
+                        IFluidHandler.FluidAction.EXECUTE);
             });
         }
     }
@@ -7318,10 +7543,10 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setBlock(at, block("generator/block_diesel_generator").defaultBlockState(), 3);
             sp.teleportTo(level, 0.5, -60, 0.5, 0, 20);
-            if (level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_diesel_generator d)
-                d.getFuelTank().fill(new net.neoforged.neoforge.fluids.FluidStack(
-                    com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.DIESELOIL.get(), 180_000),
-                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            if (level.getBlockEntity(at) instanceof mio_icif_diesel_generator d)
+                d.getFuelTank().fill(new FluidStack(
+                    mio_icif_fluids.DIESELOIL.get(), 180_000),
+                    IFluidHandler.FluidAction.EXECUTE);
         });
         server(5, sp -> openAt(sp, at));
         engineLoad(at, 140);
@@ -7329,7 +7554,7 @@ public final class CaptureDirector {
         engineLoad(at, 900);
         shot(1, "engine/2_warm_running");
         server(1, sp -> {
-            if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_diesel_generator d)
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_diesel_generator d)
                 d.getEnergyStorageInternal().setStored(d.getEnergyStorageInternal().getCapacity());
         });
         server(60, sp -> {});
@@ -7341,7 +7566,7 @@ public final class CaptureDirector {
     private static void engineLoad(BlockPos at, int ticks) {
         for (int i = 0; i < ticks; i++) {
             server(1, sp -> {
-                if (!(sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_diesel_generator d)) return;
+                if (!(sp.serverLevel().getBlockEntity(at) instanceof mio_icif_diesel_generator d)) return;
                 var store = d.getEnergyStorageInternal();
                 long t = sp.serverLevel().getGameTime();
                 long take = Math.round(70 + 40 * Math.sin(t / 90.0));
@@ -7374,7 +7599,7 @@ public final class CaptureDirector {
         server(5, sp -> openAt(sp, at));
         server(30, sp -> {});
         shot(1, "solar/1_noon");
-        server(1, sp -> sp.serverLevel().setBlock(at.above(3), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3));
+        server(1, sp -> sp.serverLevel().setBlock(at.above(3), Blocks.STONE.defaultBlockState(), 3));
         server(30, sp -> {});
         shot(1, "solar/2_covered");
         server(1, sp -> sp.serverLevel().removeBlock(at.above(3), false));
@@ -7385,10 +7610,10 @@ public final class CaptureDirector {
     }
 
     /** Runs the panel's tick against the world clock from {@code from} to {@code to} (a shower 2500..3800), leaving the clock at {@code to}. */
-    private static void solarDrive(net.minecraft.server.level.ServerLevel level, BlockPos at, long from, long to) {
-        if (!(level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator panel)) return;
+    private static void solarDrive(ServerLevel level, BlockPos at, long from, long to) {
+        if (!(level.getBlockEntity(at) instanceof mio_icif_solar_generator panel)) return;
         try {
-            var refresh = com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator.class.getDeclaredField("refreshIn");
+            var refresh = mio_icif_solar_generator.class.getDeclaredField("refreshIn");
             refresh.setAccessible(true);
             for (long t = from; t <= to; t += 10) {
                 level.setDayTime(t);
@@ -7396,7 +7621,7 @@ public final class CaptureDirector {
                 level.setRainLevel(shower ? 1 : 0);
                 level.setThunderLevel(0);
                 refresh.setInt(panel, 0);
-                com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator.tick(level, at, level.getBlockState(at), panel);
+                mio_icif_solar_generator.tick(level, at, level.getBlockState(at), panel);
                 panel.getEnergyStorageInternal().setStored(Math.max(0, panel.getEnergyStorageInternal().getAmount() - 600));
             }
             level.setRainLevel(0);
@@ -7426,10 +7651,10 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.setBlock(at, block("generator/block_thermal_generator").defaultBlockState(), 3);
             sp.teleportTo(level, 0.5, -60, 0.5, 0, 20);
-            if (!(level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator g)) return;
+            if (!(level.getBlockEntity(at) instanceof mio_icif_Thermal_Generator g)) return;
             var fuel = g.getItemHandler();
             try {
-                var tick = g.getClass().getDeclaredMethod("tickFurnace", net.minecraft.world.level.Level.class, BlockPos.class);
+                var tick = g.getClass().getDeclaredMethod("tickFurnace", Level.class, BlockPos.class);
                 var record = g.getClass().getDeclaredMethod("record", long.class);
                 tick.setAccessible(true);
                 record.setAccessible(true);
@@ -7439,7 +7664,7 @@ public final class CaptureDirector {
                     long t = now - span + k;
                     // six lumps, a cold gap until a refuel, then a long run
                     if (k == 0 || k == 6000 || k == 18000)
-                        ((net.neoforged.neoforge.items.IItemHandlerModifiable) fuel).setStackInSlot(0, new ItemStack(net.minecraft.world.item.Items.COAL, k == 0 ? 6 : k == 6000 ? 30 : 64));
+                        ((IItemHandlerModifiable) fuel).setStackInSlot(0, new ItemStack(Items.COAL, k == 0 ? 6 : k == 6000 ? 30 : 64));
                     tick.invoke(g, level, at);
                     // the grid's draw: a day curve, light in the small hours (the storage fills and the fire is banked)
                     double load = 7 + 5 * Math.sin(k / 3200.0) + 1.5 * Math.sin(k / 410.0);
@@ -7455,14 +7680,14 @@ public final class CaptureDirector {
         thermalDrain(at, 60, 12);
         shot(1, "thermal/1_full_output");
         server(1, sp -> {
-            if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator g)
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_Thermal_Generator g)
                 store(g, g.getEnergyStorageInternal().getCapacity());
         });
         server(160, sp -> {});
         shot(1, "thermal/2_banked");
         server(1, sp -> {
-            if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator g) {
-                ((net.neoforged.neoforge.items.IItemHandlerModifiable) g.getItemHandler()).setStackInSlot(0, ItemStack.EMPTY);
+            if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_Thermal_Generator g) {
+                ((IItemHandlerModifiable) g.getItemHandler()).setStackInSlot(0, ItemStack.EMPTY);
                 try {
                     for (String f : new String[]{"heat", "burnLeft"}) {
                         var field = g.getClass().getDeclaredField(f);
@@ -7473,7 +7698,7 @@ public final class CaptureDirector {
                     throw new IllegalStateException(e);
                 }
                 store(g, 0);
-                ((net.neoforged.neoforge.items.IItemHandlerModifiable) g.getItemHandler()).setStackInSlot(0, new ItemStack(net.minecraft.world.item.Items.CHARCOAL, 23));
+                ((IItemHandlerModifiable) g.getItemHandler()).setStackInSlot(0, new ItemStack(Items.CHARCOAL, 23));
             }
         });
         thermalDrain(at, 70, 12);
@@ -7481,7 +7706,7 @@ public final class CaptureDirector {
         client(10, () -> Minecraft.getInstance().stop());
     }
 
-    private static void store(com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator g, long eu) {
+    private static void store(mio_icif_Thermal_Generator g, long eu) {
         g.getEnergyStorageInternal().setStored(eu);
     }
 
@@ -7489,7 +7714,7 @@ public final class CaptureDirector {
     private static void thermalDrain(BlockPos at, int ticks, int perTick) {
         for (int i = 0; i < ticks; i++) {
             server(1, sp -> {
-                if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator g)
+                if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_Thermal_Generator g)
                     store(g, Math.max(0, g.getEnergyStorageInternal().getAmount() - perTick));
             });
         }
@@ -7514,22 +7739,22 @@ public final class CaptureDirector {
             level.setDayTime(6000);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             var state = block("kugenerator/block_wind_kinetic_generator").defaultBlockState()
-                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.NORTH);
+                .setValue(BlockStateProperties.FACING, Direction.NORTH);
             level.setBlock(kin, state, 3);
             level.setBlock(up, state, 3);
             level.setBlock(gen, block("generator/block_wind_generator").defaultBlockState(), 3);
-            var rotor = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "rotors/item_carbon_rotor")));
+            var rotor = new ItemStack(BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("mio_icif", "rotors/item_carbon_rotor")));
             for (BlockPos at : new BlockPos[]{kin, up})
-                if (level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator k)
+                if (level.getBlockEntity(at) instanceof mio_icif_Wind_Kinetic_Generator k)
                     k.setRotorStack(rotor.copy());
             windField(level, 14, 20);
-            var rnd = new java.util.Random(7);
+            var rnd = new Random(7);
             for (BlockPos at : new BlockPos[]{kin, gen}) {
                 Object rose = fieldOf(level.getBlockEntity(at), "rose");
                 for (int i = 0; i < 64; i++) {
                     int b = Math.floorMod((int) (20 + rnd.nextGaussian() * 40), 360);
-                    ((com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer) rose).add(b, 30 + rnd.nextInt(60));
+                    ((WindRoseBuffer) rose).add(b, 30 + rnd.nextInt(60));
                 }
             }
             sp.setGameMode(GameType.CREATIVE);                                     // flies: a fall would close the screen
@@ -7549,7 +7774,7 @@ public final class CaptureDirector {
         server(140, sp -> {});
         shot(1, "wind/2_storm_feathered");
         server(1, sp -> {
-            if (sp.serverLevel().getBlockEntity(kin) instanceof com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator k)
+            if (sp.serverLevel().getBlockEntity(kin) instanceof mio_icif_Wind_Kinetic_Generator k)
                 k.toggleStormProtection();
         });
         server(140, sp -> {});
@@ -7575,7 +7800,7 @@ public final class CaptureDirector {
         server(40, sp -> {
             var level = sp.serverLevel();
             level.setBlock(gen, block("generator/block_quantum_generator").defaultBlockState(), 3);
-            if (level.getBlockEntity(gen) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_QuantumGenerator q)
+            if (level.getBlockEntity(gen) instanceof mio_icif_QuantumGenerator q)
                 q.getEnergyStorageInternal().setStored(33_000_000L);
             sp.setGameMode(GameType.CREATIVE);
             sp.getAbilities().flying = true;
@@ -7586,7 +7811,7 @@ public final class CaptureDirector {
         server(60, sp -> {});
         shot(1, "quantum/1_generating");
         server(1, sp -> {
-            if (sp.serverLevel().getBlockEntity(gen) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_QuantumGenerator q)
+            if (sp.serverLevel().getBlockEntity(gen) instanceof mio_icif_QuantumGenerator q)
                 q.getEnergyStorageInternal().setStored(q.getEnergyStorageInternal().getCapacity());
         });
         server(60, sp -> {});
@@ -7602,8 +7827,8 @@ public final class CaptureDirector {
     }
 
     /** Sets the dimension's wind field (strength 0..30, bearing). */
-    private static void windField(net.minecraft.server.level.ServerLevel level, int strength, int bearing) {
-        Object sim = com.miophas.singularity_iteration.core.runtime.world.WindSim.get(level);
+    private static void windField(ServerLevel level, int strength, int bearing) {
+        Object sim = WindSim.get(level);
         setField(sim, "windStrength", strength);
         setField(sim, "windDirection", bearing);
     }
@@ -7692,7 +7917,7 @@ public final class CaptureDirector {
                         if (suits[s][c].isEmpty()) continue;
                         ItemStack st = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(suits[s][c])));
                         if (st.isDamageableItem() && s == 4) st.setDamageValue(st.getMaxDamage() / 2);   // worn: the Armory repairs it
-                        com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.charge(st, Long.MAX_VALUE / 4, false);   // 0.1.11.290: charged, so only the repair runs
+                        ArmoryItemEnergy.charge(st, Long.MAX_VALUE / 4, false);   // 0.1.11.290: charged, so only the repair runs
                         inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), st, false);
                     }
             }
@@ -7725,9 +7950,9 @@ public final class CaptureDirector {
         client(1, () -> Minecraft.getInstance().options.hideGui = false);
         shot(30, "armory_look/gui");
         // 0.1.11.314: the side panel's Modify and Settings pages
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.ArmoryScreen a) { a.select(2); a.showSide(1); } });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof ArmoryScreen a) { a.select(2); a.showSide(1); } });
         shot(5, "armory_look/gui_mod");
-        client(1, () -> { if (Minecraft.getInstance().screen instanceof com.miophas.singularity_iteration.common.client.armory.ArmoryScreen a) a.showSide(2); });
+        client(1, () -> { if (Minecraft.getInstance().screen instanceof ArmoryScreen a) a.showSide(2); });
         shot(5, "armory_look/gui_set");
         server(1, ServerPlayer::closeContainer);
         client(1, () -> Minecraft.getInstance().options.hideGui = true);
@@ -7735,7 +7960,7 @@ public final class CaptureDirector {
         server(5, sp -> {
             sp.connection.teleport(x - 2.2, -59.2, z - 2.2, -45, 22);
             if (sp.serverLevel().getBlockEntity(at) instanceof mio_icif_armory armory) {
-                ((net.neoforged.neoforge.items.IItemHandlerModifiable) armory.getItemHandler()).setStackInSlot(mio_icif_armory.MOD_SLOT,
+                ((IItemHandlerModifiable) armory.getItemHandler()).setStackInSlot(mio_icif_armory.MOD_SLOT,
                     new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mio_icif:module/item_module_deflector"))));
                 armory.installMod(sp, mio_icif_armory.slotOf(3, ArmoryPiece.CHEST));
             }
@@ -7777,34 +8002,34 @@ public final class CaptureDirector {
                 String[] q = {"helmet", "chestplate", "leggings", "boots"};
                 for (int c = 0; c < 4; c++) {
                     ItemStack st = item("armor/item_armor_quantum_" + q[c]);
-                    com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.charge(st, Long.MAX_VALUE / 4, false);
+                    ArmoryItemEnergy.charge(st, Long.MAX_VALUE / 4, false);
                     armory.getItemHandler().insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), st, false);
                 }
                 armory.rename(sp, 0, "Quantum");
             }
             for (BlockPos p : pods) place(level, p, "producer/block_armor_showcase", Direction.NORTH);
-            level.setBlock(pods[3].south(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            level.setBlock(pods[3].south(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
         });
         server(5, sp -> {
             var level = sp.serverLevel();
             // the launch pod of the quantum suit
             ItemStack remote = new ItemStack(ArmoryRegistry.REMOTE.get());
             remote.set(ArmoryComponents.TARGET.get(), GlobalPos.of(level.dimension(), at));
-            java.util.function.BiConsumer<BlockPos, ItemStack> use = (p, stack) -> {
+            BiConsumer<BlockPos, ItemStack> use = (p, stack) -> {
                 sp.setItemInHand(InteractionHand.MAIN_HAND, stack);
-                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(p), Direction.UP, p, false);
+                var hit = new BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
                 level.getBlockState(p).useItemOn(sp.getMainHandItem(), level, sp, InteractionHand.MAIN_HAND, hit);
             };
             use.accept(pods[0], remote);
             // nano at half charge, physical
             for (String n : new String[]{"helmet", "chestplate", "leggings", "boots"}) {
                 ItemStack st = item("armor/item_armor_nano_" + n);
-                com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.charge(st, 500_000, false);
+                ArmoryItemEnergy.charge(st, 500_000, false);
                 use.accept(pods[1], st);
             }
             sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             BlockPos n = pods[1];
-            var side = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(n.getX() + 0.5, n.getY() + 0.3, n.getZ()),
+            var side = new BlockHitResult(new Vec3(n.getX() + 0.5, n.getY() + 0.3, n.getZ()),
                 Direction.NORTH, n, false);
             level.getBlockState(n).useWithoutItem(level, sp, side);
             for (String d : new String[]{"diamond_helmet", "diamond_chestplate", "diamond_leggings", "diamond_boots", "diamond_sword"})
@@ -7870,7 +8095,7 @@ public final class CaptureDirector {
                 String[] q = {"helmet", "chestplate", "leggings", "boots"};
                 for (int c = 0; c < 4; c++) {
                     ItemStack st = item("armor/item_armor_quantum_" + q[c]);
-                    com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.charge(st, Long.MAX_VALUE / 4, false);
+                    ArmoryItemEnergy.charge(st, Long.MAX_VALUE / 4, false);
                     armory.getItemHandler().insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), st, false);
                     ItemStack n = item("armor/item_armor_nano_" + q[c]);
                     armory.getItemHandler().insertItem(mio_icif_armory.slotOf(1, ArmoryPiece.COLUMNS[c]), n, false);
@@ -7887,10 +8112,10 @@ public final class CaptureDirector {
                 ItemStack remote = new ItemStack(ArmoryRegistry.REMOTE.get());
                 remote.set(ArmoryComponents.TARGET.get(), GlobalPos.of(level.dimension(), at));
                 sp.setItemInHand(InteractionHand.MAIN_HAND, remote);
-                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pad), Direction.UP, pad, false);
+                var hit = new BlockHitResult(Vec3.atCenterOf(pad), Direction.UP, pad, false);
                 level.getBlockState(pad).useItemOn(remote, level, sp, InteractionHand.MAIN_HAND, hit);
                 sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                sp.displayClientMessage(net.minecraft.network.chat.Component.literal("hangar formed=" + hangar.formed() + " racks=" + hangar.rackMask()), false);
+                sp.displayClientMessage(Component.literal("hangar formed=" + hangar.formed() + " racks=" + hangar.rackMask()), false);
                 System.out.println("[capture] hangar formed=" + hangar.formed() + " racks=" + hangar.rackMask() + " armory=" + hangar.armoryPos());
             }
             sp.teleportTo(level, pad.getX() + 0.5, -60, pad.getZ() - 7, 0, 10);
@@ -7963,17 +8188,17 @@ public final class CaptureDirector {
         client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
         String[] pieces = {"helmet", "chestplate", "leggings", "boots"};
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-        net.minecraft.world.entity.monster.Zombie[] mobs = new net.minecraft.world.entity.monster.Zombie[2];
+        Zombie[] mobs = new Zombie[2];
         server(40, sp -> {
             var level = sp.serverLevel();
             level.setDayTime(6000);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
-            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);   // peaceful zeroes mob hits
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);   // peaceful zeroes mob hits
             sp.setGameMode(GameType.SURVIVAL);
             sp.teleportTo(level, 0.5, -60, 0.5, 0, 0);
             for (int i = 0; i < 2; i++) {
-                var z = new net.minecraft.world.entity.monster.Zombie(level);
+                var z = new Zombie(level);
                 z.setNoAi(true);
                 z.moveTo(i == 0 ? 4.5 : 0.5, -60, i == 0 ? 0.5 : 5.5, i == 0 ? 90 : 180, 0);
                 level.addFreshEntity(z);
@@ -7984,16 +8209,16 @@ public final class CaptureDirector {
         server(20, sp -> {
             for (int k = 0; k < 4; k++) {
                 ItemStack st = item("armor/item_armor_quantum_" + pieces[k]);
-                if (k == 1) com.miophas.singularity_iteration.common.suit.SuitModules.install(st,
-                    com.miophas.singularity_iteration.common.suit.SuitModuleType.DEFLECTOR);
-                if (st.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(st, Long.MAX_VALUE / 4);
+                if (k == 1) SuitModules.install(st,
+                    SuitModuleType.DEFLECTOR);
+                if (st.getItem() instanceof AbstractElectricArmor armor) armor.setEnergy(st, Long.MAX_VALUE / 4);
                 sp.setItemSlot(slots[k], st);
             }
         });
         shot(8, "shield/1_boot_charge");
         shot(40, "shield/2_full");
-        java.util.function.Consumer<ServerPlayer> hitLeft = sp -> { sp.invulnerableTime = 0; sp.setHealth(20); sp.hurt(sp.damageSources().mobAttack(mobs[0]), 36); };
-        java.util.function.Consumer<ServerPlayer> hitAhead = sp -> { sp.invulnerableTime = 0; sp.setHealth(20); sp.hurt(sp.damageSources().mobAttack(mobs[1]), 36); };
+        Consumer<ServerPlayer> hitLeft = sp -> { sp.invulnerableTime = 0; sp.setHealth(20); sp.hurt(sp.damageSources().mobAttack(mobs[0]), 36); };
+        Consumer<ServerPlayer> hitAhead = sp -> { sp.invulnerableTime = 0; sp.setHealth(20); sp.hurt(sp.damageSources().mobAttack(mobs[1]), 36); };
         server(1, hitLeft::accept);
         shot(2, "shield/3_hit_left");
         server(12, hitAhead::accept);
@@ -8015,17 +8240,17 @@ public final class CaptureDirector {
         client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
         String[] pieces = {"helmet", "chestplate", "leggings", "boots"};
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-        net.minecraft.world.entity.monster.Zombie[] mobs = new net.minecraft.world.entity.monster.Zombie[2];
+        Zombie[] mobs = new Zombie[2];
         server(40, sp -> {
             var level = sp.serverLevel();
             level.setDayTime(6000);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
-            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
             sp.setGameMode(GameType.SURVIVAL);
             sp.teleportTo(level, 0.5, -60, 0.5, 0, 0);
             for (int i = 0; i < 2; i++) {
-                var z = new net.minecraft.world.entity.monster.Zombie(level);
+                var z = new Zombie(level);
                 z.setNoAi(true);
                 z.moveTo(i == 0 ? 4.5 : 0.5, -60, i == 0 ? 0.5 : 5.5, i == 0 ? 90 : 180, 0);
                 level.addFreshEntity(z);
@@ -8036,13 +8261,13 @@ public final class CaptureDirector {
         server(20, sp -> {
             for (int k = 0; k < 4; k++) {
                 ItemStack st = item("armor/item_armor_quantum_" + pieces[k]);
-                if (k == 1) com.miophas.singularity_iteration.common.suit.SuitModules.install(st,
-                    com.miophas.singularity_iteration.common.suit.SuitModuleType.DEFLECTOR);
-                if (st.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(st, Long.MAX_VALUE / 4);
+                if (k == 1) SuitModules.install(st,
+                    SuitModuleType.DEFLECTOR);
+                if (st.getItem() instanceof AbstractElectricArmor armor) armor.setEnergy(st, Long.MAX_VALUE / 4);
                 sp.setItemSlot(slots[k], st);
             }
         });
-        java.util.function.IntFunction<Consumer<ServerPlayer>> hit = i -> sp -> {
+        IntFunction<Consumer<ServerPlayer>> hit = i -> sp -> {
             sp.invulnerableTime = 0; sp.setHealth(20); sp.hurt(sp.damageSources().mobAttack(mobs[i]), 4);
         };
         for (int scale : new int[]{0, 1}) {
@@ -8076,20 +8301,20 @@ public final class CaptureDirector {
         client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
         String[] pieces = {"boots", "leggings", "chestplate", "helmet"};
         EquipmentSlot[] slots = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
-        com.miophas.singularity_iteration.common.suit.SuitModuleType[][] units = {
-            {}, {}, {com.miophas.singularity_iteration.common.suit.SuitModuleType.DEFLECTOR, com.miophas.singularity_iteration.common.suit.SuitModuleType.THREAT_SENSOR},
-            {com.miophas.singularity_iteration.common.suit.SuitModuleType.ENTITY_ESP, com.miophas.singularity_iteration.common.suit.SuitModuleType.BALLISTIC,
-                com.miophas.singularity_iteration.common.suit.SuitModuleType.HOLOMAP, com.miophas.singularity_iteration.common.suit.SuitModuleType.ORE_SCANNER}};
+        SuitModuleType[][] units = {
+            {}, {}, {SuitModuleType.DEFLECTOR, SuitModuleType.THREAT_SENSOR},
+            {SuitModuleType.ENTITY_ESP, SuitModuleType.BALLISTIC,
+                SuitModuleType.HOLOMAP, SuitModuleType.ORE_SCANNER}};
         server(40, sp -> {
             var level = sp.serverLevel();
             level.setDayTime(6000);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
-            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
             sp.setGameMode(GameType.SURVIVAL);
             sp.teleportTo(level, 0.5, -60, 0.5, 0, 0);
             for (int i = 0; i < 3; i++) {
-                var z = new net.minecraft.world.entity.monster.Zombie(level);
+                var z = new Zombie(level);
                 z.setNoAi(true);
                 z.setSilent(true);
                 z.moveTo(-3 + i * 3.2, -60, 9 + i, 180, 0);
@@ -8098,10 +8323,10 @@ public final class CaptureDirector {
             for (int k = 0; k < 4; k++) sp.setItemSlot(slots[k], ItemStack.EMPTY);
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); });
-        java.util.function.IntFunction<Consumer<ServerPlayer>> put = k -> sp -> {
+        IntFunction<Consumer<ServerPlayer>> put = k -> sp -> {
             ItemStack st = item("armor/item_armor_quantum_" + pieces[k]);
-            for (var u : units[k]) com.miophas.singularity_iteration.common.suit.SuitModules.install(st, u);
-            if (st.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor) armor.setEnergy(st, armor.getMaxEnergy(st) * 9 / 10);
+            for (var u : units[k]) SuitModules.install(st, u);
+            if (st.getItem() instanceof AbstractElectricArmor armor) armor.setEnergy(st, armor.getMaxEnergy(st) * 9 / 10);
             sp.setItemSlot(slots[k], st);
         };
         server(20, put.apply(0));
@@ -8290,11 +8515,11 @@ public final class CaptureDirector {
                 sp.setYBodyRot(0);
                 sp.setYHeadRot(0);
                 var level = sp.serverLevel();
-                var cam = new net.minecraft.world.entity.decoration.ArmorStand(level, ARMORY.getX() + 5.6, -60.6, ARMORY.getZ() + 9.8);
+                var cam = new ArmorStand(level, ARMORY.getX() + 5.6, -60.6, ARMORY.getZ() + 9.8);
                 cam.setInvisible(true);
                 cam.setNoGravity(true);
                 cam.addTag("si_capture_camera");
-                cam.setCustomName(net.minecraft.network.chat.Component.literal("si_capture_camera"));   // tags do not sync
+                cam.setCustomName(Component.literal("si_capture_camera"));   // tags do not sync
                 cam.setCustomNameVisible(false);
                 double dx = (ARMORY.getX() + 0.2) - cam.getX(), dz = (ARMORY.getZ() + 6.6) - cam.getZ(), dy = -59.25 - cam.getEyeY();
                 float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -8321,13 +8546,13 @@ public final class CaptureDirector {
                 mc.setCameraEntity(mc.player);
                 mc.options.fov().set(70);
             });
-            server(1, sp -> sp.serverLevel().getEntities((net.minecraft.world.entity.Entity) null, sp.getBoundingBox().inflate(40),
-                e -> e.getTags().contains("si_capture_camera")).forEach(net.minecraft.world.entity.Entity::discard));
+            server(1, sp -> sp.serverLevel().getEntities((Entity) null, sp.getBoundingBox().inflate(40),
+                e -> e.getTags().contains("si_capture_camera")).forEach(Entity::discard));
 
             // ---- maintenance finishes: completion toast bottom right
             server(1, sp -> look(sp, ARMORY.getX() + 0.5, -60, ARMORY.getZ() - 4.5, 0, 15));
             client(1, () -> Minecraft.getInstance().options.hideGui = false);
-            until(900, com.miophas.singularity_iteration.common.client.armory.ArmoryToastOverlay::showing);
+            until(900, ArmoryToastOverlay::showing);
             shot(14, "10_maintenance_toast");
 
             // ---- remote GUI (after one more summon so the log has two entries)
@@ -8341,8 +8566,8 @@ public final class CaptureDirector {
                 sp.teleportTo(sp.serverLevel(), ARMORY.getX() + 6.5, -60, ARMORY.getZ() - 14.5, 0, 10);
             });
             client(1, () -> { Minecraft.getInstance().options.hideGui = false; hoverGui = new int[]{118, 42};
-                Minecraft.getInstance().setScreen(new com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features()
-                    .tab(com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features.TAB_ARMORY)); });
+                Minecraft.getInstance().setScreen(new mio_icif_gui_armor_features()
+                    .tab(mio_icif_gui_armor_features.TAB_ARMORY)); });
             shot(40, "05_remote_gui");
             client(1, () -> hoverGui = new int[]{-4000, 4000});
             server(1, ServerPlayer::closeContainer);
@@ -8354,7 +8579,7 @@ public final class CaptureDirector {
                 Block showcase = block("producer/block_armor_showcase");
                 for (int i = 0; i < 3; i++) {
                     level.setBlock(base.east(i * 2), showcase.defaultBlockState()
-                        .setValue(com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlock.FACING, Direction.SOUTH), 3);
+                        .setValue(ArmorShowcaseBlock.FACING, Direction.SOUTH), 3);
                 }
                 ItemStack[][] outfits = {
                     {new ItemStack(Items.DIAMOND_HELMET), new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(Items.DIAMOND_LEGGINGS),
@@ -8364,7 +8589,7 @@ public final class CaptureDirector {
                         new ItemStack(Items.NETHERITE_BOOTS), new ItemStack(Items.NETHERITE_AXE), ItemStack.EMPTY}};
                 for (int i = 0; i < 3; i++) {
                     BlockPos at = base.east(i * 2);
-                    var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.UP, at, false);
+                    var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false);
                     for (ItemStack stack : outfits[i]) {
                         if (stack.isEmpty()) continue;
                         sp.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
@@ -8375,12 +8600,12 @@ public final class CaptureDirector {
                 ItemStack remote = new ItemStack(ArmoryRegistry.REMOTE.get());
                 remote.set(ArmoryComponents.TARGET.get(), GlobalPos.of(level.dimension(), ARMORY));
                 BlockPos mid = base.east(2);
-                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(mid), Direction.UP, mid, false);
+                var hit = new BlockHitResult(Vec3.atCenterOf(mid), Direction.UP, mid, false);
                 sp.setItemInHand(InteractionHand.MAIN_HAND, remote);
                 level.getBlockState(mid).useItemOn(remote, level, sp, InteractionHand.MAIN_HAND, hit);
                 level.getBlockState(mid).useItemOn(remote, level, sp, InteractionHand.MAIN_HAND, hit);
                 sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                level.setBlock(base.east(4).east(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                level.setBlock(base.east(4).east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
                 look(sp, base.getX() + 2.5, -59.2, base.getZ() + 5.2, 180, 12);
             });
             client(1, () -> Minecraft.getInstance().options.hideGui = true);
@@ -8439,7 +8664,7 @@ public final class CaptureDirector {
         }
         if (mc.player == null || index >= STEPS.size()) return;
         mc.getToasts().clear();
-        mc.options.chatVisibility().set(showChat ? net.minecraft.world.entity.player.ChatVisiblity.FULL : net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
+        mc.options.chatVisibility().set(showChat ? ChatVisiblity.FULL : ChatVisiblity.HIDDEN);
         if (hoverGui != null) hover(mc, hoverGui[0], hoverGui[1]);
         Step step = STEPS.get(index);
         if (step.until() != null) {

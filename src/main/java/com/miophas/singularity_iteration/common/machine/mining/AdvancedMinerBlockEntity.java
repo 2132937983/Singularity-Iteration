@@ -36,6 +36,33 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_advanced_miner_elc;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.machine.MinerFxPacket;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
+import com.miophas.singularity_iteration.core.runtime.processing.MiningPlacement;
+import com.miophas.singularity_iteration.core.runtime.processing.PipeAdvance;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.TreeSet;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * 高级采矿机方块实体类
@@ -45,7 +72,7 @@ import java.util.List;
  * - 支持精确采集模式
  * - 自动处理液体（不需要泵 * - 更大的扫描范围（9x9 * - HV电压等级
  */
-public class AdvancedMinerBlockEntity extends com.miophas.singularity_iteration.common.machine.mining.AbstractMinerBlockEntity {
+public class AdvancedMinerBlockEntity extends AbstractMinerBlockEntity {
     private boolean scexScanConfigurationDirty = true;
     private final int[] scexOutputCursors = new int[6];
     private final boolean[] scexOutputScanned = new boolean[6];
@@ -150,15 +177,15 @@ private int currentDepth = 0;           // 当前挖掘深度
     /** One kind of ore: what the same c:ores/ tag names counts as one (stone and deepslate), without such a tag each block. */
     private static final class Ore {
         final String key;
-        final net.minecraft.world.level.block.Block icon;
+        final Block icon;
         int count;
-        Ore(String key, net.minecraft.world.level.block.Block icon) { this.key = key; this.icon = icon; }
+        Ore(String key, Block icon) { this.key = key; this.icon = icon; }
     }
     /** What the scan found, in the order it was found; the count goes down with the mining. */
     private final List<Ore> ores = new ArrayList<>();
     /** The kinds that are left in the ground (by key; not in the whitelist mode). */
-    private final java.util.TreeSet<String> oresOff = new java.util.TreeSet<>();
-    private final it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<net.minecraft.world.level.block.Block, String> oreKeys = new it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<>();
+    private final TreeSet<String> oresOff = new TreeSet<>();
+    private final it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<Block, String> oreKeys = new it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<>();
     /** A cut through the ground three blocks thick, east to west through the machine: 0 or the place in {@link #ores} + 1. */
     private final byte[] map = new byte[MAP_W * MAP_H];
     private final byte[] mapVotes = new byte[MAP_W * MAP_H];
@@ -218,13 +245,13 @@ private int currentDepth = 0;           // 当前挖掘深度
      * 表现为"装了超频但每周期挖掘数量没涨"。
      */
     @Override
-    protected com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler createItemHandler(SlotLayout layout) {
-        com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler handler =
-            new com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler(layout) {
+    protected MachineItemHandler createItemHandler(SlotLayout layout) {
+        MachineItemHandler handler =
+            new MachineItemHandler(layout) {
                 @Override
                 protected void onContentsChanged(int slot) {
                     onInventoryChanged(slot);
-                    if (layout.isType(slot, com.miophas.singularity_iteration.core.prefab.inventory.SlotType.UPGRADE)) {
+                    if (layout.isType(slot, SlotType.UPGRADE)) {
                         scexScanConfigurationDirty = true;
                     }
                 }
@@ -322,8 +349,8 @@ private int currentDepth = 0;           // 当前挖掘深度
 
     // ------------------------------------------------------------------ 0.1.11.256 (miner overhaul K5): the effects
 
-    private final com.miophas.singularity_iteration.common.machine.MinerFxPacket.Log effects =
-        new com.miophas.singularity_iteration.common.machine.MinerFxPacket.Log(worldPosition);
+    private final MinerFxPacket.Log effects =
+        new MinerFxPacket.Log(worldPosition);
     private final MinerCore core = new MinerCore();
     private int sentMode = -1;
     private long sentModeAt;
@@ -370,7 +397,7 @@ private int currentDepth = 0;           // 当前挖掘深度
      * 检查物品是否是升级
      */
     private boolean isUpgrade(ItemStack stack) {
-        return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+        return stack.getItem() instanceof mio_icif_upgrade;
     }
 
     /**
@@ -520,8 +547,8 @@ private int currentDepth = 0;           // 当前挖掘深度
      */
     @Nullable
     @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -589,7 +616,7 @@ private int currentDepth = 0;           // 当前挖掘深度
             if (looks-- == 0) return;
             BlockPos target = targets.get(nextTarget);
             if (!server.getChunkSource().hasChunk(target.getX() >> 4, target.getZ() >> 4)) {
-                noteUnloaded(net.minecraft.world.level.ChunkPos.asLong(target));
+                noteUnloaded(ChunkPos.asLong(target));
                 nextTarget++;
                 continue;
             }
@@ -610,9 +637,9 @@ private int currentDepth = 0;           // 当前挖掘深度
         var block = state.getBlock();
         String key = oreKeys.get(block);
         if (key == null) {
-            key = !isOre(state) ? "" : state.getTags().map(net.minecraft.tags.TagKey::location)
-                .filter(tag -> tag.getNamespace().equals("c") && tag.getPath().startsWith("ores/")).map(net.minecraft.resources.ResourceLocation::toString)
-                .min(java.util.Comparator.naturalOrder()).orElseGet(() -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).toString());
+            key = !isOre(state) ? "" : state.getTags().map(TagKey::location)
+                .filter(tag -> tag.getNamespace().equals("c") && tag.getPath().startsWith("ores/")).map(ResourceLocation::toString)
+                .min(Comparator.naturalOrder()).orElseGet(() -> BuiltInRegistries.BLOCK.getKey(block).toString());
             oreKeys.put(block, key);
         }
         return key.isEmpty() ? null : key;
@@ -665,7 +692,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         int[] data = new int[2 * MAX_ORES];
         for (int i = 0; i < ores.size(); i++) {
             Ore ore = ores.get(i);
-            data[2 * i] = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getId(ore.icon) + 1 | (oresOff.contains(ore.key) ? 1 << 30 : 0);
+            data[2 * i] = BuiltInRegistries.BLOCK.getId(ore.icon) + 1 | (oresOff.contains(ore.key) ? 1 << 30 : 0);
             data[2 * i + 1] = ore.count;
         }
         return data;
@@ -699,7 +726,7 @@ private int currentDepth = 0;           // 当前挖掘深度
     private int listLayer(ServerLevel server, int y, @Nullable List<BlockPos> out) {
         int r = Math.clamp(passRadius, 0, MiningLayer.MAX_RADIUS), cx = worldPosition.getX(), cz = worldPosition.getZ(), count = 0;
         for (int chunkX = (cx - r) >> 4; chunkX <= (cx + r) >> 4; chunkX++) for (int chunkZ = (cz - r) >> 4; chunkZ <= (cz + r) >> 4; chunkZ++) {
-            long key = net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ);
+            long key = ChunkPos.asLong(chunkX, chunkZ);
             if (!passChunks.isEmpty() && !passChunks.contains(key)) continue;
             var chunk = server.getChunkSource().getChunkNow(chunkX, chunkZ);
             if (chunk == null) { noteUnloaded(key); continue; }
@@ -715,7 +742,7 @@ private int currentDepth = 0;           // 当前挖掘深度
                 if (ore != null) {
                     foundOre(ore, state, x, y, z);
                     boolean wanted = wanted(state);
-                    effects.found(x, y, z, state, wanted ? 0 : com.miophas.singularity_iteration.common.machine.MinerFxPacket.LEFT);
+                    effects.found(x, y, z, state, wanted ? 0 : MinerFxPacket.LEFT);
                     if (!wanted) continue;
                 }
                 count++;
@@ -726,7 +753,7 @@ private int currentDepth = 0;           // 当前挖掘深度
                 }
             }
         }
-        if (out != null) out.sort(java.util.Comparator.<BlockPos>comparingInt(p -> Math.max(Math.abs(p.getX() - cx), Math.abs(p.getZ() - cz)))
+        if (out != null) out.sort(Comparator.<BlockPos>comparingInt(p -> Math.max(Math.abs(p.getX() - cx), Math.abs(p.getZ() - cz)))
             .thenComparingInt(BlockPos::getX).thenComparingInt(BlockPos::getZ));
         return count;
     }
@@ -734,7 +761,7 @@ private int currentDepth = 0;           // 当前挖掘深度
     private void stall(MinerState why, long now) {
         reason = why;
         retryAt = now + why.retryTicks();
-        if (why.lamp != com.miophas.singularity_iteration.core.api.machine.MachineStatus.RUNNING) stopWork();
+        if (why.lamp != MachineStatus.RUNNING) stopWork();
         ContainerToTank.markUnsaved(this);
     }
 
@@ -748,8 +775,8 @@ private int currentDepth = 0;           // 当前挖掘深度
         oreKeys.clear();
         if (passChunks.isEmpty()) {   // else the new chunks add to what was found before
             for (Ore ore : ores) ore.count = 0;
-            java.util.Arrays.fill(map, (byte) 0);
-            java.util.Arrays.fill(mapVotes, (byte) 0);
+            Arrays.fill(map, (byte) 0);
+            Arrays.fill(mapVotes, (byte) 0);
         }
         moveTo(top);
     }
@@ -772,7 +799,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         if (effects.watched() && level != null) {
             BlockPos at = BlockPos.of(pos);
             BlockState state = level.getBlockState(at);
-            if (oreKey(state) != null) effects.found(at.getX(), at.getY(), at.getZ(), state, com.miophas.singularity_iteration.common.machine.MinerFxPacket.BLOCKED);
+            if (oreKey(state) != null) effects.found(at.getX(), at.getY(), at.getZ(), state, MinerFxPacket.BLOCKED);
         }
         if (skipped.size() < MAX_SKIPPED) skipped.addAndMoveToLast(pos); else if (!skipped.contains(pos)) skippedMore++;
     }
@@ -787,7 +814,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         passChunks.clear();
         for (var it = unloadedChunks.iterator(); it.hasNext(); ) {
             long chunk = it.nextLong();
-            if (!server.getChunkSource().hasChunk(net.minecraft.world.level.ChunkPos.getX(chunk), net.minecraft.world.level.ChunkPos.getZ(chunk))) continue;
+            if (!server.getChunkSource().hasChunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk))) continue;
             passChunks.add(chunk);
             it.remove();
         }
@@ -836,7 +863,7 @@ private int currentDepth = 0;           // 当前挖掘深度
     }
 
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus() { return minerState().lamp; }
+    public MachineStatus machineStatus() { return minerState().lamp; }
 
     @Override
     public int skippedBlocks() { return skipped.size() + skippedMore; }
@@ -856,14 +883,14 @@ private int currentDepth = 0;           // 当前挖掘深度
      */
     private boolean canMineBlock(BlockState state, BlockPos pos) {
         // 0.1.11.374: the rules of both miners; a waterlogged block is no longer taken (its water stayed in the hole)
-        if (!com.miophas.singularity_iteration.common.machine.mining.MiningRules.canMine(level, state, pos)) return false;
+        if (!MiningRules.canMine(level, state, pos)) return false;
         return wanted(state);
     }
 
     /** 0.1.11.252: the settings ask for such a block: an ore, or anything, or what the whitelist names. */
     private boolean wanted(BlockState state) {
         if (wantedStates.containsKey(state)) return wantedStates.getBoolean(state);
-        boolean wanted = com.miophas.singularity_iteration.common.machine.mining.MiningRules.canMineKind(state)
+        boolean wanted = MiningRules.canMineKind(state)
             && (whitelistMode && hasFilters() || (oreKey(state) == null ? !oresOnly : !oresOff.contains(oreKey(state)))) && checkFilter(state);
         wantedStates.put(state, wanted);
         return wanted;
@@ -924,9 +951,9 @@ private int currentDepth = 0;           // 当前挖掘深度
         String ore = oreKey(mined);
         ItemStack tool = ItemStack.EMPTY;
         if (silkTouchMode) {
-            tool = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
-            var silk = serverLevel.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .get(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH);
+            tool = new ItemStack(Items.DIAMOND_PICKAXE);
+            var silk = serverLevel.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .get(Enchantments.SILK_TOUCH);
             if (silk.isPresent()) tool.enchant(silk.get(), 1);
         }
         final ItemStack lootTool = tool;
@@ -962,18 +989,18 @@ private int currentDepth = 0;           // 当前挖掘深度
             if (source == null) continue;
             for (int slot = 0; slot < source.getSlots() && looks-- > 0; slot++) {
                 ItemStack stack = source.getStackInSlot(slot);
-                if (!stack.is(Tags.Items.COBBLESTONES) || !(stack.getItem() instanceof net.minecraft.world.item.BlockItem item)) continue;
+                if (!stack.is(Tags.Items.COBBLESTONES) || !(stack.getItem() instanceof BlockItem item)) continue;
                 BlockState filling = item.getBlock().defaultBlockState();
                 if (filling.hasBlockEntity() || wanted(filling)) continue;
                 ItemStack taken = source.extractItem(slot, 1, false);
                 if (taken.isEmpty()) continue;
                 var neighbor = server.getBlockEntity(at);
                 if (neighbor != null) ContainerToTank.markUnsaved(neighbor);
-                if (taken.getCount() == 1 && taken.is(item) && com.miophas.singularity_iteration.core.runtime.processing.MiningPlacement.replace(
-                        server, pos, hole, filling, taken.copy(), actionOwner) != com.miophas.singularity_iteration.core.runtime.processing.PipeAdvance.Outcome.RETRY) return;
+                if (taken.getCount() == 1 && taken.is(item) && MiningPlacement.replace(
+                        server, pos, hole, filling, taken.copy(), actionOwner) != PipeAdvance.Outcome.RETRY) return;
                 // not placed (a claim, for example): back where it was, else on the ground
-                ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(source, taken, false);
-                if (!rest.isEmpty()) net.minecraft.world.level.block.Block.popResource(server, worldPosition.above(), rest);
+                ItemStack rest = ItemHandlerHelper.insertItemStacked(source, taken, false);
+                if (!rest.isEmpty()) Block.popResource(server, worldPosition.above(), rest);
                 return;
             }
         }
@@ -985,8 +1012,8 @@ private int currentDepth = 0;           // 当前挖掘深度
 * 高级采矿机没有内部存储槽，挖掘的方块需要输出到相邻容器或掉
 */
     private void resetLootOutputScan() {
-        java.util.Arrays.fill(scexOutputCursors, 0);
-        java.util.Arrays.fill(scexOutputScanned, false);
+        Arrays.fill(scexOutputCursors, 0);
+        Arrays.fill(scexOutputScanned, false);
         scexOutputTakes = false;
         scexOutputHead = scexPendingDrops.first();
     }
@@ -1077,16 +1104,16 @@ private int currentDepth = 0;           // 当前挖掘深度
             }
             tag.putInt("scex_pass_radius", passRadius);
             if (!oresOff.isEmpty()) {
-                var off = new net.minecraft.nbt.ListTag();
-                for (String key : oresOff) off.add(net.minecraft.nbt.StringTag.valueOf(key));
+                var off = new ListTag();
+                for (String key : oresOff) off.add(StringTag.valueOf(key));
                 tag.put("scex_ores_off", off);
             }
             if (!ores.isEmpty()) {
-                var list = new net.minecraft.nbt.ListTag();
+                var list = new ListTag();
                 for (Ore ore : ores) {
                     var entry = new CompoundTag();
                     entry.putString("key", ore.key);
-                    entry.putString("block", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(ore.icon).toString());
+                    entry.putString("block", BuiltInRegistries.BLOCK.getKey(ore.icon).toString());
                     entry.putInt("count", ore.count);
                     list.add(entry);
                 }
@@ -1103,7 +1130,7 @@ private int currentDepth = 0;           // 当前挖掘深度
         }
         if (s.loading() && !s.receiving()) {
             actionOwner = MachineActionOwner.load(tag, ACTION_OWNER_KEY, LEGACY_ACTOR);
-            scexPendingDrops.load(s.registries(), tag.getList("scex_pending_mining_drops", net.minecraft.nbt.Tag.TAG_COMPOUND));
+            scexPendingDrops.load(s.registries(), tag.getList("scex_pending_mining_drops", Tag.TAG_COMPOUND));
             scexMiningPayment.load(tag.getCompound("scex_mining_payment"));
             scexScanConfigurationDirty = true;
             forgetSkipped();
@@ -1112,18 +1139,18 @@ private int currentDepth = 0;           // 当前挖掘深度
             for (long chunk : tag.getLongArray("scex_unloaded_chunks")) if (unloadedChunks.size() < MAX_CHUNKS) unloadedChunks.add(chunk);
             for (long chunk : tag.getLongArray("scex_pass_chunks")) if (passChunks.size() < MAX_CHUNKS) passChunks.add(chunk);
             oresOff.clear();
-            for (var key : tag.getList("scex_ores_off", net.minecraft.nbt.Tag.TAG_STRING)) if (oresOff.size() < 256) oresOff.add(key.getAsString());
+            for (var key : tag.getList("scex_ores_off", Tag.TAG_STRING)) if (oresOff.size() < 256) oresOff.add(key.getAsString());
             ores.clear();
-            for (var found : tag.getList("scex_ores_found", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            for (var found : tag.getList("scex_ores_found", Tag.TAG_COMPOUND)) {
                 CompoundTag entry = (CompoundTag) found;
-                var id = net.minecraft.resources.ResourceLocation.tryParse(entry.getString("block"));
+                var id = ResourceLocation.tryParse(entry.getString("block"));
                 if (ores.size() >= MAX_ORES || id == null) break;   // the places below must not move
-                Ore ore = new Ore(entry.getString("key"), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id));
+                Ore ore = new Ore(entry.getString("key"), BuiltInRegistries.BLOCK.get(id));
                 ore.count = Math.max(0, entry.getInt("count"));
                 ores.add(ore);
             }
-            java.util.Arrays.fill(map, (byte) 0);
-            java.util.Arrays.fill(mapVotes, (byte) 1);
+            Arrays.fill(map, (byte) 0);
+            Arrays.fill(mapVotes, (byte) 1);
             byte[] cells = tag.getByteArray("scex_map");
             if (cells.length == map.length) for (int i = 0; i < map.length; i++) map[i] = cells[i] >= 0 && cells[i] <= ores.size() ? cells[i] : 0;
             oreKeys.clear();
@@ -1143,7 +1170,7 @@ private int currentDepth = 0;           // 当前挖掘深度
             passRadius = tag.contains("scex_pass_radius") ? Math.clamp(tag.getInt("scex_pass_radius"), -1, MiningLayer.MAX_RADIUS) : -1;
             layerLeft = null;
             scanCredit = 0;
-            if (tipPos == null) { forgetSkipped(); passRadius = -1; ores.clear(); java.util.Arrays.fill(map, (byte) 0); }   // moved or new: what was left out belongs to another place
+            if (tipPos == null) { forgetSkipped(); passRadius = -1; ores.clear(); Arrays.fill(map, (byte) 0); }   // moved or new: what was left out belongs to another place
             else if (tag.contains("scex_layer_left")) {
                 int[] left = tag.getIntArray("scex_layer_left").clone();
                 passTop = tag.getInt("scex_pass_top");
@@ -1158,10 +1185,10 @@ private int currentDepth = 0;           // 当前挖掘深度
     }
 
     private void saveFilterStacks(CompoundTag tag, HolderLookup.Provider registries) {
-        net.minecraft.nbt.ListTag filterList = new net.minecraft.nbt.ListTag();
+        ListTag filterList = new ListTag();
         for (int i = 0; i < FILTER_COUNT; i++) {
             if (!filterStacks[i].isEmpty()) {
-                net.minecraft.nbt.CompoundTag filterTag = new net.minecraft.nbt.CompoundTag();
+                CompoundTag filterTag = new CompoundTag();
                 filterTag.putInt("Slot", i);
                 // ItemStack#save(provider, tag) RETURNS the merged tag - the argument is left untouched.
                 // Adding filterTag itself stored bare {Slot:i}: every filter was wiped on reload and on
@@ -1176,10 +1203,10 @@ private int currentDepth = 0;           // 当前挖掘深度
         for (int i = 0; i < FILTER_COUNT; i++) {
             filterStacks[i] = ItemStack.EMPTY;
         }
-        if (tag.contains("FilterStacks", net.minecraft.nbt.Tag.TAG_LIST)) {
-            net.minecraft.nbt.ListTag filterList = tag.getList("FilterStacks", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        if (tag.contains("FilterStacks", Tag.TAG_LIST)) {
+            ListTag filterList = tag.getList("FilterStacks", Tag.TAG_COMPOUND);
             for (int i = 0; i < filterList.size(); i++) {
-                net.minecraft.nbt.CompoundTag filterTag = filterList.getCompound(i);
+                CompoundTag filterTag = filterList.getCompound(i);
                 int slot = filterTag.getInt("Slot");
                 if (slot >= 0 && slot < FILTER_COUNT) {
                     filterStacks[slot] = ItemStack.parse(registries, filterTag).orElse(ItemStack.EMPTY);
@@ -1195,7 +1222,7 @@ private int currentDepth = 0;           // 当前挖掘深度
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu(containerId, playerInventory, this);
+        return new AdvancedMinerMenu(containerId, playerInventory, this);
     }
 
     /**
@@ -1212,7 +1239,7 @@ private int currentDepth = 0;           // 当前挖掘深度
             if (level instanceof ServerLevel server) blockEntity.effects.send(server, blockEntity.currentDepth + 1, at -> MiningLayer.touchesFluid(server, at));
 
             // 0.1.11.299: off after LIT_OFF_DELAY ticks without work, as the processing machines (each switch is a block update)
-            blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_advanced_miner_elc.LIT);
+            blockEntity.syncLit(level, pos, state, mio_icif_block_advanced_miner_elc.LIT);
         }
     }
 
@@ -1277,13 +1304,13 @@ private int currentDepth = 0;           // 当前挖掘深度
     public int getCurrentDepth() { return currentDepth; }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
+    public List<WorkArea> workAreas() {
         int r = getMiningRangeRadius();
         int bottom = level != null ? level.getMinBuildHeight() : worldPosition.getY() - 64;
-        java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> out = new java.util.ArrayList<>();
-        out.add(new com.miophas.singularity_iteration.common.area.WorkArea(new net.minecraft.world.phys.AABB(worldPosition.getX() - r, bottom, worldPosition.getZ() - r,
-            worldPosition.getX() + r + 1, worldPosition.getY(), worldPosition.getZ() + r + 1), com.miophas.singularity_iteration.common.area.WorkArea.MINING, com.miophas.singularity_iteration.common.area.WorkArea.PRIMARY));
-        if (tipPos != null && tipPos.getY() >= bottom) out.add(com.miophas.singularity_iteration.common.area.WorkArea.box(new BlockPos(worldPosition.getX(), tipPos.getY(), worldPosition.getZ()), r, 0, 0, r, com.miophas.singularity_iteration.common.area.WorkArea.MINING).asEnvelope());
+        List<WorkArea> out = new ArrayList<>();
+        out.add(new WorkArea(new AABB(worldPosition.getX() - r, bottom, worldPosition.getZ() - r,
+            worldPosition.getX() + r + 1, worldPosition.getY(), worldPosition.getZ() + r + 1), WorkArea.MINING, WorkArea.PRIMARY));
+        if (tipPos != null && tipPos.getY() >= bottom) out.add(WorkArea.box(new BlockPos(worldPosition.getX(), tipPos.getY(), worldPosition.getZ()), r, 0, 0, r, WorkArea.MINING).asEnvelope());
         return out;
     }
 

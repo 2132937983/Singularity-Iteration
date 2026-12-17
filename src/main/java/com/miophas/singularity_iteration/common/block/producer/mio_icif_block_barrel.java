@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.BarrelMenu;
 
 /**
  * Barrel block. It is based on the original IC2 mechanics.
@@ -99,7 +100,7 @@ public class mio_icif_block_barrel extends mio_icif_entity_block {
      * 发送酿造进度信息给玩家
      */
     private void sendProgressMessage(Player player, mio_icif_barrel_entity barrel) {
-        player.sendSystemMessage(com.miophas.singularity_iteration.common.menu.producer.BarrelMenu.describe(
+        player.sendSystemMessage(BarrelMenu.describe(
             barrel.isEmpty() ? 0 : barrel.type, barrel.timeRatio, barrel.getBrewProgressPercent()));
     }
 

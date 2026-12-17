@@ -18,6 +18,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
  * 核爆辐射尘客户端管理器
@@ -219,8 +220,8 @@ public class NuclearFalloutClientManager {
         if (minecraft.level == null) return;
 
         // 获取渲染系统
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
 
         // 计算天空变暗程度
         float darkenFactor = radiationIntensity * 0.7f;
@@ -234,7 +235,7 @@ public class NuclearFalloutClientManager {
         // 这里我们使用一个简化的方法
         // 实际的天空渲染修改比较复杂，我们主要通过迷雾颜色和粒子效果来实现氛围
 
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        RenderSystem.disableBlend();
     }
 
     /**

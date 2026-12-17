@@ -28,13 +28,24 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import com.miophas.singularity_iteration.common.crop.CropInteractions;
+import com.miophas.singularity_iteration.common.crop.CropWashing;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.HitResult;
 
 /** Hydration-aware upgraded crop stick. */
-public class mio_icif_crop_stick_upgraded extends BaseEntityBlock implements net.minecraft.world.level.block.LiquidBlockContainer {
+public class mio_icif_crop_stick_upgraded extends BaseEntityBlock implements LiquidBlockContainer {
     public static final MapCodec<mio_icif_crop_stick_upgraded> CODEC = simpleCodec(mio_icif_crop_stick_upgraded::new);
     public static final IntegerProperty AGE = IntegerProperty.create("age", 0, 7);
     public static final BooleanProperty HYDRATED = BooleanProperty.create("hydrated");
-    public static final net.minecraft.world.level.block.state.properties.BooleanProperty CROSSING = net.minecraft.world.level.block.state.properties.BooleanProperty.create("crossing");
+    public static final BooleanProperty CROSSING = BooleanProperty.create("crossing");
     private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 16, 12);
 
     public mio_icif_crop_stick_upgraded(BlockBehaviour.Properties properties) {
@@ -61,7 +72,7 @@ public class mio_icif_crop_stick_upgraded extends BaseEntityBlock implements net
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
     @Override public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockState below = level.getBlockState(pos.below());
-        return below.is(net.minecraft.world.level.block.Blocks.FARMLAND);
+        return below.is(Blocks.FARMLAND);
     }
 
     @Override
@@ -101,7 +112,7 @@ public class mio_icif_crop_stick_upgraded extends BaseEntityBlock implements net
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
-        return com.miophas.singularity_iteration.common.crop.CropInteractions.use(stack, state, level, pos, player, hand, hit);
+        return CropInteractions.use(stack, state, level, pos, player, hand, hit);
     }
 
     @Override
@@ -115,22 +126,22 @@ public class mio_icif_crop_stick_upgraded extends BaseEntityBlock implements net
         builder.add(CROSSING, AGE, HYDRATED);
     }
 
-    @Override protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
             Player player, BlockHitResult hit) {
-        return com.miophas.singularity_iteration.common.crop.CropInteractions.emptyHand(state, level, pos, player);
+        return CropInteractions.emptyHand(state, level, pos, player);
     }
     @Override protected boolean isSignalSource(BlockState state) { return true; }
-    @Override protected int getSignal(BlockState state, BlockGetter world, BlockPos pos, net.minecraft.core.Direction direction) {
+    @Override protected int getSignal(BlockState state, BlockGetter world, BlockPos pos, Direction direction) {
         return world.getBlockEntity(pos) instanceof mio_icif_crop_entity crop && crop.getPlant() != null ? crop.getPlant().getRedstoneSignal(crop) : 0;
     }
     @Override public int getLightEmission(BlockState state, BlockGetter world, BlockPos pos) {
         return world.getBlockEntity(pos) instanceof mio_icif_crop_entity crop && crop.getPlant() != null ? crop.getPlant().getLightEmission(crop) : 0;
     }
-    @Override protected void entityInside(BlockState state, Level world, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+    @Override protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
         if (!world.isClientSide && world.getBlockEntity(pos) instanceof mio_icif_crop_entity crop && crop.getPlant() != null
                 && crop.getPlant().onCollision(crop, entity) && world.random.nextInt(100) == 0
                 && world.random.nextInt(40) > crop.getResilience()) {
-            crop.reset(); crop.updateState(); world.setBlockAndUpdate(pos.below(), net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+            crop.reset(); crop.updateState(); world.setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
         }
     }
     @Override protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState replacement, boolean moving) {
@@ -143,7 +154,7 @@ public class mio_icif_crop_stick_upgraded extends BaseEntityBlock implements net
         }
         super.onRemove(state, world, pos, replacement, moving);
     }
-    @Override public ItemStack getCloneItemStack(BlockState state, net.minecraft.world.phys.HitResult target,
+    @Override public ItemStack getCloneItemStack(BlockState state, HitResult target,
             LevelReader world, BlockPos pos, Player player) {
         if (world.getBlockEntity(pos) instanceof mio_icif_crop_entity crop && crop.getPlant() != null)
             return crop.makeSeeds(crop.getPlant(), 1, crop.getGrowthSpeed(), crop.getYield(), crop.getResilience());
@@ -152,11 +163,11 @@ public class mio_icif_crop_stick_upgraded extends BaseEntityBlock implements net
 
     /** Water washes a planted rack away for two seed bags ({@link com.miophas.singularity_iteration.common.crop.CropWashing}). */
     @Override public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state,
-            net.minecraft.world.level.material.Fluid fluid) {
-        return com.miophas.singularity_iteration.common.crop.CropWashing.canPlaceLiquid();
+            Fluid fluid) {
+        return CropWashing.canPlaceLiquid();
     }
-    @Override public boolean placeLiquid(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state,
-            net.minecraft.world.level.material.FluidState fluid) {
-        return com.miophas.singularity_iteration.common.crop.CropWashing.placeLiquid(level, pos, state, fluid);
+    @Override public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state,
+            FluidState fluid) {
+        return CropWashing.placeLiquid(level, pos, state, fluid);
     }
 }

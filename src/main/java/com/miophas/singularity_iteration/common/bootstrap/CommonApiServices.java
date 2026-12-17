@@ -40,6 +40,20 @@ import com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI;
 import com.miophas.singularity_iteration.core.api.world.IRubberTreeAPI;
 import com.miophas.singularity_iteration.core.runtime.upgrade.UpgradeAPIImpl;
 import com.miophas.singularity_iteration.common.service.world.RubberTreeAPIImpl;
+import com.miophas.singularity_iteration.common.service.machine.MultiblockBridge;
+import com.miophas.singularity_iteration.core.api.ApiServices;
+import com.miophas.singularity_iteration.core.api.machine.IMultiblockAccess;
+import com.miophas.singularity_iteration.core.api.machine.IMultiblockBuilder;
+import com.miophas.singularity_iteration.core.api.machine.IMultiblockStructure;
+import com.miophas.singularity_iteration.core.api.machine.IMultiblockValidator;
+import com.miophas.singularity_iteration.core.api.world.IWindAPI;
+import com.miophas.singularity_iteration.core.runtime.multiblock.MultiblockControllers;
+import com.miophas.singularity_iteration.core.runtime.world.WindAPIImpl;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.fml.ModList;
 
 /**
  * API 实例持有者
@@ -48,7 +62,7 @@ import com.miophas.singularity_iteration.common.service.world.RubberTreeAPIImpl;
  */
 public final class CommonApiServices {
 
-    public static void install() { com.miophas.singularity_iteration.core.api.ApiServices.install(INSTANCE); }
+    public static void install() { ApiServices.install(INSTANCE); }
 
     /** API 实例 */
     static final MioIcifAPI INSTANCE = new MioIcifAPIImpl();
@@ -62,22 +76,22 @@ public final class CommonApiServices {
      */
     @SuppressWarnings("deprecation")
     private static class MioIcifAPIImpl implements MioIcifAPI {
-        private final com.miophas.singularity_iteration.core.api.machine.IMultiblockAccess multiblocks = new com.miophas.singularity_iteration.core.api.machine.IMultiblockAccess() {
-            @Override public boolean isControllerRegistered(Class<? extends net.minecraft.world.level.block.Block> type) {
-                return com.miophas.singularity_iteration.core.runtime.multiblock.MultiblockControllers.isRegistered(type);
+        private final IMultiblockAccess multiblocks = new IMultiblockAccess() {
+            @Override public boolean isControllerRegistered(Class<? extends Block> type) {
+                return MultiblockControllers.isRegistered(type);
             }
-            @Override public void registerController(Class<? extends net.minecraft.world.level.block.Block> type,
-                    java.util.function.Supplier<? extends com.miophas.singularity_iteration.core.api.machine.IMultiblockValidator> factory, String name) {
-                com.miophas.singularity_iteration.core.runtime.multiblock.MultiblockControllers.register(type, factory, name);
+            @Override public void registerController(Class<? extends Block> type,
+                    Supplier<? extends IMultiblockValidator> factory, String name) {
+                MultiblockControllers.register(type, factory, name);
             }
-            @Override public com.miophas.singularity_iteration.core.api.machine.IMultiblockStructure findStructure(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
-                return com.miophas.singularity_iteration.common.service.machine.MultiblockBridge.findStructure(level, pos);
+            @Override public IMultiblockStructure findStructure(Level level, BlockPos pos) {
+                return MultiblockBridge.findStructure(level, pos);
             }
-            @Override public com.miophas.singularity_iteration.core.api.machine.IMultiblockBuilder createBuilder() {
-                return com.miophas.singularity_iteration.common.service.machine.MultiblockBridge.createBuilder();
+            @Override public IMultiblockBuilder createBuilder() {
+                return MultiblockBridge.createBuilder();
             }
         };
-        @Override public com.miophas.singularity_iteration.core.api.machine.IMultiblockAccess getMultiblockAPI() { return multiblocks; }
+        @Override public IMultiblockAccess getMultiblockAPI() { return multiblocks; }
 
 
         // ========== API 实例（懒加载） ==========
@@ -95,7 +109,7 @@ public final class CommonApiServices {
         private volatile IKineticAPI kineticAPI;
         private volatile IReactorAPI reactorAPI;
         private volatile IUpgradeAPI upgradeAPI;
-        private volatile com.miophas.singularity_iteration.core.api.world.IWindAPI windAPI;
+        private volatile IWindAPI windAPI;
         private volatile IRubberTreeAPI rubberTreeAPI;
         private volatile IMachineAPI machineAPI;
         private volatile IMachineBuilderAPI machineBuilderAPI;
@@ -113,7 +127,7 @@ public final class CommonApiServices {
             if (VERSION == null) {
                 synchronized (MioIcifAPIImpl.class) {
                     if (VERSION == null) {
-                        VERSION = net.neoforged.fml.ModList.get()
+                        VERSION = ModList.get()
                             .getModContainerById(MOD_ID)
                             .map(container -> container.getModInfo().getVersion().toString())
                             .orElseGet(() -> {
@@ -214,8 +228,8 @@ public final class CommonApiServices {
         }
 
         @Override
-        public com.miophas.singularity_iteration.core.api.world.IWindAPI getWindAPI() {
-            if (windAPI == null) synchronized (this) { if (windAPI == null) windAPI = new com.miophas.singularity_iteration.core.runtime.world.WindAPIImpl(); }
+        public IWindAPI getWindAPI() {
+            if (windAPI == null) synchronized (this) { if (windAPI == null) windAPI = new WindAPIImpl(); }
             return windAPI;
         }
 

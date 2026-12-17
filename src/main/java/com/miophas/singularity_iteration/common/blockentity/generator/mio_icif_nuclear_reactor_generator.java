@@ -50,9 +50,46 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.blockentity.producer.AbstractReactorCoolantInjector;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber;
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes;
+import com.miophas.singularity_iteration.common.item.component.ReactorLayout;
+import com.miophas.singularity_iteration.common.reactor.ReactorBlastEffects;
+import com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox;
+import com.miophas.singularity_iteration.common.reactor.audit.ReactorIncidents;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.util.RadiationProtectionUtil;
+import com.miophas.singularity_iteration.common.util.RadiationShielding;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource;
+import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.runtime.ComparatorSignals;
+import com.miophas.singularity_iteration.core.runtime.reactor.GuardedReactorHeat;
+import com.miophas.singularity_iteration.core.runtime.reactor.ReactorBlastProfile;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.IntStream;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.Containers;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 
 /** Independently authored from R116/R117 finite reference behavior and SI public factory/save contracts. */
-public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEntity implements IReactorController,DemandEnergySource, com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEntity implements IReactorController,DemandEnergySource, IEnergyEmissionSource, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner, BlockEntityCapabilities.FluidOwner {
     public static final int SLOT_COUNT=54,BASE_COLUMNS=3,MAX_COLUMNS=9,ROWS=6,HEAT_CAPACITY_BASE=10000,
         HEAT_CAPACITY_PER_CHAMBER=0,HEAT_MAX_RECEIVE=0,HEAT_MAX_EXTRACT=1000,HEAT_BASE_TEMP=20,HEAT_MAX_TEMP=5000;
     public static final float HEAT_LOSS_FACTOR=0;
@@ -66,14 +103,14 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
      * BuiltinEnergyProfiles). A reactor at or below 524,288 EU/t still sends IV packets only.
      */
     public static final long REACTOR_PACKET=8192,REACTOR_PACKET_HIGH=32768;
-    public static final int MAX_PACKETS=com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND;
+    public static final int MAX_PACKETS=EnergyPacketPolicy.MAX_PACKETS_PER_ROUND;
     /** 0.1.11.88: the most the reactor sends in IV packets in one tick (64 x 8,192 EU); above it the packets are LuV. */
     public static final long IV_CEILING=REACTOR_PACKET*MAX_PACKETS;
     public static final long ENERGY_GENERATION_RATE=0,ENERGY_CAPACITY=1000000,MAX_RECEIVE=0,MAX_EXTRACT=ENERGY_CAPACITY;
     /** 0.1.10.38: a saved rate above this is corrupt (it was 8192, which held every reactor that ran faster after a reload). */
     private static final long MAX_SAVED_RATE=Integer.MAX_VALUE;
     private final PlatformHeatStorage heat=new PlatformHeatStorage(10000,0,1000,20,5000,0);
-    private final com.miophas.singularity_iteration.core.runtime.reactor.GuardedReactorHeat heatPort=new com.miophas.singularity_iteration.core.runtime.reactor.GuardedReactorHeat(heat,this::operational);
+    private final GuardedReactorHeat heatPort=new GuardedReactorHeat(heat,this::operational);
     private final mio_icif_fluid_reactor_handler fluid=new mio_icif_fluid_reactor_handler(this::fluidAvailable,this::dirty);
     // 0.1.11.4: the liquid cooling of the generator-mode reactor (coolant piped into the reactor itself) is removed.
     private mio_icif_multiblock_manager<mio_icif_fluid_reactor_validator> structure;
@@ -92,13 +129,13 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     private final IItemHandler automation=new Automation();
     // 0.1.10.12 accident audit: the flight recorder of the last 40 cycles (memory only), the incident of a
     // pending accident, and the player who placed the reactor
-    private final com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox blackbox=new com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox();
+    private final ReactorBlackbox blackbox=new ReactorBlackbox();
     private int incidentId;
     /** A meltdown with the explosions off in the config was logged (until the hull is below 90 % again). */
     private boolean containedLogged;
-    @org.jetbrains.annotations.Nullable private java.util.UUID auditOwner;
+    @org.jetbrains.annotations.Nullable private UUID auditOwner;
     private String auditOwnerName="";
-    public com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox blackbox(){return blackbox;}
+    public ReactorBlackbox blackbox(){return blackbox;}
     public void setAuditOwner(Player player){auditOwner=player.getUUID();auditOwnerName=player.getGameProfile().getName();dirty();}
     public mio_icif_nuclear_reactor_generator(BlockPos pos,BlockState state){this(pos,state,mio_icif_block_entities.NUCLEAR_REACTOR_GENERATOR_ENTITY_TYPE.get());}
     public mio_icif_nuclear_reactor_generator(BlockPos pos,BlockState state,BlockEntityType<?> type){
@@ -145,7 +182,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     public int fluidOutputRate(){return fluid.getEmitHeat();}
     private void syncOutputGate(){energyStorage.setOutputEnabled(exportAllowed());}
     private void closeAccess(){ready=false;cycleVerified=false;rate=EnergyAmount.ZERO;lastHeat=0;frameUsed=EnergyAmount.ZERO;energyStorage.setOutputEnabled(false);}
-    private String accidentFailure(){return "Reactor accident "+accident.state().name().toLowerCase(java.util.Locale.ROOT)
+    private String accidentFailure(){return "Reactor accident "+accident.state().name().toLowerCase(Locale.ROOT)
         +": "+(accident.trigger().effect()==ReactorAccidentLatch.Effect.LOCAL_MACHINE?"local machine":"nuclear terrain");}
     public boolean hasReactorAccident(){return !accident.mayOperateOrExport();}
     /** IC2 IReactor#getHeatEffectModifier。 */
@@ -174,7 +211,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         if(current.hasProperty(mio_icif_Block_Nuclear_Reactor_Generator.ACTIVE)
             &&current.getValue(mio_icif_Block_Nuclear_Reactor_Generator.ACTIVE)!=running){
             server.setBlock(worldPosition,current.setValue(mio_icif_Block_Nuclear_Reactor_Generator.ACTIVE,running),3);
-            if(running)com.miophas.singularity_iteration.core.api.advancement.MioAchievements
+            if(running)MioAchievements
                 .at(server, worldPosition, "clean_energy", "reactor_started");
         }
     }
@@ -222,7 +259,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         hullRecord[recordHead]=max>0?(int)Math.min(1000,hullAfter*1000/max):0;
         euRecord[recordHead]=(int)Math.min(Integer.MAX_VALUE,Math.round(eu));
         recordHead=(recordHead+1)%RECORD;
-        java.util.Arrays.fill(hottest,-1);java.util.Arrays.fill(hottestShare,0);
+        Arrays.fill(hottest,-1);Arrays.fill(hottestShare,0);
         for(int i=0;i<54;i++){
             var p=parts[i];if(p==null||i%9>=columns||!p.profile().storesHeat()||p.profile().capacity()<=0)continue;
             int share=(int)Math.min(1000,(long)p.stored()*1000/p.profile().capacity());
@@ -247,14 +284,14 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     private boolean isChamber(BlockPos at){
         if(!(level instanceof ServerLevel w)||!w.getServer().isSameThread())return false;
         var c=w.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
-        return c!=null&&c.getBlockEntity(at,LevelChunk.EntityCreationType.CHECK) instanceof com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber chamber&&chamber.getConnectedReactor()==this;
+        return c!=null&&c.getBlockEntity(at,LevelChunk.EntityCreationType.CHECK) instanceof mio_icif_reactor_chamber chamber&&chamber.getConnectedReactor()==this;
     }
     /** Coolant injectors serving this reactor: next to it or to one of its chambers (see {@link com.miophas.singularity_iteration.common.blockentity.producer.AbstractReactorCoolantInjector#reactor()}). */
-    public List<com.miophas.singularity_iteration.common.blockentity.producer.AbstractReactorCoolantInjector> coolantInjectors(){
-        var out=new ArrayList<com.miophas.singularity_iteration.common.blockentity.producer.AbstractReactorCoolantInjector>();
+    public List<AbstractReactorCoolantInjector> coolantInjectors(){
+        var out=new ArrayList<AbstractReactorCoolantInjector>();
         for(var contact:electricalContactPositions())for(var side:Direction.values()){
             var at=contact.relative(side);
-            if(level.isLoaded(at)&&level.getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.AbstractReactorCoolantInjector injector&&!out.contains(injector)&&injector.reactor()==this)out.add(injector);
+            if(level.isLoaded(at)&&level.getBlockEntity(at) instanceof AbstractReactorCoolantInjector injector&&!out.contains(injector)&&injector.reactor()==this)out.add(injector);
         }
         return out;
     }
@@ -272,7 +309,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         else if(mode==mio_icif_reactor_mode.FLUID)setReactorMode(mio_icif_reactor_mode.GENERATOR);
     }
     public static void tick(Level world,BlockPos pos,BlockState state,mio_icif_nuclear_reactor_generator m){
-        com.miophas.singularity_iteration.core.runtime.ComparatorSignals.refresh(m);   // 0.1.11.13
+        ComparatorSignals.refresh(m);   // 0.1.11.13
         if(!m.live())return;m.ready=true;
         if(!m.operational()){m.dispatchAccident();if(m.live()){m.syncOutputGate();m.updateActive();}return;}
         m.frame();
@@ -314,7 +351,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             BlockPos p=worldPosition.relative(side);
             if(level.isLoaded(p)&&level.getBlockState(p).getCollisionShape(level,p).isEmpty()){at=p;break;}
         }
-        net.minecraft.world.Containers.dropItemStack(level,at.getX()+0.5,at.getY()+0.5,at.getZ()+0.5,stack);
+        Containers.dropItemStack(level,at.getX()+0.5,at.getY()+0.5,at.getZ()+0.5,stack);
     }
     /** The saved EU/t of a reactor; IllegalArgumentException when it is negative or above MAX_SAVED_RATE. */
     private static EnergyAmount savedRate(CompoundTag own){
@@ -354,10 +391,10 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             int water=steam?steamWater():0,steamRoom=steam?steamRoom():0,waterUsed=0,steamMade=0;
             // 0.1.10.12 blackbox: the hull before the cycle, the vented heat, the parts that melted
             final long hullBefore=hull;long emittedSum=0;final boolean poweredOn=enabled();
-            var melts=new java.util.ArrayList<com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.Melt>();
+            var melts=new ArrayList<ReactorBlackbox.Melt>();
             FluidReactorCycle.Result converted=null;ReactorCycle.Result result=null;
             // 0.1.10.14: coolant injectors refill between the feeds of one operation, as between two IC2 cycles
-            var injectors=feeds>1?coolantInjectors():List.<com.miophas.singularity_iteration.common.blockentity.producer.AbstractReactorCoolantInjector>of();
+            var injectors=feeds>1?coolantInjectors():List.<AbstractReactorCoolantInjector>of();
             for(int feed=0;feed<feeds;feed++){
                 if(feed>0){
                     for(var injector:injectors)injector.refillBetweenFeeds(current);
@@ -371,8 +408,8 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
                 var next=result.parts();var depleted=result.depletedFuel();
                 emittedSum+=result.emittedHeat();
                 for(int i=0;i<54;i++)if(parts[i]!=null&&next[i]==null)
-                    melts.add(new com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.Melt(i,
-                        com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.Slot.of(current[i],parts[i]),level.getGameTime()));
+                    melts.add(new ReactorBlackbox.Melt(i,
+                        ReactorBlackbox.Slot.of(current[i],parts[i]),level.getGameTime()));
                 for(int i=0;i<54;i++)replacement[i]=i%9<columns?ReactorInventory.write(current[i],parts[i],next[i],depleted[i]):current[i].copy();
                 euSum+=result.euPerTick();generatedSum+=result.generatedHeat();hull=result.hullHeat();
                 if(liquid){convertedSum+=converted.converted();coldIn=converted.coolant();hotOut=converted.hotCoolant();}
@@ -382,7 +419,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             long excessHeat=excessHeat(generatedSum,feeds);
             long hullAfter=Math.addExact(hull,excessHeat);
             final long finalHull=hullAfter;final long finalCoolUsed=0;
-            final double finalEu=euSum*com.miophas.singularity_iteration.common.energy.GeneratorOutput.multiplier(this);   // 0.1.8.4 output multiplier (EU only, not heat)
+            final double finalEu=euSum*GeneratorOutput.multiplier(this);   // 0.1.8.4 output multiplier (EU only, not heat)
             final long finalGenerated=Math.addExact(generatedSum,excessHeat);
             final int finalCold=coldIn,finalHot=hotOut,finalConverted=convertedSum,finalWater=waterUsed,finalSteam=steamMade;
             // Decide from the final fluid-adjusted result. Never reject the pre-cooling input heat.
@@ -390,7 +427,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             // Legacy SI single/dual/quad rods contribute 1/2/4 cells; spent fuel contributes none.
             var accidentParts = new ReactorCycle.Part[54];
             for (int i = 0; i < 54; i++) if (i % 9 < columns) accidentParts[i] = ReactorInventory.read(replacement[i]);
-            var blastProfile = com.miophas.singularity_iteration.core.runtime.reactor.ReactorBlastProfile.calculate(
+            var blastProfile = ReactorBlastProfile.calculate(
                 accidentParts, Singularity_Iteration_Config.REACTOR_EXPLOSION_MULTIPLIER.get(),
                 Singularity_Iteration_Config.REACTOR_EXPLOSION_POWER_LIMIT.get());
             hem = blastProfile.heatEffectModifier();
@@ -412,11 +449,11 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             else{
                 // 0.1.10.12: one blackbox sample per committed cycle
                 long partHeat=0,partCapacity=0;int rods=0,coolingParts=0,meltedCount=0,expired=0;
-                var after=new com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.Slot[54];
+                var after=new ReactorBlackbox.Slot[54];
                 for(int i=0;i<54;i++){
                     var p=accidentParts[i];
-                    after[i]=i%9<columns?com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.Slot.of(replacement[i],p)
-                        :com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.Slot.EMPTY.withFlags(com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.FLAG_OUTSIDE);
+                    after[i]=i%9<columns?ReactorBlackbox.Slot.of(replacement[i],p)
+                        :ReactorBlackbox.Slot.EMPTY.withFlags(ReactorBlackbox.FLAG_OUTSIDE);
                     if(p==null)continue;
                     if(p.profile().storesHeat()){partHeat+=p.stored();partCapacity+=p.profile().capacity();}
                     if(p.profile().kind()==ReactorCycle.Kind.FUEL&&p.remaining()>0)rods++;
@@ -426,7 +463,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
                 int unloaded=0;
                 for(var side:Direction.values()){var at=worldPosition.relative(side);
                     if(((ServerLevel)level).getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4)==null)unloaded++;}
-                blackbox.record(new com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.Sample(level.getGameTime(),
+                blackbox.record(new ReactorBlackbox.Sample(level.getGameTime(),
                     hullBefore,Math.min(finalHull,finalResult.maxHullHeat()),finalResult.maxHullHeat(),generatedSum,emittedSum,excessHeat,
                     finalEu,feeds,columns,unloaded,poweredOn,liquid,finalCold,finalHot,liquid?fluid.FLUID_CAPACITY:0,finalConverted,
                     coolBudget,finalCoolUsed,0,0,partHeat,partCapacity,
@@ -462,18 +499,18 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         if(power>=0.7F){
             // 7x7x7 around the reactor. 0.1.10.4: radiation damage (the nano toxin filter applies), and a
             // full hazmat suit or a full quantum suit protects completely (was magic damage nothing stopped)
-            var area=new net.minecraft.world.phys.AABB(worldPosition.getX()-3,worldPosition.getY()-3,worldPosition.getZ()-3,
+            var area=new AABB(worldPosition.getX()-3,worldPosition.getY()-3,worldPosition.getZ()-3,
                 worldPosition.getX()+4,worldPosition.getY()+4,worldPosition.getZ()+4);
-            for(var entity:server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,area)){
+            for(var entity:server.getEntitiesOfClass(LivingEntity.class,area)){
                 int dose=(int)(random.nextInt(4)*hem);
-                if(dose<=0||com.miophas.singularity_iteration.common.util.RadiationProtectionUtil.isRadiationProtected(entity))continue;
+                if(dose<=0||RadiationProtectionUtil.isRadiationProtected(entity))continue;
                 // 0.1.10.5: lead (and weaker shielding blocks) between the reactor and the creature
-                double through=com.miophas.singularity_iteration.common.util.RadiationShielding.transmission(server,
-                    com.miophas.singularity_iteration.common.util.RadiationShielding.centre(worldPosition),entity,worldPosition);
+                double through=RadiationShielding.transmission(server,
+                    RadiationShielding.centre(worldPosition),entity,worldPosition);
                 float damage=(float)(dose*through);
                 if(damage<0.25F)continue;
-                entity.hurt(new net.minecraft.world.damagesource.DamageSource(server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
-                    .getHolderOrThrow(com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes.RADIATION)),damage);
+                entity.hurt(new DamageSource(server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                    .getHolderOrThrow(mio_icif_DamageTypes.RADIATION)),damage);
             }
         }
         if(power>=0.5F&&random.nextFloat()<=hem)evaporate(server,randomCoord(server,2));
@@ -481,7 +518,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             var at=randomCoord(server,2);
             var state=server.getBlockState(at);
             if(server.getBlockEntity(at)==null&&!state.is(HEAT_IMMUNE)&&flammable(state))
-                server.setBlockAndUpdate(at,net.minecraft.world.level.block.Blocks.FIRE.defaultBlockState());
+                server.setBlockAndUpdate(at,Blocks.FIRE.defaultBlockState());
         }
     }
     /**
@@ -489,8 +526,8 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
      * construction foam and its walls, the reactor, its chambers, the pressure vessel and its interface
      * blocks, the coolant injectors. Blocks with a block entity and unbreakable blocks are skipped as before.
      */
-    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> HEAT_IMMUNE=net.minecraft.tags.TagKey.create(
-        net.minecraft.core.registries.Registries.BLOCK,net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif","reactor_heat_immune"));
+    public static final TagKey<Block> HEAT_IMMUNE=TagKey.create(
+        Registries.BLOCK,ResourceLocation.fromNamespaceAndPath("mio_icif","reactor_heat_immune"));
     /**
      * 50 % stage: water at the spot boils away. 0.1.10.4: a waterlogged block only loses its water (before,
      * removeBlock replaced a waterlogged block, e.g. stairs, with a water source); kelp, seagrass and bubble
@@ -498,14 +535,14 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
      */
     private static void evaporate(ServerLevel server,BlockPos at){
         var state=server.getBlockState(at);
-        if(!state.getFluidState().is(net.minecraft.world.level.material.Fluids.WATER)||state.is(HEAT_IMMUNE))return;
-        if(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock){
-            server.setBlockAndUpdate(at,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-        }else if(state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)){
-            if(state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED))
-                server.setBlockAndUpdate(at,state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,false));
+        if(!state.getFluidState().is(Fluids.WATER)||state.is(HEAT_IMMUNE))return;
+        if(state.getBlock() instanceof LiquidBlock){
+            server.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());
+        }else if(state.hasProperty(BlockStateProperties.WATERLOGGED)){
+            if(state.getValue(BlockStateProperties.WATERLOGGED))
+                server.setBlockAndUpdate(at,state.setValue(BlockStateProperties.WATERLOGGED,false));
         }else if(server.getBlockEntity(at)==null&&state.getDestroySpeed(server,at)>=0){
-            server.setBlockAndUpdate(at,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            server.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());
         }
     }
     /** IC2 getRandCoord：2 格半径内的随机坐标，且不等于反应堆自身位置。 */
@@ -523,25 +560,25 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
      */
     private void igniteOrLava(ServerLevel server,BlockPos at){
         var state=server.getBlockState(at);
-        if(state.isAir()){server.setBlockAndUpdate(at,net.minecraft.world.level.block.Blocks.FIRE.defaultBlockState());return;}
-        if(state.is(HEAT_IMMUNE)||state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)return;
+        if(state.isAir()){server.setBlockAndUpdate(at,Blocks.FIRE.defaultBlockState());return;}
+        if(state.is(HEAT_IMMUNE)||state.getBlock() instanceof LiquidBlock)return;
         if(state.getDestroySpeed(server,at)<0||server.getBlockEntity(at)!=null)return;
         server.setBlockAndUpdate(at,lavaMaterial(state)
-            ?net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState()
-            :net.minecraft.world.level.block.Blocks.FIRE.defaultBlockState());
+            ?Blocks.LAVA.defaultBlockState()
+            :Blocks.FIRE.defaultBlockState());
     }
     /** IC2 用 Material 判定金属/岩石等硬方块为岩浆源；1.21 以方块标签近似。 */
-    private static boolean lavaMaterial(net.minecraft.world.level.block.state.BlockState state){
-        return state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)||state.is(net.minecraft.tags.BlockTags.BASE_STONE_NETHER)
-            ||state.is(net.minecraft.tags.BlockTags.STONE_BRICKS)||state.is(net.minecraft.tags.BlockTags.BEACON_BASE_BLOCKS)
-            ||state.is(net.minecraft.tags.BlockTags.IMPERMEABLE)||state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE);
+    private static boolean lavaMaterial(BlockState state){
+        return state.is(BlockTags.BASE_STONE_OVERWORLD)||state.is(BlockTags.BASE_STONE_NETHER)
+            ||state.is(BlockTags.STONE_BRICKS)||state.is(BlockTags.BEACON_BASE_BLOCKS)
+            ||state.is(BlockTags.IMPERMEABLE)||state.is(BlockTags.MINEABLE_WITH_PICKAXE);
     }
     /** IC2 的 Material.wood / leaves / plants 等价物，对应 0.4 档的引燃集合。 */
-    private static boolean flammable(net.minecraft.world.level.block.state.BlockState state){
-        return state.is(net.minecraft.tags.BlockTags.PLANKS)||state.is(net.minecraft.tags.BlockTags.LOGS)
-            ||state.is(net.minecraft.tags.BlockTags.LEAVES)||state.is(net.minecraft.tags.BlockTags.SAPLINGS)
-            ||state.is(net.minecraft.tags.BlockTags.FLOWERS)||state.is(net.minecraft.tags.BlockTags.CROPS)
-            ||state.is(net.minecraft.tags.BlockTags.REPLACEABLE_BY_TREES);
+    private static boolean flammable(BlockState state){
+        return state.is(BlockTags.PLANKS)||state.is(BlockTags.LOGS)
+            ||state.is(BlockTags.LEAVES)||state.is(BlockTags.SAPLINGS)
+            ||state.is(BlockTags.FLOWERS)||state.is(BlockTags.CROPS)
+            ||state.is(BlockTags.REPLACEABLE_BY_TREES);
     }
     // ---- 0.1.10.12 accident audit
 
@@ -553,16 +590,16 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         if(!(level instanceof ServerLevel server))return 0;
         try{
             boolean blastsOff=Singularity_Iteration_Config.REACTOR_EXPLOSION_POWER_LIMIT.get()<=0||Singularity_Iteration_Config.REACTOR_EXPLOSION_MULTIPLIER.get()<=0;
-            String type=blastsOff?com.miophas.singularity_iteration.common.reactor.audit.ReactorIncidents.CONTAINED
+            String type=blastsOff?ReactorIncidents.CONTAINED
                 :trigger!=null&&trigger.effect()==ReactorAccidentLatch.Effect.NUCLEAR_TERRAIN&&Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get()
-                ?com.miophas.singularity_iteration.common.reactor.audit.ReactorIncidents.NUCLEAR
-                :com.miophas.singularity_iteration.common.reactor.audit.ReactorIncidents.LOCAL;
-            return com.miophas.singularity_iteration.common.reactor.audit.ReactorIncidents.record(server,worldPosition,blackbox,
-                new com.miophas.singularity_iteration.common.reactor.audit.ReactorIncidents.Facts(type,server.getGameTime(),auditOwner,auditOwnerName,
+                ?ReactorIncidents.NUCLEAR
+                :ReactorIncidents.LOCAL;
+            return ReactorIncidents.record(server,worldPosition,blackbox,
+                new ReactorIncidents.Facts(type,server.getGameTime(),auditOwner,auditOwnerName,
                     trigger==null?0:trigger.powerMillis(),mode.getName(),feedRate,heat.getHeatStored(),heat.getMaxHeatStored()));
         }catch(RuntimeException error){
             // the audit must never stop the accident itself
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Reactor incident record failed at {}",worldPosition,error);
+            Singularity_Iteration.LOGGER.error("Reactor incident record failed at {}",worldPosition,error);
             return 0;
         }
     }
@@ -576,11 +613,11 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         long max=heat.getMaxHeatStored();
         if(!isRunning()&&(max<=0||heat.getHeatStored()*10<max))return;
         try{
-            com.miophas.singularity_iteration.common.reactor.audit.ReactorIncidents.record((ServerLevel)level,worldPosition,blackbox,
-                new com.miophas.singularity_iteration.common.reactor.audit.ReactorIncidents.Facts(com.miophas.singularity_iteration.common.reactor.audit.ReactorIncidents.REMOVED,
+            ReactorIncidents.record((ServerLevel)level,worldPosition,blackbox,
+                new ReactorIncidents.Facts(ReactorIncidents.REMOVED,
                     level.getGameTime(),auditOwner,auditOwnerName,0,mode.getName(),feedRate,heat.getHeatStored(),max));
         }catch(RuntimeException error){
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Reactor removal record failed at {}",worldPosition,error);
+            Singularity_Iteration.LOGGER.error("Reactor removal record failed at {}",worldPosition,error);
         }
     }
 
@@ -588,9 +625,9 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     private void dropBlackbox(ServerLevel server){
         try{
             if(incidentId==0)incidentId=recordIncident(accident.trigger());
-            com.miophas.singularity_iteration.common.reactor.audit.ReactorIncidents.dropBlackbox(server,worldPosition,incidentId);
+            ReactorIncidents.dropBlackbox(server,worldPosition,incidentId);
         }catch(RuntimeException error){
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Reactor blackbox drop failed at {}",worldPosition,error);
+            Singularity_Iteration.LOGGER.error("Reactor blackbox drop failed at {}",worldPosition,error);
         }
     }
 
@@ -611,18 +648,18 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             if(live())server.removeBlock(worldPosition,false);
             accident.closeEffect();
             dropBlackbox(server);   // 0.1.10.12
-            com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(server,worldPosition,"meltdown","reactor_meltdown");
+            MioAchievements.at(server,worldPosition,"meltdown","reactor_meltdown");
         }catch(RuntimeException|Error effectFailure){
             if(accident.state()==ReactorAccidentLatch.State.DISPATCHING)accident.markUncertain();
             if(live()){failure=accidentFailure()+": "+effectFailure.getClass().getSimpleName();dirty();}
         }
     }
     private void dispatchNuclearAccident(ServerLevel server,ReactorAccidentLatch.Trigger trigger){
-        com.miophas.singularity_iteration.common.reactor.ReactorBlastEffects.Prepared blast;
+        ReactorBlastEffects.Prepared blast;
         ItemStack[] contents=new ItemStack[54];
         try{
             for(int i=0;i<54;i++)contents[i]=itemHandler.getStackInSlot(i).copy();
-            blast=com.miophas.singularity_iteration.common.reactor.ReactorBlastEffects.tryPrepare(server,worldPosition,trigger.terrainPower());
+            blast=ReactorBlastEffects.tryPrepare(server,worldPosition,trigger.terrainPower());
         }catch(RuntimeException admissionFailure){
             failure="Reactor blast admission deferred: "+admissionFailure.getClass().getSimpleName();dirty();
             return;
@@ -634,7 +671,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             failure=accidentFailure();rate=EnergyAmount.ZERO;frameUsed=EnergyAmount.ZERO;cycleVerified=false;syncOutputGate();dirty();
             // Consume components only after successful admission; do not scatter radioactive fuel as drops.
             for(int i=0;i<54;i++)if(!contents[i].isEmpty())itemHandler.setStackInSlot(i,ItemStack.EMPTY);
-            if(!server.setBlock(worldPosition,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3))
+            if(!server.setBlock(worldPosition,Blocks.AIR.defaultBlockState(),3))
                 throw new IllegalStateException("Reactor block removal rejected");
             removed=true;
             accident.closeEffect();
@@ -647,10 +684,10 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
                         accident.releaseEffect();dirty();
                     }catch(RuntimeException restoreFailure){
                         if(accident.state()==ReactorAccidentLatch.State.DISPATCHING)accident.markUncertain();
-                        com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Reactor blast rollback failed at {}",worldPosition,restoreFailure);
+                        Singularity_Iteration.LOGGER.error("Reactor blast rollback failed at {}",worldPosition,restoreFailure);
                     }
                 }else if(accident.state()==ReactorAccidentLatch.State.DISPATCHING)accident.markUncertain();
-                com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Reactor blast source commit failed at {}",worldPosition,failure);
+                Singularity_Iteration.LOGGER.error("Reactor blast source commit failed at {}",worldPosition,failure);
                 return;
             }
             if(accident.state()==ReactorAccidentLatch.State.DISPATCHING)accident.markUncertain();
@@ -658,9 +695,9 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         blast.present();
         dropBlackbox(server);   // 0.1.10.12
         try{
-            com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(server,worldPosition,"meltdown","reactor_meltdown");
+            MioAchievements.at(server,worldPosition,"meltdown","reactor_meltdown");
         }catch(RuntimeException presentationFailure){
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Reactor meltdown advancement failed at {}",worldPosition,presentationFailure);
+            Singularity_Iteration.LOGGER.error("Reactor meltdown advancement failed at {}",worldPosition,presentationFailure);
         }
     }
     @Override public CustomEUEnergyStorage ownedEnergy(){return energyStorage;}
@@ -686,7 +723,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     @Override public long getPowerOutput(){return MAX_EXTRACT;}
     @Override public int getFuelBurnTime(ItemStack stack){return 0;}
     public HeatStorage getHeatStorage(){return heat;}
-    public com.miophas.singularity_iteration.core.runtime.reactor.GuardedReactorHeat getHeatStorageCapability(Direction side){return heatPort;}
+    public GuardedReactorHeat getHeatStorageCapability(Direction side){return heatPort;}
     @Override public long getCurrentHeat(){return heat.getHeatStored();}
     @Override public long getMaxHeat(){return heat.getMaxHeatStored();}
     @Override public double getCurrentTemperature(){return heat.getTemperature();}
@@ -732,24 +769,24 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     public NonNullList<ItemStack> getReactorItems(){return ((ReactorItems)itemHandler).contents();}
     // ---- 0.1.11.76: the layout guide exported from a reactor config card (see ReactorLayoutGuide). Slot -> item id, null = no
     // guide for the slot. It is only shown and used by the one-click fill; it never changes what the reactor accepts.
-    private final net.minecraft.resources.ResourceLocation[] layoutGuide=new net.minecraft.resources.ResourceLocation[SLOT_COUNT];
+    private final ResourceLocation[] layoutGuide=new ResourceLocation[SLOT_COUNT];
     private static final String LAYOUT_GUIDE_TAG="scex_layout_guide";
     /** The guided item id of a slot, or null. */
-    public @org.jetbrains.annotations.Nullable net.minecraft.resources.ResourceLocation layoutGuideAt(int slot){return slot>=0&&slot<SLOT_COUNT?layoutGuide[slot]:null;}
+    public @org.jetbrains.annotations.Nullable ResourceLocation layoutGuideAt(int slot){return slot>=0&&slot<SLOT_COUNT?layoutGuide[slot]:null;}
     public boolean hasLayoutGuide(){for(var id:layoutGuide)if(id!=null)return true;return false;}
     /** Replaces the guide with a layout (null or empty clears it). */
-    public void setLayoutGuide(@org.jetbrains.annotations.Nullable com.miophas.singularity_iteration.common.item.component.ReactorLayout layout){
-        java.util.Arrays.fill(layoutGuide,null);
+    public void setLayoutGuide(@org.jetbrains.annotations.Nullable ReactorLayout layout){
+        Arrays.fill(layoutGuide,null);
         if(layout!=null)for(var e:layout.entries())layoutGuide[e.slot()]=e.item();
         dirty();
     }
-    public com.miophas.singularity_iteration.common.item.component.ReactorLayout layoutGuide(){
-        var out=new ArrayList<com.miophas.singularity_iteration.common.item.component.ReactorLayout.Entry>();
-        for(int i=0;i<SLOT_COUNT;i++)if(layoutGuide[i]!=null)out.add(new com.miophas.singularity_iteration.common.item.component.ReactorLayout.Entry(i,layoutGuide[i]));
-        return new com.miophas.singularity_iteration.common.item.component.ReactorLayout(out);
+    public ReactorLayout layoutGuide(){
+        var out=new ArrayList<ReactorLayout.Entry>();
+        for(int i=0;i<SLOT_COUNT;i++)if(layoutGuide[i]!=null)out.add(new ReactorLayout.Entry(i,layoutGuide[i]));
+        return new ReactorLayout(out);
     }
     @Override public int getMaxStackSize(){return 1;}
-    @Override public int[] getSlotsForFace(Direction side){return java.util.stream.IntStream.range(0,54).toArray();}
+    @Override public int[] getSlotsForFace(Direction side){return IntStream.range(0,54).toArray();}
     @Override public boolean canPlaceItemThroughFace(int slot,ItemStack stack,Direction side){return operational()&&itemHandler.isItemValid(slot,stack);}
     @Override public boolean canTakeItemThroughFace(int slot,ItemStack stack,Direction side){return operational();}
     @Override public IItemHandler getItemHandlerCapability(Direction side){return automation;}
@@ -772,13 +809,13 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         boolean wasFluid=mode==mio_icif_reactor_mode.FLUID;
         structure=manager;setReactorMode(manager!=null&&manager.isValid()?mio_icif_reactor_mode.FLUID:mio_icif_reactor_mode.GENERATOR);
         // 0.1.11.79: a reactor that just became a fluid reactor (not one loaded in fluid mode) grants "A More Advanced Reactor" nearby
-        if(!wasFluid&&mode==mio_icif_reactor_mode.FLUID&&level!=null&&!level.isClientSide)com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(level,worldPosition,"fluid_reactor","formed");
+        if(!wasFluid&&mode==mio_icif_reactor_mode.FLUID&&level!=null&&!level.isClientSide)MioAchievements.at(level,worldPosition,"fluid_reactor","formed");
     }
     public void onMultiblockBroken(){structure=null;setReactorMode(mio_icif_reactor_mode.GENERATOR);}
     public mio_icif_multiblock_manager<mio_icif_fluid_reactor_validator> getFluidReactorMultiblock(){return structure;}
     public mio_icif_reactor_mode getReactorMode(){return mode;}
     @Override public IReactorAPI.ReactorMode getApiReactorMode(){return mode==mio_icif_reactor_mode.FLUID?IReactorAPI.ReactorMode.FLUID:IReactorAPI.ReactorMode.GENERATOR;}
-    public void setReactorMode(mio_icif_reactor_mode next){var before=mode;mode=java.util.Objects.requireNonNull(next);rate=EnergyAmount.ZERO;syncOutputGate();dirty();if(before!=next&&level!=null)level.invalidateCapabilities(worldPosition);}
+    public void setReactorMode(mio_icif_reactor_mode next){var before=mode;mode=Objects.requireNonNull(next);rate=EnergyAmount.ZERO;syncOutputGate();dirty();if(before!=next&&level!=null)level.invalidateCapabilities(worldPosition);}
     // the full block scan runs in refreshStructure() once per 20-tick cycle and block edits invalidate the
     // structure through the multiblock manager; this is called every tick and per fluid capability query
     @Override public boolean isValidFluidReactorStructure(){return structure!=null&&structure.isValid()&&level!=null;}
@@ -811,9 +848,9 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             scramSetpoint=tag.contains("scex_scram_setpoint")?Math.max(MIN_SETPOINT,Math.min(MAX_SETPOINT,tag.getInt("scex_scram_setpoint"))):MAX_SETPOINT;   // 0.1.11.21
             tripped=tag.getBoolean("scex_scram_tripped");
             // 0.1.11.76: the layout guide; a bad entry is skipped (the guide is advice, never a reason to hold the reactor)
-            java.util.Arrays.fill(layoutGuide,null);
+            Arrays.fill(layoutGuide,null);
             for(Tag raw:tag.getList(LAYOUT_GUIDE_TAG,Tag.TAG_COMPOUND)){CompoundTag entry=(CompoundTag)raw;int slot=entry.getByte("Slot")&255;
-                var id=net.minecraft.resources.ResourceLocation.tryParse(entry.getString("Item"));if(slot<SLOT_COUNT&&id!=null)layoutGuide[slot]=id;}
+                var id=ResourceLocation.tryParse(entry.getString("Item"));if(slot<SLOT_COUNT&&id!=null)layoutGuide[slot]=id;}
             auditOwner=tag.hasUUID("AuditOwner")?tag.getUUID("AuditOwner"):null;auditOwnerName=tag.getString("AuditOwnerName");   // 0.1.10.12
             long stored=tag.getLong("HeatStored");if(stored<0){hold.put("invalid_heat",tag.get("HeatStored").copy());stored=0;}heat.setHeat(stored);
             long max=tag.getLong("MaxHeatStored");heat.setCapacity(max>0?max:10000);
@@ -836,7 +873,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
                     if(slot<0||slot>=54||seen[slot]||parsed.isEmpty()){hold.put("invalid_inventory",inventory.copy());continue;}seen[slot]=true;
                 }
                 if(tag.contains("ReactorItems",Tag.TAG_LIST)){
-                    ItemStack[] legacy=new ItemStack[54];java.util.Arrays.fill(legacy,ItemStack.EMPTY);ListTag items=tag.getList("ReactorItems",Tag.TAG_COMPOUND);boolean valid=true;boolean[] legacySeen=new boolean[54];
+                    ItemStack[] legacy=new ItemStack[54];Arrays.fill(legacy,ItemStack.EMPTY);ListTag items=tag.getList("ReactorItems",Tag.TAG_COMPOUND);boolean valid=true;boolean[] legacySeen=new boolean[54];
                     for(int i=0;i<items.size();i++){var entry=items.getCompound(i);int slot=entry.getByte("Slot")&255;var parsed=ItemStack.parse(s.registries(),entry);
                         if(slot>=54||legacySeen[slot]||parsed.isEmpty()){valid=false;continue;}legacySeen[slot]=true;legacy[slot]=parsed.get();}
                     for(int i=0;i<54;i++)valid&=ItemStack.matches(legacy[i],itemHandler.getStackInSlot(i));
@@ -856,7 +893,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
                         catch(IllegalArgumentException stillInvalid){/* keeps the hold */}
                     }
                     if(version==2){
-                        if(!own.getAllKeys().equals(java.util.Set.of("version","rate","rate_fraction","hold","failure","accident")))hold.put("unknown_reactor_fields",own.copy());
+                        if(!own.getAllKeys().equals(Set.of("version","rate","rate_fraction","hold","failure","accident")))hold.put("unknown_reactor_fields",own.copy());
                         if(!own.contains("version",Tag.TAG_INT)||!own.contains("rate",Tag.TAG_LONG)||!own.contains("rate_fraction",Tag.TAG_LONG)
                             ||!own.contains("hold",Tag.TAG_COMPOUND)||!own.contains("failure",Tag.TAG_STRING))hold.put("invalid_reactor_fields",own.copy());
                         try{
@@ -891,13 +928,13 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         int version=tag.getInt("version");
         var state=ReactorAccidentLatch.State.valueOf(tag.getString("state"));
         if(state==ReactorAccidentLatch.State.OPEN){
-            if(!tag.getAllKeys().equals(java.util.Set.of("version","state")))throw new IllegalArgumentException("Unexpected open accident payload");
+            if(!tag.getAllKeys().equals(Set.of("version","state")))throw new IllegalArgumentException("Unexpected open accident payload");
             return new ReactorAccidentLatch();
         }
         var expected=switch(version){
-            case 1->java.util.Set.of("version","state","final_heat","final_capacity","game_time","effect");
-            case 2->java.util.Set.of("version","state","final_heat","final_capacity","game_time","effect","explosive_cells","containment_plates");
-            default->java.util.Set.of("version","state","final_heat","final_capacity","game_time","effect","power_millis");};
+            case 1->Set.of("version","state","final_heat","final_capacity","game_time","effect");
+            case 2->Set.of("version","state","final_heat","final_capacity","game_time","effect","explosive_cells","containment_plates");
+            default->Set.of("version","state","final_heat","final_capacity","game_time","effect","power_millis");};
         if(!tag.getAllKeys().equals(expected)
             ||!tag.contains("final_heat",Tag.TAG_LONG)||!tag.contains("final_capacity",Tag.TAG_LONG)
             ||!tag.contains("game_time",Tag.TAG_LONG)||!tag.contains("effect",Tag.TAG_STRING))throw new IllegalArgumentException("Invalid accident trigger payload");
@@ -915,7 +952,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     /** 0.1.11.13: comparator by the hull heat (the share of the maximum). */
     @Override
     public int comparatorSignal() {
-        return com.miophas.singularity_iteration.core.api.machine.IComparatorSource.fill(getCurrentHeat(), getMaxHeat());
+        return IComparatorSource.fill(getCurrentHeat(), getMaxHeat());
     }
 
     /** 0.1.11.13: rated output = the output of the current layout (its nameplate rate is 0). */

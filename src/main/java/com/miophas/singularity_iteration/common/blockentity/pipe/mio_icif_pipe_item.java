@@ -19,9 +19,16 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import java.util.WeakHashMap;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.UUID;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /** R53: bounded, server-owned custody and endpoint routing. Old buffer keys remain readable. */
-public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
+public class mio_icif_pipe_item extends mio_icif_pipe_default implements BlockEntityCapabilities.ItemOwner {
     public enum PipeMode { INPUT, TRANSPORT }
     public static final String PIPE_TYPE = "item";
     public static final int TRANSFER_RATE = 1, MAX_TRANSFER_RATE = 64, TRANSFER_COOLDOWN = 8;
@@ -31,7 +38,7 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.mio
     private static final WeakHashMap<Level, WorkWindow> WINDOWS = new WeakHashMap<>();
     private static final class WorkWindow {
         long tick = Long.MIN_VALUE;
-        final java.util.ArrayDeque<java.lang.ref.WeakReference<mio_icif_pipe_item>> waiting = new java.util.ArrayDeque<>();
+        final ArrayDeque<WeakReference<mio_icif_pipe_item>> waiting = new ArrayDeque<>();
         final WeakHashMap<mio_icif_pipe_item, Boolean> searching = new WeakHashMap<>();
     }
     private boolean queued;
@@ -74,7 +81,7 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.mio
     }
     protected boolean canWork() {
         if (isRemoved() || !(level instanceof ServerLevel server) || !server.getServer().isSameThread()) return false;
-        return server.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(worldPosition)) && loaded(worldPosition) == this;
+        return server.shouldTickBlocksAt(ChunkPos.asLong(worldPosition)) && loaded(worldPosition) == this;
     }
     private WorkWindow window() { return WINDOWS.computeIfAbsent(level, ignored -> new WorkWindow()); }
     private int allowance() {
@@ -91,14 +98,14 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.mio
                 if(pipe.isRemoved()){pipe.queued=false;continue;}
                 if(pipe.grantedTick==now){pipe.queued=false;continue;}
                 if(!pipe.bufferItem.isEmpty()) {
-                    if(w.searching.size()>=MAX_WORLD_SEARCHES){w.waiting.add(new java.lang.ref.WeakReference<>(pipe));continue;}
+                    if(w.searching.size()>=MAX_WORLD_SEARCHES){w.waiting.add(new WeakReference<>(pipe));continue;}
                     w.searching.put(pipe,Boolean.TRUE);
                 }
                 pipe.queued=false;pipe.grantedTick=now;remaining--;
             }
         }
         if(grantedTick==now){grantedTick=Long.MIN_VALUE;return PIPE_WORK;}
-        if(!queued){queued=true;w.waiting.add(new java.lang.ref.WeakReference<>(this));}
+        if(!queued){queued=true;w.waiting.add(new WeakReference<>(this));}
         return 0;
     }
     /**
@@ -121,7 +128,7 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.mio
     protected BlockEntity loaded(BlockPos at) {
         if(!(level instanceof ServerLevel server)) return null;
         var chunk=server.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
-        return chunk==null ? null : chunk.getBlockEntity(at, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK);
+        return chunk==null ? null : chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK);
     }
     protected mio_icif_pipe_item linkedPipe(Direction side) {
         if(isDirectionBlocked(side) || !isConnected(side)) return null;
@@ -205,7 +212,7 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.mio
             int slot=sourceSlot++;
             ItemStack quote=handler.extractItem(slot,Math.min(MAX_TRANSFER_RATE,extractionLimit()),true);
             if(quote.isEmpty()) continue;
-            uncertain=quote.copy();uncertainPhase="extract";uncertainId=java.util.UUID.randomUUID().toString();
+            uncertain=quote.copy();uncertainPhase="extract";uncertainId=UUID.randomUUID().toString();
             sourceContainer=worldPosition.relative(side);bufferFromDirection=side;dirty();
             ItemStack actual=handler.extractItem(slot,Math.min(quote.getCount(),MAX_TRANSFER_RATE),false);
             bufferItem=actual.copy();sourceContainer=worldPosition.relative(side);bufferFromDirection=side;
@@ -217,7 +224,7 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.mio
     protected int deliver(IItemHandler target,int slot,int requested) {
         if(bufferItem.isEmpty() || requested<=0 || !uncertainPhase.isEmpty()) return 0;
         int amount=Math.min(MAX_TRANSFER_RATE,Math.min(bufferItem.getCount(),requested));
-        uncertain=bufferItem.copyWithCount(amount);uncertainPhase="insert";uncertainId=java.util.UUID.randomUUID().toString();
+        uncertain=bufferItem.copyWithCount(amount);uncertainPhase="insert";uncertainId=UUID.randomUUID().toString();
         bufferItem=bufferItem.copyWithCount(bufferItem.getCount()-amount);dirty();
         ItemStack remaining=target.insertItem(slot,uncertain.copy(),false);
         if(!ItemPipeRoute.validRemainder(uncertain,remaining)) {
@@ -250,7 +257,7 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.mio
         boolean changed=isConnected(side)!=connected;super.setConnection(side,connected);
         if(changed)invalidateObservedRoutes();
     }
-    @Override public void setRemoved() { markForUpdate();java.util.Arrays.fill(neighbors,null);super.setRemoved(); }
+    @Override public void setRemoved() { markForUpdate();Arrays.fill(neighbors,null);super.setRemoved(); }
     @Override public void onLoad() { super.onLoad();markForUpdate();if(hasUncertainTransfer())dirty(); }
     @Override public String getPipeTypeString() { return PIPE_TYPE; }
     public IItemHandler getItemHandlerCapability(@Nullable Direction side) { return handlers[side==null?6:side.ordinal()]; }
@@ -344,7 +351,7 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements com.mio
             unparsedUncertain=uncertain.isEmpty() && tag.contains("scex_pipe_uncertain") ? tag.get("scex_pipe_uncertain").copy() : null;
             if(uncertainPhase.isEmpty() && (unparsedBuffer!=null || tag.contains("scex_pipe_uncertain") || tag.contains("scex_pipe_phase")))uncertainPhase="unmapped";
             uncertainId=uncertainPhase.isEmpty()?"":tag.getString("scex_pipe_transfer_id");
-            if(!uncertainPhase.isEmpty() && uncertainId.isEmpty())uncertainId=java.util.UUID.randomUUID().toString();
+            if(!uncertainPhase.isEmpty() && uncertainId.isEmpty())uncertainId=UUID.randomUUID().toString();
         }
     }
 

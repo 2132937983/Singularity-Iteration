@@ -17,6 +17,7 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
+import com.miophas.singularity_iteration.common.suit.ManeuverMode;
 
 /** Retains the SI-declared quantum flight feature using the independently tested controller. */
 @SuppressWarnings("deprecation")
@@ -39,7 +40,7 @@ public class mio_icif_chestplate_quantum extends mio_icif_armor_elc implements I
                 new ArmorFeatureInfo(EquipmentSlot.CHEST, "fire_resistance", "tooltip.mio_icif.armor.feature_fire_resistance"),
                 new ArmorFeatureInfo(EquipmentSlot.CHEST, IJetpackItem.FEATURE_MODE_KEY,
                         "tooltip.mio_icif.armor.feature_jetpack_mode", modeName(stack)),
-                new ArmorFeatureInfo(EquipmentSlot.CHEST, com.miophas.singularity_iteration.common.suit.ManeuverMode.FEATURE,
+                new ArmorFeatureInfo(EquipmentSlot.CHEST, ManeuverMode.FEATURE,
                         "tooltip.mio_icif.armor.feature_special_maneuver"));
     }
 

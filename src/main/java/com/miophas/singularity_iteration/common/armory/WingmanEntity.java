@@ -45,6 +45,51 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.armory.blade.BladeResources;
+import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_electric_plasma_gun;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_rocket_launcher;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_tool_elc;
+import com.miophas.singularity_iteration.common.suit.ManeuverMode;
+import com.miophas.singularity_iteration.common.suit.core.LegacyArmor;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies;
+import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
+import com.miophas.singularity_iteration.core.api.item.IElectricArmorItem;
+import com.miophas.singularity_iteration.core.api.item.IElectricToolItem;
+import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Wingman (0.1.8.0): a stored Armory suit that flies as an empty-suit drone next to its owner.
@@ -116,7 +161,7 @@ public class WingmanEntity extends Mob {
     /** 0.1.11.318 (T3): the shield in percent (bits 0 to 7) and the low-power flag (bit 8), for the clients. */
     private static final EntityDataAccessor<Integer> DATA_VITALS = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.INT);
     /** 0.1.11.309 (audit U7): the owner, for the clients (only its owner sees the lasting lock marker). */
-    private static final EntityDataAccessor<java.util.Optional<UUID>> DATA_OWNER = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Optional<UUID>> DATA_OWNER = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     public static final int SLASH_COMBO = 0, SLASH_DASH = 1, SLASH_ARTS = 2;
 
     // server state (saved)
@@ -163,7 +208,7 @@ public class WingmanEntity extends Mob {
         // 0.1.11.52 (gaze and Iron Man phase P0, decision one A): the Wingman turns its head itself. The vanilla look control
         // ran after its AI every tick, pulled the head 10 degrees back to the body and set the pitch to 0: in a fight the
         // head swung between the enemy and the body (a "look around") and never looked up or down at it.
-        this.lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
+        this.lookControl = new LookControl(this) {
             @Override
             public void tick() { }
         };
@@ -253,7 +298,7 @@ public class WingmanEntity extends Mob {
         builder.define(DATA_COVER, (byte) 0);
         builder.define(DATA_AIM, (byte) 0);
         builder.define(DATA_VITALS, 0);
-        builder.define(DATA_OWNER, java.util.Optional.empty());
+        builder.define(DATA_OWNER, Optional.empty());
     }
 
     // ------------------------------------------------------------------ accessors
@@ -351,8 +396,8 @@ public class WingmanEntity extends Mob {
         kills++;
         WingmanCallouts.sayKill(this, victim.getName());
         if (rank() > before) {   // 0.1.11.312 (P12): promoted
-            WingmanCallouts.say(this, WingmanCallouts.Kind.RANK_UP, net.minecraft.network.chat.Component.translatable(WingmanRank.key(rank())));
-            if (level() instanceof ServerLevel sl) sl.sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING, getX(), getY() + 1, getZ(), 30, 0.4, 0.6, 0.4, 0.3);
+            WingmanCallouts.say(this, WingmanCallouts.Kind.RANK_UP, Component.translatable(WingmanRank.key(rank())));
+            if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, getX(), getY() + 1, getZ(), 30, 0.4, 0.6, 0.4, 0.3);
         }
     }
     private boolean toldReserveLow;
@@ -465,9 +510,9 @@ public class WingmanEntity extends Mob {
     static boolean wears(ItemStack stack) {
         if (stack.isEmpty() || !stack.isDamageableItem() || stack.getMaxDamage() <= 0) return false;
         var item = stack.getItem();
-        return !(item instanceof com.miophas.singularity_iteration.core.api.item.IBatteryItem
-            || item instanceof com.miophas.singularity_iteration.core.api.item.IElectricArmorItem
-            || item instanceof com.miophas.singularity_iteration.core.api.item.IElectricToolItem);
+        return !(item instanceof IBatteryItem
+            || item instanceof IElectricArmorItem
+            || item instanceof IElectricToolItem);
     }
 
     /** Wears {@code stack} (in {@code slot}) by {@code amount}, keeping its last point of durability. */
@@ -520,7 +565,7 @@ public class WingmanEntity extends Mob {
         int amount = (int) Math.max(1.0F, damage / 4.0F);
         for (EquipmentSlot slot : slots) {
             ItemStack piece = getItemBySlot(slot);
-            if (piece.getItem() instanceof net.minecraft.world.item.ArmorItem && piece.canBeHurtBy(source)) wear(piece, slot, amount);
+            if (piece.getItem() instanceof ArmorItem && piece.canBeHurtBy(source)) wear(piece, slot, amount);
         }
     }
 
@@ -552,15 +597,15 @@ public class WingmanEntity extends Mob {
         if (stateTicks % 20 == 1) {
             for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST}) {
                 ItemStack worn = getItemBySlot(slot);
-                if (!com.miophas.singularity_iteration.common.suit.core.LegacyArmor.isLegacy(worn)) continue;
-                var result = com.miophas.singularity_iteration.common.suit.core.LegacyArmor.convert(worn);
+                if (!LegacyArmor.isLegacy(worn)) continue;
+                var result = LegacyArmor.convert(worn);
                 if (result == null) continue;
-                setItemSlot(slot, result.stack().getItem() instanceof net.minecraft.world.item.ArmorItem ? result.stack() : ItemStack.EMPTY);
-                if (!(result.stack().getItem() instanceof net.minecraft.world.item.ArmorItem)) spawnAtLocation(result.stack());
+                setItemSlot(slot, result.stack().getItem() instanceof ArmorItem ? result.stack() : ItemStack.EMPTY);
+                if (!(result.stack().getItem() instanceof ArmorItem)) spawnAtLocation(result.stack());
                 for (ItemStack extra : result.extras()) spawnAtLocation(extra);
             }
         }
-        if (stateTicks % 20 == 1) entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));   // 0.1.11.309 (audit U7)
+        if (stateTicks % 20 == 1) entityData.set(DATA_OWNER, Optional.ofNullable(owner));   // 0.1.11.309 (audit U7)
         if (!getPassengers().isEmpty()) dropCargo();   // 0.1.11.43: a Fulton cargo of an older save is let go (slow falling)
         if (attackCooldown > 0) attackCooldown--;
         if (deflectCooldown > 0) deflectCooldown--;
@@ -825,8 +870,8 @@ public class WingmanEntity extends Mob {
         }
         Vec3 carry = speedStarved ? Vec3.ZERO : ownerAirborne ? ownerVelocity : new Vec3(ownerVelocity.x, 0, ownerVelocity.z);   // 0.1.11.322 (S5)
         double ownerSpeed = carry.length();
-        boolean specialAir = ownerAirborne && com.miophas.singularity_iteration.common.suit.ManeuverMode.isArmed(player);
-        boolean inWake = specialAir && com.miophas.singularity_iteration.common.suit.ManeuverMode.inPhaseWake(player);
+        boolean specialAir = ownerAirborne && ManeuverMode.isArmed(player);
+        boolean inWake = specialAir && ManeuverMode.inPhaseWake(player);
         double cap = specialAir ? WingmanFlight.slipstreamCap(ownerSpeed, CRUISE, inWake) : WingmanFlight.cap(ownerSpeed, CRUISE);
         // 0.1.11.322 (S3): it brakes as hard as it flies (an owner stopping from speed left it 30 blocks past)
         double baseAccel = specialAir ? WingmanFlight.slipstreamAccel(ownerSpeed, ACCEL, inWake) : WingmanFlight.accel(ownerSpeed, ACCEL);
@@ -896,7 +941,7 @@ public class WingmanEntity extends Mob {
             if (!level.isLoaded(below) || !free(level, feet) || !free(level, feet.above())) return null;
             var floor = level.getBlockState(below).getCollisionShape(level, below);
             if (!floor.isEmpty()) {
-                double top = below.getY() + floor.max(net.minecraft.core.Direction.Axis.Y);
+                double top = below.getY() + floor.max(Direction.Axis.Y);
                 return top > feet.getY() + 0.01 ? null : new Vec3(post.x, top, post.z);
             }
             if (!level.getFluidState(below).isEmpty()) return null;
@@ -1119,7 +1164,7 @@ public class WingmanEntity extends Mob {
     static final int GROUND_SETTLE = 10;
     /** Step height on foot (one block and a little). */
     static final double GROUND_STEP = 1.05;
-    private static final net.minecraft.resources.ResourceLocation GROUND_STEP_ID = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID, "wingman_ground_step");
+    private static final ResourceLocation GROUND_STEP_ID = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_ground_step");
     private int groundVote, hopCooldown;
 
     /** 0.1.11.227 (G3b, decision three A): the stance of the command wheel: automatic, always in the air, or on foot. Saved. */
@@ -1144,11 +1189,11 @@ public class WingmanEntity extends Mob {
         groundVote = 0;
         nav.reset();
         stuck.reset();
-        var step = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
+        var step = getAttribute(Attributes.STEP_HEIGHT);
         if (step != null) {
             step.removeModifier(GROUND_STEP_ID);
-            if (on) step.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(GROUND_STEP_ID,
-                GROUND_STEP - step.getBaseValue(), net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+            if (on) step.addTransientModifier(new AttributeModifier(GROUND_STEP_ID,
+                GROUND_STEP - step.getBaseValue(), AttributeModifier.Operation.ADD_VALUE));
         }
         if (!on && !landed()) setDeltaMovement(getDeltaMovement().add(0, 0.22, 0));   // back into the air
     }
@@ -1352,7 +1397,7 @@ public class WingmanEntity extends Mob {
             target = WingmanTactics.select(this, player, player.position(), 10, valid(target, player, 10) ? target : null,
                 e -> valid(e, player, 10) && (e instanceof Mob m && (m.getTarget() == player || m.getTarget() == this)   // 0.1.11.307 (C2)
                     || e == player.getLastHurtByMob()
-                    || e instanceof net.minecraft.world.entity.monster.Creeper && e.distanceTo(player) < 7));
+                    || e instanceof Creeper && e.distanceTo(player) < 7));
             // 0.1.8.4: body-block a hostile that closes in on the owner, even before it strikes
             if (target == null) target = hunterOf(player, 6 * modules.hunt());   // 0.1.11.312 (P6): threat sensor
         }
@@ -1485,7 +1530,7 @@ public class WingmanEntity extends Mob {
                 List.of(getItemBySlot(EquipmentSlot.CHEST), getItemBySlot(EquipmentSlot.HEAD), getItemBySlot(EquipmentSlot.LEGS), getItemBySlot(EquipmentSlot.FEET)))));
             for (ServerPlayer p : world.players())   // only clients with the channel (a vanilla client or a test player has none)
                 if (p.distanceToSqr(at) < 256 * 256 && p.connection != null && p.connection.hasChannel(WingmanCleanSlate.Burst.TYPE))
-                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, burst);
+                    PacketDistributor.sendToPlayer(p, burst);
             // 0.1.11.64: a deep blast under the crack; the pieces fly home in straight lines (copies: the items go by secure())
             world.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 6.0F, 0.5F);
             world.playSound(null, at.x, at.y, at.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.NEUTRAL, 6.0F, 0.8F);
@@ -1558,7 +1603,7 @@ public class WingmanEntity extends Mob {
             setDeltaMovement(WingmanFlight.accelerate(getDeltaMovement(), want, 0.9));
             if (distanceTo(player) <= CATCH_REACH) {
                 holdTicks = CATCH_HOLD;
-                player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 100, 0, false, false, true));
+                player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false, true));
                 WingmanCallouts.say(this, WingmanCallouts.Kind.CAUGHT);
                 level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.ARMORY_SEAL.get(), SoundSource.PLAYERS, 1.0F, 0.8F);
                 holdOwner(player);
@@ -1606,7 +1651,7 @@ public class WingmanEntity extends Mob {
 
     private static ItemStack[] emptyPieces() {
         ItemStack[] a = new ItemStack[ArmoryPiece.VALUES.length];
-        java.util.Arrays.fill(a, ItemStack.EMPTY);
+        Arrays.fill(a, ItemStack.EMPTY);
         return a;
     }
 
@@ -1649,7 +1694,7 @@ public class WingmanEntity extends Mob {
 
     private static boolean bound(ItemStack stack, ServerPlayer player) {
         return !stack.isEmpty() && !player.isCreative()
-            && net.minecraft.world.item.enchantment.EnchantmentHelper.has(stack, net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE);
+            && EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE);
     }
 
     /** Where the Wingman stands for the swap: in front of the owner, at the owner's height, facing them. */
@@ -1785,7 +1830,7 @@ public class WingmanEntity extends Mob {
         }
         swapPhase = SWAP_NONE;
         swapOnly = null;
-        java.util.Arrays.fill(swapTake, false);
+        Arrays.fill(swapTake, false);
         level().playSound(null, getX(), getY(), getZ(), mio_icif_sounds.ARMORY_SEAL.get(), SoundSource.NEUTRAL, 0.9F, 1.1F);
         int armour = 0;
         boolean anything = false;
@@ -1829,7 +1874,7 @@ public class WingmanEntity extends Mob {
                 if (!rest.isEmpty()) spawnAtLocation(rest);
             }
         }
-        java.util.Arrays.fill(swapTake, false);
+        Arrays.fill(swapTake, false);
         swapPhase = SWAP_NONE;
         swapWait = 0;
         swapOnly = null;
@@ -1861,8 +1906,8 @@ public class WingmanEntity extends Mob {
         }
         Vec3 anchor = orderPos != null ? orderPos : position();
         boolean suppress = order == WingmanOrder.SUPPRESS;
-        double radius = suppress ? com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig.suppressRadius()
-            : com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig.holdRadius();
+        double radius = suppress ? QuantumConfig.suppressRadius()
+            : QuantumConfig.holdRadius();
         Vec3 post;
         if (suppress) {
             double a = orderAge * 0.025 + slot * Math.PI * 2 / slotCount;
@@ -1893,7 +1938,7 @@ public class WingmanEntity extends Mob {
 
     /** A focus target: alive, in this dimension, within the focus range of this Wingman; never a player, a Wingman or an ally. */
     boolean focusValid(LivingEntity e, ServerPlayer player) {
-        double range = com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig.focusRange();
+        double range = QuantumConfig.focusRange();
         return e.isAlive() && !e.isRemoved() && e.level() == level() && !(e instanceof Player) && !(e instanceof WingmanEntity)
             && e.distanceToSqr(this) < range * range && !player.isAlliedTo(e)
             && !WingmanFriendly.spares(owner, e);   // 0.1.11.307 (audit S8): not another player's pet or horse, nor a villager
@@ -1961,7 +2006,7 @@ public class WingmanEntity extends Mob {
      * before, every projectile of somebody else was destroyed.
      */
     static boolean incoming(Projectile p, ServerPlayer player) {
-        if (p instanceof net.minecraft.world.entity.projectile.ThrownPotion || p instanceof net.minecraft.world.entity.projectile.ThrownEnderpearl) return false;
+        if (p instanceof ThrownPotion || p instanceof ThrownEnderpearl) return false;
         Entity shooter = p.getOwner();
         if (shooter == player || shooter instanceof WingmanEntity) return false;
         if (shooter instanceof Player other && player.isAlliedTo(other)) return false;
@@ -2039,7 +2084,7 @@ public class WingmanEntity extends Mob {
         LivingEntity boss = WingmanBoss.near(player);
         if (boss != null) {
             if (weaponKind() == WeaponKind.RANGED && tickCount >= dryUntil) {
-                net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal = WingmanBoss.crystal(this, boss);
+                EndCrystal crystal = WingmanBoss.crystal(this, boss);
                 if (crystal != null) { tickCrystal(crystal, player); return; }
             } else if (enemy == boss && !WingmanBoss.open(boss)) {
                 idle(formation(player), player, false);
@@ -2226,7 +2271,7 @@ public class WingmanEntity extends Mob {
      * 0.1.11.307 (audit C8): this Wingman goes in to throw the fusing creeper off its owner instead of fleeing it (it fled, and
      * came back after the blast): when the creeper is its target and within 4 blocks of the owner.
      */
-    private static boolean throwsOff(net.minecraft.world.entity.monster.Creeper fusing, LivingEntity enemy, ServerPlayer player) {
+    private static boolean throwsOff(Creeper fusing, LivingEntity enemy, ServerPlayer player) {
         return fusing == enemy && fusing.distanceTo(player) < 4;
     }
 
@@ -2245,7 +2290,7 @@ public class WingmanEntity extends Mob {
      */
     private WingmanStrikes.Action pickStrike(LivingEntity enemy, ServerPlayer player) {
         // 0.1.11.307 (audit C8): the fusing creeper by the owner is shoved off the owner, whatever the weapon
-        if (enemy instanceof net.minecraft.world.entity.monster.Creeper c && throwsOff(c, enemy, player)) {
+        if (enemy instanceof Creeper c && throwsOff(c, enemy, player)) {
             shoveFrom = player.position();
             return WingmanStrikes.Action.SHOVE;
         }
@@ -2260,7 +2305,7 @@ public class WingmanEntity extends Mob {
             lastShoveAt = tickCount;
             return WingmanStrikes.Action.SHOVE;
         }
-        if (ground() && onGround() && enemy.onGround() && kickCooldown == 0 && !(enemy instanceof net.minecraft.world.entity.monster.Creeper)
+        if (ground() && onGround() && enemy.onGround() && kickCooldown == 0 && !(enemy instanceof Creeper)
             && getRandom().nextFloat() < KICK_CHANCE) {
             kickCooldown = KICK_COOLDOWN;
             return WingmanStrikes.Action.KICK;
@@ -2320,7 +2365,7 @@ public class WingmanEntity extends Mob {
             enemy.knockback(a.knockback, -away.x, -away.z);
         }
         // a creeper is thrown away from the owner
-        if (hit && enemy instanceof net.minecraft.world.entity.monster.Creeper) {
+        if (hit && enemy instanceof Creeper) {
             Vec3 away = enemy.position().subtract(player.position());
             enemy.knockback(1.6, -away.x, -away.z);
         }
@@ -2341,10 +2386,10 @@ public class WingmanEntity extends Mob {
     private boolean land(LivingEntity enemy, double factor) {
         if (factor == 1.0) return doHurtTarget(enemy);
         var damage = getAttribute(Attributes.ATTACK_DAMAGE);
-        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-            com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID, "wingman_strike");
-        if (damage != null) damage.addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(id, factor - 1,
-            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+            Singularity_Iteration.MOD_ID, "wingman_strike");
+        if (damage != null) damage.addOrUpdateTransientModifier(new AttributeModifier(id, factor - 1,
+            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         try {
             return doHurtTarget(enemy);
         } finally {
@@ -2387,7 +2432,7 @@ public class WingmanEntity extends Mob {
             world.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.1, getZ(), 14, 1.0, 0.05, 1.0, 0.05);
             world.playSound(null, getX(), getY(), getZ(), SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.NEUTRAL, 1.0F, 0.9F);
             for (Mob m : world.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(SLAM_RADIUS),
-                    m -> m instanceof net.minecraft.world.entity.monster.Enemy && m.isAlive() && !isAlliedTo(m))) {
+                    m -> m instanceof Enemy && m.isAlive() && !isAlliedTo(m))) {
                 Vec3 away = m.position().subtract(position());
                 m.knockback(WingmanStrikes.Action.SLAM_IMPACT.knockback, -away.x, -away.z);
                 if (m != enemy) WingmanImpact.stagger(this, m, WingmanStrikes.SLAM_RING_STAGGER);   // 0.1.11.303 (A3)
@@ -2408,8 +2453,8 @@ public class WingmanEntity extends Mob {
 
     static Heft heftOf(ItemStack weapon) {
         var item = weapon.getItem();
-        if (item instanceof net.minecraft.world.item.AxeItem || item instanceof net.minecraft.world.item.MaceItem) return Heft.HEAVY;
-        if (item instanceof net.minecraft.world.item.SwordItem || item instanceof net.minecraft.world.item.TridentItem) return Heft.BLADE;
+        if (item instanceof AxeItem || item instanceof MaceItem) return Heft.HEAVY;
+        if (item instanceof SwordItem || item instanceof TridentItem) return Heft.BLADE;
         return Heft.LIGHT;
     }
 
@@ -2457,7 +2502,7 @@ public class WingmanEntity extends Mob {
         freeze = stop;
         // 0.1.11.317 (T9): the target holds still for the hit-stop too (it walked on while the Wingman froze); not a boss, not a player
         if (stop > 0 && enemy.isAlive() && !(enemy instanceof Player) && !WingmanImpact.unshaken(enemy))
-            enemy.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, stop, 9, false, false, false));
+            enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, stop, 9, false, false, false));
         WingmanImpact.send(this, enemy, WingmanImpact.kindOf(a), stop, WingmanImpact.hitPoint(enemy, position()));
         int stagger = WingmanStrikes.stagger(a);                       // 0.1.11.303 (A3)
         if (stagger > 0 && enemy.isAlive()) WingmanImpact.stagger(this, enemy, stagger);
@@ -2486,21 +2531,21 @@ public class WingmanEntity extends Mob {
     @Override
     public boolean doHurtTarget(Entity target) {
         ItemStack weapon = getMainHandItem();
-        if (!(weapon.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_tool_elc tool)) {
+        if (!(weapon.getItem() instanceof mio_icif_tool_elc tool)) {
             boolean hit = super.doHurtTarget(target);
             if (hit && !SlashBladeCombat.isBlade(weapon)) wear(weapon, EquipmentSlot.MAINHAND, 1);   // 0.1.11.42: as a player's hit
             return hit;
         }
         // the equipment check applies a changed weapon's modifiers only at the next tick: apply them now
         // (same ids as the held item's, so they replace what is there)
-        weapon.forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+        weapon.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
             var instance = getAttribute(attribute);
             if (instance != null) instance.addOrUpdateTransientModifier(modifier);
         });
         float base = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
         DamageSource source = damageSources().mobAttack(this);
         float damage = base + tool.getAttackDamageBonus(target, base, source);
-        if (level() instanceof ServerLevel world) damage = net.minecraft.world.item.enchantment.EnchantmentHelper.modifyDamage(world, weapon, target, source, damage);
+        if (level() instanceof ServerLevel world) damage = EnchantmentHelper.modifyDamage(world, weapon, target, source, damage);
         boolean hit = target.hurt(source, damage);
         if (hit) {
             float knock = getKnockback(target, source);
@@ -2508,7 +2553,7 @@ public class WingmanEntity extends Mob {
                 living.knockback(knock * 0.5F, Mth.sin(facing() * Mth.DEG_TO_RAD), -Mth.cos(facing() * Mth.DEG_TO_RAD));
                 setDeltaMovement(getDeltaMovement().multiply(0.6, 1.0, 0.6));
             }
-            if (level() instanceof ServerLevel world) net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(world, target, source);
+            if (level() instanceof ServerLevel world) EnchantmentHelper.doPostAttackEffects(world, target, source);
             if (target instanceof LivingEntity living) tool.hurtEnemy(weapon, living, this);
             wear(weapon, EquipmentSlot.MAINHAND, 1);                  // 0.1.11.42 (most SI electric tools have no durability)
             setLastHurtMob(target);
@@ -2520,14 +2565,14 @@ public class WingmanEntity extends Mob {
     private void armElectric() {
         idleTicks = 0;
         ItemStack weapon = getMainHandItem();
-        if (weapon.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber saber
-                && !com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber.isActive(weapon)
-                && saber.hasEnoughEnergy(weapon, com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber.ACTIVATE_COST)) {
-            com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber.setActive(weapon, true);
+        if (weapon.getItem() instanceof mio_icif_nanosaber saber
+                && !mio_icif_nanosaber.isActive(weapon)
+                && saber.hasEnoughEnergy(weapon, mio_icif_nanosaber.ACTIVATE_COST)) {
+            mio_icif_nanosaber.setActive(weapon, true);
             playSound(mio_icif_sounds.NANO_HF_SYNC.get(), 0.6F, 1.3F);
             toldEmpty = false;
-        } else if (weapon.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber
-                && !com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber.isActive(weapon)) {
+        } else if (weapon.getItem() instanceof mio_icif_nanosaber
+                && !mio_icif_nanosaber.isActive(weapon)) {
             tellEmpty(weapon);   // 0.1.11.42: a nanosaber without its activation charge fights switched off
         }
     }
@@ -2537,9 +2582,9 @@ public class WingmanEntity extends Mob {
         if (target != null) { idleTicks = 0; return; }
         if (++idleTicks != DISARM_TICKS) return;
         ItemStack weapon = getMainHandItem();
-        if (weapon.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber
-                && com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber.isActive(weapon)) {
-            com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber.setActive(weapon, false);
+        if (weapon.getItem() instanceof mio_icif_nanosaber
+                && mio_icif_nanosaber.isActive(weapon)) {
+            mio_icif_nanosaber.setActive(weapon, false);
         }
     }
 
@@ -2624,7 +2669,7 @@ public class WingmanEntity extends Mob {
         LivingEntity best = null;
         double bestScore = Double.MAX_VALUE;
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(8.5),
-                m -> m != current && m instanceof net.minecraft.world.entity.monster.Enemy && m.isAlive() && hasLineOfSight(m))) {
+                m -> m != current && m instanceof Enemy && m.isAlive() && hasLineOfSight(m))) {
             double d = e.distanceTo(this);
             // Prefer edge targets 3..7.5 blocks away so the Wingman weaves cleanly across the crowd
             double score = Math.abs(d - 4.8) + e.distanceTo(player) * 0.15;
@@ -2634,7 +2679,7 @@ public class WingmanEntity extends Mob {
     }
 
     /** 0.1.11.297: the fusing creeper near and the enemies round this Wingman, as last looked for (blade combat). */
-    @Nullable private net.minecraft.world.entity.monster.Creeper bladeFusing;
+    @Nullable private Creeper bladeFusing;
     private int bladeNearby, bladeLooked = -1;
 
     private void engageBlade(LivingEntity enemy, ServerPlayer player) {
@@ -2644,7 +2689,7 @@ public class WingmanEntity extends Mob {
             bladeLooked = tickCount;
             bladeFusing = WingmanTactics.fusingCreeper(this, 4.5);
             bladeNearby = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(WingmanBladeStyle.SWARM_RADIUS),
-                e -> e instanceof net.minecraft.world.entity.monster.Enemy && e.isAlive()).size();
+                e -> e instanceof Enemy && e.isAlive()).size();
         }
         var fusing = bladeFusing != null && bladeFusing.isAlive() && !throwsOff(bladeFusing, enemy, player) ? bladeFusing : null;
         if (fusing != null && boostCooldown == 0) {
@@ -2688,7 +2733,7 @@ public class WingmanEntity extends Mob {
                 artsCooldown = ARTS_INTERVAL;
                 artsWait = 0;
                 // 0.1.11.243: a collab blade's art takes no clicks until it is over: stand and see it through
-                var collab = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.of(getMainHandItem());
+                var collab = CollabBlade.of(getMainHandItem());
                 chain.end(now, collab == null ? 16 : collab.artTicks());
                 if (collab != null) return;
                 if (onGround()) groundSkate(WingmanBladeStyle.finisherDriftDir(style, position(), enemy.position(), null,
@@ -2764,7 +2809,7 @@ public class WingmanEntity extends Mob {
         if (e.onGround()) return true;
         BlockPos under = BlockPos.containing(e.getX(), e.getY() - 0.05, e.getZ());
         var shape = level().getBlockState(under).getCollisionShape(level(), under);
-        return !shape.isEmpty() && under.getY() + shape.max(net.minecraft.core.Direction.Axis.Y) >= e.getY() - 0.06;
+        return !shape.isEmpty() && under.getY() + shape.max(Direction.Axis.Y) >= e.getY() - 0.06;
     }
 
     private void startChain(BladeChain.Kind kind, long now) {
@@ -2827,7 +2872,7 @@ public class WingmanEntity extends Mob {
         }
         if (!chain.due(now)) return;
         if (kind != BladeChain.Kind.CLEAVE && d > BLADE_REACH + 0.5) return;   // wait for reach (the window may still hold)
-        net.minecraft.resources.ResourceLocation combo = kind == BladeChain.Kind.CLEAVE
+        ResourceLocation combo = kind == BladeChain.Kind.CLEAVE
             ? SlashBladeCombat.input(this, enemy, SlashBladeCombat.Command.SNEAK, SlashBladeCombat.Command.BACK, SlashBladeCombat.Command.R_CLICK)
             : SlashBladeCombat.attack(this, enemy);
         String path = combo == null ? null : combo.getPath();
@@ -2835,7 +2880,7 @@ public class WingmanEntity extends Mob {
             slash(SLASH_COMBO);
             if ("aerial_rave_b3".equals(path)) kickTicks = KICK_TICKS;
         }
-        if (BLADE_LOG) com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.info("Wingman {} blade {} click -> {} (chain {}, clicks {})", getId(), kind, path,
+        if (BLADE_LOG) Singularity_Iteration.LOGGER.info("Wingman {} blade {} click -> {} (chain {}, clicks {})", getId(), kind, path,
             chain.running(now), chain.clicks());
     }
 
@@ -2943,12 +2988,12 @@ public class WingmanEntity extends Mob {
     private int fire(ItemStack weapon, Vec3 dir, LivingEntity enemy) {
         var item = weapon.getItem();
         float spread = spread(distanceTo(enemy));                       // 0.1.11.303 (A4): wider the farther
-        if (item instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem gun) {
+        if (item instanceof IWeaponItem gun) {
             // 0.1.10.13: no arm swing per shot (see entangledShot); the clients show the recoil
             return gun.fireFrom(weapon, this, scatter(dir, spread), true);
         }
-        if (item instanceof net.minecraft.world.item.TridentItem) {
-            var trident = new net.minecraft.world.entity.projectile.ThrownTrident(level(), this, weapon.copyWithCount(1));
+        if (item instanceof TridentItem) {
+            var trident = new ThrownTrident(level(), this, weapon.copyWithCount(1));
             trident.shoot(dir.x, dir.y, dir.z, 2.5F, spread);
             trident.pickup = AbstractArrow.Pickup.DISALLOWED;
             level().addFreshEntity(trident);
@@ -2969,17 +3014,17 @@ public class WingmanEntity extends Mob {
 
     private static double[] rangeBand(ItemStack weapon) {
         var item = weapon.getItem();
-        if (item instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem gun) return gun.engagementRange();
+        if (item instanceof IWeaponItem gun) return gun.engagementRange();
         if (item instanceof CrossbowItem) return new double[]{9, 16};
-        if (item instanceof net.minecraft.world.item.TridentItem) return new double[]{6, 12};
+        if (item instanceof TridentItem) return new double[]{6, 12};
         return new double[]{8, 16};
     }
 
     private static double projectileSpeed(ItemStack weapon) {
         var item = weapon.getItem();
-        if (item instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem gun) return gun.projectileSpeed();
+        if (item instanceof IWeaponItem gun) return gun.projectileSpeed();
         if (item instanceof CrossbowItem) return 3.15;
-        if (item instanceof net.minecraft.world.item.TridentItem) return 2.5;
+        if (item instanceof TridentItem) return 2.5;
         return 2.4;
     }
 
@@ -3001,10 +3046,10 @@ public class WingmanEntity extends Mob {
         var item = weapon.getItem();
         if (weaponKind() == WeaponKind.RANGED) {
             // 0.1.11.308 (audit C11): the rocket launcher reports 0 (its blast does the harm); its volley counts as a heavy weapon
-            if (item instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_rocket_launcher) return ROCKET_POWER;
-            if (item instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem gun) return gun.getDamage();
+            if (item instanceof mio_icif_rocket_launcher) return ROCKET_POWER;
+            if (item instanceof IWeaponItem gun) return gun.getDamage();
             if (item instanceof CrossbowItem) return 7;
-            if (item instanceof net.minecraft.world.item.TridentItem) return 8;
+            if (item instanceof TridentItem) return 8;
             return 6;
         }
         return getAttributeValue(Attributes.ATTACK_DAMAGE);
@@ -3020,9 +3065,9 @@ public class WingmanEntity extends Mob {
     /** Ticks a ranged Wingman holds its sight on the target before a shot: a crossbow 6, a bow 8, a trident 10, a gun 6, a heavy gun 12. */
     public static int aimTicks(ItemStack weapon) {
         var item = weapon.getItem();
-        if (item instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem) return heavyGun(weapon) ? 12 : 6;
+        if (item instanceof IWeaponItem) return heavyGun(weapon) ? 12 : 6;
         if (item instanceof CrossbowItem) return 6;
-        if (item instanceof net.minecraft.world.item.TridentItem) return 10;
+        if (item instanceof TridentItem) return 10;
         return 8;
     }
 
@@ -3047,8 +3092,8 @@ public class WingmanEntity extends Mob {
     public static boolean heavyGun(ItemStack weapon) { return splash(weapon); }
 
     private static boolean splash(ItemStack weapon) {
-        return weapon.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_rocket_launcher
-            || weapon.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_electric_plasma_gun;
+        return weapon.getItem() instanceof mio_icif_rocket_launcher
+            || weapon.getItem() instanceof mio_icif_electric_plasma_gun;
     }
 
     /** Aim point with a lead on the target's motion (speed 0: the current position). */
@@ -3063,8 +3108,8 @@ public class WingmanEntity extends Mob {
 
     /** 0.1.11.316 (N8): no block with a collision shape between {@code from} and {@code to}. */
     private boolean lineClear(Vec3 from, Vec3 to) {
-        return level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-            net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+        return level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
     }
 
     /** 0.1.11.316 (N8): true if another Wingman of the owner is near the shot line (the shot thudded into a squadmate). */
@@ -3172,7 +3217,7 @@ public class WingmanEntity extends Mob {
         LivingEntity shocked = WingmanLinkage.focus(player, leash);
         if (shocked != null && valid(shocked, player, leash)) return shocked;
         // 0.1.10.1 Fleet Datalink synergy: the creature in the owner's sights
-        LivingEntity sighted = com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies.mark(player);
+        LivingEntity sighted = QuantumSynergies.mark(player);
         return sighted instanceof Enemy && valid(sighted, player, leash * 2) ? sighted : null;
     }
 
@@ -3248,7 +3293,7 @@ public class WingmanEntity extends Mob {
         // 0.1.8.4: tighter guard when the owner is below 40 % health
         double k = player.getHealth() < player.getMaxHealth() * 0.4F ? 0.6 : 1.0;
         boolean fresh = formationYawAt != tickCount;
-        boolean specialAir = ownerAirborne && !ground() && com.miophas.singularity_iteration.common.suit.ManeuverMode.isArmed(player);
+        boolean specialAir = ownerAirborne && !ground() && ManeuverMode.isArmed(player);
         if (fresh) {   // 0.1.11.319 (R3)
             formationYawAt = tickCount;
             float view = player.getYRot();
@@ -3262,14 +3307,14 @@ public class WingmanEntity extends Mob {
                 formationTurning = !moving && off > 2;   // a re-anchor turns all the way round once it has started
                 formationYaw = Mth.approachDegrees(formationYaw, view, FORMATION_TURN);
             }
-            float wantScatter = specialAir && com.miophas.singularity_iteration.common.suit.ManeuverMode.airBraking(player) ? 1.0F : 0.0F;
+            float wantScatter = specialAir && ManeuverMode.airBraking(player) ? 1.0F : 0.0F;
             brakeScatter += (wantScatter - brakeScatter) * (wantScatter > brakeScatter ? 0.35F : 0.12F);
             if (brakeScatter < 0.005F) brakeScatter = 0F;
         }
         Vec3 at = Double.isNaN(ownerFloor) ? player.position() : new Vec3(player.getX(), ownerFloor, player.getZ());
         Vec3 post = specialAir
             ? WingmanFlight.place3D(player.position(), formationYaw, speedStarved ? Vec3.ZERO : ownerVelocity,
-                com.miophas.singularity_iteration.common.suit.ManeuverMode.bankRollOf(player), slot, k, brakeScatter)
+                ManeuverMode.bankRollOf(player), slot, k, brakeScatter)
             : WingmanFlight.place(at, formationYaw, speedStarved ? Vec3.ZERO : ownerVelocity, slot, k);
         // Low-ceiling / doorway crouch: if the shoulder-height post hits a roof, drop to the owner's level. 0.1.11.322 (S11): the
         // change waits a few ticks and eases over half a second (the squad bobbed under every tree and door frame)
@@ -3375,8 +3420,8 @@ public class WingmanEntity extends Mob {
             watchScanAt = tickCount + WingmanPoise.THREAT_SCAN;
             LivingEntity near = null;
             double best = WingmanPoise.THREAT_RANGE * WingmanPoise.THREAT_RANGE;
-            for (net.minecraft.world.entity.Mob m : level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
-                    getBoundingBox().inflate(WingmanPoise.THREAT_RANGE), e -> e instanceof net.minecraft.world.entity.monster.Enemy && e.isAlive())) {
+            for (Mob m : level().getEntitiesOfClass(Mob.class,
+                    getBoundingBox().inflate(WingmanPoise.THREAT_RANGE), e -> e instanceof Enemy && e.isAlive())) {
                 double d = m.distanceToSqr(this);
                 if (d < best && hasLineOfSight(m)) { best = d; near = m; }
             }
@@ -3387,7 +3432,7 @@ public class WingmanEntity extends Mob {
             ownerLookUntil = tickCount + WingmanPoise.OWNER_LOOK_TICKS;
             ownerLookAt = tickCount + WingmanPoise.OWNER_LOOK_MIN + getRandom().nextInt(WingmanPoise.OWNER_LOOK_MAX - WingmanPoise.OWNER_LOOK_MIN);
         }
-        net.minecraft.world.entity.Entity threat = watchThreatId < 0 ? null : level().getEntity(watchThreatId);
+        Entity threat = watchThreatId < 0 ? null : level().getEntity(watchThreatId);
         float want, pitch = getXRot() * 0.8F;
         if (threat != null && threat.isAlive()) {
             Vec3 d = threat.getEyePosition().subtract(getEyePosition());
@@ -3471,7 +3516,7 @@ public class WingmanEntity extends Mob {
         // holds it there for GLARE ticks before the first attack (at most once per GLARE_REST ticks, so a fight that
         // switches targets does not stall)
         // Skip the 6-tick stare for urgent threats (fusing Creeper or mob actively hurting the owner)
-        boolean urgent = target instanceof net.minecraft.world.entity.monster.Creeper c && (c.isIgnited() || c.getSwellDir() > 0);
+        boolean urgent = target instanceof Creeper c && (c.isIgnited() || c.getSwellDir() > 0);
         if (!urgent && target != null && owner != null) {
             ServerPlayer op = world.getServer().getPlayerList().getPlayer(owner);
             if (op != null && op.getLastHurtByMob() == target && op.tickCount - op.getLastHurtByMobTimestamp() < 40) urgent = true;
@@ -3530,7 +3575,7 @@ public class WingmanEntity extends Mob {
      * 0.1.11.319 (R4, decision two): the owner's clicks pass through their own Wingmen (set by the client: the local player owns
      * it and is not sneaking), so it never eats a block placement, a dig or a door; sneaking picks it as before.
      */
-    public static java.util.function.Predicate<WingmanEntity> PASS_THROUGH = w -> false;
+    public static Predicate<WingmanEntity> PASS_THROUGH = w -> false;
 
     @Override
     public boolean isPickable() {
@@ -3542,8 +3587,8 @@ public class WingmanEntity extends Mob {
         // and the thruster sound where it left and where it comes out (it popped up beside the owner without a sound)
         Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-CATCH_UP_BACK);
         Vec3 at = player.position().add(back).add(0, 1.5, 0);
-        boolean open = level().clip(new net.minecraft.world.level.ClipContext(player.getEyePosition(), at, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-            net.minecraft.world.level.ClipContext.Fluid.NONE, player)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+        boolean open = level().clip(new ClipContext(player.getEyePosition(), at, ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS;
         if (!open || !level().noCollision(getType().getDimensions().makeBoundingBox(at)) || !WingmanSpace.hazardFree(level(), player, at)) at = formation(player).add(0, 1.5, 0);
         if (!level().noCollision(getType().getDimensions().makeBoundingBox(at))) {
             Vec3 safe = WingmanService.dropInPoint(player);
@@ -3602,7 +3647,7 @@ public class WingmanEntity extends Mob {
     private void dropCargo() {
         for (Entity cargo : getPassengers()) {
             if (cargo instanceof LivingEntity living) {
-                living.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 200));
+                living.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200));
             }
         }
         ejectPassengers();
@@ -3622,7 +3667,7 @@ public class WingmanEntity extends Mob {
         try {
             dropCargo();
         } catch (RuntimeException e) {
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Wingman {}: dropping the cargo failed", getUUID(), e);
+            Singularity_Iteration.LOGGER.error("Wingman {}: dropping the cargo failed", getUUID(), e);
         }
         mio_icif_armory home = null;
         try {
@@ -3633,7 +3678,7 @@ public class WingmanEntity extends Mob {
             }
         } catch (RuntimeException e) {
             // the items go to the owner or the ground instead
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Wingman {}: the Armory at {} cannot be reached", getUUID(), armory, e);
+            Singularity_Iteration.LOGGER.error("Wingman {}: the Armory at {} cannot be reached", getUUID(), armory, e);
         }
         ServerPlayer player = owner == null ? null : world.getServer().getPlayerList().getPlayer(owner);
         // 0.1.11.307 (audit S3): never into the inventory of a dead owner (it is dropped on respawn without keepInventory)
@@ -3703,7 +3748,7 @@ public class WingmanEntity extends Mob {
         reserve = 0;                    // 0.1.11.41: nor its reserve (the real Wingman has it)
         setSilent(true);
         for (EquipmentSlot s : EquipmentSlot.values()) setItemSlot(s, ItemStack.EMPTY);
-        com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn(
+        Singularity_Iteration.LOGGER.warn(
             "Wingman {} (owner {}, sortie {}) is a copy and was turned away without its items: {}", getUUID(), owner, sortie, reason);
         ServerPlayer player = owner == null ? null : world.getServer().getPlayerList().getPlayer(owner);
         if (player != null) player.displayClientMessage(Component.translatable("message.mio_icif.wingman.copy_removed"), false);
@@ -3784,7 +3829,7 @@ public class WingmanEntity extends Mob {
             if (!level().isClientSide && reason.shouldDestroy()) secure();
         } catch (RuntimeException e) {
             // 0.1.10.5: the removal itself must go through, or the error comes back every tick
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.error("Wingman {}: sending the suit home failed", getUUID(), e);
+            Singularity_Iteration.LOGGER.error("Wingman {}: sending the suit home failed", getUUID(), e);
         } finally {
             super.remove(reason);
         }
@@ -3794,7 +3839,7 @@ public class WingmanEntity extends Mob {
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
 
     @Override
-    protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, BlockPos pos) { }
+    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) { }
 
     // ------------------------------------------------------------------ movement
     @Override
@@ -3922,7 +3967,7 @@ public class WingmanEntity extends Mob {
     }
 
     /** 0.1.11.62: true when the client draws the classic flight effects (set by the client setup; the client option). */
-    public static java.util.function.BooleanSupplier CLASSIC_FX = () -> true;
+    public static BooleanSupplier CLASSIC_FX = () -> true;
 
     private void tickDamageFx() {
         if (tickCount % 10 == 0) {
@@ -4024,8 +4069,8 @@ public class WingmanEntity extends Mob {
         footAccel += ((foot - footSpeed) - footAccel) * 0.4F;
         footSpeed += (foot - footSpeed) * 0.5F;
         // 0.1.11.324 (C5): a hostile near a guard keeps its eyes up (a scan every half second)
-        if ((tickCount + getId()) % 10 == 0) alert = !level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
-            getBoundingBox().inflate(WingmanKeyframeChoice.ALERT_RANGE), m -> m instanceof net.minecraft.world.entity.monster.Enemy && m.isAlive()).isEmpty();
+        if ((tickCount + getId()) % 10 == 0) alert = !level().getEntitiesOfClass(Mob.class,
+            getBoundingBox().inflate(WingmanKeyframeChoice.ALERT_RANGE), m -> m instanceof Enemy && m.isAlive()).isEmpty();
         // 0.1.11.229 (AN1 part 2): the combat actions and the stare at a new lock, for the animations
         int act = entityData.get(DATA_ACTION);
         if (act != seenAction) {
@@ -4166,8 +4211,8 @@ public class WingmanEntity extends Mob {
         braceO = brace;
         brace += ((entityData.get(DATA_BRACE) ? 1 : 0) - brace) * 0.5F;
         if (brace > 0.05F && braceO <= 0.05F && level().isClientSide)   // the engine spools before the lift
-            level().playLocalSound(getX(), getY(), getZ(), com.miophas.singularity_iteration.common.registry.mio_icif_sounds.ARMORY_LAUNCH.get(),
-                net.minecraft.sounds.SoundSource.NEUTRAL, 0.3F, 1.45F + WingmanPose.phase(getId()) * 0.004F, false);
+            level().playLocalSound(getX(), getY(), getZ(), mio_icif_sounds.ARMORY_LAUNCH.get(),
+                SoundSource.NEUTRAL, 0.3F, 1.45F + WingmanPose.phase(getId()) * 0.004F, false);
     }
 
     /** Client (0.1.11.323, B2): 0..1, how much it hovers ready (no speed, no fight, not landed), interpolated. */
@@ -4269,7 +4314,7 @@ public class WingmanEntity extends Mob {
         // 0.1.11.54: the pieces of a swap in flight (they go back to the suit when the Wingman loads)
         if (swapPhase != SWAP_NONE) {
             var provider = registryAccess();
-            net.minecraft.nbt.ListTag out = new net.minecraft.nbt.ListTag(), in = new net.minecraft.nbt.ListTag();
+            ListTag out = new ListTag(), in = new ListTag();
             for (int i = 0; i < ArmoryPiece.VALUES.length; i++) {
                 out.add(swapOut[i].isEmpty() ? new CompoundTag() : swapOut[i].save(provider));
                 in.add(swapIn[i].isEmpty() ? new CompoundTag() : swapIn[i].save(provider));
@@ -4318,7 +4363,7 @@ public class WingmanEntity extends Mob {
         }
         if (tag.contains("SwapOut")) {
             var provider = registryAccess();
-            net.minecraft.nbt.ListTag out = tag.getList("SwapOut", net.minecraft.nbt.Tag.TAG_COMPOUND), in = tag.getList("SwapIn", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            ListTag out = tag.getList("SwapOut", Tag.TAG_COMPOUND), in = tag.getList("SwapIn", Tag.TAG_COMPOUND);
             for (int i = 0; i < ArmoryPiece.VALUES.length; i++) {
                 swapOut[i] = i < out.size() ? ItemStack.parseOptional(provider, out.getCompound(i)) : ItemStack.EMPTY;
                 swapIn[i] = i < in.size() ? ItemStack.parseOptional(provider, in.getCompound(i)) : ItemStack.EMPTY;
@@ -4343,7 +4388,7 @@ public class WingmanEntity extends Mob {
 
     /** Live list of the pieces this Wingman wears, in Armory column order (for the console). */
     List<ItemStack> items() {
-        List<ItemStack> out = new java.util.ArrayList<>();
+        List<ItemStack> out = new ArrayList<>();
         for (ArmoryPiece p : ArmoryPiece.COLUMNS) out.add(getItemBySlot(p.slot));
         return out;
     }
@@ -4354,9 +4399,9 @@ public class WingmanEntity extends Mob {
      */
     private boolean artAffordable() {
         ItemStack blade = getMainHandItem();
-        var kind = com.miophas.singularity_iteration.common.armory.blade.CollabBlade.of(blade);
-        return kind == null || com.miophas.singularity_iteration.common.armory.blade.BladeResources.affordable(
-            com.miophas.singularity_iteration.common.armory.blade.CollabBlade.core(blade), kind);
+        var kind = CollabBlade.of(blade);
+        return kind == null || BladeResources.affordable(
+            CollabBlade.core(blade), kind);
     }
 
     // ------------------------------------------------------------------ 0.1.11.304 (Wingman combat batch 3, the tension)
@@ -4522,7 +4567,7 @@ public class WingmanEntity extends Mob {
         if (state() != ACTIVE || pilot != null || mode() == WingmanMode.ESCORT || role == WingmanRole.GUARD || busy() || holdFire || !WingmanConfig.drawAggro()) return;
         ServerPlayer player = ownerPlayer();
         // 0.1.11.307 (audit C1): calm neutral creatures are not provoked
-        java.util.List<Mob> near = level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(AGGRO_RANGE),
+        List<Mob> near = level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(AGGRO_RANGE),
             m -> m instanceof Enemy && m.isAlive() && !m.isNoAi() && (player == null || !WingmanTactics.calm(m, player)));
         int on = 0;
         for (Mob m : near) if (m.getTarget() == this) on++;
@@ -4593,14 +4638,14 @@ public class WingmanEntity extends Mob {
     }
 
     @Override
-    public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance effect) {
-        if (modules.toxinProof() && (effect.getEffect() == net.minecraft.world.effect.MobEffects.POISON
-            || effect.getEffect() == net.minecraft.world.effect.MobEffects.WITHER)) return false;   // toxin filter
+    public boolean canBeAffected(MobEffectInstance effect) {
+        if (modules.toxinProof() && (effect.getEffect() == MobEffects.POISON
+            || effect.getEffect() == MobEffects.WITHER)) return false;   // toxin filter
         return super.canBeAffected(effect);
     }
 
     @Override
-    public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
+    public boolean canDrownInFluidType(FluidType type) {
         // 0.1.11.319 (R2, decision one A): it does not drown while it only follows (the owner dives, the squad comes along);
         // in a fight it does, unless it wears the hydrophobic coat
         return !modules.waterproof() && (target != null || assist != null) && super.canDrownInFluidType(type);
@@ -4679,7 +4724,7 @@ public class WingmanEntity extends Mob {
     private int crystalShotAt = -100;
 
     /** 0.1.11.311 (P9): flies within shot of its End crystal and shoots it every {@link WingmanBoss#CRYSTAL_GAP} ticks. */
-    private void tickCrystal(net.minecraft.world.entity.boss.enderdragon.EndCrystal c, ServerPlayer player) {
+    private void tickCrystal(EndCrystal c, ServerPlayer player) {
         Vec3 at = c.position().add(0, 1, 0);
         Vec3 away = position().subtract(at).multiply(1, 0, 1);
         Vec3 post = at.add(away.lengthSqr() < 1.0E-4 ? new Vec3(10, 3, 0) : away.normalize().scale(10).add(0, 3, 0));
@@ -4735,7 +4780,7 @@ public class WingmanEntity extends Mob {
     @Nullable
     WingmanRole cycleRoleLock() {
         boolean ranged = weaponKind() == WeaponKind.RANGED;
-        java.util.List<WingmanRole> options = new java.util.ArrayList<>();
+        List<WingmanRole> options = new ArrayList<>();
         options.add(null);
         for (WingmanRole r : WingmanRole.VALUES) if (fits(r, ranged)) options.add(r);
         int i = options.indexOf(lockedRole());
@@ -4761,11 +4806,11 @@ public class WingmanEntity extends Mob {
         if (!attacking()) { role = null; return; }
         // 0.1.11.310 (audit P3, D5): a role the owner set wins while it fits the weapon; the others share out the rest
         if (lockedRole() != null) { role = lockedRole(); return; }
-        java.util.List<WingmanEntity> squad = new java.util.ArrayList<>();
+        List<WingmanEntity> squad = new ArrayList<>();
         for (WingmanEntity w : WingmanService.of(player)) if (w.level() == level() && w.attacking() && w.lockedRole() == null) squad.add(w);
-        java.util.List<WingmanRole.Fighter> fighters = new java.util.ArrayList<>();
+        List<WingmanRole.Fighter> fighters = new ArrayList<>();
         for (WingmanEntity w : squad) fighters.add(new WingmanRole.Fighter(w.weaponKind() == WeaponKind.RANGED, heftRank(w.getMainHandItem())));
-        java.util.List<WingmanRole> roles = WingmanRole.assign(fighters);
+        List<WingmanRole> roles = WingmanRole.assign(fighters);
         int me = squad.indexOf(this);
         role = me >= 0 ? roles.get(me) : null;
     }

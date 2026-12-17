@@ -7,6 +7,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
+import java.math.BigDecimal;
+import java.math.MathContext;
 
 /**
  * EU meter / voltage detector, styled as a holographic oscilloscope:
@@ -117,7 +120,7 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
         float avgTp = 0, maxV = 0;
         for (int i = tp.length - n; i < tp.length; i++) { avgTp += tp[i]; maxV = Math.max(maxV, volt[i]); }
         avgTp /= n;
-        String tier = com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.tierName(maxV);
+        String tier = NetworkWalker.tierName(maxV);
         readout(g, 7, Component.translatable("item.mio_icif.item_tool_meter.gui.voltage").getString(), tier, maxV > 0 ? DspUi.compact(maxV) + " V" : "-", DspUi.ORANGE);
         float amps = maxV > 0 ? avgTp / maxV : 0;
         readout(g, 62, Component.translatable("item.mio_icif.item_tool_meter.gui.current").getString(), String.format("%.2f A", amps),
@@ -147,7 +150,7 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
             DspUi.small(g, font, font.plainSubstrByWidth(Component.translatable("item.mio_icif.item_tool_meter.gui.network", net.conductors(), net.subnets()).getString(), fit), 10, 107, DspUi.TEXT);
             DspUi.small(g, font, font.plainSubstrByWidth(Component.translatable("item.mio_icif.item_tool_meter.gui.nodes", net.generators(), net.consumers(), net.storages(), net.transformers()).getString(), fit), 10, 114, DspUi.TEXT_DIM);
             String rated = net.ratedPacket() > 0 ? Component.translatable("item.mio_icif.item_tool_meter.gui.rated",
-                com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.tierName(net.ratedPacket()), DspUi.compact(net.ratedPacket())).getString() : "";
+                NetworkWalker.tierName(net.ratedPacket()), DspUi.compact(net.ratedPacket())).getString() : "";
             boolean over = net.ratedPacket() > 0 && maxV > net.ratedPacket();
             DspUi.small(g, font, font.plainSubstrByWidth(rated, fit), 10, 121, over ? DspUi.RED : DspUi.CYAN_DIM);
         } else {
@@ -167,9 +170,9 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
         if (!Double.isFinite(value)) return "— ";
         // IC2 uses six significant digits, including sub-unit SI prefixes.
         int exponent = (int) Math.floor(Math.log10(Math.abs(value)) / 3) * 3;
-        var scaled = java.math.BigDecimal.valueOf(value).scaleByPowerOfTen(-exponent)
-            .round(new java.math.MathContext(6));
-        if (scaled.abs().compareTo(java.math.BigDecimal.valueOf(1000)) >= 0) {
+        var scaled = BigDecimal.valueOf(value).scaleByPowerOfTen(-exponent)
+            .round(new MathContext(6));
+        if (scaled.abs().compareTo(BigDecimal.valueOf(1000)) >= 0) {
             exponent += 3;
             scaled = scaled.scaleByPowerOfTen(-3);
         }

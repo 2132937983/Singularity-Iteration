@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
+import java.time.LocalDate;
 
 /**
  * 0.1.10.35 (items 5-8): the player shops in the game ({@link ShopRules} holds the rules). The goods, coins and proceeds of a
@@ -45,7 +46,7 @@ public final class Shops {
      */
     static boolean tick(MinecraftServer server, ExchangeData d, long day) {
         boolean dirty = false;
-        long[] r = ShopRules.runDay(d.runDays, d.lastRunDate, java.time.LocalDate.now().toEpochDay());
+        long[] r = ShopRules.runDay(d.runDays, d.lastRunDate, LocalDate.now().toEpochDay());
         if (r[0] != d.runDays || r[1] != d.lastRunDate) {
             d.runDays = r[0];
             d.lastRunDate = r[1];

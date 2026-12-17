@@ -9,6 +9,8 @@ import java.util.Locale;
 import java.util.Set;
 import net.minecraft.world.entity.EquipmentSlot;
 import org.jetbrains.annotations.Nullable;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Upgrade units of the quantum suit (0.1.7.33) and, since 0.1.8.5, of the nano suit. Each unit is
@@ -240,6 +242,6 @@ public enum SuitModuleType {
         return type != null ? type : BY_ID.get(id.toLowerCase(Locale.ROOT));
     }
 
-    private static final java.util.Map<String, SuitModuleType> BY_ID = new java.util.HashMap<>();
+    private static final Map<String, SuitModuleType> BY_ID = new HashMap<>();
     static { for (SuitModuleType type : values()) BY_ID.put(type.id, type); }
 }

@@ -14,6 +14,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
  * Independently authored platform entity. Registration, mode interpretation,
@@ -23,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>The ordinary buffer/mode tag names come from retained SI runtime saves.
  * Unsupported numeric saves are preserved, not truncated into an energy quote.
  */
-public final class IndependentTransformerBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
+public final class IndependentTransformerBlockEntity extends StatefulBlockEntity {
     private final long lowPacket;
     private volatile double savedBuffer;
     private volatile long savedFraction;
@@ -127,7 +129,7 @@ public final class IndependentTransformerBlockEntity extends com.miophas.singula
     private void applyActiveProperty() {
         if (level == null || level.isClientSide || isRemoved()) return;
         var property = getBlockState().getBlock().getStateDefinition().getProperty("active");
-        if (!(property instanceof net.minecraft.world.level.block.state.properties.BooleanProperty active)
+        if (!(property instanceof BooleanProperty active)
                 || !getBlockState().hasProperty(active)) return;
         boolean shouldBe = stepUpNow();
         if (getBlockState().getValue(active) != shouldBe) {

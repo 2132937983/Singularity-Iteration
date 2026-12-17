@@ -9,6 +9,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
  * Output multiplier of every EU generator (0.1.8.4, common config section {@code GeneratorOutput}).
@@ -61,8 +68,8 @@ public final class GeneratorOutput {
     private static Map<String, ModConfigSpec.DoubleValue> values = Map.of();
     private static ModConfigSpec spec;
     private static final Map<BlockEntity, double[]> CARRY = new WeakHashMap<>();
-    private static final Map<net.minecraft.world.level.block.entity.BlockEntityType<?>, java.util.Optional<ModConfigSpec.DoubleValue>> BY_TYPE =
-        new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<BlockEntityType<?>, Optional<ModConfigSpec.DoubleValue>> BY_TYPE =
+        new ConcurrentHashMap<>();
 
     /** Defines the section entries on {@code builder} (called once while the common spec is built). */
     public static Map<String, ModConfigSpec.DoubleValue> define(ModConfigSpec.Builder builder) {
@@ -87,7 +94,7 @@ public final class GeneratorOutput {
         // 0.1.11.22: the registry and table lookups once per block entity type
         ModConfigSpec.DoubleValue v = BY_TYPE.computeIfAbsent(be.getType(), type -> {
             ResourceLocation id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type);
-            return java.util.Optional.ofNullable(id == null || !"mio_icif".equals(id.getNamespace()) ? null : values.get(id.getPath()));
+            return Optional.ofNullable(id == null || !"mio_icif".equals(id.getNamespace()) ? null : values.get(id.getPath()));
         }).orElse(null);
         if (v == null) return 1.0;
         double m = v.get();
@@ -98,20 +105,20 @@ public final class GeneratorOutput {
      * 0.1.11.13: generators that burn fuel only while the grid takes their energy (dispatchable); the others are must-run.
      * One table for the framework (each of these declared it on its own before).
      */
-    private static final java.util.Set<String> DISPATCHABLE = java.util.Set.of(
+    private static final Set<String> DISPATCHABLE = Set.of(
         "thermal_generator", "semifluid_generator", "advanced_semifluid_generator", "diesel_generator", "geo_generator", "steam_turbine");
 
-    public static com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass dispatchClass(BlockEntity be) {
+    public static DispatchClass dispatchClass(BlockEntity be) {
         ResourceLocation id = be == null ? null : BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
         return id != null && "mio_icif".equals(id.getNamespace()) && DISPATCHABLE.contains(id.getPath())
-            ? com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass.DISPATCHABLE
-            : com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass.MUST_RUN;
+            ? DispatchClass.DISPATCHABLE
+            : DispatchClass.MUST_RUN;
     }
 
     /** {@code eu} times the multiplier of {@code be}, in whole EU; the fraction is carried (server thread). */
     public static long eu(BlockEntity be, long eu) {
         // 0.1.11.13: a generator keeps one carry (it had one here and another in its own scaleOutput)
-        if (be instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity g) return g.scaledEu(eu);
+        if (be instanceof AbstractGeneratorBlockEntity g) return g.scaledEu(eu);
         double m = multiplier(be);
         if (m == 1.0 || eu <= 0) return m == 0 ? 0 : eu;
         double[] carry = CARRY.computeIfAbsent(be, k -> new double[1]);
@@ -129,9 +136,9 @@ public final class GeneratorOutput {
     }
 
     /** An exact amount (network-controlled storage) times the multiplier. */
-    public static com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount exact(
-            BlockEntity be, com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount amount) {
+    public static EnergyAmount exact(
+            BlockEntity be, EnergyAmount amount) {
         double m = multiplier(be);
-        return m == 1.0 ? amount : com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.fromDouble(amount.toDouble() * m);
+        return m == 1.0 ? amount : EnergyAmount.fromDouble(amount.toDouble() * m);
     }
 }

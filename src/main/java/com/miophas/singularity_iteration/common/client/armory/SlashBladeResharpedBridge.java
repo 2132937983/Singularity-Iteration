@@ -13,6 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
+import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
+import java.util.Locale;
 
 /**
  * Client bridge to <b>SlashBlade: Resharped</b> (0.1.8.0). Only this fork is supported: mod id
@@ -54,14 +56,14 @@ final class SlashBladeResharpedBridge {
 
     /** Returns the SlashBlade's own aura color (0xRRGGBB), or {@link com.miophas.singularity_iteration.common.armory.SuitUpFxRules#DEFAULT_BLADE_RGB}. */
     static int bladeColor(ItemStack stack) {
-        if (!isBlade(stack) || getColorCode == null) return com.miophas.singularity_iteration.common.armory.SuitUpFxRules.DEFAULT_BLADE_RGB;
+        if (!isBlade(stack) || getColorCode == null) return SuitUpFxRules.DEFAULT_BLADE_RGB;
         try {
             Object blade = ((Optional<?>) stateOf.invoke(stack)).orElse(null);
-            if (blade == null) return com.miophas.singularity_iteration.common.armory.SuitUpFxRules.DEFAULT_BLADE_RGB;
+            if (blade == null) return SuitUpFxRules.DEFAULT_BLADE_RGB;
             int rgb = (int) getColorCode.invoke(blade);
-            return rgb == 0 ? com.miophas.singularity_iteration.common.armory.SuitUpFxRules.DEFAULT_BLADE_RGB : (rgb & 0xFFFFFF);
+            return rgb == 0 ? SuitUpFxRules.DEFAULT_BLADE_RGB : (rgb & 0xFFFFFF);
         } catch (Throwable ignored) {
-            return com.miophas.singularity_iteration.common.armory.SuitUpFxRules.DEFAULT_BLADE_RGB;
+            return SuitUpFxRules.DEFAULT_BLADE_RGB;
         }
     }
 
@@ -101,7 +103,7 @@ final class SlashBladeResharpedBridge {
     private static synchronized int init() {
         if (state != UNKNOWN) return state;
         boolean resharped = ModList.get().getModContainerById(MOD_ID)
-            .map(c -> c.getModInfo().getDisplayName().toLowerCase(java.util.Locale.ROOT).contains(FORK_MARK))
+            .map(c -> c.getModInfo().getDisplayName().toLowerCase(Locale.ROOT).contains(FORK_MARK))
             .orElse(false);
         if (!resharped) return state = OFF;
         try {

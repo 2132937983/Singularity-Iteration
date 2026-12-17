@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.core.api.item;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Equipment HUD provider.
@@ -27,7 +28,7 @@ public interface IEquipmentHudProvider {
      * default a line is shown for a few seconds whenever its wording changes (mode switch, item
      * equipped) and then left to fade; only numbers changing does not re-show it.
      */
-    default boolean keepEquipmentHudVisible(ItemStack stack, net.minecraft.world.entity.player.Player player) {
+    default boolean keepEquipmentHudVisible(ItemStack stack, Player player) {
         return false;
     }
 }

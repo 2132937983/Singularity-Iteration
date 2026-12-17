@@ -21,6 +21,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
 
 /**
  * 木桶方块实体类 - 参考IC2原版桶实现
@@ -37,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
  * 交换方式根据酒类在GUI上不同显示
  */
 @SuppressWarnings("null")
-public class mio_icif_barrel_entity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, IStorageBlock {
+public class mio_icif_barrel_entity extends StatefulBlockEntity implements MenuProvider, IStorageBlock {
 
     // 桶酒类型定义
     public static final int TYPE_EMPTY = 0;
@@ -68,7 +70,7 @@ public class mio_icif_barrel_entity extends com.miophas.singularity_iteration.co
     public int treetapSide = 0;
 
     // GUI数据同步
-    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(3) {
+    private final StoredItems itemHandler = new StoredItems(3) {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();

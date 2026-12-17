@@ -38,6 +38,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.block.wire.WireCasing;
+import net.minecraft.world.item.BlockItem;
 
 /**
  * 建筑泡沫方块 - 对齐 IC2 1.12.2 原版 {@code ic2.core.block.BlockFoam}。
@@ -237,7 +239,7 @@ public class mio_icif_block_foam extends BaseEntityBlock {
                 // 0.1.11.29: a scaffolded cable keeps its scaffold, and the foam drives the water out
                 boolean reinforced = this.defaultBlockState().getValue(REINFORCED) || mio_icif_block_wire.foamReinforced(replacedState);
                 BlockState newWireState = replacedState
-                    .setValue(mio_icif_block_wire.CASING, com.miophas.singularity_iteration.common.block.wire.WireCasing.foamed(reinforced))
+                    .setValue(mio_icif_block_wire.CASING, WireCasing.foamed(reinforced))
                     .setValue(mio_icif_block_wire.WATERLOGGED, false);
                 if (!level.isClientSide) {
                     level.setBlockAndUpdate(pos, newWireState);
@@ -256,7 +258,7 @@ public class mio_icif_block_foam extends BaseEntityBlock {
     @Override
     public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
         ItemStack itemStack = context.getItemInHand();
-        if (itemStack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem) {
+        if (itemStack.getItem() instanceof BlockItem blockItem) {
             Block block = blockItem.getBlock();
             if (block instanceof mio_icif_block_foam) {
                 return false;

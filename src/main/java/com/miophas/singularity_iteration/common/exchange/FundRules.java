@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.Iterator;
 
 /**
  * 0.1.10.43 (exchange proposal idea 5, Q9): the treasury fund. Pure (the offline harness runs it).
@@ -260,7 +261,7 @@ public final class FundRules {
     public static List<Object[]> due(Fund f, long day) {
         List<Object[]> out = new ArrayList<>();
         for (Map.Entry<UUID, Investor> e : f.investors.entrySet()) {
-            for (java.util.Iterator<Lot> it = e.getValue().lots.iterator(); it.hasNext(); ) {
+            for (Iterator<Lot> it = e.getValue().lots.iterator(); it.hasNext(); ) {
                 Lot l = it.next();
                 if (l.redeemDay >= 0 && l.redeemDay <= day) {
                     out.add(new Object[] {e.getKey(), l});

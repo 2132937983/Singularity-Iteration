@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
+import java.util.List;
 
 /**
  * Canner, mix mode: a fluid and a material give a fluid (and/or a filled cell); the recipe sets time and energy.
@@ -55,7 +56,7 @@ public class mio_icif_MixCategory extends AbstractJeiRecipeCategory<MixRecipe> {
             x += 18;
         }
         if (!view.cell().isEmpty()) SiJei.output(builder, x, ROW_Y).addItemStack(view.cell());
-        SiJei.contents(builder, RecipeIngredientRole.INPUT, java.util.List.of(recipe.getMaterialIngredient().getItems()));
+        SiJei.contents(builder, RecipeIngredientRole.INPUT, List.of(recipe.getMaterialIngredient().getItems()));
     }
 
     @Override

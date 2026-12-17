@@ -5,6 +5,45 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.armory.ArmoryActionPacket;
+import com.miophas.singularity_iteration.common.armory.ArmoryConsolePacket;
+import com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket;
+import com.miophas.singularity_iteration.common.armory.ArmoryToastPacket;
+import com.miophas.singularity_iteration.common.armory.WingmanDeployFxPacket;
+import com.miophas.singularity_iteration.common.armory.WingmanImpact;
+import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
+import com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessBeams;
+import com.miophas.singularity_iteration.common.builder.BuilderActionPacket;
+import com.miophas.singularity_iteration.common.builder.BuilderAdjustPacket;
+import com.miophas.singularity_iteration.common.builder.BuilderPlanPackets;
+import com.miophas.singularity_iteration.common.builder.BuilderStructurePacket;
+import com.miophas.singularity_iteration.common.builder.BuilderUploadPackets;
+import com.miophas.singularity_iteration.common.builder.RtsDroneAssist;
+import com.miophas.singularity_iteration.common.energy.GridRulesPacket;
+import com.miophas.singularity_iteration.common.exchange.CardPackets;
+import com.miophas.singularity_iteration.common.exchange.ExchangePackets;
+import com.miophas.singularity_iteration.common.exchange.TerminalPackets;
+import com.miophas.singularity_iteration.common.exchange.TradeBoxPackets;
+import com.miophas.singularity_iteration.common.flight.JetpackThrustPacket;
+import com.miophas.singularity_iteration.common.future.FutureCommoditySync;
+import com.miophas.singularity_iteration.common.item.tools.GunHits;
+import com.miophas.singularity_iteration.common.item.tools.GunImpact;
+import com.miophas.singularity_iteration.common.item.tools.NanoArrowMark;
+import com.miophas.singularity_iteration.common.item.tools.NanoBowPackets;
+import com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx;
+import com.miophas.singularity_iteration.common.machine.MachineStatusPacket;
+import com.miophas.singularity_iteration.common.machine.MinerFxPacket;
+import com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket;
+import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
+import com.miophas.singularity_iteration.common.menu.tool.MeterNetworkPacket;
+import com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket;
+import com.miophas.singularity_iteration.common.processing.SiMaterials;
+import com.miophas.singularity_iteration.common.split.EntityShatterPacket;
+import com.miophas.singularity_iteration.common.split.EntitySplitPacket;
+import com.miophas.singularity_iteration.common.suit.ResonancePulse;
+import com.miophas.singularity_iteration.common.suit.SuitPackets;
+import net.neoforged.fml.ModList;
 
 /**
  * Registers all custom payloads of the mod in one place ({@link #register}).
@@ -97,7 +136,7 @@ public class mio_icif_Network {
      * the mod metadata, or "1" when the mod container is not available.
      */
     public static String protocolVersion() {
-        return net.neoforged.fml.ModList.get().getModContainerById(com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID)
+        return ModList.get().getModContainerById(Singularity_Iteration.MOD_ID)
             .map(c -> c.getModInfo().getVersion().toString()).orElse("1");
     }
 
@@ -121,22 +160,22 @@ public class mio_icif_Network {
         // built 36 slots, the newer server synced 42 -> IndexOutOfBoundsException at slot 36).
         final PayloadRegistrar registrar = event.registrar(protocolVersion());
         // Suit sensors and Special Maneuver Mode: six payloads, see SuitPackets.
-        com.miophas.singularity_iteration.common.suit.SuitPackets.register(registrar);
-        com.miophas.singularity_iteration.common.armory.WingmanDeployFxPacket.register(registrar);
-        com.miophas.singularity_iteration.common.armory.WingmanImpact.register(registrar);   // 0.1.11.302
+        SuitPackets.register(registrar);
+        WingmanDeployFxPacket.register(registrar);
+        WingmanImpact.register(registrar);   // 0.1.11.302
         // 0.1.11.236: the singularity blade's event horizon (SlashBlade collab B4)
-        com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket.register(registrar);
-        com.miophas.singularity_iteration.common.split.EntitySplitPacket.register(registrar);
-        com.miophas.singularity_iteration.common.split.EntityShatterPacket.register(registrar);
+        BladeFxPacket.register(registrar);
+        EntitySplitPacket.register(registrar);
+        EntityShatterPacket.register(registrar);
 
         // 0.1.10.21: the exchange panel of the futures machine (request / action C2S, view S2C).
-        com.miophas.singularity_iteration.common.exchange.ExchangePackets.register(registrar);
+        ExchangePackets.register(registrar);
         // 0.1.10.27 (X2): the Trade Terminal panel
-        com.miophas.singularity_iteration.common.exchange.TerminalPackets.register(registrar);
+        TerminalPackets.register(registrar);
         // 0.1.10.42: the Trade Box panel
-        com.miophas.singularity_iteration.common.exchange.TradeBoxPackets.register(registrar);
+        TradeBoxPackets.register(registrar);
         // 0.1.10.28 (X4): the account screen of a personal ID card
-        com.miophas.singularity_iteration.common.exchange.CardPackets.register(registrar);
+        CardPackets.register(registrar);
         GridPackets.register(registrar);   // 0.1.10.22
 
         // C2S (0.1.10.6): overclock slider of a machine GUI.
@@ -148,21 +187,21 @@ public class mio_icif_Network {
 
         // S2C: datapack futures commodities, and the commodities that the player has not unlocked.
         registrar.playToClient(   // 0.1.11.108: the material table (work indices) for JEI and the machine screens
-            com.miophas.singularity_iteration.common.processing.SiMaterials.Sync.TYPE,
-            com.miophas.singularity_iteration.common.processing.SiMaterials.Sync.CODEC,
-            com.miophas.singularity_iteration.common.processing.SiMaterials.Sync::handle
+            SiMaterials.Sync.TYPE,
+            SiMaterials.Sync.CODEC,
+            SiMaterials.Sync::handle
         );
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.future.FutureCommoditySync.TYPE,
-            com.miophas.singularity_iteration.common.future.FutureCommoditySync.CODEC,
-            com.miophas.singularity_iteration.common.future.FutureCommoditySync::handle
+            FutureCommoditySync.TYPE,
+            FutureCommoditySync.CODEC,
+            FutureCommoditySync::handle
         );
 
         // S2C (0.1.8.1): jetpack thrust state of a tracked player, for the thruster sound.
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.flight.JetpackThrustPacket.TYPE,
-            com.miophas.singularity_iteration.common.flight.JetpackThrustPacket.CODEC,
-            com.miophas.singularity_iteration.common.flight.JetpackThrustPacket::handle
+            JetpackThrustPacket.TYPE,
+            JetpackThrustPacket.CODEC,
+            JetpackThrustPacket::handle
         );
 
         // S2C: nuclear explosion mushroom cloud animation.
@@ -308,110 +347,110 @@ public class mio_icif_Network {
 
         // Armory: C2S menu action, S2C maintenance toast, S2C console contents, C2S console action.
         registrar.playToServer(
-            com.miophas.singularity_iteration.common.armory.ArmoryActionPacket.TYPE,
-            com.miophas.singularity_iteration.common.armory.ArmoryActionPacket.CODEC,
-            com.miophas.singularity_iteration.common.armory.ArmoryActionPacket::handle
+            ArmoryActionPacket.TYPE,
+            ArmoryActionPacket.CODEC,
+            ArmoryActionPacket::handle
         );
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.armory.ArmoryToastPacket.TYPE,
-            com.miophas.singularity_iteration.common.armory.ArmoryToastPacket.CODEC,
-            com.miophas.singularity_iteration.common.armory.ArmoryToastPacket::handle
+            ArmoryToastPacket.TYPE,
+            ArmoryToastPacket.CODEC,
+            ArmoryToastPacket::handle
         );
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket.TYPE,
-            com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket.CODEC,
-            com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket::handle
+            ArmoryConsoleSyncPacket.TYPE,
+            ArmoryConsoleSyncPacket.CODEC,
+            ArmoryConsoleSyncPacket::handle
         );
         registrar.playToServer(
-            com.miophas.singularity_iteration.common.armory.ArmoryConsolePacket.TYPE,
-            com.miophas.singularity_iteration.common.armory.ArmoryConsolePacket.CODEC,
-            com.miophas.singularity_iteration.common.armory.ArmoryConsolePacket::handle
+            ArmoryConsolePacket.TYPE,
+            ArmoryConsolePacket.CODEC,
+            ArmoryConsolePacket::handle
         );
         // 0.1.8.0 Blueprint Builder: C2S button of the open builder menu; S2C RTS Building drone assist.
         registrar.playToServer(
-            com.miophas.singularity_iteration.common.builder.BuilderActionPacket.TYPE,
-            com.miophas.singularity_iteration.common.builder.BuilderActionPacket.CODEC,
-            com.miophas.singularity_iteration.common.builder.BuilderActionPacket::handle
+            BuilderActionPacket.TYPE,
+            BuilderActionPacket.CODEC,
+            BuilderActionPacket::handle
         );
         // 0.1.11.182: blueprint uploads from the player's computer (begin, pieces; the status back)
-        com.miophas.singularity_iteration.common.builder.BuilderUploadPackets.register(registrar);
+        BuilderUploadPackets.register(registrar);
         // 0.1.11.184: the builder's plan for the clients' block hologram (asked for, sent in parts)
-        com.miophas.singularity_iteration.common.builder.BuilderPlanPackets.register(registrar);
+        BuilderPlanPackets.register(registrar);
         // 0.1.11.185: placing the builder's blueprint in the world (move, turn, mirror, show the area)
-        registrar.playToClient(com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessBeams.Packet.TYPE,   // 0.1.11.188
-            com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessBeams.Packet.CODEC,
-            com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessBeams.Packet::handle);
-        registrar.playToServer(com.miophas.singularity_iteration.common.builder.BuilderStructurePacket.TYPE,   // 0.1.11.188
-            com.miophas.singularity_iteration.common.builder.BuilderStructurePacket.CODEC, com.miophas.singularity_iteration.common.builder.BuilderStructurePacket::handle);
-        registrar.playToServer(com.miophas.singularity_iteration.common.builder.BuilderAdjustPacket.TYPE,
-            com.miophas.singularity_iteration.common.builder.BuilderAdjustPacket.CODEC, com.miophas.singularity_iteration.common.builder.BuilderAdjustPacket::handle);
+        registrar.playToClient(TesuWirelessBeams.Packet.TYPE,   // 0.1.11.188
+            TesuWirelessBeams.Packet.CODEC,
+            TesuWirelessBeams.Packet::handle);
+        registrar.playToServer(BuilderStructurePacket.TYPE,   // 0.1.11.188
+            BuilderStructurePacket.CODEC, BuilderStructurePacket::handle);
+        registrar.playToServer(BuilderAdjustPacket.TYPE,
+            BuilderAdjustPacket.CODEC, BuilderAdjustPacket::handle);
         // 0.1.8.0 energy weapon charge / compression effect (one packet per shot, to the shooter and its trackers)
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx.Shot.TYPE,
-            com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx.Shot.CODEC,
-            com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx.Shot::handle
+            WeaponChargeFx.Shot.TYPE,
+            WeaponChargeFx.Shot.CODEC,
+            WeaponChargeFx.Shot::handle
         );
-        registrar.playToClient(com.miophas.singularity_iteration.common.item.tools.GunHits.Marker.TYPE,   // 0.1.11.326 hit marker
-            com.miophas.singularity_iteration.common.item.tools.GunHits.Marker.CODEC, com.miophas.singularity_iteration.common.item.tools.GunHits.Marker::handle);
-        registrar.playToServer(com.miophas.singularity_iteration.common.item.tools.NanoBowPackets.Pick.TYPE,   // 0.1.11.354 bow mode pick
-            com.miophas.singularity_iteration.common.item.tools.NanoBowPackets.Pick.CODEC, com.miophas.singularity_iteration.common.item.tools.NanoBowPackets.Pick::handle);
-        registrar.playToClient(com.miophas.singularity_iteration.common.item.tools.NanoBowPackets.Fx.TYPE,   // 0.1.11.354 chain marks
-            com.miophas.singularity_iteration.common.item.tools.NanoBowPackets.Fx.CODEC, com.miophas.singularity_iteration.common.item.tools.NanoBowPackets.Fx::handle);
-        registrar.playToClient(com.miophas.singularity_iteration.common.item.tools.NanoArrowMark.TYPE,   // 0.1.11.328 nano arrow flags
-            com.miophas.singularity_iteration.common.item.tools.NanoArrowMark.CODEC, com.miophas.singularity_iteration.common.item.tools.NanoArrowMark::handle);
-        registrar.playToClient(com.miophas.singularity_iteration.common.suit.ResonancePulse.TYPE,   // 0.1.11.329 resonance field look
-            com.miophas.singularity_iteration.common.suit.ResonancePulse.CODEC, com.miophas.singularity_iteration.common.suit.ResonancePulse::handle);
-        registrar.playToClient(com.miophas.singularity_iteration.common.item.tools.GunImpact.Hit.TYPE,   // 0.1.11.327 impacts
-            com.miophas.singularity_iteration.common.item.tools.GunImpact.Hit.CODEC, com.miophas.singularity_iteration.common.item.tools.GunImpact.Hit::handle);
+        registrar.playToClient(GunHits.Marker.TYPE,   // 0.1.11.326 hit marker
+            GunHits.Marker.CODEC, GunHits.Marker::handle);
+        registrar.playToServer(NanoBowPackets.Pick.TYPE,   // 0.1.11.354 bow mode pick
+            NanoBowPackets.Pick.CODEC, NanoBowPackets.Pick::handle);
+        registrar.playToClient(NanoBowPackets.Fx.TYPE,   // 0.1.11.354 chain marks
+            NanoBowPackets.Fx.CODEC, NanoBowPackets.Fx::handle);
+        registrar.playToClient(NanoArrowMark.TYPE,   // 0.1.11.328 nano arrow flags
+            NanoArrowMark.CODEC, NanoArrowMark::handle);
+        registrar.playToClient(ResonancePulse.TYPE,   // 0.1.11.329 resonance field look
+            ResonancePulse.CODEC, ResonancePulse::handle);
+        registrar.playToClient(GunImpact.Hit.TYPE,   // 0.1.11.327 impacts
+            GunImpact.Hit.CODEC, GunImpact.Hit::handle);
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.builder.RtsDroneAssist.Sites.TYPE,
-            com.miophas.singularity_iteration.common.builder.RtsDroneAssist.Sites.CODEC,
-            com.miophas.singularity_iteration.common.builder.RtsDroneAssist.Sites::handle
+            RtsDroneAssist.Sites.TYPE,
+            RtsDroneAssist.Sites.CODEC,
+            RtsDroneAssist.Sites::handle
         );
         // EU meter and voltage detector: C2S HUD request, S2C HUD reply, S2C open-menu data.
         registrar.playToServer(
-            com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket.Request.TYPE,
-            com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket.Request.CODEC,
-            com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket::handleRequest
+            MeterHudPacket.Request.TYPE,
+            MeterHudPacket.Request.CODEC,
+            MeterHudPacket::handleRequest
         );
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket.Reply.TYPE,
-            com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket.Reply.CODEC,
-            com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket::handleReply
+            MeterHudPacket.Reply.TYPE,
+            MeterHudPacket.Reply.CODEC,
+            MeterHudPacket::handleReply
         );
         // 0.1.11.279: the server's grid rules (line loss model) for the cable tooltip
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.energy.GridRulesPacket.TYPE,
-            com.miophas.singularity_iteration.common.energy.GridRulesPacket.CODEC,
-            com.miophas.singularity_iteration.common.energy.GridRulesPacket::handle
+            GridRulesPacket.TYPE,
+            GridRulesPacket.CODEC,
+            GridRulesPacket::handle
         );
         // 0.1.11.277: why a machine has no power
         registrar.playToServer(
-            com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket.Request.TYPE,
-            com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket.Request.CODEC,
-            com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket::handleRequest
+            PowerReasonPacket.Request.TYPE,
+            PowerReasonPacket.Request.CODEC,
+            PowerReasonPacket::handleRequest
         );
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket.Reply.TYPE,
-            com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket.Reply.CODEC,
-            com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket::handleReply
+            PowerReasonPacket.Reply.TYPE,
+            PowerReasonPacket.Reply.CODEC,
+            PowerReasonPacket::handleReply
         );
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.menu.tool.MeterNetworkPacket.TYPE,
-            com.miophas.singularity_iteration.common.menu.tool.MeterNetworkPacket.CODEC,
-            com.miophas.singularity_iteration.common.menu.tool.MeterNetworkPacket::handle
+            MeterNetworkPacket.TYPE,
+            MeterNetworkPacket.CODEC,
+            MeterNetworkPacket::handle
         );
         // S2C: status lamp changes of one chunk (MachineStatusTracker).
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.machine.MachineStatusPacket.TYPE,
-            com.miophas.singularity_iteration.common.machine.MachineStatusPacket.CODEC,
-            com.miophas.singularity_iteration.common.machine.MachineStatusPacket::handle
+            MachineStatusPacket.TYPE,
+            MachineStatusPacket.CODEC,
+            MachineStatusPacket::handle
         );
         // S2C: what an advanced miner found and mined, for its effects only (0.1.11.256).
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.machine.MinerFxPacket.TYPE,
-            com.miophas.singularity_iteration.common.machine.MinerFxPacket.CODEC,
-            com.miophas.singularity_iteration.common.machine.MinerFxPacket::handle
+            MinerFxPacket.TYPE,
+            MinerFxPacket.CODEC,
+            MinerFxPacket::handle
         );
         // S2C: the level of a price that the open Scanner shows (0.1.11.260).
         registrar.playToClient(ScannerDetailPacket.TYPE, ScannerDetailPacket.CODEC, ScannerDetailPacket::handle);
@@ -486,19 +525,19 @@ public class mio_icif_Network {
         // ZH: 0.1.8.2 次世代作物扫描仪：C2S 基因滑块、C2S HUD 请求、S2C HUD 回复。
         // JA: 0.1.8.2 次世代型作物スキャナー：C2S 遺伝子スライダー、C2S HUD 要求、S2C HUD 返信。
         registrar.playToServer(
-            com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket.SetGene.TYPE,
-            com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket.SetGene.CODEC,
-            com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket::handleSetGene
+            CropScannerPacket.SetGene.TYPE,
+            CropScannerPacket.SetGene.CODEC,
+            CropScannerPacket::handleSetGene
         );
         registrar.playToServer(
-            com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket.HudRequest.TYPE,
-            com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket.HudRequest.CODEC,
-            com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket::handleHudRequest
+            CropScannerPacket.HudRequest.TYPE,
+            CropScannerPacket.HudRequest.CODEC,
+            CropScannerPacket::handleHudRequest
         );
         registrar.playToClient(
-            com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket.HudReply.TYPE,
-            com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket.HudReply.CODEC,
-            com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket::handleHudReply
+            CropScannerPacket.HudReply.TYPE,
+            CropScannerPacket.HudReply.CODEC,
+            CropScannerPacket::handleHudReply
         );
     }
 

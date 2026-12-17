@@ -9,6 +9,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.capabilities.Capabilities;
 
 /** Whole-container admission for an owned tank and inventory on their server thread. */
 public final class ContainerToTank {
@@ -88,7 +89,7 @@ public final class ContainerToTank {
     public static boolean fillOne(MachineItemHandler slots, int inputSlot, int outputSlot, FluidTank tank) {
         var input = slots.getStackInSlot(inputSlot);
         if (input.isEmpty() || tank.isEmpty()) return false;
-        var container = input.copyWithCount(1).getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
+        var container = input.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
         if (container == null) return false;
         int amount = container.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.SIMULATE);
         if (amount <= 0) return false;

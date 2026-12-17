@@ -31,6 +31,13 @@ import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import java.util.Arrays;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
 
 /**
  * Sensor picture for one client tick. The ESP unit, the behaviour predictor unit and the blast
@@ -62,9 +69,9 @@ public final class SensorTracker {
 
     /** 0.1.10.1: the ESP range of the local wearer (Mk.II: {@link #ESP_RANGE_MK2}). */
     public static double espRange() {
-        var p = net.minecraft.client.Minecraft.getInstance().player;
-        return p != null && com.miophas.singularity_iteration.common.suit.SuitModules.tier(p,
-            com.miophas.singularity_iteration.common.suit.SuitModuleType.ENTITY_ESP) >= 2 ? ESP_RANGE_MK2 : ESP_RANGE;
+        var p = Minecraft.getInstance().player;
+        return p != null && SuitModules.tier(p,
+            SuitModuleType.ENTITY_ESP) >= 2 ? ESP_RANGE_MK2 : ESP_RANGE;
     }
     /**
      * Predictor range in blocks. It is the half size of the query box when ESP is off. It is also
@@ -118,7 +125,7 @@ public final class SensorTracker {
         @Nullable
         public String intentText() {
             if (intent == null) return null;
-            return countdown >= 0 ? String.format(java.util.Locale.ROOT, "%s %.1fs", intent, countdown / 20F) : intent;
+            return countdown >= 0 ? String.format(Locale.ROOT, "%s %.1fs", intent, countdown / 20F) : intent;
         }
     }
 
@@ -146,7 +153,7 @@ public final class SensorTracker {
         public boolean urgent() { return timed() && seconds < 1; }
 
         /** 0.1.10.5: the countdown text, "--" without a timer. */
-        public String secondsText() { return timed() ? String.format(java.util.Locale.ROOT, "%.1f", seconds) : "--"; }
+        public String secondsText() { return timed() ? String.format(Locale.ROOT, "%.1f", seconds) : "--"; }
     }
 
     /**
@@ -288,7 +295,7 @@ public final class SensorTracker {
             int[] ranks = new int[count];
             Integer[] order = new Integer[count];
             for (int i = 0; i < count; i++) order[i] = i;
-            java.util.Arrays.sort(order, (a, b) -> Double.compare(scores[b], scores[a]));
+            Arrays.sort(order, (a, b) -> Double.compare(scores[b], scores[a]));
             int rank = 0;
             for (int k = 0; k < count && rank < SHOWN_RANKS; k++) {
                 LivingEntity e = candidates.get(order[k]);
@@ -424,13 +431,13 @@ public final class SensorTracker {
         public double top(int x, int y, int z) {
             at.set(x, y, z);
             var shape = level.getBlockState(at).getCollisionShape(level, at);
-            return shape.isEmpty() ? 0 : Math.max(0, shape.max(net.minecraft.core.Direction.Axis.Y));
+            return shape.isEmpty() ? 0 : Math.max(0, shape.max(Direction.Axis.Y));
         }
 
         @Override
         public boolean water(int x, int y, int z) {
             at.set(x, y, z);
-            return level.getFluidState(at).is(net.minecraft.tags.FluidTags.WATER);
+            return level.getFluidState(at).is(FluidTags.WATER);
         }
 
         @Override

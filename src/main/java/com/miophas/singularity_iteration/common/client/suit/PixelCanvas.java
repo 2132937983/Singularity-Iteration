@@ -2,6 +2,8 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
 import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * 0.1.11.118: a low-resolution canvas that turns a machine figure into pixel art. While a canvas is open
@@ -181,7 +183,7 @@ public final class PixelCanvas {
             out = rgb;
         }
         org.joml.Matrix4f pose = g.pose().last().pose();
-        com.mojang.blaze3d.vertex.VertexConsumer vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        VertexConsumer vc = g.bufferSource().getBuffer(RenderType.gui());
         boolean any = false;
         for (int j = 0; j < h; j++) {
             int row = j * w, y1 = y0 + j, y2 = y1 + 1;

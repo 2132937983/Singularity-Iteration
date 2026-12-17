@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
+import net.minecraft.network.chat.Component;
 
 @SuppressWarnings("null")
 public class mio_icif_large_fabricator_scrap_entity extends MultiblockEnergyPart {
@@ -40,11 +42,11 @@ public class mio_icif_large_fabricator_scrap_entity extends MultiblockEnergyPart
     }
 
     private float scrapValue = 0.0f;
-    protected final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems itemHandler;
+    protected final StoredItems itemHandler;
 
     public mio_icif_large_fabricator_scrap_entity(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.LARGE_FABRICATOR_SCRAP.get(), BUFFER_CAPACITY, 0, 0, MAX_TIER);
-        this.itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(SLOT_COUNT) {
+        this.itemHandler = new StoredItems(SLOT_COUNT) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
                 return isScrapItem(stack);
@@ -109,8 +111,8 @@ public class mio_icif_large_fabricator_scrap_entity extends MultiblockEnergyPart
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.large_fabricator_scrap");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.large_fabricator_scrap");
     }
 
     @Override

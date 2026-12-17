@@ -3,6 +3,8 @@ package com.miophas.singularity_iteration.common.item;
 import com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.BlockItem;
 
 /** Tells whether two stacks differ only in their stored charge. */
 public final class EnergyStackDiff {
@@ -41,8 +43,8 @@ public final class EnergyStackDiff {
      */
     public static boolean sameMaterial(ItemStack a, ItemStack b) {
         if (sameIgnoringCharge(a, b)) return true;
-        if (a.isEmpty() || b.isEmpty() || a.getItem() != b.getItem() || !(a.getItem() instanceof net.minecraft.world.item.BlockItem)
-            || !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(a.getItem()).getNamespace().equals("mio_icif")) return false;
+        if (a.isEmpty() || b.isEmpty() || a.getItem() != b.getItem() || !(a.getItem() instanceof BlockItem)
+            || !BuiltInRegistries.ITEM.getKey(a.getItem()).getNamespace().equals("mio_icif")) return false;
         ItemStack x = a.copyWithCount(1), y = b.copyWithCount(1);
         x.remove(DataComponents.BLOCK_ENTITY_DATA); y.remove(DataComponents.BLOCK_ENTITY_DATA);
         return sameIgnoringCharge(x, y);

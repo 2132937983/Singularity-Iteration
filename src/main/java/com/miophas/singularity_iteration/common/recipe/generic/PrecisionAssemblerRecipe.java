@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * 精密组装机配方
@@ -35,6 +36,6 @@ public class PrecisionAssemblerRecipe extends AbstractSingleInputRecipe<mio_icif
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.CRAFTING_TABLE);
+        return new ItemStack(Blocks.CRAFTING_TABLE);
     }
 }

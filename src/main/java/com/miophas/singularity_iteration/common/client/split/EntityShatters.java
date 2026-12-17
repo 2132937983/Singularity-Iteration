@@ -22,6 +22,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * 0.1.11.241 (SlashBlade collab R3): models that break up into tiles ({@link EntityShatterPacket}). The entity is recorded as
@@ -170,7 +171,7 @@ public final class EntityShatters {
     /** For the capture scene. */
     public static String status() {
         StringBuilder out = new StringBuilder();
-        for (Shatter s : SHATTERS) out.append(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(s.entity.getType()).getPath())
+        for (Shatter s : SHATTERS) out.append(BuiltInRegistries.ENTITY_TYPE.getKey(s.entity.getType()).getPath())
             .append(" (").append(s.tiles.size()).append(" tiles) ");
         return out.toString().trim();
     }

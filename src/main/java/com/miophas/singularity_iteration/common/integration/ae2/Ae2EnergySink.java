@@ -9,11 +9,12 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 import javax.annotation.Nullable;
+import com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage;
 
 @SuppressWarnings("null")
 public class Ae2EnergySink implements IEnergySink, ILocatableTile {
 
-    private static final int FE_PER_EU = com.miophas.singularity_iteration.core.api.energy.storage.ILongEnergyStorage.FE_PER_EU;
+    private static final int FE_PER_EU = ILongEnergyStorage.FE_PER_EU;
     private static final int CACHE_REFRESH_INTERVAL = 20;
 
     private final Level world;

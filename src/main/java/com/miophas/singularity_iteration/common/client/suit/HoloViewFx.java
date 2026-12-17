@@ -20,6 +20,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import java.util.Random;
 
 /**
  * 0.1.11.338 (quantum module look, holomap): a wearer looking at the holomap detail view projects a small hologram cube
@@ -114,7 +115,7 @@ public final class HoloViewFx {
             }
         }
         // the floor grid of the little map and its flickering points (two red: the hostiles)
-        java.util.Random r = new java.util.Random(wearer.getId() * 7919L);
+        Random r = new Random(wearer.getId() * 7919L);
         for (int i = 0; i < 12; i++) {
             Vec3 q = c.add(ax.scale((r.nextDouble() - 0.5) * 1.6 * s)).add(ay.scale((r.nextDouble() - 0.7) * 1.0 * s)).add(az.scale((r.nextDouble() - 0.5) * 1.6 * s));
             float tw = 0.5F + 0.5F * (float) Math.sin(time * 0.6 + i * 1.7);

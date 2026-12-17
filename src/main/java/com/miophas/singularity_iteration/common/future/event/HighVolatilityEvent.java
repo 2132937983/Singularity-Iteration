@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.future.event;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import java.util.function.DoubleSupplier;
 
 
 /**
@@ -23,7 +24,7 @@ public class HighVolatilityEvent extends FuturePriceEvent {
     }
 
     @Override
-    public int applyEffect(int currentPrice, int basePrice, int dayOffset, java.util.function.DoubleSupplier random) {
+    public int applyEffect(int currentPrice, int basePrice, int dayOffset, DoubleSupplier random) {
         // High volatility: the change is between -30% and +30%, multiplied by the intensity.
     double volatility = 0.30 * intensity;
         double change = (random.getAsDouble() * 2 - 1) * volatility;

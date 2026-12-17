@@ -24,11 +24,26 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.menu.producer.BatchCrafterMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty;
+import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.upgrade.StandardProcessingTiming;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.items.IItemHandler;
 
 @SuppressWarnings("null")
-public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
+public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity implements BlockEntityCapabilities.ItemOwner {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<net.minecraft.world.item.crafting.CraftingInput, net.minecraft.world.item.crafting.CraftingRecipe> recipeCache1 = com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache.of(RecipeType.CRAFTING);
+    private final RecipeLookupCache<CraftingInput, CraftingRecipe> recipeCache1 = RecipeLookupCache.of(RecipeType.CRAFTING);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .battery()
@@ -61,7 +76,7 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
 
     // ic2 TileEntityBatchCrafter: one paid-energy tick advances the cycle, and finishing a
     // cycle emits `operations()` crafts. Derived from the standard IC2 overclock formula.
-    private com.miophas.singularity_iteration.core.runtime.upgrade.StandardProcessingTiming timing;
+    private StandardProcessingTiming timing;
     private int previousOverclockers = -1;
     private boolean paidForThisTick;
     // Result of this tick's recipe check; reused by canOutput() and the per-operation craft.
@@ -89,7 +104,7 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
         for (int i = 0; i < CRAFTING_GRID_SIZE; i++) {
             craftingGrid[i] = ItemStack.EMPTY;
         }
-        java.util.Arrays.fill(rowSnapshot, ItemStack.EMPTY);
+        Arrays.fill(rowSnapshot, ItemStack.EMPTY);
     }
 
     public ItemStack getCraftingGridStack(int index) {
@@ -124,7 +139,7 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
             ItemStack hologram = craftingGrid[i];
             if (hologram.isEmpty()) continue;
 
-            java.util.List<Integer> group = new java.util.ArrayList<>();
+            List<Integer> group = new ArrayList<>();
             int total = 0;
             for (int j = i; j < INGREDIENT_SLOT_COUNT; j++) {
                 if (!ItemStack.isSameItemSameComponents(craftingGrid[j], hologram)) continue;
@@ -162,11 +177,11 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
         TransientCraftingContainer container = new TransientCraftingContainer(
             new AbstractContainerMenu(null, -1) {
                 @Override
-                public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int index) {
+                public ItemStack quickMoveStack(Player player, int index) {
                     return ItemStack.EMPTY;
                 }
                 @Override
-                public boolean stillValid(net.minecraft.world.entity.player.Player player) {
+                public boolean stillValid(Player player) {
                     return true;
                 }
             }, 3, 3);
@@ -180,11 +195,11 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
         TransientCraftingContainer container = new TransientCraftingContainer(
             new AbstractContainerMenu(null, -1) {
                 @Override
-                public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int index) {
+                public ItemStack quickMoveStack(Player player, int index) {
                     return ItemStack.EMPTY;
                 }
                 @Override
-                public boolean stillValid(net.minecraft.world.entity.player.Player player) {
+                public boolean stillValid(Player player) {
                     return true;
                 }
             }, 3, 3);
@@ -388,13 +403,13 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
     }
 
     @Override
-    public java.util.Set<com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty> getUpgradableProperties() {
-        return java.util.EnumSet.of(
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.PROCESSING,
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.TRANSFORMER,
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.ENERGY_STORAGE,
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.ITEM_CONSUMING,
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.ITEM_PRODUCING
+    public Set<UpgradableProperty> getUpgradableProperties() {
+        return EnumSet.of(
+            UpgradableProperty.PROCESSING,
+            UpgradableProperty.TRANSFORMER,
+            UpgradableProperty.ENERGY_STORAGE,
+            UpgradableProperty.ITEM_CONSUMING,
+            UpgradableProperty.ITEM_PRODUCING
         );
     }
 
@@ -427,7 +442,7 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
         int count = upgradeStats.getOverclockerCount();
         if (timing != null && previousOverclockers == count) return;
         // Identical math to ic2 InvSlotUpgrade: ops = ceil(1/duration), ticks = round(duration*ops).
-        timing = com.miophas.singularity_iteration.core.runtime.upgrade.StandardProcessingTiming.calculate(
+        timing = StandardProcessingTiming.calculate(
             baseMaxProgress, energyPerTick,
             upgradeStats.getProcessTimeMultiplier(), upgradeStats.getEnergyUsageMultiplier());
         previousOverclockers = count;
@@ -574,7 +589,7 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
             return isBattery(stack);
         }
         if (isUpgradeSlot(slot)) {
-            return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+            return stack.getItem() instanceof mio_icif_upgrade;
         }
         if (slot == CRAFTING_OUTPUT_SLOT || (slot >= CONTAINER_OUTPUT_START && slot < CONTAINER_OUTPUT_START + CONTAINER_OUTPUT_COUNT)) {
             return false;
@@ -606,13 +621,13 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
 
     /** Row changes queue an IC2 style rebalance; the deputy in onTick() performs it. */
     @Override
-    protected com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler createItemHandler(
-            com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout layout) {
-        com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler handler =
-            new com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler(layout) {
+    protected MachineItemHandler createItemHandler(
+            SlotLayout layout) {
+        MachineItemHandler handler =
+            new MachineItemHandler(layout) {
                 @Override
                 protected void onContentsChanged(int slot) {
-                    if (layout.isType(slot, com.miophas.singularity_iteration.core.prefab.inventory.SlotType.INPUT)) {
+                    if (layout.isType(slot, SlotType.INPUT)) {
                         attemptToBalance = true;
                     }
                     mio_icif_batch_crafter.this.onInventoryChanged(slot);
@@ -623,8 +638,8 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
     }
 
     @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, net.minecraft.world.entity.player.Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.BatchCrafterMenu(containerId, playerInventory, this);
+    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
+        return new BatchCrafterMenu(containerId, playerInventory, this);
     }
 
 
@@ -634,7 +649,7 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
     }
 
     @Override
-    public net.neoforged.neoforge.items.IItemHandler getItemHandlerCapability(@Nullable Direction side) {
+    public IItemHandler getItemHandlerCapability(@Nullable Direction side) {
         return new BatchCrafterSidedHandler(side);
     }
 
@@ -657,7 +672,7 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
         private ItemStack distributeIngredientInsert(int requestedSlot, ItemStack stack, boolean simulate) {
             ItemStack remaining = stack.copy();
 
-            java.util.List<Integer> matchingSlots = new java.util.ArrayList<>();
+            List<Integer> matchingSlots = new ArrayList<>();
             for (int i = 0; i < INGREDIENT_SLOT_COUNT; i++) {
                 int slotIdx = INGREDIENT_SLOT_START + i;
                 if (acceptsIngredient(i, stack)) {

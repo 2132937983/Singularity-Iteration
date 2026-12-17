@@ -25,6 +25,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * 0.1.11.233 (SlashBlade collab B1): the server side of the collab blades on SlashBlade's events. Loaded only by
@@ -59,7 +60,7 @@ final class SiSlashBladeServer {
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
-        for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM)
+        for (Item item : BuiltInRegistries.ITEM)
             if (item instanceof ItemSlashBlade)
                 event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) -> BladeEnergyStorage.of(stack), item);
     }

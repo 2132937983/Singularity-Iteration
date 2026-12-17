@@ -32,6 +32,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import java.util.Comparator;
 
 /**
  * 0.1.11.400: settles one finished native window: allocates energy, commits the new balances, and applies world effects.
@@ -160,7 +161,7 @@ final class SettlementWindow {
             // distributor must not let it receive energy that it sends in the same round.
             else if (sink.potential() == null) shared.add(new DomainDistributor.SharedStorage(slot[r], r, sink.capacity()));
         }
-        shared.sort(java.util.Comparator.comparingInt(DomainDistributor.SharedStorage::source));
+        shared.sort(Comparator.comparingInt(DomainDistributor.SharedStorage::source));
         return true;
     }
 

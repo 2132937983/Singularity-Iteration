@@ -18,6 +18,7 @@ import net.minecraft.world.item.component.CustomData;
 
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.world.item.Items;
 
 /**
  * Lathe turning blank, aligned with IC2 ItemLatheDefault.
@@ -73,7 +74,7 @@ public class LatheTurningBlanksItem extends Item implements ILatheItem {
     @Override
     public ItemStack getOutputItem(ItemStack stack, int position) {
         return switch (material) {
-            case WOOD -> new ItemStack(net.minecraft.world.item.Items.STICK);
+            case WOOD -> new ItemStack(Items.STICK);
             case IRON -> new ItemStack(mio_icif_resources.IRON_DUST_SMALL.get());
         };
     }

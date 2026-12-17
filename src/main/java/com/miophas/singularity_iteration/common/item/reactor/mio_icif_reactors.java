@@ -9,6 +9,7 @@ import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.world.item.Rarity;
 
 @SuppressWarnings("null")
 public class mio_icif_reactors {
@@ -214,7 +215,7 @@ public class mio_icif_reactors {
     /** 0.1.10.12: the blackbox a failed reactor drops (opens the accident audit). Not a reactor component. */
     public static final DeferredItem<ReactorBlackboxItem> REACTOR_BLACKBOX = ITEMS.register("reactor/item_reactor_blackbox",
         () -> new ReactorBlackboxItem(new Item.Properties().stacksTo(1).fireResistant()
-            .rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+            .rarity(Rarity.UNCOMMON)));
 
     /** 0.1.11.76: records a reactor layout and projects it onto other reactors as a guide (the card slot of the reactor screens). */
     public static final DeferredItem<ReactorConfigCardItem> REACTOR_CONFIG_CARD = ITEMS.register("reactor/item_reactor_config_card",

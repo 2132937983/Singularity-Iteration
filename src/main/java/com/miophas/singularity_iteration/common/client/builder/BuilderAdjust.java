@@ -20,6 +20,9 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import java.util.Arrays;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
  * 0.1.11.185: placing a Blueprint Builder's blueprint in the world, as a schematic mod does, instead of the screen's six axis
@@ -102,7 +105,7 @@ public final class BuilderAdjust {
             for (Iterator<Map.Entry<BlockPos, int[]>> it = EXPECTED.entrySet().iterator(); it.hasNext(); ) {
                 var en = it.next();
                 if (en.getKey().equals(active)) continue;
-                boolean confirmed = mc.level.getBlockEntity(en.getKey()) instanceof BlueprintBuilderBlockEntity b && java.util.Arrays.equals(b.planOffset(), en.getValue());
+                boolean confirmed = mc.level.getBlockEntity(en.getKey()) instanceof BlueprintBuilderBlockEntity b && Arrays.equals(b.planOffset(), en.getValue());
                 if (confirmed || ticks - CHANGED.getOrDefault(en.getKey(), 0L) > CONFIRM_TICKS) { it.remove(); CHANGED.remove(en.getKey()); }
             }
         if (active == null) {
@@ -138,8 +141,8 @@ public final class BuilderAdjust {
      * 0.1.11.186: Esc ends placing without the pause screen (it opened over the world): the pause screen that opens while the
      * blueprint is placed is not shown (nor the one of the window losing focus), placing ends instead.
      */
-    public static void opening(net.neoforged.neoforge.client.event.ScreenEvent.Opening event) {
-        if (active == null || !(event.getNewScreen() instanceof net.minecraft.client.gui.screens.PauseScreen)) return;
+    public static void opening(ScreenEvent.Opening event) {
+        if (active == null || !(event.getNewScreen() instanceof PauseScreen)) return;
         event.setCanceled(true);
         exit();
     }

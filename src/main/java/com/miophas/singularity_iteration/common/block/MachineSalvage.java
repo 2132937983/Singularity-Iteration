@@ -10,6 +10,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.block.Block;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.util.RecipeResults;
+import java.util.List;
 
 /**
  * Drop of a machine that a player breaks without a wrench (0.1.8.0).
@@ -55,7 +58,7 @@ public final class MachineSalvage {
         } catch (RuntimeException error) {
             // 0.1.10.13: a drop must never crash the world (the block would stay and the server stop);
             // the machine itself drops, as without a recipe, and the next break tries again
-            com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Machine salvage failed for {}", machine, error);
+            Singularity_Iteration.LOGGER.warn("Machine salvage failed for {}", machine, error);
             drop = machine;
         }
         return new ItemStack(drop);
@@ -76,7 +79,7 @@ public final class MachineSalvage {
         for (var holder : manager.getRecipes()) {
             var recipe = holder == null ? null : holder.value();
             if (recipe == null) continue;
-            ItemStack result = com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe, level.registryAccess());
+            ItemStack result = RecipeResults.of(recipe, level.registryAccess());
             if (result.isEmpty() || !result.is(machine)) continue;
             int hull;
             try {
@@ -93,7 +96,7 @@ public final class MachineSalvage {
     }
 
     /** 2: an ingredient takes the advanced hull, 1: the basic hull, 0: neither. */
-    private static int hullLevel(@org.jetbrains.annotations.Nullable java.util.List<Ingredient> ingredients,
+    private static int hullLevel(@org.jetbrains.annotations.Nullable List<Ingredient> ingredients,
                                  ItemStack basicStack, ItemStack advancedStack) {
         if (ingredients == null) return 0;
         int hull = 0;

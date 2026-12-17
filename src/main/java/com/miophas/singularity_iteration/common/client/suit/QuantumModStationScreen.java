@@ -15,6 +15,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.suit.SuitRegistry;
+import com.miophas.singularity_iteration.common.suit.SuitShield;
+import com.miophas.singularity_iteration.common.suit.UnitRef;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
+import com.miophas.singularity_iteration.core.api.suit.SuitClass;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
+import java.util.Locale;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * Universal Suit Modification Station screen: installed-unit list with eject buttons, progress,
@@ -67,7 +76,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
 
     private void renderCore(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         if (!coreSocket()) return;
-        var core = com.miophas.singularity_iteration.common.suit.core.FrameCores.core(menu.suit());
+        var core = FrameCores.core(menu.suit());
         int bx = x + CORE_X, by = y + CORE_Y;
         int edge = core == null ? 0xFF3A4A52 : 0xFF000000 | core.color();
         g.fill(bx - 1, by - 1, bx + 18, by + 18, edge);
@@ -79,7 +88,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             for (int k = 0; k < 4; k++) g.fill(cx - 3 + k, cy + 1 + k, cx + 4 - k, cy + 2 + k, 0x403A6EA5);
             return;
         }
-        g.renderItem(new ItemStack(com.miophas.singularity_iteration.common.suit.SuitRegistry.coreItem(core)), bx, by);
+        g.renderItem(new ItemStack(SuitRegistry.coreItem(core)), bx, by);
         int ex = x + CORE_EJECT_X, ey = y + CORE_EJECT_Y;
         boolean over = mouseX >= ex && mouseX < ex + 9 && mouseY >= ey && mouseY < ey + 9;
         g.fill(ex, ey, ex + 9, ey + 9, over ? 0xFFFF5A4C : 0xFF8A3A34);
@@ -102,7 +111,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
         EquipmentSlot slot = SuitModules.slotOf(suit);
         boolean nano = SuitModules.isNanoPiece(suit);
         int cap = slot == null || !SuitModules.isSuitPiece(suit) ? 0 : nano ? SuitModules.latticeCapacity(suit) : SuitModules.capacity(suit);
-        List<com.miophas.singularity_iteration.common.suit.UnitRef> units = menu.installed();
+        List<UnitRef> units = menu.installed();
         int head = nano ? 0xFF6FE6FF : 0xFF7CFFB2;
         if (nano) {
             // 0.1.8.5 nano lattice: LP bar, one cell per point, coloured by the unit that uses it
@@ -126,8 +135,8 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             }
             for (; at < cap; at++) g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 4, 0x306FE6FF);
             // the unit in the slot: preview of the points it would take
-            var incoming = com.miophas.singularity_iteration.common.suit.UnitRef.ofItem(menu.unit());
-            if (incoming != null && incoming.allows(com.miophas.singularity_iteration.core.api.suit.SuitClass.NANO)) {
+            var incoming = UnitRef.ofItem(menu.unit());
+            if (incoming != null && incoming.allows(SuitClass.NANO)) {
                 int from = used, to = Math.min(cap, used + incoming.latticePoints());
                 boolean fits = used + incoming.latticePoints() <= cap;
                 float blink = 0.5F + 0.5F * (float) Math.sin(System.currentTimeMillis() / 160.0);
@@ -181,7 +190,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             drawFitted(g, font, Component.translatable(type.nameKey()), tx, ry + (compact ? 1 : 3), nameW, 0xFFE8F4F8, false);
             if (lp != null) g.drawString(font, lp, lx + lw - 30 - font.width(lp) + (type.switchable() ? 0 : 6), ry + (compact ? 1 : 3), 0xFF6FE6FF, false);
             if (type.switchable()) {
-                boolean on = com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.isEnabled(suit, type.featureKey());
+                boolean on = ArmorFeatures.isEnabled(suit, type.featureKey());
                 g.fill(lx + lw - 25, ry + (compact ? 3 : 4), lx + lw - 21, ry + (compact ? 7 : 8), on ? 0xFF7CFFB2 : 0xFF5A5F66);
             }
             // eject button
@@ -195,7 +204,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             Component hint = suit.isEmpty() ? Component.translatable("gui.mio_icif.station.insert_piece")
                 : cap == 0 ? Component.translatable("gui.mio_icif.station.not_quantum")
                 : Component.translatable(nano ? "gui.mio_icif.station.no_units_nano" : "gui.mio_icif.station.no_units");
-            List<net.minecraft.util.FormattedCharSequence> lines = font.split(hint, lw - 8);
+            List<FormattedCharSequence> lines = font.split(hint, lw - 8);
             for (int i = 0; i < lines.size() && i < 4; i++) g.drawString(font, lines.get(i), lx + 4, ly + (nano ? 26 : 22) + i * 10, 0xFF8FA4AE, false);
         }
         // status line (with smart slot/capacity & auto-synergy preview when IDLE)
@@ -206,7 +215,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             case CORE_RETURNED -> 0xFFFFD27A;
             default -> 0xFFFF7A5C;
         };
-        Component text = Component.translatable("gui.mio_icif.station.status." + status.name().toLowerCase(java.util.Locale.ROOT));
+        Component text = Component.translatable("gui.mio_icif.station.status." + status.name().toLowerCase(Locale.ROOT));
         if (status == QuantumModStationBlockEntity.Status.IDLE && !suit.isEmpty() && slot != null && cap > 0) {
             Component synPreview = synergyPreviewOnce(suit, menu.unit());
             if (synPreview != null) {
@@ -243,11 +252,11 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
     @org.jetbrains.annotations.Nullable
     private Component synergyPreview(ItemStack suit, ItemStack unitStack) {
         if (!SuitModules.isQuantumPiece(suit)) return null;
-        var incoming = com.miophas.singularity_iteration.common.suit.UnitRef.ofItem(unitStack);
+        var incoming = UnitRef.ofItem(unitStack);
         if (incoming == null || incoming.builtin() == null) return null;
         SuitModuleType type = incoming.builtin();
         var installed = SuitModules.installed(suit);
-        for (var syn : com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.VALUES) {
+        for (var syn : QuantumSynergy.VALUES) {
             SuitModuleType other = syn.a == type ? syn.b : syn.b == type ? syn.a : null;
             if (other == null) continue;
             if (installed.has(other) || (minecraft != null && minecraft.player != null
@@ -260,7 +269,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (coreSocket() && com.miophas.singularity_iteration.common.suit.core.FrameCores.core(menu.suit()) != null) {
+        if (coreSocket() && FrameCores.core(menu.suit()) != null) {
             int ex = leftPos + CORE_EJECT_X, ey = topPos + CORE_EJECT_Y;
             if (mouseX >= ex && mouseX < ex + 9 && mouseY >= ey && mouseY < ey + 9) {
                 if (minecraft != null && minecraft.gameMode != null) {
@@ -271,7 +280,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             }
         }
         int lx = leftPos + QuantumModStationMenu.LIST_X, ly = topPos + QuantumModStationMenu.LIST_Y, lw = QuantumModStationMenu.LIST_W;
-        List<com.miophas.singularity_iteration.common.suit.UnitRef> units = menu.installed();
+        List<UnitRef> units = menu.installed();
         boolean compact = rowH() < QuantumModStationMenu.ROW_H;
         int bs = compact ? 9 : 11;
         for (int i = 0; i < units.size(); i++) {
@@ -304,7 +313,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
         }
         // 0.1.9.0: core socket tooltip
         if (coreSocket() && mouseX >= x + CORE_X - 1 && mouseX < x + CORE_X + 18 && mouseY >= y + CORE_Y - 1 && mouseY < y + CORE_Y + 18) {
-            var core = com.miophas.singularity_iteration.common.suit.core.FrameCores.core(menu.suit());
+            var core = FrameCores.core(menu.suit());
             List<Component> tip = new ArrayList<>();
             tip.add(Component.translatable("gui.mio_icif.station.core_socket").withStyle(ChatFormatting.AQUA));
             if (core == null) {
@@ -317,7 +326,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             g.renderComponentTooltip(font, tip, mouseX, mouseY);
         }
         int lx = x + QuantumModStationMenu.LIST_X, ly = y + QuantumModStationMenu.LIST_Y, lw = QuantumModStationMenu.LIST_W;
-        List<com.miophas.singularity_iteration.common.suit.UnitRef> units = menu.installed();
+        List<UnitRef> units = menu.installed();
         for (int i = 0; i < units.size(); i++) {
             int ry = rowY(ly, i);
             if (mouseX >= lx + 2 && mouseX < lx + lw - 2 && mouseY >= ry && mouseY < ry + rowH() - 1) {
@@ -327,7 +336,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
                 if (SuitModules.tier(menu.suit(), type.key()) >= 2) tip.add(Component.translatable("module.mio_icif.tooltip.mk2").withStyle(ChatFormatting.LIGHT_PURPLE));
                 tip.add(Component.translatable(type.descriptionKey()).withStyle(ChatFormatting.GRAY));
                 tip.add(type.builtin() == SuitModuleType.DEFLECTOR
-                    ? Component.translatable("module.mio_icif.tooltip.deflector_cost", com.miophas.singularity_iteration.common.suit.SuitShield.POINTS, SuitModules.DEFLECTOR_EU_PER_DAMAGE)
+                    ? Component.translatable("module.mio_icif.tooltip.deflector_cost", SuitShield.POINTS, SuitModules.DEFLECTOR_EU_PER_DAMAGE)
                     : Component.translatable("module.mio_icif.tooltip.drain", type.drainPerTick()));
                 if (SuitModules.isNanoPiece(menu.suit()))
                     tip.add(Component.translatable("gui.mio_icif.station.lp_cost", type.latticePoints()).withStyle(ChatFormatting.AQUA));

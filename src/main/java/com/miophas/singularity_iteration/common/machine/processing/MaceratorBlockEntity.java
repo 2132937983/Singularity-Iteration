@@ -18,6 +18,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.processing.Comminution;
+import com.miophas.singularity_iteration.common.processing.SiMaterials;
+import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 
 
 /**
@@ -25,17 +32,17 @@ import org.jetbrains.annotations.Nullable;
  * 使用电力将物品粉碎成粉末
  */
 @SuppressWarnings("null")
-public class MaceratorBlockEntity extends com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements com.miophas.singularity_iteration.core.api.machine.ProcessCost.Source {
+public class MaceratorBlockEntity extends SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements ProcessCost.Source {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput, com.miophas.singularity_iteration.common.recipe.mio_icif_PowderRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ModRecipes.POWDER_TYPE);
+    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, mio_icif_PowderRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_ModRecipes.POWDER_TYPE);
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
-    private final com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic =
-        new com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+    private final SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic =
+        new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
             (lvl, input) -> recipeCache2.find(lvl, new mio_icif_SingleItemRecipeInput(input)),
             mio_icif_PowderRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
 
     @Override
-    protected com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic() {
+    protected SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic() {
         return recipeLogic;
     }
 
@@ -160,7 +167,7 @@ public class MaceratorBlockEntity extends com.miophas.singularity_iteration.comm
             return false;
         }
         // 槽位校验时忽略数量，避免数量大于1的配方无法放入不足数量的材料
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_ModRecipes.POWDER_TYPE.get(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
+        return RecipeProbe.has(level, mio_icif_ModRecipes.POWDER_TYPE.get(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
     }
 
     /**
@@ -179,18 +186,18 @@ public class MaceratorBlockEntity extends com.miophas.singularity_iteration.comm
      * recipe that sets its own time keeps it. Without input it is the old 600 EU.
      */
     @Override
-    public com.miophas.singularity_iteration.core.api.machine.ProcessCost processCost() {
+    public ProcessCost processCost() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty() || level == null)
-            return com.miophas.singularity_iteration.core.api.machine.ProcessCost.fixed(DEFAULT_WORK_TIME, DEFAULT_ENERGY_PER_TICK);
-        return com.miophas.singularity_iteration.common.processing.Comminution.maceratorCost(input,
+            return ProcessCost.fixed(DEFAULT_WORK_TIME, DEFAULT_ENERGY_PER_TICK);
+        return Comminution.maceratorCost(input,
             currentOperation().map(operation -> operation.recipe().value()).orElse(null), DEFAULT_ENERGY_PER_TICK, 1.0);
     }
 
     /** 0.1.11.110: the work index of the input ×10 (0 without input), for the screen. */
     public int workIndexTenths() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        return input.isEmpty() ? 0 : (int) Math.round(com.miophas.singularity_iteration.common.processing.SiMaterials.workIndexOrDefault(input) * 10);
+        return input.isEmpty() ? 0 : (int) Math.round(SiMaterials.workIndexOrDefault(input) * 10);
     }
 
     /** 0.1.11.108: the energy of the hardest common operation (gravel, about 1,191 EU) sizes the buffer. */
@@ -204,7 +211,7 @@ public class MaceratorBlockEntity extends com.miophas.singularity_iteration.comm
     protected long getProcessingCapacity() {
         double perOperation = frozenOperationEnergy(   // 0.1.11.294: no larger past one operation a tick
             MAX_OPERATION_ENERGY * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier());
-        return baseCapacity + upgradeStats.getEnergyStorageCount() * com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats.ENERGY_STORAGE_BONUS
+        return baseCapacity + upgradeStats.getEnergyStorageCount() * MachineUpgradeStats.ENERGY_STORAGE_BONUS
             + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());   // 0.1.11.286: or one tick of parallel operations
     }
 
@@ -226,7 +233,7 @@ public class MaceratorBlockEntity extends com.miophas.singularity_iteration.comm
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
 
         // 更新方块状态（运行/停止）
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+        blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     // MenuProvider implementation
@@ -238,6 +245,6 @@ public class MaceratorBlockEntity extends com.miophas.singularity_iteration.comm
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.machine.processing.MaceratorMenu(containerId, playerInventory, this);
+        return new MaceratorMenu(containerId, playerInventory, this);
     }
 }

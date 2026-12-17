@@ -24,6 +24,10 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.common.client.item.LaserGunPose;
+import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
+import com.miophas.singularity_iteration.common.item.tools.GunImpact;
+import net.minecraft.world.entity.HumanoidArm;
 
 /**
  * Client side of {@link WeaponChargeFx} (0.1.8.0): converging spark ring, compressed core and
@@ -71,9 +75,9 @@ public final class WeaponChargeFxClient {
         // 0.1.11.326 (G-13): a spool gathers the ring and the core only; the shot that ends it skips the ring
         boolean spool = shot.kind() == WeaponChargeFx.SPOOL, spooled = shot.kind() == WeaponChargeFx.SPOOLED;
         if (!spool) {
-            com.miophas.singularity_iteration.common.client.item.LaserGunPose.fired(shooter);   // 0.1.11.325 (G-01)
+            LaserGunPose.fired(shooter);   // 0.1.11.325 (G-01)
             // 0.1.10.31 (S-9): the fist light of a suit gauntlet flashes with the shot
-            com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer.fired(shooter, shot.mainHand(), shot.color(), shot.power());
+            SuitGlowLayer.fired(shooter, shot.mainHand(), shot.color(), shot.power());
         }
         float p = shot.power();
         int c = shot.color();
@@ -103,18 +107,18 @@ public final class WeaponChargeFxClient {
             if (FLASHES.size() >= MAX_FLASHES) FLASHES.remove(0);
             FLASHES.add(new Flash(shot.entityId(), shot.mainHand(), c, p, System.nanoTime()));
         }
-        int tier = com.miophas.singularity_iteration.common.item.tools.GunImpact.tier(p);
+        int tier = GunImpact.tier(p);
         // 0.1.11.327 (style C, the user's choice): a heavy gun vents a puff of steam from its side after each shot
-        if (tier == com.miophas.singularity_iteration.common.item.tools.GunImpact.HEAVY) {
-            Vec3 vent = muzzle.subtract(look.scale(firstPerson ? 0.35 : 0.55)).add(right.scale(shot.mainHand() == (shooter.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) ? 0.12 : -0.12));
-            Vec3 side = right.scale(shot.mainHand() == (shooter.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) ? 1 : -1);
+        if (tier == GunImpact.HEAVY) {
+            Vec3 vent = muzzle.subtract(look.scale(firstPerson ? 0.35 : 0.55)).add(right.scale(shot.mainHand() == (shooter.getMainArm() == HumanoidArm.RIGHT) ? 0.12 : -0.12));
+            Vec3 side = right.scale(shot.mainHand() == (shooter.getMainArm() == HumanoidArm.RIGHT) ? 1 : -1);
             for (int i = 0; i < 5; i++) {
                 Vec3 v = side.scale(0.05 + 0.04 * mc.level.random.nextDouble()).add(0, 0.03 + 0.03 * mc.level.random.nextDouble(), 0);
                 mc.level.addParticle(ParticleTypes.WHITE_SMOKE, vent.x, vent.y, vent.z, v.x, v.y, v.z);
             }
         }
         if (shooter == mc.player) {
-            com.miophas.singularity_iteration.common.client.item.LaserGunPose.ownShot(tier);
+            LaserGunPose.ownShot(tier);
             float strength = FcsClientConfig.recoilCamera();
             if (strength > 0) {
                 // 0.1.11.327 (the user's choice "restrained at the hand"): the view only tips 0.5 / 1 / 1.5 degrees, no roll; the

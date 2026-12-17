@@ -8,6 +8,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.menu.producer.ScannerElcMenu;
 
 /**
  * 扫描机按钮点击网络包
@@ -42,7 +43,7 @@ public record ScannerButtonPacket(BlockPos pos, int buttonType) implements Custo
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer serverPlayer) {
                 if (packet.buttonType < BUTTON_DELETE || packet.buttonType > BUTTON_SAVE
-                        || !(serverPlayer.containerMenu instanceof com.miophas.singularity_iteration.common.menu.producer.ScannerElcMenu menu)
+                        || !(serverPlayer.containerMenu instanceof ScannerElcMenu menu)
                         || !packet.pos.equals(menu.blockPos)
                         || !menu.stillValid(serverPlayer)
                         || serverPlayer.distanceToSqr(packet.pos.getX() + 0.5, packet.pos.getY() + 0.5, packet.pos.getZ() + 0.5) > 64.0) return;

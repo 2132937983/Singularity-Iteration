@@ -13,6 +13,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Deflector field effect. No bubble: the field becomes visible only where it works. Each hit
@@ -27,12 +31,12 @@ public final class ShieldFieldRenderer {
     private static final int RINGS = 4;
     private static final int[][] AXIAL;
     static {
-        java.util.List<int[]> cells = new java.util.ArrayList<>();
+        List<int[]> cells = new ArrayList<>();
         for (int q = -RINGS; q <= RINGS; q++)
             for (int r = Math.max(-RINGS, -q - RINGS); r <= Math.min(RINGS, -q + RINGS); r++) cells.add(new int[]{q, r});
         AXIAL = cells.toArray(new int[0][]);
     }
-    private static final java.util.Set<Long> sparked = new java.util.HashSet<>();
+    private static final Set<Long> sparked = new HashSet<>();
 
     public static void render(RenderLevelStageEvent event) {
         List<SuitSensorData.Hit> hits = SuitSensorData.shieldHits();
@@ -43,7 +47,7 @@ public final class ShieldFieldRenderer {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         long now = System.currentTimeMillis();
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
@@ -69,7 +73,7 @@ public final class ShieldFieldRenderer {
                 }
             }
         }
-        com.miophas.singularity_iteration.common.client.render.SiFxBuffers.endGlow(buffers);
+        SiFxBuffers.endGlow(buffers);
         pose.popPose();
         if (sparked.size() > 128) sparked.clear();
     }

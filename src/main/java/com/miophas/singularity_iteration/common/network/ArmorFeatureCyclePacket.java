@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 
 /**
  * 装备特性（模式型）循环网络包。
@@ -41,7 +42,7 @@ public record ArmorFeatureCyclePacket(String slotId, String featureKey) implemen
     public static void handle(ArmorFeatureCyclePacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)
-                || !com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.ARMOR_FEATURE)) return;   // 0.1.11.359
+                || !PacketRateLimit.allow(player, PacketRateLimit.ARMOR_FEATURE)) return;   // 0.1.11.359
             if (packet.featureKey.isEmpty()) return;
 
             String slotId = packet.slotId;

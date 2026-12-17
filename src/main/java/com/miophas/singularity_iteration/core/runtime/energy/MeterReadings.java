@@ -1,9 +1,10 @@
 package com.miophas.singularity_iteration.core.runtime.energy;
 
 import net.minecraft.world.inventory.ContainerData;
+import com.miophas.singularity_iteration.core.api.menu.WordContainerData;
 
 /** Lossless meter synchronization, including vanilla's signed 16-bit data packets. */
-public final class MeterReadings implements com.miophas.singularity_iteration.core.api.menu.WordContainerData {
+public final class MeterReadings implements WordContainerData {
     public static final int SLOT_COUNT = 15;
     private final int[] words = new int[SLOT_COUNT];
 

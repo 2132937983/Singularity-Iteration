@@ -21,6 +21,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.suit.core.FrameCoreItem;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.core.LegacyArmor;
+import net.minecraft.world.Containers;
 
 /**
  * Universal Suit Modification Station (the quantum modification station, generalised in 0.1.8.5).
@@ -99,7 +104,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         return switch (slot) {
             case BATTERY_SLOT -> isBattery(stack);
-            case SUIT_SLOT -> SuitModules.isSuitPiece(stack) || com.miophas.singularity_iteration.common.suit.core.LegacyArmor.isLegacy(stack);
+            case SUIT_SLOT -> SuitModules.isSuitPiece(stack) || LegacyArmor.isLegacy(stack);
             case MODULE_SLOT -> acceptsInModuleSlot(stack);
             default -> false;
         };
@@ -139,7 +144,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
 
     /** 0.1.9.0: frame core items go into the unit slot. */
     public static boolean isCore(ItemStack stack) {
-        return !stack.isEmpty() && stack.getItem() instanceof com.miophas.singularity_iteration.common.suit.core.FrameCoreItem;
+        return !stack.isEmpty() && stack.getItem() instanceof FrameCoreItem;
     }
 
     /** What the station would do with the current slots. */
@@ -147,8 +152,8 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
         ItemStack unit = unit();
         if (heldReturn && isCore(unit)) return Status.CORE_RETURNED;
         if (!suit().isEmpty() && isCore(unit)) {
-            var core = ((com.miophas.singularity_iteration.common.suit.core.FrameCoreItem) unit.getItem()).core();
-            return switch (com.miophas.singularity_iteration.common.suit.core.FrameCores.check(suit(), core)) {
+            var core = ((FrameCoreItem) unit.getItem()).core();
+            return switch (FrameCores.check(suit(), core)) {
                 case OK -> Status.CORE_INSTALL;
                 case SWAP -> unit.getCount() == 1 ? Status.CORE_SWAP : Status.UPGRADE_ONE_AT_A_TIME;
                 case NOT_A_SUIT_PIECE -> Status.NOT_A_SUIT_PIECE;
@@ -189,7 +194,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     @Override
     protected void tickProduction() {
         // 0.1.9.0: a legacy shell turns into its suit piece with the frame core at once
-        if (com.miophas.singularity_iteration.common.suit.core.LegacyArmor.isLegacy(suit())) convertLegacy();
+        if (LegacyArmor.isLegacy(suit())) convertLegacy();
         Status next = evaluate();
         boolean working = false;
         if (next == Status.WORKING || next == Status.UPGRADING || next == Status.CORE_INSTALL || next == Status.CORE_SWAP) {
@@ -215,11 +220,11 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
         installProgress = 0;
         ItemStack suit = suit().copy();
         if (isCore(unit())) {
-            var core = ((com.miophas.singularity_iteration.common.suit.core.FrameCoreItem) unit().getItem()).core();
-            var check = com.miophas.singularity_iteration.common.suit.core.FrameCores.check(suit, core);
-            if (check != com.miophas.singularity_iteration.common.suit.core.FrameCores.Check.OK
-                    && check != com.miophas.singularity_iteration.common.suit.core.FrameCores.Check.SWAP) return;
-            var old = com.miophas.singularity_iteration.common.suit.core.FrameCores.install(suit, core);
+            var core = ((FrameCoreItem) unit().getItem()).core();
+            var check = FrameCores.check(suit, core);
+            if (check != FrameCores.Check.OK
+                    && check != FrameCores.Check.SWAP) return;
+            var old = FrameCores.install(suit, core);
             ItemStack rest = unit().copy();
             rest.shrink(1);
             // a replaced core comes back into the (now empty) unit slot and waits there (no swap back)
@@ -228,7 +233,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
             placing = false;
             heldReturn = old != null;
             ((MachineItemHandler) itemHandler).setStackInSlot(SUIT_SLOT, suit);
-            if (level != null) level.playSound(null, worldPosition, com.miophas.singularity_iteration.common.registry.mio_icif_sounds.CORE_INSTALL.get(),
+            if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.CORE_INSTALL.get(),
                 SoundSource.BLOCKS, 0.8F, 1.0F);
             return;
         }
@@ -293,7 +298,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     /** 0.1.9.0 GUI button: takes the frame core out of the piece and gives it to the player. */
     public boolean removeCore(Player player) {
         ItemStack copy = suit().copy();
-        var old = com.miophas.singularity_iteration.common.suit.core.FrameCores.remove(copy);
+        var old = FrameCores.remove(copy);
         if (old == null) return false;
         ((MachineItemHandler) itemHandler).setStackInSlot(SUIT_SLOT, copy);
         // to the player, not into the unit slot (the station would install it again at once)
@@ -306,7 +311,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
 
     /** Converts a legacy shell in the piece slot; a result that is not a suit piece (solar skin) pops out above. */
     private void convertLegacy() {
-        var result = com.miophas.singularity_iteration.common.suit.core.LegacyArmor.convert(suit());
+        var result = LegacyArmor.convert(suit());
         if (result == null) return;
         if (SuitModules.isSuitPiece(result.stack())) {
             ((MachineItemHandler) itemHandler).setStackInSlot(SUIT_SLOT, result.stack());
@@ -319,7 +324,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
 
     private void pop(ItemStack stack) {
         if (level == null || stack.isEmpty()) return;
-        net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, stack);
+        Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, stack);
     }
 
     private void sync() {

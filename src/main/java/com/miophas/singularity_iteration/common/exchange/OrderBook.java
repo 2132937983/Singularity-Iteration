@@ -8,6 +8,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.LongUnaryOperator;
 
 /**
  * 0.1.10.21 (futures M2): the limit order book of one commodity, a continuous double auction with price-time
@@ -106,7 +107,7 @@ public final class OrderBook {
     }
 
     /** 0.1.10.33: changes the day of resting orders in place, time priority kept (the repair of a market day that went back). */
-    public void redate(java.util.function.LongUnaryOperator day) {
+    public void redate(LongUnaryOperator day) {
         for (var side : List.of(bids, asks)) {
             for (var queue : side.values()) {
                 ArrayDeque<Entry> moved = new ArrayDeque<>(queue.size());

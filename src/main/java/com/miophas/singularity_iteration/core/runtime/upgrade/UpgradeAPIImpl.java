@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.upgrade.tile.IUpgradeItem;
 
 /**
  * Implementation of the upgrade API.
@@ -68,7 +69,7 @@ public class UpgradeAPIImpl implements IUpgradeAPI {
 
     @Override
     public UpgradeType getUpgradeType(ItemStack upgrade) {
-        if (upgrade.getItem() instanceof com.miophas.singularity_iteration.core.api.upgrade.tile.IUpgradeItem upgradeItem) {
+        if (upgrade.getItem() instanceof IUpgradeItem upgradeItem) {
             return upgradeItem.getApiUpgradeType();
         }
         return UpgradeType.CUSTOM;
@@ -76,7 +77,7 @@ public class UpgradeAPIImpl implements IUpgradeAPI {
 
     @Override
     public IUpgradeEffect getUpgradeEffect(ItemStack upgrade) {
-        if (upgrade.getItem() instanceof com.miophas.singularity_iteration.core.api.upgrade.tile.IUpgradeItem upgradeItem) {
+        if (upgrade.getItem() instanceof IUpgradeItem upgradeItem) {
             return new UpgradeEffectImpl(
                 upgradeItem.getSpeedBonus(),
                 upgradeItem.getEnergyBonus(),

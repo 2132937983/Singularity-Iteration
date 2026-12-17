@@ -13,6 +13,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.integration.CuriosIntegration;
+import com.miophas.singularity_iteration.common.integration.curios.EarmuffsCurios;
 
 /**
  * 0.1.10.14: Soundproof Earmuffs. Worn in the helmet slot, or in the Curios head slot when Curios is
@@ -29,8 +31,8 @@ public class mio_icif_soundproof_earmuffs extends Item implements Equipable {
     /** True when {@code player} wears the earmuffs in the helmet slot or the Curios head slot. */
     public static boolean isWorn(Player player) {
         if (player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof mio_icif_soundproof_earmuffs) return true;
-        return com.miophas.singularity_iteration.common.integration.CuriosIntegration.isCuriosLoaded()
-            && com.miophas.singularity_iteration.common.integration.curios.EarmuffsCurios.isWorn(player);
+        return CuriosIntegration.isCuriosLoaded()
+            && EarmuffsCurios.isWorn(player);
     }
 
     @Override

@@ -14,6 +14,8 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.upgrade.tile.IAugmentationUpgrade;
+import java.util.Objects;
 
 @SuppressWarnings("null")
 public class MachineUpgradeStats implements IMachineUpgradeStats {
@@ -85,7 +87,7 @@ public class MachineUpgradeStats implements IMachineUpgradeStats {
 
     private static List<DirectionalUpgrade> directionSnapshot(List<DirectionalUpgrade> directions) {
         if (directions == null || directions.isEmpty()) return List.of();
-        return directions.stream().filter(java.util.Objects::nonNull).filter(upgrade -> upgrade.count > 0).toList();
+        return directions.stream().filter(Objects::nonNull).filter(upgrade -> upgrade.count > 0).toList();
     }
 
     private static int addCount(int before, int amount) {
@@ -154,7 +156,7 @@ public class MachineUpgradeStats implements IMachineUpgradeStats {
                     }
                     case "redstone_inverter" -> redstoneInverted = true;
                 }
-            } else if (stack.getItem() instanceof com.miophas.singularity_iteration.core.api.upgrade.tile.IAugmentationUpgrade) {
+            } else if (stack.getItem() instanceof IAugmentationUpgrade) {
                 overclocker = addCount(overclocker, amount);
             }
         }

@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.Locale;
 
 /**
  * 回收机界面. 0.1.11.116 (processing overhaul M9): the instrument screen (docs/gui_processing_machines.md). The figure is a
@@ -111,7 +112,7 @@ public class mio_icif_gui_recycler_elc extends ProcessInstrumentScreen<RecyclerE
         if (share > 0) {
             lines.add(Component.translatable(K + "yield_line", num(share / 10.0), num(1000.0 / share)));
             int left = (int) Math.ceil((1000.0 - menu.carryPermille.get()) / share - 1e-6);
-            lines.add(Component.translatable(K + "carry_line", String.format(java.util.Locale.ROOT, "%.3f", menu.carryPermille.get() / 1000.0), Math.max(1, left)));
+            lines.add(Component.translatable(K + "carry_line", String.format(Locale.ROOT, "%.3f", menu.carryPermille.get() / 1000.0), Math.max(1, left)));
         }
         int max = menu.maxProgress.get();
         lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * max, menu.power.get(), max));

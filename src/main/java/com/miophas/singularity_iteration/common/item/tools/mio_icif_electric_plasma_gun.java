@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.item.tools;
 
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 
 /**
  * Electric plasma gun (T3): a slow green bolt that bursts on a block. 0.1.11.197 (T4, D5): 15 direct and 15 in a 3-block
@@ -29,7 +30,7 @@ public class mio_icif_electric_plasma_gun extends AbstractEnergyGun {
     public mio_icif_electric_plasma_gun(Properties properties) {
         super(properties, MAX_ENERGY, CHARGE_RATE, TIER, ENERGY_PER_SHOT,
             new Spec("electric_plasma_gun", "PLASMA", 0x7CFFB2, BULLET_DAMAGE, BULLET_SPEED, BULLET_MAX_LIFE, COOLDOWN_TICKS,
-                () -> com.miophas.singularity_iteration.common.registry.mio_icif_sounds.PLASMA_SHOT.get(), 1.0F, 1.0F));
+                () -> mio_icif_sounds.PLASMA_SHOT.get(), 1.0F, 1.0F));
     }
 
     @Override protected EntityType<mio_icif_energy_bullet> bulletType() { return RIFLE_BULLET_ENTITY; }

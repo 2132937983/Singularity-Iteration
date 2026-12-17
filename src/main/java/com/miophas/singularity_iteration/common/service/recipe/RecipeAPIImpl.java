@@ -21,6 +21,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes;
+import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe;
+import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipeInput;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.world.item.Item;
 
 /**
  * 配方 API 实现
@@ -46,7 +52,7 @@ public class RecipeAPIImpl implements IRecipeAPI {
     }
 
     /** Item + component patch: everything a single-ingredient test looks at (count is ignored). */
-    private record StackKey(net.minecraft.world.item.Item item, net.minecraft.core.component.DataComponentPatch patch) {
+    private record StackKey(Item item, DataComponentPatch patch) {
         static StackKey of(ItemStack stack) { return new StackKey(stack.getItem(), stack.getComponentsPatch()); }
     }
     private static final int FIRST_MATCH_LIMIT = 4096;
@@ -71,7 +77,7 @@ public class RecipeAPIImpl implements IRecipeAPI {
      */
     public void invalidateCache() {
         cachedCatalog = null;
-        com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.clear();   // 0.1.11.300
+        RecipeProbe.clear();   // 0.1.11.300
     }
 
     /**
@@ -281,7 +287,7 @@ public class RecipeAPIImpl implements IRecipeAPI {
     @Override
     public Optional<? extends RecipeHolder<?>> findFermenterRecipe(FluidStack input, Level level) {
         if (level == null || input == null || input.isEmpty()) return Optional.empty();
-        return Optional.ofNullable(com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes.find(level, input.getFluid()));
+        return Optional.ofNullable(FermenterRecipes.find(level, input.getFluid()));
     }
 
     // ========== 流体精炼配方 API 实现 ==========
@@ -291,8 +297,8 @@ public class RecipeAPIImpl implements IRecipeAPI {
         if (level == null || inputFluid.isEmpty()) return Optional.empty();
         List<RecipeHolder<?>> cached = getRecipesByType(getFluidRefiningRecipeType(), level);
         for (RecipeHolder<?> holder : cached) {
-            if (holder.value() instanceof com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe recipe) {
-                var recipeInput = new com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipeInput(inputItem, inputFluid);
+            if (holder.value() instanceof FluidRefiningRecipe recipe) {
+                var recipeInput = new FluidRefiningRecipeInput(inputItem, inputFluid);
                 if (recipe.matches(recipeInput, level)) {
                     return Optional.of(holder);
                 }
@@ -306,7 +312,7 @@ public class RecipeAPIImpl implements IRecipeAPI {
         if (level == null || fluid.isEmpty()) return Optional.empty();
         List<RecipeHolder<?>> cached = getRecipesByType(getFluidRefiningRecipeType(), level);
         for (RecipeHolder<?> holder : cached) {
-            if (holder.value() instanceof com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe recipe) {
+            if (holder.value() instanceof FluidRefiningRecipe recipe) {
                 if (recipe.matchesFluid(fluid.getFluid())) {
                     return Optional.of(holder);
                 }
@@ -318,7 +324,7 @@ public class RecipeAPIImpl implements IRecipeAPI {
     @Override
     public FluidStack getFluidRefiningOutputFluid(RecipeHolder<?> recipe) {
         if (recipe == null) return FluidStack.EMPTY;
-        if (recipe.value() instanceof com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe fluidRecipe) {
+        if (recipe.value() instanceof FluidRefiningRecipe fluidRecipe) {
             return fluidRecipe.getOutputFluid().copy();
         }
         return FluidStack.EMPTY;

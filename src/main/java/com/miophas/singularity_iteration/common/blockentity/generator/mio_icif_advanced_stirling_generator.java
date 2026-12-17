@@ -24,10 +24,24 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass;
+import com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch;
+import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.runtime.ComparatorSignals;
+import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
+import com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource;
+import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 @SuppressWarnings("null")
-public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntity implements StirlingMachine, com.miophas.singularity_iteration.core.api.machine.IComparatorSource, com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch, IEnergySource, IGeneratorBlock,
-        com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
+public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntity implements StirlingMachine, IComparatorSource, IGridDispatch, IEnergySource, IGeneratorBlock,
+        DemandEnergySource, BlockEntityCapabilities.HeatOwner, BlockEntityCapabilities.EnergyOwner {
 
     private final CustomEUEnergyStorage energyStorage;
 
@@ -48,13 +62,13 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     private long heatBuffer = 0;
     /** 0.1.11.17: the heater and cooler (StirlingPhysics); rated flow 150 HU/t (about 128 EU/t at the design point). */
     public static final double RATED_HU = 150;
-    private final com.miophas.singularity_iteration.common.energy.StirlingPhysics.Head head = new com.miophas.singularity_iteration.common.energy.StirlingPhysics.Head(RATED_HU);
+    private final StirlingPhysics.Head head = new StirlingPhysics.Head(RATED_HU);
     private double euCarry;
     private long lastHu;
-    public com.miophas.singularity_iteration.common.energy.StirlingPhysics.Head head() { return head; }
+    public StirlingPhysics.Head head() { return head; }
     public long getLastHu() { return lastHu; }
     /** EU per HU now: 0.85 at the design point, times the heater factor and the output multiplier. */
-    public double ratio() { return 0.85 * head.factor() * com.miophas.singularity_iteration.common.energy.GeneratorOutput.multiplier(this); }
+    public double ratio() { return 0.85 * head.factor() * GeneratorOutput.multiplier(this); }
     /** EU made by the last tick's conversion (shown as EU/t; was the EU value of all the buffered heat). */
     private long lastEu;
     private boolean isWorking = false;
@@ -67,19 +81,19 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
 
         this.energyStorage = new CustomEUEnergyStorage(ENERGY_CAPACITY, MAX_ENERGY_RECEIVE, MAX_ENERGY_EXTRACT, CABLE_TIER);
         // 0.1.11.11: an endpoint of the independent network when it runs (it was only ever on the old grid)
-        this.energyStorage.scexSetNetworkControlled(com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.controls(state));
+        this.energyStorage.scexSetNetworkControlled(IndependentSiEnergy.controls(state));
         this.energyStorage.setAsPowerSource(MAX_ENERGY_EXTRACT);
     }
 
     // ---- independent network: the stored EU is the offer (heat is converted every tick, as before)
     @Override public CustomEUEnergyStorage ownedEnergy() { return energyStorage; }
     @Override public int outputFaces() { return 63 ^ (1 << front().get3DDataValue()); }
-    @Override public com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount potentialEnergy() { return energyStorage.scexExactAmount(); }
-    @Override public void prepareEnergy(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount requested) { }
+    @Override public EnergyAmount potentialEnergy() { return energyStorage.scexExactAmount(); }
+    @Override public void prepareEnergy(EnergyAmount requested) { }
 
     /** The heat input face (the front: the old emitsEnergyTo excluded it). */
     private Direction front() {
-        return getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING).getOpposite();
+        return getBlockState().getValue(BlockStateProperties.FACING).getOpposite();
     }
 
     @Override
@@ -89,7 +103,7 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_advanced_stirling_generator blockEntity) {
-        com.miophas.singularity_iteration.core.runtime.ComparatorSignals.refresh(blockEntity);   // 0.1.11.13
+        ComparatorSignals.refresh(blockEntity);   // 0.1.11.13
         if (level.isClientSide()) {
             return;
         }
@@ -112,19 +126,19 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && !level.isClientSide) com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
+        if (level != null && !level.isClientSide) IndependentSiEnergy.changed(this);
     }
 
     @Override
     public void setRemoved() {
-        if (level != null && !level.isClientSide) com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
+        if (level != null && !level.isClientSide) IndependentSiEnergy.changed(this);
         super.setRemoved();
     }
 
     @Override
     public void clearRemoved() {
         super.clearRemoved();
-        if (level != null && !level.isClientSide) com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.changed(this);
+        if (level != null && !level.isClientSide) IndependentSiEnergy.changed(this);
     }
 
     /**
@@ -142,7 +156,7 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
             BlockPos neighborPos = worldPosition.relative(direction);
             if (!level.isLoaded(neighborPos)) continue;
 
-            IMioIcifCapabilities.IHeatStorage adjacentHeat = com.miophas.singularity_iteration.core.runtime.NeighbourCaps.get(this, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, direction);
+            IMioIcifCapabilities.IHeatStorage adjacentHeat = NeighbourCaps.get(this, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, direction);
             if (adjacentHeat == null || !adjacentHeat.canExtractHeat()) continue;
 
             long toExtract = Math.min(needed, Math.min(adjacentHeat.getHeatStored(), perTick));
@@ -183,8 +197,8 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
             double made = conversions * EU_PER_CONVERSION * head.factor() + euCarry;
             long whole = (long) Math.floor(made);
             euCarry = made - whole;
-            long eu = com.miophas.singularity_iteration.common.energy.GeneratorOutput.eu(this, whole);   // 0.1.8.4 output multiplier
-            energyStorage.scexGenerateEnergy(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.of(eu), false);
+            long eu = GeneratorOutput.eu(this, whole);   // 0.1.8.4 output multiplier
+            energyStorage.scexGenerateEnergy(EnergyAmount.of(eu), false);
             lastEu = eu;
             setChanged();
         }
@@ -197,10 +211,10 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
 
         BlockState currentState = level.getBlockState(worldPosition);
         Boolean currentActive = currentState.getValue(
-                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
+                StandardMachineBlock.ACTIVE);
         if (currentActive != working) {
             level.setBlock(worldPosition, currentState.setValue(
-                com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE,
+                StandardMachineBlock.ACTIVE,
                 working), 3);
         }
     }
@@ -281,8 +295,8 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.advanced_stirling_generator");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.advanced_stirling_generator");
     }
 
     @Override
@@ -407,11 +421,11 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
 
     /** 0.1.10.22 (G3): burns fuel only while the grid takes its energy, so the merit order uses it after the must-run sources. */
     @Override
-    public com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass dispatchClass() { return com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass.DISPATCHABLE; }
+    public DispatchClass dispatchClass() { return DispatchClass.DISPATCHABLE; }
 
     /** 0.1.11.13: comparator by the share of the energy storage filled. */
     @Override
     public int comparatorSignal() {
-        return com.miophas.singularity_iteration.core.api.machine.IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
+        return IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
     }
 }

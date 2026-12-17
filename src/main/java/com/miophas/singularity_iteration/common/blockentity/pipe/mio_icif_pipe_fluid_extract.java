@@ -19,6 +19,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.EmptyFluidHandler;
 import org.jetbrains.annotations.Nullable;
+import java.util.function.BooleanSupplier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 @SuppressWarnings("null")
 public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements EnergyComponentHost {
@@ -84,7 +87,7 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
     }
 
     private void deferRetryAfterFailure() {
-        if (level instanceof net.minecraft.server.level.ServerLevel server
+        if (level instanceof ServerLevel server
                 && !isRemoved() && server.getServer().isSameThread()) {
             retryAfter = server.getGameTime() + 20;
         }
@@ -133,26 +136,26 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
     private BoundFluidHandler getAdjacentHandler(Direction direction) {
         if (level == null || isDirectionBlocked(direction) || !liveOwner()) return null;
         BlockPos adjacentPos = worldPosition.relative(direction);
-        var server = (net.minecraft.server.level.ServerLevel) level;
+        var server = (ServerLevel) level;
         var chunk = server.getChunkSource().getChunkNow(adjacentPos.getX() >> 4, adjacentPos.getZ() >> 4);
         if (chunk == null) return null;
         BlockEntity adjacentEntity = chunk.getBlockEntity(adjacentPos,
-                net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK);
+                LevelChunk.EntityCreationType.CHECK);
         if (adjacentEntity instanceof mio_icif_pipe_fluid_extract) return null;
         var adjacentState = chunk.getBlockState(adjacentPos);
         IFluidHandler handler = neighbourFluid(direction);
         if (handler == null || !liveOwner()) return null;
-        java.util.function.BooleanSupplier current = () -> {
+        BooleanSupplier current = () -> {
             if (!liveOwner() || isDirectionBlocked(direction)) return false;
             var now = server.getChunkSource().getChunkNow(adjacentPos.getX() >> 4, adjacentPos.getZ() >> 4);
             return now == chunk && now.getBlockState(adjacentPos) == adjacentState
                     && now.getBlockEntity(adjacentPos,
-                        net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) == adjacentEntity;
+                        LevelChunk.EntityCreationType.CHECK) == adjacentEntity;
         };
         return new BoundFluidHandler(handler, current);
     }
 
-    private record BoundFluidHandler(IFluidHandler handler, java.util.function.BooleanSupplier current) { }
+    private record BoundFluidHandler(IFluidHandler handler, BooleanSupplier current) { }
 
     @Override
     protected boolean canConnectTo(BlockPos pos, Direction direction) {

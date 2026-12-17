@@ -29,6 +29,9 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.miophas.singularity_iteration.common.client.ToolHudPlacement;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * <p><b>EN:</b> Crop HUD of the Advanced Crop Scanner (0.1.8.2). While the player holds a charged scanner
@@ -86,11 +89,11 @@ public final class CropScannerHud {
     /** 0.1.10.38: a GUI layer above the chat (it was drawn after the HUD at a depth the chat covered). */
     @SubscribeEvent
     static void layers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.CHAT, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "crop_scanner_hud"),
+        event.registerAbove(VanillaGuiLayers.CHAT, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "crop_scanner_hud"),
             CropScannerHud::render);
     }
 
-    private static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker delta) {
+    private static void render(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.screen != null) return;
         ItemStack scanner = scanner(mc);
@@ -189,7 +192,7 @@ public final class CropScannerHud {
         // EN: 0.1.10.38: on the screen and clear of the chat (ToolHudPlacement); the panel box is 3 px around the text.
         // ZH: 0.1.10.38：在屏幕内并避开聊天栏（ToolHudPlacement）；面板框比文字外扩 3 像素。
         // JA: 0.1.10.38：画面内でチャット欄を避ける（ToolHudPlacement）。パネルの枠は文字の 3 px 外側。
-        int[] at = com.miophas.singularity_iteration.common.client.ToolHudPlacement.place(mc, w + 7, h + 2);
+        int[] at = ToolHudPlacement.place(mc, w + 7, h + 2);
         int x = at[0] + 3, y = at[1] + 3;
         g.pose().pushPose();
         g.pose().translate(0, 0, 200);

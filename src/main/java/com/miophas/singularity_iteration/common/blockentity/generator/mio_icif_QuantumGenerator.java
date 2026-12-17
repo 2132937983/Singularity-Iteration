@@ -15,6 +15,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.menu.generator.QuantumGeneratorMenu;
+import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * 量子发电机 (Quantum Generator)
@@ -26,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
  * - 电压等级: IV，每 tick 一个包
  */
 @SuppressWarnings("null")
-public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IComparatorSource, IGeneratorBlock {
+public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity implements IComparatorSource, IGeneratorBlock {
 
     // 默认配置 (参考ASP)
     /** 0.1.11.12: an endgame generator (was 512 EU/t at HV); 0.1.11.103: made from both solar routes' top panels. */
@@ -112,7 +117,7 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
         // 如果激活且未满，则发电
         blockEntity.lastGenerated = 0;
         if (blockEntity.active) {
-            long energyToGenerate = Math.min(com.miophas.singularity_iteration.common.energy.GeneratorOutput.eu(blockEntity, blockEntity.production),   // 0.1.8.4
+            long energyToGenerate = Math.min(GeneratorOutput.eu(blockEntity, blockEntity.production),   // 0.1.8.4
                 blockEntity.energyStorage.getCapacity() - blockEntity.energyStorage.getAmount());
             if (energyToGenerate > 0) {
                 blockEntity.apiGenerateEnergy(energyToGenerate, false);
@@ -121,7 +126,7 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
         }
 
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
+        TickMarks.saved(blockEntity);
     }
 
     /**
@@ -182,7 +187,7 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.QuantumGeneratorMenu(containerId, playerInventory, this);
+        return new QuantumGeneratorMenu(containerId, playerInventory, this);
     }
 
     // ==================== IGeneratorBlock ?𦻖?藁摰䂿緵 ====================
@@ -213,7 +218,7 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
     }
 
     @Override
-    public net.neoforged.neoforge.items.IItemHandler getItemHandler() {
+    public IItemHandler getItemHandler() {
         return null;
     }
 
@@ -252,6 +257,6 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
     /** 0.1.11.13: comparator by the share of the energy storage filled. */
     @Override
     public int comparatorSignal() {
-        return com.miophas.singularity_iteration.core.api.machine.IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
+        return IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
     }
 }

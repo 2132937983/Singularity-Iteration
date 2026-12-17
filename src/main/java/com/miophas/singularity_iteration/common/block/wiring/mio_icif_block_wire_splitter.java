@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
 
 @SuppressWarnings("null")
 public class mio_icif_block_wire_splitter extends mio_icif_block_wire {
@@ -44,7 +45,7 @@ public class mio_icif_block_wire_splitter extends mio_icif_block_wire {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity(
+        return new IndependentSpecialCableBlockEntity(
             mio_icif_block_entities.WIRE_SPLITTER.get(), pos, state, false);
     }
 

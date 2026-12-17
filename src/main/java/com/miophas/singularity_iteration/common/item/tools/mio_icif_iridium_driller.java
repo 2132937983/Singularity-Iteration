@@ -13,6 +13,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.neoforge.event.enchanting.GetEnchantmentLevelEvent;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.item.TooltipFlag;
 
 /**
  * Iridium drill (IC2: 1,000,000 EU, 2,000 EU/t, 800 EU a block, speed 25) with its own Fortune III or Silk Touch.
@@ -85,8 +88,8 @@ public class mio_icif_iridium_driller extends AbstractDrill implements IEquipmen
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("hud.mio_icif.driller.switch_mode", modeName(getMode(stack))).withStyle(net.minecraft.ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("hud.mio_icif.driller.switch_mode", modeName(getMode(stack))).withStyle(ChatFormatting.GRAY));
     }
 }

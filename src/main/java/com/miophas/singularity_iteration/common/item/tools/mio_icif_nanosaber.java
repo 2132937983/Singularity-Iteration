@@ -16,6 +16,22 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.component.CustomData;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo;
+import com.miophas.singularity_iteration.core.api.item.IFeatureToolItem;
+import com.miophas.singularity_iteration.core.api.tool.IToolModeProvider;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureTooltip;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.AbstractGolem;
+import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Nano saber: an IC2-style advanced electric weapon.
@@ -30,8 +46,8 @@ import java.util.List;
  * - Maximum storage: 160000 EU. Transfer limit: 500 EU/t. Tier: 3 (HV).
  */
 @SuppressWarnings("null")
-public class mio_icif_nanosaber extends mio_icif_tool_elc implements com.miophas.singularity_iteration.core.api.tool.IToolModeProvider, IEquipmentHudProvider,
-        com.miophas.singularity_iteration.core.api.item.IFeatureToolItem {
+public class mio_icif_nanosaber extends mio_icif_tool_elc implements IToolModeProvider, IEquipmentHudProvider,
+        IFeatureToolItem {
 
     // ---- equipment console traits
     /** The blade switches off when it leaves the hand (it no longer stays lit in the inventory). */
@@ -40,25 +56,25 @@ public class mio_icif_nanosaber extends mio_icif_tool_elc implements com.miophas
     public static final String FEATURE_PROTECT_ALLIES = "protect_allies";
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo> getFeatures(ItemStack stack) {
-        return java.util.List.of(
-            new com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo(net.minecraft.world.entity.EquipmentSlot.MAINHAND, FEATURE_AUTO_SHUTOFF, "tooltip.mio_icif.tool.feature_auto_shutoff"),
-            new com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo(net.minecraft.world.entity.EquipmentSlot.MAINHAND, FEATURE_PROTECT_ALLIES, "tooltip.mio_icif.tool.feature_protect_allies"));
+    public List<ArmorFeatureInfo> getFeatures(ItemStack stack) {
+        return List.of(
+            new ArmorFeatureInfo(EquipmentSlot.MAINHAND, FEATURE_AUTO_SHUTOFF, "tooltip.mio_icif.tool.feature_auto_shutoff"),
+            new ArmorFeatureInfo(EquipmentSlot.MAINHAND, FEATURE_PROTECT_ALLIES, "tooltip.mio_icif.tool.feature_protect_allies"));
     }
 
     private static boolean feature(ItemStack stack, String key) {
-        return com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures.isEnabled(stack, key);
+        return ArmorFeatures.isEnabled(stack, key);
     }
 
     /** Tamed animals, villagers and golems: what "protect allies" spares. */
     public static boolean isAlly(Entity target) {
-        return target instanceof net.minecraft.world.entity.TamableAnimal tame && tame.isTame()
-            || target instanceof net.minecraft.world.entity.npc.AbstractVillager
-            || target instanceof net.minecraft.world.entity.animal.AbstractGolem;
+        return target instanceof TamableAnimal tame && tame.isTame()
+            || target instanceof AbstractVillager
+            || target instanceof AbstractGolem;
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, net.minecraft.world.level.Level level, Entity entity, int slotId, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         super.inventoryTick(stack, level, entity, slotId, isSelected);
         // a mob (a maid of a maid mod) holding it keeps it lit: isSelected is only true for a player's hotbar
         if (!level.isClientSide && !isSelected && isActive(stack) && feature(stack, FEATURE_AUTO_SHUTOFF)
@@ -131,29 +147,29 @@ public class mio_icif_nanosaber extends mio_icif_tool_elc implements com.miophas
         }
     }
 
-    private static final net.minecraft.world.item.component.ItemAttributeModifiers ACTIVE_DAMAGE = swordAttributes(DAMAGE_ACTIVE);
-    private static final net.minecraft.world.item.component.ItemAttributeModifiers INACTIVE_DAMAGE = swordAttributes(DAMAGE_INACTIVE);
+    private static final ItemAttributeModifiers ACTIVE_DAMAGE = swordAttributes(DAMAGE_ACTIVE);
+    private static final ItemAttributeModifiers INACTIVE_DAMAGE = swordAttributes(DAMAGE_INACTIVE);
 
     /**
      * 0.1.11.197 (T4, D5): damage with a sword's attack speed (1.6 a second). The saber had no speed penalty, so it hit
      * 4 times a second (the hurt cooldown of a target still capped it at 2).
      */
-    private static net.minecraft.world.item.component.ItemAttributeModifiers swordAttributes(double damage) {
-        return net.minecraft.world.item.component.ItemAttributeModifiers.builder()
-            .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
-                new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_DAMAGE_ID, damage,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
-                net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
-            .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
-                new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_SPEED_ID, -2.4,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
-                net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+    private static ItemAttributeModifiers swordAttributes(double damage) {
+        return ItemAttributeModifiers.builder()
+            .add(Attributes.ATTACK_DAMAGE,
+                new AttributeModifier(BASE_ATTACK_DAMAGE_ID, damage,
+                    AttributeModifier.Operation.ADD_VALUE),
+                EquipmentSlotGroup.MAINHAND)
+            .add(Attributes.ATTACK_SPEED,
+                new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.4,
+                    AttributeModifier.Operation.ADD_VALUE),
+                EquipmentSlotGroup.MAINHAND)
             .build();
     }
 
     /** IC2 {@code getAttributeModifiers}: 20 when on, 4 when off, as an attack damage attribute. */
     @Override
-    public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
+    public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
         return isActive(stack) ? ACTIVE_DAMAGE : INACTIVE_DAMAGE;
     }
 
@@ -169,15 +185,15 @@ public class mio_icif_nanosaber extends mio_icif_tool_elc implements com.miophas
 
     /** IC2 {@code getDestroySpeed}: on, 50 on cobwebs and 4 on everything else; off, 1. */
     @Override
-    public float getDestroySpeed(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
+    public float getDestroySpeed(ItemStack stack, BlockState state) {
         if (!isActive(stack)) return 1.0F;
-        return state.is(net.minecraft.world.level.block.Blocks.COBWEB) ? 50.0F : 4.0F;
+        return state.is(Blocks.COBWEB) ? 50.0F : 4.0F;
     }
 
     /** IC2 tool class Sword: cobwebs drop their string. */
     @Override
-    public boolean isCorrectToolForDrops(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
-        return state.is(net.minecraft.world.level.block.Blocks.COBWEB) || super.isCorrectToolForDrops(stack, state);
+    public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
+        return state.is(Blocks.COBWEB) || super.isCorrectToolForDrops(stack, state);
     }
 
     @Override
@@ -199,7 +215,7 @@ public class mio_icif_nanosaber extends mio_icif_tool_elc implements com.miophas
         } else {
             tooltip.add(Component.translatable("tooltip.mio_icif.nanosaber.inactive"));
         }
-        com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureTooltip.appendAll(tooltip, stack, getFeatures(stack));
+        ArmorFeatureTooltip.appendAll(tooltip, stack, getFeatures(stack));
     }
 
     @Override
@@ -229,8 +245,8 @@ public class mio_icif_nanosaber extends mio_icif_tool_elc implements com.miophas
     }
 
     // ---- equipment console (IToolModeProvider)
-    @Override public java.util.List<net.minecraft.network.chat.Component> toolModes(ItemStack stack) {
-        return java.util.List.of(net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.off"), net.minecraft.network.chat.Component.translatable("tool_mode.mio_icif.on"));
+    @Override public List<Component> toolModes(ItemStack stack) {
+        return List.of(Component.translatable("tool_mode.mio_icif.off"), Component.translatable("tool_mode.mio_icif.on"));
     }
     @Override public int toolModeIndex(ItemStack stack) { return isActive(stack) ? 1 : 0; }
 }

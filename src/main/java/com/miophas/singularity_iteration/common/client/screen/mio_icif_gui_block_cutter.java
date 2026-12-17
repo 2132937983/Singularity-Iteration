@@ -13,6 +13,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.Locale;
+import net.minecraft.world.inventory.Slot;
 
 /**
  * 方块切割机界面. 0.1.11.115 (processing overhaul M8): the instrument screen (docs/gui_processing_machines.md). The figure is
@@ -117,7 +119,7 @@ public class mio_icif_gui_block_cutter extends ProcessInstrumentScreen<BlockCutt
         int mh = menu.materialHardness.get();
         if (mh > 0) {
             double r = bh > 0 ? (double) mh / bh : 0;
-            lines.add(Component.translatable(K + "cut_wear", mh, String.format(java.util.Locale.ROOT, "%.2f", r * r)));
+            lines.add(Component.translatable(K + "cut_wear", mh, String.format(Locale.ROOT, "%.2f", r * r)));
         }
         lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * menu.maxProgress.get(), menu.power.get(), menu.maxProgress.get()));
         return lines;
@@ -131,14 +133,14 @@ public class mio_icif_gui_block_cutter extends ProcessInstrumentScreen<BlockCutt
 
     // 0.1.11.143: the blade slot shows a ghost blade and says what goes there
     @Override
-    protected net.minecraft.world.item.ItemStack slotGhost(net.minecraft.world.inventory.Slot slot) {
-        return slot.index == com.miophas.singularity_iteration.common.menu.producer.BlockCutterMenu.BLADE_SLOT
+    protected ItemStack slotGhost(Slot slot) {
+        return slot.index == BlockCutterMenu.BLADE_SLOT
             ? itemOf("mio_icif:resource/item_iron_cut_blade") : super.slotGhost(slot);
     }
 
     @Override
-    protected Component slotHint(net.minecraft.world.inventory.Slot slot) {
-        return slot.index == com.miophas.singularity_iteration.common.menu.producer.BlockCutterMenu.BLADE_SLOT
+    protected Component slotHint(Slot slot) {
+        return slot.index == BlockCutterMenu.BLADE_SLOT
             ? Component.translatable(K + "slot.blade") : super.slotHint(slot);
     }
 

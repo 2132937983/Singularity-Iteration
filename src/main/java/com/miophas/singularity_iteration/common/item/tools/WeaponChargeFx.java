@@ -15,6 +15,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.render.WeaponChargeFxClient;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
  * Charge and compression effect of the energy weapons (0.1.8.0). When a gun fires, the energy
@@ -67,8 +73,8 @@ public final class WeaponChargeFx {
     public static void spool(Level level, Player player, InteractionHand hand, long eu, int color) {
         float p = power(eu);
         level.playSound(player, player.getX(), player.getY(), player.getZ(),
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.AIR_CANNON_CHARGE.get(), SoundSource.PLAYERS, 0.55F, 1.5F + 0.2F * p);
-        level.playSound(player, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,
+            mio_icif_sounds.AIR_CANNON_CHARGE.get(), SoundSource.PLAYERS, 0.55F, 1.5F + 0.2F * p);
+        level.playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE,
             SoundSource.PLAYERS, 0.25F, 2.0F);
         send(level, player, new Shot(player.getId(), hand == InteractionHand.MAIN_HAND, p, color, SPOOL));
     }
@@ -76,8 +82,8 @@ public final class WeaponChargeFx {
     /** The shooter's own client draws it at once; the server sends it to the others. */
     private static void send(Level level, Player player, Shot shot) {
         if (level.isClientSide) {
-            if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT)
-                com.miophas.singularity_iteration.common.client.render.WeaponChargeFxClient.play(shot);
+            if (FMLEnvironment.dist == Dist.CLIENT)
+                WeaponChargeFxClient.play(shot);
             return;
         }
         if (!(player instanceof ServerPlayer sp)) return;
@@ -92,7 +98,7 @@ public final class WeaponChargeFx {
     public static final int SHOT = 0, SPOOL = 1, SPOOLED = 2;
 
     /** Server: the effect of a shot by any living shooter (0.1.8.4: Wingman drones). */
-    public static void emit(net.minecraft.world.entity.LivingEntity shooter, boolean mainHand, long eu, int color) {
+    public static void emit(LivingEntity shooter, boolean mainHand, long eu, int color) {
         if (shooter instanceof ServerPlayer sp) { emit(sp, mainHand ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, eu, color); return; }
         if (shooter.level().isClientSide) return;
         PacketDistributor.sendToPlayersTrackingEntity(shooter, new Shot(shooter.getId(), mainHand, power(eu), color));
@@ -117,8 +123,8 @@ public final class WeaponChargeFx {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
         public static void handle(Shot shot, IPayloadContext context) {
-            if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return;
-            context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.render.WeaponChargeFxClient.play(shot));
+            if (FMLEnvironment.dist != Dist.CLIENT) return;
+            context.enqueueWork(() -> WeaponChargeFxClient.play(shot));
         }
     }
 }

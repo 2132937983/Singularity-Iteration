@@ -18,6 +18,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import java.util.Locale;
 
 /**
  * 0.1.11.233 (SlashBlade collab B1), 0.1.11.238 (R0): a small card right of the hotbar with the blade's EU, only while a
@@ -57,7 +58,7 @@ public final class BladeHud {
         VisorHudPrimitives.glassCard(g, x, y, W, H, accent, 0.55F, 0.62F);
         // EU (right of the name, which gives way to it)
         float eu = c.eu() / (float) kind.euMax;
-        String euText = c.eu() >= 1_000_000 ? String.format(java.util.Locale.ROOT, "%.1fM EU", c.eu() / 1_000_000.0) : c.eu() >= 1000 ? (c.eu() / 1000) + "k EU" : c.eu() + " EU";
+        String euText = c.eu() >= 1_000_000 ? String.format(Locale.ROOT, "%.1fM EU", c.eu() / 1_000_000.0) : c.eu() >= 1000 ? (c.eu() / 1000) + "k EU" : c.eu() + " EU";
         int euWidth = Math.round(font.width(euText) * 0.75F);
         String name = font.plainSubstrByWidth(Component.translatable("item.mio_icif." + kind.id).getString(), W - 12 - euWidth);
         g.drawString(font, name, x + 4, y + 3, 0xFF000000 | accent, false);

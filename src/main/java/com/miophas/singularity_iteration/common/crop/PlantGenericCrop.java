@@ -8,9 +8,10 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.core.prefab.crop.Ic2PlantType;
 
 @SuppressWarnings("null")
-public class PlantGenericCrop extends com.miophas.singularity_iteration.core.prefab.crop.Ic2PlantType {
+public class PlantGenericCrop extends Ic2PlantType {
 
     protected final String cropName;
     protected final String discoveredBy;

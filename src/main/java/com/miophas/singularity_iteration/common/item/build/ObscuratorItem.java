@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.item.EnergySaving;
 
 /**
  * Obscurator（遮蔽器）电力工具
@@ -258,7 +259,7 @@ public class ObscuratorItem extends mio_icif_tool_elc {
      */
     public boolean hasEnoughEnergy(ItemStack stack, int amount) {
         // 0.1.10.5: the cost after Energy Saving, as the debit takes it
-        return getEnergy(stack) >= com.miophas.singularity_iteration.core.api.item.EnergySaving.maxCost(stack, amount);
+        return getEnergy(stack) >= EnergySaving.maxCost(stack, amount);
     }
 
     /**
@@ -266,7 +267,7 @@ public class ObscuratorItem extends mio_icif_tool_elc {
      */
     public boolean consumeEnergy(ItemStack stack, int amount) {
         if (hasEnoughEnergy(stack, amount)) {
-            extractEnergy(stack, com.miophas.singularity_iteration.core.api.item.EnergySaving.apply(stack, amount));
+            extractEnergy(stack, EnergySaving.apply(stack, amount));
             return true;
         }
         return false;

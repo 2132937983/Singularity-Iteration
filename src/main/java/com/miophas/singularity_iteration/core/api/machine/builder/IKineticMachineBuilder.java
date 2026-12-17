@@ -2,6 +2,11 @@ package com.miophas.singularity_iteration.core.api.machine.builder;
 
 import com.miophas.singularity_iteration.core.api.machine.builder.IMachineBuilderAPI.IMachineDefinition;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
  * Builder for kinetic machines.
@@ -84,7 +89,7 @@ public interface IKineticMachineBuilder {
     /**
      * Sets the machine type.
      */
-    IKineticMachineBuilder setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType machineType);
+    IKineticMachineBuilder setMachineType(IMachineAPI.MachineType machineType);
 
     // ========== Event callbacks ==========
 
@@ -103,7 +108,7 @@ public interface IKineticMachineBuilder {
      * @param entityType the registered BlockEntityType
      * @return this builder
      */
-    IKineticMachineBuilder withEntityType(net.minecraft.world.level.block.entity.BlockEntityType<?> entityType);
+    IKineticMachineBuilder withEntityType(BlockEntityType<?> entityType);
 
     IMachineDefinition build();
 
@@ -140,12 +145,12 @@ public interface IKineticMachineBuilder {
     /** Run on the server by {@code AbstractKineticBlockEntity} when it makes kinetic energy ({@code amount} in KU; since 0.1.11.386). */
     @FunctionalInterface
     interface KineticCallback {
-        void onKineticGenerate(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, long amount);
+        void onKineticGenerate(Level world, BlockPos pos, long amount);
     }
 
     /** Run on the server when a subclass of {@code AbstractKineticBlockEntity} calls {@code rotorBroke} (since 0.1.11.386). */
     @FunctionalInterface
     interface RotorBreakCallback {
-        void onRotorBreak(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack rotor);
+        void onRotorBreak(Level world, BlockPos pos, ItemStack rotor);
     }
 }

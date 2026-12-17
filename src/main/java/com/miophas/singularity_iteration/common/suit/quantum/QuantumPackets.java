@@ -10,6 +10,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
+import com.miophas.singularity_iteration.common.suit.SuitPackets;
+import com.miophas.singularity_iteration.common.util.PacketLimits;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Payloads of the quantum core (0.1.10.0). The action keys travel in the nano payloads
@@ -80,11 +85,11 @@ public final class QuantumPackets {
         public static final Type<DataLink> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "quantum_datalink"));
         public static final StreamCodec<FriendlyByteBuf, DataLink> CODEC = StreamCodec.of((b, p) -> {
             b.writeVarInt(p.marked + 1);
-            int n = com.miophas.singularity_iteration.common.util.PacketLimits.writeCount(b, p.seen.length, MAX);
+            int n = PacketLimits.writeCount(b, p.seen.length, MAX);
             for (int i = 0; i < n; i++) b.writeVarInt(p.seen[i]);
         }, b -> {
             int marked = b.readVarInt() - 1;
-            int n = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(b, MAX, "datalink entity");
+            int n = PacketLimits.readCount(b, MAX, "datalink entity");
             int[] seen = new int[n];
             for (int i = 0; i < n; i++) seen[i] = b.readVarInt();
             return new DataLink(marked, seen);
@@ -146,12 +151,12 @@ public final class QuantumPackets {
             c.enqueueWork(() -> { Consumer<LinkResult> hook = LINK_HOOK; if (hook != null) hook.accept(p); });
         });
         // 0.1.10.2 quantum command
-        com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.register(registrar);
+        WingmanCommandPackets.register(registrar);
         registrar.playToServer(LinkToggle.TYPE, LinkToggle.CODEC, (p, c) -> c.enqueueWork(() -> {
-            if (c.player() instanceof net.minecraft.server.level.ServerPlayer player
-                    && com.miophas.singularity_iteration.common.util.PacketRateLimit.allow(player, com.miophas.singularity_iteration.common.util.PacketRateLimit.NANO_ASSIGN)) {
+            if (c.player() instanceof ServerPlayer player
+                    && PacketRateLimit.allow(player, PacketRateLimit.NANO_ASSIGN)) {
                 int result = QuantumLinks.toggle(player, p.key());
-                com.miophas.singularity_iteration.common.suit.SuitPackets.send(player, new LinkResult(p.key(), (byte) result));
+                SuitPackets.send(player, new LinkResult(p.key(), (byte) result));
             }
         }));
     }

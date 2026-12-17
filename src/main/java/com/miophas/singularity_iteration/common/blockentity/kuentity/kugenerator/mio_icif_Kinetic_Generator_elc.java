@@ -16,6 +16,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock;
+import com.miophas.singularity_iteration.common.energy.ElectricMotorKinetics;
+import com.miophas.singularity_iteration.common.menu.kuentity.KineticGeneratorElcMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * 电力动能机方块实
@@ -29,7 +39,7 @@ import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock
  * - 11 个槽位：1 个电池槽 + 10 个马达槽
  */
 @SuppressWarnings("null")
-public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlockEntity implements IKineticGeneratorBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.KineticOwner {
+public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlockEntity implements IKineticGeneratorBlock, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.KineticOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .battery()
@@ -54,7 +64,7 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
 
     // 动能存储（用于能力系统注册，实际动能直接输出到前方方块）
     private final KineticStorage kineticStorage;
-    private final com.miophas.singularity_iteration.common.energy.ElectricMotorKinetics scexMotor = new com.miophas.singularity_iteration.common.energy.ElectricMotorKinetics(this);
+    private final ElectricMotorKinetics scexMotor = new ElectricMotorKinetics(this);
     // KU the front block accepted from the last push, and its game tick (GUI)
     private int lastPushed;
     private long lastPushedAt = Long.MIN_VALUE;
@@ -81,8 +91,8 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
      * 能量转换比例 EU = 1 KU
      */
     @Override
-    protected com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler createItemHandler(SlotLayout layout) {
-        var handler = new com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler(layout) {
+    protected MachineItemHandler createItemHandler(SlotLayout layout) {
+        var handler = new MachineItemHandler(layout) {
             @Override public int getSlotLimit(int slot) {
                 return slot >= MOTOR_SLOT_START && slot < TOTAL_SLOTS ? 1 : super.getSlotLimit(slot);
             }
@@ -245,7 +255,7 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
         if (level == null) return;
 
         // 获取方块朝向
-        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
 
         // 获取前方方块的动能存储能
         IMioIcifCapabilities.IKineticStorage frontKinetic = KineticOutput.neighbour(this, facing);
@@ -345,13 +355,13 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.kinetic_generator_elc");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.kinetic_generator_elc");
     }
 
     @Override
-    public @org.jetbrains.annotations.Nullable net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory playerInventory, net.minecraft.world.entity.player.Player player) {
-        return new com.miophas.singularity_iteration.common.menu.kuentity.KineticGeneratorElcMenu(id, playerInventory, this);
+    public @org.jetbrains.annotations.Nullable AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
+        return new KineticGeneratorElcMenu(id, playerInventory, this);
     }
 
     /**
@@ -367,7 +377,7 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
      * 获取物品栏能
      * 用于能力系统注册
      */
-    public net.neoforged.neoforge.items.IItemHandler getItemHandlerCapability(@Nullable Direction side) {
+    public IItemHandler getItemHandlerCapability(@Nullable Direction side) {
         return itemHandler;
     }
 }

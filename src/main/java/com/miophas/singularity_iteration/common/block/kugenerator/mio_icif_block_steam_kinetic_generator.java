@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.generator.SteamKineticGeneratorMenu;
 
 /**
  * 蒸汽动能发生机方块类
@@ -111,7 +112,7 @@ public class mio_icif_block_steam_kinetic_generator extends mio_icif_entity_bloc
 
     private static void openGui(Level level, BlockPos pos, Player player, mio_icif_steam_kinetic_generator generator) {
         MenuProvider menuProvider = new SimpleMenuProvider(
-            (containerId, playerInventory, playerEntity) -> new com.miophas.singularity_iteration.common.menu.generator.SteamKineticGeneratorMenu(containerId, playerInventory, generator),
+            (containerId, playerInventory, playerEntity) -> new SteamKineticGeneratorMenu(containerId, playerInventory, generator),
             Component.translatable("container.mio_icif.steam_kinetic_generator")
         );
         player.openMenu(menuProvider);

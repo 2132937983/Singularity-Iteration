@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 
 /**
  * Development-only GameTest runner for the client dist (excluded from the release jar).
@@ -35,7 +36,7 @@ public final class CompatTestDirector {
     private static boolean worldRequested, started, finished;
     private static int ticks, pending, passed, failed;
     private static final StringBuilder report = new StringBuilder();
-    private static final java.util.ArrayDeque<String> queue = new java.util.ArrayDeque<>();
+    private static final ArrayDeque<String> queue = new ArrayDeque<>();
 
     /** One test at a time: a new /test run clears the previous run's tracker. */
     private static void runNext() {

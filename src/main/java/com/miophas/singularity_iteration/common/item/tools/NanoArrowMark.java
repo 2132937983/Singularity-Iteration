@@ -14,6 +14,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.item.NanoBowClient;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
  * 0.1.11.328 (bow audit B-10): a nano bow arrow's flags reach the clients. They lived in the arrow's persistent data on the
@@ -39,7 +42,7 @@ public record NanoArrowMark(int entity, boolean over, byte mode) implements Cust
     }
 
     public static void handle(NanoArrowMark mark, IPayloadContext context) {
-        if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return;
-        context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.item.NanoBowClient.mark(mark.entity(), mark.over(), mark.mode()));
+        if (FMLEnvironment.dist != Dist.CLIENT) return;
+        context.enqueueWork(() -> NanoBowClient.mark(mark.entity(), mark.over(), mark.mode()));
     }
 }

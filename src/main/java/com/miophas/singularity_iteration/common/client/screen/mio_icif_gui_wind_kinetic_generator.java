@@ -14,6 +14,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.ArrayList;
+import java.util.function.DoubleUnaryOperator;
 
 /**
  * Wind kinetic generator screen. 0.1.11.9: 248 x 204 with the two charts a wind engineer reads: the wind rose (where
@@ -116,8 +118,8 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
         float eff = rotor.getEfficiency(rotorStack);
         boolean storm = menu.stormProtection.on();
         float vmax = max * 1.4F, pmax = vmax * eff * WindPhysics.OUTPUT_MODIFIER * 1.05F;
-        java.util.function.DoubleUnaryOperator X = w -> px + w / vmax * pw;
-        java.util.function.DoubleUnaryOperator Y = p -> py + ph - p / pmax * ph;
+        DoubleUnaryOperator X = w -> px + w / vmax * pw;
+        DoubleUnaryOperator Y = p -> py + ph - p / pmax * ph;
         for (int[] mark : new int[][]{{min, 0}, {max, 1}}) {
             float mx = (float) X.applyAsDouble(mark[0]);
             FcsDraw.line(g, mx, py, mx, py + ph, 0.35F, 0xFFB6BFBE);
@@ -170,7 +172,7 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
         } else if (rx >= CURVE_X && rx < 168 && ry >= 16 && ry < 76) {
             // g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.curve")), mouseX, mouseY);
         } else if (rx >= 8 && rx < 168 && ry >= READ_Y && ry < READ_Y + READ_H) {
-            List<Component> lines = new java.util.ArrayList<>(cutLines);
+            List<Component> lines = new ArrayList<>(cutLines);
             // lines.add(Component.translatable(K + "tip.factors"));
             // lines.add(Component.translatable(K + "tip.wake"));
             if (!lines.isEmpty()) g.renderComponentTooltip(this.font, lines, mouseX, mouseY);

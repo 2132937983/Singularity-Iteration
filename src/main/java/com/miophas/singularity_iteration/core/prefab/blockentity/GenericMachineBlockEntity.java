@@ -20,6 +20,15 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
+import com.miophas.singularity_iteration.core.api.machine.IMachineConfigurable;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import com.miophas.singularity_iteration.core.runtime.machine.builder.MachineBuilderAPIImpl;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 /**
  * Generic machine block entity (internal implementation) for the API builders.
@@ -63,7 +72,7 @@ import java.util.function.BiConsumer;
  * }</pre>
  */
 public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEntity
-    implements com.miophas.singularity_iteration.core.api.machine.IMachineConfigurable {
+    implements IMachineConfigurable {
 
     // Callbacks
     private BiConsumer<GenericMachineBlockEntity, ItemStack[]> workHandler;
@@ -80,7 +89,7 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
 
     // Fluid tanks that the builder declares. The configuration is injected after construction, so the tanks are created lazily.
     @Nullable
-    private List<net.neoforged.neoforge.fluids.capability.templates.FluidTank> builderTanks;
+    private List<FluidTank> builderTanks;
 
     /**
      * Simple constructor for NeoForge BlockEntityType.Builder.of().
@@ -122,23 +131,23 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
      * and the fluid automation upgrade does not take control of it. Subclasses that supply their own fluid handler (and override this method) are not affected.
      */
     @Override
-    protected net.neoforged.neoforge.fluids.capability.IFluidHandler getFluidHandlerCapability(@Nullable Direction side) {
-        List<net.neoforged.neoforge.fluids.capability.templates.FluidTank> tanks = ensureTanks();
+    protected IFluidHandler getFluidHandlerCapability(@Nullable Direction side) {
+        List<FluidTank> tanks = ensureTanks();
         if (tanks.isEmpty()) {
             return null;
         }
         if (tanks.size() == 1) {
             return tanks.get(0);
         }
-        var entries = new ArrayList<com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Tank>(tanks.size());
+        var entries = new ArrayList<FluidTankGroup.Tank>(tanks.size());
         for (var tank : tanks) {
-            entries.add(new com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Tank(tank,
-                com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup.Role.IO));
+            entries.add(new FluidTankGroup.Tank(tank,
+                FluidTankGroup.Role.IO));
         }
-        return new com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup(entries);
+        return new FluidTankGroup(entries);
     }
 
-    private List<net.neoforged.neoforge.fluids.capability.templates.FluidTank> ensureTanks() {
+    private List<FluidTank> ensureTanks() {
         if (builderTanks != null) {
             return builderTanks;
         }
@@ -149,9 +158,9 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
             builderTanks = List.of();
             return builderTanks;
         }
-        var tanks = new ArrayList<net.neoforged.neoforge.fluids.capability.templates.FluidTank>(count);
+        var tanks = new ArrayList<FluidTank>(count);
         for (int i = 0; i < count; i++) {
-            tanks.add(new net.neoforged.neoforge.fluids.capability.templates.FluidTank(capacity) {
+            tanks.add(new FluidTank(capacity) {
                 @Override
                 protected void onContentsChanged() {
                     setChanged();
@@ -166,7 +175,7 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
     @Override
     protected void state(StateIO s) {
         super.state(s);
-        List<net.neoforged.neoforge.fluids.capability.templates.FluidTank> tanks = ensureTanks();
+        List<FluidTank> tanks = ensureTanks();
         for (int i = 0; i < tanks.size(); i++) s.tank(tankKey(i), tanks.get(i));
     }
 
@@ -256,7 +265,7 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
      * @return the remaining items that were not inserted (empty if all items were inserted)
      */
     public ItemStack insertOutput(ItemStack stack) {
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.insertOutput(itemHandler, getOutputSlots(), stack);
+        return RecipeSlots.insertOutput(itemHandler, getOutputSlots(), stack);
     }
 
     /**
@@ -329,12 +338,12 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
 
     /** Reject detached/replaced owners without loading any chunk. */
     protected final boolean scexLiveWorkOwner() {
-        if (isRemoved() || !(level instanceof net.minecraft.server.level.ServerLevel world)
+        if (isRemoved() || !(level instanceof ServerLevel world)
                 || !world.getServer().isSameThread()
-                || !world.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(worldPosition))) return false;
+                || !world.shouldTickBlocksAt(ChunkPos.asLong(worldPosition))) return false;
         var chunk = world.getChunkSource().getChunkNow(worldPosition.getX() >> 4, worldPosition.getZ() >> 4);
         return chunk != null && chunk.getBlockEntity(worldPosition,
-            net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) == this;
+            LevelChunk.EntityCreationType.CHECK) == this;
     }
 
     @Override
@@ -444,8 +453,8 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
     // ==================== IProducerBlock implementation ====================
 
     @Override
-    public java.util.List<ItemStack> getUpgrades() {
-        java.util.List<ItemStack> upgrades = new java.util.ArrayList<>();
+    public List<ItemStack> getUpgrades() {
+        List<ItemStack> upgrades = new ArrayList<>();
         int start = getUpgradeSlotStart();
         int count = getUpgradeSlotCount();
         for (int i = 0; i < count; i++) {
@@ -487,7 +496,7 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
         if (getLevel() != null && !getLevel().isClientSide) {
             BlockEntityType<?> type = getType();
             if (type != null) {
-                var callbacks = com.miophas.singularity_iteration.core.runtime.machine.builder.MachineBuilderAPIImpl.getCallbacks(type);
+                var callbacks = MachineBuilderAPIImpl.getCallbacks(type);
                 if (callbacks != null) {
                     // Wrap the callbacks as Runnable and inject them (only when not set yet).
                     if (callbacks.onWorkStart != null && this.workStartCallback == null) {

@@ -6,6 +6,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import java.util.function.BooleanSupplier;
+import net.neoforged.neoforge.fluids.capability.templates.EmptyFluidHandler;
 
 /** Debit before delivery; an external call that fails is written off, never replayed. */
 public final class FluidTransferBuffer {
@@ -24,9 +26,9 @@ public final class FluidTransferBuffer {
     public boolean hasPending() { return !pending.isEmpty(); }
 
     /** No fresh extraction, including when the pending amount is smaller than the budget. */
-    public int deliverPending(IFluidHandler target, int budget, java.util.function.BooleanSupplier current) {
+    public int deliverPending(IFluidHandler target, int budget, BooleanSupplier current) {
         if (!hasPending()) return 0;
-        return move(net.neoforged.neoforge.fluids.capability.templates.EmptyFluidHandler.INSTANCE, target, budget, current);
+        return move(EmptyFluidHandler.INSTANCE, target, budget, current);
     }
 
     /**
@@ -42,7 +44,7 @@ public final class FluidTransferBuffer {
     }
 
     /** Recheck owner identity after foreign callbacks; confirmed custody is retained on removal. */
-    public int move(IFluidHandler source, IFluidHandler target, int budget, java.util.function.BooleanSupplier current) {
+    public int move(IFluidHandler source, IFluidHandler target, int budget, BooleanSupplier current) {
         if (transferring || isBlocked() || source == target || budget <= 0 || !current.getAsBoolean()) return 0;
         transferring = true;
         try {

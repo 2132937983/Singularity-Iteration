@@ -39,6 +39,17 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.Level;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ModelEvent;
 
 /**
  * 0.1.11.290: the Armory holo table ({@link ArmoryTableRules}).
@@ -161,14 +172,14 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
      * 0.1.11.298: whether the suits at {@code pos} are drawn: within {@link #SUIT_DISTANCE} of the camera, and not in the
      * shadow pass of a shader pack (a whole armour stand with its layers for each rack, again for the shadows).
      */
-    public static boolean suitsShown(net.minecraft.core.BlockPos pos) {
-        if (com.miophas.singularity_iteration.common.client.render.IrisCompat.isShadowPass()) return false;
-        var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+    public static boolean suitsShown(BlockPos pos) {
+        if (IrisCompat.isShadowPass()) return false;
+        var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         return cam.distanceToSqr(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5) <= SUIT_DISTANCE * SUIT_DISTANCE;
     }
 
     /** 0.1.11.292: how far a hatch at {@code top} is open for the pieces launching from it or landing in it. */
-    static float hatchAt(net.minecraft.world.level.Level level, Vec3 top, float partial) {
+    static float hatchAt(Level level, Vec3 top, float partial) {
         float open = 0F;
         for (ArmoryPieceEntity piece : pieces(level)) {
             Vec3 at = piece.position();
@@ -182,22 +193,22 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
         return open;
     }
 
-    private static final java.util.List<ArmoryPieceEntity> PIECES = new java.util.ArrayList<>();
-    private static net.minecraft.world.level.Level piecesIn;
+    private static final List<ArmoryPieceEntity> PIECES = new ArrayList<>();
+    private static Level piecesIn;
     private static long piecesAt = Long.MIN_VALUE;
 
     /**
      * 0.1.11.298: the flying pieces of the level, found once a game tick: every hatch on screen searched the 48-block cube
      * round it each frame (and again in the shadow pass).
      */
-    private static java.util.List<ArmoryPieceEntity> pieces(net.minecraft.world.level.Level level) {
+    private static List<ArmoryPieceEntity> pieces(Level level) {
         long now = level.getGameTime();
         if (level != piecesIn || now != piecesAt) {
             piecesIn = level;
             piecesAt = now;
             PIECES.clear();
-            if (level instanceof net.minecraft.client.multiplayer.ClientLevel client)
-                for (net.minecraft.world.entity.Entity e : client.entitiesForRendering())
+            if (level instanceof ClientLevel client)
+                for (Entity e : client.entitiesForRendering())
                     if (e instanceof ArmoryPieceEntity piece) PIECES.add(piece);
         }
         return PIECES;
@@ -292,7 +303,7 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
             pose.mulPose(Axis.XP.rotation(arm[1]));
             // not Sheets.cutoutBlockSheet(): that buffer is drawn at the end of the frame, after the hologram (translucent, no
             // depth write), and would paint over it; this type is drawn when the hologram asks for its own, so the hologram blends
-            VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS));
+            VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
             part(ARM_UPPER, pose, solid, light);
             pose.translate(0, UPPER, 0);
             pose.mulPose(Axis.XP.rotation(arm[2]));
@@ -446,12 +457,12 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
     @Override
     public int getViewDistance() { return 48; }
 
-    @net.neoforged.fml.common.EventBusSubscriber(modid = "mio_icif", value = net.neoforged.api.distmarker.Dist.CLIENT)
+    @EventBusSubscriber(modid = "mio_icif", value = Dist.CLIENT)
     public static final class Registration {
         private Registration() {}
 
-        @net.neoforged.bus.api.SubscribeEvent
-        static void registerModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        @SubscribeEvent
+        static void registerModels(ModelEvent.RegisterAdditional event) {
             event.register(ARM_UPPER);
             event.register(ARM_FORE);
             event.register(ARM_TOOL);

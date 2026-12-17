@@ -5,6 +5,8 @@ import com.miophas.singularity_iteration.core.prefab.item.EmergencyChargePolicy;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
+import java.util.Objects;
 
 @SuppressWarnings("null")
 public class MachineItemHandler extends StoredItems {
@@ -77,7 +79,7 @@ public class MachineItemHandler extends StoredItems {
 
     /** Owner state is published before inventory-change notifications can observe the commit. */
     public boolean scexCommitSlots(int[] indices, ItemStack[] expected, ItemStack[] replacement, Runnable publishOwnerState) {
-        java.util.Objects.requireNonNull(publishOwnerState, "owner state publication");
+        Objects.requireNonNull(publishOwnerState, "owner state publication");
         if (indices.length != expected.length || indices.length != replacement.length) return false;
         for (int i = 0; i < indices.length; i++) {
             int slot = indices[i];
@@ -156,7 +158,7 @@ public class MachineItemHandler extends StoredItems {
     protected boolean isBattery(ItemStack stack) {
         return MioIcifAPI.instance().getItemAPI().isBattery(stack)
             || EmergencyChargePolicy.applies(stack)
-            || com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge.dischargeable(stack);
+            || FeMachineBridge.dischargeable(stack);
     }
 
     protected boolean isUpgrade(ItemStack stack) {

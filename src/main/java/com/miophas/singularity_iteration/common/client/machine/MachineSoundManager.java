@@ -33,6 +33,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.item.armor.mio_icif_soundproof_earmuffs;
+import com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines;
 
 /**
  * <p><b>EN:</b> Running-machine sound loops, entirely client side.
@@ -89,7 +92,7 @@ public final class MachineSoundManager {
 
     static {
         // 0.1.11.371: machines with a MachineDefinition bring their own loop.
-        for (var d : com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines.ALL)
+        for (var d : ProcessingMachines.ALL)
             if (d.loopSound() != null) map(p(d.loopSound()), d.id());
         // 0.1.11.353: one loop per machine family, picked by the player from ElevenLabs takes in the old IC2 style.
         // Every file is leveled so that volume 0.6 gives the target loudness (IC2 counterpart + 2 dB(A)).
@@ -241,8 +244,8 @@ public final class MachineSoundManager {
      */
     public static boolean muted() {
         Minecraft mc = Minecraft.getInstance();
-        return !com.miophas.singularity_iteration.common.client.suit.FcsClientConfig.machineSounds()
-            || mc.player != null && com.miophas.singularity_iteration.common.item.armor.mio_icif_soundproof_earmuffs.isWorn(mc.player);
+        return !FcsClientConfig.machineSounds()
+            || mc.player != null && mio_icif_soundproof_earmuffs.isWorn(mc.player);
     }
 
     /** Machine working sounds of this mod: the loops, the job-finished chime, the work and switch cues, the terminal hum. */

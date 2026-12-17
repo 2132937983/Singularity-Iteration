@@ -28,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
 
 /**
  * 0.1.11.158: 227,000,000,000 EU (189 cells); a wireless output port in a port slot is bound too (the field of {@link TesuWireless}).
@@ -44,7 +45,7 @@ import org.jetbrains.annotations.Nullable;
  */
 @SuppressWarnings("null")
 public class TesuControllerBlockEntity extends MultiblockEnergyCore implements Container,
-        com.miophas.singularity_iteration.core.api.machine.IStorageMember {
+        IStorageMember {
 
     public static final long CAPACITY = 227_000_000_000L;   // 0.1.11.158: 189 cells (was 200B with 81)
     public static final int CHARGE_SLOT = 0, DISCHARGE_SLOT = 1;

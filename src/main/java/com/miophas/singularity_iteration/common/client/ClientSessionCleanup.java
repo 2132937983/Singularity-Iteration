@@ -10,6 +10,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import com.miophas.singularity_iteration.common.energy.GridRulesPacket;
 
 /**
  * Client-only cleanup of static caches (0.1.7.36).
@@ -33,7 +34,7 @@ public final class ClientSessionCleanup {
     @SubscribeEvent
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         FcsProjection.reset();
-        com.miophas.singularity_iteration.common.energy.GridRulesPacket.forget();   // 0.1.11.279
+        GridRulesPacket.forget();   // 0.1.11.279
         ManeuverModeClient.pruneVisuals(null);
         ticks = 0;
     }

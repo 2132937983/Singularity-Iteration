@@ -23,6 +23,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
+import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Nuclear_Reactor_Generator;
+import com.miophas.singularity_iteration.common.block.reactor.mio_icif_Block_Reactor_Chamber;
+import com.miophas.singularity_iteration.common.block.reactor.mio_icif_Block_reactorvessel;
+import com.miophas.singularity_iteration.common.block.reactor.mio_icif_block_reactor_redstone_port;
+import com.miophas.singularity_iteration.core.api.reactor.IAccessHatch;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * 流体反应堆访问接口方块实体
@@ -34,7 +43,7 @@ import com.mojang.logging.LogUtils;
  * - 会强制将连接的核反应堆切换到流体模式
  */
 @SuppressWarnings("null")
-public class mio_icif_reactor_access_hatch extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider, com.miophas.singularity_iteration.core.api.reactor.IAccessHatch {
+public class mio_icif_reactor_access_hatch extends StatefulBlockEntity implements MenuProvider, IAccessHatch {
     /** Reactor this hatch last asked the multiblock manager to form (runtime only). */
     @org.jetbrains.annotations.Nullable private BlockPos formAttemptedFor;
 
@@ -53,7 +62,7 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
     private static final int VALIDATION_INTERVAL = 20;
     
     public mio_icif_reactor_access_hatch(BlockPos pos, BlockState state) {
-        super(com.miophas.singularity_iteration.common.registry.mio_icif_block_entities.REACTOR_ACCESS_HATCH_ENTITY_TYPE.get(), pos, state);
+        super(mio_icif_block_entities.REACTOR_ACCESS_HATCH_ENTITY_TYPE.get(), pos, state);
     }
     
     /**
@@ -90,29 +99,29 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
         // 堆温超过 20%：产生烟灰粒子
         if (heatPercentage >= 0.20) {
             if (level.getGameTime() % 10 == 0) {
-                spawnParticlesAtHatch(level, pos, net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, 2);
+                spawnParticlesAtHatch(level, pos, ParticleTypes.LARGE_SMOKE, 2);
             }
         }
 
         // 堆温超过 40%：更多烟灰粒子
         if (heatPercentage >= 0.40) {
             if (level.getGameTime() % 8 == 0) {
-                spawnParticlesAtHatch(level, pos, net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, 3);
+                spawnParticlesAtHatch(level, pos, ParticleTypes.LARGE_SMOKE, 3);
             }
         }
 
         // 堆温超过 60%：产生火焰粒子
         if (heatPercentage >= 0.60) {
             if (level.getGameTime() % 5 == 0) {
-                spawnParticlesAtHatch(level, pos, net.minecraft.core.particles.ParticleTypes.FLAME, 3);
+                spawnParticlesAtHatch(level, pos, ParticleTypes.FLAME, 3);
             }
         }
 
         // 堆温超过 80%：大量火焰粒子
         if (heatPercentage >= 0.80) {
             if (level.getGameTime() % 3 == 0) {
-                spawnParticlesAtHatch(level, pos, net.minecraft.core.particles.ParticleTypes.FLAME, 5);
-                spawnParticlesAtHatch(level, pos, net.minecraft.core.particles.ParticleTypes.LAVA, 2);
+                spawnParticlesAtHatch(level, pos, ParticleTypes.FLAME, 5);
+                spawnParticlesAtHatch(level, pos, ParticleTypes.LAVA, 2);
             }
         }
     }
@@ -120,8 +129,8 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
     /**
      * 在访问接口位置产生粒子
      */
-    private void spawnParticlesAtHatch(Level level, BlockPos pos, net.minecraft.core.particles.ParticleOptions particleType, int count) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
+    private void spawnParticlesAtHatch(Level level, BlockPos pos, ParticleOptions particleType, int count) {
+        if (!(level instanceof ServerLevel serverLevel)) return;
 
         double x = pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * 0.8;
         double y = pos.getY() + 0.5 + (level.random.nextDouble() - 0.5) * 0.8;
@@ -155,7 +164,7 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
         if (connectedReactorPos != null) {
             // 检查之前连接的核反应堆是否还存在
             BlockState reactorState = level.getBlockState(connectedReactorPos);
-            if (!(reactorState.getBlock() instanceof com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Nuclear_Reactor_Generator)) {
+            if (!(reactorState.getBlock() instanceof mio_icif_Block_Nuclear_Reactor_Generator)) {
                 // 核反应堆不存在了，重置连接
                 connectedReactorPos = null;
                 connectionValidated = false;
@@ -198,7 +207,7 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
             BlockPos neighborPos = pos.relative(direction);
             BlockState neighborState = level.getBlockState(neighborPos);
 
-            if (neighborState.getBlock() instanceof com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Nuclear_Reactor_Generator) {
+            if (neighborState.getBlock() instanceof mio_icif_Block_Nuclear_Reactor_Generator) {
                 reactorPos = neighborPos;
                 reactorCount++;
             }
@@ -217,7 +226,7 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
                         BlockPos checkPos = pos.offset(x, y, z);
                         BlockState checkState = level.getBlockState(checkPos);
 
-                        if (checkState.getBlock() instanceof com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Nuclear_Reactor_Generator) {
+                        if (checkState.getBlock() instanceof mio_icif_Block_Nuclear_Reactor_Generator) {
                             reactorPos = checkPos;
                             reactorCount++;
                         }
@@ -325,7 +334,7 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
  * 调试多方块结构
  * 输出详细的结构诊断信息到控制台和玩家聊天
      */
-    public void debugMultiblockStructure(Level level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+    public void debugMultiblockStructure(Level level, BlockPos pos, Player player) {
         if (level.isClientSide()) {
             return;
         }
@@ -344,7 +353,7 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
             BlockState neighborState = level.getBlockState(neighborPos);
             String blockName = neighborState.getBlock().getDescriptionId();
 
-            boolean isReactor = neighborState.getBlock() instanceof com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Nuclear_Reactor_Generator;
+            boolean isReactor = neighborState.getBlock() instanceof mio_icif_Block_Nuclear_Reactor_Generator;
             LOGGER.info("  " + direction.getName() + " 方向: " + blockName + (isReactor ? " [核反应堆]" : ""));
 
             if (isReactor) {
@@ -367,7 +376,7 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
                         BlockPos checkPos = pos.offset(x, y, z);
                         BlockState checkState = level.getBlockState(checkPos);
 
-                        if (checkState.getBlock() instanceof com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Nuclear_Reactor_Generator) {
+                        if (checkState.getBlock() instanceof mio_icif_Block_Nuclear_Reactor_Generator) {
                             foundReactorPos = checkPos;
                             reactorCount++;
                             LOGGER.info("  在偏移(" + x + "," + y + "," + z + ")发现核反应堆: " + checkPos);
@@ -398,7 +407,7 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
         for (Direction direction : Direction.values()) {
             BlockPos chamberPos = foundReactorPos.relative(direction);
             BlockState chamberState = level.getBlockState(chamberPos);
-            boolean isChamber = chamberState.getBlock() instanceof com.miophas.singularity_iteration.common.block.reactor.mio_icif_Block_Reactor_Chamber;
+            boolean isChamber = chamberState.getBlock() instanceof mio_icif_Block_Reactor_Chamber;
 
             if (isChamber) {
                 LOGGER.info("  [" + direction.getName() + " 方向: 反应仓");
@@ -434,7 +443,7 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
                     if (isEdge) {
                         BlockPos checkPos = foundReactorPos.offset(x, y, z);
                         BlockState state = level.getBlockState(checkPos);
-                        boolean isFrame = state.getBlock() instanceof com.miophas.singularity_iteration.common.block.reactor.mio_icif_Block_reactorvessel;
+                        boolean isFrame = state.getBlock() instanceof mio_icif_Block_reactorvessel;
 
                         if (!isFrame) {
                             if (frameErrors < 5) {
@@ -579,7 +588,7 @@ public class mio_icif_reactor_access_hatch extends com.miophas.singularity_itera
     private boolean isFunctionalBlock(Block block) {
         return block instanceof mio_icif_Block_Reactor_Fluid_Port ||
                block instanceof mio_icif_Block_Reactor_Access_Hatch ||
-               block instanceof com.miophas.singularity_iteration.common.block.reactor.mio_icif_block_reactor_redstone_port;
+               block instanceof mio_icif_block_reactor_redstone_port;
     }
 
     // ==================== MenuProvider 接口实现 ====================

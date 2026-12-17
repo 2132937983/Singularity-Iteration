@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.miophas.singularity_iteration.common.client.ClientPacketHandlers;
 
 /**
  * 0.1.10.11, server to client: an Ultra-High Energy Blast of the mining laser went off at the
@@ -34,7 +35,7 @@ public record LaserBlastFxPacket(double x, double y, double z, float strength) i
 
     public static void handle(LaserBlastFxPacket packet, IPayloadContext context) {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
-        context.enqueueWork(() -> com.miophas.singularity_iteration.common.client.ClientPacketHandlers.handleLaserBlast(
+        context.enqueueWork(() -> ClientPacketHandlers.handleLaserBlast(
             packet.x(), packet.y(), packet.z(), packet.strength()));
     }
 }

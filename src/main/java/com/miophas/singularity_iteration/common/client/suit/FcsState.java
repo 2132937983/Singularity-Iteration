@@ -10,6 +10,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.client.suit.nano.NanoFx;
+import java.util.List;
 
 /** Per-tick snapshot of which units are live on the local player, plus shared sensor results. */
 public final class FcsState {
@@ -19,7 +21,7 @@ public final class FcsState {
     private static long drain;
     static BallisticSolver.Solution ballistic;
     /** 0.1.10.1 Mk.II ballistic computer: the side shots of a multishot weapon (empty otherwise). */
-    static java.util.List<BallisticSolver.Solution> spread = java.util.List.of();
+    static List<BallisticSolver.Solution> spread = List.of();
     @Nullable static Entity leadTarget;
     @Nullable static Vec3 leadPoint;
     /** ESP outline set (entity ids) and their outline colours. */
@@ -52,13 +54,13 @@ public final class FcsState {
 
     public static boolean shouldGlow(Entity entity) {
         return !GLOW.isEmpty() && GLOW.contains(entity.getId())
-            || com.miophas.singularity_iteration.common.client.suit.nano.NanoFx.reconGlow(entity);   // 0.1.8.6 nano recon cloud
+            || NanoFx.reconGlow(entity);   // 0.1.8.6 nano recon cloud
     }
 
     public static int glowColor(Entity entity) {
         int color = GLOW_COLOR.getOrDefault(entity.getId(), -1);
-        if (color == -1 && com.miophas.singularity_iteration.common.client.suit.nano.NanoFx.reconGlow(entity)) {
-            return com.miophas.singularity_iteration.common.client.suit.nano.NanoFx.reconColor(entity);
+        if (color == -1 && NanoFx.reconGlow(entity)) {
+            return NanoFx.reconColor(entity);
         }
         return color;
     }

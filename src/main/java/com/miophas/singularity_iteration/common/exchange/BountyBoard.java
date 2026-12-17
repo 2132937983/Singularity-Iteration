@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 0.1.10.26 (X3): the system bounties of the exchange in three tiers, as a pure state machine (no Minecraft types; the
@@ -253,7 +256,7 @@ public final class BountyBoard {
         long w = BountyMath.week(day);
         if (w == week) return;
         week = w;
-        java.util.Arrays.fill(issued, 0);
+        Arrays.fill(issued, 0);
         uuIssued = 0;
         advancedPosted = 0;
     }
@@ -403,8 +406,8 @@ public final class BountyBoard {
     }
 
     /** The items a draft asks for (a reward never pays one of them). */
-    public static java.util.Set<String> needItems(Draft d) {
-        java.util.Set<String> out = new java.util.HashSet<>();
+    public static Set<String> needItems(Draft d) {
+        Set<String> out = new HashSet<>();
         for (Need n : d.needs) out.add(n.item);
         return out;
     }
@@ -416,7 +419,7 @@ public final class BountyBoard {
      * source are merged.
      */
     List<Line> rewards(Pool pool, int rolls, long value, double multiplier, Tier tier, Rules r, Map<String, Long> treasury, Prices prices,
-                       long day, long salt, java.util.Set<String> exclude) {
+                       long day, long salt, Set<String> exclude) {
         List<Line> out = new ArrayList<>();
         if (pool == null || pool.entries().isEmpty()) return out;
         List<Entry> entries = pool.entries();
@@ -573,7 +576,7 @@ public final class BountyBoard {
         if (postedDay != day) { postedDay = day; postedToday = 0; }
         // NORMAL: keep the day's target open (0.1.10.34: by the active players, plus the claimed ones; within the daily cap)
         int target = normalTarget(day, r);
-        postNormal(target, BountyPacing.dailyPosts(pace.active()), day, r, tables, treasury, prices, lacking, hooks, posted, java.util.Set.of());
+        postNormal(target, BountyPacing.dailyPosts(pace.active()), day, r, tables, treasury, prices, lacking, hooks, posted, Set.of());
         // ADVANCED: the week's posts, spread over its days (0.1.10.34: more for more players)
         int weekly = BountyPacing.advancedWeekly(BountyMath.advancedTarget(week, r.advancedMin(), r.advancedMax(), r.seed()), pace.active());
         if (BountyMath.advancedDue(day, weekly, advancedPosted)) {
@@ -603,7 +606,7 @@ public final class BountyBoard {
      * {@code avoid} are not drawn (a refresh does not bring back what it replaced). Returns the postings.
      */
     int postNormal(int target, int cap, long day, Rules r, Parsed tables, Map<String, Long> treasury, Prices prices, List<String> lacking,
-                   Hooks hooks, List<Bounty> posted, java.util.Set<String> avoid) {
+                   Hooks hooks, List<Bounty> posted, Set<String> avoid) {
         List<String> pool = new ArrayList<>();
         // 0.1.10.33: never an item that does not stack
         for (String item : lacking)
@@ -650,7 +653,7 @@ public final class BountyBoard {
         if (!BountyPacing.refillDue(open(Tier.NORMAL), normalTarget(day, r), now, lastPostTick, pace.online(), postedToday, pace.active()))
             return 0;
         int target = open(Tier.NORMAL) + 1;
-        int n = postNormal(target, BountyPacing.dailyPosts(pace.active()), day, r, tables, treasury, prices, lacking, hooks, posted, java.util.Set.of());
+        int n = postNormal(target, BountyPacing.dailyPosts(pace.active()), day, r, tables, treasury, prices, lacking, hooks, posted, Set.of());
         // the wait starts again after a posting; a refill that posted nothing (no table, no lacking commodity, draws that
         // did not fit) tries again at the next check
         if (n > 0) lastPostTick = now;
@@ -759,8 +762,8 @@ public final class BountyBoard {
     }
 
     /** Items and tables of the {@link #refreshable} bounties (a refresh draws none of them). */
-    java.util.Set<String> refreshAvoid() {
-        java.util.Set<String> avoid = new java.util.HashSet<>();
+    Set<String> refreshAvoid() {
+        Set<String> avoid = new HashSet<>();
         for (Bounty b : refreshable()) {
             if (!b.table.isEmpty()) avoid.add(b.table);
             for (Need n : b.needs) avoid.add(n.item);
@@ -774,7 +777,7 @@ public final class BountyBoard {
      */
     public boolean refreshPossible(long day, Parsed tables, Prices prices, List<String> lacking, Hooks hooks) {
         if (refreshable().isEmpty()) return false;
-        java.util.Set<String> avoid = refreshAvoid();
+        Set<String> avoid = refreshAvoid();
         for (String item : lacking)
             if (!avoid.contains(item) && !blocks(item) && prices.ask(item) > 0 && prices.maxStack(item) > 1) return true;
         for (Table t : tables.tier(Tier.NORMAL)) if (!avoid.contains(t.id()) && eligible(t, day) && hooks.eligible(t)) return true;
@@ -809,7 +812,7 @@ public final class BountyBoard {
     public int refresh(UUID player, long day, long now, Rules r, Parsed tables, Map<String, Long> treasury, Prices prices, List<String> lacking,
                        Hooks hooks, List<Bounty> posted) {
         List<Bounty> old = refreshable();
-        java.util.Set<String> avoid = refreshAvoid();
+        Set<String> avoid = refreshAvoid();
         for (Bounty b : old) {
             bounties.remove(b);
             returnUnpaid(b, treasury);

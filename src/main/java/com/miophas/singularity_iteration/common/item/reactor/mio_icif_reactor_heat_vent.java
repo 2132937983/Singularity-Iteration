@@ -4,6 +4,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Reactor heat vent.
@@ -74,7 +75,7 @@ public class mio_icif_reactor_heat_vent extends mio_icif_heat_vent {
      * @return the heat actually pulled from the reactor hull
      */
     @Override
-    public int cool(ItemStack stack, long reactorHeat, java.util.concurrent.atomic.AtomicInteger reactorHeatDissipated) {
+    public int cool(ItemStack stack, long reactorHeat, AtomicInteger reactorHeatDissipated) {
         int absorbed = super.cool(stack, reactorHeat, reactorHeatDissipated);
         resetReceivedFromFuelRod(stack);
         return absorbed;

@@ -19,6 +19,7 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import org.slf4j.Logger;
+import com.miophas.singularity_iteration.core.runtime.crop.PlantRegistry;
 
 /**
  * <p><b>EN:</b> Ender IO Farming Station support for crop sticks (0.1.8.2). Loaded only when Ender IO is
@@ -117,7 +118,7 @@ public final class EnderIOFarmIntegration {
             ItemStack seeds = (ItemStack) seedsForPos.invoke(machine, soil);
             if (seeds == null || seeds.isEmpty()) return false;
             if (seeds.getItem() instanceof ICropSeedItem bag) {
-                PlantType plant = com.miophas.singularity_iteration.core.runtime.crop.PlantRegistry.instance.getPlant(bag.cropModId(seeds), bag.cropId(seeds));
+                PlantType plant = PlantRegistry.instance.getPlant(bag.cropModId(seeds), bag.cropId(seeds));
                 if (plant == null) return false;
             }
             return CropSeedItem.plantFromMachine(level, planter, seeds);

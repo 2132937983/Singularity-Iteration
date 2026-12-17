@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.machine;
 
 import net.minecraft.nbt.CompoundTag;
+import java.util.Arrays;
 
 /**
  * 0.1.11.254 (miner overhaul K4): how the derrick of a miner moves. The server sends a {@link View} when it changes, the
@@ -68,7 +69,7 @@ public final class MinerRig {
     private final int[] flightOres = new int[4];
     public static final float FLIGHT = 0.9F;
 
-    public MinerRig() { java.util.Arrays.fill(flights, Float.NaN); }
+    public MinerRig() { Arrays.fill(flights, Float.NaN); }
 
     public View view() { return view; }
 

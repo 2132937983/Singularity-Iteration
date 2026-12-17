@@ -36,6 +36,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
+import com.miophas.singularity_iteration.common.util.RecipeResults;
+import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
 
 /**
  * 0.1.10.25 (X1): tools for operators and pack makers (permission level 2), next to {@code /mio_icif market audit}.
@@ -152,7 +154,7 @@ public final class MarketToolsCommand {
         List<ArbitrageAudit.Recipe<Item>> recipes = new ArrayList<>();
         for (var holder : server.getRecipeManager().getRecipes()) {
             var recipe = holder.value();
-            ItemStack result = com.miophas.singularity_iteration.common.util.RecipeResults.of(recipe, server.registryAccess());
+            ItemStack result = RecipeResults.of(recipe, server.registryAccess());
             if (result.isEmpty()) continue;
             List<Set<Item>> slots = new ArrayList<>();
             try {
@@ -168,7 +170,7 @@ public final class MarketToolsCommand {
             }
             if (slots.isEmpty()) continue;
             double energy = 0;
-            if (recipe instanceof com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo info) {
+            if (recipe instanceof IRecipeProcessingInfo info) {
                 energy = info.getTotalEnergyCost();
                 if (slots.size() == 1 && info.getIngredientCount() > 1) {
                     Set<Item> only = slots.get(0);

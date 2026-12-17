@@ -16,6 +16,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.client.render.PhaseFx;
+import com.miophas.singularity_iteration.common.suit.PhaseRules;
 
 /**
  * 0.1.11.66 (quantum flight phase R0): puts a draw at a nozzle of {@link QuantumNozzles}: the part of the posed model, the
@@ -25,7 +28,7 @@ public final class NozzleDraw {
     private NozzleDraw() {}
 
     private static final ResourceLocation BOOTS = ResourceLocation.fromNamespaceAndPath(
-        com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID, "armor/item_armor_quantum_boots");
+        Singularity_Iteration.MOD_ID, "armor/item_armor_quantum_boots");
 
     /** The nozzle set of the chestplate an entity wears. */
     public static QuantumNozzles.Variant variant(LivingEntity e) {
@@ -79,9 +82,9 @@ public final class NozzleDraw {
         if (power <= 0.02F) return;
         float r = 0.16F * size * (0.7F + 0.3F * power), phase = (seconds + size) % 1F;
         Matrix4f m = pose.last().pose();
-        com.miophas.singularity_iteration.common.client.render.PhaseFx.ringAt(vc, m, 0, r, 0.035F * size, new float[]{0.72F, 0.55F, 1F},
+        PhaseFx.ringAt(vc, m, 0, r, 0.035F * size, new float[]{0.72F, 0.55F, 1F},
             0.9F * Math.min(1, power + 0.3F));
-        com.miophas.singularity_iteration.common.client.render.PhaseFx.ringAt(vc, m, 0.02F, r * (1.2F + 1.3F * phase), 0.02F * size,
+        PhaseFx.ringAt(vc, m, 0.02F, r * (1.2F + 1.3F * phase), 0.02F * size,
             new float[]{0.85F, 0.75F, 1F}, 0.85F * power * (1 - phase));
     }
 
@@ -93,17 +96,17 @@ public final class NozzleDraw {
         if (power <= 0.02F) return;
         float r = 0.16F * size * (0.7F + 0.3F * power), phase = (seconds + size) % 1F;
         Matrix4f m = pose.last().pose();
-        com.miophas.singularity_iteration.common.client.render.PhaseFx.ringAt(vc, m, 0, r, 0.03F * size,
-            com.miophas.singularity_iteration.common.suit.PhaseRules.VIOLET, 0.9F * Math.min(1, power + 0.3F));
-        com.miophas.singularity_iteration.common.client.render.PhaseFx.ringAt(vc, m, 0.02F, r * (1.2F + 1.3F * phase), 0.02F * size,
-            com.miophas.singularity_iteration.common.suit.PhaseRules.CYAN, 0.85F * power * (1 - phase));
+        PhaseFx.ringAt(vc, m, 0, r, 0.03F * size,
+            PhaseRules.VIOLET, 0.9F * Math.min(1, power + 0.3F));
+        PhaseFx.ringAt(vc, m, 0.02F, r * (1.2F + 1.3F * phase), 0.02F * size,
+            PhaseRules.CYAN, 0.85F * power * (1 - phase));
     }
 
     /** 0.1.11.70: the flare of a nozzle at the origin of {@code m} (a glow facing the camera). */
     public static void flare(VertexConsumer vc, Matrix4f m, float radius, float alpha) {
         org.joml.Vector3f o = m.transformPosition(0, 0, 0, new org.joml.Vector3f());
-        com.miophas.singularity_iteration.common.client.render.PhaseFx.blob(vc, new Vec3(o.x, o.y, o.z), radius,
-            com.miophas.singularity_iteration.common.suit.PhaseRules.CYAN, alpha);
+        PhaseFx.blob(vc, new Vec3(o.x, o.y, o.z), radius,
+            PhaseRules.CYAN, alpha);
     }
 
     /**
@@ -112,11 +115,11 @@ public final class NozzleDraw {
      */
     public static void blink(VertexConsumer vc, Matrix4f m, float size, int tick, float partial, float seconds, float rate) {
         float frac = ((tick & 1) + partial) / 2F;
-        float[] b = com.miophas.singularity_iteration.common.suit.PhaseRules.blink(frac);
+        float[] b = PhaseRules.blink(frac);
         flare(vc, m, 0.09F * size + 0.03F, b[1]);
-        com.miophas.singularity_iteration.common.client.render.PhaseFx.ringAt(vc, m, 0.02F, b[0] * (0.6F + 0.6F * size), 0.015F,
-            com.miophas.singularity_iteration.common.suit.PhaseRules.CYAN, b[1]);
-        com.miophas.singularity_iteration.common.client.render.PhaseFx.cone(vc, m, 0.22F * (0.6F + 0.4F * size), 0.08F * size + 0.02F,
+        PhaseFx.ringAt(vc, m, 0.02F, b[0] * (0.6F + 0.6F * size), 0.015F,
+            PhaseRules.CYAN, b[1]);
+        PhaseFx.cone(vc, m, 0.22F * (0.6F + 0.4F * size), 0.08F * size + 0.02F,
             seconds, rate, 0F, 0.8F);
     }
 }

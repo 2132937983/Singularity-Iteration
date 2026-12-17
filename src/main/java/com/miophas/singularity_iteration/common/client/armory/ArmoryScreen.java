@@ -22,6 +22,22 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
+import com.miophas.singularity_iteration.common.armory.ArmoryMaintenance;
+import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
+import com.miophas.singularity_iteration.common.armory.ArmoryRules;
+import com.miophas.singularity_iteration.common.client.screen.SuitPreview;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
+import java.text.NumberFormat;
+import net.minecraft.Util;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.neoforged.fml.ModList;
 
 /**
  * Armory block screen (0.1.11.314 rework): one vanilla frame. Left: the six suit rows (click a name to select the suit,
@@ -55,8 +71,8 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
     private int renaming = -1;
 
     // ---- 0.1.10.32 (G-2): the hologram preview of a stored suit
-    private final com.miophas.singularity_iteration.common.client.screen.SuitPreview.View preview = new com.miophas.singularity_iteration.common.client.screen.SuitPreview.View();
-    private net.minecraft.world.entity.decoration.ArmorStand previewStand;
+    private final SuitPreview.View preview = new SuitPreview.View();
+    private ArmorStand previewStand;
 
     public ArmoryScreen(ArmoryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -103,16 +119,16 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
     protected int statusLampColor() { return 0; }
 
     private boolean showMana() {
-        return net.neoforged.fml.ModList.get().isLoaded("botania") || menu.mana.get() > 0;
+        return ModList.get().isLoaded("botania") || menu.mana.get() > 0;
     }
 
     private Component maintenanceText() {
         return switch (menu.maintenanceState.get()) {
-            case com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.WORKING ->
+            case ArmoryMaintenance.WORKING ->
                 Component.translatable("gui.mio_icif.armory.maint.eta", formatTicks(menu.etaTicks.get()));
-            case com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.NEED_POWER ->
+            case ArmoryMaintenance.NEED_POWER ->
                 Component.translatable("gui.mio_icif.armory.maint.power");
-            case com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.NEED_MANA ->
+            case ArmoryMaintenance.NEED_MANA ->
                 Component.translatable("gui.mio_icif.armory.maint.mana");
             default -> Component.translatable("gui.mio_icif.armory.maint.ready");
         };
@@ -121,9 +137,9 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
     /** Colours that read on the light panel: blue while working, amber when short, green when ready. */
     private int maintenanceColor() {
         return switch (menu.maintenanceState.get()) {
-            case com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.WORKING -> 0xFF1F6F8A;
-            case com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.NEED_POWER,
-                 com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.NEED_MANA -> 0xFF9A5F00;
+            case ArmoryMaintenance.WORKING -> 0xFF1F6F8A;
+            case ArmoryMaintenance.NEED_POWER,
+                 ArmoryMaintenance.NEED_MANA -> 0xFF9A5F00;
             default -> 0xFF1F7A3A;
         };
     }
@@ -140,8 +156,8 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
     }
 
     private void click() {
-        if (minecraft != null) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-            com.miophas.singularity_iteration.common.registry.mio_icif_sounds.UI_TOGGLE.get(), 1.0F, 0.8F));
+        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
+            mio_icif_sounds.UI_TOGGLE.get(), 1.0F, 0.8F));
     }
 
     private mio_icif_armory armory() {
@@ -238,7 +254,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         if (minecraft == null || minecraft.level == null) return;
         int row = selectedRow();
         int[] box = previewBox();
-        com.miophas.singularity_iteration.common.client.screen.SuitPreview.background(g, font, box, font.plainSubstrByWidth(setName(row), box[2] - 8),
+        SuitPreview.background(g, font, box, font.plainSubstrByWidth(setName(row), box[2] - 8),
             Component.translatable("gui.mio_icif.preview.hint").getString());
         int n = pieceCount(row);
         int ty = topPos + SY + PREVIEW_H + 5;
@@ -248,14 +264,14 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
             leftPos + SX + 1, ty + 9, service ? 0xFF9A5F00 : 0xFF1F7A3A);
         if (n == 0) return;
         if (previewStand == null || previewStand.level() != minecraft.level) {
-            previewStand = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, minecraft.level);
+            previewStand = new ArmorStand(EntityType.ARMOR_STAND, minecraft.level);
             previewStand.setShowArms(true);
             previewStand.setNoBasePlate(true);
             previewStand.setInvisible(true);
         }
         for (int c = 0; c < mio_icif_armory.PIECES; c++) {
             var stack = piece(row, c);
-            var equip = com.miophas.singularity_iteration.common.armory.ArmoryPiece.COLUMNS[c].slot;
+            var equip = ArmoryPiece.COLUMNS[c].slot;
             if (!ItemStack.matches(stack, previewStand.getItemBySlot(equip))) previewStand.setItemSlot(equip, stack.copy());
         }
         previewStand.tickCount = (int) (minecraft.level.getGameTime() & 0x3FFFFFFF);
@@ -263,8 +279,8 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         var holo = new ArmorShowcaseRenderer.Holo(new org.joml.Matrix4f(), 0.92F + 0.08F * (float) Math.sin(time * 0.37F), time, -1F, new float[0]);
         // the figure keeps the size it had in the old 124-pixel panel, standing on the floor grid of the taller one
         int[] fig = {box[0], box[1] + box[3] - FIGURE_H, box[2], FIGURE_H};
-        com.miophas.singularity_iteration.common.client.screen.SuitPreview.figure(g, fig, previewStand, preview, b -> new ArmorShowcaseRenderer.HoloSource(b, holo, false));
-        com.miophas.singularity_iteration.common.client.screen.SuitPreview.figure(g, fig, previewStand, preview, b -> new ArmorShowcaseRenderer.HoloSource(b, holo, true));
+        SuitPreview.figure(g, fig, previewStand, preview, b -> new ArmorShowcaseRenderer.HoloSource(b, holo, false));
+        SuitPreview.figure(g, fig, previewStand, preview, b -> new ArmorShowcaseRenderer.HoloSource(b, holo, true));
     }
 
     // ---- Modify page
@@ -286,7 +302,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
     private List<ModLine> modLines(ItemStack suit) {
         List<ModLine> lines = new ArrayList<>();
         int ly = LIST_Y;
-        var core = com.miophas.singularity_iteration.common.suit.core.FrameCores.core(suit);
+        var core = FrameCores.core(suit);
         if (core != null) {
             lines.add(new ModLine(ly, -1, Component.translatable(core.nameKey()).getString(), 0xFF000000 | core.color()));
             ly += LIST_ROW;
@@ -380,7 +396,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         int transformers = 0, storage = 0, overclockers = 0;
         for (int i = 0; i < mio_icif_armory.UPGRADES; i++) {
             var stack = menu.getSlot(mio_icif_armory.UPGRADE_SLOT + i).getItem();
-            if (stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade up) {
+            if (stack.getItem() instanceof mio_icif_upgrade up) {
                 switch (up.getLocalUpgradeType()) {
                     case TRANSFORMER -> transformers += stack.getCount();
                     case ENERGY_STORAGE -> storage += stack.getCount();
@@ -389,11 +405,11 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
                 }
             }
         }
-        var nf = java.text.NumberFormat.getIntegerInstance();
+        var nf = NumberFormat.getIntegerInstance();
         int ry = topPos + ArmoryMenu.UPGRADE_Y + 20;
-        small(g, Component.translatable("gui.mio_icif.armory.upgrade_input", nf.format(com.miophas.singularity_iteration.common.armory.ArmoryRules.inputRating(transformers))).getString(), x, ry, 0xFF404040);
-        small(g, Component.translatable("gui.mio_icif.armory.upgrade_buffer", nf.format(com.miophas.singularity_iteration.common.armory.ArmoryRules.capacity(storage))).getString(), x, ry + 8, 0xFF404040);
-        small(g, Component.translatable("gui.mio_icif.armory.upgrade_repair", com.miophas.singularity_iteration.common.armory.ArmoryRules.repairPerTick(overclockers)).getString(), x, ry + 16, 0xFF404040);
+        small(g, Component.translatable("gui.mio_icif.armory.upgrade_input", nf.format(ArmoryRules.inputRating(transformers))).getString(), x, ry, 0xFF404040);
+        small(g, Component.translatable("gui.mio_icif.armory.upgrade_buffer", nf.format(ArmoryRules.capacity(storage))).getString(), x, ry + 8, 0xFF404040);
+        small(g, Component.translatable("gui.mio_icif.armory.upgrade_repair", ArmoryRules.repairPerTick(overclockers)).getString(), x, ry + 16, 0xFF404040);
         mio_icif_armory armory = armory();
         String owner = armory != null && !armory.ownerName().isEmpty() ? armory.ownerName() : "-";
         small(g, Component.translatable("gui.mio_icif.armory.owner", owner).getString(), x, topPos + UNBIND_Y - 10, 0xFF202020);
@@ -407,7 +423,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         for (int i = mio_icif_armory.FIRST_SUIT_SLOT; i < mio_icif_armory.SUIT_SLOT_END; i++) {
             var slot = menu.getSlot(i);
             var stack = slot.getItem();
-            if (!(stack.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor)) continue;
+            if (!(stack.getItem() instanceof AbstractElectricArmor armor)) continue;
             long max = armor.getMaxEnergy(stack);
             float charge = max <= 0 ? 0F : (float) Math.min(1.0, armor.getEnergy(stack) / (double) max);
             int rgb = charge >= 0.5F ? 0x46E070 : charge >= 0.25F ? 0xFFA838 : 0xFF3B30;
@@ -443,7 +459,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
             var stack = piece(set, col);
             if (stack.isEmpty()) continue;
             if (stack.isDamageableItem() && stack.isDamaged()) return true;
-            if (com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy.room(stack) > 0) return true;
+            if (ArmoryItemEnergy.room(stack) > 0) return true;
         }
         return false;
     }
@@ -484,7 +500,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
                 String.format("%,d", menu.manaNeeded.get())).withStyle(ChatFormatting.GRAY));
             lines.add(Component.translatable("gui.mio_icif.armory.maint.time", formatTicks(menu.etaTicks.get())).withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("gui.mio_icif.armory.maint.reserve",
-                String.format("%,d", com.miophas.singularity_iteration.common.armory.ArmoryMaintenance.SUMMON_RESERVE)).withStyle(ChatFormatting.DARK_GRAY));
+                String.format("%,d", ArmoryMaintenance.SUMMON_RESERVE)).withStyle(ChatFormatting.DARK_GRAY));
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
             return;
         }
@@ -513,7 +529,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
 
     private void tip(GuiGraphics g, int mouseX, int mouseY, Component text) {
         List<Component> lines = new ArrayList<>();
-        for (var line : font.getSplitter().splitLines(text.getString(), 200, net.minecraft.network.chat.Style.EMPTY))
+        for (var line : font.getSplitter().splitLines(text.getString(), 200, Style.EMPTY))
             lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
         g.renderComponentTooltip(font, lines, mouseX, mouseY);
     }
@@ -544,7 +560,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         }
         for (int r = 0; r < mio_icif_armory.SETS; r++) {
             if (button == 0 && over(NAME_X, ROW_Y + r * 18, NAME_W, 18, mouseX, mouseY)) {
-                long now = net.minecraft.Util.getMillis();
+                long now = Util.getMillis();
                 if (r == lastClickRow && now - lastClickAt < 400) {
                     startRename(r);
                     lastClickRow = -1;

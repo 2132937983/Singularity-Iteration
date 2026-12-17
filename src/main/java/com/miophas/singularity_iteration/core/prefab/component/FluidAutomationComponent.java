@@ -15,6 +15,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 
 /**
  * General automation component for the fluid ejector and fluid pulling upgrades.
@@ -146,9 +147,9 @@ public final class FluidAutomationComponent {
     }
 
     /** Both buffers as fields of the machine (0.1.11.389); they stay behind when it is picked up. */
-    public void state(com.miophas.singularity_iteration.core.prefab.state.StateIO s) {
-        s.part("scex_fluid_output_pending", () -> output.save(s.registries()), t -> output.load(s.registries(), t), com.miophas.singularity_iteration.core.prefab.state.StateIO.PLACE);
-        s.part("scex_fluid_input_pending", () -> input.save(s.registries()), t -> input.load(s.registries(), t), com.miophas.singularity_iteration.core.prefab.state.StateIO.PLACE);
+    public void state(StateIO s) {
+        s.part("scex_fluid_output_pending", () -> output.save(s.registries()), t -> output.load(s.registries(), t), StateIO.PLACE);
+        s.part("scex_fluid_input_pending", () -> input.save(s.registries()), t -> input.load(s.registries(), t), StateIO.PLACE);
     }
 
     public void load(CompoundTag tag, HolderLookup.Provider registries) {

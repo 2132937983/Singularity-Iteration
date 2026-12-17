@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.future.event;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import java.util.function.DoubleSupplier;
 
 
 /**
@@ -23,7 +24,7 @@ public class FallingTrendEvent extends FuturePriceEvent {
     }
 
     @Override
-    public int applyEffect(int currentPrice, int basePrice, int dayOffset, java.util.function.DoubleSupplier random) {
+    public int applyEffect(int currentPrice, int basePrice, int dayOffset, DoubleSupplier random) {
         // 基础跌幅 5% - 15%，受强度影响
         double baseFall = 0.05 + (0.10 * intensity);
         // 随天数递增，最后一天跌幅最终

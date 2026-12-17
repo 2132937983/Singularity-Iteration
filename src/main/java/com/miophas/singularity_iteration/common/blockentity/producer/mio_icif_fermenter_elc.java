@@ -31,6 +31,20 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
+import com.miophas.singularity_iteration.common.menu.producer.FermenterElcMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
  * Electric fermenter block entity.
@@ -47,7 +61,7 @@ import org.jetbrains.annotations.Nullable;
  * - A higher heat input makes the machine work faster.
  */
 @SuppressWarnings("null")
-public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
+public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner, BlockEntityCapabilities.HeatOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(2)
@@ -59,12 +73,12 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
     // 对齐 IC2 1.12.2 TileEntityFermenter#getUpgradableProperties：
     // 仅接受 ItemConsuming / ItemProducing / FluidConsuming / FluidProducing 四类升级，
     // 超频、储能、变压器等升级被拒绝。
-    private static final java.util.Set<com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty> FERMENTER_UPGRADES =
-        java.util.EnumSet.of(
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.ITEM_CONSUMING,
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.ITEM_PRODUCING,
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.FLUID_CONSUMING,
-            com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty.FLUID_PRODUCING);
+    private static final Set<UpgradableProperty> FERMENTER_UPGRADES =
+        EnumSet.of(
+            UpgradableProperty.ITEM_CONSUMING,
+            UpgradableProperty.ITEM_PRODUCING,
+            UpgradableProperty.FLUID_CONSUMING,
+            UpgradableProperty.FLUID_PRODUCING);
 
     // Slot indices follow the SlotLayout builder order: EXTRA=0-1, OUTPUT=2-3, UPGRADE=4-5, EXTRA=6.
     public static final int BIOMASS_CELL_SLOT = 0;         // Input slot for filled biomass cells (EXTRA)
@@ -153,7 +167,7 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
                     ContainerToTank.markUnsaved(mio_icif_fermenter_elc.this);
                 }
             };
-        this.combinedFluidHandler = com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup
+        this.combinedFluidHandler = FluidTankGroup
             .inputOutput(biomassTank, biogasTank);
     }
 
@@ -162,7 +176,7 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
      */
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (isUpgradeSlot(slot)) {
-            return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade upgrade
+            return stack.getItem() instanceof mio_icif_upgrade upgrade
                 && upgrade.isSuitableFor(stack, FERMENTER_UPGRADES);
         }
         return switch (slot) {
@@ -176,14 +190,14 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
     }
 
     /** Whether a fermenter recipe takes {@code fluid}. */
-    private boolean acceptsFluid(net.minecraft.world.level.material.Fluid fluid) {
+    private boolean acceptsFluid(Fluid fluid) {
         return FermenterRecipes.accepts(level, fluid);
     }
 
     /** 0.1.10.6：也接受生物质桶、半满单元与其他模组的容器（经流体能力倒入）。 */
     private boolean isInputContainer(ItemStack stack) {
         return isFullInputCell(stack)
-            || com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(stack, this::acceptsFluid);
+            || FluidContainerSlots.holds(stack, this::acceptsFluid);
     }
 
     /** 是否为装满任一配方输入流体（如生物质）的单元。 */
@@ -230,8 +244,8 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
      */
     private Direction getFrontSide() {
         BlockState state = getBlockState();
-        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)) {
-            return state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        if (state.hasProperty(BlockStateProperties.FACING)) {
+            return state.getValue(BlockStateProperties.FACING);
         }
         return Direction.NORTH;
     }
@@ -251,7 +265,7 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
      * Runs the server-side logic once per tick.
      */
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_fermenter_elc blockEntity) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)
+        if (!(level instanceof ServerLevel server)
                 || !server.getServer().isSameThread() || blockEntity.isRemoved()) {
             return;
         }
@@ -296,7 +310,7 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
         var cell = itemHandler.getStackInSlot(BIOMASS_CELL_SLOT);
         if (cell.isEmpty() || !isInputContainer(cell)) return;
         if (!isFullInputCell(cell)) {
-            if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler,
+            if (FluidContainerSlots.emptyInto(itemHandler,
                     BIOMASS_CELL_SLOT, EMPTY_CELL_SLOT, biomassTank, this::acceptsFluid)) setChanged();
             return;
         }
@@ -439,9 +453,9 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
     }
 
     /** 对齐 IC2 work() 的“能否发酵”条件：配方在、输入量够、输出罐有空间。 */
-    private java.util.Optional<OwnedFluidConversion.Prepared> prepareOperation() {
+    private Optional<OwnedFluidConversion.Prepared> prepareOperation() {
         FermenterRecipe recipe = currentProperty();
-        if (recipe == null) return java.util.Optional.empty();
+        if (recipe == null) return Optional.empty();
         FluidStack input = biomassTank.getFluid();
         return OwnedFluidConversion.prepare(biomassTank, new FluidStack(input.getFluid(), recipe.getInput().amount()),
             biogasTank, recipe.getOutput(), itemHandler, -1, ItemStack.EMPTY);
@@ -563,13 +577,13 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
 
     // ==================== Capabilities ====================
 
-    public net.neoforged.neoforge.items.IItemHandler getItemHandlerCapability(@Nullable Direction side) {
+    public IItemHandler getItemHandlerCapability(@Nullable Direction side) {
         // 对齐 IC2 的 InvSide：生物质容器输入仅顶面、沼气空容器输入仅底面，输出任意面可抽，升级槽外部不可访问。
         return new SidedItemHandler(side);
     }
 
     /** IC2 侧向访问语义的物品处理器视图。 */
-    private final class SidedItemHandler implements net.neoforged.neoforge.items.IItemHandlerModifiable {
+    private final class SidedItemHandler implements IItemHandlerModifiable {
         private final @Nullable Direction side;
 
         private SidedItemHandler(@Nullable Direction side) {
@@ -655,7 +669,7 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.FermenterElcMenu(containerId, playerInventory, this);
+        return new FermenterElcMenu(containerId, playerInventory, this);
     }
 
 

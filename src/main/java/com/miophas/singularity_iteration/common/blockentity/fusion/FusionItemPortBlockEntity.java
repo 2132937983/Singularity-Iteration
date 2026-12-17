@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
 
 /**
  * 0.1.11.97: the fuel injection port and the disruption mitigation port as access ports with slots of their own and a screen,
@@ -31,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * empty it takes one rod or cell from the port, and it hands its empty fuel rods to the port's output slots. Items stay in the
  * port while the structure is not formed.
  */
-public class FusionItemPortBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider {
+public class FusionItemPortBlockEntity extends StatefulBlockEntity implements MenuProvider {
     /** Which port this is (from its block). */
     public enum Kind {
         FUEL(6), COOLANT(4);
@@ -45,7 +47,7 @@ public class FusionItemPortBlockEntity extends com.miophas.singularity_iteration
     public static final int DEUTERIUM_0 = 0, TRITIUM_0 = 2, EMPTY_0 = 4;
 
     private final Kind kind;
-    private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems items;
+    private final StoredItems items;
     /** What pipes and hoppers see: the inputs take only their own items, only the empty-rod outputs give. */
     private final IItemHandler automation = new IItemHandler() {
         @Override public int getSlots() { return items.getSlots(); }
@@ -61,7 +63,7 @@ public class FusionItemPortBlockEntity extends com.miophas.singularity_iteration
     public FusionItemPortBlockEntity(BlockPos pos, BlockState state) {
         super(mio_icif_block_entities.FUSION_ITEM_PORT_ENTITY_TYPE.get(), pos, state);
         kind = kindOf(state);
-        items = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(kind.slots) {
+        items = new StoredItems(kind.slots) {
             @Override public boolean isItemValid(int slot, ItemStack stack) { return accepts(kind, slot, stack); }
             @Override protected void onContentsChanged(int slot) { setChanged(); }
         };

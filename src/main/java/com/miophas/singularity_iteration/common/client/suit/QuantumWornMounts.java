@@ -41,6 +41,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.suit.HoverFieldRules;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 /**
  * Worn quantum equipment. Item renders and idle pieces use the ordinary stowed bake.
@@ -81,7 +83,7 @@ public final class QuantumWornMounts {
     private static Map<String, SuitAnimation.Clip> clips;
     private static Map<String, float[]> pivots;
     private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<FlightVisual> STATES = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
-    private static net.minecraft.client.multiplayer.ClientLevel statesLevel;
+    private static ClientLevel statesLevel;
 
     static Map<String, SuitAnimation.Clip> clips() {
         if (clips != null) return clips;
@@ -275,7 +277,7 @@ public final class QuantumWornMounts {
                 case "halo", "wing" -> {
                     if (!moving) continue;
                     // 0.1.11.126 (E3): their glow breathes with the float while hovering
-                    intensity *= com.miophas.singularity_iteration.common.suit.HoverFieldRules.glowBreath(now(entity, partial), hoverWeight(entity, partial));
+                    intensity *= HoverFieldRules.glowBreath(now(entity, partial), hoverWeight(entity, partial));
                 }
                 case "mach_pod" -> {
                     if (!moving) continue;

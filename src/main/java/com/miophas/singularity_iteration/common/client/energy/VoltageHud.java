@@ -25,6 +25,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
+import com.miophas.singularity_iteration.common.client.ToolHudPlacement;
+import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
+import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Voltage HUD: a small holographic read-out beside the crosshair.
@@ -53,8 +59,8 @@ public final class VoltageHud {
 
     private static boolean energyBlock(BlockEntity be) {
         return be instanceof AbstractEnergyBlockEntity || be instanceof EnergyTerminalBlockEntity
-            || be instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity
-            || be instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
+            || be instanceof IndependentTransformerBlockEntity
+            || be instanceof IndependentSpecialCableBlockEntity;
     }
 
     @SubscribeEvent
@@ -73,11 +79,11 @@ public final class VoltageHud {
     /** 0.1.10.38: a GUI layer above the chat, like the Crop Analyzer panel. */
     @SubscribeEvent
     static void layers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.CHAT, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-            com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID, "voltage_hud"), VoltageHud::render);
+        event.registerAbove(VanillaGuiLayers.CHAT, ResourceLocation.fromNamespaceAndPath(
+            Singularity_Iteration.MOD_ID, "voltage_hud"), VoltageHud::render);
     }
 
-    private static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker delta) {
+    private static void render(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.screen != null) return;
         BlockPos pos = target(mc);
@@ -87,7 +93,7 @@ public final class VoltageHud {
         if (holdingMeter(mc) && energyBlock(be)) {
             var r = MeterHudPacket.latest();
             if (r != null && r.pos().equals(pos)) {
-                String tier = com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.tierName(r.voltage());
+                String tier = NetworkWalker.tierName(r.voltage());
                 float amps = r.voltage() > 0 ? r.throughput() / r.voltage() : 0;
                 lines.add(new String[]{tier + "  " + (r.voltage() > 0 ? DspUi.compact(r.voltage()) + " V" : "0 V") + "   " + String.format("%.2f A", amps), "o"});
                 lines.add(new String[]{DspUi.compact(r.throughput()) + " EU/t  ·  " + Component.translatable("hud.mio_icif.voltage.nodes",
@@ -98,7 +104,7 @@ public final class VoltageHud {
                 if (r.idleConductors() > 0) lines.add(new String[]{Component.translatable("hud.mio_icif.voltage.idle",
                     r.idleConductors()).getString(), "r"});
                 if (r.ratedPacket() > 0) lines.add(new String[]{Component.translatable("hud.mio_icif.voltage.rated",
-                    com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.tierName(r.ratedPacket()),
+                    NetworkWalker.tierName(r.ratedPacket()),
                     DspUi.compact(r.ratedPacket())).getString(), r.voltage() > r.ratedPacket() ? "r" : "d"});
             } else {
                 lines.add(new String[]{Component.translatable("hud.mio_icif.voltage.measuring").getString(), "d"});
@@ -106,7 +112,7 @@ public final class VoltageHud {
         } else if (be instanceof AbstractWireBlockEntity wire && wire.getCableTier() != null) {
             long rated = wire.getCableTier().getMaxTransfer();
             lines.add(new String[]{Component.translatable("hud.mio_icif.voltage.cable",
-                com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.tierName(rated), DspUi.compact(rated)).getString(), "c"});
+                NetworkWalker.tierName(rated), DspUi.compact(rated)).getString(), "c"});
         } else {
             return;
         }
@@ -118,7 +124,7 @@ public final class VoltageHud {
         for (String[] l : lines) w = Math.max(w, mc.font.width(l[0]));
         int h = lines.size() * 10 + 4;
         // 0.1.10.38: clear of the chat (it sat below and right of the crosshair, under the chat on common screens)
-        int[] at = com.miophas.singularity_iteration.common.client.ToolHudPlacement.place(mc, w + 7, h + 2);
+        int[] at = ToolHudPlacement.place(mc, w + 7, h + 2);
         int x = at[0] + 3, y = at[1] + 3;
         g.fill(x - 3, y - 3, x + w + 4, y + h - 1, 0xC00C1622);
         g.fill(x - 3, y - 3, x - 2, y + h - 1, DspUi.CYAN);

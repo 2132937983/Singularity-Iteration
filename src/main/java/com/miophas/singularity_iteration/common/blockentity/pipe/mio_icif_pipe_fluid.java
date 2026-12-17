@@ -18,6 +18,16 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.core.runtime.processing.FluidTransferBuffer;
+import com.miophas.singularity_iteration.core.runtime.processing.TickTransferBudget;
+import java.util.EnumMap;
+import java.util.function.BooleanSupplier;
+import java.util.stream.IntStream;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 
 /**
  * 流体体管道方块实体
@@ -30,7 +40,7 @@ import java.util.Set;
  * 3. 管道间采用均衡分配算法，防止循环和死 * 4. 使用简单的冲存储，容量基于传输速率
  */
 @SuppressWarnings("null")
-public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements BlockEntityCapabilities.FluidOwner {
 
     public static final String PIPE_TYPE = "fluid";
 
@@ -44,22 +54,22 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
 
     protected FluidStack bufferFluid = FluidStack.EMPTY;
 
-    private final com.miophas.singularity_iteration.core.runtime.processing.FluidTransferBuffer[] transfers = java.util.stream.IntStream.range(0, 6)
-        .mapToObj(i -> new com.miophas.singularity_iteration.core.runtime.processing.FluidTransferBuffer(this::markSaved))
-        .toArray(com.miophas.singularity_iteration.core.runtime.processing.FluidTransferBuffer[]::new);
+    private final FluidTransferBuffer[] transfers = IntStream.range(0, 6)
+        .mapToObj(i -> new FluidTransferBuffer(this::markSaved))
+        .toArray(FluidTransferBuffer[]::new);
     private final IFluidHandler[] sidedHandlers = new IFluidHandler[6];
     /** 0.1.10.7: neighbour fluid capabilities per side (was: a capability lookup per side every tick). */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private final net.neoforged.neoforge.capabilities.BlockCapabilityCache<IFluidHandler, Direction>[] neighbourCaches =
-        new net.neoforged.neoforge.capabilities.BlockCapabilityCache[6];
+    private final BlockCapabilityCache<IFluidHandler, Direction>[] neighbourCaches =
+        new BlockCapabilityCache[6];
     private final IFluidHandler internalHandler = new PipeFluidHandler(null);
     private long retryAfter;
     private boolean transferring;
     private final int capacity;
     private final int outputRate;
-    private final com.miophas.singularity_iteration.core.runtime.processing.TickTransferBudget externalBudget;
+    private final TickTransferBudget externalBudget;
 
-    protected final Set<Direction> extractDirections = Collections.newSetFromMap(new java.util.EnumMap<>(Direction.class));
+    protected final Set<Direction> extractDirections = Collections.newSetFromMap(new EnumMap<>(Direction.class));
 
     private static final Random RANDOM = new Random();
 
@@ -76,7 +86,7 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
         super(type, pos, state);
         this.capacity = capacity;
         this.outputRate = outputRate;
-        this.externalBudget = new com.miophas.singularity_iteration.core.runtime.processing.TickTransferBudget(outputRate);
+        this.externalBudget = new TickTransferBudget(outputRate);
     }
 
     @Override
@@ -121,7 +131,7 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
      * 0.1.11.23: the pipe's moves only mark the chunk for saving (it has no comparator output); a full setChanged told every
      * neighbour up to four times per face per tick.
      */
-    protected void markSaved() { com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this); }
+    protected void markSaved() { TickMarks.saved(this); }
 
     /** 0.1.11.23: the empty / full look as last sent, and the earliest tick of the next change (null: not sent yet). */
     @org.jetbrains.annotations.Nullable private Boolean shownEmpty;
@@ -148,12 +158,12 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
     @Nullable
     protected IFluidHandler neighbourFluid(Direction side) {
         BlockPos at = worldPosition.relative(side);
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
+        if (!(level instanceof ServerLevel server)) {
             return level.getCapability(Capabilities.FluidHandler.BLOCK, at, side.getOpposite());
         }
         var cache = neighbourCaches[side.ordinal()];
         if (cache == null || cache.level() != server) {
-            cache = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(
+            cache = BlockCapabilityCache.create(
                 Capabilities.FluidHandler.BLOCK, server, at, side.getOpposite());
             neighbourCaches[side.ordinal()] = cache;
         }
@@ -161,7 +171,7 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
     }
 
     private void deferRetryAfterFailure() {
-        if (level instanceof net.minecraft.server.level.ServerLevel server
+        if (level instanceof ServerLevel server
                 && !isRemoved() && server.getServer().isSameThread()) {
             retryAfter = server.getGameTime() + 20;
         }
@@ -169,20 +179,20 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
 
     /** Reject stale references after foreign callbacks without requesting a chunk. */
     protected final boolean liveOwner() {
-        if (isRemoved() || !(level instanceof net.minecraft.server.level.ServerLevel server)
+        if (isRemoved() || !(level instanceof ServerLevel server)
                 || !server.getServer().isSameThread()) return false;
         var chunk = server.getChunkSource().getChunkNow(worldPosition.getX() >> 4, worldPosition.getZ() >> 4);
         return chunk != null && chunk.getBlockEntity(worldPosition,
-            net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) == this;
+            LevelChunk.EntityCreationType.CHECK) == this;
     }
 
     private int deliver(Direction side, IFluidHandler target, int requested) {
         if (!liveOwner() || isDirectionBlocked(side)) return 0;
         var at = worldPosition.relative(side);
-        var server = (net.minecraft.server.level.ServerLevel) level;
+        var server = (ServerLevel) level;
         var chunk = server.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
         if (chunk == null) return 0;
-        var neighbor = chunk.getBlockEntity(at, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK);
+        var neighbor = chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK);
         // A capability can be exposed by a block without a BlockEntity.  The
         // null identity alone is not enough in that case: the block may have
         // been replaced while a foreign handler was in flight.  Pin the state
@@ -191,12 +201,12 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
         boolean external = !(neighbor instanceof mio_icif_pipe_fluid);
         int reserved = external ? externalBudget.reserve(requested) : requested;
         if (reserved <= 0) return 0;
-        java.util.function.BooleanSupplier current = () -> {
+        BooleanSupplier current = () -> {
             if (!liveOwner() || isDirectionBlocked(side)) return false;
             var now = server.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
             return now == chunk && now.getBlockState(at) == neighborState
                 && now.getBlockEntity(at,
-                    net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) == neighbor;
+                    LevelChunk.EntityCreationType.CHECK) == neighbor;
         };
         // A thrown call may have accepted; keep its reservation for this Tick.
         int moved = transfers[side.ordinal()].move(internalHandler, target, reserved, current);
@@ -226,7 +236,7 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
         if (drainFromPipeInternal(Integer.MAX_VALUE, true).isEmpty()) return;
 
         // 收集相邻的流体体处理目
-        var server = (net.minecraft.server.level.ServerLevel) level;
+        var server = (ServerLevel) level;
         for (Direction facing : Direction.values()) {
             if (!liveOwner()) return;
             if (!isConnected(facing)) continue;
@@ -237,7 +247,7 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements com.mi
                 adjacentPos.getX() >> 4, adjacentPos.getZ() >> 4);
             if (adjacentChunk == null) continue;
             BlockEntity adjacentEntity = adjacentChunk.getBlockEntity(adjacentPos,
-                net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK);
+                LevelChunk.EntityCreationType.CHECK);
 
             IFluidHandler handler = neighbourFluid(facing);
 

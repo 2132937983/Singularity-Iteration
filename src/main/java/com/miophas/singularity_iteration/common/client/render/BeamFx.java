@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
 
 /**
  * Shared drawing of the energy bolts (0.1.8.3): the rifles, plasma gun and tachyon disruptor
@@ -85,8 +86,8 @@ public final class BeamFx {
     public static Vec3 tail(Projectile bolt, Vec3 head, Vec3 dir, float length, float age, float partial) {
         Vec3 natural = head.subtract(dir.scale(length));
         if (!FcsClientConfig.beamTracers() || age >= TRACER_TICKS || !(bolt.getOwner() instanceof LivingEntity shooter)) return natural;
-        boolean main = !(shooter.getOffhandItem().getItem() instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem)
-            || shooter.getMainHandItem().getItem() instanceof com.miophas.singularity_iteration.core.api.item.IWeaponItem;
+        boolean main = !(shooter.getOffhandItem().getItem() instanceof IWeaponItem)
+            || shooter.getMainHandItem().getItem() instanceof IWeaponItem;
         Vec3 muzzle = muzzle(shooter, main, partial).subtract(bolt.getPosition(partial));
         float t = Mth.clamp(age / TRACER_TICKS, 0, 1);
         t = t * t;

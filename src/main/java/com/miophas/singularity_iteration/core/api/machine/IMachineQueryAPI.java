@@ -5,6 +5,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.Collection;
 import java.util.Optional;
+import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 
 /**
  * Machine query API.
@@ -63,5 +64,5 @@ public interface IMachineQueryAPI {
      * {@link IUpgradeStatsAPI#getEffectiveCableTier} to get the correct value.
      */
     @Deprecated(since = "0.1.7.14")
-    com.miophas.singularity_iteration.core.api.energy.ICableTier getCableTier(Level world, BlockPos pos);
+    ICableTier getCableTier(Level world, BlockPos pos);
 }

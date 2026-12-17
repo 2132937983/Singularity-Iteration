@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.miophas.singularity_iteration.common.item.RecoveredPartsItem;
 
 @SuppressWarnings("null")
 public class mio_icif_items {
@@ -89,8 +90,8 @@ public enum Bronze_Tier implements Tier {
 
     //CarryEvent
     /** 0.1.9.1: items that were inside a machine used as a crafting material. */
-    public static final DeferredItem<com.miophas.singularity_iteration.common.item.RecoveredPartsItem> RECOVERED_PARTS = ITEMS.register("normal/item_recovered_parts",
-        () -> new com.miophas.singularity_iteration.common.item.RecoveredPartsItem(new Item.Properties()));
+    public static final DeferredItem<RecoveredPartsItem> RECOVERED_PARTS = ITEMS.register("normal/item_recovered_parts",
+        () -> new RecoveredPartsItem(new Item.Properties()));
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);

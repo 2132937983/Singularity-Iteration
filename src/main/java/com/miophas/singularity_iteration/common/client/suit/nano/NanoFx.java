@@ -34,6 +34,13 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.render.FxBudget;
+import com.miophas.singularity_iteration.common.client.render.FxLodRules;
+import com.miophas.singularity_iteration.common.client.suit.HeatSinkFinsFx;
+import com.miophas.singularity_iteration.common.client.suit.ShockGelFx;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.world.entity.monster.Enemy;
 
 /**
  * World effects of the nano suit (0.1.8.5).
@@ -303,13 +310,13 @@ public final class NanoFx {
         }
     }
 
-    private static final net.minecraft.core.particles.DustParticleOptions GEL =
-        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.31F, 0.76F, 0.97F), 0.9F);
+    private static final DustParticleOptions GEL =
+        new DustParticleOptions(new org.joml.Vector3f(0.31F, 0.76F, 0.97F), 0.9F);
     /** 0.1.11.350: Mk.II gel, a deeper blue. */
-    private static final net.minecraft.core.particles.DustParticleOptions GEL_DEEP =
-        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.12F, 0.61F, 1.0F), 0.9F);
-    private static final net.minecraft.core.particles.DustParticleOptions SWARM =
-        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.4F, 1.0F, 0.85F), 0.45F);
+    private static final DustParticleOptions GEL_DEEP =
+        new DustParticleOptions(new org.joml.Vector3f(0.12F, 0.61F, 1.0F), 0.9F);
+    private static final DustParticleOptions SWARM =
+        new DustParticleOptions(new org.joml.Vector3f(0.4F, 1.0F, 0.85F), 0.45F);
 
     /** Recon glow (local player only): the glow mixins ask this through {@code FcsState}. */
     public static boolean reconGlow(Entity entity) {
@@ -318,7 +325,7 @@ public final class NanoFx {
 
     /** Outline colour of a recon contact: hostile red, player yellow, others teal. */
     public static int reconColor(@org.jetbrains.annotations.Nullable Entity entity) {
-        if (entity instanceof net.minecraft.world.entity.monster.Enemy) return 0xFF5A4C;
+        if (entity instanceof Enemy) return 0xFF5A4C;
         if (entity instanceof Player) return 0xFFD23F;
         return 0x64FFDA;
     }
@@ -408,7 +415,7 @@ public final class NanoFx {
             Entity t = mc.level.getEntity(e.getIntKey());
             if (t == null) continue;
             // 0.1.11.345: with heat-sink fins the overheat throws sparks off the fins instead
-            if (com.miophas.singularity_iteration.common.client.suit.HeatSinkFinsFx.has(t)) continue;
+            if (HeatSinkFinsFx.has(t)) continue;
             Vec3 back = Vec3.directionFromRotation(0, t.getYRot()).scale(-0.35);
             for (int k = 0; k < 2; k++) mc.level.addParticle(ParticleTypes.CLOUD, t.getX() + back.x, t.getY() + 1.3, t.getZ() + back.z,
                 back.x * 0.3 + RNG.nextGaussian() * 0.02, 0.06, back.z * 0.3 + RNG.nextGaussian() * 0.02);
@@ -417,7 +424,7 @@ public final class NanoFx {
         if (now % 4 == 0) {
             for (Player p : mc.level.players()) {
                 if (p.distanceToSqr(mc.player) > 48 * 48 || p.isInvisible()) continue;
-                if (!com.miophas.singularity_iteration.common.suit.nano.NanoSuit.hfSync(p)) continue;
+                if (!NanoSuit.hfSync(p)) continue;
                 Vec3 hand = p.getEyePosition().add(p.getViewVector(1.0F).scale(0.8)).add(0, -0.45, 0);
                 if (p == mc.player && mc.options.getCameraType().isFirstPerson()) continue;
                 mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, hand.x, hand.y, hand.z, RNG.nextGaussian() * 0.04, 0.02, RNG.nextGaussian() * 0.04);
@@ -502,7 +509,7 @@ public final class NanoFx {
         float mesh = meshIntensity(player.getId(), partial);
         if (phase == null && mesh <= 0) return;
         if (phase == null) {
-            if (!com.miophas.singularity_iteration.common.client.render.FxBudget.allow(player)) return;     // 0.1.10.32 (P-3): the mesh overlay is a budgeted pass
+            if (!FxBudget.allow(player)) return;     // 0.1.10.32 (P-3): the mesh overlay is a budgeted pass
             PoseStack pose = event.getPoseStack();
             QUEUE.add(new Queued(player, partial, new Matrix4f(pose.last().pose()), new Matrix3f(pose.last().normal()), event.getPackedLight(),
                 0, 0, false, mesh, false));
@@ -643,7 +650,7 @@ public final class NanoFx {
             if (e == null || !(e instanceof AbstractClientPlayer) && g.tier != TIME_ECHO) continue;
             Vec3 at = g.pos.subtract(0, drop(mc, g.entity), 0);         // 0.1.10.38: lower for your own first-person view
             if (at.add(0, 0.9, 0).distanceToSqr(cam) < 1.2 * 1.2) continue;   // not inside the camera (body centre, was the feet)
-            if (com.miophas.singularity_iteration.common.client.render.FxBudget.tier(g.pos) != com.miophas.singularity_iteration.common.client.render.FxLodRules.NEAR) continue;     // 0.1.10.32 (P-3): afterimages only near
+            if (FxBudget.tier(g.pos) != FxLodRules.NEAR) continue;     // 0.1.10.32 (P-3): afterimages only near
             float age = now - g.born + partial;
             float a = Mth.clamp(1 - age / 9F, 0, 1) * 0.9F * fx();
             // 0.1.11.5: photon afterimages are fainter and fade out within 11 blocks of the camera, so the ones left between
@@ -678,7 +685,7 @@ public final class NanoFx {
         for (Rebound r : REBOUNDS) {
             float age = now - r.born + partial;
             float a = Mth.clamp(1 - age / 12F, 0, 1) * fx();
-            float[] c = r.tier >= 2 ? com.miophas.singularity_iteration.common.client.suit.ShockGelFx.DEEP : CYAN;   // 0.1.11.350: Mk.II deeper blue
+            float[] c = r.tier >= 2 ? ShockGelFx.DEEP : CYAN;   // 0.1.11.350: Mk.II deeper blue
             ringFlat(glow, m, r.at, 0.3F + age * 0.25F, 0.12F, c[0], c[1], c[2], 0.8F * a, 40, false);
             ringFlat(glow, m, r.at.add(0, 0.02, 0), 0.15F + age * 0.14F, 0.06F, 1F, 1F, 1F, 0.5F * a, 32, false);
         }

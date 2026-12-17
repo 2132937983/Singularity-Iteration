@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
 import com.miophas.singularity_iteration.common.machine.MinerState;
+import net.minecraft.core.BlockPos;
 
 /** 0.1.11.251: what both miners report to their GUI and to Jade. */
 public interface MinerStateProvider {
@@ -59,7 +60,7 @@ public interface MinerStateProvider {
     /** Client: the height of the layer that is mined, or {@link Integer#MIN_VALUE}. */
     int minedLayer();
 
-    net.minecraft.core.BlockPos getBlockPos();
+    BlockPos getBlockPos();
 
     /** The menu button for a radius is this plus the radius. */
     int RANGE_BUTTON = 100;

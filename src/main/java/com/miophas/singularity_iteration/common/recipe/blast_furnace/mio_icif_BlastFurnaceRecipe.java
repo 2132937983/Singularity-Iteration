@@ -9,6 +9,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
+import net.minecraft.world.level.block.Blocks;
 
 @SuppressWarnings("null")
 public class mio_icif_BlastFurnaceRecipe implements Recipe<mio_icif_BlastFurnaceRecipeInput>, IRecipeProcessingInfo {
@@ -76,7 +77,7 @@ public class mio_icif_BlastFurnaceRecipe implements Recipe<mio_icif_BlastFurnace
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.level.block.Blocks.BLAST_FURNACE);
+        return new ItemStack(Blocks.BLAST_FURNACE);
     }
 
     public int getDuration() {

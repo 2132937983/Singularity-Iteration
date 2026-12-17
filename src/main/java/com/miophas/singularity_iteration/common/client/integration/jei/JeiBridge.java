@@ -7,6 +7,12 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 
 /**
  * JEI runtime access (0.1.8.0). Only {@code RecipeLookup} calls this class, and only when JEI is
@@ -29,13 +35,13 @@ public final class JeiBridge {
     }
 
     /** The JEI recipe categories (with recipes) of {@code namespace}; empty without a runtime. Dev capture tooling. */
-    public static java.util.List<net.minecraft.resources.ResourceLocation> categories(String namespace) {
+    public static List<ResourceLocation> categories(String namespace) {
         IJeiRuntime rt = runtime;
-        if (rt == null) return java.util.List.of();
+        if (rt == null) return List.of();
         return rt.getRecipeManager().createRecipeCategoryLookup().get()
             .map(c -> c.getRecipeType().getUid())
             .filter(uid -> uid.getNamespace().equals(namespace))
-            .sorted(java.util.Comparator.comparing(net.minecraft.resources.ResourceLocation::getPath))
+            .sorted(Comparator.comparing(ResourceLocation::getPath))
             .toList();
     }
 
@@ -44,12 +50,12 @@ public final class JeiBridge {
      * button would see it: "ok", or the error type with the items of the slots JEI finds missing.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static String transferCheck(net.minecraft.resources.ResourceLocation recipeId) {
+    public static String transferCheck(ResourceLocation recipeId) {
         IJeiRuntime rt = runtime;
-        var mc = net.minecraft.client.Minecraft.getInstance();
+        var mc = Minecraft.getInstance();
         if (rt == null || mc.player == null || mc.level == null) return "no JEI runtime";
         var holder = mc.level.getRecipeManager().byKey(recipeId).orElse(null);
-        if (holder == null || !(holder.value() instanceof net.minecraft.world.item.crafting.CraftingRecipe)) return "no crafting recipe";
+        if (holder == null || !(holder.value() instanceof CraftingRecipe)) return "no crafting recipe";
         var menu = mc.player.containerMenu;
         var category = rt.getRecipeManager().getRecipeCategory(mezz.jei.api.constants.RecipeTypes.CRAFTING);
         var handler = rt.getRecipeTransferManager().getRecipeTransferHandler(menu, category);
@@ -64,7 +70,7 @@ public final class JeiBridge {
         try {
             var field = error.getClass().getDeclaredField("slots");
             field.setAccessible(true);
-            for (var slot : (java.util.Collection<mezz.jei.api.gui.ingredient.IRecipeSlotView>) field.get(error)) {
+            for (var slot : (Collection<mezz.jei.api.gui.ingredient.IRecipeSlotView>) field.get(error)) {
                 missing.append(' ').append(slot.getDisplayedItemStack().map(s -> s.getHoverName().getString()).orElse("?"));
             }
         } catch (ReflectiveOperationException ignored) {
@@ -74,12 +80,12 @@ public final class JeiBridge {
     }
 
     /** Opens the JEI recipes of one category. False without a runtime or category. Dev capture tooling. */
-    public static boolean showCategory(net.minecraft.resources.ResourceLocation uid) {
+    public static boolean showCategory(ResourceLocation uid) {
         IJeiRuntime rt = runtime;
         if (rt == null) return false;
         var type = rt.getJeiHelpers().getRecipeType(uid);
         if (type.isEmpty()) return false;
-        rt.getRecipesGui().showTypes(java.util.List.of(type.get()));
+        rt.getRecipesGui().showTypes(List.of(type.get()));
         return true;
     }
 }

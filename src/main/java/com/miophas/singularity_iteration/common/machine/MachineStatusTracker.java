@@ -17,6 +17,10 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import com.miophas.singularity_iteration.core.runtime.PerfCounters;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * <p><b>EN:</b> Server side of the front status lamps. It sends {@link MachineStatusPacket} (server to
@@ -141,13 +145,13 @@ public final class MachineStatusTracker {
 
     /** Releases the level, and through it the integrated server, when the level unloads. */
     @SubscribeEvent
-    static void levelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
+    static void levelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) { TRACKED.remove(level); STALE.remove(level); }
     }
 
     /** Removes all data when the server stops. */
     @SubscribeEvent
-    static void serverStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+    static void serverStopped(ServerStoppedEvent event) {
         TRACKED.clear();
         STALE.clear();
     }
@@ -219,7 +223,7 @@ public final class MachineStatusTracker {
         } catch (RuntimeException ex) {
             return false;                                   // A lamp error must never stop a machine tick.
         }
-        com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.LAMP_CHECKS);
+        PerfCounters.add(PerfCounters.Kind.LAMP_CHECKS);
         // Hold rule: BLOCKED shortly after RUNNING stays RUNNING.
         if (status == MachineStatus.RUNNING) entry.lastRunning = now;
         else if (entry.sent == MachineStatus.RUNNING && status == MachineStatus.BLOCKED && now - entry.lastRunning < HOLD) {
@@ -319,7 +323,7 @@ public final class MachineStatusTracker {
      * @param st    status ordinals, same index as {@code pos}
      * @param only  a single receiver, or null for each player that tracks the chunk
      */
-    private static void send(ServerLevel level, ChunkPos chunk, List<Long> pos, List<Byte> st, net.minecraft.server.level.ServerPlayer only) {
+    private static void send(ServerLevel level, ChunkPos chunk, List<Long> pos, List<Byte> st, ServerPlayer only) {
         // Split into packets of at most MAX_ENTRIES (the decoder rejects a larger count).
         int total = Math.min(pos.size(), st.size());
         for (int from = 0; from < total; from += MachineStatusPacket.MAX_ENTRIES) {
@@ -330,7 +334,7 @@ public final class MachineStatusTracker {
         }
     }
 
-    private static void sendOne(ServerLevel level, ChunkPos chunk, MachineStatusPacket packet, net.minecraft.server.level.ServerPlayer only) {
+    private static void sendOne(ServerLevel level, ChunkPos chunk, MachineStatusPacket packet, ServerPlayer only) {
         try {
             if (only != null) {
                 if (only.connection != null && only.connection.hasChannel(MachineStatusPacket.TYPE)) PacketDistributor.sendToPlayer(only, packet);

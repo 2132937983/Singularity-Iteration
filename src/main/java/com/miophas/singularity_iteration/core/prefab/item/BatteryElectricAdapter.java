@@ -11,6 +11,8 @@ import java.util.function.Supplier;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.core.api.item.IElectricToolItem;
+import java.util.function.Function;
 
 /**
  * Independent SI compatibility boundary from R133/R135 public-call observations.
@@ -92,7 +94,7 @@ public final class BatteryElectricAdapter {
         return !stack.isEmpty() && stack.getCount() == 1;
     }
 
-    private static <T> T query(ItemStack stack, java.util.function.Function<ItemStack, T> callback) {
+    private static <T> T query(ItemStack stack, Function<ItemStack, T> callback) {
         try (var scope = new Scope(stack)) {
             T value = scope.query(scope.staged, () -> callback.apply(scope.staged));
             scope.originalUnchanged();
@@ -208,7 +210,7 @@ public final class BatteryElectricAdapter {
 
         @Override public boolean canProvideEnergy(ItemStack stack) {
             // 0.1.11.194 (T1, I-05): a tool never feeds machines or other items, as BatteryTransfer.canProvideExternally says
-            if (battery instanceof com.miophas.singularity_iteration.core.api.item.IElectricToolItem) return false;
+            if (battery instanceof IElectricToolItem) return false;
             return query(stack, item -> !battery.isEmpty(item));
         }
         @Override public long getMaxCharge(ItemStack stack) {
@@ -216,7 +218,7 @@ public final class BatteryElectricAdapter {
         }
         @Override public int getTier(ItemStack stack) {
             // 0.1.11.194 (T1, I-05): the tool's own tier (it was always 1)
-            return battery instanceof com.miophas.singularity_iteration.core.api.item.IElectricToolItem tool ? tool.getToolTier() : 1;
+            return battery instanceof IElectricToolItem tool ? tool.getToolTier() : 1;
         }
         @Override public long getTransferLimit(ItemStack stack) {
             return query(stack, battery::getChargeRate);

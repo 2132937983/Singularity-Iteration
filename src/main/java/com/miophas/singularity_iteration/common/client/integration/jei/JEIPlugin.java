@@ -17,6 +17,43 @@ import mezz.jei.api.registration.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
+import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
+import com.miophas.singularity_iteration.common.blockentity.MachineConversions;
+import com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorLayoutCategory;
+import com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorTransformationCategory;
+import com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_StructureCategory;
+import com.miophas.singularity_iteration.common.client.screen.AdvancedMinerScreen;
+import com.miophas.singularity_iteration.common.client.screen.GridScadaScreen;
+import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_future_elc;
+import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
+import com.miophas.singularity_iteration.common.item.lathe.LatheShapes;
+import com.miophas.singularity_iteration.common.item.lathe.LatheTurningBlanksItem;
+import com.miophas.singularity_iteration.common.reactor.ReactorLayoutAnalysis;
+import com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipe;
+import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes;
+import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipes;
+import com.miophas.singularity_iteration.common.recipe.generic.NeutronPolymerizerRecipes;
+import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
+import com.miophas.singularity_iteration.core.api.reactor.ReactorLayoutRegistry;
+import com.miophas.singularity_iteration.core.api.reactor.ReactorTransformationRegistry;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool;
+import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
+import net.neoforged.fml.ModList;
 
 @JeiPlugin
 @SuppressWarnings({"null", "deprecation"})
@@ -59,7 +96,7 @@ public class JEIPlugin implements IModPlugin {
         // tell the shape a recipe needs (lathe_state ingredient) from an uncut or other blank.
         var latheInterpreter = ChargedInputs.interpreter(
             (itemStack, context) -> {
-                if (!(itemStack.getItem() instanceof com.miophas.singularity_iteration.common.item.lathe.LatheTurningBlanksItem blank)) {
+                if (!(itemStack.getItem() instanceof LatheTurningBlanksItem blank)) {
                     return ChargedInputs.NONE;
                 }
                 int width = blank.getWidth(itemStack);
@@ -73,7 +110,7 @@ public class JEIPlugin implements IModPlugin {
             });
         var fluidCellInterpreter = ChargedInputs.interpreter(
             (itemStack, context) -> {
-                var customData = itemStack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                var customData = itemStack.get(DataComponents.CUSTOM_DATA);
                 if (customData != null) {
                     return customData.copyTag().toString();
                 }
@@ -137,7 +174,7 @@ public class JEIPlugin implements IModPlugin {
         registration.registerSubtypeInterpreter(mio_icif_normal.IRON_TURNING_BLANKS.get(), latheInterpreter);
         registration.registerSubtypeInterpreter(mio_icif_normal.WOODEN_TURNING_BLANKS.get(), latheInterpreter);
 
-        if (net.neoforged.fml.ModList.get().isLoaded("curios")) {
+        if (ModList.get().isLoaded("curios")) {
             try {
                 ChargedInputs.register(registration, CuriosIntegration.TRINKET_FIREPROOF_NECKLACE.get(), energyInterpreter);
                 ChargedInputs.register(registration, CuriosIntegration.TRINKET_ENERGY_CRYSTAL_BELT.get(), energyInterpreter);
@@ -145,14 +182,14 @@ public class JEIPlugin implements IModPlugin {
                 ChargedInputs.register(registration, CuriosIntegration.TRINKET_LIFE_SUPPORT_RING.get(), energyInterpreter);
                 ChargedInputs.register(registration, CuriosIntegration.TRINKET_FLIGHT_RING.get(), energyInterpreter);
             } catch (Exception e) {
-                com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("jei-curios-subtypes", "JEI subtypes of the Curios trinkets", e);
+                QuietFailures.report("jei-curios-subtypes", "JEI subtypes of the Curios trinkets", e);
             }
         }
         // 0.1.11.194 (T1, I-07): every other electric tool of the mod too, so JEI keeps its empty and full variants apart
-        for (var entry : net.minecraft.core.registries.BuiltInRegistries.ITEM.entrySet()) {
+        for (var entry : BuiltInRegistries.ITEM.entrySet()) {
             var item = entry.getValue();
-            if (entry.getKey().location().getNamespace().equals(com.miophas.singularity_iteration.common.Singularity_Iteration.MOD_ID)
-                    && item instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool
+            if (entry.getKey().location().getNamespace().equals(Singularity_Iteration.MOD_ID)
+                    && item instanceof AbstractElectricTool
                     && !ChargedInputs.isRegistered(item)) {
                 ChargedInputs.register(registration, item, energyInterpreter);
             }
@@ -169,7 +206,7 @@ public class JEIPlugin implements IModPlugin {
         // 0.1.9.2: each category is built on its own; a failing one is logged and skipped, so the
         // others still register and JEI never gets an empty array (it rejects one).
         var gui = registration.getJeiHelpers().getGuiHelper();
-        java.util.List<mezz.jei.api.recipe.category.IRecipeCategory<?>> categories = new java.util.ArrayList<>();
+        List<mezz.jei.api.recipe.category.IRecipeCategory<?>> categories = new ArrayList<>();
         category(categories, "mio_icif_PowderCategory", () -> new mio_icif_PowderCategory(gui));
         category(categories, "mio_icif_WasherCategory", () -> new mio_icif_WasherCategory(gui));
         category(categories, "mio_icif_CentrifugeCategory", () -> new mio_icif_CentrifugeCategory(gui));
@@ -190,35 +227,35 @@ public class JEIPlugin implements IModPlugin {
         category(categories, "mio_icif_CannerTankCategory(fill)", () -> new mio_icif_CannerTankCategory(gui, false));
         category(categories, "mio_icif_CannerTankCategory(empty)", () -> new mio_icif_CannerTankCategory(gui, true));
         // One category per machine with hardcoded outputs, tall enough for its longest note list.
-        java.util.Map<net.minecraft.world.level.ItemLike, Integer> lines = new java.util.LinkedHashMap<>();
+        Map<ItemLike, Integer> lines = new LinkedHashMap<>();
         for (var conversion : conversions()) lines.merge(conversion.machine(), conversion.notes().size(), Math::max);
         lines.forEach((machine, count) -> category(categories, "conversion " + machine,
             () -> new mio_icif_MachineConversionCategory(gui, machine, count)));
         // 0.1.10.19: reactor designs (IC2 Classic style) and multiblock build plans, both from public API registries
-        category(categories, "reactor_layouts", () -> new com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorLayoutCategory(gui));
-        category(categories, "structures", () -> new com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_StructureCategory(gui));
+        category(categories, "reactor_layouts", () -> new mio_icif_ReactorLayoutCategory(gui));
+        category(categories, "structures", () -> new mio_icif_StructureCategory(gui));
         // 0.1.10.37: component changes (burn-out, breeding, decay) from a public API registry
-        category(categories, "reactor_transformations", () -> new com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorTransformationCategory(gui));
+        category(categories, "reactor_transformations", () -> new mio_icif_ReactorTransformationCategory(gui));
         if (!categories.isEmpty()) registration.addRecipeCategories(categories.toArray(new mezz.jei.api.recipe.category.IRecipeCategory<?>[0]));
     }
 
-    private static void category(java.util.List<mezz.jei.api.recipe.category.IRecipeCategory<?>> out, String name,
-                                 java.util.function.Supplier<mezz.jei.api.recipe.category.IRecipeCategory<?>> factory) {
+    private static void category(List<mezz.jei.api.recipe.category.IRecipeCategory<?>> out, String name,
+                                 Supplier<mezz.jei.api.recipe.category.IRecipeCategory<?>> factory) {
         try {
             out.add(factory.get());
         } catch (RuntimeException | LinkageError e) {
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("jei-category-" + name, "Building the JEI category " + name, e);
+            QuietFailures.report("jei-category-" + name, "Building the JEI category " + name, e);
         }
     }
 
     /** The machines' own conversions ({@link com.miophas.singularity_iteration.common.blockentity.MachineConversions}); empty if building them fails. */
-    private static java.util.List<com.miophas.singularity_iteration.common.blockentity.MachineConversion> conversions() {
+    private static List<MachineConversion> conversions() {
         try {
             var level = Minecraft.getInstance().level;
-            return com.miophas.singularity_iteration.common.blockentity.MachineConversions.all(level == null ? null : level.getRecipeManager());
+            return MachineConversions.all(level == null ? null : level.getRecipeManager());
         } catch (RuntimeException | LinkageError e) {
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("jei-conversions", "Building the machine conversions for JEI", e);
-            return java.util.List.of();
+            QuietFailures.report("jei-conversions", "Building the machine conversions for JEI", e);
+            return List.of();
         }
     }
 
@@ -227,7 +264,7 @@ public class JEIPlugin implements IModPlugin {
         try {
             step.run();
         } catch (RuntimeException | LinkageError e) {
-            com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("jei-" + name, "JEI registration step " + name, e);
+            QuietFailures.report("jei-" + name, "JEI registration step " + name, e);
         }
     }
 
@@ -235,23 +272,23 @@ public class JEIPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         // 0.1.11.30 (cable audit D-1): an information page for every cable: what the rating means, line loss, shock,
         // insulation, colours, long lines, measuring (the numbers of each cable are in its tooltip)
-        var cables = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
-        for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK)
-            if (block instanceof com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire && block.asItem() != net.minecraft.world.item.Items.AIR)
-                cables.add(new net.minecraft.world.item.ItemStack(block));
+        var cables = new ArrayList<ItemStack>();
+        for (var block : BuiltInRegistries.BLOCK)
+            if (block instanceof mio_icif_block_wire && block.asItem() != Items.AIR)
+                cables.add(new ItemStack(block));
         if (!cables.isEmpty()) registration.addItemStackInfo(cables,
-            net.minecraft.network.chat.Component.translatable("jei.mio_icif.cable_info.rating"),
-            net.minecraft.network.chat.Component.translatable("jei.mio_icif.cable_info.loss"),
-            net.minecraft.network.chat.Component.translatable("jei.mio_icif.cable_info.shock"),
-            net.minecraft.network.chat.Component.translatable("jei.mio_icif.cable_info.colour"),
-            net.minecraft.network.chat.Component.translatable("jei.mio_icif.cable_info.chunks"));
+            Component.translatable("jei.mio_icif.cable_info.rating"),
+            Component.translatable("jei.mio_icif.cable_info.loss"),
+            Component.translatable("jei.mio_icif.cable_info.shock"),
+            Component.translatable("jei.mio_icif.cable_info.colour"),
+            Component.translatable("jei.mio_icif.cable_info.chunks"));
         // 0.1.11.92: the fusion reactor (its layout is in the "Multiblock Structures" category)
-        registration.addItemStackInfo(new net.minecraft.world.item.ItemStack(com.miophas.singularity_iteration.common.registry.mio_icif_blocks.FUSION_CONTROLLER.get()),
-            net.minecraft.network.chat.Component.translatable("jei.mio_icif.fusion_info.1"),
-            net.minecraft.network.chat.Component.translatable("jei.mio_icif.fusion_info.2"),
-            net.minecraft.network.chat.Component.translatable("jei.mio_icif.fusion_info.3"),
-            net.minecraft.network.chat.Component.translatable("jei.mio_icif.fusion_info.4"),    // 0.1.11.94: coolant cells and the meltdown
-            net.minecraft.network.chat.Component.translatable("jei.mio_icif.fusion_info.5"));   // 0.1.11.97: the fuel and mitigation ports' slots
+        registration.addItemStackInfo(new ItemStack(mio_icif_blocks.FUSION_CONTROLLER.get()),
+            Component.translatable("jei.mio_icif.fusion_info.1"),
+            Component.translatable("jei.mio_icif.fusion_info.2"),
+            Component.translatable("jei.mio_icif.fusion_info.3"),
+            Component.translatable("jei.mio_icif.fusion_info.4"),    // 0.1.11.94: coolant cells and the meltdown
+            Component.translatable("jei.mio_icif.fusion_info.5"));   // 0.1.11.97: the fuel and mitigation ports' slots
         var level = Minecraft.getInstance().level;
         if (level == null) return;
 
@@ -292,7 +329,7 @@ public class JEIPlugin implements IModPlugin {
             var blockCutterRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.BLOCK_CUTTER_TYPE.get());
             // 0.1.10.29: the wood recipe is shown once per planks recipe (spruce logs -> spruce planks ...).
             registration.addRecipes(mio_icif_BlockCutterCategory.BLOCK_CUTTER_TYPE,
-                com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipe.displays(
+                mio_icif_BlockCutterRecipe.displays(
                     recipeManager, level.registryAccess(), blockCutterRecipes));
         });
 
@@ -339,42 +376,42 @@ public class JEIPlugin implements IModPlugin {
         });
 
         guarded("neutronPolymerizer", () -> {
-            var neutronPolymerizerRecipes = recipeManager.getAllRecipesFor(com.miophas.singularity_iteration.common.recipe.generic.NeutronPolymerizerRecipes.NEUTRON_POLYMERIZER_TYPE.get());
+            var neutronPolymerizerRecipes = recipeManager.getAllRecipesFor(NeutronPolymerizerRecipes.NEUTRON_POLYMERIZER_TYPE.get());
             registration.addRecipes(mio_icif_NeutronPolymerizerCategory.NEUTRON_POLYMERIZER_TYPE, neutronPolymerizerRecipes.stream().toList());
         });
 
         guarded("fluidRefining", () -> {
-            var fluidRefiningRecipes = recipeManager.getAllRecipesFor(com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipes.FLUID_REFINING_TYPE.get());
+            var fluidRefiningRecipes = recipeManager.getAllRecipesFor(FluidRefiningRecipes.FLUID_REFINING_TYPE.get());
             registration.addRecipes(mio_icif_FluidRefiningCategory.FLUID_REFINING_TYPE, fluidRefiningRecipes.stream().toList());
         });
 
         guarded("fermenter", () -> registration.addRecipes(mio_icif_FermenterCategory.FERMENTER_TYPE,
-            recipeManager.getAllRecipesFor(com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes.FERMENTER_TYPE.get())));
+            recipeManager.getAllRecipesFor(FermenterRecipes.FERMENTER_TYPE.get())));
         guarded("lathe", () -> registration.addRecipes(mio_icif_LatheCategory.LATHE_TYPE,
-            com.miophas.singularity_iteration.common.item.lathe.LatheShapes.all()));
+            LatheShapes.all()));
         guarded("cannerTank", () -> {
             var cellFills = mio_icif_CannerTankCategory.recipes();
             registration.addRecipes(mio_icif_CannerTankCategory.FILL_FROM_TANK_TYPE, cellFills);
             registration.addRecipes(mio_icif_CannerTankCategory.EMPTY_TO_TANK_TYPE, cellFills);
         });
         guarded("conversions", () -> {
-            var byMachine = new java.util.LinkedHashMap<net.minecraft.world.level.ItemLike,
-                java.util.List<com.miophas.singularity_iteration.common.blockentity.MachineConversion>>();
-            for (var conversion : conversions()) byMachine.computeIfAbsent(conversion.machine(), m -> new java.util.ArrayList<>()).add(conversion);
+            var byMachine = new LinkedHashMap<ItemLike,
+                List<MachineConversion>>();
+            for (var conversion : conversions()) byMachine.computeIfAbsent(conversion.machine(), m -> new ArrayList<>()).add(conversion);
             byMachine.forEach((machine, list) -> registration.addRecipes(mio_icif_MachineConversionCategory.typeFor(machine), list));
         });
         guarded("reactorLayouts", () -> {
-            var layouts = new java.util.ArrayList<com.miophas.singularity_iteration.common.reactor.ReactorLayoutAnalysis>();
-            for (var layout : com.miophas.singularity_iteration.core.api.reactor.ReactorLayoutRegistry.all())
-                layouts.add(com.miophas.singularity_iteration.common.reactor.ReactorLayoutAnalysis.of(layout));
-            registration.addRecipes(com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorLayoutCategory.TYPE, layouts);
+            var layouts = new ArrayList<ReactorLayoutAnalysis>();
+            for (var layout : ReactorLayoutRegistry.all())
+                layouts.add(ReactorLayoutAnalysis.of(layout));
+            registration.addRecipes(mio_icif_ReactorLayoutCategory.TYPE, layouts);
         });
         guarded("structures", () -> registration.addRecipes(
-            com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_StructureCategory.TYPE,
-            java.util.List.copyOf(com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry.all())));
+            mio_icif_StructureCategory.TYPE,
+            List.copyOf(StructureBlueprintRegistry.all())));
         // 0.1.10.37: an entry whose items are missing (an addon not installed) is left out
-        guarded("reactorTransformations", () -> registration.addRecipes(com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorTransformationCategory.TYPE,
-            com.miophas.singularity_iteration.core.api.reactor.ReactorTransformationRegistry.available()));
+        guarded("reactorTransformations", () -> registration.addRecipes(mio_icif_ReactorTransformationCategory.TYPE,
+            ReactorTransformationRegistry.available()));
     }
 
     @Override
@@ -382,33 +419,33 @@ public class JEIPlugin implements IModPlugin {
         // 注册GUI交互处理
         // 高级采矿机：支持把 JEI 物品面板里的物品拖入黑白名单过滤槽（幽灵拖拽）
         registration.addGhostIngredientHandler(
-            com.miophas.singularity_iteration.common.client.screen.AdvancedMinerScreen.class,
+            AdvancedMinerScreen.class,
             new AdvancedMinerGhostHandler());
         // the left utility dock (upgrade slots, area / XP buttons) is outside the GUI rectangle:
         // tell JEI so its bookmark / ingredient overlays never cover it
         registration.addGenericGuiContainerHandler(
-            com.miophas.singularity_iteration.common.client.screen.mio_icif_screen.class,
-            new mezz.jei.api.gui.handlers.IGuiContainerHandler<com.miophas.singularity_iteration.common.client.screen.mio_icif_screen<?>>() {
+            mio_icif_screen.class,
+            new mezz.jei.api.gui.handlers.IGuiContainerHandler<mio_icif_screen<?>>() {
                 @Override
-                public java.util.List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(
-                        com.miophas.singularity_iteration.common.client.screen.mio_icif_screen<?> screen) {
+                public List<Rect2i> getGuiExtraAreas(
+                        mio_icif_screen<?> screen) {
                     int[] b = screen.dockBounds();
-                    return b[2] <= 0 ? java.util.List.of() : java.util.List.of(new net.minecraft.client.renderer.Rect2i(b[0], b[1], b[2] + 2, b[3]));
+                    return b[2] <= 0 ? List.of() : List.of(new Rect2i(b[0], b[1], b[2] + 2, b[3]));
                 }
             });
         // 0.1.10.24: the full-screen data panels (futures exchange, grid monitoring) use the whole window: no JEI overlay on them
         registration.addGuiContainerHandler(
-            com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_future_elc.class, new FullScreenPanel<>());
+            mio_icif_gui_future_elc.class, new FullScreenPanel<>());
         registration.addGuiContainerHandler(
-            com.miophas.singularity_iteration.common.client.screen.GridScadaScreen.class, new FullScreenPanel<>());
+            GridScadaScreen.class, new FullScreenPanel<>());
     }
 
     /** 0.1.10.24: marks the whole window of a full-screen panel as GUI area, so JEI draws neither its list nor its bookmarks there. */
-    private static final class FullScreenPanel<T extends net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>>
+    private static final class FullScreenPanel<T extends AbstractContainerScreen<?>>
             implements mezz.jei.api.gui.handlers.IGuiContainerHandler<T> {
         @Override
-        public java.util.List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(T screen) {
-            return java.util.List.of(new net.minecraft.client.renderer.Rect2i(0, 0, screen.width, screen.height));
+        public List<Rect2i> getGuiExtraAreas(T screen) {
+            return List.of(new Rect2i(0, 0, screen.width, screen.height));
         }
     }
 
@@ -444,8 +481,8 @@ public class JEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.CANNER_ELC.get()), mio_icif_CannerTankCategory.FILL_FROM_TANK_TYPE);
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.CANNER_ELC.get()), mio_icif_CannerTankCategory.EMPTY_TO_TANK_TYPE);
         // Each conversion category: its machine, then the other blocks the conversions run in.
-        var catalysts = new java.util.LinkedHashMap<net.minecraft.world.level.ItemLike, java.util.Set<net.minecraft.world.level.ItemLike>>();
-        for (var conversion : conversions()) catalysts.computeIfAbsent(conversion.machine(), m -> new java.util.LinkedHashSet<>()).addAll(conversion.machines());
+        var catalysts = new LinkedHashMap<ItemLike, Set<ItemLike>>();
+        for (var conversion : conversions()) catalysts.computeIfAbsent(conversion.machine(), m -> new LinkedHashSet<>()).addAll(conversion.machines());
         catalysts.forEach((machine, blocks) -> {
             var type = mio_icif_MachineConversionCategory.typeFor(machine);
             for (var block : blocks) registration.addRecipeCatalyst(new ItemStack(block), type);
@@ -462,14 +499,14 @@ public class JEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.INDUCTION_ELC.get()), RecipeTypes.SMELTING);
         // 0.1.10.19: the reactor runs the layouts; a chamber adds one column
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.NUCLEAR_REACTOR_GENERATOR.get()),
-            com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorLayoutCategory.TYPE);
+            mio_icif_ReactorLayoutCategory.TYPE);
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.REACTOR_CHAMBER.get()),
-            com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorLayoutCategory.TYPE);
+            mio_icif_ReactorLayoutCategory.TYPE);
         // 0.1.10.37: the steam reactor and its chambers run the steam layouts
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.STEAM_REACTOR.get()), com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorLayoutCategory.TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.STEAM_REACTOR_CHAMBER.get()), com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorLayoutCategory.TYPE);
+        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.STEAM_REACTOR.get()), mio_icif_ReactorLayoutCategory.TYPE);
+        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.STEAM_REACTOR_CHAMBER.get()), mio_icif_ReactorLayoutCategory.TYPE);
         // 0.1.10.37: both reactors run the component changes
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.NUCLEAR_REACTOR_GENERATOR.get()), com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorTransformationCategory.TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.STEAM_REACTOR.get()), com.miophas.singularity_iteration.common.client.integration.jei.category.mio_icif_ReactorTransformationCategory.TYPE);
+        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.NUCLEAR_REACTOR_GENERATOR.get()), mio_icif_ReactorTransformationCategory.TYPE);
+        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.STEAM_REACTOR.get()), mio_icif_ReactorTransformationCategory.TYPE);
     }
 }

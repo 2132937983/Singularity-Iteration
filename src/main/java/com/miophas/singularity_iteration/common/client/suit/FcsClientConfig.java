@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
+import com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx;
 
 /**
  * Client settings of the FCS HUD (file {@code mio_icif-client.toml}). Panel positions are the
@@ -269,7 +270,7 @@ public final class FcsClientConfig {
     public static boolean wingmanCallouts() { return !loaded() || WINGMAN_CALLOUTS.get(); }
     /** 0.1.11.62: true for the classic flight effects, false (default) for the constructivist ones. */
     /** 0.1.11.124 (E1): the classic flight style is archived; this is {@code LegacyFlightFx.ENABLED} (false), not an option. */
-    public static boolean classicFlightFx() { return com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx.ENABLED; }
+    public static boolean classicFlightFx() { return LegacyFlightFx.ENABLED; }
     public static boolean wingmanEngineSound() { return !loaded() || WINGMAN_ENGINE_SOUND.get(); }
     /** 0.1.11.73: the screen effect of the own warp is on. */
     public static boolean warpPost() { return !loaded() || WARP_POST.get(); }
@@ -308,7 +309,7 @@ public final class FcsClientConfig {
     /** Odd number of holo table cells per side (25..65). */
     public static int holoTableCells() { return loaded() ? HOLO_TABLE_CELLS.get() | 1 : 49; }
     /** 0.1.11.124 (E1): the thruster flames, heat haze and dust are archived; this is {@code LegacyFlightFx.ENABLED} (false). */
-    public static boolean thrusterFx() { return com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx.ENABLED; }
+    public static boolean thrusterFx() { return LegacyFlightFx.ENABLED; }
     public static boolean suitGlow() { return !loaded() || SUIT_GLOW.get(); }
     public static float suitGlowStrength() { return loaded() ? SUIT_GLOW_STRENGTH.get().floatValue() : 1.0F; }
     public static void setSuitGlow(boolean on) {

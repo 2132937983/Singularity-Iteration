@@ -27,6 +27,10 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
+import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
+import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
+import java.util.Locale;
 
 /**
  * <p><b>EN:</b> Energy Management Terminal, styled as a holographic power-grid panel. The top row has
@@ -287,7 +291,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         int infoX = W - 8 - 62 - 4 - 50 - 5 - DspUi.smallWidth(font, info);   // 0.1.11.397: left of the two buttons
         small(g, info, infoX, 7, SiGuiTheme.INK);
         // 0.1.8.0: the title stops before the summary (no overlap with long translations)
-        com.miophas.singularity_iteration.common.client.screen.mio_icif_screen.drawFitted(g, font, title, 8, 6, infoX - 14, SiGuiTheme.INK, false);
+        mio_icif_screen.drawFitted(g, font, title, 8, 6, infoX - 14, SiGuiTheme.INK, false);
 
         float balance = s.generation - s.consumption;
         tile(g, 0, "gui.mio_icif.energy_terminal.generation", DspUi.compact(s.generation),
@@ -378,7 +382,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
 
     private static String subnetHeader(int index, EnergyNetworkSnapshot.Subnet n) {
         long packet = Math.max(n.ratedPacket, (long) n.measuredPacket);
-        return "#" + (index + 1) + " " + com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker.tierName(packet)
+        return "#" + (index + 1) + " " + NetworkWalker.tierName(packet)
             + (packet > 0 ? " " + DspUi.compact(packet) + "V" : "");
     }
 
@@ -445,7 +449,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             g.drawString(font, value, LIST_X + LIST_W - 32 - font.width(value), ry + 3, vColor, false);
         }
         if (rows.isEmpty()) {
-            com.miophas.singularity_iteration.common.client.screen.mio_icif_screen.drawFitted(g, font, Component.translatable(menu.snapshot().devices.isEmpty()
+            mio_icif_screen.drawFitted(g, font, Component.translatable(menu.snapshot().devices.isEmpty()
                 ? "gui.mio_icif.energy_terminal.no_network" : "gui.mio_icif.energy_terminal.no_match"),
                 LIST_X + 6, LIST_Y + 4, LIST_W - 12, DspUi.TEXT_DIM, false);
         }
@@ -554,7 +558,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             ItemStack stack = icon(d.blockId());
             List<Component> lines = new ArrayList<>();
             lines.add(stack.isEmpty() ? Component.literal(d.blockId()) : stack.getHoverName().copy());
-            lines.add(Component.translatable("gui.mio_icif.energy_terminal.category." + d.category().name().toLowerCase(java.util.Locale.ROOT))
+            lines.add(Component.translatable("gui.mio_icif.energy_terminal.category." + d.category().name().toLowerCase(Locale.ROOT))
                 .withColor(CATEGORY_COLOR[d.category().ordinal()]));
             lines.add(Component.literal(String.format("in %s / out %s EU/t", DspUi.compact(d.input()), DspUi.compact(d.output()))).withStyle(ChatFormatting.GRAY));
             if (d.rated() > 0) lines.add(Component.translatable("gui.mio_icif.energy_terminal.tip.rated", rate(d.rated())).withStyle(ChatFormatting.GRAY));
@@ -565,8 +569,8 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
                 .withStyle(d.disabled() ? ChatFormatting.RED : ChatFormatting.DARK_AQUA));
             // 0.1.11.277: why it has the power it has
             var power = s.power.get(d.pos().asLong());
-            if (power != null && power.reason() != com.miophas.singularity_iteration.common.energy.PowerDiagnosis.Reason.MEASURING)
-                lines.addAll(com.miophas.singularity_iteration.common.client.energy.PowerReasonText.lines(power));
+            if (power != null && power.reason() != PowerDiagnosis.Reason.MEASURING)
+                lines.addAll(PowerReasonText.lines(power));
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
             return;
         }

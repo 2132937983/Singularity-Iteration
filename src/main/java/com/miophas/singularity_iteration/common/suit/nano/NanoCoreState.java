@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.HashMap;
 import java.util.Map;
+import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 
 /**
  * Player attachment (0.1.8.5): the nano core of one player. Saved: reserve, heat and the two burst
@@ -32,7 +33,7 @@ public final class NanoCoreState {
     /** 0.1.11.340: game time of the last mesh hit sound (at most one every 4 ticks). */
     long meshSoundAt = -100;
     /** 0.1.11.340: per-tick cache of {@link NanoSuit#level} on the server (index = unit ordinal, -1 = not read yet). */
-    final int[] levels = new int[com.miophas.singularity_iteration.common.suit.SuitModuleType.VALUES.length];
+    final int[] levels = new int[SuitModuleType.VALUES.length];
     long levelsTick = Long.MIN_VALUE;
     /** Game time until which guidance locks on this player are broken (own EMP). */
     public long lockJamUntil;

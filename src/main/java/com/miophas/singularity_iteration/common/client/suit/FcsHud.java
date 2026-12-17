@@ -21,6 +21,15 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.common.client.mio_icif_ClientEvents;
+import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
+import java.util.ArrayList;
+import java.util.Random;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 /**
  * The FCS HUD layer. Layout follows a tank gunner's sight: a framed field of view with a heading
@@ -43,7 +52,7 @@ public final class FcsHud {
         int primary = FcsClientConfig.primary();
         // 0.1.10.0: visor boot (the view opens from a line) and the decoherence glitch (the HUD jumps sideways)
         float boot = bootProgress();
-        float glitch = com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient.glitch(partial);
+        float glitch = QuantumClient.glitch(partial);
         boolean transformed = boot < 1 || glitch > 0;
         if (transformed) {
             g.flush();
@@ -56,7 +65,7 @@ public final class FcsHud {
                 g.pose().translate(0, -h / 2F, 0);
             }
             if (glitch > 0) {
-                java.util.Random r = new java.util.Random((long) (System.currentTimeMillis() / 45));
+                Random r = new Random((long) (System.currentTimeMillis() / 45));
                 if (r.nextFloat() < glitch * 0.5F) g.pose().translate((r.nextFloat() - 0.5F) * 10 * glitch, (r.nextFloat() - 0.5F) * 3 * glitch, 0);
             }
         }
@@ -219,7 +228,7 @@ public final class FcsHud {
             : SuitModules.isNanoPiece(player.getItemBySlot(EquipmentSlot.HEAD)) ? "NANO VISOR" : "NO VISOR";
         FcsDraw.panel(g, x, y, pw, ph, "FCS  " + visorLabel, primary);
         long visor = SuitModules.energy(player.getItemBySlot(EquipmentSlot.HEAD));
-        long visorMax = player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor a
+        long visorMax = player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof AbstractElectricArmor a
             ? a.getMaxEnergy(player.getItemBySlot(EquipmentSlot.HEAD)) : 1;
         FcsDraw.text(g, "PWR " + FcsDraw.si(FcsState.drain()) + " EU/t", x + 3, y + 11, FcsDraw.argb(primary, 0.95F), 0.55F);
         FcsDraw.bar(g, x + 56, y + 11, pw - 60, 5, visor / (float) Math.max(1, visorMax), primary);
@@ -242,8 +251,8 @@ public final class FcsHud {
         LocalPlayer player = Minecraft.getInstance().player;
         // 0.1.10.1: Mk.II ESP reads health and armour; the Threat Sight synergy adds an impact countdown on the hunters
         boolean espMk2 = esp && SuitModules.tier(player, SuitModuleType.ENTITY_ESP) >= 2;
-        boolean threatSight = com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.active(player,
-            com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.THREAT_SIGHT);
+        boolean threatSight = QuantumLinks.active(player,
+            QuantumSynergy.THREAT_SIGHT);
         int shown = 0;
         for (SensorTracker.Track t : SensorTracker.tracks()) {
             LivingEntity e = t.entity();
@@ -494,8 +503,8 @@ public final class FcsHud {
         float cx = w / 2F, cy = h / 2F;
         boolean inside = false;
         // 0.1.10.1 Blast Forecast synergy: the blast as a 3D sphere and an escape arrow
-        boolean forecast = com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.active(player,
-            com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy.BLAST_FORECAST);
+        boolean forecast = QuantumLinks.active(player,
+            QuantumSynergy.BLAST_FORECAST);
         for (SensorTracker.Blast b : blasts) {
             double d = Math.sqrt(b.entity().distanceToSqr(player));
             boolean in = d < b.radius();
@@ -652,10 +661,10 @@ public final class FcsHud {
      */
     private static void detailPanel(GuiGraphics g, LocalPlayer player, int w, int h) {
         float sc = 0.85F, lh = AsciiHud.LINE * sc, side = AsciiHud.width("\u2502 ", sc);
-        List<Object[]> rows = new java.util.ArrayList<>();   // {label, value, colour, right}
+        List<Object[]> rows = new ArrayList<>();   // {label, value, colour, right}
         var helmet = player.getItemBySlot(EquipmentSlot.HEAD);
         long visor = SuitModules.energy(helmet);
-        long visorMax = helmet.getItem() instanceof com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor a ? a.getMaxEnergy(helmet) : 1;
+        long visorMax = helmet.getItem() instanceof AbstractElectricArmor a ? a.getMaxEnergy(helmet) : 1;
         float f = visor / (float) Math.max(1, visorMax);
         // 0.1.11.346: r[4] = the bar cell from which the micro-capacitor share is drawn in gold
         rows.add(new Object[] {Component.translatable("hud.mio_icif.detail.energy"), AsciiHud.bar(f, 10) + " " + Math.round(f * 100) + "%",
@@ -697,7 +706,7 @@ public final class FcsHud {
         Component title = Component.translatable("hud.mio_icif.detail.title");
         // 0.1.11.230: the detail key, or (unbound by default) the panel key held
         var detailKey = FcsClient.DETAIL_KEY != null && !FcsClient.DETAIL_KEY.isUnbound() ? FcsClient.DETAIL_KEY
-            : com.miophas.singularity_iteration.common.client.mio_icif_ClientEvents.ARMOR_FEATURES_KEY;
+            : mio_icif_ClientEvents.ARMOR_FEATURES_KEY;
         Component hint = Component.translatable("hud.mio_icif.detail.hold", detailKey == null ? Component.literal("Alt") : detailKey.getTranslatedKeyMessage());
         float pw = Math.max(side * 2 + labelW + gap + valueW + gap + rightW, AsciiHud.width(title, sc) + AsciiHud.width(hint, sc) + side * 4);
         float ph = lh * (rows.size() + 3);
@@ -825,8 +834,8 @@ public final class FcsHud {
         if (visible != popupShown) {
             popupShown = visible;
             popupChangedMs = nowMs;
-            if (visible && FcsClientConfig.quantumFx() > 0) mc().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.8F, 0.3F));
+            if (visible && FcsClientConfig.quantumFx() > 0) mc().getSoundManager().play(SimpleSoundInstance.forUI(
+                SoundEvents.BOOK_PAGE_TURN, 1.8F, 0.3F));
         }
         float since = nowMs - popupChangedMs;
         boolean anim = FcsClientConfig.quantumFx() > 0;
@@ -855,5 +864,5 @@ public final class FcsHud {
     private static long popupChangedMs;
     static final float POPUP_OPEN_MS = 350F, POPUP_CLOSE_MS = 250F;
 
-    private static net.minecraft.client.Minecraft mc() { return net.minecraft.client.Minecraft.getInstance(); }
+    private static Minecraft mc() { return Minecraft.getInstance(); }
 }

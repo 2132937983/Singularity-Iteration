@@ -18,6 +18,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.render.FxBudget;
+import com.miophas.singularity_iteration.common.client.render.FxLodRules;
 
 /**
  * 0.1.10.31 (A-6): the flight effects of an Armory piece, drawn by {@link ArmoryPieceRenderer} (additive {@code FIELD_GLOW}).
@@ -86,8 +88,8 @@ public final class PieceFx {
         if (t != null) t.glow += (glow - t.glow) * 0.3F;
         float g = t == null ? glow : t.glow;
         // 0.1.10.32 (P-3): half the trail points beyond 24 blocks, no trail beyond 64; a simpler cap
-        int tierLod = com.miophas.singularity_iteration.common.client.render.FxBudget.tier(at);
-        boolean trail = t != null && t.n >= 1 && tierLod < com.miophas.singularity_iteration.common.client.render.FxLodRules.FAR;
+        int tierLod = FxBudget.tier(at);
+        boolean trail = t != null && t.n >= 1 && tierLod < FxLodRules.FAR;
         if (!trail && g < 0.02F) return;
 
         ItemStack stack = piece.item();
@@ -120,7 +122,7 @@ public final class PieceFx {
             }
             int n = t.n + 1;
             double px = here.x, py = here.y, pz = here.z;
-            int step = tierLod == com.miophas.singularity_iteration.common.client.render.FxLodRules.NEAR ? 1 : 2;
+            int step = tierLod == FxLodRules.NEAR ? 1 : 2;
             for (int i = step; i < n; i += step) {
                 double qx = t.xyz[(i - 1) * 3] - origin.x, qy = t.xyz[(i - 1) * 3 + 1] - origin.y, qz = t.xyz[(i - 1) * 3 + 2] - origin.z;
                 float wa = PieceFxRules.trailHalfWidth(i - step, n) * widthScale;
@@ -135,7 +137,7 @@ public final class PieceFx {
             }
         }
         if (g >= 0.02F && speed > 1.0E-4) {
-            int rings = tierLod == com.miophas.singularity_iteration.common.client.render.FxLodRules.NEAR ? CAP_RINGS : 2;
+            int rings = tierLod == FxLodRules.NEAR ? CAP_RINGS : 2;
             Vec3 dir = v.scale(1 / speed);
             if (blade) {
                 bladeSpearCap(vc, m, here, dir, cam, g, SuitUpFxRules.unpackRgb(SlashBladeResharpedBridge.bladeColor(stack)), rings);
@@ -156,8 +158,8 @@ public final class PieceFx {
         if (age < flight || latch >= 0F) return;
         Entity target = piece.target();
         if (target == null) return;
-        int lod = com.miophas.singularity_iteration.common.client.render.FxBudget.tier(at);
-        if (lod == com.miophas.singularity_iteration.common.client.render.FxLodRules.FAR) return;
+        int lod = FxBudget.tier(at);
+        if (lod == FxLodRules.FAR) return;
 
         Vec3 dock = ArmoryFlight.dockPoint(target, partial, piece.piece()).subtract(origin);
         Vec3 here = at.subtract(origin);

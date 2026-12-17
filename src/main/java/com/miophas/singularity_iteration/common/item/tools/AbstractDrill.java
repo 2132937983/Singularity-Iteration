@@ -30,6 +30,7 @@ import net.neoforged.neoforge.common.ItemAbility;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.minecraft.world.level.Level;
 
 /**
  * The three mining drills, 0.1.11.196 (tool overhaul T3). The iron and the iridium drill were two copies of about 250
@@ -103,7 +104,7 @@ public abstract class AbstractDrill extends mio_icif_tool_elc implements IMining
     }
 
     @Override
-    public boolean mineBlock(ItemStack stack, net.minecraft.world.level.Level level, BlockState state, BlockPos pos, LivingEntity miner) {
+    public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
         if (level.isClientSide || state.getDestroySpeed(level, pos) == 0.0F) return true;
         boolean paid = consumeEnergy(stack);
         int radius = getRadius(stack);

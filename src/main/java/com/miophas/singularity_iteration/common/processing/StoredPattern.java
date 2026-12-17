@@ -6,6 +6,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
+import java.util.Set;
 
 /** Owned one-item pattern. Costs are supplied by a caller, never computed here. */
 public final class StoredPattern {
@@ -40,7 +41,7 @@ public final class StoredPattern {
     }
     /** The unversioned keys were observed through the SI R5 public saved-NBT boundary. */
     public static StoredPattern load(CompoundTag tag,HolderLookup.Provider registries) {
-        for(var key:tag.getAllKeys())if(!java.util.Set.of("scex_pattern_version","item","uu_matter_cost_buckets","energy_cost").contains(key))return null;
+        for(var key:tag.getAllKeys())if(!Set.of("scex_pattern_version","item","uu_matter_cost_buckets","energy_cost").contains(key))return null;
         if(tag.contains("scex_pattern_version")&&(!tag.contains("scex_pattern_version",Tag.TAG_INT)||tag.getInt("scex_pattern_version")!=1))return null;
         if(!tag.contains("item",Tag.TAG_COMPOUND)||!tag.contains("uu_matter_cost_buckets",Tag.TAG_DOUBLE)||!tag.contains("energy_cost",Tag.TAG_LONG))return null;
         try {

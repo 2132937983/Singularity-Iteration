@@ -10,6 +10,7 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
+import com.miophas.singularity_iteration.core.runtime.PerfCounters;
 
 /**
  * Limits the rate of {@code sendBlockUpdated} calls for block entities whose data can change
@@ -103,7 +104,7 @@ public final class ClientSyncThrottle {
             return;
         }
         install();
-        com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.SYNC_REQUESTS);
+        PerfCounters.add(PerfCounters.Kind.SYNC_REQUESTS);
         long now = level.getGameTime();
         Long last = LAST_SENT.get(tile);
         // Quiet period passed, first request, or game time went back: send now.
@@ -146,7 +147,7 @@ public final class ClientSyncThrottle {
      * Flag 3 = {@code UPDATE_NEIGHBORS | UPDATE_CLIENTS}. The block state does not change.
      */
     private static void send(ServerLevel level, BlockEntity tile) {
-        com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.SYNC_SENT);
+        PerfCounters.add(PerfCounters.Kind.SYNC_SENT);
         var state = tile.getBlockState();
         level.sendBlockUpdated(tile.getBlockPos(), state, state, 3);
     }

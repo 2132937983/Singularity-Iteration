@@ -19,6 +19,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.Recorder;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.huentity.RTHeatGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * Block entity for the radioisotope thermoelectric heat generator (RTG Heat Generator).
@@ -37,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  *   6 pellets = 64 HU/t
  */
 @SuppressWarnings("null")
-public class mio_icif_rt_heat_generator extends AbstractHeatGeneratorBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
+public class mio_icif_rt_heat_generator extends AbstractHeatGeneratorBlockEntity implements BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
 
     // Number of slots: 6 pellet slots.
 public static final int SLOT_COUNT = 6;
@@ -77,12 +83,12 @@ private int currentHeatRate = 0;
     @Nullable
     @Override
     public IMioIcifCapabilities.IHeatStorage getHeatStorageCapability(@Nullable Direction side) {
-        return side == null || side == getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING) ? this : null;
+        return side == null || side == getBlockState().getValue(BlockStateProperties.FACING) ? this : null;
     }
 
     /** 0.1.11.20: the chart of the heat offered (HU/t) for the screen. */
-    private final com.miophas.singularity_iteration.common.energy.Recorder chart = new com.miophas.singularity_iteration.common.energy.Recorder();
-    public com.miophas.singularity_iteration.common.energy.Recorder getChart() { return chart; }
+    private final Recorder chart = new Recorder();
+    public Recorder getChart() { return chart; }
     public int getPellets() { return Math.max(0, cachedPelletCount); }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_rt_heat_generator blockEntity) {
@@ -95,10 +101,10 @@ private int currentHeatRate = 0;
         boolean changed = count != blockEntity.cachedPelletCount;
         blockEntity.cachedPelletCount = count;
         blockEntity.currentHeatRate = HEAT_RATES[count];
-        com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.offer(com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(blockEntity), blockEntity.currentHeatRate);
+        ThermalOutput.offer(ThermalOutput.front(blockEntity), blockEntity.currentHeatRate);
         // 对齐原版 IC2：激活状态只看“是否有靶丸在产热”，不看本 tick 是否真的输出出去了
         boolean active = blockEntity.currentHeatRate > 0;
-        var property = com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE;
+        var property = StandardMachineBlock.ACTIVE;
         if (state.getValue(property) != active) { level.setBlock(pos, state.setValue(property, active), 3); changed = true; }
         if (changed) blockEntity.setChanged();
     }
@@ -245,14 +251,14 @@ private int currentHeatRate = 0;
     // ==================== MenuProvider 实现 ====================
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
+    public Component getDisplayName() {
         return Component.translatable("container.mio_icif.rt_heat_generator");
     }
 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.huentity.RTHeatGeneratorMenu(containerId, playerInventory, this);
+        return new RTHeatGeneratorMenu(containerId, playerInventory, this);
     }
 
     // ==================== IHeatGeneratorBlock 接口实现 ====================

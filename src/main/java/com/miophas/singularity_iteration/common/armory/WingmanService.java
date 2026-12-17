@@ -30,6 +30,22 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
+import com.miophas.singularity_iteration.common.suit.SuitRegistry;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig;
+import com.miophas.singularity_iteration.core.api.armory.ArmoryEvent;
+import java.util.Arrays;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Server side of the Wingman system (0.1.8.0): deploy, mode change, recall, and the console
@@ -106,7 +122,7 @@ public final class WingmanService {
         // 0.1.10.2: a Wingman that leaves with its chunk stays on the roster (the quantum recall can reach it)
         WingmanRoster roster = WingmanRoster.get(w.level().getServer());
         if (roster != null) {
-            if (w.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+            if (w.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
                 roster.put(new WingmanRoster.Entry(w.getUUID(), w.owner(), w.level().dimension(), w.position(), w.set()));
             } else {
                 roster.remove(w.getUUID());
@@ -170,8 +186,8 @@ public final class WingmanService {
         WingmanRoster roster = WingmanRoster.get(player.server);
         if (roster != null) {
             for (WingmanRoster.Entry e : roster.of(player.getUUID())) {
-                String where = e.dimension().location() + " " + net.minecraft.util.Mth.floor(e.pos().x) + " " + net.minecraft.util.Mth.floor(e.pos().y)
-                    + " " + net.minecraft.util.Mth.floor(e.pos().z);
+                String where = e.dimension().location() + " " + Mth.floor(e.pos().x) + " " + Mth.floor(e.pos().y)
+                    + " " + Mth.floor(e.pos().z);
                 out.add(new View(-1, e.set(), 0, WingmanEntity.ACTIVE, 1, -1, -3, List.of(), where));
             }
         }
@@ -271,7 +287,7 @@ public final class WingmanService {
         for (ArmoryPiece p : ArmoryPiece.VALUES) suit.add(armory.piece(set, p));
         ItemStack worn = WingmanEntity.wornPiece(suit);
         if (!worn.isEmpty()) return Component.translatable("message.mio_icif.wingman.needs_repair", worn.getHoverName());
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.miophas.singularity_iteration.core.api.armory.ArmoryEvent.WingmanDeploy(
+        if (NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanDeploy(
                 player, armory.getBlockPos(), set, mode.name())).isCanceled()) return Component.translatable("message.mio_icif.armory.cancelled");
 
         boolean sameDimension = player.level() == home;
@@ -307,7 +323,7 @@ public final class WingmanService {
         armory.markDeployed(set, w.sortie());
         armory.recordSortie(set);   // 0.1.11.312 (P12)
         w.setCareerKills(armory.career(set, WingmanRank.KILL));   // 0.1.11.39 (G-1): the suit keeps its positions while it flies
-        com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "wingman", "summoned");   // 0.1.11.79
+        SiAdvancements.grant(player, "wingman", "summoned");   // 0.1.11.79
         // 0.1.11.41 (decision 1 C): the upkeep reserve, as much of it as the Armory has after the deployment
         WingmanSuitSynergy.syncSuitAttributes(w);   // 0.1.11.312 (P6): the suit's health and modules from the start
         w.setHealth(w.getMaxHealth());
@@ -332,7 +348,7 @@ public final class WingmanService {
         } else {
             if (dropHeight >= 5.0F) w.setDeltaMovement(0, -1.05, 0);
             WingmanSoundQueue.play(player.serverLevel(), at, mio_icif_sounds.ARMORY_FLYBY.get(), SoundSource.NEUTRAL, 1.4F, pitch, soundDelay);
-            WingmanSoundQueue.play(player.serverLevel(), at, net.minecraft.sounds.SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.NEUTRAL, 1.1F, pitch * 0.85F, soundDelay);
+            WingmanSoundQueue.play(player.serverLevel(), at, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.NEUTRAL, 1.1F, pitch * 0.85F, soundDelay);
         }
         boolean livingLining = SuitModules.hasLivingLining(w.getItemBySlot(EquipmentSlot.CHEST));
         WingmanDeployFxPacket fxPacket = new WingmanDeployFxPacket(
@@ -355,12 +371,12 @@ public final class WingmanService {
     private static final String WHEEL_HINT_TAG = "mio_icif.wheel_hints";
 
     static MutableComponent wheelHint(ServerPlayer player, MutableComponent msg) {
-        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+        CompoundTag data = player.getPersistentData();
         int shown = data.getInt(WHEEL_HINT_TAG);
         if (shown >= WHEEL_HINTS) return msg;
         data.putInt(WHEEL_HINT_TAG, shown + 1);
         return msg.append(Component.literal(" ")).append(Component.translatable("message.mio_icif.wingman.wheel_hint",
-            Component.keybind("key.mio_icif.command_wheel")).withStyle(net.minecraft.ChatFormatting.GRAY));
+            Component.keybind("key.mio_icif.command_wheel")).withStyle(ChatFormatting.GRAY));
     }
 
     /**
@@ -382,13 +398,13 @@ public final class WingmanService {
         int set = armory.firstFreeSet();
         if (set < 0) return Component.translatable("message.mio_icif.wingman.eject.no_set");
         ItemStack[] items = new ItemStack[ArmoryPiece.VALUES.length];
-        java.util.Arrays.fill(items, ItemStack.EMPTY);
+        Arrays.fill(items, ItemStack.EMPTY);
         int armour = 0;
         List<ItemStack> suit = new ArrayList<>();
         for (ArmoryPiece p : ArmoryPiece.VALUES) {
             ItemStack worn = player.getItemBySlot(p.slot);
-            boolean bound = !player.isCreative() && net.minecraft.world.item.enchantment.EnchantmentHelper.has(worn,
-                net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE);
+            boolean bound = !player.isCreative() && EnchantmentHelper.has(worn,
+                EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE);
             if (bound || !WingmanEntity.givesToWingman(worn, p)) continue;
             items[p.ordinal()] = worn;
             suit.add(worn);
@@ -400,14 +416,14 @@ public final class WingmanService {
         // 0.1.11.307 (audit S5): the repair after a shoot-down goes with the gear, worn or not
         int repair = Math.min(mio_icif_armory.MAX_REPAIR_TICKS, WingmanRepair.left(suit, level0(player)));
         if (repair > 0) return Component.translatable("message.mio_icif.wingman.repairing.worn", formatSeconds((repair + 19) / 20));
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.miophas.singularity_iteration.core.api.armory.ArmoryEvent.WingmanDeploy(
+        if (NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanDeploy(
                 player, armory.getBlockPos(), set, WingmanMode.ESCORT.name())).isCanceled()) return Component.translatable("message.mio_icif.armory.cancelled");
         ServerLevel level = player.serverLevel();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1);
         look = look.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : look.normalize();
         Vec3 at = player.position().add(look.scale(1.8)).add(0, 0.05, 0);
         ItemStack[] none = new ItemStack[ArmoryPiece.VALUES.length];
-        java.util.Arrays.fill(none, ItemStack.EMPTY);
+        Arrays.fill(none, ItemStack.EMPTY);
         WingmanEntity w = WingmanEntity.create(level, player, GlobalPos.of(home.dimension(), armory.getBlockPos()), set, WingmanMode.ESCORT, none, at);
         w.setMode(WingmanMode.ESCORT, true);
         if (!level.addFreshEntity(w)) {
@@ -419,7 +435,7 @@ public final class WingmanService {
         player.inventoryMenu.broadcastChanges();
         w.receiveSuit(player, items);
         armory.markDeployed(set, w.sortie());
-        com.miophas.singularity_iteration.common.advancement.SiAdvancements.grant(player, "wingman", "summoned");   // 0.1.11.79
+        SiAdvancements.grant(player, "wingman", "summoned");   // 0.1.11.79
         long reserve = armory.getEnergyStorage().useEnergy(WingmanConfig.reserveEu(), false);
         w.setReserve(reserve);
         armory.markStorageChanged();
@@ -429,7 +445,7 @@ public final class WingmanService {
 
     /** 0.1.11.41: m:ss. */
     public static String formatSeconds(long seconds) {
-        return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+        return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
     }
 
     /**
@@ -437,7 +453,7 @@ public final class WingmanService {
      * individual mode (0.1.10.2 command wheel), which keeps its own.
      */
     public static Component setMode(ServerPlayer player, WingmanMode mode) {
-        player.getData(com.miophas.singularity_iteration.common.suit.SuitRegistry.WINGMAN_COMMAND).squadMode = mode.ordinal();
+        player.getData(SuitRegistry.WINGMAN_COMMAND).squadMode = mode.ordinal();
         List<WingmanEntity> list = of(player);
         if (list.isEmpty()) return Component.translatable("message.mio_icif.wingman.none");
         for (WingmanEntity w : list) if (w.state() == WingmanEntity.ACTIVE && !w.individual()) w.setMode(mode);
@@ -457,7 +473,7 @@ public final class WingmanService {
         }
         WingmanRoster roster = WingmanRoster.get(player.server);
         // 0.1.11.307 (audit S10): the server's choice not to load chunks for a recall holds here too
-        int far = roster == null || !com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig.unloadedRecall() ? 0
+        int far = roster == null || !QuantumConfig.unloadedRecall() ? 0
             : WingmanCommands.recallUnloaded(player.server, player.getUUID(), roster.of(player.getUUID()));
         if (list.isEmpty() && far == 0) return Component.translatable("message.mio_icif.wingman.none");
         for (WingmanEntity w : list) w.startReturn(null);
@@ -493,8 +509,8 @@ public final class WingmanService {
             Vec3 at = dropInPoint(player);
             if (at == null) { noRoom = join(noRoom, w.label()); continue; }
             untrack(w);
-            var moved = w.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(
-                dest, at, Vec3.ZERO, player.getYRot(), 0F, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+            var moved = w.changeDimension(new DimensionTransition(
+                dest, at, Vec3.ZERO, player.getYRot(), 0F, DimensionTransition.DO_NOTHING));
             if (moved == null && !w.isRemoved()) track(w);
         }
         if (stayed != null) player.sendSystemMessage(Component.translatable("message.mio_icif.wingman.stayed_behind", stayed));
@@ -507,7 +523,7 @@ public final class WingmanService {
 
     /** 0.1.11.319 (R1): every second, the owner's Wingmen left behind (not ticking, or too far) jump back to the owner. */
     @SubscribeEvent
-    static void onOwnerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+    static void onOwnerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 7) return;
         List<WingmanEntity> squad = BY_OWNER.get(player.getUUID());
         if (squad == null || squad.isEmpty()) return;
@@ -524,7 +540,7 @@ public final class WingmanService {
             w.discard();
         }
         WingmanRoster roster = WingmanRoster.get(player.server);
-        if (roster != null && player.server.isRunning() && com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig.unloadedRecall())
+        if (roster != null && player.server.isRunning() && QuantumConfig.unloadedRecall())
             WingmanCommands.recallUnloaded(player.server, player.getUUID(), roster.of(player.getUUID()));
     }
 

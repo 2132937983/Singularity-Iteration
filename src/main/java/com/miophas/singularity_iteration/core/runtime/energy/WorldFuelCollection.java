@@ -15,6 +15,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /** Public world entities only. One collector per block; no global entity or chunk references. */
 public final class WorldFuelCollection {
@@ -60,7 +62,7 @@ public final class WorldFuelCollection {
      * burns no fuel), and {@code eaten} hears of every item taken (before the stack shrinks).
      */
     public int items(ServerLevel level, BlockPos pos, int range, int fuel, ToIntFunction<ItemStack> value, int limit,
-                     java.util.function.Predicate<ItemStack> takeWorthless, java.util.function.Consumer<ItemStack> eaten) {
+                     Predicate<ItemStack> takeWorthless, Consumer<ItemStack> eaten) {
         // 0.1.11.22: at the limit nothing would be taken; do not search the world for entities only to skip them all
         // (the drops then stay where they are instead of being drawn in to wait)
         if (fuel >= limit) return fuel;

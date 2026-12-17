@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.core.runtime;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import java.util.Arrays;
 
 /**
  * 0.1.10.10 (D7): load counters of SI for {@code /mio_icif perf}. Each counter is a plain total
@@ -101,9 +102,9 @@ public final class PerfCounters {
         installed = true;
         NeoForge.EVENT_BUS.addListener(PerfCounters::tick);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
-            java.util.Arrays.fill(WINDOW_START, 0);
+            Arrays.fill(WINDOW_START, 0);
             System.arraycopy(TOTALS, 0, WINDOW_START, 0, TOTALS.length);
-            java.util.Arrays.fill(PER_TICK, 0);
+            Arrays.fill(PER_TICK, 0);
             windowDone = false;
             ticks = 0;
         });

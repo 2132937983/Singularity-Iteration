@@ -33,6 +33,13 @@ import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import com.miophas.singularity_iteration.core.api.energy.tile.IEnergyConductor;
+import java.util.Set;
+import java.util.function.Predicate;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
  * Machine API implementation.
@@ -43,17 +50,17 @@ public class MachineAPIImpl implements IMachineAPI {
     private static final Logger LOGGER = LoggerFactory.getLogger(MachineAPIImpl.class);
 
     /** Default cable tier for the client side and fallback cases. It prevents the start of the lazy API load chain. */
-    private static final ICableTier DEFAULT_CABLE_TIER = com.miophas.singularity_iteration.core.api.energy.tile.IEnergyConductor.LV_TIER;
+    private static final ICableTier DEFAULT_CABLE_TIER = IEnergyConductor.LV_TIER;
 
     /**
      * The machines in the loaded chunks of {@code world} that {@code which} accepts (0.1.11.386). Read from the chunks when
      * asked: the position registry that stood here had nobody to fill it, so every list was empty.
      */
-    public static List<BlockPos> find(Level world, java.util.function.Predicate<BlockEntity> which) {
+    public static List<BlockPos> find(Level world, Predicate<BlockEntity> which) {
         List<BlockPos> result = new ArrayList<>();
-        if (!(world instanceof net.minecraft.server.level.ServerLevel server)) return result;
+        if (!(world instanceof ServerLevel server)) return result;
         for (var holder : server.getChunkSource().chunkMap.getChunks()) {
-            if (!(holder.getChunkIfPresentUnchecked(net.minecraft.world.level.chunk.status.ChunkStatus.FULL) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) continue;
+            if (!(holder.getChunkIfPresentUnchecked(ChunkStatus.FULL) instanceof LevelChunk chunk)) continue;
             for (BlockEntity be : chunk.getBlockEntities().values())
                 if (!be.isRemoved() && isMachine(be) && which.test(be)) result.add(be.getBlockPos());
         }
@@ -130,7 +137,7 @@ public class MachineAPIImpl implements IMachineAPI {
         }
 
         // Generator logic: use IBurnControl to force a start.
-        if (be instanceof com.miophas.singularity_iteration.core.api.machine.IBurnControl gen) {
+        if (be instanceof IBurnControl gen) {
             int maxBurn = gen.getDefaultBurnTime();
             gen.setBurnTime(maxBurn > 0 ? maxBurn : 200);
             return true;
@@ -152,7 +159,7 @@ public class MachineAPIImpl implements IMachineAPI {
         }
 
         // Generator logic: use IBurnControl to force a stop.
-        if (be instanceof com.miophas.singularity_iteration.core.api.machine.IBurnControl gen) {
+        if (be instanceof IBurnControl gen) {
             gen.setBurnTime(0);
             return true;
         }
@@ -1022,22 +1029,22 @@ public class MachineAPIImpl implements IMachineAPI {
         }
 
         @Override
-        public List<net.minecraft.core.Direction> getEjectorDirections() {
+        public List<Direction> getEjectorDirections() {
             return internal.getEjectorDirections();
         }
 
         @Override
-        public List<net.minecraft.core.Direction> getPullingDirections() {
+        public List<Direction> getPullingDirections() {
             return internal.getPullingDirections();
         }
 
         @Override
-        public List<net.minecraft.core.Direction> getFluidEjectorDirections() {
+        public List<Direction> getFluidEjectorDirections() {
             return internal.getFluidEjectorDirections();
         }
 
         @Override
-        public List<net.minecraft.core.Direction> getFluidPullingDirections() {
+        public List<Direction> getFluidPullingDirections() {
             return internal.getFluidPullingDirections();
         }
 
@@ -1101,7 +1108,7 @@ public class MachineAPIImpl implements IMachineAPI {
         }
 
         @Override
-        public java.util.Set<BlockPos> getStructureBlocks() {
+        public Set<BlockPos> getStructureBlocks() {
             return internal.getStructureBlocks();
         }
 

@@ -15,6 +15,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.ChatFormatting;
 
 /**
  * 0.1.10.22 (G5): settings of a breaker or fuse cable: state, last cause, rated flow (EU/t), rated voltage (off or a
@@ -59,7 +60,7 @@ public class ProtectionSettingsScreen extends Screen {
         flowBox.setMaxLength(10);
         flowBox.setFilter(s -> s.chars().allMatch(Character::isDigit));
         flowBox.setValue(relay.ratedFlow() > 0 ? Long.toString(relay.ratedFlow()) : "");   // 0.1.11.34: empty = not set
-        flowBox.setHint(Component.translatable(K + "not_set").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        flowBox.setHint(Component.translatable(K + "not_set").withStyle(ChatFormatting.DARK_GRAY));
         addRenderableWidget(flowBox);
         voltageIndex = 0;
         for (int i = 0; i < VOLTAGES.length; i++) if (VOLTAGES[i] == relay.ratedVoltage()) voltageIndex = i;

@@ -9,6 +9,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.common.util.RadiationProtectionUtil;
+import com.miophas.singularity_iteration.common.util.RadiationShielding;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Base class for radioactive blocks.
@@ -44,20 +47,20 @@ public class mio_icif_radioactive_block extends Block {
         }
         double rangeSquared = (double) range * range;
         var entities = level.getEntitiesOfClass(LivingEntity.class, 
-            new net.minecraft.world.phys.AABB(
+            new AABB(
                 pos.getX() - range, pos.getY() - range, pos.getZ() - range,
                 pos.getX() + range, pos.getY() + range, pos.getZ() + range
             ));
         
         for (LivingEntity living : entities) {
                 // 0.1.10.41: a full hazmat suit protects here as in a blast zone (no radiation sickness, weakness or wither)
-                if (com.miophas.singularity_iteration.common.util.RadiationProtectionUtil.isRadiationProtected(living)) continue;   // 0.1.11.4: any radiation protection
+                if (RadiationProtectionUtil.isRadiationProtected(living)) continue;   // 0.1.11.4: any radiation protection
                 double distanceSquared = living.distanceToSqr(pos.getX(), pos.getY(), pos.getZ());
                 if (distanceSquared <= rangeSquared) {
                     double distance = Math.sqrt(distanceSquared);
                     // 0.1.10.5: lead (and weaker shielding blocks) between this block and the creature
-                    double through = com.miophas.singularity_iteration.common.util.RadiationShielding.transmission(level,
-                        com.miophas.singularity_iteration.common.util.RadiationShielding.centre(pos), living, pos);
+                    double through = RadiationShielding.transmission(level,
+                        RadiationShielding.centre(pos), living, pos);
                     if (through <= 0) continue;
                     int effectDuration = (int) ((1.0 - distance / range) * 200 * radiationLevel * through);
                     int effectLevel = through >= 0.5 ? Math.max(0, radiationLevel - 1) : 0;

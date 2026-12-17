@@ -19,6 +19,16 @@ import com.miophas.singularity_iteration.common.exchange.UuBoard;
 import com.miophas.singularity_iteration.common.exchange.WealthRules;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.LongFunction;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * 0.1.10.33: the pages of the exchange panel of the futures machine (eight tabs), drawn through a {@link PanelCanvas}
@@ -63,7 +73,7 @@ public final class FuturePanel {
     /** 0.1.10.28 (X4): the scrap sink of the instant sales (sell page, settlement page). */
     public boolean scrapRest;
     /** 0.1.10.33: the first entry shown of the lists that scroll with the wheel (orders, mail, stock, auctions, quotes, targets). */
-    final java.util.Map<String, Integer> scrolls = new java.util.HashMap<>();
+    final Map<String, Integer> scrolls = new HashMap<>();
     /** 0.1.10.35: the commissions tab shows the commission board (0), the shops (1) or the own shop (2). */
     public int shopPage;
     /** 0.1.10.35: the open shop (owner UUID; "" = the list) and the item the list is filtered by ("" = all shops). */
@@ -108,8 +118,8 @@ public final class FuturePanel {
         List<String> tags = new ArrayList<>();
         if (!nl.tag().isEmpty()) tags.add(nl.tag().startsWith("#") ? nl.tag() : "#" + nl.tag());
         else {
-            var id = net.minecraft.resources.ResourceLocation.tryParse(nl.item());
-            var item = id == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+            var id = ResourceLocation.tryParse(nl.item());
+            var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
             if (item != null) for (var t : ItemMatch.materialTags(item)) tags.add("#" + t.location());
         }
         return tags.isEmpty() ? "" : " | " + tr("bounty_accepts", String.join(", ", tags));
@@ -123,16 +133,16 @@ public final class FuturePanel {
         return c.width(fit);
     }
 
-    static final java.util.regex.Pattern NUMBER = java.util.regex.Pattern.compile("\\d{1,3}(?:,\\d{3})+(?![\\d.])|(?<![\\d.,])\\d{5,}(?![\\d.,])");
+    static final Pattern NUMBER = Pattern.compile("\\d{1,3}(?:,\\d{3})+(?![\\d.])|(?<![\\d.,])\\d{5,}(?![\\d.,])");
 
     /** 0.1.10.33: the numbers of a text with thousands separators (or of five digits and more) in compact form (1.73M). */
     static String compactNumbers(String s) {
-        java.util.regex.Matcher m = NUMBER.matcher(s);
+        Matcher m = NUMBER.matcher(s);
         StringBuilder sb = new StringBuilder();
         while (m.find()) {
             String digits = m.group().replace(",", "");
             String r = digits.length() > 18 ? m.group() : PanelStyle.compact(Long.parseLong(digits));
-            m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(r));
+            m.appendReplacement(sb, Matcher.quoteReplacement(r));
         }
         m.appendTail(sb);
         return sb.toString();
@@ -171,7 +181,7 @@ public final class FuturePanel {
      * 0.1.10.33: a text with numbers that must not be cut: drawn with full numbers when it fits, else with compact numbers
      * (1.73M), else cut (the tooltip has the full text). {@code make} builds the text with the given number format.
      */
-    int textNum(java.util.function.Function<java.util.function.LongFunction<String>, String> make, int x, int y, int w, int colour) {
+    int textNum(Function<LongFunction<String>, String> make, int x, int y, int w, int colour) {
         String full = make.apply(PanelStyle::number);
         if (c.width(full) <= w) { c.text(full, x, y, colour); return c.width(full); }
         String compact = make.apply(PanelStyle::compact);
@@ -437,7 +447,7 @@ public final class FuturePanel {
         long fundamental = d.fundamental();
         if (fundamental > 0 && fundamental >= sc[0] && fundamental <= sc[1]) {
             double[] f = new double[bars];
-            java.util.Arrays.fill(f, fundamental);
+            Arrays.fill(f, fundamental);
             c.line(gx, gy, gw, gh, f, sc[0], sc[1], PanelStyle.WARN, true);
         }
         right(n(sc[1]), cx + cw - 4, gy, PanelStyle.DIM);
@@ -1320,7 +1330,7 @@ public final class FuturePanel {
         // 0.1.10.28 (X4): the stabiliser and the scrap sink of the last 7 days
         ExchangeView.StabilizerLine st = v.stabilizer();
         String stab = st.enabled()
-            ? tr("stabilizer_on", String.format(java.util.Locale.ROOT, "%.0f%%", st.factor() * 100), n(st.net7()), n(st.target()))
+            ? tr("stabilizer_on", String.format(Locale.ROOT, "%.0f%%", st.factor() * 100), n(st.net7()), n(st.target()))
             : tr("stabilizer_off", n(st.net7()));
         text(stab, x + 4, bottom - 37, half - 8, st.enabled() && st.factor() < 1 ? PanelStyle.WARN : PanelStyle.TEXT);
         c.hover(x + 4, bottom - 38, half - 8, 10, tr("stabilizer_help", n(st.supply()), st.active()));

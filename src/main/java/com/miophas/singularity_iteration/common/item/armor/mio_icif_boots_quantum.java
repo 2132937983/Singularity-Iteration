@@ -12,6 +12,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 @SuppressWarnings("deprecation")
 public class mio_icif_boots_quantum extends mio_icif_armor_elc {
@@ -25,7 +29,7 @@ public class mio_icif_boots_quantum extends mio_icif_armor_elc {
      * 0.1.10.31: called on the client when the boots give the own player the first boost of a jump (set by the client's
      * SuitMotionFx for the take-off ring and the sole burst; no-op on a server).
      */
-    public static java.util.function.Consumer<Player> BOOST_JUMP = p -> { };
+    public static Consumer<Player> BOOST_JUMP = p -> { };
 
     public mio_icif_boots_quantum(Holder<ArmorMaterial> material, Properties properties) {
         super(material, Type.BOOTS, properties, MAX_ENERGY, 0, "quantum", 12_000, 0, 6);
@@ -71,8 +75,8 @@ public class mio_icif_boots_quantum extends mio_icif_armor_elc {
         }
     }
 
-    private static final java.util.Map<Player, Boolean> WAS_ON_GROUND =
-        java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<Player, Boolean> WAS_ON_GROUND =
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     private void handleQuantumJump(Player player, ItemStack stack, Level level) {
         if (!ArmorFeatureToggle.isEnabled(stack, "quantum_jump")) {

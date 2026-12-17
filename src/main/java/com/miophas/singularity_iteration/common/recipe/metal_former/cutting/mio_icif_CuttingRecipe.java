@@ -9,6 +9,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.Items;
 
 @SuppressWarnings("null")
 public class mio_icif_CuttingRecipe implements Recipe<mio_icif_CuttingRecipeInput>, IRecipeProcessingInfo {
@@ -73,7 +74,7 @@ public class mio_icif_CuttingRecipe implements Recipe<mio_icif_CuttingRecipeInpu
 
     @Override
     public ItemStack getToastSymbol() {
-        return new ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+        return new ItemStack(Items.IRON_SWORD);
     }
 
     public int getProcessingTime() {

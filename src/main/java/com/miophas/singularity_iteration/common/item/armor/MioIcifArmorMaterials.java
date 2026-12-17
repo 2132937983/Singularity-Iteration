@@ -12,6 +12,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.world.item.Items;
 
 /**
  * 量子护甲自定义盔甲材料
@@ -29,7 +30,7 @@ public class MioIcifArmorMaterials {
         }),
         25,
         SoundEvents.ARMOR_EQUIP_NETHERITE,
-        () -> Ingredient.of(net.minecraft.world.item.Items.NETHERITE_INGOT),
+        () -> Ingredient.of(Items.NETHERITE_INGOT),
         // 0.1.10.30: layer 1 = the light strips of the palette (accent), skipped without a palette
         List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath("mio_icif", "quantum")),
             new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath("mio_icif", "quantum_accent"))),
@@ -48,7 +49,7 @@ public class MioIcifArmorMaterials {
         }),
         25,
         SoundEvents.ARMOR_EQUIP_NETHERITE,
-        () -> Ingredient.of(net.minecraft.world.item.Items.NETHERITE_INGOT),
+        () -> Ingredient.of(Items.NETHERITE_INGOT),
         List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath("mio_icif", "heavy_quantum"))),
         3.0F,
         0.1F
@@ -65,7 +66,7 @@ public class MioIcifArmorMaterials {
         }),
         25,
         SoundEvents.ARMOR_EQUIP_NETHERITE,
-        () -> Ingredient.of(net.minecraft.world.item.Items.NETHERITE_INGOT),
+        () -> Ingredient.of(Items.NETHERITE_INGOT),
         List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath("mio_icif", "advanced_quantum"))),
         3.0F,
         0.1F
@@ -104,7 +105,7 @@ public class MioIcifArmorMaterials {
         }),
         10,
         SoundEvents.ARMOR_EQUIP_DIAMOND,
-        () -> Ingredient.of(net.minecraft.world.item.Items.DIAMOND),
+        () -> Ingredient.of(Items.DIAMOND),
         List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath("mio_icif", "nano")),
             new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_accent"))),
         2.0F,

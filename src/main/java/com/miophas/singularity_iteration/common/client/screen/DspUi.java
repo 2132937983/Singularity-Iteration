@@ -4,6 +4,9 @@ package com.miophas.singularity_iteration.common.client.screen;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.Locale;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * Infographic drawing kit for the "holographic display" panels (energy terminal, equipment
@@ -17,7 +20,7 @@ public final class DspUi {
     public static final int CYAN = 0xFF5FD3F5, CYAN_DIM = 0xFF3F8BA6, ORANGE = 0xFFF5A23C, GREEN = 0xFF63D88A,
         RED = 0xFFF05A5A, VIOLET = 0xFFA98BF5, TEXT = 0xFFE6F4FA, TEXT_DIM = 0xFF7F9AAB;
 
-    private static void rect(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m,
+    private static void rect(VertexConsumer vc, org.joml.Matrix4f m,
                              int x1, int y1, int x2, int y2, int color) {
         if (x2 <= x1 || y2 <= y1) return;
         vc.addVertex(m, x1, y1, 0).setColor(color);
@@ -29,7 +32,7 @@ public final class DspUi {
     /** Dark display screen with a 1px frame, corner brackets and a faint grid. */
     public static void screen(GuiGraphics g, int x, int y, int w, int h) {
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         rect(vc, m, x, y, x + w, y + h, 0xFF56606A);
         rect(vc, m, x + 1, y + 1, x + w - 1, y + h - 1, BG);
         int gyEnd = y + Math.min(h - 1, 12);
@@ -46,7 +49,7 @@ public final class DspUi {
         g.flush();
     }
 
-    private static void corner(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m, int x, int y, int dx, int dy) {
+    private static void corner(VertexConsumer vc, org.joml.Matrix4f m, int x, int y, int dx, int dy) {
         for (int i = 0; i < 4; i++) {
             rect(vc, m, x + i * dx, y, x + i * dx + 1, y + 1, CYAN_DIM);
             rect(vc, m, x, y + i * dy, x + 1, y + i * dy + 1, CYAN_DIM);
@@ -69,7 +72,7 @@ public final class DspUi {
         float f = Mth.clamp(fraction, 0, 1);
         int steps = Math.max(24, r * 6);
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         for (int i = 0; i <= steps; i++) {
             float p = i / (float) steps;
             double ang = Math.toRadians(135 + p * 270);
@@ -89,7 +92,7 @@ public final class DspUi {
         float step = w / (float) n;
         int prev = -1;
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         int fillCol = (color & 0x00FFFFFF) | 0x38000000;
         for (int i = 0; i < n; i++) {
             int x0 = x + (int) (i * step), x1 = Math.max(x0 + 1, x + (int) ((i + 1) * step));
@@ -108,7 +111,7 @@ public final class DspUi {
         int n = values.length;
         float step = w / (float) n;
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var vc = g.bufferSource().getBuffer(RenderType.gui());
         for (int i = 0; i < n; i += 2) {
             int x0 = x + (int) (i * step);
             int v = y + h - 1 - Math.round((h - 1) * Mth.clamp(values[i] / Math.max(1e-6F, max), 0, 1));
@@ -137,11 +140,11 @@ public final class DspUi {
     /** Compact number: 12.3k, 4.56M ... */
     public static String compact(double v) {
         double a = Math.abs(v);
-        if (a >= 1e9) return String.format(java.util.Locale.ROOT, "%.2fG", v / 1e9);
-        if (a >= 1e6) return String.format(java.util.Locale.ROOT, "%.2fM", v / 1e6);
-        if (a >= 1e4) return String.format(java.util.Locale.ROOT, "%.1fk", v / 1e3);
-        if (a >= 100) return String.format(java.util.Locale.ROOT, "%.0f", v);
-        return String.format(java.util.Locale.ROOT, "%.1f", v);
+        if (a >= 1e9) return String.format(Locale.ROOT, "%.2fG", v / 1e9);
+        if (a >= 1e6) return String.format(Locale.ROOT, "%.2fM", v / 1e6);
+        if (a >= 1e4) return String.format(Locale.ROOT, "%.1fk", v / 1e3);
+        if (a >= 100) return String.format(Locale.ROOT, "%.0f", v);
+        return String.format(Locale.ROOT, "%.1f", v);
     }
 
     /** m:ss / h:mm:ss for a duration in seconds; "∞" when not depleting. */
@@ -149,7 +152,7 @@ public final class DspUi {
         if (!Double.isFinite(seconds) || seconds < 0) return "∞";
         long s = Math.round(seconds);
         if (s >= 360000) return ">99h";
-        if (s >= 3600) return String.format(java.util.Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
-        return String.format(java.util.Locale.ROOT, "%d:%02d", s / 60, s % 60);
+        if (s >= 3600) return String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+        return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
     }
 }

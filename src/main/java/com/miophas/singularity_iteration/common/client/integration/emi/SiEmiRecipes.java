@@ -50,6 +50,10 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
+import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
+import com.miophas.singularity_iteration.common.client.integration.MachineRecipeViews;
+import java.util.HashMap;
+import net.minecraft.world.item.Items;
 
 /**
  * 0.1.11.209: the native EMI pages that only the JEI plugin had. EMI does not call the JEI plugin of a mod that has an
@@ -119,7 +123,7 @@ public final class SiEmiRecipes {
         }
         guarded("lathe", () -> {
             // 0.1.11.299: the tools of a material found once (each shape walked the whole item registry)
-            java.util.Map<Object, EmiIngredient> tools = new java.util.HashMap<>();
+            Map<Object, EmiIngredient> tools = new HashMap<>();
             LatheShapes.all().forEach(shape -> registry.addRecipe(lathe(shape, tools)));
         });
         guarded("cannerTank", () -> {
@@ -154,7 +158,7 @@ public final class SiEmiRecipes {
     private static SiEmiRecipe neutronPolymerizer(RecipeHolder<NeutronPolymerizerRecipe> holder) {
         // 0.1.11.217: the shared one-in-one-out page (SiEmiMachines) with the shared data
         return SiEmiMachines.itemMachine(NEUTRON_POLYMERIZER, id("neutron_polymerizer", holder),
-            com.miophas.singularity_iteration.common.client.integration.MachineRecipeViews.neutronPolymerizer(holder.value()));
+            MachineRecipeViews.neutronPolymerizer(holder.value()));
     }
 
     // ---- Oil Refinery: [item][fluid] ==> [fluid], 1:1 by volume per cycle
@@ -212,7 +216,7 @@ public final class SiEmiRecipes {
 
     // ---- Lathe: [blank] + [tool] ==> [part]
 
-    private static SiEmiRecipe lathe(LatheShapes.Shape shape, java.util.Map<Object, EmiIngredient> toolsOf) {
+    private static SiEmiRecipe lathe(LatheShapes.Shape shape, Map<Object, EmiIngredient> toolsOf) {
         ItemStack blankStack = RecipeViews.latheBlank(shape.material());
         EmiStack blank = EmiStack.of(blankStack);
         EmiIngredient tools = toolsOf.computeIfAbsent(shape.material(), m -> SiEmi.items(RecipeViews.latheTools(blankStack)));
@@ -410,7 +414,7 @@ public final class SiEmiRecipes {
     private static void info(EmiRegistry registry) {
         List<EmiIngredient> cables = new ArrayList<>();
         for (var block : BuiltInRegistries.BLOCK)
-            if (block instanceof com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire && block.asItem() != net.minecraft.world.item.Items.AIR)
+            if (block instanceof mio_icif_block_wire && block.asItem() != Items.AIR)
                 cables.add(EmiStack.of(block));
         if (!cables.isEmpty()) registry.addRecipe(new EmiInfoRecipe(cables, List.of(
             Component.translatable("jei.mio_icif.cable_info.rating"),

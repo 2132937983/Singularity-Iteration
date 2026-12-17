@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.exchange;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 0.1.10.42: the rules of the wealth ranking (follow-up proposal item 2, Q12). Pure (the offline harness runs it).
@@ -71,7 +72,7 @@ public final class WealthRules {
         List<Player> ranked = new ArrayList<>();
         for (Player p : players) if (p.value() != 0 || p.id().equals(me)) ranked.add(p);
         ranked.sort(Comparator.comparingLong((Player p) -> p.value()).reversed()
-            .thenComparing(p -> p.name().toLowerCase(java.util.Locale.ROOT)).thenComparing(Player::id));
+            .thenComparing(p -> p.name().toLowerCase(Locale.ROOT)).thenComparing(Player::id));
         List<Place> out = new ArrayList<>();
         int myRank = 0, rank = 0;
         long myValue = 0, last = 0;

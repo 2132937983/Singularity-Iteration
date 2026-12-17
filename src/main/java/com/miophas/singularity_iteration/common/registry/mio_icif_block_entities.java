@@ -117,6 +117,71 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
+import com.miophas.singularity_iteration.common.blockentity.batbox.GesuInductionPortBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.batbox.TesuControllerBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.batbox.TesuInductionPortBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.batbox.TesuInputPortBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.batbox.TesuOutputPortBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.batbox.TesuRelayBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessPortBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_adviron_tank_entity;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_block_foam_entity;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_bronze_tank_entity;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_iridium_tank_entity;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_iron_tank_entity;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_titanium_tank_entity;
+import com.miophas.singularity_iteration.common.blockentity.checker.mio_icif_checker;
+import com.miophas.singularity_iteration.common.blockentity.crop.mio_icif_crop_entity;
+import com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.fusion.FusionItemPortBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.fusion.FusionPowerPortBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelFluidPortBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelPowerPortBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_creative_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_steam_turbine;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_unlimit_generator;
+import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_rt_heat_generator;
+import com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_dimension_oil_rig_core_entity;
+import com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_base_entity;
+import com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_core_entity;
+import com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_input_entity;
+import com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_output_entity;
+import com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_panel_entity;
+import com.miophas.singularity_iteration.common.blockentity.producer.ResinCollectorBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.producer.TradeBoxBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.producer.TradeTerminalBlockEntity;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_centrifuge_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_harvest_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_induction_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_core_entity;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_input_iv_entity;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_scrap_entity;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_tank_entity;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matron_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matter_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_megnetizer;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_neutron_polymerizer;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_recycler_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_teleporter_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_tesla;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_access_hatch;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_fluid_port;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_nuke;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_steam_reactor;
+import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_steam_reactor_chamber;
+import com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyTerminalBlockEntity;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
+import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay;
 
 @SuppressWarnings("null")
 public class mio_icif_block_entities {
@@ -266,77 +331,77 @@ public class mio_icif_block_entities {
     // 注册 mfsu 方块实体类型
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_mfsu_entity>> MFSU = 
         BLOCK_ENTITIES.register("mfsu", () -> 
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_mfsu_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.MFSU.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_mfsu_entity(pos, state), mio_icif_blocks.MFSU.get()).build(null));
 
     // 注册 mfe 方块实体类型
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_mfe_entity>> MFE = 
         BLOCK_ENTITIES.register("mfe", () -> 
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_mfe_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.MFE.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_mfe_entity(pos, state), mio_icif_blocks.MFE.get()).build(null));
 
     // 注册 cesu 方块实体类型
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_cesu_entity>> CESU = 
         BLOCK_ENTITIES.register("cesu", () -> 
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_cesu_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.CESU.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_cesu_entity(pos, state), mio_icif_blocks.CESU.get()).build(null));
 
     // 注册 LESU 方块实体类型
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_lesu_entity>> LESU = 
         BLOCK_ENTITIES.register("lesu", () -> 
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_lesu_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.LESU.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_lesu_entity(pos, state), mio_icif_blocks.LESU.get()).build(null));
 
     // 注册 LESU 充电仓 方块实体类型
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_lesu_charger_entity>> LESU_CHARGER =
         BLOCK_ENTITIES.register("lesu_charger", () ->
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_lesu_charger_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.LESU_CHARGER.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_lesu_charger_entity(pos, state), mio_icif_blocks.LESU_CHARGER.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_eesu_entity>> EESU = 
         BLOCK_ENTITIES.register("eesu", () -> 
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_eesu_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.EESU.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_eesu_entity(pos, state), mio_icif_blocks.EESU.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_eesu_charger_entity>> EESU_CHARGER =
         BLOCK_ENTITIES.register("eesu_charger", () ->
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_eesu_charger_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.EESU_CHARGER.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_eesu_charger_entity(pos, state), mio_icif_blocks.EESU_CHARGER.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_gesu_core_entity>> GESU_CORE = 
         BLOCK_ENTITIES.register("gesu_core", () -> 
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_gesu_core_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.GESU_CORE.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_gesu_core_entity(pos, state), mio_icif_blocks.GESU_CORE.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_gesu_input_iv_entity>> GESU_INPUT_IV = 
         BLOCK_ENTITIES.register("gesu_input_iv", () -> 
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_gesu_input_iv_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.GESU_INPUT_IV.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_gesu_input_iv_entity(pos, state), mio_icif_blocks.GESU_INPUT_IV.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_gesu_output_iv_entity>> GESU_OUTPUT_IV = 
         BLOCK_ENTITIES.register("gesu_output_iv", () -> 
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_gesu_output_iv_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.GESU_OUTPUT_IV.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_gesu_output_iv_entity(pos, state), mio_icif_blocks.GESU_OUTPUT_IV.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_gesu_output_luv_entity>> GESU_OUTPUT_LUV = 
         BLOCK_ENTITIES.register("gesu_output_luv", () -> 
-            BlockEntityType.Builder.of((pos, state) -> new mio_icif_gesu_output_luv_entity(pos, state), com.miophas.singularity_iteration.common.registry.mio_icif_blocks.GESU_OUTPUT_LUV.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_gesu_output_luv_entity(pos, state), mio_icif_blocks.GESU_OUTPUT_LUV.get()).build(null));
 
     // 0.1.11.157: TESU (太级储电罐)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.batbox.TesuControllerBlockEntity>> TESU_CONTROLLER =
-        BLOCK_ENTITIES.register("tesu_controller", () -> BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.batbox.TesuControllerBlockEntity::new,
-            com.miophas.singularity_iteration.common.registry.mio_icif_blocks.TESU_CONTROLLER.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.batbox.TesuInputPortBlockEntity>> TESU_INPUT =
-        BLOCK_ENTITIES.register("tesu_input", () -> BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.batbox.TesuInputPortBlockEntity::new,
-            com.miophas.singularity_iteration.common.registry.mio_icif_blocks.TESU_INPUT.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.batbox.TesuOutputPortBlockEntity>> TESU_OUTPUT =
-        BLOCK_ENTITIES.register("tesu_output", () -> BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.batbox.TesuOutputPortBlockEntity::new,
-            com.miophas.singularity_iteration.common.registry.mio_icif_blocks.TESU_OUTPUT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TesuControllerBlockEntity>> TESU_CONTROLLER =
+        BLOCK_ENTITIES.register("tesu_controller", () -> BlockEntityType.Builder.of(TesuControllerBlockEntity::new,
+            mio_icif_blocks.TESU_CONTROLLER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TesuInputPortBlockEntity>> TESU_INPUT =
+        BLOCK_ENTITIES.register("tesu_input", () -> BlockEntityType.Builder.of(TesuInputPortBlockEntity::new,
+            mio_icif_blocks.TESU_INPUT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TesuOutputPortBlockEntity>> TESU_OUTPUT =
+        BLOCK_ENTITIES.register("tesu_output", () -> BlockEntityType.Builder.of(TesuOutputPortBlockEntity::new,
+            mio_icif_blocks.TESU_OUTPUT.get()).build(null));
 
     // 0.1.11.158: the TESU wireless field
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessPortBlockEntity>> TESU_WIRELESS_PORT =
-        BLOCK_ENTITIES.register("tesu_wireless_port", () -> BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessPortBlockEntity::new,
-            com.miophas.singularity_iteration.common.registry.mio_icif_blocks.TESU_WIRELESS_PORT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TesuWirelessPortBlockEntity>> TESU_WIRELESS_PORT =
+        BLOCK_ENTITIES.register("tesu_wireless_port", () -> BlockEntityType.Builder.of(TesuWirelessPortBlockEntity::new,
+            mio_icif_blocks.TESU_WIRELESS_PORT.get()).build(null));
     // 0.1.11.206: the wireless induction ports
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.batbox.GesuInductionPortBlockEntity>> GESU_INDUCTION_PORT =
-        BLOCK_ENTITIES.register("gesu_induction_port", () -> BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.batbox.GesuInductionPortBlockEntity::new,
-            com.miophas.singularity_iteration.common.registry.mio_icif_blocks.GESU_INDUCTION_PORT.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.batbox.TesuInductionPortBlockEntity>> TESU_INDUCTION_PORT =
-        BLOCK_ENTITIES.register("tesu_induction_port", () -> BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.batbox.TesuInductionPortBlockEntity::new,
-            com.miophas.singularity_iteration.common.registry.mio_icif_blocks.TESU_INDUCTION_PORT.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.batbox.TesuRelayBlockEntity>> TESU_RELAY =
-        BLOCK_ENTITIES.register("tesu_relay", () -> BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.batbox.TesuRelayBlockEntity::new,
-            com.miophas.singularity_iteration.common.registry.mio_icif_blocks.TESU_RELAY.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GesuInductionPortBlockEntity>> GESU_INDUCTION_PORT =
+        BLOCK_ENTITIES.register("gesu_induction_port", () -> BlockEntityType.Builder.of(GesuInductionPortBlockEntity::new,
+            mio_icif_blocks.GESU_INDUCTION_PORT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TesuInductionPortBlockEntity>> TESU_INDUCTION_PORT =
+        BLOCK_ENTITIES.register("tesu_induction_port", () -> BlockEntityType.Builder.of(TesuInductionPortBlockEntity::new,
+            mio_icif_blocks.TESU_INDUCTION_PORT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TesuRelayBlockEntity>> TESU_RELAY =
+        BLOCK_ENTITIES.register("tesu_relay", () -> BlockEntityType.Builder.of(TesuRelayBlockEntity::new,
+            mio_icif_blocks.TESU_RELAY.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_wireless_power_transmission_node>> WIRELESS_POWER_TRANSMISSION_NODE =
         BLOCK_ENTITIES.register("wireless_power_transmission_node", () ->
@@ -356,13 +421,13 @@ public class mio_icif_block_entities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<IndependentSpecialCableBlockEntity>> WIRE_BREAKER =
         BLOCK_ENTITIES.register("wire_breaker", () ->
             BlockEntityType.Builder.of((pos, state) -> new IndependentSpecialCableBlockEntity(mio_icif_block_entities.WIRE_BREAKER.get(), pos, state,
-                    com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay.Kind.BREAKER),
+                    ProtectionRelay.Kind.BREAKER),
                 mio_icif_blocks.WIRE_BREAKER.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<IndependentSpecialCableBlockEntity>> WIRE_FUSE =
         BLOCK_ENTITIES.register("wire_fuse", () ->
             BlockEntityType.Builder.of((pos, state) -> new IndependentSpecialCableBlockEntity(mio_icif_block_entities.WIRE_FUSE.get(), pos, state,
-                    com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay.Kind.FUSE),
+                    ProtectionRelay.Kind.FUSE),
                 mio_icif_blocks.WIRE_FUSE.get()).build(null));
 
  // Register the electric furnace block entity type
@@ -696,47 +761,47 @@ public class mio_icif_block_entities {
     // 变压器方块实体类型：工厂统一委托 TransformerEntities，保证放置 / 读档 / 客户端重建得到同一实体类。
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> TRANSFORMER_LV_MV =
         BLOCK_ENTITIES.register("transformer_lv_mv", () ->
-            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.create(
-                    com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.Tier.LV_MV, pos, state),
+            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> TransformerEntities.create(
+                    TransformerEntities.Tier.LV_MV, pos, state),
                 mio_icif_blocks.TRANSFORMER_LV_MV.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> TRANSFORMER_MV_HV =
         BLOCK_ENTITIES.register("transformer_mv_hv", () ->
-            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.create(
-                    com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.Tier.MV_HV, pos, state),
+            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> TransformerEntities.create(
+                    TransformerEntities.Tier.MV_HV, pos, state),
                 mio_icif_blocks.TRANSFORMER_MV_HV.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> TRANSFORMER_HV_EV =
         BLOCK_ENTITIES.register("transformer_hv_ev", () ->
-            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.create(
-                    com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.Tier.HV_EV, pos, state),
+            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> TransformerEntities.create(
+                    TransformerEntities.Tier.HV_EV, pos, state),
                 mio_icif_blocks.TRANSFORMER_HV_EV.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> TRANSFORMER_EV_SC =
         BLOCK_ENTITIES.register("transformer_ev_sc", () ->
-            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.create(
-                    com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.Tier.EV_SC, pos, state),
+            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> TransformerEntities.create(
+                    TransformerEntities.Tier.EV_SC, pos, state),
                 mio_icif_blocks.TRANSFORMER_EV_SC.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> TRANSFORMER_IV_LUV =
         BLOCK_ENTITIES.register("transformer_iv_luv", () ->
-            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.create(
-                    com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.Tier.IV_LUV, pos, state),
+            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> TransformerEntities.create(
+                    TransformerEntities.Tier.IV_LUV, pos, state),
                 mio_icif_blocks.TRANSFORMER_IV_LUV.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> TRANSFORMER_LUV_ZPMV =
         BLOCK_ENTITIES.register("transformer_luv_zpmv", () ->
-            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.create(
-                    com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.Tier.LUV_ZPMV, pos, state),
+            BlockEntityType.Builder.<BlockEntity>of((pos, state) -> TransformerEntities.create(
+                    TransformerEntities.Tier.LUV_ZPMV, pos, state),
                 mio_icif_blocks.TRANSFORMER_LUV_ZPMV.get()).build(null));
 
 
     // 注册变压器 MenuType，所有变压器共用同一GUI
 
     // 注册 检测器 方块实体类型
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.checker.mio_icif_checker>> CHECKER_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_checker>> CHECKER_ENTITY_TYPE =
         BLOCK_ENTITIES.register("checker", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.checker.mio_icif_checker::new, mio_icif_blocks.CHECKER.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_checker::new, mio_icif_blocks.CHECKER.get()).build(null));
 
     // 注册 未来交易机 MenuType
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_future_elc>> FUTURE_ELC_ENTITY_TYPE =
@@ -744,14 +809,14 @@ public class mio_icif_block_entities {
             BlockEntityType.Builder.of(mio_icif_future_elc::new, mio_icif_blocks.FUTURE_ELC.get()).build(null));
 
     // 0.1.10.27 (X2): the Trade Terminal
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.TradeTerminalBlockEntity>> TRADE_TERMINAL_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TradeTerminalBlockEntity>> TRADE_TERMINAL_ENTITY_TYPE =
         BLOCK_ENTITIES.register("trade_terminal", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.TradeTerminalBlockEntity::new, mio_icif_blocks.TRADE_TERMINAL.get()).build(null));
+            BlockEntityType.Builder.of(TradeTerminalBlockEntity::new, mio_icif_blocks.TRADE_TERMINAL.get()).build(null));
 
     // 0.1.10.42: the Trade Boxes (one type; the block gives the tier)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.TradeBoxBlockEntity>> TRADE_BOX_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TradeBoxBlockEntity>> TRADE_BOX_ENTITY_TYPE =
         BLOCK_ENTITIES.register("trade_box", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.TradeBoxBlockEntity::new, mio_icif_blocks.TRADE_BOX.get(),
+            BlockEntityType.Builder.of(TradeBoxBlockEntity::new, mio_icif_blocks.TRADE_BOX.get(),
                 mio_icif_blocks.TRADE_BOX_ADVANCED.get()).build(null));
 
     // 注册热源流体 MenuType
@@ -782,23 +847,23 @@ public class mio_icif_block_entities {
     // 注册封装机 MenuType
 
     // 注册 采矿机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity>> MINER_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MinerBlockEntity>> MINER_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("miner_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity::new, mio_icif_blocks.MINER_ELC.get()).build(null));
+            BlockEntityType.Builder.of(MinerBlockEntity::new, mio_icif_blocks.MINER_ELC.get()).build(null));
 
     // 注册采矿机 MenuType
 
     // 注册 高级采矿机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity>> ADVANCED_MINER_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AdvancedMinerBlockEntity>> ADVANCED_MINER_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("advanced_miner_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity::new, mio_icif_blocks.ADVANCED_MINER_ELC.get()).build(null));
+            BlockEntityType.Builder.of(AdvancedMinerBlockEntity::new, mio_icif_blocks.ADVANCED_MINER_ELC.get()).build(null));
 
     // 注册高级采矿机 MenuType
 
     // 注册 pump elc MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc>> PUMP_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_pump_elc>> PUMP_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("pump_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc::new, mio_icif_blocks.PUMP_ELC.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_pump_elc::new, mio_icif_blocks.PUMP_ELC.get()).build(null));
 
     // 注册电解机 MenuType
 
@@ -810,54 +875,54 @@ public class mio_icif_block_entities {
     // 注册 回收机 MenuType
 
     // 注册 回收机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_recycler_elc>> RECYCLER_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_recycler_elc>> RECYCLER_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("recycler_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_recycler_elc::new, mio_icif_blocks.RECYCLER_ELC.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_recycler_elc::new, mio_icif_blocks.RECYCLER_ELC.get()).build(null));
 
     // 注册回收机 MenuType
 
  // Register the induction furnace block entity type
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_induction_elc>> INDUCTION_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_induction_elc>> INDUCTION_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("induction_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_induction_elc::new, mio_icif_blocks.INDUCTION_ELC.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_induction_elc::new, mio_icif_blocks.INDUCTION_ELC.get()).build(null));
 
     // 注册感应炉 MenuType
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matter_elc>> MATTER_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_matter_elc>> MATTER_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("matter_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matter_elc::new, mio_icif_blocks.MATTER_ELC.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_matter_elc::new, mio_icif_blocks.MATTER_ELC.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_core_entity>> LARGE_FABRICATOR_CORE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_large_fabricator_core_entity>> LARGE_FABRICATOR_CORE =
         BLOCK_ENTITIES.register("large_fabricator_core", () ->
-            BlockEntityType.Builder.of((pos, state) -> new com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_core_entity(pos, state), mio_icif_blocks.LARGE_FABRICATOR_CORE.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_large_fabricator_core_entity(pos, state), mio_icif_blocks.LARGE_FABRICATOR_CORE.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_input_iv_entity>> LARGE_FABRICATOR_INPUT_IV =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_large_fabricator_input_iv_entity>> LARGE_FABRICATOR_INPUT_IV =
         BLOCK_ENTITIES.register("large_fabricator_input_iv", () ->
-            BlockEntityType.Builder.of((pos, state) -> new com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_input_iv_entity(pos, state), mio_icif_blocks.LARGE_FABRICATOR_INPUT_IV.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_large_fabricator_input_iv_entity(pos, state), mio_icif_blocks.LARGE_FABRICATOR_INPUT_IV.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_tank_entity>> LARGE_FABRICATOR_TANK =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_large_fabricator_tank_entity>> LARGE_FABRICATOR_TANK =
         BLOCK_ENTITIES.register("large_fabricator_tank", () ->
-            BlockEntityType.Builder.of((pos, state) -> new com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_tank_entity(pos, state), mio_icif_blocks.LARGE_FABRICATOR_TANK.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_large_fabricator_tank_entity(pos, state), mio_icif_blocks.LARGE_FABRICATOR_TANK.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_scrap_entity>> LARGE_FABRICATOR_SCRAP =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_large_fabricator_scrap_entity>> LARGE_FABRICATOR_SCRAP =
         BLOCK_ENTITIES.register("large_fabricator_scrap", () ->
-            BlockEntityType.Builder.of((pos, state) -> new com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_scrap_entity(pos, state), mio_icif_blocks.LARGE_FABRICATOR_SCRAP.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_large_fabricator_scrap_entity(pos, state), mio_icif_blocks.LARGE_FABRICATOR_SCRAP.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_neutron_polymerizer>> NEUTRON_POLYMERIZER_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_neutron_polymerizer>> NEUTRON_POLYMERIZER_ENTITY_TYPE =
         BLOCK_ENTITIES.register("neutron_polymerizer", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_neutron_polymerizer::new, mio_icif_blocks.NEUTRON_POLYMERIZER.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_neutron_polymerizer::new, mio_icif_blocks.NEUTRON_POLYMERIZER.get()).build(null));
 
     // 注册 unlimit generator 方块实体类型
 
     // 注册 unlimit generator 方块实体类型
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_unlimit_generator>> UNLIMIT_GENERATOR_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_unlimit_generator>> UNLIMIT_GENERATOR_ENTITY_TYPE =
         BLOCK_ENTITIES.register("unlimit_generator", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_unlimit_generator::new, mio_icif_blocks.UNLIMIT_GENERATOR.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_unlimit_generator::new, mio_icif_blocks.UNLIMIT_GENERATOR.get()).build(null));
 
     // 0.1.10.11: Creative Generator
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_creative_generator>> CREATIVE_GENERATOR_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_creative_generator>> CREATIVE_GENERATOR_ENTITY_TYPE =
         BLOCK_ENTITIES.register("creative_generator", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_creative_generator::new, mio_icif_blocks.CREATIVE_GENERATOR.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_creative_generator::new, mio_icif_blocks.CREATIVE_GENERATOR.get()).build(null));
 
     // 注册 金属成型机 MenuType
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_metal_former>> METAL_FORMER_ENTITY_TYPE =
@@ -871,9 +936,9 @@ public class mio_icif_block_entities {
     // 注册 离心机 MenuType
 
     // 注册 离心机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_centrifuge_elc>> CENTRIFUGE_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_centrifuge_elc>> CENTRIFUGE_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("centrifuge_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_centrifuge_elc::new, mio_icif_blocks.CENTRIFUGE_ELC.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_centrifuge_elc::new, mio_icif_blocks.CENTRIFUGE_ELC.get()).build(null));
 
     // 注册 nuclear reactor generator 方块实体类型
 
@@ -883,52 +948,52 @@ public class mio_icif_block_entities {
             BlockEntityType.Builder.of(mio_icif_nuclear_reactor_generator::new, mio_icif_blocks.NUCLEAR_REACTOR_GENERATOR.get()).build(null));
 
     // 注册 反应堆舱 方块实体类型
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber>> REACTOR_CHAMBER_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_reactor_chamber>> REACTOR_CHAMBER_ENTITY_TYPE =
         BLOCK_ENTITIES.register("reactor_chamber", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber::new, mio_icif_blocks.REACTOR_CHAMBER.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_reactor_chamber::new, mio_icif_blocks.REACTOR_CHAMBER.get()).build(null));
 
     // 0.1.10.36: the steam reactor and its chamber
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_steam_reactor>> STEAM_REACTOR_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_steam_reactor>> STEAM_REACTOR_ENTITY_TYPE =
         BLOCK_ENTITIES.register("steam_reactor", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_steam_reactor::new, mio_icif_blocks.STEAM_REACTOR.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_steam_reactor_chamber>> STEAM_REACTOR_CHAMBER_ENTITY_TYPE =
+            BlockEntityType.Builder.of(mio_icif_steam_reactor::new, mio_icif_blocks.STEAM_REACTOR.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_steam_reactor_chamber>> STEAM_REACTOR_CHAMBER_ENTITY_TYPE =
         BLOCK_ENTITIES.register("steam_reactor_chamber", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_steam_reactor_chamber::new, mio_icif_blocks.STEAM_REACTOR_CHAMBER.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_steam_turbine>> STEAM_TURBINE_ENTITY_TYPE =
+            BlockEntityType.Builder.of(mio_icif_steam_reactor_chamber::new, mio_icif_blocks.STEAM_REACTOR_CHAMBER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_steam_turbine>> STEAM_TURBINE_ENTITY_TYPE =
         BLOCK_ENTITIES.register("steam_turbine", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_steam_turbine::new, mio_icif_blocks.STEAM_TURBINE.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_steam_turbine::new, mio_icif_blocks.STEAM_TURBINE.get()).build(null));
     // 0.1.10.39: the Steam Tunnel
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelBlockEntity>> STEAM_TUNNEL_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SteamTunnelBlockEntity>> STEAM_TUNNEL_ENTITY_TYPE =
         BLOCK_ENTITIES.register("steam_tunnel", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelBlockEntity::new, mio_icif_blocks.STEAM_TUNNEL.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelFluidPortBlockEntity>> STEAM_TUNNEL_FLUID_PORT_ENTITY_TYPE =
+            BlockEntityType.Builder.of(SteamTunnelBlockEntity::new, mio_icif_blocks.STEAM_TUNNEL.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SteamTunnelFluidPortBlockEntity>> STEAM_TUNNEL_FLUID_PORT_ENTITY_TYPE =
         BLOCK_ENTITIES.register("steam_tunnel_fluid_port", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelFluidPortBlockEntity::new, mio_icif_blocks.STEAM_TUNNEL_FLUID_PORT.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelPowerPortBlockEntity>> STEAM_TUNNEL_POWER_PORT_ENTITY_TYPE =
+            BlockEntityType.Builder.of(SteamTunnelFluidPortBlockEntity::new, mio_icif_blocks.STEAM_TUNNEL_FLUID_PORT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SteamTunnelPowerPortBlockEntity>> STEAM_TUNNEL_POWER_PORT_ENTITY_TYPE =
         BLOCK_ENTITIES.register("steam_tunnel_power_port", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.generator.SteamTunnelPowerPortBlockEntity::new, mio_icif_blocks.STEAM_TUNNEL_POWER_PORT.get()).build(null));
+            BlockEntityType.Builder.of(SteamTunnelPowerPortBlockEntity::new, mio_icif_blocks.STEAM_TUNNEL_POWER_PORT.get()).build(null));
     // 0.1.11.92: the fusion reactor's controller and power output port
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity>> FUSION_CONTROLLER_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FusionControllerBlockEntity>> FUSION_CONTROLLER_ENTITY_TYPE =
         BLOCK_ENTITIES.register("fusion_controller", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity::new, mio_icif_blocks.FUSION_CONTROLLER.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.fusion.FusionPowerPortBlockEntity>> FUSION_POWER_PORT_ENTITY_TYPE =
+            BlockEntityType.Builder.of(FusionControllerBlockEntity::new, mio_icif_blocks.FUSION_CONTROLLER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FusionPowerPortBlockEntity>> FUSION_POWER_PORT_ENTITY_TYPE =
         BLOCK_ENTITIES.register("fusion_power_port", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.fusion.FusionPowerPortBlockEntity::new, mio_icif_blocks.FUSION_POWER_PORT.get()).build(null));
+            BlockEntityType.Builder.of(FusionPowerPortBlockEntity::new, mio_icif_blocks.FUSION_POWER_PORT.get()).build(null));
     // 0.1.11.97: the fuel injection port and the disruption mitigation port (slots of their own and a screen)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.fusion.FusionItemPortBlockEntity>> FUSION_ITEM_PORT_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FusionItemPortBlockEntity>> FUSION_ITEM_PORT_ENTITY_TYPE =
         BLOCK_ENTITIES.register("fusion_item_port", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.fusion.FusionItemPortBlockEntity::new, mio_icif_blocks.FUSION_FUEL_PORT.get(),
+            BlockEntityType.Builder.of(FusionItemPortBlockEntity::new, mio_icif_blocks.FUSION_FUEL_PORT.get(),
                 mio_icif_blocks.FUSION_MITIGATION_PORT.get()).build(null));
 
     // 注册 reactor fluid port 方块实体类型
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_fluid_port>> REACTOR_FLUID_PORT_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_reactor_fluid_port>> REACTOR_FLUID_PORT_ENTITY_TYPE =
         BLOCK_ENTITIES.register("reactor_fluid_port", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_fluid_port::new, mio_icif_blocks.REACTOR_FLUID_PORT.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_reactor_fluid_port::new, mio_icif_blocks.REACTOR_FLUID_PORT.get()).build(null));
 
     // 注册 reactor access hatch MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_access_hatch>> REACTOR_ACCESS_HATCH_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_reactor_access_hatch>> REACTOR_ACCESS_HATCH_ENTITY_TYPE =
         BLOCK_ENTITIES.register("reactor_access_hatch", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_access_hatch::new, mio_icif_blocks.REACTOR_ACCESS_HATCH.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_reactor_access_hatch::new, mio_icif_blocks.REACTOR_ACCESS_HATCH.get()).build(null));
 
     // 注册 红石反应堆冷却液注入器 MenuType
 
@@ -954,9 +1019,9 @@ public class mio_icif_block_entities {
             BlockEntityType.Builder.of(mio_icif_terra_elc::new, mio_icif_blocks.TERRA_ELC.get()).build(null));
 
     // 注册 核弹 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_nuke>> NUKE_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_reactor_nuke>> NUKE_ENTITY_TYPE =
         BLOCK_ENTITIES.register("nuke", () ->
-            BlockEntityType.Builder.of((pos, state) -> new com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_nuke(pos, state), mio_icif_blocks.NUKE.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> new mio_icif_reactor_nuke(pos, state), mio_icif_blocks.NUKE.get()).build(null));
 
     // 注册 RTG 发电机 MenuType
 
@@ -968,59 +1033,59 @@ public class mio_icif_block_entities {
     // 注册 rt heat generator MenuType
 
     // 注册 rt heat generator MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_rt_heat_generator>> RT_HEAT_GENERATOR =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_rt_heat_generator>> RT_HEAT_GENERATOR =
         BLOCK_ENTITIES.register("rt_heat_generator", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_rt_heat_generator::new, mio_icif_blocks.RT_HEAT_GENERATOR.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_rt_heat_generator::new, mio_icif_blocks.RT_HEAT_GENERATOR.get()).build(null));
 
     // 注册 磁化机 MenuType
 
     // 注册 磁化机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_megnetizer>> MAGNETIZER_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_megnetizer>> MAGNETIZER_ENTITY_TYPE =
         BLOCK_ENTITIES.register("magnetizer", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_megnetizer::new, mio_icif_blocks.MAGNETIZER.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_megnetizer::new, mio_icif_blocks.MAGNETIZER.get()).build(null));
 
     // 注册 特斯拉线圈 方块实体类型
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_tesla>> TESLA_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_tesla>> TESLA_ENTITY_TYPE =
         BLOCK_ENTITIES.register("tesla", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_tesla::new, mio_icif_blocks.TESLA.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_tesla::new, mio_icif_blocks.TESLA.get()).build(null));
 
     // Laser defence towers share one entity class, parameterised by spec.
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyTerminalBlockEntity>> ENERGY_TERMINAL =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EnergyTerminalBlockEntity>> ENERGY_TERMINAL =
         BLOCK_ENTITIES.register("energy_terminal", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyTerminalBlockEntity::new, mio_icif_blocks.ENERGY_TERMINAL.get()).build(null));
+            BlockEntityType.Builder.of(EnergyTerminalBlockEntity::new, mio_icif_blocks.ENERGY_TERMINAL.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower>> LASER_DEFENSE_TOWER_ENTITY_TYPE =
-        BLOCK_ENTITIES.register("laser_defense_tower", () -> BlockEntityType.Builder.<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower>of(
-            (pos, state) -> new com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower(mio_icif_block_entities.LASER_DEFENSE_TOWER_ENTITY_TYPE.get(), pos, state, com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower.GROUND),
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_laser_tower>> LASER_DEFENSE_TOWER_ENTITY_TYPE =
+        BLOCK_ENTITIES.register("laser_defense_tower", () -> BlockEntityType.Builder.<mio_icif_laser_tower>of(
+            (pos, state) -> new mio_icif_laser_tower(mio_icif_block_entities.LASER_DEFENSE_TOWER_ENTITY_TYPE.get(), pos, state, mio_icif_laser_tower.GROUND),
             mio_icif_blocks.LASER_DEFENSE_TOWER.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower>> SKY_PATROL_LASER_TOWER_ENTITY_TYPE =
-        BLOCK_ENTITIES.register("sky_patrol_laser_tower", () -> BlockEntityType.Builder.<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower>of(
-            (pos, state) -> new com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower(mio_icif_block_entities.SKY_PATROL_LASER_TOWER_ENTITY_TYPE.get(), pos, state, com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower.SKY_PATROL),
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_laser_tower>> SKY_PATROL_LASER_TOWER_ENTITY_TYPE =
+        BLOCK_ENTITIES.register("sky_patrol_laser_tower", () -> BlockEntityType.Builder.<mio_icif_laser_tower>of(
+            (pos, state) -> new mio_icif_laser_tower(mio_icif_block_entities.SKY_PATROL_LASER_TOWER_ENTITY_TYPE.get(), pos, state, mio_icif_laser_tower.SKY_PATROL),
             mio_icif_blocks.SKY_PATROL_LASER_TOWER.get()).build(null));
 
     // 注册 配电器 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matron_elc>> MATRON_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_matron_elc>> MATRON_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("matron_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matron_elc::new, mio_icif_blocks.MATRON_ELC.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_matron_elc::new, mio_icif_blocks.MATRON_ELC.get()).build(null));
 
     // 注册 收割机 MenuType
 
     // 注册 收割机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_harvest_elc>> HARVEST_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_harvest_elc>> HARVEST_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("harvest_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_harvest_elc::new, mio_icif_blocks.HARVEST_ELC.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_harvest_elc::new, mio_icif_blocks.HARVEST_ELC.get()).build(null));
 
     // 注册 传送机 方块实体类型
 
     // 注册 传送机 方块实体类型
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_teleporter_elc>> TELEPORTER_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_teleporter_elc>> TELEPORTER_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("teleporter_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_teleporter_elc::new, mio_icif_blocks.TELEPORTER_ELC.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_teleporter_elc::new, mio_icif_blocks.TELEPORTER_ELC.get()).build(null));
 
     // 注册 crop 方块实体类型
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.crop.mio_icif_crop_entity>> CROP_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_crop_entity>> CROP_ENTITY_TYPE =
         BLOCK_ENTITIES.register("crop", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.crop.mio_icif_crop_entity::new,
+            BlockEntityType.Builder.of(mio_icif_crop_entity::new,
                 mio_icif_blocks.CROP_STICK.get(),
                 mio_icif_blocks.CROP_STICK_UPGRADED.get()).build(null));
 
@@ -1047,20 +1112,20 @@ public class mio_icif_block_entities {
             BlockEntityType.Builder.of(mio_icif_replicator_elc::new, mio_icif_blocks.REPLICATOR_ELC.get()).build(null));
 
     // 注册 foam 方块实体类型
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.build.mio_icif_block_foam_entity>> FOAM_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_block_foam_entity>> FOAM_ENTITY_TYPE =
         BLOCK_ENTITIES.register("foam", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.build.mio_icif_block_foam_entity::new, mio_icif_blocks.CONSTRUCTION_FOAM.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_block_foam_entity::new, mio_icif_blocks.CONSTRUCTION_FOAM.get()).build(null));
 
     // 注册储物箱方块实体类型
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.ResinCollectorBlockEntity>> RESIN_COLLECTOR =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ResinCollectorBlockEntity>> RESIN_COLLECTOR =
         BLOCK_ENTITIES.register("resin_collector", () -> BlockEntityType.Builder.of(
-            com.miophas.singularity_iteration.common.blockentity.producer.ResinCollectorBlockEntity::new,
+            ResinCollectorBlockEntity::new,
             mio_icif_blocks.RESIN_COLLECTOR.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity>> STORAGE_BOX_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_storage_box_entity>> STORAGE_BOX_ENTITY_TYPE =
         BLOCK_ENTITIES.register("storage_box", () ->
             BlockEntityType.Builder.of(
-                com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity::new,
+                mio_icif_storage_box_entity::new,
                 mio_icif_blocks.STORAGE_BOX_WOOD.get(),
                 mio_icif_blocks.STORAGE_BOX_BRONZE.get(),
                 mio_icif_blocks.STORAGE_BOX_IRON.get(),
@@ -1070,25 +1135,25 @@ public class mio_icif_block_entities {
             ).build(null));
 
     // 注册青铜储罐方块实体类型 (16桶 = 16000 mB)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.build.mio_icif_bronze_tank_entity>> BRONZE_TANK =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_bronze_tank_entity>> BRONZE_TANK =
         BLOCK_ENTITIES.register("bronze_tank", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.build.mio_icif_bronze_tank_entity::new, mio_icif_blocks.BRONZE_TANK.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_bronze_tank_entity::new, mio_icif_blocks.BRONZE_TANK.get()).build(null));
     // 注册铁储罐方块实体类型 (32桶 = 32000 mB)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.build.mio_icif_iron_tank_entity>> IRON_TANK =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_iron_tank_entity>> IRON_TANK =
         BLOCK_ENTITIES.register("iron_tank", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.build.mio_icif_iron_tank_entity::new, mio_icif_blocks.IRON_TANK.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_iron_tank_entity::new, mio_icif_blocks.IRON_TANK.get()).build(null));
     // 注册钛储罐方块实体类型 (64桶 = 64000 mB)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.build.mio_icif_titanium_tank_entity>> TITANIUM_TANK =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_titanium_tank_entity>> TITANIUM_TANK =
         BLOCK_ENTITIES.register("titanium_tank", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.build.mio_icif_titanium_tank_entity::new, mio_icif_blocks.TITANIUM_TANK.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_titanium_tank_entity::new, mio_icif_blocks.TITANIUM_TANK.get()).build(null));
     // 注册精炼铁(adviron)储罐方块实体类型 (128桶 = 128000 mB)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.build.mio_icif_adviron_tank_entity>> ADVIRON_TANK =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_adviron_tank_entity>> ADVIRON_TANK =
         BLOCK_ENTITIES.register("adviron_tank", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.build.mio_icif_adviron_tank_entity::new, mio_icif_blocks.ADVIRON_TANK.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_adviron_tank_entity::new, mio_icif_blocks.ADVIRON_TANK.get()).build(null));
     // 注册铱储罐方块实体类型 (1024桶 = 1024000 mB)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.build.mio_icif_iridium_tank_entity>> IRIDIUM_TANK =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_iridium_tank_entity>> IRIDIUM_TANK =
         BLOCK_ENTITIES.register("iridium_tank", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.build.mio_icif_iridium_tank_entity::new, mio_icif_blocks.IRIDIUM_TANK.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_iridium_tank_entity::new, mio_icif_blocks.IRIDIUM_TANK.get()).build(null));
 
     // Register the barrel block entity type.
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_barrel_entity>> BARREL =
@@ -1125,18 +1190,18 @@ public class mio_icif_block_entities {
         BLOCK_ENTITIES.register("fluid_regulator_elc", () ->
             BlockEntityType.Builder.of(mio_icif_fluid_regulator_elc::new, mio_icif_blocks.FLUID_REGULATOR_ELC.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter>> BATCH_CRAFTER =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_batch_crafter>> BATCH_CRAFTER =
         BLOCK_ENTITIES.register("batch_crafter", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_batch_crafter::new, mio_icif_blocks.BATCH_CRAFTER.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_batch_crafter::new, mio_icif_blocks.BATCH_CRAFTER.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader>> CHUNK_LOADER =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_chunk_loader>> CHUNK_LOADER =
         BLOCK_ENTITIES.register("chunk_loader", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader::new, mio_icif_blocks.CHUNK_LOADER.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_chunk_loader::new, mio_icif_blocks.CHUNK_LOADER.get()).build(null));
 
     // Register the industrial workbench block entity type.
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench>> INDUSTRIAL_WORKBENCH_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_industrial_workbench>> INDUSTRIAL_WORKBENCH_ENTITY_TYPE =
         BLOCK_ENTITIES.register("industrial_workbench", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench::new, mio_icif_blocks.INDUSTRIAL_WORKBENCH.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_industrial_workbench::new, mio_icif_blocks.INDUSTRIAL_WORKBENCH.get()).build(null));
 
     // Register the energy converter block entity type.
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_energy_converter_entity>> ENERGY_CONVERTER_ENTITY_TYPE =
@@ -1144,29 +1209,29 @@ public class mio_icif_block_entities {
             BlockEntityType.Builder.of(mio_icif_energy_converter_entity::new, mio_icif_blocks.ENERGY_CONVERTER.get()).build(null));
 
     // ========== 石油钻机方块实体 ==========
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_core_entity>> OIL_RIG_CORE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_oil_rig_core_entity>> OIL_RIG_CORE =
         BLOCK_ENTITIES.register("oil_rig_core", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_core_entity::new, mio_icif_blocks.OIL_RIG_CORE.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_oil_rig_core_entity::new, mio_icif_blocks.OIL_RIG_CORE.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_base_entity>> OIL_RIG_BASE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_oil_rig_base_entity>> OIL_RIG_BASE =
         BLOCK_ENTITIES.register("oil_rig_base", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_base_entity::new, mio_icif_blocks.OIL_RIG_BASE.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_oil_rig_base_entity::new, mio_icif_blocks.OIL_RIG_BASE.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_input_entity>> OIL_RIG_INPUT =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_oil_rig_input_entity>> OIL_RIG_INPUT =
         BLOCK_ENTITIES.register("oil_rig_input", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_input_entity::new, mio_icif_blocks.OIL_RIG_INPUT.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_oil_rig_input_entity::new, mio_icif_blocks.OIL_RIG_INPUT.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_output_entity>> OIL_RIG_OUTPUT =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_oil_rig_output_entity>> OIL_RIG_OUTPUT =
         BLOCK_ENTITIES.register("oil_rig_output", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_output_entity::new, mio_icif_blocks.OIL_RIG_OUTPUT.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_oil_rig_output_entity::new, mio_icif_blocks.OIL_RIG_OUTPUT.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_panel_entity>> OIL_RIG_PANEL =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_oil_rig_panel_entity>> OIL_RIG_PANEL =
         BLOCK_ENTITIES.register("oil_rig_panel", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_panel_entity::new, mio_icif_blocks.OIL_RIG_PANEL.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_oil_rig_panel_entity::new, mio_icif_blocks.OIL_RIG_PANEL.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_dimension_oil_rig_core_entity>> DIMENSION_OIL_RIG_CORE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_dimension_oil_rig_core_entity>> DIMENSION_OIL_RIG_CORE =
         BLOCK_ENTITIES.register("dimension_oil_rig_core", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_dimension_oil_rig_core_entity::new, mio_icif_blocks.DIMENSION_OIL_RIG_CORE.get()).build(null));
+            BlockEntityType.Builder.of(mio_icif_dimension_oil_rig_core_entity::new, mio_icif_blocks.DIMENSION_OIL_RIG_CORE.get()).build(null));
 
     public static void register(IEventBus eventBus) {
         BLOCK_ENTITIES.register(eventBus);

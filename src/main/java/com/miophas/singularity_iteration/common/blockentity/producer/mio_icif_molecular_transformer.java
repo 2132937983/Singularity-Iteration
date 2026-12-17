@@ -20,12 +20,24 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.MolecularTransformerMenu;
+import com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe;
+import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
+import com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle;
+import java.util.List;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 
 public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipeInput, com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipeInput, com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe> recipeCache3 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipeInput, com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe> recipeCache4 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
+    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
+    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache3 = new RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
+    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache4 = new RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -92,7 +104,7 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
         if (slot == INPUT_SLOT) {
             if (level == null || stack.isEmpty()) return false;
             // 0.1.11.300: shared, any count
-            return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE.get(), stack, mio_icif_MolecularTransformerRecipeInput::new);
+            return RecipeProbe.has(level, mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE.get(), stack, mio_icif_MolecularTransformerRecipeInput::new);
         }
         return false;
     }
@@ -189,7 +201,7 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
 
     private void syncProgressToBase() {
         if (currentRecipeEU != null && currentRecipeEU > 0) {
-            this.progress = (int) com.miophas.singularity_iteration.core.api.util.BoundedUnits.multiplyDivide(Math.max(0, Math.min(consumedEU, currentRecipeEU)), Math.max(0, maxProgress), currentRecipeEU);
+            this.progress = (int) BoundedUnits.multiplyDivide(Math.max(0, Math.min(consumedEU, currentRecipeEU)), Math.max(0, maxProgress), currentRecipeEU);
         }
     }
 
@@ -274,8 +286,8 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
             var recipe = recipeOpt.get().value();
             // 再次验证是否可以添加到输出槽
             if (canAddItem(OUTPUT_SLOT, recipe.getResult())) {
-                var plan = com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.prepare(itemHandler, INPUT_SLOT, 1,
-                    new int[]{OUTPUT_SLOT}, java.util.List.of(recipe.getResult()));
+                var plan = RecipeSlots.prepare(itemHandler, INPUT_SLOT, 1,
+                    new int[]{OUTPUT_SLOT}, List.of(recipe.getResult()));
                 if (plan.isEmpty()) { stopWork(); return; }
                 long paid = consumedEU;
                 var cost = currentRecipeEU;
@@ -344,7 +356,7 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
         }, StateIO.SYNC_ONLY);
         if (s.loading() && !s.receiving()) {
             currentRecipeEU = cost > 0 ? cost : null;
-            consumedEU = currentRecipeEU == null ? 0 : com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(consumedEU, currentRecipeEU);
+            consumedEU = currentRecipeEU == null ? 0 : BoundedUnits.clamp(consumedEU, currentRecipeEU);
             syncProgressToBase();
         }
     }
@@ -358,7 +370,7 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.MolecularTransformerMenu(
+        return new MolecularTransformerMenu(
             containerId, playerInventory, this);
     }
 
@@ -378,7 +390,7 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
      */
     /** Below this many ticks per item the chamber shows a continuous stream instead of item-by-item (2 s, as the screen). */
     public static final int STREAM_TICKS = 40;
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe> recipeCache5 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
+    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache5 = new RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
     private int viewFinished;
     private double viewRateAvg;
     // last sent (server) / last received (client)
@@ -419,17 +431,17 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
         viewRate = rate;
         viewTime = level.getGameTime();
         viewSentFinished = viewFinished;
-        com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle.request(this);
+        ClientSyncThrottle.request(this);
     }
 
     /** Block entity data packets carry the update tag (the default would load it as a save and clear the machine). */
     @Override
-    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet,
                              HolderLookup.Provider registries) {
         handleUpdateTag(packet.getTag(), registries);
     }

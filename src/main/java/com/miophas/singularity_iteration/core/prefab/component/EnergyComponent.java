@@ -18,6 +18,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.ChunkPos;
 
 /**
  * Composable native EU storage. Forward setLevel/onLoad/setRemoved/clearRemoved and NBT calls
@@ -120,7 +121,7 @@ public final class EnergyComponent {
                 || !world.getServer().isSameThread()) return false;
         var pos = owner.getBlockPos();
         var chunk = world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        return chunk != null && world.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(pos))
+        return chunk != null && world.shouldTickBlocksAt(ChunkPos.asLong(pos))
             && chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK) == owner;
     }
 

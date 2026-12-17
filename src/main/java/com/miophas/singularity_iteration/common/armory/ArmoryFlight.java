@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.armory;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Flight-path library shared by server simulation, client rendering and the remote's
@@ -59,7 +60,7 @@ public final class ArmoryFlight {
 
     public static Vec3 dockPoint(Entity entity, float partialTick, ArmoryPiece piece) {
         Vec3 feet = entity.getPosition(partialTick);
-        float yaw = entity instanceof net.minecraft.world.entity.LivingEntity living
+        float yaw = entity instanceof LivingEntity living
             ? Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot) : entity.getYRot();
         return dockPoint(feet, entity.getBbHeight(), yaw, piece);
     }

@@ -10,10 +10,13 @@ import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /** Paid tickets belong to a dimension and block position, never the global /forceload set. */
 public final class OwnedChunkTickets {
-    private static final java.util.Set<MinecraftServer> STOPPING = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private static final Set<MinecraftServer> STOPPING = Collections.newSetFromMap(new WeakHashMap<>());
     public static final TicketController CONTROLLER = new TicketController(ResourceLocation.fromNamespaceAndPath("mio_icif", "paid_chunk_loader"), (level, helper) -> {
         for (var entry : helper.getBlockTickets().entrySet()) {
             // Explicitly registered persistent owners are the only chunks loaded by this validation.

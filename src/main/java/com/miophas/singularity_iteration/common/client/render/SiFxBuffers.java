@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Shader-aware FX buffer facade.
@@ -53,22 +54,22 @@ public final class SiFxBuffers {
     }
 
     /** Returns a bilinear-filtered soft-textured additive emissive {@link VertexConsumer} (vanilla &amp; Bliss/Iris native). */
-    public static VertexConsumer texturedGlow(MultiBufferSource buffers, net.minecraft.resources.ResourceLocation texture) {
+    public static VertexConsumer texturedGlow(MultiBufferSource buffers, ResourceLocation texture) {
         return buffers.getBuffer(SiRenderTypes.TEXTURED_GLOW.apply(texture));
     }
 
     /** Flushes a soft-textured additive emissive batch. */
-    public static void endTexturedGlow(MultiBufferSource.BufferSource buffers, net.minecraft.resources.ResourceLocation texture) {
+    public static void endTexturedGlow(MultiBufferSource.BufferSource buffers, ResourceLocation texture) {
         buffers.endBatch(SiRenderTypes.TEXTURED_GLOW.apply(texture));
     }
 
     /** Returns a bilinear-filtered soft-textured translucent emissive mist {@link VertexConsumer} (vanilla &amp; Bliss/Iris native). */
-    public static VertexConsumer texturedMist(MultiBufferSource buffers, net.minecraft.resources.ResourceLocation texture) {
+    public static VertexConsumer texturedMist(MultiBufferSource buffers, ResourceLocation texture) {
         return buffers.getBuffer(SiRenderTypes.TEXTURED_MIST.apply(texture));
     }
 
     /** Flushes a soft-textured translucent emissive mist batch. */
-    public static void endTexturedMist(MultiBufferSource.BufferSource buffers, net.minecraft.resources.ResourceLocation texture) {
+    public static void endTexturedMist(MultiBufferSource.BufferSource buffers, ResourceLocation texture) {
         buffers.endBatch(SiRenderTypes.TEXTURED_MIST.apply(texture));
     }
 

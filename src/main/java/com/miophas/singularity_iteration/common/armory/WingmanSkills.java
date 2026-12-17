@@ -22,6 +22,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.phys.AABB;
 
 /**
  * 0.1.11.311 (Wingman audit P10): what the suit a Wingman wears can do by itself, paid from the suit's own energy (and the
@@ -120,10 +122,10 @@ public final class WingmanSkills {
 
     /** The hostile mobs within {@code r} of {@code at} that the Wingman may hit. */
     static List<LivingEntity> foes(WingmanEntity w, Vec3 at, double r) {
-        return w.level().getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(r),
+        return w.level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r),
             e -> e != w && e.isAlive() && e.distanceToSqr(at) <= r * r && !WingmanFriendly.spares(w.owner(), e)
                 && (e instanceof Enemy || e instanceof Mob m && (m.getTarget() == w || w.owner() != null && m.getTarget() != null && w.owner().equals(m.getTarget().getUUID())))
-                && !(e instanceof net.minecraft.world.entity.monster.warden.Warden));
+                && !(e instanceof Warden));
     }
 
     private static void arc(WingmanEntity w, ServerLevel level, List<LivingEntity> near) {

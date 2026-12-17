@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import java.util.BitSet;
 
 final class NativeRoutePlan {
     /**
@@ -150,7 +151,7 @@ final class NativeRoutePlan {
         nextSource = end == allSources.size() ? 0 : end;
         // Mark every sink that one origin touches directly or shares a component with.
         var globalContacts = view.contacts();
-        var reachable = new java.util.BitSet(allSinks.size());
+        var reachable = new BitSet(allSinks.size());
         var components = new HashSet<Integer>();
         for (var origin : origins) {
             for (int receiver : globalContacts.at(origin.position())) reachable.set(receiver);

@@ -16,6 +16,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector4f;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 /**
  * 0.1.11.241 (SlashBlade collab R2 to R4): the slash arts' effects on the wielder's own screen, post chains run over the
@@ -110,7 +111,7 @@ final class BladeScreen {
 
         @SubscribeEvent
         static void reload(RegisterClientReloadListenersEvent event) {
-            event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
+            event.registerReloadListener((ResourceManagerReloadListener) manager -> {
                 STILL.reset();
                 SPLIT.reset();
                 DARK.reset();

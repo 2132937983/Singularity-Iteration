@@ -9,6 +9,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix4f;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /** 2D drawing helpers in the FCS style: hairlines, brackets, small caps text, glass panels. */
 public final class FcsDraw {
@@ -25,14 +28,14 @@ public final class FcsDraw {
     /** Routes the primitives (and {@link #fill}) into {@code canvas} until {@link #endPixels}. */
     public static void beginPixels(PixelCanvas canvas) { pixels = canvas; }
 
-    private static final java.util.ArrayList<Runnable> deferredText = new java.util.ArrayList<>();
+    private static final ArrayList<Runnable> deferredText = new ArrayList<>();
 
     /** Stops routing, draws the canvas, then the text written while it was open (labels stay on top of the pixels). */
     public static void endPixels(GuiGraphics g) {
         PixelCanvas c = pixels;
         pixels = null;
         if (c != null) c.draw(g);
-        java.util.List<Runnable> texts = new java.util.ArrayList<>(deferredText);
+        List<Runnable> texts = new ArrayList<>(deferredText);
         deferredText.clear();
         for (Runnable r : texts) r.run();
     }
@@ -258,10 +261,10 @@ public final class FcsDraw {
     /** "12.3k" style EU numbers. */
     public static String si(double v) {
         double a = Math.abs(v);
-        if (a >= 1.0E9) return String.format(java.util.Locale.ROOT, "%.2fG", v / 1.0E9);
-        if (a >= 1.0E6) return String.format(java.util.Locale.ROOT, "%.2fM", v / 1.0E6);
-        if (a >= 1.0E4) return String.format(java.util.Locale.ROOT, "%.1fk", v / 1.0E3);
-        if (a >= 100) return String.format(java.util.Locale.ROOT, "%.0f", v);
-        return String.format(java.util.Locale.ROOT, "%.1f", v);
+        if (a >= 1.0E9) return String.format(Locale.ROOT, "%.2fG", v / 1.0E9);
+        if (a >= 1.0E6) return String.format(Locale.ROOT, "%.2fM", v / 1.0E6);
+        if (a >= 1.0E4) return String.format(Locale.ROOT, "%.1fk", v / 1.0E3);
+        if (a >= 100) return String.format(Locale.ROOT, "%.0f", v);
+        return String.format(Locale.ROOT, "%.1f", v);
     }
 }

@@ -17,6 +17,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
+import java.util.Locale;
 
 /**
  * 0.1.11.48 (Wingman motion audit M3, user decision one A): the arms and legs of a blade-wielding Wingman follow
@@ -176,7 +177,7 @@ public final class SlashBladeMotion {
         if (state != UNKNOWN) return state;
         ModList mods = ModList.get();
         boolean resharped = mods.getModContainerById("slashblade")
-            .map(c -> c.getModInfo().getDisplayName().toLowerCase(java.util.Locale.ROOT).contains("resharp")).orElse(false);
+            .map(c -> c.getModInfo().getDisplayName().toLowerCase(Locale.ROOT).contains("resharp")).orElse(false);
         if (!resharped || !mods.isLoaded("playeranimator")) return state = OFF;
         try {
             ClassLoader cl = SlashBladeMotion.class.getClassLoader();

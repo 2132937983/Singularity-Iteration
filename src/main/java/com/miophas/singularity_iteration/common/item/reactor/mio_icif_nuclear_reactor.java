@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import com.miophas.singularity_iteration.common.item.component.FuelRodDurability;
 
 /** SI item identity and legacy public calls. The authoritative world cycle is ReactorCycle. */
 public class mio_icif_nuclear_reactor extends mio_icif_reactor {
@@ -40,7 +41,7 @@ public class mio_icif_nuclear_reactor extends mio_icif_reactor {
     protected boolean advanceLegacyTick(ItemStack stack){
         if(stack.isEmpty())return false;var d=stack.get(mio_icif_data_components.FUEL_ROD_DURABILITY.get());
         if(d==null||d.maxUses()<=0||d.remainingUses()<=0||d.remainingUses()>d.maxUses()||d.tickCounter()<0||d.tickCounter()>=20)return false;
-        int tick=d.tickCounter()+1;stack.set(mio_icif_data_components.FUEL_ROD_DURABILITY.get(),new com.miophas.singularity_iteration.common.item.component.FuelRodDurability(d.remainingUses()-(tick==20?1:0),d.maxUses(),tick%20));return true;
+        int tick=d.tickCounter()+1;stack.set(mio_icif_data_components.FUEL_ROD_DURABILITY.get(),new FuelRodDurability(d.remainingUses()-(tick==20?1:0),d.maxUses(),tick%20));return true;
     }
     protected int pulses(int a,int b){if(a<0||b<0)throw new IllegalArgumentException("Negative pulse count");return Math.addExact(a,b);}
     public int calculateHeatOutput(int count){if(count<0)throw new IllegalArgumentException("Negative pulse count");return Math.toIntExact(Math.multiplyExact((long)baseHeat,Math.multiplyExact((long)count,count+1L))/2);}

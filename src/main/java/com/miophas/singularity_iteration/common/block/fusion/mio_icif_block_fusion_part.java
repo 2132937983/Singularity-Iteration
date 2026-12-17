@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.BlockGetter;
 
 /**
  * 0.1.11.89: a block of the fusion reactor (a tokamak). {@link Facing} is a part with a front (the ports): it faces the player
@@ -135,12 +136,12 @@ public class mio_icif_block_fusion_part extends Block {
         }
 
         @Override
-        protected float getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
             return 1.0F;
         }
 
         @Override
-        protected boolean propagatesSkylightDown(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
             return true;
         }
     }

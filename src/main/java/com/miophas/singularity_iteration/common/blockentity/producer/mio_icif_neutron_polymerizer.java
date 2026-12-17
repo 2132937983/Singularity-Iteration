@@ -24,6 +24,23 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.effect.mio_icif_effects;
+import com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain;
+import com.miophas.singularity_iteration.common.util.RadiationProtectionUtil;
+import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
+import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("null")
 public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
@@ -98,7 +115,7 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
             .setCableTier(getOrCreateTier())
             .useStandardLayout(1, 1, true, 4)
             .setSupportsUpgrades(true)
-            .setMachineType(com.miophas.singularity_iteration.core.api.machine.IMachineAPI.MachineType.NEUTRON_POLYMERIZER)
+            .setMachineType(IMachineAPI.MachineType.NEUTRON_POLYMERIZER)
             .withEntityType(mio_icif_block_entities.NEUTRON_POLYMERIZER_ENTITY_TYPE.get());
 
         builder.buildAndRegister("mio_icif");
@@ -148,24 +165,24 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     public static final float COLD_SPEED = 0.15F;
     /** Radiation reach in blocks around an unshielded machine; each adjacent lead block takes one away. */
     public static final int RADIATION_RANGE = 6;
-    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> LEAD_BLOCKS =
-        net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/lead"));
+    private static final TagKey<Block> LEAD_BLOCKS =
+        BlockTags.create(ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/lead"));
 
     private double jobProgress;
     private String jobKey = "";
     private float ramp;
-    @org.jetbrains.annotations.Nullable private net.minecraft.world.item.Item target;
+    @org.jetbrains.annotations.Nullable private Item target;
     private int radiationRadius;
     private boolean radiating;
 
-    private java.util.List<com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.Stage> job() {
-        if (level == null) return java.util.List.of();
-        return com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.job(level, itemHandler.getStackInSlot(inputSlot), target);
+    private List<PolymerizerChain.Stage> job() {
+        if (level == null) return List.of();
+        return PolymerizerChain.job(level, itemHandler.getStackInSlot(inputSlot), target);
     }
 
-    private static String keyOf(java.util.List<com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.Stage> job) {
+    private static String keyOf(List<PolymerizerChain.Stage> job) {
         StringBuilder b = new StringBuilder();
-        for (var st : job) b.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.result().getItem())).append('>');
+        for (var st : job) b.append(BuiltInRegistries.ITEM.getKey(st.result().getItem())).append('>');
         return b.toString();
     }
 
@@ -175,7 +192,7 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     }
 
     /** The stage the job is in at {@code ticks}, and the ticks before it. */
-    private int stageAt(java.util.List<com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.Stage> job, double ticks, int[] start) {
+    private int stageAt(List<PolymerizerChain.Stage> job, double ticks, int[] start) {
         int before = 0;
         for (int i = 0; i < job.size(); i++) {
             int t = job.get(i).ticks();
@@ -195,18 +212,18 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         return Math.max(1, Math.round(eut * (double) speedFactor()));
     }
 
-    private java.util.Optional<com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.Prepared> plan(
-            java.util.List<com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.Stage> job) {
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.prepare(itemHandler, inputSlot,
-            job.get(0).ingredientCount(), outputSlots, java.util.List.of(job.get(job.size() - 1).result()));
+    private Optional<RecipeSlots.Prepared> plan(
+            List<PolymerizerChain.Stage> job) {
+        return RecipeSlots.prepare(itemHandler, inputSlot,
+            job.get(0).ingredientCount(), outputSlots, List.of(job.get(job.size() - 1).result()));
     }
 
     @Override
     protected boolean canWork() {
         var job = job();
         if (job.isEmpty() || !hasEnoughEnergy()) return false;
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.fits(itemHandler, inputSlot,
-            job.get(0).ingredientCount(), outputSlots, java.util.List.of(job.get(job.size() - 1).result()));
+        return RecipeSlots.fits(itemHandler, inputSlot,
+            job.get(0).ingredientCount(), outputSlots, List.of(job.get(job.size() - 1).result()));
     }
 
     @Override
@@ -220,14 +237,14 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         isWorking = true;
         jobProgress += getProgressPerTick() * (double) speed;
         ramp = Math.min(1F, ramp + 1F / WARMUP_TICKS);
-        int total = com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.totalTicks(job);
+        int total = PolymerizerChain.totalTicks(job);
         maxProgress = total;
         progress = (int) Math.min(total, Math.floor(jobProgress));
         irradiate(job.get(stageAt(job, jobProgress, null)));
         if (jobProgress >= total) finishJob(job);
     }
 
-    private void finishJob(java.util.List<com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.Stage> job) {
+    private void finishJob(List<PolymerizerChain.Stage> job) {
         var prepared = plan(job);
         if (prepared.isEmpty()) { jobProgress = maxProgress; return; }      // output full: wait at the end
         if (!prepared.get().commit()) { jobProgress = maxProgress; return; }
@@ -242,19 +259,19 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     protected void updateProgress() { }
 
     /** Neutron radiation: once a second while a radiating step runs, living things in reach get the radiation effect. */
-    private void irradiate(com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.Stage stage) {
+    private void irradiate(PolymerizerChain.Stage stage) {
         radiating = stage.process().radiation();
-        if (!radiating || !(level instanceof net.minecraft.server.level.ServerLevel server)) { radiationRadius = 0; return; }
+        if (!radiating || !(level instanceof ServerLevel server)) { radiationRadius = 0; return; }
         int lead = 0;
         for (Direction d : Direction.values()) if (server.getBlockState(worldPosition.relative(d)).is(LEAD_BLOCKS)) lead++;
         radiationRadius = Math.max(0, RADIATION_RANGE - lead);
         if (radiationRadius == 0 || server.getGameTime() % 20 != 0) return;
-        var centre = net.minecraft.world.phys.Vec3.atCenterOf(worldPosition);
-        for (var e : server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
-                new net.minecraft.world.phys.AABB(worldPosition).inflate(radiationRadius))) {
+        var centre = Vec3.atCenterOf(worldPosition);
+        for (var e : server.getEntitiesOfClass(LivingEntity.class,
+                new AABB(worldPosition).inflate(radiationRadius))) {
             if (e.position().distanceToSqr(centre) > (double) radiationRadius * radiationRadius) continue;
-            if (com.miophas.singularity_iteration.common.util.RadiationProtectionUtil.isRadiationProtected(e)) continue;
-            e.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.miophas.singularity_iteration.common.effect.mio_icif_effects.RADIATION,
+            if (RadiationProtectionUtil.isRadiationProtected(e)) continue;
+            e.addEffect(new MobEffectInstance(mio_icif_effects.RADIATION,
                 100, 0, false, true));
         }
     }
@@ -262,7 +279,7 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     /** Menu button 0: the next chain target (none → each product the chain can reach → none). */
     public boolean cycleTarget() {
         if (level == null) return false;
-        var targets = com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.targets(level, itemHandler.getStackInSlot(inputSlot));
+        var targets = PolymerizerChain.targets(level, itemHandler.getStackInSlot(inputSlot));
         if (targets.isEmpty()) target = null;
         else {
             int i = target == null ? -1 : targets.indexOf(target);
@@ -274,7 +291,7 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
 
     public float getRamp() { return ramp; }
     public double getJobProgress() { return jobProgress; }
-    @org.jetbrains.annotations.Nullable public net.minecraft.world.item.Item getTarget() { return target; }
+    @org.jetbrains.annotations.Nullable public Item getTarget() { return target; }
     public int getRadiationRadius() { return radiating ? radiationRadius : -1; }
 
 
@@ -284,7 +301,7 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         jobProgress = Math.max(0, s.io("PolyJob", jobProgress));
         jobKey = s.io("PolyKey", jobKey);
         ramp = Math.clamp(s.io("PolyRamp", ramp), 0, 1);
-        var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var items = BuiltInRegistries.ITEM;
         var id = s.opt("PolyTarget", target == null ? null : items.getKey(target));
         if (s.loading()) target = id != null && items.containsKey(id) ? items.get(id) : null;
     }
@@ -327,7 +344,7 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     // ---- what the screen shows ----
 
     /** The ticks of the whole job, 0 without one. */
-    public int getJobTicks() { return job().isEmpty() ? 0 : com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.totalTicks(job()); }
+    public int getJobTicks() { return job().isEmpty() ? 0 : PolymerizerChain.totalTicks(job()); }
     /** The stage of the job at work. */
     public int getStage() { return job().isEmpty() ? 0 : stageAt(job(), jobProgress, null); }
     /** The tick of the job that stage starts at. */

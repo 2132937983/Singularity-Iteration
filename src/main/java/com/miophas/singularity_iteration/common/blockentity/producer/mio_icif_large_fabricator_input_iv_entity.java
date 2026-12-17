@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.network.chat.Component;
 
 /**
  * An energy input module of the Large Fabricator. Like the IC2 Mass Fabricator ({@code TileEntityMatter}:
@@ -52,7 +53,7 @@ public class mio_icif_large_fabricator_input_iv_entity extends MultiblockEnergyP
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.large_fabricator_input_iv");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.large_fabricator_input_iv");
     }
 }

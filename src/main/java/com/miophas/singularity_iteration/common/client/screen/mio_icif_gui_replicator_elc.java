@@ -30,6 +30,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.components.Button;
 
 /**
  * The Replicator's screen. 0.1.11.262: the calm layout, 176 x 240. Above the current copy with its progress, below it the
@@ -120,7 +121,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         return menu.network() != null ? menu.network() : new ReplicatorPackets.Network(menu.containerId, false, false, false, NetworkCopies.DEFAULT_PRIORITY);
     }
 
-    private SiButton button(int x, int w, String key, net.minecraft.client.gui.components.Button.OnPress press) {
+    private SiButton button(int x, int w, String key, Button.OnPress press) {
         return addRenderableWidget(new SiButton(leftPos + x, topPos + BAR_Y, w, BAR_H, key == null ? Component.empty() : Component.translatable(K + key), press));
     }
 

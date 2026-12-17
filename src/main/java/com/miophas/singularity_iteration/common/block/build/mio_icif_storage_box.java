@@ -30,6 +30,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.context.BlockPlaceContext;
 
 @SuppressWarnings("null")
 public class mio_icif_storage_box extends BaseEntityBlock {
@@ -44,7 +51,7 @@ public class mio_icif_storage_box extends BaseEntityBlock {
         super(properties);
         this.slotCount = slotCount;
         this.isWood = isWood;
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     /**
@@ -89,7 +96,7 @@ public class mio_icif_storage_box extends BaseEntityBlock {
     }
 
     @Override
-    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
@@ -111,7 +118,7 @@ public class mio_icif_storage_box extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hitResult) {
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         // 非扳手物品，打开 GUI
         // 扳手拆除逻辑由扳手类统一处理（0.1.11.172: 通过 mio_icif:wrenchable 标签识别，见 WrenchRules）
         if (!level.isClientSide) {
@@ -131,7 +138,7 @@ public class mio_icif_storage_box extends BaseEntityBlock {
 
         // 无论是否使用扳手，都将物品保存在存储箱内不掉落
         if (blockEntity instanceof mio_icif_storage_box_entity storageBox) {
-            net.minecraft.core.HolderLookup.Provider registries = storageBox.getLevel() != null ? storageBox.getLevel().registryAccess() : null;
+            HolderLookup.Provider registries = storageBox.getLevel() != null ? storageBox.getLevel().registryAccess() : null;
             if (registries != null) {
                 CompoundTag blockEntityTag = storageBox.saveWithId(registries);
                 dropStack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(blockEntityTag));
@@ -157,9 +164,9 @@ public class mio_icif_storage_box extends BaseEntityBlock {
             CompoundTag tag = customData.copyTag();
             if (tag.contains("Items")) {
                 // The block entity saves MachineItemHandler.serializeNBT: {Size, Items: [{Slot, Item}]}, one entry per filled slot.
-                net.minecraft.nbt.ListTag itemsList = tag.contains("Items", net.minecraft.nbt.Tag.TAG_COMPOUND)
-                        ? tag.getCompound("Items").getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND)
-                        : tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND);
+                ListTag itemsList = tag.contains("Items", Tag.TAG_COMPOUND)
+                        ? tag.getCompound("Items").getList("Items", Tag.TAG_COMPOUND)
+                        : tag.getList("Items", Tag.TAG_COMPOUND);
                 int itemCount = 0;
                 for (int i = 0; i < itemsList.size(); i++) {
                     CompoundTag itemTag = itemsList.getCompound(i);
@@ -170,11 +177,11 @@ public class mio_icif_storage_box extends BaseEntityBlock {
                 if (itemCount > 0) {
                     int slots = tag.contains("SlotCount") ? tag.getInt("SlotCount") : slotCount;
                     tooltip.add(Component.translatable("tooltip.mio_icif.storage_box.items", itemCount, slots)
-                            .withStyle(net.minecraft.ChatFormatting.GRAY));
+                            .withStyle(ChatFormatting.GRAY));
                 }
             }
         }
         tooltip.add(Component.translatable("tooltip.mio_icif.storage_box.capacity", slotCount)
-                .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                .withStyle(ChatFormatting.DARK_GRAY));
     }
 }

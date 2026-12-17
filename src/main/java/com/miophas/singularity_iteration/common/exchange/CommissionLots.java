@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.exchange;
 
+import java.math.BigInteger;
+
 /**
  * 0.1.10.33: deliveries to a commission with an item or UU-matter reward come in whole reward lots (pure; the client and
  * the offline harness use it too).
@@ -31,8 +33,8 @@ public final class CommissionLots {
     /** The reward of one lot: {@code reward x lot / quantity} (an integer by construction). */
     public static long perLot(long quantity, long reward, long lot) {
         if (quantity <= 0) return 0;
-        return java.math.BigInteger.valueOf(reward).multiply(java.math.BigInteger.valueOf(lot))
-            .divide(java.math.BigInteger.valueOf(quantity)).longValue();
+        return BigInteger.valueOf(reward).multiply(BigInteger.valueOf(lot))
+            .divide(BigInteger.valueOf(quantity)).longValue();
     }
 
     static long gcd(long a, long b) {

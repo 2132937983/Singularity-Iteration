@@ -29,6 +29,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.common.client.suit.SuitUpHud;
 
 /**
  * Client-side 3D world and first-person HUD spectacles for Armory suit-up & drawn-blade arrivals:
@@ -319,7 +320,7 @@ public final class SuitUpFx {
     static void renderHud(RenderGuiEvent.Post event) {
         if (localVisorBootMs == 0L) return;
         // 0.1.11.289: the first-person suit-up (SuitUpHud) replaces the corner scan
-        if (com.miophas.singularity_iteration.common.client.suit.SuitUpHud.active()) { localVisorBootMs = 0L; return; }
+        if (SuitUpHud.active()) { localVisorBootMs = 0L; return; }
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !mc.options.getCameraType().isFirstPerson() || !FcsClientConfig.armoryFx()) {
             localVisorBootMs = 0L;

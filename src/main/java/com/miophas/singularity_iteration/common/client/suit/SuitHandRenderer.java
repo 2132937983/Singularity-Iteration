@@ -27,6 +27,12 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
+import com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx;
+import com.miophas.singularity_iteration.common.client.legacy.flight.SuitThrustLayer;
+import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
+import com.miophas.singularity_iteration.common.client.suit.nano.NanoModuleLayer;
+import com.miophas.singularity_iteration.common.client.suit.nano.PhaseArm;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
 
 /**
  * First-person arm of the Blockbench chestplates (nano, quantum, advanced quantum, heavy quantum).
@@ -86,7 +92,7 @@ public final class SuitHandRenderer {
         int light = event.getPackedLight();
         ResourceLocation skin = player.getSkin().texture();
         // 0.1.11.334: phase-shifted, the arm flickers out like the body (only its hologram grid on those frames)
-        boolean solid = com.miophas.singularity_iteration.common.client.suit.nano.PhaseArm.solid(player, partial);
+        boolean solid = PhaseArm.solid(player, partial);
         if (solid) {
             arm.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
             if (sleeve.visible) sleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
@@ -95,25 +101,25 @@ public final class SuitHandRenderer {
         String base = "textures/models/armor/" + name;
         // Layer 0 (plates, or the original texture) and, with a palette, layer 1 (light strips).
         for (int layer = 0; layer < (solid ? 2 : 0); layer++) {
-            int tint = com.miophas.singularity_iteration.common.suit.SuitPalette.tint(chest, layer);
+            int tint = SuitPalette.tint(chest, layer);
             if (tint == 0) continue;
-            ResourceLocation texture = com.miophas.singularity_iteration.common.suit.SuitPalette.texture(chest, base, layer == 1);
-            var buffer = com.miophas.singularity_iteration.common.client.render.SiRenderTypes.suitFoil(buffers,
+            ResourceLocation texture = SuitPalette.texture(chest, base, layer == 1);
+            var buffer = SiRenderTypes.suitFoil(buffers,
                 RenderType.armorCutoutNoCull(texture), layer == 0 && chest.hasFoil());
             BakedArmorModel.draw(pose, buffer, arm, geometry.get(right ? "right_arm" : "left_arm"), light, OverlayTexture.NO_OVERLAY, tint);
             if (FcsClientConfig.handArmorFirstPerson())
                 BakedArmorModel.draw(pose, buffer, arm, geometry.get(right ? "right_hand" : "left_hand"), light, OverlayTexture.NO_OVERLAY, tint);
         }
-        com.miophas.singularity_iteration.common.client.suit.nano.PhaseArm.draw(pose, buffers, player, arm, geometry.get(right ? "right_arm" : "left_arm"),
+        PhaseArm.draw(pose, buffers, player, arm, geometry.get(right ? "right_arm" : "left_arm"),
             FcsClientConfig.handArmorFirstPerson() ? geometry.get(right ? "right_hand" : "left_hand") : null, partial);
         // 0.1.10.30: the light of the gauntlet (suit glow)
         SuitGlowLayer.drawArm(pose, buffers, player, arm, right, FcsClientConfig.handArmorFirstPerson());
-        com.miophas.singularity_iteration.common.client.suit.nano.NanoModuleLayer.drawArm(pose, buffers, light, player, arm, right, partial);
+        NanoModuleLayer.drawArm(pose, buffers, light, player, arm, right, partial);
         QuantumWornMounts.drawArm(model, pose, buffers, light, player, partial, right);
         SelfRepairClient.drawArm(pose, buffers, player, arm, right, FcsClientConfig.handArmorFirstPerson());   // 0.1.11.330 repair scan
         // 0.1.10.31 (S-9): the palm thruster while hovering in Special Maneuver flight
-        if (com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx.ENABLED)   // 0.1.11.124 (E1): archived
-            com.miophas.singularity_iteration.common.client.legacy.flight.SuitThrustLayer.drawPalm(pose, buffers, player, arm, right);
+        if (LegacyFlightFx.ENABLED)   // 0.1.11.124 (E1): archived
+            SuitThrustLayer.drawPalm(pose, buffers, player, arm, right);
         event.setCanceled(true);
     }
 

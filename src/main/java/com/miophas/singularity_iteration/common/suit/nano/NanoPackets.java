@@ -16,6 +16,8 @@ import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.miophas.singularity_iteration.common.suit.core.CoreEvents;
+import com.miophas.singularity_iteration.common.util.PacketLimits;
 
 /**
  * Payloads of the nano suit (0.1.8.5).
@@ -174,18 +176,18 @@ public final class NanoPackets {
         public static final StreamCodec<FriendlyByteBuf, Fx> CODEC = StreamCodec.of((b, p) -> {
             b.writeVarInt(p.entityId); b.writeByte(p.kind);
             b.writeFloat(p.x); b.writeFloat(p.y); b.writeFloat(p.z); b.writeFloat(p.a); b.writeFloat(p.b); b.writeFloat(p.c);
-            int nt = com.miophas.singularity_iteration.common.util.PacketLimits.writeCount(b, p.targets.length, MAX_TARGETS);
+            int nt = PacketLimits.writeCount(b, p.targets.length, MAX_TARGETS);
             for (int i = 0; i < nt; i++) b.writeVarInt(p.targets[i]);
-            int np = com.miophas.singularity_iteration.common.util.PacketLimits.writeCount(b, p.points.length - p.points.length % 3, MAX_POINTS);
+            int np = PacketLimits.writeCount(b, p.points.length - p.points.length % 3, MAX_POINTS);
             for (int i = 0; i < np; i++) b.writeFloat(p.points[i]);
         }, b -> {
             int entity = b.readVarInt();
             byte kind = b.readByte();
             float x = b.readFloat(), y = b.readFloat(), z = b.readFloat(), a = b.readFloat(), bb = b.readFloat(), c = b.readFloat();
-            int nt = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(b, MAX_TARGETS, "nano fx target");
+            int nt = PacketLimits.readCount(b, MAX_TARGETS, "nano fx target");
             int[] targets = new int[nt];
             for (int i = 0; i < nt; i++) targets[i] = b.readVarInt();
-            int np = com.miophas.singularity_iteration.common.util.PacketLimits.readCount(b, MAX_POINTS, "nano fx point");
+            int np = PacketLimits.readCount(b, MAX_POINTS, "nano fx point");
             float[] points = new float[np];
             for (int i = 0; i < np; i++) points[i] = b.readFloat();
             return new Fx(entity, kind, x, y, z, a, bb, c, targets, points);
@@ -205,7 +207,7 @@ public final class NanoPackets {
         }));
         registrar.playToServer(CoreBurst.TYPE, CoreBurst.CODEC, (p, c) -> c.enqueueWork(() -> {
             if (c.player() instanceof ServerPlayer player && PacketRateLimit.allow(player, PacketRateLimit.NANO_BURST))
-                com.miophas.singularity_iteration.common.suit.core.CoreEvents.discharge(player);
+                CoreEvents.discharge(player);
         }));
         registrar.playToServer(BurstAssign.TYPE, BurstAssign.CODEC, (p, c) -> c.enqueueWork(() -> {
             if (c.player() instanceof ServerPlayer player && PacketRateLimit.allow(player, PacketRateLimit.NANO_ASSIGN)

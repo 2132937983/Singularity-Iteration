@@ -21,6 +21,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.block.energycontainer.TesuRelayColumnBlock;
 
 /**
  * 0.1.11.158, reworked 0.1.11.159 on the wireless power transmission node's remote (the electric wireless manager):
@@ -71,7 +72,7 @@ public class TesuConnectorItem extends Item {
         ItemStack stack = context.getItemInHand();
         BlockPos pos = context.getClickedPos();
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        BlockPos relayBase = com.miophas.singularity_iteration.common.block.energycontainer.TesuRelayColumnBlock.base(level, pos);
+        BlockPos relayBase = TesuRelayColumnBlock.base(level, pos);
         if (relayBase != null) pos = relayBase;   // 0.1.11.167: the pylon's shaft and head stand for its base
         BlockEntity be = level.getBlockEntity(pos);
 

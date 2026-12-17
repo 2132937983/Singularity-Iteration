@@ -15,6 +15,11 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import com.miophas.singularity_iteration.common.energy.Recorder;
+import com.miophas.singularity_iteration.common.menu.generator.ThermalGeneratorMenu;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 
 /**
  * Thermal generator block entity (LV tier).
@@ -53,7 +58,7 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
 
     /** Shared fuel rule for the machine and its client menu prediction (0.1.11.272: the old grid's rule is gone). */
     public static int fuelBurnTime(ItemStack fuel) {
-        if (fuel.isEmpty() || fuel.is(net.minecraft.world.item.Items.LAVA_BUCKET)) {
+        if (fuel.isEmpty() || fuel.is(Items.LAVA_BUCKET)) {
             return 0;
         }
         // R12 public game observations: coal/charcoal 400, stick 25, planks 75,
@@ -80,7 +85,7 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
      */
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.ThermalGeneratorMenu(id, playerInventory, this);
+        return new ThermalGeneratorMenu(id, playerInventory, this);
     }
 
     // ---- 0.1.11.10: furnace temperature, the damper, the chart recorder, the comparator ----------------------------
@@ -110,7 +115,7 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     public boolean isBanked() { return banked; }
     public boolean isFiring() { return burnLeft > 0 && !banked && lastOutput > 0; }
     /** Heat and output for the screen, see {@link com.miophas.singularity_iteration.common.energy.Recorder#pack}. */
-    public int[] record() { return com.miophas.singularity_iteration.common.energy.Recorder.pack(chartHeat, chartOutput); }
+    public int[] record() { return Recorder.pack(chartHeat, chartOutput); }
     public double getBurnLeft() { return burnLeft; }
     public double getLastOutput() { return lastOutput; }
 
@@ -133,23 +138,23 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
         double t = fuelTicksLeft();
         if (t <= 0) return 0;
         // a full stack of coal gives 15
-        double full = 64.0 * Math.max(1, fuelBurnTime(new ItemStack(net.minecraft.world.item.Items.COAL)));
+        double full = 64.0 * Math.max(1, fuelBurnTime(new ItemStack(Items.COAL)));
         return 1 + (int) Math.min(14, Math.floor(14 * t / full));
     }
 
     /** Ticker of the block (replaces the shared generator tick). */
-    public static void tickThermal(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, mio_icif_Thermal_Generator be) {
+    public static void tickThermal(Level level, BlockPos pos, BlockState state, mio_icif_Thermal_Generator be) {
         if (level.isClientSide()) return;
         be.tickFurnace(level, pos);
         be.record(level.getGameTime());
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(be);   // also tells comparators when the signal changes
+        TickMarks.saved(be);   // also tells comparators when the signal changes
     }
 
     /**
      * One tick of the furnace. The independent network keeps its fuel rule (a quarter of the furnace burn time) and does
      * all wire transfers itself.
      */
-    private void tickFurnace(net.minecraft.world.level.Level level, BlockPos pos) {
+    private void tickFurnace(Level level, BlockPos pos) {
         chargeItems();
         long stored = energyStorage.getAmount(), cap = energyStorage.getCapacity();
         long room = energyStorage.scexExactAmount().roomBelow(cap).whole();

@@ -24,6 +24,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.items.IItemHandler;
 
 @SuppressWarnings("null")
 public class mio_icif_block_chunk_loader extends mio_icif_entity_block {
@@ -55,7 +57,7 @@ public class mio_icif_block_chunk_loader extends mio_icif_entity_block {
     }
 
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide()) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -102,7 +104,7 @@ public class mio_icif_block_chunk_loader extends mio_icif_entity_block {
 
     /** 0.1.11.362: the inventory the shared removal hook spills (it had its own copy of that hook). */
     @Override
-    protected net.neoforged.neoforge.items.IItemHandler spilledInventory(net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
-        return blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader owner ? owner.getItemHandler() : super.spilledInventory(blockEntity);
+    protected IItemHandler spilledInventory(BlockEntity blockEntity) {
+        return blockEntity instanceof mio_icif_chunk_loader owner ? owner.getItemHandler() : super.spilledInventory(blockEntity);
     }
 }

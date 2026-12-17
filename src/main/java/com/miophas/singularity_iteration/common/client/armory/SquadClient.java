@@ -13,6 +13,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.armory.WingmanCommands;
+import com.miophas.singularity_iteration.common.armory.WingmanService;
+import com.miophas.singularity_iteration.common.client.suit.SuitKeyframes;
+import java.util.Locale;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
 
 /**
  * Client view of the quantum command (0.1.10.2): the last squad payload of the server, the
@@ -169,12 +175,12 @@ public final class SquadClient {
     public static String whereText(Unit u) {
         // 0.1.11.309 (audit U4): a shot-down Wingman's card shows its repair time left (its endurance field carries it)
         if (u.where() == WingmanCommandPackets.WHERE_REPAIR)
-            return net.minecraft.network.chat.Component.translatable("gui.mio_icif.command.where.repair", formatSeconds(Math.max(0, u.endurance()))).getString();
-        return net.minecraft.network.chat.Component.translatable(u.where() == WingmanCommandPackets.WHERE_UNLOADED ? "gui.mio_icif.command.where.unloaded"
+            return Component.translatable("gui.mio_icif.command.where.repair", formatSeconds(Math.max(0, u.endurance()))).getString();
+        return Component.translatable(u.where() == WingmanCommandPackets.WHERE_UNLOADED ? "gui.mio_icif.command.where.unloaded"
             : "gui.mio_icif.command.where.other_dim").getString();
     }
 
-    private static String formatSeconds(int s) { return com.miophas.singularity_iteration.common.armory.WingmanService.formatSeconds(s); }
+    private static String formatSeconds(int s) { return WingmanService.formatSeconds(s); }
 
     /**
      * 0.1.11.309 (audit U5): "namespace:path x y z" (the console's place of an unloaded Wingman) as "Unloaded · The Nether 120
@@ -184,8 +190,8 @@ public final class SquadClient {
         int space = where.indexOf(' ');
         String dim = space < 0 ? where : where.substring(0, space), at = space < 0 ? "" : where.substring(space + 1);
         String key = "gui.mio_icif.dimension." + dim.replace(':', '.');
-        String name = net.minecraft.client.resources.language.I18n.exists(key) ? net.minecraft.client.resources.language.I18n.get(key) : dim;
-        return net.minecraft.network.chat.Component.translatable("gui.mio_icif.command.where.last_seen", name, at).getString();
+        String name = I18n.exists(key) ? I18n.get(key) : dim;
+        return Component.translatable("gui.mio_icif.command.where.last_seen", name, at).getString();
     }
 
     /**
@@ -194,9 +200,9 @@ public final class SquadClient {
      */
     public static String enduranceText(int seconds) {
         if (seconds == -1) return "∞";
-        if (seconds == -2) return net.minecraft.network.chat.Component.translatable("gui.mio_icif.wingman.endurance.armory").getString();
+        if (seconds == -2) return Component.translatable("gui.mio_icif.wingman.endurance.armory").getString();
         if (seconds < 0) return "";
-        return com.miophas.singularity_iteration.common.armory.WingmanService.formatSeconds(seconds);
+        return WingmanService.formatSeconds(seconds);
     }
 
     /** 0.1.11.41: the colour of {@link #enduranceText}: red under one minute, amber under three. */
@@ -207,7 +213,7 @@ public final class SquadClient {
 
     /** 0.1.11.40 (U-4): the language key of the short order tag (chips). */
     public static String orderShortKey(WingmanOrder o) {
-        return "gui.mio_icif.wingman.order_short." + o.name().toLowerCase(java.util.Locale.ROOT);
+        return "gui.mio_icif.wingman.order_short." + o.name().toLowerCase(Locale.ROOT);
     }
 
     public static WingmanOrder order(Unit u) {
@@ -233,16 +239,16 @@ public final class SquadClient {
     /** Sends one command (nothing when the server does not have the channel). */
     public static void send(byte action, UUID unit, byte arg, @Nullable Vec3 point, int target) {
         // 0.1.11.229 (AN1 part 3): the own suit points an order, waves the squad back, suits up or sends the suit off
-        var me = net.minecraft.client.Minecraft.getInstance().player;
+        var me = Minecraft.getInstance().player;
         switch (action) {
-            case com.miophas.singularity_iteration.common.armory.WingmanCommands.A_MOVE, com.miophas.singularity_iteration.common.armory.WingmanCommands.A_HOLD, com.miophas.singularity_iteration.common.armory.WingmanCommands.A_SUPPRESS, com.miophas.singularity_iteration.common.armory.WingmanCommands.A_FOCUS ->
-                com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.mark(me, com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.Kind.POINT);
-            case com.miophas.singularity_iteration.common.armory.WingmanCommands.A_FORM_UP, com.miophas.singularity_iteration.common.armory.WingmanCommands.A_RETURN, com.miophas.singularity_iteration.common.armory.WingmanCommands.A_QUANTUM_RECALL ->
-                com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.mark(me, com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.Kind.RECALL);
-            case com.miophas.singularity_iteration.common.armory.WingmanCommands.A_SUIT_UP ->
-                com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.mark(me, com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.Kind.SUIT_UP);
-            case com.miophas.singularity_iteration.common.armory.WingmanCommands.A_EJECT ->
-                com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.mark(me, com.miophas.singularity_iteration.common.client.suit.SuitKeyframes.Kind.EJECT);
+            case WingmanCommands.A_MOVE, WingmanCommands.A_HOLD, WingmanCommands.A_SUPPRESS, WingmanCommands.A_FOCUS ->
+                SuitKeyframes.mark(me, SuitKeyframes.Kind.POINT);
+            case WingmanCommands.A_FORM_UP, WingmanCommands.A_RETURN, WingmanCommands.A_QUANTUM_RECALL ->
+                SuitKeyframes.mark(me, SuitKeyframes.Kind.RECALL);
+            case WingmanCommands.A_SUIT_UP ->
+                SuitKeyframes.mark(me, SuitKeyframes.Kind.SUIT_UP);
+            case WingmanCommands.A_EJECT ->
+                SuitKeyframes.mark(me, SuitKeyframes.Kind.EJECT);
             default -> { }
         }
         var connection = Minecraft.getInstance().getConnection();

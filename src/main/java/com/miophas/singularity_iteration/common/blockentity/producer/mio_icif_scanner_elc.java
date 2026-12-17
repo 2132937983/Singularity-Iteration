@@ -32,6 +32,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.processing.scanner.ScannedPrices;
+import com.miophas.singularity_iteration.common.processing.scanner.ScannerPricing;
+import com.miophas.singularity_iteration.core.runtime.uu.UuScanResult;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.component.DataComponents;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /** Independent adapter from observed scan work to owned progress, inventory and authoritative prices. */
 public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
@@ -41,13 +50,13 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     public static final long DEFAULT_ENERGY_PER_TICK=256,TOTAL_ENERGY_COST=844800;
     public enum State { IDLE,SCANNING,NO_ENERGY,NO_STORAGE,COMPLETED,FAILED,TRANSFER_ERROR,ALREADY_RECORDED }
     /** Compatibility shell over the core scan-result value model. */
-    public static class ScanResult extends com.miophas.singularity_iteration.core.runtime.uu.UuScanResult {
+    public static class ScanResult extends UuScanResult {
         public ScanResult(ItemStack item,double buckets,long energy){super(item,buckets,energy);}
         /** Compatibility only. Machine persistence always supplies its actual registry provider. */
         public CompoundTag serializeNBT(){return new StoredPattern(item,uuMatterCostBuckets,energyCost).save(compatRegistries());}
         public static ScanResult deserializeNBT(CompoundTag tag){var value=StoredPattern.load(tag,compatRegistries());return value==null?null:new ScanResult(value.item(),value.buckets(),value.energy());}
         private static HolderLookup.Provider compatRegistries(){
-            var server=net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            var server=ServerLifecycleHooks.getCurrentServer();
             return server==null?RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY):server.registryAccess();
         }
     }
@@ -93,17 +102,17 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         // 0.1.10.36: an item without a published price (another mod's item): the Scanner works one out - from recipes,
         // else an estimate - and registers it, so the Replicator copies it as it copies any priced item.
         if (assessment.disposition() == UuQuoteBook.Disposition.UNSUPPORTED) {
-            var price = com.miophas.singularity_iteration.common.processing.scanner.ScannerPricing.price(s.getServer(), item);
+            var price = ScannerPricing.price(s.getServer(), item);
             if (price != null && UuQuoteBook.registerScanned(s.getServer(), item, price.buckets())) {
-                com.miophas.singularity_iteration.common.processing.scanner.ScannedPrices.get(s.getServer()).put(item, price);
+                ScannedPrices.get(s.getServer()).put(item, price);
                 var quote = UuQuoteBook.quote(s.getServer(), item);
                 if (quote != null) {
-                    priceSource = price.source() == com.miophas.singularity_iteration.common.processing.scanner.ScannerPricing.Source.RECIPE
+                    priceSource = price.source() == ScannerPricing.Source.RECIPE
                         ? SOURCE_RECIPE : SOURCE_ESTIMATE;
                     return new UuQuoteBook.Assessment(UuQuoteBook.Disposition.FINITE, quote, quote.generation(), false);
                 }
             }
-            priceSource = com.miophas.singularity_iteration.common.processing.scanner.ScannerPricing.excluded(s.getServer(), item)
+            priceSource = ScannerPricing.excluded(s.getServer(), item)
                 ? SOURCE_EXCLUDED : SOURCE_NONE;
         }
         return assessment;
@@ -117,8 +126,8 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     public int priceSource() { return priceSource; }
 
     private static int scannedSource(ServerLevel level, ItemStack item) {
-        var saved = com.miophas.singularity_iteration.common.processing.scanner.ScannedPrices.get(level.getServer()).get(item);
-        return saved != null && saved.source() == com.miophas.singularity_iteration.common.processing.scanner.ScannerPricing.Source.RECIPE
+        var saved = ScannedPrices.get(level.getServer()).get(item);
+        return saved != null && saved.source() == ScannerPricing.Source.RECIPE
             ? SOURCE_RECIPE : SOURCE_ESTIMATE;
     }
 
@@ -170,8 +179,8 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     @Override public ItemStack removeItemNoUpdate(int slot){return guardedItems.extractItem(slot,Integer.MAX_VALUE,false);}
     @Override public void setItem(int slot,ItemStack stack){guardedItems.setStackInSlot(slot,stack);}
     @Override public void clearContent(){if(!changing&&!hasStoredScanData())super.clearContent();}
-    protected java.util.List<mio_icif_pattern_storage> nearbyStorage(){
-        var found=new java.util.ArrayList<mio_icif_pattern_storage>();
+    protected List<mio_icif_pattern_storage> nearbyStorage(){
+        var found=new ArrayList<mio_icif_pattern_storage>();
         if(level instanceof ServerLevel s)for(var side:Direction.values()){
             var pos=worldPosition.relative(side);var chunk=s.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
             if(chunk!=null&&chunk.getBlockEntity(pos) instanceof mio_icif_pattern_storage storage&&!storage.hasUnresolvedPatterns())found.add(storage);
@@ -182,7 +191,7 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         var crystal=itemHandler.getStackInSlot(MEMORY_SLOT);
         if(!crystal.isEmpty()){
             if(crystal.getCount()==1&&crystal.getItem() instanceof mio_icif_memory memory){
-                if(!memory.hasData(crystal)&&!crystal.has(net.minecraft.core.component.DataComponents.CONTAINER))return true;
+                if(!memory.hasData(crystal)&&!crystal.has(DataComponents.CONTAINER))return true;
                 state=ItemStack.isSameItemSameComponents(item,memory.getStoredItemStack(crystal))?State.ALREADY_RECORDED:State.TRANSFER_ERROR;
             }else state=State.TRANSFER_ERROR;
             return false;
@@ -303,7 +312,7 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         held=null;resetScan();state=State.IDLE;
     }
     private void recover(String reason){
-        com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Pattern scanner at {} recovered from an inconsistent scan state: {}",worldPosition,reason);
+        Singularity_Iteration.LOGGER.warn("Pattern scanner at {} recovered from an inconsistent scan state: {}",worldPosition,reason);
         held=null;session=newSession();progress=0;state=State.IDLE;isWorking=false;ContainerToTank.markUnsaved(this);
     }
     @Override
@@ -318,7 +327,7 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
             session=newSession();result=null;held=null;isWorking=false;state=State.IDLE;lastTick=Long.MIN_VALUE;
             if(!tag.contains(SAVE_KEY,Tag.TAG_COMPOUND)){state=State.IDLE;updateProgress();return;}
             var own=tag.getCompound(SAVE_KEY);
-            boolean valid=java.util.Set.of("version","session","result","held").containsAll(own.getAllKeys())
+            boolean valid=Set.of("version","session","result","held").containsAll(own.getAllKeys())
                 &&own.contains("version",Tag.TAG_INT)&&own.getInt("version")==1&&own.contains("session",Tag.TAG_COMPOUND)
                 &&(!own.contains("result")||own.contains("result",Tag.TAG_COMPOUND))&&(!own.contains("held")||own.contains("held",Tag.TAG_COMPOUND));
             if(!valid){state=State.IDLE;updateProgress();return;}
@@ -328,7 +337,7 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
             if(active()&&(itemHandler.getStackInSlot(SCANNER_SLOT).isEmpty()||!ItemStack.isSameItemSameComponents(itemHandler.getStackInSlot(SCANNER_SLOT),session.sourceStack())))held=tag.copy();
             if(hasHeldScanData()&&!isDeniedScanComplete()&&(level==null||!level.isClientSide())){
                 // previously-locked scanners (held record or unreadable session) come back usable
-                com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Pattern scanner at {}: discarding held scan record on load",worldPosition);
+                Singularity_Iteration.LOGGER.warn("Pattern scanner at {}: discarding held scan record on load",worldPosition);
                 held=null;session=newSession();
                 if(result!=null&&session.state()!=IndependentScanSession.State.IDLE)result=null;
             }

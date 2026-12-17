@@ -20,6 +20,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick;
+import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick_upgraded;
+import com.miophas.singularity_iteration.common.crop.CropDiagnosis;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 
 /**
  * Crop seed item.
@@ -128,7 +133,7 @@ public class CropSeedItem extends Item implements ICropSeedItem {
         // there now (IC2), and the player is told why not.
         if (baseSeed == null && !plantType.canGrow(planter)) {
             if (!level.isClientSide) player.displayClientMessage(
-                com.miophas.singularity_iteration.common.crop.CropDiagnosis.cannotGrowReason(plantType, planter), true);
+                CropDiagnosis.cannotGrowReason(plantType, planter), true);
             return InteractionResult.PASS;
         }
 
@@ -159,15 +164,15 @@ public class CropSeedItem extends Item implements ICropSeedItem {
     }
 
     private static boolean isCropStick(BlockState state) {
-        return state.getBlock() instanceof com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick ||
-               state.getBlock() instanceof com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick_upgraded;
+        return state.getBlock() instanceof mio_icif_crop_stick ||
+               state.getBlock() instanceof mio_icif_crop_stick_upgraded;
     }
 
     /**
      * Gets the plant type from the NBT data of the ItemStack.
      */
     public static PlantType getPlantType(ItemStack stack) {
-        var customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        var customData = stack.get(DataComponents.CUSTOM_DATA);
         if (customData != null) {
             var tag = customData.copyTag();
             String plantModId = tag.getString("PlantModId");
@@ -198,17 +203,17 @@ public class CropSeedItem extends Item implements ICropSeedItem {
         int scanLevel = getScanLevel(stack);
         if (plant != null) {
             if (scanLevel == 0) {
-                tooltipComponents.add(Component.translatable("ic2.crop.unknown").withStyle(net.minecraft.ChatFormatting.GRAY));
+                tooltipComponents.add(Component.translatable("ic2.crop.unknown").withStyle(ChatFormatting.GRAY));
                 tooltipComponents.add(Component.translatable("tooltip.mio_icif.crop.scan_level_0"));
             } else {
                 if (scanLevel >= 1) {
-                    tooltipComponents.add(Component.translatable(plant.getTranslationKey()).withStyle(net.minecraft.ChatFormatting.GREEN));
+                    tooltipComponents.add(Component.translatable(plant.getTranslationKey()).withStyle(ChatFormatting.GREEN));
                 }
                 if (scanLevel >= 2) {
                     tooltipComponents.add(Component.translatable("tooltip.mio_icif.crop.level", plant.getStats().getLevel()));
                 }
                 if (scanLevel >= 4) {
-                    var customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                    var customData = stack.get(DataComponents.CUSTOM_DATA);
                     if (customData != null) {
                         var traits=CropSeedData.traits(stack);
                         int growthSpeed = traits.growth();
@@ -228,7 +233,7 @@ public class CropSeedItem extends Item implements ICropSeedItem {
             tooltipComponents.add(Component.translatable("tooltip.mio_icif.empty_seed_bag"));
             tooltipComponents.add(Component.translatable("tooltip.mio_icif.empty_seed_bag.usage"));
         } else {
-            tooltipComponents.add(Component.translatable("ic2.crop.unknown").withStyle(net.minecraft.ChatFormatting.GRAY));
+            tooltipComponents.add(Component.translatable("ic2.crop.unknown").withStyle(ChatFormatting.GRAY));
         }
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }

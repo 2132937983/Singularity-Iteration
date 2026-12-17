@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
+import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
 
 /**
  * 采矿机工作范围渲染器。0.1.11.255 起由 {@link MinerRangeFx} 画出贴着地面的全息范围，只在需要时显示。
@@ -30,7 +31,7 @@ public class mio_icif_MinerRangeRenderer<T extends BlockEntity> implements Block
     public void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
                        int packedLight, int packedOverlay) {
         if (IrisCompat.isShadowPass()) return;   // 0.1.11.298: light on the ground casts no shadow
-        if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider miner)
+        if (blockEntity instanceof MinerStateProvider miner)
             MinerRangeFx.render(blockEntity, miner, partialTick, poseStack, bufferSource);
     }
 
@@ -60,7 +61,7 @@ public class mio_icif_MinerRangeRenderer<T extends BlockEntity> implements Block
         }
         // 0.1.11.255：拖动滑块时可能比现在的范围大；边界随地形起伏，角上的光柱通到世界底部
         int radius = Math.max(provider.getMiningRangeRadius(),
-            blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider ? 48 : 0);
+            blockEntity instanceof MinerStateProvider ? 48 : 0);
         BlockPos pos = blockEntity.getBlockPos();
         Level level = blockEntity.getLevel();
         int bottom = level == null ? pos.getY() - 64 : level.getMinBuildHeight();

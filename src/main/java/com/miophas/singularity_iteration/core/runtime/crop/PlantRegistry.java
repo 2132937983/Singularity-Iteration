@@ -5,6 +5,8 @@ import com.miophas.singularity_iteration.core.api.crop.PlantType;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Plant registry manager (internal implementation).
@@ -19,10 +21,10 @@ public class PlantRegistry {
     public static final PlantRegistry instance = new PlantRegistry();
 
     // All registered plant types, keyed by "modId:typeId" (thread-safe)
-    private final Map<String, PlantType> plants = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, PlantType> plants = new ConcurrentHashMap<>();
 
     // Base seeds, used to convert vanilla seeds (thread-safe)
-    private final List<BaseSeed> baseSeeds = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<BaseSeed> baseSeeds = new CopyOnWriteArrayList<>();
 
     private PlantRegistry() {}
 

@@ -36,6 +36,14 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 
 import javax.annotation.Nullable;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.neoforged.neoforge.common.SoundActions;
 
 @SuppressWarnings("null")
 public class mio_icif_cell extends Item implements IFluidCellItem {
@@ -68,7 +76,7 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
     }
 
     @Override
-    public boolean doesSneakBypassUse(ItemStack stack, net.minecraft.world.level.LevelReader level, BlockPos pos, Player player) {
+    public boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos, Player player) {
         return true;
     }
 
@@ -156,7 +164,7 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
      * 支持整叠单元，<b>没有蹲下开关</b>；方向完全由双方容器自身能否接受决定。</p>
      */
     @Override
-    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
+    public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Direction side = context.getClickedFace();
@@ -166,7 +174,7 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
 
         if (tankHandler != null && player != null
                 && FluidContainerInteraction.interact(player, context.getHand(), tankHandler)) {
-            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         return super.useOn(context);
@@ -176,7 +184,7 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
     @SuppressWarnings("deprecation")
     public boolean emptyContents(@Nullable Player player, Level level, BlockPos pos, @Nullable BlockHitResult result, FluidStack fluidStack) {
         Fluid fluid = fluidStack.getFluid();
-        if (!(fluid instanceof net.minecraft.world.level.material.FlowingFluid)) {
+        if (!(fluid instanceof FlowingFluid)) {
             return false;
         } else {
             BlockState blockState = level.getBlockState(pos);
@@ -203,7 +211,7 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
 
     @SuppressWarnings("deprecation")
     protected void playEmptySound(@Nullable Player player, Level level, BlockPos pos, Fluid fluid) {
-        SoundEvent soundEvent = fluid.getFluidType().getSound(player, level, pos, net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY);
+        SoundEvent soundEvent = fluid.getFluidType().getSound(player, level, pos, SoundActions.BUCKET_EMPTY);
         if (soundEvent == null) {
             soundEvent = fluid.is(FluidTags.LAVA) ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY;
         }
@@ -234,14 +242,14 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
      * 从物品堆的 NBT 中读取流体信息
      */
     public FluidStack readFluidFromNBT(ItemStack stack) {
-        CustomData customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
         if (customData != null) {
             CompoundTag tag = customData.copyTag();
             if (tag.contains(FLUID_KEY)) {
                 String fluidId = tag.getString(FLUID_KEY);
                 int amount = tag.getInt(AMOUNT_KEY);
-                Fluid fluid = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(
-                    net.minecraft.resources.ResourceLocation.tryParse(fluidId));
+                Fluid fluid = BuiltInRegistries.FLUID.get(
+                    ResourceLocation.tryParse(fluidId));
                 if (fluid != null && fluid != Fluids.EMPTY && amount > 0) {
                     return new FluidStack(fluid, amount);
                 }
@@ -265,7 +273,7 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
      */
     public void writeFluidToNBT(ItemStack stack, FluidStack fluidStack) {
         CompoundTag tag = new CompoundTag();
-        CustomData customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
         if (customData != null) {
             tag = customData.copyTag();
         }
@@ -277,12 +285,12 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
             tag.putBoolean(EMPTY_KEY, true);
         } else {
             tag.remove(EMPTY_KEY);
-            String fluidId = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluidStack.getFluid()).toString();
+            String fluidId = BuiltInRegistries.FLUID.getKey(fluidStack.getFluid()).toString();
             tag.putString(FLUID_KEY, fluidId);
             tag.putInt(AMOUNT_KEY, fluidStack.getAmount());
         }
         
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
     // ==================== IFluidCellItem API ====================

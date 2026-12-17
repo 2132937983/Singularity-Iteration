@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 
 /**
  * 流体核反应堆红石端口方块
@@ -88,7 +89,7 @@ public class mio_icif_block_reactor_redstone_port extends Block {
             for (int y = -2; y <= 2; y++) {
                 for (int z = -2; z <= 2; z++) {
                     BlockPos checkPos = pos.offset(x, y, z);
-                    if (level.getBlockEntity(checkPos) instanceof com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator reactor) {
+                    if (level.getBlockEntity(checkPos) instanceof mio_icif_nuclear_reactor_generator reactor) {
                         // Mark the reactor as changed to trigger an update.
                         reactor.setChanged();
                     }

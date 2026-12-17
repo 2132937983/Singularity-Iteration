@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.exchange.TerminalRules.Side;
 import com.miophas.singularity_iteration.common.exchange.TerminalRules.Status;
 import java.util.Collection;
 import java.util.List;
+import java.util.Arrays;
 
 /**
  * 0.1.10.42 (exchange proposal idea 4, option A of Q8): the rules of the Trade Boxes. Pure (the offline harness runs it).
@@ -91,7 +92,7 @@ public final class TradeBoxRules {
 
     /** The counters for market day {@code today}: cleared when {@code counterDay} is another day. Returns the day now counted. */
     public static long roll(long[] counters, long counterDay, long today) {
-        if (counterDay != today) java.util.Arrays.fill(counters, 0);
+        if (counterDay != today) Arrays.fill(counters, 0);
         return today;
     }
 

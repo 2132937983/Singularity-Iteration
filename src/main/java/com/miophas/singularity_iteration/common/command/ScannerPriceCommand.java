@@ -13,6 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import java.util.Locale;
 
 /**
  * {@code /mio_icif uu scanner} (0.1.10.36, permission level 2): the Scanner's own prices of items without a published price.
@@ -82,6 +83,6 @@ public final class ScannerPriceCommand {
     }
 
     private static String fmt(double buckets) {
-        return String.format(java.util.Locale.ROOT, "%.6f", buckets);
+        return String.format(Locale.ROOT, "%.6f", buckets);
     }
 }

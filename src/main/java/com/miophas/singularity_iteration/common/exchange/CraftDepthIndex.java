@@ -12,6 +12,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
+import com.miophas.singularity_iteration.common.util.RecipeResults;
 
 /**
  * 0.1.10.21 (futures M3): the craft depth ({@link CraftDepth}) of every item that the recipes of the server make,
@@ -42,7 +43,7 @@ public final class CraftDepthIndex {
         for (var holder : manager.getRecipes()) {
             ItemStack result;
             try {
-                result = com.miophas.singularity_iteration.common.util.RecipeResults.of(holder.value(), server.registryAccess());
+                result = RecipeResults.of(holder.value(), server.registryAccess());
             } catch (RuntimeException e) {
                 continue;
             }

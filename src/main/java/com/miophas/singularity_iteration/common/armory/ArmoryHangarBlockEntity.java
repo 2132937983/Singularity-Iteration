@@ -15,6 +15,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import net.minecraft.core.Direction;
 
 /**
  * 0.1.11.293: the hangar pad. Checks the 3 x 3 x 3 structure once a second, keeps the link to its Armory (same dimension,
@@ -22,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * hangar only shows them, services them faster and launches them.
  */
 @SuppressWarnings("null")
-public class ArmoryHangarBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
+public class ArmoryHangarBlockEntity extends StatefulBlockEntity {
     @Nullable private BlockPos armory;
     private boolean formed;
     /** Bit {@code i}: rack {@code i} carries suit {@code i} (server: recomputed every second; synced). */
@@ -38,9 +40,9 @@ public class ArmoryHangarBlockEntity extends com.miophas.singularity_iteration.c
     public int rackMask() { return rackMask; }
     public boolean linkedTo(BlockPos pos) { return armory != null && armory.equals(pos); }
 
-    public net.minecraft.core.Direction facing() {
+    public Direction facing() {
         BlockState state = getBlockState();
-        return state.hasProperty(ArmoryHangarBlock.FACING) ? state.getValue(ArmoryHangarBlock.FACING) : net.minecraft.core.Direction.NORTH;
+        return state.hasProperty(ArmoryHangarBlock.FACING) ? state.getValue(ArmoryHangarBlock.FACING) : Direction.NORTH;
     }
 
     /** Where Wingmen take off and land: just above the pad. */

@@ -31,6 +31,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.minecraft.util.Mth;
 
 /**
  * 0.1.10.32 (S-6, A-5): the hit ripple over the armour of a nano or quantum suit. The server reports a hit the quantum armour
@@ -111,7 +112,7 @@ public final class SuitRippleLayer<T extends LivingEntity, M extends HumanoidMod
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         Vec3 feet = entity.getPosition(partial);
-        float yaw = (float) Math.toRadians(net.minecraft.util.Mth.rotLerp(partial, entity.yBodyRotO, entity.yBodyRot));
+        float yaw = (float) Math.toRadians(Mth.rotLerp(partial, entity.yBodyRotO, entity.yBodyRot));
         Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         float now = entity.level().getGameTime() + partial;
         int n = 0;

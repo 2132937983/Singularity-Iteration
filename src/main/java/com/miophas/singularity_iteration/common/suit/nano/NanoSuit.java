@@ -32,6 +32,20 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber;
+import com.miophas.singularity_iteration.common.suit.SyncHash;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
+import java.util.Arrays;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.common.Tags;
 
 /**
  * Nano core rules (0.1.8.5, phase 2 in 0.1.8.6): the reserve and heat of each wearer, the passive
@@ -68,7 +82,7 @@ public final class NanoSuit {
 
     private static boolean bootstrapped;
     /** Client side of the public view: the last synced state of the local player (set by the client set-up). */
-    public static volatile java.util.function.Function<Player, NanoCoreState> CLIENT_VIEW;
+    public static volatile Function<Player, NanoCoreState> CLIENT_VIEW;
 
     public static synchronized void bootstrap() {
         if (bootstrapped) return;
@@ -149,7 +163,7 @@ public final class NanoSuit {
             NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
             if (s != null) {
                 long now = player.level().getGameTime();
-                if (s.levelsTick != now) { java.util.Arrays.fill(s.levels, -1); s.levelsTick = now; }
+                if (s.levelsTick != now) { Arrays.fill(s.levels, -1); s.levelsTick = now; }
                 int v = s.levels[type.ordinal()];
                 if (v < 0) s.levels[type.ordinal()] = v = readLevel(player, type);
                 return v;
@@ -163,7 +177,7 @@ public final class NanoSuit {
     }
 
     /** 0.1.11.331: the filter event code of a blocked effect (poison when unknown). */
-    public static int filterCode(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+    public static int filterCode(Holder<MobEffect> effect) {
         var e = effect.value();
         return e == MobEffects.WITHER.value() ? NanoPackets.FILTER_WITHER : e == MobEffects.HUNGER.value() ? NanoPackets.FILTER_HUNGER
             : e == MobEffects.CONFUSION.value() ? NanoPackets.FILTER_NAUSEA : NanoPackets.FILTER_POISON;
@@ -201,7 +215,7 @@ public final class NanoSuit {
     public static final int SPOTTED_GAP = 20;
 
     /** 0.1.11.347: a hostile creature just noticed the thermal-camouflaged wearer; the wearer's own cue, throttled. */
-    public static void spotted(ServerPlayer player, net.minecraft.world.entity.Entity by) {
+    public static void spotted(ServerPlayer player, Entity by) {
         NanoCoreState s = state(player);
         long now = player.level().getGameTime();
         if (now - s.spottedAt < SPOTTED_GAP) return;
@@ -213,8 +227,8 @@ public final class NanoSuit {
      * 0.1.11.347: true for a hostile creature that would notice the wearer at its normal range but not with the thermal
      * camouflage (distance between the camouflaged and the normal range) and has not picked the wearer.
      */
-    public static boolean unaware(net.minecraft.world.entity.Mob mob, Player player, double visibility) {
-        double follow = mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+    public static boolean unaware(Mob mob, Player player, double visibility) {
+        double follow = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
         double d = mob.distanceTo(player);
         return mob.getTarget() != player && d <= follow && d > follow * visibility;
     }
@@ -229,9 +243,9 @@ public final class NanoSuit {
         double vis = NanoEvents.thermalVisibility(tier, player.isShiftKeyDown());
         float longest = 0;
         it.unimi.dsi.fastutil.ints.IntArrayList ids = new it.unimi.dsi.fastutil.ints.IntArrayList();
-        for (net.minecraft.world.entity.Mob mob : player.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
-                player.getBoundingBox().inflate(48), m -> m instanceof net.minecraft.world.entity.monster.Enemy && m.isAlive())) {
-            double follow = mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+        for (Mob mob : player.level().getEntitiesOfClass(Mob.class,
+                player.getBoundingBox().inflate(48), m -> m instanceof Enemy && m.isAlive())) {
+            double follow = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
             if (mob.distanceTo(player) > follow + 8) continue;
             longest = Math.max(longest, (float) follow);
             if (ids.size() < 16 && unaware(mob, player, vis)) ids.add(mob.getId());
@@ -292,8 +306,8 @@ public final class NanoSuit {
 
     /** 0.1.11.345: the heat-sink fin tier of one worn piece (0 none or off), for the cap, the fin model and the HUD segments. */
     /** 0.1.11.349: blocks the gecko setae visibly grip on (slippery ice, soul sand, honey). */
-    public static boolean geckoGrips(net.minecraft.world.level.block.state.BlockState s, float friction) {
-        return friction > 0.7F || s.is(net.minecraft.world.level.block.Blocks.SOUL_SAND) || s.is(net.minecraft.world.level.block.Blocks.HONEY_BLOCK);
+    public static boolean geckoGrips(BlockState s, float friction) {
+        return friction > 0.7F || s.is(Blocks.SOUL_SAND) || s.is(Blocks.HONEY_BLOCK);
     }
 
     public static int finTier(ItemStack piece) {
@@ -331,8 +345,8 @@ public final class NanoSuit {
      */
     public static int hfLevel(Player player) {
         ItemStack hand = player.getMainHandItem();
-        if (!(hand.getItem() instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber)
-                || !com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber.isActive(hand)) return 0;
+        if (!(hand.getItem() instanceof mio_icif_nanosaber)
+                || !mio_icif_nanosaber.isActive(hand)) return 0;
         return Math.min(3, level(player, SuitModuleType.MYOFIBER) + level(player, SuitModuleType.KINETIC_MESH));
     }
 
@@ -369,8 +383,8 @@ public final class NanoSuit {
     public static final int JAM_REVENGE_TICKS = 100;
 
     /** 0.1.11.341 (Q5): the jammer does not hide the wearer from a boss, nor from a creature the wearer hit in the last 5 s. */
-    public static boolean jammerIgnores(net.minecraft.world.entity.LivingEntity mob, Player player) {
-        if (mob.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)) return true;
+    public static boolean jammerIgnores(LivingEntity mob, Player player) {
+        if (mob.getType().is(Tags.EntityTypes.BOSSES)) return true;
         return mob.getLastHurtByMob() == player && mob.tickCount - mob.getLastHurtByMobTimestamp() < JAM_REVENGE_TICKS;
     }
 
@@ -393,14 +407,14 @@ public final class NanoSuit {
     }
 
     /** 0.1.11.350: tells the wearer how much fall protection the shock gel saved (the HUD shows the saved part of the cost). */
-    public static void gelSaved(net.minecraft.world.entity.LivingEntity entity, long full, long paid) {
-        if (entity instanceof net.minecraft.server.level.ServerPlayer player && paid < full) {
+    public static void gelSaved(LivingEntity entity, long full, long paid) {
+        if (entity instanceof ServerPlayer player && paid < full) {
             SuitPackets.send(player, NanoPackets.Fx.simple(player, NanoPackets.FX_GEL_SAVED, paid, full, 0));
         }
     }
 
     /** Fall protection cost factor of the nano boots: shock gel Mk.I 0.3, Mk.II 0.15, else 1. */
-    public static float fallCostFactor(net.minecraft.world.entity.LivingEntity entity) {
+    public static float fallCostFactor(LivingEntity entity) {
         if (!(entity instanceof Player player)) return 1F;
         int gel = level(player, SuitModuleType.SHOCK_GEL);
         return gel == 0 ? 1F : gel >= 2 ? 0.15F : 0.3F;
@@ -422,7 +436,7 @@ public final class NanoSuit {
      */
     public static List<UnitRef> availableBursts(Player player) {
         List<UnitRef> out = nanoBursts(player);
-        out.addAll(com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.available(player));
+        out.addAll(QuantumActions.available(player));
         return out;
     }
 
@@ -499,8 +513,8 @@ public final class NanoSuit {
     /** 0.1.10.0: full cooldown of the key unit (a nano burst or a quantum action), for the HUD sweep. */
     private static int cooldownMax(@Nullable UnitRef unit) {
         if (unit == null) return 0;
-        if (com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.isAction(unit)) {
-            var spec = com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.spec(unit);
+        if (QuantumActions.isAction(unit)) {
+            var spec = QuantumActions.spec(unit);
             return spec == null ? 0 : Math.max(1, spec.cooldownTicks());
         }
         SuitBurstSpec spec = burstSpec(unit);
@@ -583,7 +597,7 @@ public final class NanoSuit {
                 myofiber > 0 && !player.isShiftKeyDown() ? 0.4 : 0, AttributeModifier.Operation.ADD_VALUE);
             modifier(player.getAttribute(Attributes.ATTACK_SPEED), HF_SPEED_ID, hfAttackSpeed(hf), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             modifier(player.getAttribute(Attributes.WATER_MOVEMENT_EFFICIENCY), WATER_ID, hydro > 0 ? 1.0 : 0, AttributeModifier.Operation.ADD_VALUE);
-            modifier(player.getAttribute(net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED), SWIM_ID,
+            modifier(player.getAttribute(NeoForgeMod.SWIM_SPEED), SWIM_ID,
                 hydro > 0 ? NanoConfig.swimBonus() + (hydro >= 2 ? 0.2 : 0) : 0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             modifier(player.getAttribute(Attributes.MOVEMENT_EFFICIENCY), GRIP_ID, gecko > 0 ? 1.0 : 0, AttributeModifier.Operation.ADD_VALUE);
             modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), OVERHEAT_ID, slow ? -0.2 : 0,
@@ -684,7 +698,7 @@ public final class NanoSuit {
 
     /** 0.1.11.342: open daylight at the eyes (the solar skin works). */
     public static boolean inSun(ServerLevel level, Player player) {
-        var pos = net.minecraft.core.BlockPos.containing(player.getEyePosition());
+        var pos = BlockPos.containing(player.getEyePosition());
         return level.isDay() && !level.isRainingAt(pos) && level.canSeeSky(pos);
     }
 
@@ -730,24 +744,24 @@ public final class NanoSuit {
         String pk = p == null ? "" : p.key(), qk = q == null ? "" : q.key();
         int pc = p == null ? 0 : s.cooldown(pk), qc = q == null ? 0 : s.cooldown(qk);
         // 0.1.10.0: the keys also serve the quantum actions; "quantum" tells the client that a quantum action is on offer
-        boolean quantum = com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.isAction(p)
-            || com.miophas.singularity_iteration.common.suit.quantum.QuantumActions.isAction(q);
+        boolean quantum = QuantumActions.isAction(p)
+            || QuantumActions.isAction(q);
         // 0.1.10.8: the values of Objects.hash(...) without the array and the boxing
-        int hash = com.miophas.singularity_iteration.common.suit.SyncHash.START;
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, s.overheated);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, s.camoTicks > 0);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, s.meshTicks > 0);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, s.reconTicks > 0);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, s.primary);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, s.secondary);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, pk);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, qk);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, pc);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, qc);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, online);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, s.hfLevel);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, s.generatedLastSecond);
-        hash = com.miophas.singularity_iteration.common.suit.SyncHash.add(hash, quantum);
+        int hash = SyncHash.START;
+        hash = SyncHash.add(hash, s.overheated);
+        hash = SyncHash.add(hash, s.camoTicks > 0);
+        hash = SyncHash.add(hash, s.meshTicks > 0);
+        hash = SyncHash.add(hash, s.reconTicks > 0);
+        hash = SyncHash.add(hash, s.primary);
+        hash = SyncHash.add(hash, s.secondary);
+        hash = SyncHash.add(hash, pk);
+        hash = SyncHash.add(hash, qk);
+        hash = SyncHash.add(hash, pc);
+        hash = SyncHash.add(hash, qc);
+        hash = SyncHash.add(hash, online);
+        hash = SyncHash.add(hash, s.hfLevel);
+        hash = SyncHash.add(hash, s.generatedLastSecond);
+        hash = SyncHash.add(hash, quantum);
         boolean changed = hash != s.sentHash || Math.abs(s.reserve - s.sentReserve) >= 0.5F || Math.abs(s.heat - s.sentHeat) >= 0.5F
             || (s.camoActive() || s.meshTicks > 0) && s.syncTimer >= 10;
         if (!changed && s.syncTimer < 20) return;

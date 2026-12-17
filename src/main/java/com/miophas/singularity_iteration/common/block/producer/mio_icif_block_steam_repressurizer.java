@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.menu.producer.SteamRepressurizerMenu;
 
 /**
  * Block class for the steam repressurizer.
@@ -107,7 +108,7 @@ public class mio_icif_block_steam_repressurizer extends mio_icif_entity_block {
 
     private static void openGui(Level level, BlockPos pos, Player player, mio_icif_steam_repressurizer repressurizer) {
         MenuProvider menuProvider = new SimpleMenuProvider(
-            (containerId, playerInventory, playerEntity) -> new com.miophas.singularity_iteration.common.menu.producer.SteamRepressurizerMenu(containerId, playerInventory, repressurizer),
+            (containerId, playerInventory, playerEntity) -> new SteamRepressurizerMenu(containerId, playerInventory, repressurizer),
             Component.translatable("container.mio_icif.steam_repressurizer")
         );
         player.openMenu(menuProvider);

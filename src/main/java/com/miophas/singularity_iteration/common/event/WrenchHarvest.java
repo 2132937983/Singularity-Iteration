@@ -11,6 +11,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import com.miophas.singularity_iteration.common.item.tools.WrenchRules;
 
 /**
  * 0.1.10.19: a wrench (an SI wrench or any {@code c:tools/wrench}) is a correct tool for SI machines and
@@ -38,7 +39,7 @@ public final class WrenchHarvest {
     /** An SI block of {@code mio_icif:wrenchable} (the common {@code c:} tags hold other mods' blocks too, so the namespace is checked). */
     public static boolean wrenchable(BlockState state) {
         // 0.1.11.172: mio_icif:wrenchable, the one tag every wrench reads (WrenchRules): machines, cables, pipes, casings, ports
-        return com.miophas.singularity_iteration.common.item.tools.WrenchRules.dismantlable(state)
+        return WrenchRules.dismantlable(state)
             && BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(Singularity_Iteration.MOD_ID);
     }
 

@@ -12,6 +12,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.network.chat.Component;
 
 /**
  * 0.1.10.21 (futures M4): the exchange panel packets.
@@ -78,9 +82,9 @@ public final class ExchangePackets {
     }
 
     /** 0.1.10.35: the last shop query of each player (the views after an action use it too). */
-    static final java.util.Map<java.util.UUID, String> SHOP_QUERY = new java.util.concurrent.ConcurrentHashMap<>();
+    static final Map<UUID, String> SHOP_QUERY = new ConcurrentHashMap<>();
     /** 0.1.10.42: the ranking category each player's panel shows (absent = none). */
-    static final java.util.Map<java.util.UUID, Integer> RANKING_QUERY = new java.util.concurrent.ConcurrentHashMap<>();
+    static final Map<UUID, Integer> RANKING_QUERY = new ConcurrentHashMap<>();
 
     /**
      * One action. Fields by kind: PLACE (id = market, flag = buy, c = 1 to rest, a = limit, d = quantity); CANCEL (a = order);
@@ -138,7 +142,7 @@ public final class ExchangePackets {
             if (machine == null) return;
             if (!PacketRateLimit.allow(player, PacketRateLimit.EXCHANGE)) {
                 // 0.1.10.29: a dropped action says so (before, the click did nothing)
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mio_icif.exchange.too_fast"), true);
+                player.displayClientMessage(Component.translatable("message.mio_icif.exchange.too_fast"), true);
                 return;
             }
             // 0.1.10.25: moving items between the inventory and the sell box is not a trade (no energy fee)

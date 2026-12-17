@@ -34,6 +34,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import net.neoforged.neoforge.common.util.TriState;
 
 /**
  * 0.1.11.24: disguised construction foam and disguised wires are drawn by the chunk mesh. Until 0.1.11.23 two block
@@ -94,14 +96,14 @@ public final class DisguiseModels {
 
     /** The insulated wires (and glass fibre) have the cable-colour handler of the client setup, which calls {@link #wireTint}. */
     private static boolean tintedWire(Block block) {
-        return block == com.miophas.singularity_iteration.common.registry.mio_icif_blocks.WIRE_ISOLATION_LV.get()
-            || block == com.miophas.singularity_iteration.common.registry.mio_icif_blocks.WIRE_ISOLATION_MV.get()
-            || block == com.miophas.singularity_iteration.common.registry.mio_icif_blocks.WIRE_ISOLATION_HV.get()
-            || block == com.miophas.singularity_iteration.common.registry.mio_icif_blocks.WIRE_ISOLATION_HV_2.get()
-            || block == com.miophas.singularity_iteration.common.registry.mio_icif_blocks.WIRE_ISOLATION_EV.get()
-            || block == com.miophas.singularity_iteration.common.registry.mio_icif_blocks.WIRE_ISOLATION_EV_2.get()
-            || block == com.miophas.singularity_iteration.common.registry.mio_icif_blocks.WIRE_ISOLATION_EV_3.get()
-            || block == com.miophas.singularity_iteration.common.registry.mio_icif_blocks.WIRE_IV.get();
+        return block == mio_icif_blocks.WIRE_ISOLATION_LV.get()
+            || block == mio_icif_blocks.WIRE_ISOLATION_MV.get()
+            || block == mio_icif_blocks.WIRE_ISOLATION_HV.get()
+            || block == mio_icif_blocks.WIRE_ISOLATION_HV_2.get()
+            || block == mio_icif_blocks.WIRE_ISOLATION_EV.get()
+            || block == mio_icif_blocks.WIRE_ISOLATION_EV_2.get()
+            || block == mio_icif_blocks.WIRE_ISOLATION_EV_3.get()
+            || block == mio_icif_blocks.WIRE_IV.get();
     }
 
     /** For the cable-colour handler: the colour of a disguise quad, or null for the wire's own tint. */
@@ -190,7 +192,7 @@ public final class DisguiseModels {
         }
 
         @Override
-        public net.neoforged.neoforge.common.util.TriState useAmbientOcclusion(BlockState state, ModelData data, RenderType renderType) {
+        public TriState useAmbientOcclusion(BlockState state, ModelData data, RenderType renderType) {
             BlockState disguise = data.get(DISGUISE);
             return disguise != null && !wire ? modelOf(disguise).useAmbientOcclusion(disguise, ModelData.EMPTY, renderType)
                 : super.useAmbientOcclusion(state, data, renderType);

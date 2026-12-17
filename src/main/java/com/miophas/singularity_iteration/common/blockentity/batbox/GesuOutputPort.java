@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
 
 /**
  * GESU output port (IV / LuV).
@@ -28,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * change republishes the port's topology.
  */
 @SuppressWarnings("null")
-public abstract class GesuOutputPort extends MultiblockEnergyPart implements com.miophas.singularity_iteration.core.api.machine.IStorageMember {
+public abstract class GesuOutputPort extends MultiblockEnergyPart implements IStorageMember {
 
     /** The formed GESU core this port relays for (terminal storage reading). */
     @Override

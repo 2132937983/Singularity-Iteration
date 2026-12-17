@@ -20,6 +20,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.huentity.SolidHeatGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
+import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * 固体加热机方块实体
@@ -33,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
  * - 等效于火力发电加电力加热器
  */
 @SuppressWarnings("null")
-public class mio_icif_solid_heat_generator extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements WorldlyContainer, IHeatGeneratorBlock, IBurnControl, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.HeatOwner {
+public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity implements WorldlyContainer, IHeatGeneratorBlock, IBurnControl, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
 
     // 槽位定义
     public static final int FUEL_SLOT = 0;
@@ -87,9 +94,9 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
         blockEntity.handleBurning();
 
         // 更新方块状态（运行/停止）
-        boolean isActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
+        boolean isActive = state.getValue(StandardMachineBlock.ACTIVE);
         if (blockEntity.isWorking != isActive) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, blockEntity.isWorking), 3);
+            level.setBlock(pos, state.setValue(StandardMachineBlock.ACTIVE, blockEntity.isWorking), 3);
         }
     }
 
@@ -119,7 +126,7 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
             if (previousWorking) setChanged();
             return;
         }
-        var receiver = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.front(this);
+        var receiver = ThermalOutput.front(this);
         // 对齐原版 IC2：只要没在“燃烧”（credit 为 0）就装下一份燃料，不检查用热方是否有空间；
         // 未被抽走的热量留在 scexHeatCredit 里（等价于 IC2 的无上限 HeatBuffer），
         // 因此不会出现目标满时输出在 20/0 之间抖动。
@@ -139,7 +146,7 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
                 }
             }
         }
-        long accepted = com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput.offer(receiver, Math.min(HEAT_GENERATION_RATE, scexHeatCredit));
+        long accepted = ThermalOutput.offer(receiver, Math.min(HEAT_GENERATION_RATE, scexHeatCredit));
         scexHeatCredit -= accepted;
         burnTime = (int) Math.min(Integer.MAX_VALUE, (scexHeatCredit + HEAT_GENERATION_RATE - 1) / HEAT_GENERATION_RATE);
         // 原版 IC2 的激活状态 = “还在燃烧”(fuel > 0)，而不是“本 tick 真的输出出去了”
@@ -206,7 +213,7 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
         if (s.loading()) {
             burnTime = Math.max(0, burnTime);
             maxBurnTime = Math.max(0, maxBurnTime);
-            scexHeatCredit = com.miophas.singularity_iteration.core.api.util.BoundedUnits.clamp(scexHeatCredit, (long) Integer.MAX_VALUE * HEAT_GENERATION_RATE);
+            scexHeatCredit = BoundedUnits.clamp(scexHeatCredit, (long) Integer.MAX_VALUE * HEAT_GENERATION_RATE);
         }
     }
 
@@ -216,7 +223,7 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
     @Nullable
     @Override
     public IMioIcifCapabilities.IHeatStorage getHeatStorageCapability(@Nullable Direction side) {
-        return side == null || side == getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING) ? this : null;
+        return side == null || side == getBlockState().getValue(BlockStateProperties.FACING) ? this : null;
     }
 
     /**
@@ -413,7 +420,7 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.huentity.SolidHeatGeneratorMenu(containerId, playerInventory, this);
+        return new SolidHeatGeneratorMenu(containerId, playerInventory, this);
     }
 
 

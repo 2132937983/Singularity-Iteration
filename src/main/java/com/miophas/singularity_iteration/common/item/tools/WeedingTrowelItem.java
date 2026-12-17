@@ -18,6 +18,10 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Weeding trowel.
@@ -92,14 +96,14 @@ public static final float ATTACK_DAMAGE_BONUS = 1.0F;
             int originalProgress = planter.getProgress();
 
             // 先获取杂草掉落物
-            java.util.List<net.minecraft.world.item.ItemStack> drops = java.util.List.of(new net.minecraft.world.item.ItemStack(
-                com.miophas.singularity_iteration.common.item.normal.mio_icif_normal.WEED.get(), originalGrowthStage));
+            List<ItemStack> drops = List.of(new ItemStack(
+                mio_icif_normal.WEED.get(), originalGrowthStage));
 
             // Keep the crop mutation and its drops transactional. Entity joins can be
             // rejected by platform hooks; consuming the weed and tool anyway would
             // silently destroy the harvest.
-            java.util.List<ItemEntity> spawnedDrops = new java.util.ArrayList<>();
-            for (net.minecraft.world.item.ItemStack drop : drops) {
+            List<ItemEntity> spawnedDrops = new ArrayList<>();
+            for (ItemStack drop : drops) {
                 if (!drop.isEmpty()) {
                     ItemEntity itemEntity = new ItemEntity(
                         level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop);

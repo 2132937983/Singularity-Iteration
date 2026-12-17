@@ -21,6 +21,8 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import com.miophas.singularity_iteration.common.client.render.FxDraw;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Unified world-space 3D geometry renderer for the three SlashBlade collab blades (Nano, Quantum, Singularity).
@@ -132,12 +134,12 @@ public final class BladeFxRenderer {
     /** The glint at the mouth of the wielder's sheath, for 5 ticks from its click; not on the own first-person view. */
     static void sheathGlint(VertexConsumer vc, Matrix4f m, Vector3f camLeft, Vector3f camUp, int userId, float age, float[] rgb, boolean reduced) {
         Minecraft mc = Minecraft.getInstance();
-        if (age < 0 || age > 5 || mc.level == null || !(mc.level.getEntity(userId) instanceof net.minecraft.world.entity.LivingEntity user)
+        if (age < 0 || age > 5 || mc.level == null || !(mc.level.getEntity(userId) instanceof LivingEntity user)
             || user == mc.player && mc.options.getCameraType().isFirstPerson()) return;
         Vec3 ahead = Vec3.directionFromRotation(0, user.yBodyRot), left = new Vec3(ahead.z, 0, -ahead.x);
         Vec3 at = user.position().add(0, user.getBbHeight() * 0.5, 0).add(ahead.scale(0.5)).add(left.scale(0.22));
         float k = 1 - age / 5;
-        com.miophas.singularity_iteration.common.client.render.FxDraw.star(vc, m, at, camLeft, camUp, 0.75F * k + 0.15F, rgb[0], rgb[1], rgb[2], k * (reduced ? 0.5F : 0.95F));
+        FxDraw.star(vc, m, at, camLeft, camUp, 0.75F * k + 0.15F, rgb[0], rgb[1], rgb[2], k * (reduced ? 0.5F : 0.95F));
     }
 
     /** Builds an orthonormal basis (right, up) perpendicular to {@code forward}. */
@@ -166,7 +168,7 @@ public final class BladeFxRenderer {
                 float j2 = (hash(seed + i * 97L + 7L) - 0.5F) * 2F * jitter * env;
                 next = next.add(right.scale(j1)).add(up.scale(j2));
             }
-            com.miophas.singularity_iteration.common.client.render.FxDraw.line(vc, m, prev, next, cam, width, r, g, bl, alpha);
+            FxDraw.line(vc, m, prev, next, cam, width, r, g, bl, alpha);
             prev = next;
         }
     }

@@ -39,9 +39,21 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.integration.ae2.Ae2Plugin;
+import com.miophas.singularity_iteration.common.processing.UuPatternMigration;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /** Independent R94 paid-copy implementation; predecessor body was not used. */
-public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntity implements BlockEntityCapabilities.FluidOwner {
     /** What the machine does with its first row: until 0.1.11.261 the mode the player chose, now read from the queue. */
     public enum WorkMode { STOPPED, SINGLE, LOOP }
     public static final int SLOT_COUNT=14,UU_CELL_SLOT=0,EMPTY_CELL_SLOT=1,MEMORY_SLOT=2,OUTPUT_SLOT=3,BATTERY_SLOT=4,UPGRADE_SLOT_START=5;
@@ -102,7 +114,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
      * 0.1.11.262: rows, speed in hundredths, EU/t. */
     /** Until 0.1.11.261 a build order was saved apart; it becomes a row. */
     private static final String ORDER_KEY="scex_build_order";
-    private final net.neoforged.neoforge.items.IItemHandlerModifiable guardedItems=new net.neoforged.neoforge.items.IItemHandlerModifiable(){
+    private final IItemHandlerModifiable guardedItems=new IItemHandlerModifiable(){
         public int getSlots(){return itemHandler.getSlots();}
         public ItemStack getStackInSlot(int slot){return itemHandler.getStackInSlot(slot).copy();}
         public int getSlotLimit(int slot){return itemHandler.getSlotLimit(slot);}
@@ -170,7 +182,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     @Override public boolean isItemValidForSlot(int slot,ItemStack item){
         if(item.isEmpty())return false;
         if(slot==MEMORY_SLOT)return item.getCount()==1&&item.getItem() instanceof mio_icif_memory;
-        if(slot==UU_CELL_SLOT)return !cellContent(item).isEmpty()||com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(item,uuFluid());
+        if(slot==UU_CELL_SLOT)return !cellContent(item).isEmpty()||FluidContainerSlots.holds(item,uuFluid());
         if(slot==BATTERY_SLOT)return apiIsBattery(item);
         if(slot>=UPGRADE_SLOT_START&&slot<SLOT_COUNT){var type=getItemAPI().getUpgradeType(item);return type!=null&&!type.isEmpty();}
         return false;
@@ -180,7 +192,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     @Override protected boolean canExtractItem(int slot,@Nullable Direction side){return !changing&&!hasHeldReplicationData()&&(slot==EMPTY_CELL_SLOT||isOutput(slot));}
     @Override protected boolean canInsertItem(int slot,ItemStack stack,@Nullable Direction side){return !changing&&!hasHeldReplicationData()&&super.canInsertItem(slot,stack,side);}
     @Override public IFluidHandler getFluidHandlerCapability(@Nullable Direction side){return fluidPort;}
-    @Override public net.neoforged.neoforge.items.IItemHandler getItemHandler(){return guardedItems;}
+    @Override public IItemHandler getItemHandler(){return guardedItems;}
     @Override public ItemStack removeItem(int slot,int amount){return guardedItems.extractItem(slot,amount,false);}
     @Override public ItemStack removeItemNoUpdate(int slot){return guardedItems.extractItem(slot,Integer.MAX_VALUE,false);}
     @Override public void setItem(int slot,ItemStack stack){guardedItems.setStackInSlot(slot,stack);}
@@ -208,8 +220,8 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
             changing=true;
             try{
                 var memory=itemHandler.getStackInSlot(MEMORY_SLOT).copy();
-                var migration=com.miophas.singularity_iteration.common.processing.UuPatternMigration.prepare(memory,this::trustedQuote);
-                if(migration.status()==com.miophas.singularity_iteration.common.processing.UuPatternMigration.Status.UPDATED)
+                var migration=UuPatternMigration.prepare(memory,this::trustedQuote);
+                if(migration.status()==UuPatternMigration.Status.UPDATED)
                     itemHandler.scexCommitSlots(new int[]{MEMORY_SLOT},new ItemStack[]{memory},new ItemStack[]{migration.replacement()});
             }finally{changing=false;}
         }
@@ -217,9 +229,9 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         if(!content.isEmpty()){
             var empty=input.is(mio_icif_fluids.UUMATTER_BUCKET.get())?new ItemStack(Items.BUCKET):mio_icif_cells.getEmptyCellForStack(input);
             changing=true;try{ContainerToTank.transfer(itemHandler,UU_CELL_SLOT,EMPTY_CELL_SLOT,tank,content,empty);}finally{changing=false;}
-        }else if(com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(input,uuFluid())){
+        }else if(FluidContainerSlots.holds(input,uuFluid())){
             // 0.1.10.6: UU containers of other mods go through the fluid capability
-            changing=true;try{com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler,UU_CELL_SLOT,EMPTY_CELL_SLOT,tank,uuFluid());}finally{changing=false;}
+            changing=true;try{FluidContainerSlots.emptyInto(itemHandler,UU_CELL_SLOT,EMPTY_CELL_SLOT,tank,uuFluid());}finally{changing=false;}
         }
         refreshSelection();
         networkTick();
@@ -303,7 +315,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
      */
     private void abandonCopy(){
         double refunded=processed>0?credit.refund(processed):0;
-        if(refunded+1e-12<processed)com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER
+        if(refunded+1e-12<processed)Singularity_Iteration.LOGGER
             .warn("Replicator at {}: the UU balance is full, {} B of an ended copy are lost",worldPosition,processed-refunded);
         processed=0;pendingUu=0;pendingEu=0;paidEu=0;selected=ItemStack.EMPTY;selectedRow=0;price=0;selectionDirty=true;issuesDirty=true;patternMissing=false;
         isWorking=false;lastWorkedTick=Long.MIN_VALUE/2;updateProgress();ContainerToTank.markUnsaved(this);
@@ -336,8 +348,8 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         return item;
     }
     /** The pattern storages beside the machine, in loaded chunks. */
-    private java.util.List<mio_icif_pattern_storage> storages(){
-        var found=new java.util.ArrayList<mio_icif_pattern_storage>();
+    private List<mio_icif_pattern_storage> storages(){
+        var found=new ArrayList<mio_icif_pattern_storage>();
         if(level instanceof ServerLevel server)for(var side:Direction.values()){
             var at=worldPosition.relative(side);var chunk=server.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
             if(chunk!=null&&chunk.getBlockEntity(at) instanceof mio_icif_pattern_storage storage)found.add(storage);
@@ -345,14 +357,14 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         return found;
     }
     /** 0.1.11.262: every pattern that can be put into the queue: the crystal's, then those of the storages, each item once. */
-    public java.util.List<ItemStack> patterns(){
-        var found=new java.util.ArrayList<ItemStack>();
+    public List<ItemStack> patterns(){
+        var found=new ArrayList<ItemStack>();
         var memory=itemHandler.getStackInSlot(MEMORY_SLOT);
         if(memory.getCount()==1&&memory.getItem() instanceof mio_icif_memory crystal)addPattern(found,crystal.getStoredItemStack(memory));
         for(var storage:storages())for(var pattern:storage.getStoredPatterns())addPattern(found,pattern.item);
         return found;
     }
-    private static void addPattern(java.util.List<ItemStack> found,ItemStack item){
+    private static void addPattern(List<ItemStack> found,ItemStack item){
         if(item.isEmpty())return;
         for(var other:found)if(ItemStack.isSameItemSameComponents(other,item))return;
         found.add(item.copyWithCount(1));
@@ -417,7 +429,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
             processed=0;completed++;selectionDirty=true;queue.made(selectedRow);
         })){
             ContainerToTank.markUnsaved(this);
-            com.miophas.singularity_iteration.core.api.advancement.MioAchievements
+            MioAchievements
                 .at(level, worldPosition, "picard_order", "replicator_used");
         }
     }
@@ -478,7 +490,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         completed+=job.count();network.finish();
         processed=0;selected=ItemStack.EMPTY;selectedRow=0;price=0;selectionDirty=true;returnTimer=0;
         ContainerToTank.markUnsaved(this);
-        com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(level,worldPosition,"picard_order","replicator_used");
+        MioAchievements.at(level,worldPosition,"picard_order","replicator_used");
     }
     private int present(ItemStack item){
         int count=0;
@@ -488,7 +500,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     private void clampOwed(){network.clampOwed(this::present);}
     private void networkTick(){
         if(link==null&&level!=null&&!isRemoved()){
-            link=com.miophas.singularity_iteration.common.integration.ae2.Ae2Plugin.connect(this,linkData);
+            link=Ae2Plugin.connect(this,linkData);
             if(link!=null)invalidateCapabilities();
         }
         if(link==null)return;
@@ -658,15 +670,15 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         queueChanged();return true;
     }
     /** Copies of {@code item} still to make for the build order (0 without an order for it). */
-    public int orderLeft(net.minecraft.world.item.Item item){var order=queue.builderRow();return order!=null&&order.item().is(item)?order.left():0;}
+    public int orderLeft(Item item){var order=queue.builderRow();return order!=null&&order.item().is(item)?order.left():0;}
     /** Count of {@code item} waiting in the output slots. */
-    public int outputCount(net.minecraft.world.item.Item item){
+    public int outputCount(Item item){
         if(changing||hasHeldReplicationData())return 0;
         int count=0;for(int slot:OUTPUT_SLOTS){var out=itemHandler.getStackInSlot(slot);if(out.is(item))count+=out.getCount();}
         return count;
     }
     /** Takes up to {@code max} of {@code item} from an output slot (builder drones), all with the same components. */
-    public ItemStack takeOutput(net.minecraft.world.item.Item item,int max){
+    public ItemStack takeOutput(Item item,int max){
         if(max<=0||changing||hasHeldReplicationData())return ItemStack.EMPTY;
         ItemStack taken=ItemStack.EMPTY;
         for(int slot:OUTPUT_SLOTS){
@@ -729,7 +741,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
             }
             if(!tag.contains(SAVE_KEY,Tag.TAG_COMPOUND)){repairNetwork();isWorking=false;return;}   // item/pick-block data or empty: fresh machine
             var own=tag.getCompound(SAVE_KEY);
-            var allowed=java.util.Set.of("version","credit","tank","item","price","processed","pending_uu","pending_eu","paid_eu","completed","mode","held");
+            var allowed=Set.of("version","credit","tank","item","price","processed","pending_uu","pending_eu","paid_eu","completed","mode","held");
             boolean schema=allowed.containsAll(own.getAllKeys())&&own.contains("mode",Tag.TAG_INT)
                 &&(!own.contains("item")||own.contains("item",Tag.TAG_COMPOUND))&&(!own.contains("held")||own.contains("held",Tag.TAG_COMPOUND));
             for(String key:new String[]{"price","processed","pending_uu"})schema&=own.contains(key,Tag.TAG_DOUBLE);
@@ -749,7 +761,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
             }
             repairNetwork();
             if(!current)loadOlder(WorkMode.values()[modeId],order,orderLeft);
-            if(own.contains("held",Tag.TAG_COMPOUND))com.miophas.singularity_iteration.common.Singularity_Iteration.LOGGER.warn("Replicator at {}: discarding held record {} on load",worldPosition,own.getCompound("held"));
+            if(own.contains("held",Tag.TAG_COMPOUND))Singularity_Iteration.LOGGER.warn("Replicator at {}: discarding held record {} on load",worldPosition,own.getCompound("held"));
             isWorking=false;updateProgress();
         }
     }

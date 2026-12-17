@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.IShearable;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 
 /** One loaded chunk, one block/palette/cursor operation per shared scheduler step. */
 public final class NuclearFalloutChunkTask implements BooleanSupplier {
@@ -48,7 +49,7 @@ public final class NuclearFalloutChunkTask implements BooleanSupplier {
     @Override public boolean getAsBoolean(){
         if(done)return true;
         if(!valid.getAsBoolean()||level.getChunkSource().getChunkNow(chunk.getPos().x,chunk.getPos().z)!=chunk){done=true;return true;}
-        if(!com.miophas.singularity_iteration.common.Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get())return false;
+        if(!Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get())return false;
         if(sectionCursor<cleanupSections.length){
             var section=chunk.getSections()[sectionCursor];cleanupSections[sectionCursor++]=!section.hasOnlyAir()
                 &&section.maybeHas(state->vegetation(state)||NuclearThermalEffects.frozen(state));return false;

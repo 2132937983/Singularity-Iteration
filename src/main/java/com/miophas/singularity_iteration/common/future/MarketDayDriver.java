@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.exchange.MarketDayRepair;
 import com.miophas.singularity_iteration.common.future.event.FuturePriceEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import com.mojang.logging.LogUtils;
 
 /**
  * 0.1.10.27 (X2): the change of the market day, moved unchanged out of the futures machine
@@ -25,7 +26,7 @@ import net.minecraft.util.RandomSource;
 public final class MarketDayDriver {
     private MarketDayDriver() {}
 
-    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
 
     /** Initializes the market or advances it to the game day; returns true when something changed. Server thread only. */
     public static boolean check(ServerLevel level) {

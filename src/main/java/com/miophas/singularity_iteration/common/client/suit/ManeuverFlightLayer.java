@@ -18,6 +18,11 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx;
+import com.miophas.singularity_iteration.common.client.legacy.flight.LegacyManeuverJets;
+import com.miophas.singularity_iteration.common.client.render.FxBudget;
+import com.miophas.singularity_iteration.common.client.render.FxLodRules;
+import java.util.List;
 
 /**
  * Special Maneuver Mode, body effects (0.1.8.0; 0.1.11.124, armour and flight overhaul E1: electromagnetic flight).
@@ -53,8 +58,8 @@ public final class ManeuverFlightLayer extends RenderLayer<AbstractClientPlayer,
         if (output == null) return;
         PlayerModel<AbstractClientPlayer> model = getParentModel();
         LightTrails.samplePlayer(pose, model, player, partial);   // 0.1.11.122: the light trails leave the back nozzles
-        if (com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx.ENABLED) {
-            com.miophas.singularity_iteration.common.client.legacy.flight.LegacyManeuverJets.render(pose, buffers, player, model, output, partial);
+        if (LegacyFlightFx.ENABLED) {
+            LegacyManeuverJets.render(pose, buffers, player, model, output, partial);
             return;
         }
         HoverField.drawSoles(pose, buffers, model, player, partial);   // 0.1.11.126 (E3): the electromagnetic hover
@@ -63,12 +68,12 @@ public final class ManeuverFlightLayer extends RenderLayer<AbstractClientPlayer,
         PhaseEnergyWings.drawWings(pose, buffers, model, player, partial);       // Phase Breach (> 230 km/h) 10-Block Giant Wings of Light
         PhaseEnergyWings.drawBrakePalms(pose, buffers, model, player, partial);  // Air-Brake palm reverse-thrust rings
         // a graviton core has no nozzles: its field rings stay (a field, not an exhaust)
-        java.util.List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(player, partial);
+        List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(player, partial);
         float[] outs = ManeuverModeClient.nozzleOutput(player, nozzles, partial);
         float seconds = (player.tickCount + partial) / 20F;
         VertexConsumer vc = null;
-        boolean near = com.miophas.singularity_iteration.common.client.render.FxBudget.tier(player)
-            != com.miophas.singularity_iteration.common.client.render.FxLodRules.FAR;
+        boolean near = FxBudget.tier(player)
+            != FxLodRules.FAR;
         for (int i = 0; outs != null && i < outs.length; i++) {
             QuantumNozzles.Nozzle n = nozzles.get(i);
             boolean field = n.kind() == QuantumNozzles.Kind.FIELD, rcs = n.kind() == QuantumNozzles.Kind.RCS && near;

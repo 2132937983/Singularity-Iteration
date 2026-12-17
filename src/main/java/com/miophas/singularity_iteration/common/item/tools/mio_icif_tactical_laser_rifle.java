@@ -7,6 +7,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 
 /**
  * Tactical laser rifle (T5). 0.1.11.197 (T4, D5): 60 a bolt for 12,000 EU (it was 50 for 10,000): 120 damage a second on
@@ -37,7 +38,7 @@ public class mio_icif_tactical_laser_rifle extends AbstractEnergyGun {
     public mio_icif_tactical_laser_rifle(Properties properties) {
         super(properties, RIFLE_MAX_ENERGY, RIFLE_CHARGE_RATE, RIFLE_TIER, ENERGY_PER_SHOT,
             new Spec("tactical_laser_rifle", "T-LASER", 0xFF4D4D, BULLET_DAMAGE, BULLET_SPEED, BULLET_MAX_LIFE, COOLDOWN_TICKS,
-                () -> com.miophas.singularity_iteration.common.registry.mio_icif_sounds.RIFLE_SHOT.get(), 0.9F, 0.85F));
+                () -> mio_icif_sounds.RIFLE_SHOT.get(), 0.9F, 0.85F));
     }
 
     @Override protected EntityType<mio_icif_energy_bullet> bulletType() { return RIFLE_BULLET_ENTITY; }

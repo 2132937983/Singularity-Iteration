@@ -21,20 +21,28 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.items.IItemHandler;
+import com.miophas.singularity_iteration.common.reactor.ChamberTopology;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import java.util.Objects;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /** A live contact of exactly one adjacent core; owns neither heat nor EU nor items. */
-public class mio_icif_reactor_chamber extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements MenuProvider,IEnergySource,IReactorChamber, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.EnergyOwner {
+public class mio_icif_reactor_chamber extends StatefulBlockEntity implements MenuProvider,IEnergySource,IReactorChamber, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner, BlockEntityCapabilities.EnergyOwner {
  private BlockPos savedConnection;private long lastValidationTick;
  public mio_icif_reactor_chamber(BlockPos pos,BlockState state){super(mio_icif_block_entities.REACTOR_CHAMBER_ENTITY_TYPE.get(),pos,state);}
  /** 0.1.10.36: for the steam reactor chamber. */
- protected mio_icif_reactor_chamber(net.minecraft.world.level.block.entity.BlockEntityType<?> type,BlockPos pos,BlockState state){super(type,pos,state);}
+ protected mio_icif_reactor_chamber(BlockEntityType<?> type,BlockPos pos,BlockState state){super(type,pos,state);}
  /** 0.1.10.36: an electric chamber serves electric reactors only, a steam chamber steam reactors only (IC2C). */
  protected boolean accepts(mio_icif_nuclear_reactor_generator core){return !core.isSteamReactor();}
  /**
   * The reactor's fluid handler, or null without a connected reactor (0.1.10.38: electric chambers too, so pipes can inject
   * coolant into any chamber; a steam chamber gives the steam reactor's water and steam tanks).
   */
- public @org.jetbrains.annotations.Nullable net.neoforged.neoforge.fluids.capability.IFluidHandler getFluidHandlerCapability(@org.jetbrains.annotations.Nullable Direction side){
+ public @org.jetbrains.annotations.Nullable IFluidHandler getFluidHandlerCapability(@org.jetbrains.annotations.Nullable Direction side){
   var core=getConnectedReactor();return core==null?null:core.getFluidHandlerCapability(side);
  }
  private boolean live(){
@@ -52,11 +60,11 @@ public class mio_icif_reactor_chamber extends com.miophas.singularity_iteration.
   }return result;
  }
  public BlockPos getConnectedReactorPos(){var core=getConnectedReactor();return core==null?null:core.getBlockPos();}
- private void refresh(){var next=getConnectedReactorPos();if(!java.util.Objects.equals(next,savedConnection)){savedConnection=next;setChanged();}lastValidationTick=level==null?0:level.getGameTime();}
+ private void refresh(){var next=getConnectedReactorPos();if(!Objects.equals(next,savedConnection)){savedConnection=next;setChanged();}lastValidationTick=level==null?0:level.getGameTime();}
  @Override public void onLoad(){super.onLoad();refresh();IndependentSiEnergy.changed(this);}
  @Override public void setRemoved(){super.setRemoved();IndependentSiEnergy.changed(this);}
  @Override public void clearRemoved(){super.clearRemoved();IndependentSiEnergy.changed(this);}
- public static void tick(Level world,BlockPos pos,BlockState state,mio_icif_reactor_chamber chamber){if(!chamber.live())return;if(world.getGameTime()%20==0)com.miophas.singularity_iteration.common.reactor.ChamberTopology.checkAndDrop(world,pos);if(!chamber.live())return;chamber.refresh();chamber.spawnHeatParticles(world,pos);}
+ public static void tick(Level world,BlockPos pos,BlockState state,mio_icif_reactor_chamber chamber){if(!chamber.live())return;if(world.getGameTime()%20==0)ChamberTopology.checkAndDrop(world,pos);if(!chamber.live())return;chamber.refresh();chamber.spawnHeatParticles(world,pos);}
  @Override public Component getDisplayName(){var core=getConnectedReactor();return core==null?Component.translatable("container.mio_icif.reactor_chamber"):core.getDisplayName();}
  @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){var core=getConnectedReactor();return core==null?null:core.createMenu(id,inventory,player);}
  @Override protected void state(StateIO s){
@@ -117,29 +125,29 @@ public class mio_icif_reactor_chamber extends com.miophas.singularity_iteration.
         // 堆温超过 20%：产生烟灰粒子
         if (heatPercentage >= 0.20) {
             if (level.getGameTime() % 10 == 0) {
-                spawnParticlesAtChamber(level, pos, net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, 2);
+                spawnParticlesAtChamber(level, pos, ParticleTypes.LARGE_SMOKE, 2);
             }
         }
 
         // 堆温超过 40%：更多烟灰粒子
         if (heatPercentage >= 0.40) {
             if (level.getGameTime() % 8 == 0) {
-                spawnParticlesAtChamber(level, pos, net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, 3);
+                spawnParticlesAtChamber(level, pos, ParticleTypes.LARGE_SMOKE, 3);
             }
         }
 
         // 堆温超过 60%：产生火焰粒子
         if (heatPercentage >= 0.60) {
             if (level.getGameTime() % 5 == 0) {
-                spawnParticlesAtChamber(level, pos, net.minecraft.core.particles.ParticleTypes.FLAME, 3);
+                spawnParticlesAtChamber(level, pos, ParticleTypes.FLAME, 3);
             }
         }
 
         // 堆温超过 80%：大量火焰粒子
         if (heatPercentage >= 0.80) {
             if (level.getGameTime() % 3 == 0) {
-                spawnParticlesAtChamber(level, pos, net.minecraft.core.particles.ParticleTypes.FLAME, 5);
-                spawnParticlesAtChamber(level, pos, net.minecraft.core.particles.ParticleTypes.LAVA, 2);
+                spawnParticlesAtChamber(level, pos, ParticleTypes.FLAME, 5);
+                spawnParticlesAtChamber(level, pos, ParticleTypes.LAVA, 2);
             }
         }
     }
@@ -147,8 +155,8 @@ public class mio_icif_reactor_chamber extends com.miophas.singularity_iteration.
     /**
      * 在腔室位置产生粒子
      */
-    private void spawnParticlesAtChamber(Level level, BlockPos pos, net.minecraft.core.particles.ParticleOptions particleType, int count) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
+    private void spawnParticlesAtChamber(Level level, BlockPos pos, ParticleOptions particleType, int count) {
+        if (!(level instanceof ServerLevel serverLevel)) return;
 
         double x = pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * 0.8;
         double y = pos.getY() + 0.5 + (level.random.nextDouble() - 0.5) * 0.8;

@@ -16,6 +16,12 @@ import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import com.miophas.singularity_iteration.common.item.lathe.LatheShapes;
+import com.miophas.singularity_iteration.common.item.lathe.LatheTurningBlanksItem;
+import com.miophas.singularity_iteration.common.recipe.FluidCellIngredient;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * 配方注册 API 实现
@@ -127,8 +133,8 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
     }
 
     @Override
-    public boolean registerFermenterRecipe(ResourceLocation id, net.neoforged.neoforge.fluids.FluidStack input, int heat,
-                                           net.neoforged.neoforge.fluids.FluidStack output) {
+    public boolean registerFermenterRecipe(ResourceLocation id, FluidStack input, int heat,
+                                           FluidStack output) {
         if (input == null || input.isEmpty() || output == null || output.isEmpty() || heat <= 0) {
             LOGGER.error("Fermenter recipe {} needs an input fluid, an output fluid and a positive heat", id);
             return false;
@@ -153,9 +159,9 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
             var fluidLoc = ResourceLocation.parse(fluidName);
             if (!BuiltInRegistries.FLUID.containsKey(fluidLoc)) { LOGGER.error("Fluid not found: {}", fluidName); return false; }
             var fluid = BuiltInRegistries.FLUID.get(fluidLoc);
-            var fluidStack = new net.neoforged.neoforge.fluids.FluidStack(fluid, fluidAmount);
+            var fluidStack = new FluidStack(fluid, fluidAmount);
             return registerRecipe(id, "mix", () -> RecipeFactoryBridge.mix("",
-                fluidStack, itemInput, 1, net.neoforged.neoforge.fluids.FluidStack.EMPTY, output, processTime, 10));
+                fluidStack, itemInput, 1, FluidStack.EMPTY, output, processTime, 10));
         } catch (NumberFormatException e) {
             LOGGER.error("Invalid fluid amount in recipe {}: {}", id, parts[1]);
             return false;
@@ -165,8 +171,8 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
     @Override
     public boolean registerCannerRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
         // 0.1.10.41: only a really empty cell, not an Empty Cell holding coolant or another fluid
-        Ingredient canIngredient = new com.miophas.singularity_iteration.common.recipe.FluidCellIngredient(
-            net.minecraft.world.level.material.Fluids.EMPTY).toVanilla();
+        Ingredient canIngredient = new FluidCellIngredient(
+            Fluids.EMPTY).toVanilla();
         return registerRecipe(id, "canner", () -> RecipeFactoryBridge.canning("", canIngredient, input, output, processTime, 10));
     }
 
@@ -190,15 +196,15 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
     }
 
     @Override
-    public boolean registerLatheShape(ResourceLocation id, net.minecraft.world.item.Item blank, int[] profile, ItemStack part) {
-        if (id == null || !(blank instanceof com.miophas.singularity_iteration.common.item.lathe.LatheTurningBlanksItem turning)
+    public boolean registerLatheShape(ResourceLocation id, Item blank, int[] profile, ItemStack part) {
+        if (id == null || !(blank instanceof LatheTurningBlanksItem turning)
                 || part == null || part.isEmpty()) {
             LOGGER.error("Lathe shape {} not registered: it needs an id, a turning blank and a part", id);
             return false;
         }
-        var shape = new com.miophas.singularity_iteration.common.item.lathe.LatheShapes.Shape(turning.getMaterial(),
+        var shape = new LatheShapes.Shape(turning.getMaterial(),
             profile == null ? null : profile.clone(), BuiltInRegistries.ITEM.getKey(part.getItem()).toString(), id);
-        var refused = com.miophas.singularity_iteration.common.item.lathe.LatheShapes.register(shape);
+        var refused = LatheShapes.register(shape);
         if (refused.isPresent()) {
             LOGGER.error("Lathe shape {} not registered: {}", id, refused.get());
             return false;
@@ -293,7 +299,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
     }
 
     @Override
-    public boolean registerFluidRefiningRecipe(ResourceLocation id, Ingredient ingredient, net.neoforged.neoforge.fluids.FluidStack inputFluid, net.neoforged.neoforge.fluids.FluidStack outputFluid, int processTime, int energyPerTick) {
+    public boolean registerFluidRefiningRecipe(ResourceLocation id, Ingredient ingredient, FluidStack inputFluid, FluidStack outputFluid, int processTime, int energyPerTick) {
         return registerRecipe(id, "fluid_refining", () -> RecipeFactoryBridge.fluidRefining("", ingredient, inputFluid.getFluid(), outputFluid, processTime, energyPerTick));
     }
 

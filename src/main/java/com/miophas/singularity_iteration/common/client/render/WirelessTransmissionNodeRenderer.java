@@ -10,6 +10,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("null")
 public class WirelessTransmissionNodeRenderer implements BlockEntityRenderer<mio_icif_wireless_power_transmission_node> {
@@ -39,15 +41,15 @@ public class WirelessTransmissionNodeRenderer implements BlockEntityRenderer<mio
      * 0.1.11.158: the stream of particles from {@code from} to {@code to}, drawn by the block entity at {@code origin} (its pose
      * stands at that block); the TESU relays draw theirs with it (TesuRelayRenderer).
      */
-    public static void renderStream(@org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level, BlockPos origin, BlockPos from,
+    public static void renderStream(@org.jetbrains.annotations.Nullable Level level, BlockPos origin, BlockPos from,
                                     BlockPos to, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource) {
-        renderStream(level, origin, net.minecraft.world.phys.Vec3.atCenterOf(from), net.minecraft.world.phys.Vec3.atCenterOf(to),
+        renderStream(level, origin, Vec3.atCenterOf(from), Vec3.atCenterOf(to),
             partialTick, poseStack, bufferSource);
     }
 
     /** 0.1.11.167: the stream between two points (the TESU relay pylons send and take it at their emitters, near their tops). */
-    public static void renderStream(@org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level, BlockPos origin,
-                                    net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to, float partialTick,
+    public static void renderStream(@org.jetbrains.annotations.Nullable Level level, BlockPos origin,
+                                    Vec3 from, Vec3 to, float partialTick,
                                     PoseStack poseStack, MultiBufferSource bufferSource) {
         BlockPos sourcePos = origin;
         double sourceX = from.x;

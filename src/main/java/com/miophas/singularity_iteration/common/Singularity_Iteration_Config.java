@@ -2,6 +2,13 @@ package com.miophas.singularity_iteration.common;
 
 
 import net.neoforged.neoforge.common.ModConfigSpec;
+import com.miophas.singularity_iteration.common.armory.WingmanConfig;
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.suit.core.CoreConfig;
+import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
+import java.util.Map;
 
 /**
  * Mod configuration file.
@@ -535,8 +542,8 @@ public static final ModConfigSpec.IntValue TERRA_RANGE = TERRA_BUILDER
         .comment("Output multiplier of each EU generator (1.0 = stock EU/t). Fuel burns at the same speed,",
                  "so the multiplier is also the EU per unit of fuel. 0 switches the generator off.")
         .push("GeneratorOutput");
-    public static final java.util.Map<String, ModConfigSpec.DoubleValue> GENERATOR_OUTPUT =
-        com.miophas.singularity_iteration.common.energy.GeneratorOutput.define(GENERATOR_BUILDER);
+    public static final Map<String, ModConfigSpec.DoubleValue> GENERATOR_OUTPUT =
+        GeneratorOutput.define(GENERATOR_BUILDER);
     @SuppressWarnings("unused")
     private static final ModConfigSpec.Builder GENERATOR_POP = BUILDER.pop();
 
@@ -545,7 +552,7 @@ public static final ModConfigSpec.IntValue TERRA_RANGE = TERRA_BUILDER
         .comment("Nano suit units (0.1.8.5): unit switches, PvP switches, nano core and burst numbers.")
         .push("NanoSuit");
     static {
-        com.miophas.singularity_iteration.common.suit.nano.NanoConfig.define(NANO_BUILDER);
+        NanoConfig.define(NANO_BUILDER);
     }
     @SuppressWarnings("unused")
     private static final ModConfigSpec.Builder NANO_POP = BUILDER.pop();
@@ -555,7 +562,7 @@ public static final ModConfigSpec.IntValue TERRA_RANGE = TERRA_BUILDER
         .comment("Frame cores (0.1.9.0): core switches and the arc discharge of the advanced propulsion core.")
         .push("FrameCores");
     static {
-        com.miophas.singularity_iteration.common.suit.core.CoreConfig.define(CORE_BUILDER);
+        CoreConfig.define(CORE_BUILDER);
     }
     @SuppressWarnings("unused")
     private static final ModConfigSpec.Builder CORE_POP = BUILDER.pop();
@@ -565,7 +572,7 @@ public static final ModConfigSpec.IntValue TERRA_RANGE = TERRA_BUILDER
         .comment("Quantum suit (0.1.10.0): action switches, PvP switches, coherence and action numbers, single-player slow motion.")
         .push("QuantumSuit");
     static {
-        com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig.define(QUANTUM_BUILDER);
+        QuantumConfig.define(QUANTUM_BUILDER);
     }
     @SuppressWarnings("unused")
     private static final ModConfigSpec.Builder QUANTUM_POP = BUILDER.pop();
@@ -659,7 +666,7 @@ public static final ModConfigSpec.IntValue TERRA_RANGE = TERRA_BUILDER
         .comment("Wingmen (0.1.11.39): the limit, the upkeep and the target ranges. 僚机（0.1.11.39）：数量上限、维持费与目标范围。")
         .translation("mio_icif.configuration.wingmen").push("Wingmen");
     static {
-        com.miophas.singularity_iteration.common.armory.WingmanConfig.define(WINGMEN_BUILDER);
+        WingmanConfig.define(WINGMEN_BUILDER);
     }
     @SuppressWarnings("unused")
     private static final ModConfigSpec.Builder WINGMEN_POP = BUILDER.pop();
@@ -667,15 +674,15 @@ public static final ModConfigSpec.IntValue TERRA_RANGE = TERRA_BUILDER
     static final ModConfigSpec SPEC = BUILDER.build();
 
     static {
-        com.miophas.singularity_iteration.common.energy.GeneratorOutput.bind(SPEC);
-        com.miophas.singularity_iteration.common.suit.nano.NanoConfig.bind(SPEC);
-        com.miophas.singularity_iteration.common.suit.core.CoreConfig.bind(SPEC);
-        com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig.bind(SPEC);
-        com.miophas.singularity_iteration.common.armory.WingmanConfig.bind(SPEC);
-        com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity.OUTPUT_SCALE =
-            com.miophas.singularity_iteration.common.energy.GeneratorOutput::multiplier;
-        com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity.DISPATCH =
-            com.miophas.singularity_iteration.common.energy.GeneratorOutput::dispatchClass;   // 0.1.11.13
+        GeneratorOutput.bind(SPEC);
+        NanoConfig.bind(SPEC);
+        CoreConfig.bind(SPEC);
+        QuantumConfig.bind(SPEC);
+        WingmanConfig.bind(SPEC);
+        AbstractGeneratorBlockEntity.OUTPUT_SCALE =
+            GeneratorOutput::multiplier;
+        AbstractGeneratorBlockEntity.DISPATCH =
+            GeneratorOutput::dispatchClass;   // 0.1.11.13
     }
 
     /**

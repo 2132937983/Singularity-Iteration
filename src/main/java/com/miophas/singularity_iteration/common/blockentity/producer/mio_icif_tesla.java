@@ -30,6 +30,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * 特斯拉线圈方块实体类
@@ -40,7 +48,7 @@ import java.util.UUID;
  * 最大输入电压为128EU/t (MV等级)
  */
 @SuppressWarnings("null")
-public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider {
+public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity implements WorkAreaProvider {
     private boolean scexAttackInProgress;
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
@@ -165,12 +173,12 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
 
         // 检测红石信号和激活状态
         boolean hasRedstoneSignal = level.hasNeighborSignal(pos);
-        boolean isActive = state.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE);
+        boolean isActive = state.getValue(StandardMachineBlock.ACTIVE);
 
         // 同步激活状态
         boolean shouldBeActive = hasRedstoneSignal && blockEntity.getEnergyStorage().getAmount() >= MIN_WORKING_ENERGY;
         if (shouldBeActive != isActive) {
-            level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, shouldBeActive), 3);
+            level.setBlock(pos, state.setValue(StandardMachineBlock.ACTIVE, shouldBeActive), 3);
         }
 
         // 如果没有红石信号或能量不足，停止工作
@@ -187,7 +195,7 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
         blockEntity.workTimer = 0;
 
         // 0.1.11.79: a powered coil firing: "Tesla Trooper" for players nearby
-        com.miophas.singularity_iteration.core.api.advancement.MioAchievements.at(level, pos, "tesla", "fired");
+        MioAchievements.at(level, pos, "tesla", "fired");
         // 执行攻击
         blockEntity.performAttack(level, pos);
     }
@@ -211,7 +219,7 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
         List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, attackArea);
         Vec3 damagePos = new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
         DamageSource damageSource = new DamageSource(
-            level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+            level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(mio_icif_DamageTypes.TESLA_COIL), damagePos);
         var payment = reserveEnergy(ENERGY_PER_ATTACK);
         if (payment == null) return;
@@ -279,11 +287,11 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
 
     private boolean scexCurrentAttackOwner(Level level, BlockPos pos) {
         if (isRemoved() || getLevel() != level || !getBlockPos().equals(pos)
-                || !(level instanceof net.minecraft.server.level.ServerLevel serverLevel)
+                || !(level instanceof ServerLevel serverLevel)
                 || !serverLevel.getServer().isSameThread()) return false;
         var chunk = serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        return chunk != null && serverLevel.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(pos))
-            && chunk.getBlockEntity(pos, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) == this;
+        return chunk != null && serverLevel.shouldTickBlocksAt(ChunkPos.asLong(pos))
+            && chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK) == this;
     }
 
     /**
@@ -340,8 +348,8 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
     }
 
     @Override
-    public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
+    public List<WorkArea> workAreas() {
         int r = (int) Math.ceil(ATTACK_RANGE);
-        return java.util.List.of(com.miophas.singularity_iteration.common.area.WorkArea.cube(worldPosition, r, com.miophas.singularity_iteration.common.area.WorkArea.DEFENCE));
+        return List.of(WorkArea.cube(worldPosition, r, WorkArea.DEFENCE));
     }
 }

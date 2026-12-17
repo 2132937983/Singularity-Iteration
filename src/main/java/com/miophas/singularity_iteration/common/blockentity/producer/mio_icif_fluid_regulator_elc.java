@@ -16,9 +16,18 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.core.prefab.fluid.SidedFluidHandler;
+import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 @SuppressWarnings("null")
-public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlockEntity implements BlockEntityCapabilities.FluidOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .battery()
@@ -74,18 +83,18 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
 
     public Direction getFacing() {
         BlockState state = getBlockState();
-        if (state.hasProperty(com.miophas.singularity_iteration.common.block.mio_icif_entity_block.FACING)) {
-            return state.getValue(com.miophas.singularity_iteration.common.block.mio_icif_entity_block.FACING);
+        if (state.hasProperty(mio_icif_entity_block.FACING)) {
+            return state.getValue(mio_icif_entity_block.FACING);
         }
         return Direction.NORTH;
     }
 
     @Override
-    public net.neoforged.neoforge.fluids.capability.IFluidHandler getFluidHandlerCapability(@org.jetbrains.annotations.Nullable Direction side) {
+    public IFluidHandler getFluidHandlerCapability(@org.jetbrains.annotations.Nullable Direction side) {
         if (side == null) return fluidTank;
         Direction facing = getFacing();
         if (side == facing) return null;
-        return new com.miophas.singularity_iteration.core.prefab.fluid.SidedFluidHandler(fluidTank, true, false);
+        return new SidedFluidHandler(fluidTank, true, false);
     }
 
     public mio_icif_fluid_regulator_elc(BlockPos pos, BlockState state) {
@@ -136,10 +145,10 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
         if (updateTicker++ % TICK_RATE != 0 && mode == 0) return;
 
         newActive = work();
-        if (getBlockState().getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT) != newActive) {
+        if (getBlockState().getValue(StandardMachineBlock.LIT) != newActive) {
             if (level != null && !level.isClientSide) {
                 BlockState oldState = getBlockState();
-                BlockState newState = oldState.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT, newActive);
+                BlockState newState = oldState.setValue(StandardMachineBlock.LIT, newActive);
                 level.setBlockAndUpdate(worldPosition, newState);
                 level.sendBlockUpdated(worldPosition, oldState, newState, 3);
             }
@@ -186,12 +195,12 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
         ItemStack emptied = container.getContainer();
         if (emptied.isEmpty()) {
             // the container is used up with its fluid
-            if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.fillOwnedTank(fluidTank, content)) {
+            if (ContainerToTank.fillOwnedTank(fluidTank, content)) {
                 itemHandler.setStackInSlot(FLUID_INPUT_SLOT, input.copyWithCount(input.getCount() - 1));
             }
             return;
         }
-        com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.transfer(itemHandler, FLUID_INPUT_SLOT, FLUID_OUTPUT_SLOT,
+        ContainerToTank.transfer(itemHandler, FLUID_INPUT_SLOT, FLUID_OUTPUT_SLOT,
             fluidTank, content, emptied);
     }
 
@@ -200,13 +209,13 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
     }
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.fluid_regulator_elc");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.fluid_regulator_elc");
     }
 
     @org.jetbrains.annotations.Nullable
     @Override
-    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int containerId, net.minecraft.world.entity.player.Inventory playerInventory, net.minecraft.world.entity.player.Player player) {
+    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         return new FluidRegulatorElcMenu(containerId, playerInventory, this);
     }
 

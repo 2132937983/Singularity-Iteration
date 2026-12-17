@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.machine;
 
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import java.util.Locale;
 
 /**
  * 0.1.11.251 (miner overhaul K1): what a miner is doing, or why it stands still. The GUI, Jade and the lamp all come from
@@ -72,7 +73,7 @@ public enum MinerState {
         };
     }
 
-    private String key() { return "gui.mio_icif.miner.state." + name().toLowerCase(java.util.Locale.ROOT); }
+    private String key() { return "gui.mio_icif.miner.state." + name().toLowerCase(Locale.ROOT); }
 
     /** The state in a few words. */
     public String titleKey() { return key(); }

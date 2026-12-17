@@ -27,6 +27,10 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.suit.SuitPackets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Entangled volley (0.1.10.0), the action of the entanglement relay: every Wingman of the wearer
@@ -149,7 +153,7 @@ public final class QuantumVolley {
         boolean pvp = QuantumConfig.volleyVsPlayers();
         for (int id : SmartGuidance.locks(player)) {
             Entity e = player.level().getEntity(id);
-            if (e instanceof LivingEntity living && SmartGuidance.valid(player, e) && (!(e instanceof net.minecraft.world.entity.player.Player) || pvp)
+            if (e instanceof LivingEntity living && SmartGuidance.valid(player, e) && (!(e instanceof Player) || pvp)
                     && !out.contains(living)) out.add(living);
         }
         if (!out.isEmpty()) return out;
@@ -167,7 +171,7 @@ public final class QuantumVolley {
         boolean pvp = QuantumConfig.volleyVsPlayers();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player.level(), player, eye, end, new AABB(eye, end).inflate(1.5),
             e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && SmartGuidance.valid(player, e)
-                && (!(e instanceof net.minecraft.world.entity.player.Player) || pvp), 0.6F);
+                && (!(e instanceof Player) || pvp), 0.6F);
         return hit != null && hit.getEntity() instanceof LivingEntity living ? living : null;
     }
 
@@ -212,7 +216,7 @@ public final class QuantumVolley {
 
     /** 0.1.11.336: one volley of one wearer, and what it did this tick (hits, kills). */
     private record Landed(ServerPlayer owner, long order) { }
-    private static final java.util.Map<Landed, int[]> HITS = new java.util.LinkedHashMap<>();
+    private static final Map<Landed, int[]> HITS = new LinkedHashMap<>();
 
     /** 0.1.11.336: tells each wearer what its volley did (once per volley, at the common impact tick). */
     static void report() {
@@ -228,7 +232,7 @@ public final class QuantumVolley {
         if (hits <= 0) return;
         lastHits = hits;
         lastKills = kills;
-        com.miophas.singularity_iteration.common.suit.SuitPackets.send(owner,
+        SuitPackets.send(owner,
             NanoPackets.Fx.simple(owner, QuantumPackets.FX_VOLLEY_HIT, hits, kills, 0));
     }
 

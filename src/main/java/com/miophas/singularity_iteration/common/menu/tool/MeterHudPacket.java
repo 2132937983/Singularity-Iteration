@@ -18,6 +18,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
+import com.miophas.singularity_iteration.core.api.item.IEUMeterItem;
 
 /**
  * Voltage-detector HUD. Client -> server: "what is on the network at {@code pos}" (sent at most
@@ -108,27 +112,27 @@ public final class MeterHudPacket {
      * ({@code FX_TELEMETRY_SCAN}); so does the same block after a second away. The meter in hand shows nothing. Returns true when it was a new block.
      */
     static boolean scanned(ServerPlayer player, BlockPos pos) {
-        int tier = com.miophas.singularity_iteration.common.suit.SuitModules.tier(player,
-            com.miophas.singularity_iteration.common.suit.SuitModuleType.GRID_TELEMETRY);
-        if (tier <= 0 || !com.miophas.singularity_iteration.common.suit.SuitModules.isActive(player,
-            com.miophas.singularity_iteration.common.suit.SuitModuleType.GRID_TELEMETRY)) return false;
+        int tier = SuitModules.tier(player,
+            SuitModuleType.GRID_TELEMETRY);
+        if (tier <= 0 || !SuitModules.isActive(player,
+            SuitModuleType.GRID_TELEMETRY)) return false;
         long now = player.level().getGameTime();
         long[] last = SCANNED.put(player.getUUID(), new long[] {pos.asLong(), now});
         // the same block read again within a second (the requests come every half second while it is in view) is no new scan
         if (last != null && last[0] == pos.asLong() && now - last[1] <= 20 && now >= last[1]) return false;
         if (SCANNED.size() > 256) SCANNED.clear();
-        com.miophas.singularity_iteration.common.suit.nano.NanoPackets.broadcast(player, new com.miophas.singularity_iteration.common.suit.nano.NanoPackets.Fx(
-            player.getId(), com.miophas.singularity_iteration.common.suit.nano.NanoPackets.FX_TELEMETRY_SCAN, pos.getX(), pos.getY(), pos.getZ(),
+        NanoPackets.broadcast(player, new NanoPackets.Fx(
+            player.getId(), NanoPackets.FX_TELEMETRY_SCAN, pos.getX(), pos.getY(), pos.getZ(),
             tier, 0, 0, new int[0], new float[0]), 32);
         return true;
     }
 
     /** 0.1.11.3: the distance this player may read a grid from (0 = not at all). */
     public static double readingReach(ServerPlayer player) {
-        if (player.getMainHandItem().getItem() instanceof com.miophas.singularity_iteration.core.api.item.IEUMeterItem
-                || player.getOffhandItem().getItem() instanceof com.miophas.singularity_iteration.core.api.item.IEUMeterItem) return 16;
-        int telemetry = com.miophas.singularity_iteration.common.suit.SuitModules.tier(player,
-            com.miophas.singularity_iteration.common.suit.SuitModuleType.GRID_TELEMETRY);
+        if (player.getMainHandItem().getItem() instanceof IEUMeterItem
+                || player.getOffhandItem().getItem() instanceof IEUMeterItem) return 16;
+        int telemetry = SuitModules.tier(player,
+            SuitModuleType.GRID_TELEMETRY);
         return telemetry >= 2 ? 38 : telemetry == 1 ? 26 : 0;
     }
 

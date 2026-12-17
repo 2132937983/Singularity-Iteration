@@ -22,6 +22,13 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.energy.GeoPhysics;
+import com.miophas.singularity_iteration.common.energy.TickPhase;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.generator.GeoGeneratorMenu;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
 
 /**
  * 地热发电机方块实体类
@@ -99,7 +106,7 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
      */
     private boolean isLavaBucket(ItemStack stack) {
         // 0.1.10.6: also partly filled cells and containers of other mods (through the fluid capability)
-        return isKnownLavaBucket(stack) || com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(stack, Fluids.LAVA);
+        return isKnownLavaBucket(stack) || FluidContainerSlots.holds(stack, Fluids.LAVA);
     }
 
     private boolean isKnownLavaBucket(ItemStack stack) {
@@ -134,7 +141,7 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
             return;
         }
         if (!isKnownLavaBucket(lavaBucketStack)) {
-            if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, LAVA_BUCKET_SLOT, EMPTY_BUCKET_SLOT, lavaTank, Fluids.LAVA)) setChanged();
+            if (FluidContainerSlots.emptyInto(itemHandler, LAVA_BUCKET_SLOT, EMPTY_BUCKET_SLOT, lavaTank, Fluids.LAVA)) setChanged();
             return;
         }
 
@@ -364,12 +371,12 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
         burnTime = generated ? 1 : 0;
         boolean isActive = generated || getWorldHeat() > 0;
         BlockState current = level.getBlockState(pos);
-        if (current.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)
-            && current.getValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE) != isActive) {
-            level.setBlock(pos, current.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, isActive), 3);
+        if (current.hasProperty(StandardMachineBlock.ACTIVE)
+            && current.getValue(StandardMachineBlock.ACTIVE) != isActive) {
+            level.setBlock(pos, current.setValue(StandardMachineBlock.ACTIVE, isActive), 3);
         }
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
-        com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        TickMarks.saved(this);
     }
 
     /**
@@ -379,8 +386,8 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
      * which both energy paths already turn into EU at 1 EU each. It was 1 EU/t per lava block touching a face.
      */
     private void checkNearbyLavaBlocks(Level level, BlockPos pos) {
-        if (com.miophas.singularity_iteration.common.energy.TickPhase.every(level, pos, 20) || worldHeat < 0) {
-            var scan = com.miophas.singularity_iteration.common.energy.GeoPhysics.scan(level, pos);
+        if (TickPhase.every(level, pos, 20) || worldHeat < 0) {
+            var scan = GeoPhysics.scan(level, pos);
             worldHeat = scan.euPerTick();
             lavaSources = scan.sources();
             lavaFlowing = scan.flowing();
@@ -494,12 +501,12 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.generator.GeoGeneratorMenu(containerId, playerInventory, this);
+        return new GeoGeneratorMenu(containerId, playerInventory, this);
     }
 
     /** 0.1.11.13: comparator by the fuel in the tank. */
     @Override
     public int comparatorSignal() {
-        return com.miophas.singularity_iteration.core.api.machine.IComparatorSource.fill(lavaTank.getFluidAmount(), lavaTank.getCapacity());
+        return IComparatorSource.fill(lavaTank.getFluidAmount(), lavaTank.getCapacity());
     }
 }

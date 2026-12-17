@@ -5,6 +5,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.ItemCapability;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * <p><b>EN:</b> Capability keys. SI registers {@link #HEAT_STORAGE_BLOCK} and {@link #KINETIC_STORAGE_BLOCK}, and reads {@link #ELECTRIC_ITEM} for battery transfers. Since 0.1.11.365 the other keys are deprecated: SI never registers or reads them.
@@ -41,7 +45,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<IEUStorage, Direction> EU_STORAGE_BLOCK = BlockCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "eu_storage"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "eu_storage"),
         IEUStorage.class,
         Direction.class
     );
@@ -53,7 +57,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<IMachineCapability, Direction> MACHINE_BLOCK = BlockCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "machine"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "machine"),
         IMachineCapability.class,
         Direction.class
     );
@@ -65,7 +69,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<IGeneratorCapability, Direction> GENERATOR_BLOCK = BlockCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "generator"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "generator"),
         IGeneratorCapability.class,
         Direction.class
     );
@@ -74,7 +78,7 @@ public interface IMioIcifCapabilities {
      * Heat storage capability (block).
      */
     BlockCapability<IHeatStorage, Direction> HEAT_STORAGE_BLOCK = BlockCapability.createSided(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "api_heat_storage"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "api_heat_storage"),
         IHeatStorage.class
     );
 
@@ -82,7 +86,7 @@ public interface IMioIcifCapabilities {
      * Kinetic storage capability (block).
      */
     BlockCapability<IKineticStorage, Direction> KINETIC_STORAGE_BLOCK = BlockCapability.createSided(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "api_kinetic_storage"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "api_kinetic_storage"),
         IKineticStorage.class
     );
 
@@ -95,7 +99,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IEUStorage, Void> EU_STORAGE_ITEM = ItemCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "eu_storage_item"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "eu_storage_item"),
         IEUStorage.class,
         Void.class
     );
@@ -104,7 +108,7 @@ public interface IMioIcifCapabilities {
      * Electric item capability.
      */
     ItemCapability<ICapabilityElectricItem, Void> ELECTRIC_ITEM = ItemCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "electric_item"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "electric_item"),
         ICapabilityElectricItem.class,
         Void.class
     );
@@ -116,7 +120,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IUpgradeItem, Void> UPGRADE_ITEM = ItemCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "upgrade_item"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "upgrade_item"),
         IUpgradeItem.class,
         Void.class
     );
@@ -128,7 +132,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IReactorComponent, Void> REACTOR_COMPONENT = ItemCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "reactor_component"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "reactor_component"),
         IReactorComponent.class,
         Void.class
     );
@@ -142,7 +146,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<ITransformerCapability, Direction> TRANSFORMER_BLOCK = BlockCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "transformer"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "transformer"),
         ITransformerCapability.class,
         Direction.class
     );
@@ -154,7 +158,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<IPipeCapability, Direction> PIPE_BLOCK = BlockCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "pipe"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "pipe"),
         IPipeCapability.class,
         Direction.class
     );
@@ -166,7 +170,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     BlockCapability<IEnergyConverterCapability, Direction> ENERGY_CONVERTER_BLOCK = BlockCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "energy_converter"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "energy_converter"),
         IEnergyConverterCapability.class,
         Direction.class
     );
@@ -180,7 +184,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IWeaponCapability, Void> WEAPON_ITEM = ItemCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "weapon"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "weapon"),
         IWeaponCapability.class,
         Void.class
     );
@@ -192,7 +196,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<ISolarHelmetCapability, Void> SOLAR_HELMET_ITEM = ItemCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "solar_helmet"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "solar_helmet"),
         ISolarHelmetCapability.class,
         Void.class
     );
@@ -204,7 +208,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IJetpackCapability, Void> JETPACK_ITEM = ItemCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "jetpack"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "jetpack"),
         IJetpackCapability.class,
         Void.class
     );
@@ -216,7 +220,7 @@ public interface IMioIcifCapabilities {
      */
     @Deprecated(since = "0.1.11.365", forRemoval = true)
     ItemCapability<IFluidCellCapability, Void> FLUID_CELL_ITEM = ItemCapability.create(
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mio_icif", "fluid_cell"),
+        ResourceLocation.fromNamespaceAndPath("mio_icif", "fluid_cell"),
         IFluidCellCapability.class,
         Void.class
     );
@@ -575,7 +579,7 @@ public interface IMioIcifCapabilities {
     interface IPipeCapability {
         enum PipeType { ITEM, FLUID, CABLE, UNIVERSAL }
         PipeType getPipeType();
-        java.util.Set<Direction> getConnections();
+        Set<Direction> getConnections();
         boolean isExtracting(Direction side);
         int getTransferRate();
     }
@@ -628,10 +632,10 @@ public interface IMioIcifCapabilities {
      */
     interface IFluidCellCapability {
         int getCapacity();
-        net.neoforged.neoforge.fluids.FluidStack getFluid();
-        boolean canHoldFluid(net.minecraft.world.level.material.Fluid fluid);
-        int fill(net.neoforged.neoforge.fluids.FluidStack fluid, boolean simulate);
-        net.neoforged.neoforge.fluids.FluidStack drain(int amount, boolean simulate);
+        FluidStack getFluid();
+        boolean canHoldFluid(Fluid fluid);
+        int fill(FluidStack fluid, boolean simulate);
+        FluidStack drain(int amount, boolean simulate);
     }
 
     // ========== Additional factory methods ==========

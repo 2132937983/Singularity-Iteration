@@ -19,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
 
 @SuppressWarnings("null")
 public class mio_icif_frequency_transmitter extends Item implements IFrequencyTransmitterItem {
@@ -54,7 +55,7 @@ public class mio_icif_frequency_transmitter extends Item implements IFrequencyTr
         }
 
         // 0.1.11.193 (T0, U-04): linking changes the teleporters, so it is asked for as any edit is (claims)
-        if (!com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, pos, context.getClickedFace(), stack)) {
+        if (!BlockEditPermission.canEdit(player, level, pos, context.getClickedFace(), stack)) {
             player.displayClientMessage(Component.translatable("message.mio_icif.tool.no_permission"), true);
             return InteractionResult.FAIL;
         }
@@ -93,7 +94,7 @@ public class mio_icif_frequency_transmitter extends Item implements IFrequencyTr
                 player.displayClientMessage(Component.translatable("message.mio_icif.tool.target_unloaded"), true);
                 return InteractionResult.CONSUME;
             }
-            if (!com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, firstPos, null, stack)) {
+            if (!BlockEditPermission.canEdit(player, level, firstPos, null, stack)) {
                 player.displayClientMessage(Component.translatable("message.mio_icif.tool.no_permission"), true);
                 return InteractionResult.CONSUME;
             }

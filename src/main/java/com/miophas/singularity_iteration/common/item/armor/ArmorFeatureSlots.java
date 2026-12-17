@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
+import java.util.Locale;
 
 /**
  * 装备特性可管理槽位提供者。
@@ -57,7 +58,7 @@ public final class ArmorFeatureSlots {
             return slots;
         }
         for (EquipmentSlot slot : VANILLA) {
-            slots.add(new EquippedSlot(slot.getName().toLowerCase(java.util.Locale.ROOT), slot, player.getItemBySlot(slot)));
+            slots.add(new EquippedSlot(slot.getName().toLowerCase(Locale.ROOT), slot, player.getItemBySlot(slot)));
         }
         ItemStack back = backSlotStack(player);
         if (!back.isEmpty()) {
@@ -80,7 +81,7 @@ public final class ArmorFeatureSlots {
         if (id == null) {
             return null;
         }
-        return switch (id.toLowerCase(java.util.Locale.ROOT)) {
+        return switch (id.toLowerCase(Locale.ROOT)) {
             case "head" -> EquipmentSlot.HEAD;
             case "chest" -> EquipmentSlot.CHEST;
             case "legs" -> EquipmentSlot.LEGS;

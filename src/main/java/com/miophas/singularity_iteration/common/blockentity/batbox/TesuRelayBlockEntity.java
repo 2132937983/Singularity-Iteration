@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 
 /**
  * 0.1.11.167: the relay is the base of a pylon three blocks tall ({@link TesuRelayBlock}). A relay from before grows its column
@@ -23,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * draws the particle stream from the node it is linked to, as the wireless power transmission node does.
  */
 @SuppressWarnings("null")
-public class TesuRelayBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity {
+public class TesuRelayBlockEntity extends StatefulBlockEntity {
     @Nullable private BlockPos parent;
     private boolean powered;
     private int checkIn;

@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.screen.panel;
 
 import java.util.List;
+import java.util.function.IntConsumer;
 
 /**
  * 0.1.10.33: what the exchange panel's pages ({@link FuturePanel}) need from the screen, without Minecraft types: text
@@ -88,7 +89,7 @@ public interface PanelCanvas {
     void hover(int x, int y, int w, int h, String text);
 
     /** A wheel area: {@code scroll} receives +1 (down) or -1 (up). */
-    void wheel(int x, int y, int w, int h, java.util.function.IntConsumer scroll);
+    void wheel(int x, int y, int w, int h, IntConsumer scroll);
 
     /** Shows a number box at the place (12 px high). */
     void box(Box box, int x, int y, int w);

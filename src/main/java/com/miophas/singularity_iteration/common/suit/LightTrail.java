@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.suit;
 
 import net.minecraft.world.phys.Vec3;
+import java.util.Arrays;
 
 /**
  * 0.1.11.122: the recent path of one nozzle, for its light trail ({@link LightTrailRules}). The client samples the nozzle every
@@ -82,7 +83,7 @@ public final class LightTrail {
             if (headTime - times[i] < 1.0E-6) continue;
             out[n++] = new double[]{points[i].x, points[i].y, points[i].z, times[i], levels[i]};
         }
-        return n == out.length ? out : java.util.Arrays.copyOf(out, n);
+        return n == out.length ? out : Arrays.copyOf(out, n);
     }
 
     /** The number of kept points (not counting the head). */

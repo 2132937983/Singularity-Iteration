@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
+import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
 
 /**
  * Block item of the SI blocks (0.1.9.1). A machine picked up with the SI wrench keeps its
@@ -41,7 +42,7 @@ public class MachineBlockItem extends BlockItem {
         super.verifyComponentsAfterLoad(stack);
         CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
         if (data == null) return;
-        if (getBlock() instanceof com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire) {
+        if (getBlock() instanceof mio_icif_block_wire) {
             // Old cables saved passthrough EU as charge. A painted cable keeps its colour.
             if (!data.contains("energy")) return;
             var tag = data.copyTag();

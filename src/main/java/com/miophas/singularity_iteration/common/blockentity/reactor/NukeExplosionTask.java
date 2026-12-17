@@ -20,6 +20,9 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Iterator;
 import java.util.List;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import java.util.Arrays;
+import java.util.Collections;
 
 /** Independent expanding pressure-front blast, driven by the shared server work budget.
  * Each advance samples one loaded position. Four shell caches retain pre-blast resistance,
@@ -72,8 +75,8 @@ public class NukeExplosionTask {
         pressure = new float[rayCount]; dx = new double[rayCount]; dy = new double[rayCount]; dz = new double[rayCount];
         lastPositions = new long[rayCount];
         active = new int[rayCount]; activeCount = rayCount;
-        java.util.Arrays.fill(lastPositions, Long.MIN_VALUE);
-        java.util.Arrays.fill(pressure, initialPressure);
+        Arrays.fill(lastPositions, Long.MIN_VALUE);
+        Arrays.fill(pressure, initialPressure);
         for (int i = 0; i < rayCount; i++) {
             active[i] = i;
             // Include the six cardinal rays as well as the uniformly distributed sphere.
@@ -101,7 +104,7 @@ public class NukeExplosionTask {
     public void tick() { for (int i = 0; i < 500 && !isComplete(); i++) advance(); }
     public boolean advance() {
         if (isComplete())return true;
-        if(!com.miophas.singularity_iteration.common.Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get())return false;
+        if(!Singularity_Iteration_Config.ENABLE_NUCLEAR_EXPLOSION.get())return false;
         if (advancing) return false;
         advancing = true;
         try {
@@ -158,7 +161,7 @@ public class NukeExplosionTask {
     }
     private void advanceDamage() {
         if (damageTarget == null) {
-            if (!entities.hasNext()) { damageComplete = true; entities = java.util.Collections.emptyIterator(); return; }
+            if (!entities.hasNext()) { damageComplete = true; entities = Collections.emptyIterator(); return; }
             Entity entity = entities.next();
             if (entity.isRemoved() || entity.level() != level || entity.ignoreExplosion(context) || loadedChunk(entity.blockPosition()) == null) return;
             Vec3 displacement = entity.getBoundingBox().getCenter().subtract(center);

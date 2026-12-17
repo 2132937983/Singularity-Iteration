@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.fcs;
 
+import java.util.Arrays;
+
 /**
  * 0.1.10.20 (FCS P8): the predicted path of a creature for the behaviour predictor (the rules of
  * {@code SensorTracker} since 0.1.7.36), with fewer block queries. Pure arithmetic over a {@link Blocks} view.
@@ -107,7 +109,7 @@ public final class DeadReckoning {
             px = nx; py = ny; pz = nz;
             if (t % 2 == 0) { out[n++] = px; out[n++] = py; out[n++] = pz; }
         }
-        return java.util.Arrays.copyOf(out, n);
+        return Arrays.copyOf(out, n);
     }
 
     // ------------------------------------------------------------------ 0.1.10.23 (P2): the vanilla movement rules
@@ -236,7 +238,7 @@ public final class DeadReckoning {
             if (!grounded) vy = m == WATER ? vy * 0.8 - 0.005 : (vy - 0.08) * 0.98;
             if (t % 2 == 0) { out[n++] = px; out[n++] = py; out[n++] = pz; }
         }
-        return java.util.Arrays.copyOf(out, n);
+        return Arrays.copyOf(out, n);
     }
 
     private static int medium(Blocks blocks, double x, double y, double z, boolean grounded) {

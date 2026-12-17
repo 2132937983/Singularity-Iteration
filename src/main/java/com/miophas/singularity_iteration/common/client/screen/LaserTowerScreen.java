@@ -25,6 +25,8 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.util.EuText;
+import net.minecraft.client.gui.components.Tooltip;
 
 /**
  * Laser tower console with three tabs:
@@ -93,7 +95,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
             if (hasShiftDown()) send(LaserTowerConfigPacket.RESET_STATS, 0, "");
             click();
         });
-        reset.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("gui.mio_icif.laser_tower.reset.tip")));
+        reset.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.laser_tower.reset.tip")));
         statsWidgets.add(addRenderableWidget(reset));
 
         // Targets
@@ -403,7 +405,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
     }
 
     private static String compact(long v) {
-        return com.miophas.singularity_iteration.common.util.EuText.compact(v);
+        return EuText.compact(v);
     }
 
     // ------------------------------------------------------------------ input

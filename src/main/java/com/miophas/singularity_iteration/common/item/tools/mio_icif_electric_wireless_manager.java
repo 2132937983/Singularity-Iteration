@@ -17,9 +17,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
+import com.miophas.singularity_iteration.core.api.energy.storage.EUApi;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool;
 
 @SuppressWarnings("null")
-public class mio_icif_electric_wireless_manager extends com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool {
+public class mio_icif_electric_wireless_manager extends AbstractElectricTool {
 
     private static final int MAX_ENERGY = 50000;
     private static final int TRANSFER_SPEED = 128;
@@ -72,7 +76,7 @@ public class mio_icif_electric_wireless_manager extends com.miophas.singularity_
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof IWirelessPowerNode node) {
             // 0.1.11.193 (T0, U-04): re-aiming a node is an edit of it, so a claimed node stays its owner's
-            if (!com.miophas.singularity_iteration.common.util.BlockEditPermission.canEdit(player, level, pos, context.getClickedFace(), stack)) {
+            if (!BlockEditPermission.canEdit(player, level, pos, context.getClickedFace(), stack)) {
                 player.displayClientMessage(Component.translatable("message.mio_icif.tool.no_permission"), true);
                 return InteractionResult.SUCCESS;
             }
@@ -148,8 +152,8 @@ public class mio_icif_electric_wireless_manager extends com.miophas.singularity_
 
     /** A block that stores EU: an SI energy block or anything with the EU capability. */
     private static boolean acceptsEnergy(Level level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity
-            || level.getCapability(com.miophas.singularity_iteration.core.api.energy.storage.EUApi.SIDED, pos, null) != null;
+        return level.getBlockEntity(pos) instanceof AbstractEnergyBlockEntity
+            || level.getCapability(EUApi.SIDED, pos, null) != null;
     }
 
     private static CompoundTag getTag(ItemStack stack) {

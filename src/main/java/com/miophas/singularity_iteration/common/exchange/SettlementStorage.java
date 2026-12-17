@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.exchange;
 import java.util.List;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import java.util.ArrayList;
 
 /**
  * 0.1.10.27 (X2): the contents of the container in a settlement slot (futures machine panel, Trade Terminal): a shulker
@@ -78,7 +79,7 @@ public interface SettlementStorage {
                 if (amount <= 0) return amount == 0;
                 if (count(match) < amount) return false;
                 // the requested item first, then the other items of its tags; on a shortfall everything taken goes back
-                List<Entry> entries = List.copyOf(self.items()), taken = new java.util.ArrayList<>();
+                List<Entry> entries = List.copyOf(self.items()), taken = new ArrayList<>();
                 long remaining = amount;
                 for (int pass = 0; pass < 2 && remaining > 0; pass++) {
                     for (Entry e : entries) {

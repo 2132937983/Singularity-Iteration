@@ -17,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import java.util.Arrays;
 
 /**
  * 0.1.11.168: a box, 7 x 7 x 13 (it was a cylinder); every position of the cylinder keeps its role, the new ones are casing.
@@ -203,7 +204,7 @@ public final class TesuStructure {
             minZ = Math.min(minZ, c.z()); maxZ = Math.max(maxZ, c.z());
         }
         char[][][] grid = new char[maxY - minY + 1][maxZ - minZ + 1][maxX - minX + 1];
-        for (char[][] layer : grid) for (char[] row : layer) java.util.Arrays.fill(row, '.');
+        for (char[][] layer : grid) for (char[] row : layer) Arrays.fill(row, '.');
         for (Cell c : cells) grid[c.y() - minY][c.z() - minZ][c.x() - minX] = symbol(c.part());
         List<String[]> out = new ArrayList<>();
         for (char[][] layer : grid) {

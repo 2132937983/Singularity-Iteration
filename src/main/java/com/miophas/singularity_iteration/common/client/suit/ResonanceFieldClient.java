@@ -43,6 +43,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * 0.1.11.329 (quantum module look, the demo choice "resonance shell"): how the Resonance Deconstruction Field looks and sounds,
@@ -183,11 +184,11 @@ public final class ResonanceFieldClient {
             pose.translate(-0.5, -0.5, -0.5);
             int light = LevelRenderer.getLightColor(level, g.pos);
             mc.getBlockRenderer().renderSingleBlock(g.state, pose, buffers, light, OverlayTexture.NO_OVERLAY,
-                net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
+                ModelData.EMPTY, null);
             int stage = Mth.clamp((int) (k * 10) + 2, 0, 9);
             VertexConsumer crack = new SheetedDecalTextureGenerator(mc.renderBuffers().crumblingBufferSource()
                 .getBuffer(ModelBakery.DESTROY_TYPES.get(stage)), pose.last(), 1.0F);
-            mc.getBlockRenderer().renderBreakingTexture(g.state, g.pos, level, pose, crack, net.neoforged.neoforge.client.model.data.ModelData.EMPTY);
+            mc.getBlockRenderer().renderBreakingTexture(g.state, g.pos, level, pose, crack, ModelData.EMPTY);
             pose.popPose();
             drewBlocks = true;
         }

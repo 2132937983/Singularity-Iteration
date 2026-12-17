@@ -15,12 +15,19 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
+import java.util.Optional;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 
 @SuppressWarnings("null")
 public class mio_icif_rocket_entity extends ThrowableProjectile {
     /** 0.1.11.193 (T0, W-13): passes through the shooter's allies and a Wingman's owner. */
     @Override
-    protected boolean canHitEntity(net.minecraft.world.entity.Entity target) {
+    protected boolean canHitEntity(Entity target) {
         return super.canHitEntity(target) && !ProjectileFriendlyFire.spares(getOwner(), target);
     }
 
@@ -42,7 +49,7 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
     }
 
     @Override
-    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
     public void setDamage(float damage) {
@@ -71,9 +78,9 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
             Vec3 end = start.add(velocity);
 
             BlockHitResult blockHit = this.level().clip(
-                new net.minecraft.world.level.ClipContext(start, end,
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                    net.minecraft.world.level.ClipContext.Fluid.NONE, this)
+                new ClipContext(start, end,
+                    ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this)
             );
 
             boolean hitBlock = blockHit.getType() != HitResult.Type.MISS;
@@ -88,7 +95,7 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
 
             for (Entity entity : entitiesInPath) {
                 AABB entityBox = entity.getBoundingBox().inflate(0.3D);
-                java.util.Optional<Vec3> hitVec = entityBox.clip(start, end);
+                Optional<Vec3> hitVec = entityBox.clip(start, end);
                 if (hitVec.isPresent() && !this.hitEntities.contains(entity)) {
                     double dist = start.distanceTo(hitVec.get());
                     if (dist < closestEntityDist) {
@@ -128,13 +135,13 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
             // flame at the nozzle. It was one puff flung back at the speed squared (12 blocks a tick): no trail to be seen.
             for (int i = 0; i < SMOKE_PUFFS; i++) {
                 double t = (double) i / SMOKE_PUFFS;
-                this.level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
-                    net.minecraft.util.Mth.lerp(t, this.xo, this.getX()), net.minecraft.util.Mth.lerp(t, this.yo, this.getY()),
-                    net.minecraft.util.Mth.lerp(t, this.zo, this.getZ()),
+                this.level().addParticle(ParticleTypes.SMOKE,
+                    Mth.lerp(t, this.xo, this.getX()), Mth.lerp(t, this.yo, this.getY()),
+                    Mth.lerp(t, this.zo, this.getZ()),
                     (this.random.nextDouble() - 0.5) * SMOKE_DRIFT, (this.random.nextDouble() - 0.5) * SMOKE_DRIFT + 0.01,
                     (this.random.nextDouble() - 0.5) * SMOKE_DRIFT);
             }
-            this.level().addParticle(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME, this.getX(), this.getY(), this.getZ(), 0, 0, 0);
+            this.level().addParticle(ParticleTypes.SMALL_FLAME, this.getX(), this.getY(), this.getZ(), 0, 0, 0);
         }
     }
 
@@ -145,7 +152,7 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
     // 0.1.11.3: the shot's settings are saved. A rocket in a chunk that unloaded came back with the defaults: terrain
     // damage on and power 5, so a Wingman rocket (no terrain damage) made a TNT-class blast; its life started again.
     @Override
-    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("Damage", damage);
         tag.putFloat("ExplosionPower", explosionPower);
@@ -155,7 +162,7 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
     }
 
     @Override
-    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Damage")) damage = tag.getFloat("Damage");
         if (tag.contains("ExplosionPower")) explosionPower = tag.getFloat("ExplosionPower");
@@ -189,7 +196,7 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
         if (this.explosionPower > 0.0F && owner != null) {
             // 0.1.11.197 (T4, D5): the blast alone (the extra ring of 2 × power damage is gone); D6: terrain by config
             this.level().explode(owner, this.getX(), this.getY(), this.getZ(), this.explosionPower,
-                terrainDamage && com.miophas.singularity_iteration.common.Singularity_Iteration_Config.weaponsDamageTerrain()
+                terrainDamage && Singularity_Iteration_Config.weaponsDamageTerrain()
                     ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
         }
 
@@ -205,7 +212,7 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
     }
 
     @Override
-    protected void onHitBlock(net.minecraft.world.phys.BlockHitResult result) {
+    protected void onHitBlock(BlockHitResult result) {
     }
 
     private void spawnImpactParticles() {

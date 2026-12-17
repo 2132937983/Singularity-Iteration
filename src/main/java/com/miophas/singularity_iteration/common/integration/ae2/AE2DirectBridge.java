@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import javax.annotation.Nullable;
+import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
 
 @SuppressWarnings("null")
 public class AE2DirectBridge implements AE2Bridge {
@@ -22,7 +23,7 @@ public class AE2DirectBridge implements AE2Bridge {
             try {
                 IGridNode node = GridHelper.getExposedNode(world, pos, dir);
                 if (node != null) return true;
-            } catch (Exception failure) { com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("ae2-direct-bridge", "AE2 grid node or energy service lookup", failure); }
+            } catch (Exception failure) { QuietFailures.report("ae2-direct-bridge", "AE2 grid node or energy service lookup", failure); }
         }
 
         BlockEntity be = world.getBlockEntity(pos);
@@ -33,7 +34,7 @@ public class AE2DirectBridge implements AE2Bridge {
                     IGridNode node = mainNode.getNode();
                     if (node != null) return true;
                 }
-            } catch (Exception failure) { com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("ae2-direct-bridge", "AE2 grid node or energy service lookup", failure); }
+            } catch (Exception failure) { QuietFailures.report("ae2-direct-bridge", "AE2 grid node or energy service lookup", failure); }
         }
 
         return false;
@@ -46,7 +47,7 @@ public class AE2DirectBridge implements AE2Bridge {
             try {
                 IGridNode node = GridHelper.getExposedNode(world, pos, dir);
                 if (node != null) return node;
-            } catch (Exception failure) { com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("ae2-direct-bridge", "AE2 grid node or energy service lookup", failure); }
+            } catch (Exception failure) { QuietFailures.report("ae2-direct-bridge", "AE2 grid node or energy service lookup", failure); }
         }
 
         BlockEntity be = world.getBlockEntity(pos);
@@ -57,7 +58,7 @@ public class AE2DirectBridge implements AE2Bridge {
                     IGridNode node = mainNode.getNode();
                     if (node != null) return node;
                 }
-            } catch (Exception failure) { com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("ae2-direct-bridge", "AE2 grid node or energy service lookup", failure); }
+            } catch (Exception failure) { QuietFailures.report("ae2-direct-bridge", "AE2 grid node or energy service lookup", failure); }
         }
 
         return null;
@@ -72,7 +73,7 @@ public class AE2DirectBridge implements AE2Bridge {
             if (grid != null) {
                 return grid.getEnergyService();
             }
-        } catch (Exception failure) { com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures.report("ae2-direct-bridge", "AE2 grid node or energy service lookup", failure); }
+        } catch (Exception failure) { QuietFailures.report("ae2-direct-bridge", "AE2 grid node or energy service lookup", failure); }
         return null;
     }
 

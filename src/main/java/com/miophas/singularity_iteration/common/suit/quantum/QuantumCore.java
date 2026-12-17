@@ -16,6 +16,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.suit.ManeuverMode;
+import com.miophas.singularity_iteration.common.suit.core.FrameCore;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import java.util.function.Function;
 
 /**
  * Quantum core rules (0.1.10.0): the coherence of each wearer, the decoherence lock, the running
@@ -39,7 +43,7 @@ public final class QuantumCore {
 
     private static boolean bootstrapped;
     /** Client side of the public view: the last synced state of the local player (set by the client set-up). */
-    public static volatile java.util.function.Function<Player, float[]> CLIENT_VIEW;
+    public static volatile Function<Player, float[]> CLIENT_VIEW;
 
     public static synchronized void bootstrap() {
         if (bootstrapped) return;
@@ -91,9 +95,9 @@ public final class QuantumCore {
      */
     @Nullable
     public static ItemStack corePiece(Player player) {
-        boolean propulsionFlight = com.miophas.singularity_iteration.common.suit.ManeuverMode.isArmed(player)
-            && com.miophas.singularity_iteration.common.suit.core.FrameCores.active(player,
-                com.miophas.singularity_iteration.common.suit.core.FrameCore.PROPULSION);
+        boolean propulsionFlight = ManeuverMode.isArmed(player)
+            && FrameCores.active(player,
+                FrameCore.PROPULSION);
         if (QuantumActions.available(player).isEmpty() && !capacitor(player) && SuitModules.livingLiningCount(player) == 0 && !propulsionFlight) return null;
         for (EquipmentSlot slot : ARMOR) {
             ItemStack s = player.getItemBySlot(slot);
@@ -154,7 +158,7 @@ public final class QuantumCore {
         if (s.fieldOn) QuantumField.stop(player, s, 2);
         if (s.slipstreamOn) {
             s.slipstreamOn = false;
-            com.miophas.singularity_iteration.common.suit.ManeuverMode.onSlipstreamCollapsed(player);
+            ManeuverMode.onSlipstreamCollapsed(player);
         }
         if (!s.addonKey.isEmpty()) QuantumActions.endAddon(player, s, false);
         s.sentHash = 0;

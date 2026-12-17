@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.future;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import java.util.Map;
 
 /**
  * Futures commodity.
@@ -77,16 +78,16 @@ public class FutureCommodity {
      * 0.1.10.35: what one item is made from (datapack {@code made_from}: item id to count per item); the market's bid never
      * exceeds those inputs at the market's ask ({@code BidLinks}). Empty = no cap. Server side.
      */
-    private java.util.Map<String, Double> madeFrom = java.util.Map.of();
+    private Map<String, Double> madeFrom = Map.of();
 
     public boolean sellOnly() { return sellOnly; }
 
-    public java.util.Map<String, Double> madeFrom() { return madeFrom; }
+    public Map<String, Double> madeFrom() { return madeFrom; }
 
     /** 0.1.10.35: sets sell_only and made_from (loader only). */
-    public FutureCommodity withLinks(boolean sellOnly, java.util.Map<String, Double> madeFrom) {
+    public FutureCommodity withLinks(boolean sellOnly, Map<String, Double> madeFrom) {
         this.sellOnly = sellOnly;
-        this.madeFrom = madeFrom == null ? java.util.Map.of() : java.util.Map.copyOf(madeFrom);
+        this.madeFrom = madeFrom == null ? Map.of() : Map.copyOf(madeFrom);
         return this;
     }
 

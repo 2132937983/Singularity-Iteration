@@ -28,6 +28,17 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.menu.producer.WasherElcMenu;
+import com.miophas.singularity_iteration.common.processing.ProcessStatus;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
+import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
+import java.util.Collections;
+import net.minecraft.network.chat.Component;
 
 /**
  * 洗矿机方块实体类
@@ -36,9 +47,9 @@ import java.util.Optional;
  * 槽位布局说明：输入 + 3输出 + 1电池 + 1水桶输入 + 1空桶输出 + 4升级 = 11槽位
  */
 @SuppressWarnings("null")
-public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
+public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity implements BlockEntityCapabilities.FluidOwner {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipeInput, com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipe> recipeCache2 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_WasherRecipes.WASHER_TYPE);
+    private final RecipeLookupCache<mio_icif_WasherRecipeInput, mio_icif_WasherRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_WasherRecipes.WASHER_TYPE);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -99,7 +110,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         // 创建流体槽只接受水
         this.fluidTank = new FluidTank(FLUID_CAPACITY, fluidStack ->
             fluidStack.getFluid() == Fluids.WATER) {
-                @Override protected void onContentsChanged() { com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_washer_elc.this); mio_icif_washer_elc.this.wakeFromIdleSleep(); }
+                @Override protected void onContentsChanged() { ContainerToTank.markUnsaved(mio_icif_washer_elc.this); mio_icif_washer_elc.this.wakeFromIdleSleep(); }
             };
     }
 
@@ -111,20 +122,20 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         // 创建流体槽只接受水
         this.fluidTank = new FluidTank(FLUID_CAPACITY, fluidStack ->
             fluidStack.getFluid() == Fluids.WATER) {
-                @Override protected void onContentsChanged() { com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.markUnsaved(mio_icif_washer_elc.this); mio_icif_washer_elc.this.wakeFromIdleSleep(); }
+                @Override protected void onContentsChanged() { ContainerToTank.markUnsaved(mio_icif_washer_elc.this); mio_icif_washer_elc.this.wakeFromIdleSleep(); }
             };
     }
 
 
 
     @Override
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("container.mio_icif.washer_elc");
+    public Component getDisplayName() {
+        return Component.translatable("container.mio_icif.washer_elc");
     }
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.WasherElcMenu(containerId, playerInventory, this);
+        return new WasherElcMenu(containerId, playerInventory, this);
     }
 
     @Override
@@ -155,7 +166,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
      */
     private boolean isWaterBucket(ItemStack stack) {
         // 0.1.10.6: also partly filled cells and water containers of other mods (through the fluid capability)
-        return isKnownWaterBucket(stack) || com.miophas.singularity_iteration.common.util.FluidContainerSlots.holds(stack, Fluids.WATER);
+        return isKnownWaterBucket(stack) || FluidContainerSlots.holds(stack, Fluids.WATER);
     }
 
     private boolean isKnownWaterBucket(ItemStack stack) {
@@ -171,7 +182,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
             return false;
         }
         // 0.1.11.300: shared, any count
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.has(level, mio_icif_WasherRecipes.WASHER_TYPE.get(), stack, mio_icif_WasherRecipeInput::new);
+        return RecipeProbe.has(level, mio_icif_WasherRecipes.WASHER_TYPE.get(), stack, mio_icif_WasherRecipeInput::new);
     }
 
     /**
@@ -348,17 +359,17 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
 
     /** Why the washer runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
+        if (level == null) return ProcessStatus.NO_INPUT;
+        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (getRecipe(input).isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        if (!com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS, getWashingResults(input)))
-            return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
-        if (!hasEnoughWater() || waterShort) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_WATER;
-        if (isWorking()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
+        if (input.isEmpty()) return ProcessStatus.NO_INPUT;
+        if (getRecipe(input).isEmpty()) return ProcessStatus.NO_RECIPE;
+        if (!RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS, getWashingResults(input)))
+            return ProcessStatus.OUTPUT_FULL;
+        if (!hasEnoughWater() || waterShort) return ProcessStatus.NO_WATER;
+        if (isWorking()) return ProcessStatus.RUNNING;
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
+        return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
     }
 
     /**
@@ -369,13 +380,13 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         var input = itemHandler.getStackInSlot(WATER_BUCKET_SLOT);
         if (input.isEmpty()) return;
         if (!isKnownWaterBucket(input)) {
-            if (com.miophas.singularity_iteration.common.util.FluidContainerSlots.emptyInto(itemHandler, WATER_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fluidTank, Fluids.WATER)) setChanged();
+            if (FluidContainerSlots.emptyInto(itemHandler, WATER_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fluidTank, Fluids.WATER)) setChanged();
             return;
         }
         boolean cell = mio_icif_cells.isFluidCell(input);
         var content = cell ? mio_icif_cells.getCellFluid(input.copyWithCount(1)) : new FluidStack(Fluids.WATER, 1000);
         var empty = cell ? mio_icif_cells.getEmptyCellForStack(input.copyWithCount(1)) : new ItemStack(Items.BUCKET);
-        if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.transfer(itemHandler, WATER_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fluidTank, content, empty)) setChanged();
+        if (ContainerToTank.transfer(itemHandler, WATER_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fluidTank, content, empty)) setChanged();
     }
 
     /**
@@ -397,7 +408,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     protected boolean canWork() {
         var input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty() || !hasEnoughEnergy() || !hasEnoughWater()) return false;
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.fits(itemHandler, INPUT_SLOT, 1,
+        return RecipeSlots.fits(itemHandler, INPUT_SLOT, 1,
             OUTPUT_SLOTS, getWashingResults(input));
     }
 
@@ -412,7 +423,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
             return recipe.get().getAllResults();
         }
         // 没有匹配配方，返回空列表
-        return java.util.Collections.emptyList();
+        return Collections.emptyList();
     }
 
     // ---- 0.1.11.117 (processing overhaul M10): the recipe's own time and power ----
@@ -474,7 +485,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
      */
     private void finishWashing() {
         var input = itemHandler.getStackInSlot(INPUT_SLOT);
-        var plan = com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots.prepare(itemHandler, INPUT_SLOT, 1,
+        var plan = RecipeSlots.prepare(itemHandler, INPUT_SLOT, 1,
             OUTPUT_SLOTS, getWashingResults(input));
         if (plan.isEmpty()) { stopWork(); return; }
         int completedProgress = progress;
@@ -508,7 +519,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         blockEntity.handleWaterBucketSlot();
 
         // 同步方块状态亮灭
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+        blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     /**

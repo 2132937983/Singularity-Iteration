@@ -16,9 +16,14 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.ItemAbilities;
 
 import java.util.List;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.Equipable;
+import net.neoforged.neoforge.common.ItemAbility;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 
 @SuppressWarnings("null")
-public class mio_icif_steel_shield extends mio_icif_tool_elc implements net.minecraft.world.item.Equipable, IShieldItem {
+public class mio_icif_steel_shield extends mio_icif_tool_elc implements Equipable, IShieldItem {
     public static final int STEEL_SHIELD_MAX_ENERGY = 50000;
     public static final int STEEL_SHIELD_CHARGE_RATE = 128;
     public static final int STEEL_SHIELD_TIER = 2;
@@ -52,7 +57,7 @@ public class mio_icif_steel_shield extends mio_icif_tool_elc implements net.mine
      * only when it was lowered, so it blocked without limit. A shield that cannot pay lets the hit through and cannot be
      * raised for {@link #FLAT_COOLDOWN} ticks. Called from {@code LivingShieldBlockEvent}.
      */
-    public static void onShieldBlock(net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent event) {
+    public static void onShieldBlock(LivingShieldBlockEvent event) {
         LivingEntity blocker = event.getEntity();
         if (!event.getBlocked() || blocker.level().isClientSide) return;
         ItemStack stack = blocker.getUseItem();
@@ -67,7 +72,7 @@ public class mio_icif_steel_shield extends mio_icif_tool_elc implements net.mine
             player.displayClientMessage(Component.translatable("message.mio_icif.steel_shield.no_energy"), true);
         }
         blocker.level().playSound(null, blocker.getX(), blocker.getY(), blocker.getZ(),
-            net.minecraft.sounds.SoundEvents.SHIELD_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 0.8F);
+            SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 0.8F, 0.8F);
     }
 
     @Override
@@ -87,7 +92,7 @@ public class mio_icif_steel_shield extends mio_icif_tool_elc implements net.mine
     }
 
 
-    public boolean isShield(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) {
+    public boolean isShield(ItemStack stack, LivingEntity entity) {
         return true;
     }
 
@@ -97,7 +102,7 @@ public class mio_icif_steel_shield extends mio_icif_tool_elc implements net.mine
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, net.neoforged.neoforge.common.ItemAbility itemAbility) {
+    public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
         return ItemAbilities.DEFAULT_SHIELD_ACTIONS.contains(itemAbility);
     }
 }

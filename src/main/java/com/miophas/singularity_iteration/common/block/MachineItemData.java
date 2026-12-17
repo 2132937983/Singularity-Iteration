@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.world.Container;
 
 /**
  * What a machine keeps when it is picked up with a wrench: its full block-entity data (energy,
@@ -226,7 +227,7 @@ public final class MachineItemData {
      * changed, the inventory spills as usual) when there is no container or the data is too big.
      */
     public static boolean carryContents(BlockEntity be, HolderLookup.Provider registries) {
-        if (!(be instanceof net.minecraft.world.Container container)) return false;
+        if (!(be instanceof Container container)) return false;
         CompoundTag data = capture(be, registries, true);
         if (data == null || size(data) > MAX_BYTES) return false;
         container.clearContent();

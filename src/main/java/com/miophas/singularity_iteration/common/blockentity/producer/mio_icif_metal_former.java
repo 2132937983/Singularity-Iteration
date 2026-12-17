@@ -27,6 +27,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.block.BlockStateMirror;
+import com.miophas.singularity_iteration.common.menu.producer.MetalFormerMenu;
+import com.miophas.singularity_iteration.common.processing.ProcessStatus;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import java.util.List;
 
 /**
  * 金属成型机方块实体类
@@ -34,11 +40,11 @@ import org.jetbrains.annotations.Nullable;
  * 包含7个槽位：输入槽、电池槽、输出槽、4个升级件槽
  */
 @SuppressWarnings("null")
-public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.block.BlockStateMirror {
+public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity implements BlockStateMirror {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipeInput, com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipe> recipeCache4 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_RollingRecipes.ROLLING_TYPE);
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipeInput, com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipe> recipeCache5 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_CuttingRecipes.CUTTING_TYPE);
-    private final com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipeInput, com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipe> recipeCache6 = new com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache<>(mio_icif_ExtrudingRecipes.EXTRUDING_TYPE);
+    private final RecipeLookupCache<mio_icif_RollingRecipeInput, mio_icif_RollingRecipe> recipeCache4 = new RecipeLookupCache<>(mio_icif_RollingRecipes.ROLLING_TYPE);
+    private final RecipeLookupCache<mio_icif_CuttingRecipeInput, mio_icif_CuttingRecipe> recipeCache5 = new RecipeLookupCache<>(mio_icif_CuttingRecipes.CUTTING_TYPE);
+    private final RecipeLookupCache<mio_icif_ExtrudingRecipeInput, mio_icif_ExtrudingRecipe> recipeCache6 = new RecipeLookupCache<>(mio_icif_ExtrudingRecipes.EXTRUDING_TYPE);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -127,8 +133,8 @@ public enum MetalFormerMode {
      * 0.1.11.300: whether a rolling, cutting or extruding recipe takes {@code stack} (any count), shared by both metal formers
      * ({@link com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe}).
      */
-    public static boolean formable(net.minecraft.world.level.Level level, ItemStack stack) {
-        return com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe.test(level, FORMABLE, stack, (l, s) -> {
+    public static boolean formable(Level level, ItemStack stack) {
+        return RecipeProbe.test(level, FORMABLE, stack, (l, s) -> {
             var recipes = l.getRecipeManager();
             return recipes.getRecipeFor(mio_icif_RollingRecipes.ROLLING_TYPE.get(), new mio_icif_RollingRecipeInput(s), l).isPresent()
                 || recipes.getRecipeFor(mio_icif_CuttingRecipes.CUTTING_TYPE.get(), new mio_icif_CuttingRecipeInput(s), l).isPresent()
@@ -208,19 +214,19 @@ public enum MetalFormerMode {
     private boolean canWorkRolling(ItemStack input) {
         var recipe = getRollingRecipe();
         return recipe != null && RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(),
-            OUTPUT_SLOTS, java.util.List.of(recipe.getResultItem(level.registryAccess())));
+            OUTPUT_SLOTS, List.of(recipe.getResultItem(level.registryAccess())));
     }
 
     private boolean canWorkCutting(ItemStack input) {
         var recipe = getCuttingRecipe();
         return recipe != null && RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(),
-            OUTPUT_SLOTS, java.util.List.of(recipe.getResultItem(level.registryAccess())));
+            OUTPUT_SLOTS, List.of(recipe.getResultItem(level.registryAccess())));
     }
 
     private boolean canWorkExtruding(ItemStack input) {
         var recipe = getExtrudingRecipe();
         return recipe != null && RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(),
-            OUTPUT_SLOTS, java.util.List.of(recipe.getResultItem(level.registryAccess())));
+            OUTPUT_SLOTS, List.of(recipe.getResultItem(level.registryAccess())));
     }
 
 
@@ -254,7 +260,7 @@ public enum MetalFormerMode {
             case EXTRUDING -> { var r = getExtrudingRecipe(); if (r == null) return 0; result = r.getResultItem(level.registryAccess()); count = r.getIngredientCount(); }
             default -> { return 0; }
         }
-        return settleBatch(operations, energyPerOperation, INPUT_SLOT, count, new int[]{OUTPUT_SLOT}, java.util.List.of(result));
+        return settleBatch(operations, energyPerOperation, INPUT_SLOT, count, new int[]{OUTPUT_SLOT}, List.of(result));
     }
 
 
@@ -322,7 +328,7 @@ public enum MetalFormerMode {
     }
 
     private void processRecipeResult(ItemStack result, int ingredientCount, ItemStack input) {
-        var operation = RecipeSlots.prepare(itemHandler, INPUT_SLOT, ingredientCount, new int[]{OUTPUT_SLOT}, java.util.List.of(result));
+        var operation = RecipeSlots.prepare(itemHandler, INPUT_SLOT, ingredientCount, new int[]{OUTPUT_SLOT}, List.of(result));
         if (operation.isEmpty()) { stopWork(); return; }
         int completed = progress;
         progress = 0;
@@ -375,14 +381,14 @@ public enum MetalFormerMode {
 
     /** 0.1.11.115: why the metal former runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
-        if (level == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.REDSTONE_OFF;
-        if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_INPUT;
-        if ((switch (currentMode) { case ROLLING -> getRollingRecipe(); case CUTTING -> getCuttingRecipe(); case EXTRUDING -> getExtrudingRecipe(); }) == null) return com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_RECIPE;
-        if (!(switch (currentMode) { case ROLLING -> canWorkRolling(itemHandler.getStackInSlot(INPUT_SLOT)); case CUTTING -> canWorkCutting(itemHandler.getStackInSlot(INPUT_SLOT)); case EXTRUDING -> canWorkExtruding(itemHandler.getStackInSlot(INPUT_SLOT)); })) return com.miophas.singularity_iteration.common.processing.ProcessStatus.OUTPUT_FULL;
-        if (isWorking()) return com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING;
+        if (level == null) return ProcessStatus.NO_INPUT;
+        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return ProcessStatus.NO_INPUT;
+        if ((switch (currentMode) { case ROLLING -> getRollingRecipe(); case CUTTING -> getCuttingRecipe(); case EXTRUDING -> getExtrudingRecipe(); }) == null) return ProcessStatus.NO_RECIPE;
+        if (!(switch (currentMode) { case ROLLING -> canWorkRolling(itemHandler.getStackInSlot(INPUT_SLOT)); case CUTTING -> canWorkCutting(itemHandler.getStackInSlot(INPUT_SLOT)); case EXTRUDING -> canWorkExtruding(itemHandler.getStackInSlot(INPUT_SLOT)); })) return ProcessStatus.OUTPUT_FULL;
+        if (isWorking()) return ProcessStatus.RUNNING;
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
-        return hasEnoughEnergy() ? com.miophas.singularity_iteration.common.processing.ProcessStatus.RUNNING : com.miophas.singularity_iteration.common.processing.ProcessStatus.NO_POWER;
+        return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
     }
 
     /**
@@ -520,7 +526,7 @@ public enum MetalFormerMode {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.MetalFormerMenu(id, playerInventory, this);
+        return new MetalFormerMenu(id, playerInventory, this);
     }
 
     @Override

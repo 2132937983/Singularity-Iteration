@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.ItemStack;
 
 /** FACING is the outward front: the rubber log and the tap are behind it. */
 public class ResinCollectorBlock extends BaseEntityBlock {
@@ -67,7 +68,7 @@ public class ResinCollectorBlock extends BaseEntityBlock {
         if (!state.is(next.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof ResinCollectorBlockEntity collector) {
             var items = collector.getItemHandler();
             var stored = items.getStackInSlot(0).copy();
-            items.setStackInSlot(0, net.minecraft.world.item.ItemStack.EMPTY);
+            items.setStackInSlot(0, ItemStack.EMPTY);
             Block.popResource(level, pos, stored);
             collector.dropOverflow();
         }

@@ -19,6 +19,7 @@ import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.ui.BoxStyle;
 import snownee.jade.api.ui.IElementHelper;
 import snownee.jade.api.ui.ProgressStyle;
+import net.minecraft.nbt.NbtOps;
 
 /**
  * 0.1.10.39: the Steam Tunnel has no menu; Jade shows its live data. Steam and water are Jade's own fluid bars (the controller is a
@@ -38,7 +39,7 @@ public enum SteamTunnelProvider implements IBlockComponentProvider, IServerDataP
         CompoundTag data = accessor.getServerData();
         if (!data.contains("TunnelEnergy")) return;
         if (data.contains("TunnelProblem"))
-            ComponentSerialization.CODEC.parse(accessor.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
+            ComponentSerialization.CODEC.parse(accessor.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE),
                 data.get("TunnelProblem")).result().ifPresent(tooltip::add);
         IElementHelper helper = IElementHelper.get();
         long energy = data.getLong("TunnelEnergy"), capacity = SteamTunnelBlockEntity.ENERGY_CAPACITY;
@@ -72,7 +73,7 @@ public enum SteamTunnelProvider implements IBlockComponentProvider, IServerDataP
     public void appendServerData(CompoundTag data, BlockAccessor accessor) {
         if (!(accessor.getBlockEntity() instanceof SteamTunnelBlockEntity tunnel)) return;
         if (!tunnel.isFormed())
-            ComponentSerialization.CODEC.encodeStart(accessor.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
+            ComponentSerialization.CODEC.encodeStart(accessor.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE),
                 tunnel.status()).result().ifPresent(tag -> data.put("TunnelProblem", tag));
         data.putLong("TunnelEnergy", tunnel.energy());
         data.putLong("TunnelOutput", tunnel.euPerTick());

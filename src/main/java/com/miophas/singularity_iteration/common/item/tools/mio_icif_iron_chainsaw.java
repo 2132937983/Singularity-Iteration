@@ -20,6 +20,20 @@ import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.util.mio_icif_tags;
+import com.miophas.singularity_iteration.core.api.tool.IToolModeProvider;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Consumer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.neoforged.neoforge.common.IShearable;
 
 /**
  * Iron chainsaw.
@@ -29,7 +43,7 @@ import java.util.List;
  * With energy, it breaks blocks as fast as an iron axe. Without energy, it breaks blocks at hand speed.
  */
 @SuppressWarnings("null")
-public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements com.miophas.singularity_iteration.core.api.tool.IToolModeProvider {
+public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements IToolModeProvider {
 
     // Default maximum energy of the iron chainsaw (IC2 original: 30000 EU).
     public static final int IRON_CHAINSAW_MAX_ENERGY = 30000;
@@ -79,7 +93,7 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements com.mio
         super(properties, IRON_CHAINSAW_MAX_ENERGY, IRON_CHAINSAW_MAX_ENERGY - initialEnergy, "iron_chainsaw", IRON_CHAINSAW_TRANSFER_LIMIT, IRON_CHAINSAW_ENERGY_PER_USE, 1);
     }
 
-    private static final net.minecraft.world.item.component.ItemAttributeModifiers ATTACK = attackDamage(IRON_CHAINSAW_ATTACK_DAMAGE);
+    private static final ItemAttributeModifiers ATTACK = attackDamage(IRON_CHAINSAW_ATTACK_DAMAGE);
 
 
     // 0.1.11.196 (T3, M-04): no canAttackBlock override; a flat chainsaw cuts like a hand (speed 1, no drops) instead of
@@ -98,7 +112,7 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements com.mio
         }
 
         // 0.1.10.39: crop sticks break at once (by hand they take 1.5 s, and a slip breaks the wrong one)
-        if (state.is(com.miophas.singularity_iteration.common.util.mio_icif_tags.CROP_STICKS)) return CROP_STICK_SPEED;
+        if (state.is(mio_icif_tags.CROP_STICKS)) return CROP_STICK_SPEED;
 
         // Shear blocks have high priority.
         if (state.is(Blocks.COBWEB)) {
@@ -134,7 +148,7 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements com.mio
             || state.is(Blocks.VINE) || state.is(Blocks.GLOW_LICHEN);
         boolean paid = consumeEnergy(stack, shearing ? IRON_CHAINSAW_SHEAR_COST : IRON_CHAINSAW_ENERGY_PER_USE);
         if (paid && isFelling(stack) && state.is(BlockTags.LOGS) && !FELLING.get()
-                && miningEntity instanceof net.minecraft.server.level.ServerPlayer player) {
+                && miningEntity instanceof ServerPlayer player) {
             fell(player, stack, pos);
         }
         return true;
@@ -145,10 +159,10 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements com.mio
      * or above, within {@link #FELLING_RADIUS} sideways, at most {@link #FELLING_MAX_LOGS}; each log is cut as the player
      * cuts it (protection, break event, drops, a use of energy).
      */
-    private void fell(net.minecraft.server.level.ServerPlayer player, ItemStack stack, BlockPos start) {
+    private void fell(ServerPlayer player, ItemStack stack, BlockPos start) {
         Level level = player.level();
-        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
-        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        Set<BlockPos> seen = new HashSet<>();
         queue.add(start);
         seen.add(start);
         int cut = 0;
@@ -174,7 +188,7 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements com.mio
     }
 
     public static boolean isFelling(ItemStack stack) {
-        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        var data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && data.copyTag().getBoolean(FELLING_KEY);
     }
 
@@ -182,16 +196,16 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements com.mio
     @Override
     public void toggleActive(ItemStack stack, Player player) {
         boolean on = !isFelling(stack);
-        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, stack,
+        CustomData.update(DataComponents.CUSTOM_DATA, stack,
             tag -> tag.putBoolean(FELLING_KEY, on));
-        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mio_icif.chainsaw.mode",
-            net.minecraft.network.chat.Component.translatable(on ? "tooltip.mio_icif.chainsaw.felling" : "tooltip.mio_icif.chainsaw.single")), true);
+        player.displayClientMessage(Component.translatable("message.mio_icif.chainsaw.mode",
+            Component.translatable(on ? "tooltip.mio_icif.chainsaw.felling" : "tooltip.mio_icif.chainsaw.single")), true);
     }
 
     @Override
-    public java.util.List<net.minecraft.network.chat.Component> toolModes(ItemStack stack) {
-        return java.util.List.of(net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.chainsaw.single"),
-            net.minecraft.network.chat.Component.translatable("tooltip.mio_icif.chainsaw.felling"));
+    public List<Component> toolModes(ItemStack stack) {
+        return List.of(Component.translatable("tooltip.mio_icif.chainsaw.single"),
+            Component.translatable("tooltip.mio_icif.chainsaw.felling"));
     }
 
     @Override
@@ -201,8 +215,8 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements com.mio
 
     /** 0.1.11.196 (T3, D4): the attack damage while a hit can be paid, none without energy. */
     @Override
-    public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
-        return hasEnoughEnergy(stack) ? ATTACK : net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY;
+    public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
+        return hasEnoughEnergy(stack) ? ATTACK : ItemAttributeModifiers.EMPTY;
     }
 
     @Override
@@ -243,14 +257,14 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements com.mio
      * Handles a right click on an entity (for example, to shear a sheep).
      */
     @Override
-    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity entity, net.minecraft.world.InteractionHand hand) {
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity entity, InteractionHand hand) {
         // Check that the tool has sufficient energy.
         if (!hasEnoughEnergy(stack)) {
             return InteractionResult.PASS;
         }
 
         // Check whether the entity can be sheared.
-        if (entity instanceof net.neoforged.neoforge.common.IShearable target) {
+        if (entity instanceof IShearable target) {
             BlockPos pos = entity.blockPosition();
             boolean isClient = entity.level().isClientSide();
 
@@ -362,7 +376,7 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements com.mio
      * Override: prevents damage to the chainsaw.
      */
     @Override
-    public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, java.util.function.Consumer<net.minecraft.world.item.Item> onBroken) {
+    public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<Item> onBroken) {
         // The electric chainsaw does not take damage through damageItem. It uses energy instead.
         return 0;
     }

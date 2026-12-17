@@ -10,6 +10,12 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
+import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 @SuppressWarnings({"null", "deprecation"})
 public class mio_icif_boots_nano extends mio_icif_armor_elc {
@@ -26,9 +32,9 @@ public class mio_icif_boots_nano extends mio_icif_armor_elc {
 
     /** 0.1.11.341 (nano audit N-15): with working gecko setae the boots walk on powder snow (the unit promised it). */
     @Override
-    public boolean canWalkOnPowderedSnow(ItemStack stack, net.minecraft.world.entity.LivingEntity wearer) {
-        return wearer instanceof net.minecraft.world.entity.player.Player p
-            && com.miophas.singularity_iteration.common.suit.nano.NanoSuit.level(p, com.miophas.singularity_iteration.common.suit.SuitModuleType.GECKO_SETAE) > 0;
+    public boolean canWalkOnPowderedSnow(ItemStack stack, LivingEntity wearer) {
+        return wearer instanceof Player p
+            && NanoSuit.level(p, SuitModuleType.GECKO_SETAE) > 0;
     }
 
     @Override
@@ -53,8 +59,8 @@ public class mio_icif_boots_nano extends mio_icif_armor_elc {
 
     /** 0.1.7.34: per-piece texture of the Blockbench nano suit model. */
     @Override
-    public net.minecraft.resources.ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
-                                                                  net.minecraft.world.item.ArmorMaterial.Layer layer, boolean innerModel) {
-        return com.miophas.singularity_iteration.common.suit.SuitPalette.texture(stack, "textures/models/armor/nano_boots", MioIcifArmorMaterials.isAccentLayer(layer));
+    public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
+                                                                  ArmorMaterial.Layer layer, boolean innerModel) {
+        return SuitPalette.texture(stack, "textures/models/armor/nano_boots", MioIcifArmorMaterials.isAccentLayer(layer));
     }
 }

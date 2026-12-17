@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.ChatFormatting;
 
 /**
  * 进阶旋风打粉机界面. 0.1.11.110 (processing overhaul M3): the instrument screen (docs/gui_processing_machines.md). The
@@ -140,8 +141,8 @@ public class AdvancedMaceratorScreen extends ProcessInstrumentScreen<AdvancedMac
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: an icon in the figure window's corner, pressed while the speed is held
         iconButton(g, 0, ICON_LOCK, menu.holdSpeedOn.on(), AdvancedMaceratorMenu.BUTTON_HOLD_SPEED, mouseX, mouseY,
-            List.of(Component.translatable(K + "hold"), Component.translatable(K + "tip.hold.1").withStyle(net.minecraft.ChatFormatting.GRAY),
-                Component.translatable(K + "tip.hold.2").withStyle(net.minecraft.ChatFormatting.GRAY)));
+            List.of(Component.translatable(K + "hold"), Component.translatable(K + "tip.hold.1").withStyle(ChatFormatting.GRAY),
+                Component.translatable(K + "tip.hold.2").withStyle(ChatFormatting.GRAY)));
     }
 
     @Override

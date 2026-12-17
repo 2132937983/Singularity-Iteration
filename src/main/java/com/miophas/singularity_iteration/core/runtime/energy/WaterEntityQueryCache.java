@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.HashMap;
+import net.minecraft.core.BlockPos;
 
 /**
  * Shares server-side living-entity lookups made by waterlogged wires during one
@@ -44,7 +46,7 @@ public final class WaterEntityQueryCache {
 
     private static final class Frame {
         private final long gameTime;
-        private final Map<Long, List<WeakReference<LivingEntity>>> buckets = new java.util.HashMap<>();
+        private final Map<Long, List<WeakReference<LivingEntity>>> buckets = new HashMap<>();
 
         private Frame(long gameTime) {
             this.gameTime = gameTime;
@@ -75,7 +77,7 @@ public final class WaterEntityQueryCache {
         }
 
         private List<WeakReference<LivingEntity>> bucket(Level level, int x, int y, int z) {
-            long key = new net.minecraft.core.BlockPos(x, y, z).asLong();
+            long key = new BlockPos(x, y, z).asLong();
             List<WeakReference<LivingEntity>> cached = buckets.get(key);
             if (cached != null) {
                 return cached;

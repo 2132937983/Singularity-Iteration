@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.future.MarketDay;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 0.1.10.33: repairs a market whose day went back under an older version ({@code /time set} moved the world's day back,
@@ -99,7 +100,7 @@ public final class MarketDayRepair {
             moved[0]++;
         }
         for (long[] a : d.allowance.values()) if (a != null && a.length > 1) a[1] = MarketDay.shift(a[1], a[1], oldDay, newDay);
-        for (Map.Entry<java.util.UUID, Long> e : d.lastSale.entrySet()) e.setValue(MarketDay.shift(e.getValue(), e.getValue(), oldDay, newDay));
+        for (Map.Entry<UUID, Long> e : d.lastSale.entrySet()) e.setValue(MarketDay.shift(e.getValue(), e.getValue(), oldDay, newDay));
         // today's counters stay today's
         if (d.soldDay == oldDay) d.soldDay = newDay;
         if (d.pressureDay == oldDay) d.pressureDay = newDay;

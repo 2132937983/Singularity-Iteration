@@ -11,6 +11,8 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.player.Player;
 import org.joml.Matrix4f;
+import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 
 /**
  * 0.1.11.128 (armour and flight overhaul E5): the ionised sheath of a fast quantum flyer ({@link ArcNetRules}): short arcs of
@@ -22,11 +24,11 @@ public final class ArcNet {
     private ArcNet() {}
 
     static void draw(PoseStack pose, MultiBufferSource buffers, HumanoidModel<?> model, Player player) {
-        if (com.miophas.singularity_iteration.common.client.render.IrisCompat.isShadowPass()) return;
+        if (IrisCompat.isShadowPass()) return;
         float level = ArcNetRules.level(ManeuverModeClient.machOf(player));
         if (level <= 0.02F || FxBudget.tier(player) == FxLodRules.FAR || !model.body.visible) return;
         long tick = player.tickCount, seed = player.getId() * 0x5851F42D4C957F2DL + ArcNetRules.generation(tick);
-        VertexConsumer vc = com.miophas.singularity_iteration.common.client.render.SiFxBuffers.glow(buffers);
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         pose.pushPose();
         model.body.translateAndRotate(pose);
         drawFrame(vc, pose.last().pose(), seed, tick, level);

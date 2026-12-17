@@ -6,6 +6,7 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities;
 
 @SuppressWarnings("null")
 public class mio_icif_block_transformer_iv extends mio_icif_block_transformer {
@@ -24,7 +25,7 @@ public class mio_icif_block_transformer_iv extends mio_icif_block_transformer {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.create(
-            com.miophas.singularity_iteration.common.blockentity.transformer.TransformerEntities.Tier.IV_LUV, pos, state);
+        return TransformerEntities.create(
+            TransformerEntities.Tier.IV_LUV, pos, state);
     }
 }

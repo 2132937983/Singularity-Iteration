@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
+import com.miophas.singularity_iteration.common.registry.mio_icif_items;
 
 /**
  * Recovered Parts Case (0.1.9.1): the items that were inside a machine used as a crafting
@@ -31,7 +32,7 @@ public class RecoveredPartsItem extends Item {
 
     /** A case that holds {@code contents} (at most 256 stacks, the container component limit). */
     public static ItemStack pack(List<ItemStack> contents) {
-        ItemStack box = new ItemStack(com.miophas.singularity_iteration.common.registry.mio_icif_items.RECOVERED_PARTS.get());
+        ItemStack box = new ItemStack(mio_icif_items.RECOVERED_PARTS.get());
         box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents.size() > 256 ? contents.subList(0, 256) : contents));
         return box;
     }

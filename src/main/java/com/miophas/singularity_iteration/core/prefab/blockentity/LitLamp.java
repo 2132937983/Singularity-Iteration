@@ -5,6 +5,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.runtime.PerfCounters;
 
 /**
  * 0.1.11.362: the lamp of a machine block: on at once when the machine works, off only after {@link #OFF_DELAY} ticks
@@ -51,7 +52,7 @@ public final class LitLamp {
             idleTicks = 0;
         }
         level.setBlock(pos, state.setValue(lit, !on), 3);
-        com.miophas.singularity_iteration.core.runtime.PerfCounters.add(com.miophas.singularity_iteration.core.runtime.PerfCounters.Kind.LIT_FLIPS);
+        PerfCounters.add(PerfCounters.Kind.LIT_FLIPS);
         return true;
     }
 

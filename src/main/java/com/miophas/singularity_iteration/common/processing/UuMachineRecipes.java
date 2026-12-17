@@ -48,6 +48,8 @@ import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
+import java.util.Collections;
+import java.util.HashSet;
 
 /**
  * 0.1.11.259: what the machines make, for the Scanner's prices only (the published generation does not read it): canner,
@@ -91,7 +93,7 @@ public final class UuMachineRecipes {
     public static Catalog read(Collection<? extends RecipeHolder<?>> recipes, HolderLookup.Provider registries, Set<String> known, double bucketsPerEu) {
         if (recipes.size() > MAX_RECIPES) throw new IllegalArgumentException("Too many recipes");
         Reader reader = new Reader(registries, bucketsPerEu);
-        Set<String> read = new java.util.HashSet<>();
+        Set<String> read = new HashSet<>();
         TreeMap<String, Integer> unread = new TreeMap<>();
         for (RecipeHolder<?> holder : recipes.stream().sorted(Comparator.comparing(row -> row.id().toString())).toList()) {
             String id = holder.id().toString();
@@ -168,7 +170,7 @@ public final class UuMachineRecipes {
             List<ItemStack> items = ingredient.isEmpty() || count < 1 || count > MAX_SLOTS ? null : UuCraftingRecipes.scannerItems(ingredient);
             if (items == null || items.isEmpty() || items.size() > MAX_CHOICES) return null;
             List<Choice<Key>> choices = items.stream().map(IndependentUuValueIndex::keyOf).distinct().map(key -> new Choice<>(key, (Key) null)).toList();
-            return java.util.Collections.nCopies(count, choices);
+            return Collections.nCopies(count, choices);
         }
 
         /** The slots of an amount of one of the fluids, rounded up to 1000 mB; null when there are too many. */
@@ -176,7 +178,7 @@ public final class UuMachineRecipes {
             if (mb <= 0) return List.of();
             long count = (mb + 999) / 1000;
             if (count > MAX_SLOTS || fluids.isEmpty() || fluids.size() > MAX_CHOICES || fluids.contains(Fluids.EMPTY)) return null;
-            return java.util.Collections.nCopies((int) count, fluids.stream().map(fluid -> new Choice<>(fluid(fluid), (Key) null)).toList());
+            return Collections.nCopies((int) count, fluids.stream().map(fluid -> new Choice<>(fluid(fluid), (Key) null)).toList());
         }
 
         @SafeVarargs

@@ -12,6 +12,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import com.miophas.singularity_iteration.common.util.EuText;
+import java.util.Locale;
 
 /**
  * 0.1.11.16: base of the plant mimic screens of the steam chain, 248 x 204: the menu's slots on the left (frames drawn
@@ -104,7 +106,7 @@ abstract class MimicScreen<T extends AbstractContainerMenu> extends mio_icif_scr
             g.renderComponentTooltip(this.font, cutLines, mouseX, mouseY);
     }
 
-    protected static String f(String pattern, Object... args) { return String.format(java.util.Locale.ROOT, pattern, args); }
+    protected static String f(String pattern, Object... args) { return String.format(Locale.ROOT, pattern, args); }
 
     /** 0.1.11.183: "stored / capacity EU" for the bar: in full below ten million, else three figures in k, M, G... */
     protected static Component stored(long e, long cap) {
@@ -118,7 +120,7 @@ abstract class MimicScreen<T extends AbstractContainerMenu> extends mio_icif_scr
     }
 
     protected static String compact(long v) {
-        return com.miophas.singularity_iteration.common.util.EuText.compact(v, 10_000_000L);
+        return EuText.compact(v, 10_000_000L);
     }
 
     /** 0.1.11.144: the calm chrome (title on the left, no lamp or upgrade hint). */

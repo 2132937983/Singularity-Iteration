@@ -18,6 +18,9 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Items;
 
 @SuppressWarnings("null")
 public class mio_icif_helmet_quantum extends mio_icif_armor_elc {
@@ -86,7 +89,7 @@ public class mio_icif_helmet_quantum extends mio_icif_armor_elc {
      * from {@code armor}'s own charge. Used by the quantum helmet and every helmet crafted from
      * it, which used to lose these traits (only a weaker air refill was left).
      */
-    public static void applyQuantumHelmetTraits(ItemStack stack, com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor armor,
+    public static void applyQuantumHelmetTraits(ItemStack stack, AbstractElectricArmor armor,
                                                Level level, Player player) {
         if (ArmorFeatureToggle.isEnabled(stack, "water_breathing")) {
             int airSupply = player.getAirSupply();
@@ -163,8 +166,8 @@ public class mio_icif_helmet_quantum extends mio_icif_armor_elc {
     static boolean plainFood(ItemStack stack, Player player) {
         FoodProperties food = stack.getFoodProperties(player);
         if (food == null || !food.effects().isEmpty()) return false;
-        if (stack.is(net.minecraft.world.item.Items.CHORUS_FRUIT) || stack.has(net.minecraft.core.component.DataComponents.SUSPICIOUS_STEW_EFFECTS)) return false;
-        return !stack.is(net.minecraft.world.item.Items.GOLDEN_APPLE) && !stack.is(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE);
+        if (stack.is(Items.CHORUS_FRUIT) || stack.has(DataComponents.SUSPICIOUS_STEW_EFFECTS)) return false;
+        return !stack.is(Items.GOLDEN_APPLE) && !stack.is(Items.ENCHANTED_GOLDEN_APPLE);
     }
 
     private static ItemStack findFoodInInventory(Player player) {

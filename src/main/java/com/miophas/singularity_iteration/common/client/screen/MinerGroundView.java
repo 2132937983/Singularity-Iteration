@@ -12,6 +12,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.level.block.Block;
+import java.util.Arrays;
+import java.util.Comparator;
 
 /**
  * 0.1.11.253 (miner overhaul K3): the ground under a miner in the window of its screen, whole GUI pixels only. Advanced
@@ -49,8 +51,8 @@ public final class MinerGroundView {
             }
             if (n > 0) {
                 int mr = (int) (r / n), mg = (int) (gr / n), mb = (int) (b / n);
-                int[] far = java.util.Arrays.stream(pixels, 0, n).boxed()
-                    .sorted(java.util.Comparator.comparingInt(c -> -(sq((c & 255) - mr) + sq((c >> 8 & 255) - mg) + sq((c >> 16 & 255) - mb))))
+                int[] far = Arrays.stream(pixels, 0, n).boxed()
+                    .sorted(Comparator.comparingInt(c -> -(sq((c & 255) - mr) + sq((c >> 8 & 255) - mg) + sq((c >> 16 & 255) - mb))))
                     .limit(Math.max(1, n / 5)).mapToInt(Integer::intValue).toArray();
                 r = gr = b = 0;
                 for (int c : far) { r += c & 255; gr += c >> 8 & 255; b += c >> 16 & 255; }

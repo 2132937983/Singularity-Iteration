@@ -342,13 +342,13 @@ public class mio_icif_screens {
         // 注册采矿机的 GUI 界面
         event.register(
             mio_icif_menus.MINER_ELC_MENU_TYPE.get(),
-            mio_icif_gui_miner_elc::new
+            MinerScreen::new
         );
 
         // 注册高级采矿机的 GUI 界面
         event.register(
             mio_icif_menus.ADVANCED_MINER_ELC_MENU_TYPE.get(),
-            mio_icif_gui_advanced_miner_elc::new
+            AdvancedMinerScreen::new
         );
 
         // 注册泵的 GUI 界面

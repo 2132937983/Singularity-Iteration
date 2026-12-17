@@ -1,7 +1,7 @@
 package com.miophas.singularity_iteration.common.network;
 
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc;
-import com.miophas.singularity_iteration.common.menu.producer.AdvancedMinerElcMenu;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -46,8 +46,8 @@ public record MinerFilterPacket(BlockPos pos, int filterIndex, ItemStack stack) 
             if (!(context.player() instanceof ServerPlayer serverPlayer)) {
                 return;
             }
-            if (!(serverPlayer.containerMenu instanceof AdvancedMinerElcMenu menu)
-                    || !(menu.getMinerBlockEntity() instanceof mio_icif_advanced_miner_elc miner)
+            if (!(serverPlayer.containerMenu instanceof AdvancedMinerMenu menu)
+                    || !(menu.getMinerBlockEntity() instanceof AdvancedMinerBlockEntity miner)
                     || !miner.getBlockPos().equals(packet.pos)
                     || !menu.stillValid(serverPlayer)
                     || serverPlayer.distanceToSqr(packet.pos.getX() + 0.5, packet.pos.getY() + 0.5, packet.pos.getZ() + 0.5) > 64.0) {

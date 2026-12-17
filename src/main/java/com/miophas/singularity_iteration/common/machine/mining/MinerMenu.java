@@ -1,11 +1,11 @@
-package com.miophas.singularity_iteration.common.menu.producer;
+package com.miophas.singularity_iteration.common.machine.mining;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_miner_elc;
+import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_iron_driller;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_diamond_driller;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_iridium_driller;
@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * Menu for the miner.
  */
 @SuppressWarnings("null")
-public class MinerElcMenu extends mio_icif_base_menu implements MinerMenu {
+public class MinerMenu extends mio_icif_base_menu implements MinerMenuView {
 
     // 槽位索引定义
     public static final int SLOT_BATTERY = 0;
@@ -54,18 +54,18 @@ public class MinerElcMenu extends mio_icif_base_menu implements MinerMenu {
     private static final int BATTERY_X = 152;
     public static final int BATTERY_Y = 133;
 
-    private static final int READINGS = 7, LAYER = READINGS + MinerStateProvider.READINGS, DATA = LAYER + mio_icif_miner_elc.LAYER_DATA;
+    private static final int READINGS = 7, LAYER = READINGS + MinerStateProvider.READINGS, DATA = LAYER + MinerBlockEntity.LAYER_DATA;
 
     private final ContainerLevelAccess access;
     private final ContainerData data;
     private final IItemHandler itemHandler;
-    public final mio_icif_miner_elc blockEntity;
+    public final MinerBlockEntity blockEntity;
 
-    public MinerElcMenu(int containerId, Inventory playerInventory) {
+    public MinerMenu(int containerId, Inventory playerInventory) {
         this(containerId, playerInventory, null);
     }
 
-    public MinerElcMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_miner_elc blockEntity) {
+    public MinerMenu(int containerId, Inventory playerInventory, @Nullable MinerBlockEntity blockEntity) {
         super(mio_icif_menus.MINER_ELC_MENU_TYPE.get(), containerId, TOTAL_SLOTS, TOTAL_SLOTS);
         this.access = ContainerLevelAccess.create(playerInventory.player.level(),
             blockEntity != null ? blockEntity.getBlockPos() : playerInventory.player.blockPosition());
@@ -124,7 +124,7 @@ public class MinerElcMenu extends mio_icif_base_menu implements MinerMenu {
         }
 
         // Register custom quick-move rules.
-        addCustomMoveRule(mio_icif_miner_elc::isDrill, SLOT_DRILL, SLOT_DRILL + 1);   // 0.1.10.36: the Mining Laser too
+        addCustomMoveRule(MinerBlockEntity::isDrill, SLOT_DRILL, SLOT_DRILL + 1);   // 0.1.10.36: the Mining Laser too
         addCustomMoveRule(
             stack -> stack.getItem() instanceof mio_icif_od_scanner ||
                      stack.getItem() instanceof mio_icif_ov_scanner,
@@ -199,7 +199,7 @@ public class MinerElcMenu extends mio_icif_base_menu implements MinerMenu {
         return data.get(5) == 1;
     }
 
-    /** 0.1.10.36: {@link mio_icif_miner_elc#status()}. */
+    /** 0.1.10.36: {@link MinerBlockEntity#status()}. */
     public int status() {
         return data.get(6);
     }
@@ -211,7 +211,7 @@ public class MinerElcMenu extends mio_icif_base_menu implements MinerMenu {
     @Nullable
     public net.minecraft.world.level.block.Block layerOre(int dx, int dz) {
         int radius = com.miophas.singularity_iteration.core.runtime.processing.MiningRoute.RADIUS, cell = (dz + radius) * (2 * radius + 1) + dx + radius;
-        int kind = data.get(LAYER + mio_icif_miner_elc.LAYER_KINDS + cell / 8) >>> 4 * (cell % 8) & 15;
+        int kind = data.get(LAYER + MinerBlockEntity.LAYER_KINDS + cell / 8) >>> 4 * (cell % 8) & 15;
         return kind == 0 ? null : net.minecraft.core.registries.BuiltInRegistries.BLOCK.byId(data.get(LAYER + kind - 1) - 1);
     }
 

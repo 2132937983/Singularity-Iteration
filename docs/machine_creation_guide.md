@@ -353,5 +353,5 @@ output.accept(mio_icif_blocks.[MACHINE_NAME]_ELC.get());
 ## 六、示例参考
 
 - **压缩机**（0.1.11.371 起的新写法）: `common/machine/processing/` 下的 `ProcessingMachines.COMPRESSOR`（机器定义，方块用通用的 `StandardMachineBlock`）、`CompressorBlockEntity`（继承 `SingleInputMachineBlockEntity`，配方步骤见 `SingleInputRecipe`）、`CompressorMenu`；界面 `common/client/screen/CompressorScreen`
-- **采矿机**: `mio_icif_block_miner_elc` / `mio_icif_miner_elc`
-- **高级采矿机**: `mio_icif_block_advanced_miner_elc` / `mio_icif_advanced_miner_elc`
+- **采矿机**: `mio_icif_block_miner_elc` / `common/machine/mining/MinerBlockEntity`（0.1.11.374 起，和进阶采矿机共用 `AbstractMinerBlockEntity` 与 `MiningRules`）
+- **高级采矿机**: `mio_icif_block_advanced_miner_elc` / `common/machine/mining/AdvancedMinerBlockEntity`

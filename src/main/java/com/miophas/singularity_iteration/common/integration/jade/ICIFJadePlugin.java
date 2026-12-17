@@ -47,9 +47,9 @@ public class ICIFJadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(ReactorStatusProvider.INSTANCE,
                 com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator.class);   // 0.1.10.39
         registration.registerBlockDataProvider(MinerProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_miner_elc.class);   // 0.1.11.251
+                com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity.class);   // 0.1.11.251
         registration.registerBlockDataProvider(MinerProvider.INSTANCE,
-                com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc.class);
+                com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity.class);
         registration.registerEntityDataProvider(WingmanProvider.INSTANCE,
                 com.miophas.singularity_iteration.common.armory.WingmanEntity.class);   // 0.1.11.41
     }

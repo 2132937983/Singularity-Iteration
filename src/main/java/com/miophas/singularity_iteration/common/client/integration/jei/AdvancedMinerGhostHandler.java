@@ -1,7 +1,7 @@
 package com.miophas.singularity_iteration.common.client.integration.jei;
 
 import com.miophas.singularity_iteration.common.client.integration.AdvancedMinerFilters;
-import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_advanced_miner_elc;
+import com.miophas.singularity_iteration.common.client.screen.AdvancedMinerScreen;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
@@ -19,10 +19,10 @@ import java.util.List;
  * 0.1.11.209: 槽位换算与同步在 {@link AdvancedMinerFilters}，与 EMI 插件共用。
  */
 @SuppressWarnings("null")
-public class AdvancedMinerGhostHandler implements IGhostIngredientHandler<mio_icif_gui_advanced_miner_elc> {
+public class AdvancedMinerGhostHandler implements IGhostIngredientHandler<AdvancedMinerScreen> {
 
     @Override
-    public <I> List<Target<I>> getTargetsTyped(mio_icif_gui_advanced_miner_elc gui, ITypedIngredient<I> ingredient, boolean doStart) {
+    public <I> List<Target<I>> getTargetsTyped(AdvancedMinerScreen gui, ITypedIngredient<I> ingredient, boolean doStart) {
         // 仅接受物品（方块物品同属物品栈）
         if (ingredient.getType() != VanillaTypes.ITEM_STACK) {
             return List.of();

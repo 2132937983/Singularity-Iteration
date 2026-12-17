@@ -93,12 +93,12 @@ public final class MachineItemData {
     /** Per block-entity type: position- or time-bound state (checked with instanceof, most specific first). */
     private static final Map<String, Set<String>> TYPE_STRIP = new LinkedHashMap<>();
     static {
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc", Set.of(
+        TYPE_STRIP.put("com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity", Set.of(
             "tipPos", "oresInCurrentLayer", "currentDepth", "currentOreIndex", "workTicker",
             "scex_mining_payment", "scex_pending_mining_drops",
             "scex_skipped", "scex_skipped_more", "scex_unloaded_chunks", "scex_pass_chunks",
             "scex_layer_left", "scex_pass_top", "scex_scan_y", "scex_pass_radius", "scex_ores_found", "scex_map"));
-        TYPE_STRIP.put("com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_miner_elc", Set.of(
+        TYPE_STRIP.put("com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity", Set.of(
             "TipPosX", "TipPosY", "TipPosZ", "OreCount", "CurrentDepth", "CurrentOreIndex", "IsPaused",
             "scex_layer_ready", "scex_mining_route", "scex_pipe_advance", "scex_mining_cost",
             "scex_mining_payment", "scex_pending_mining_drops",

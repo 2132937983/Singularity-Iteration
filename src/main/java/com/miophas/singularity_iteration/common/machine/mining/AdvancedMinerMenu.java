@@ -1,8 +1,8 @@
-package com.miophas.singularity_iteration.common.menu.producer;
+package com.miophas.singularity_iteration.common.machine.mining;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
 import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
 import net.minecraft.core.BlockPos;
@@ -19,7 +19,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
-public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements MinerMenu {
+public class AdvancedMinerMenu extends mio_icif_machine_menu implements MinerMenuView {
 
     // 槽位定义 - 匹配原版IC2高级采矿机GUI布局
     public static final int SLOT_BATTERY = 0;        // 电池槽 (8, 80)
@@ -35,8 +35,8 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements Miner
      * 0.1.11.253: synced values: 0-4 as in the other machines, 5 Silk Touch, 6 whitelist, 7 ores only, 8 fills the holes,
      * then the readings ({@link MinerStateProvider#readings}), the kinds of ore and the picture of the ground.
      */
-    private static final int READINGS = 9, ORES = READINGS + MinerStateProvider.READINGS, MAP = ORES + 2 * mio_icif_advanced_miner_elc.MAX_ORES,
-        DATA = MAP + (mio_icif_advanced_miner_elc.MAP_W * mio_icif_advanced_miner_elc.MAP_H + 3) / 4;
+    private static final int READINGS = 9, ORES = READINGS + MinerStateProvider.READINGS, MAP = ORES + 2 * AdvancedMinerBlockEntity.MAX_ORES,
+        DATA = MAP + (AdvancedMinerBlockEntity.MAP_W * AdvancedMinerBlockEntity.MAP_H + 3) / 4;
 
     /** 0.1.11.253: the vanilla width; the scanner and the battery beside the window, the filters in the place of the ore list. */
     public static final int GUI_WIDTH = 176, GUI_HEIGHT = 240, MACHINE_X = 152, SCANNER_Y = 16, BATTERY_Y = 34;
@@ -51,7 +51,7 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements Miner
     private BlockPos blockPos;
 
     @Nullable
-    private mio_icif_advanced_miner_elc minerBlockEntity;
+    private AdvancedMinerBlockEntity minerBlockEntity;
     /** Level of the viewing player: the block entity is looked up again if the cached one was replaced. */
     private net.minecraft.world.level.Level viewerLevel;
 
@@ -75,15 +75,15 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements Miner
      */
     private int playerInventoryListStart;
 
-    public AdvancedMinerElcMenu(int containerId, Inventory playerInventory) {
+    public AdvancedMinerMenu(int containerId, Inventory playerInventory) {
         this(containerId, playerInventory, null, new SimpleContainerData(DATA));
     }
 
-    public AdvancedMinerElcMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_advanced_miner_elc blockEntity) {
+    public AdvancedMinerMenu(int containerId, Inventory playerInventory, @Nullable AdvancedMinerBlockEntity blockEntity) {
         this(containerId, playerInventory, blockEntity, new SimpleContainerData(DATA));
     }
 
-    public AdvancedMinerElcMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_advanced_miner_elc blockEntity, ContainerData data) {
+    public AdvancedMinerMenu(int containerId, Inventory playerInventory, @Nullable AdvancedMinerBlockEntity blockEntity, ContainerData data) {
         super(mio_icif_menus.ADVANCED_MINER_ELC_MENU_TYPE.get(), containerId, playerInventory,
               blockEntity, TOTAL_SLOTS, DATA);
         this.minerBlockEntity = blockEntity;
@@ -91,11 +91,11 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements Miner
         if (blockEntity != null) this.blockPos = blockEntity.getBlockPos();
     }
 
-    public AdvancedMinerElcMenu(int containerId, Inventory playerInventory, RegistryFriendlyByteBuf data) {
+    public AdvancedMinerMenu(int containerId, Inventory playerInventory, RegistryFriendlyByteBuf data) {
         this(containerId, playerInventory, null, new SimpleContainerData(DATA));
         if (data != null) {
             this.blockPos = data.readBlockPos();
-            if (this.blockPos != null && playerInventory.player.level().getBlockEntity(this.blockPos) instanceof mio_icif_advanced_miner_elc miner) {
+            if (this.blockPos != null && playerInventory.player.level().getBlockEntity(this.blockPos) instanceof AdvancedMinerBlockEntity miner) {
                 this.minerBlockEntity = miner;
             }
         }
@@ -123,14 +123,14 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements Miner
 
                     @Override
                     public ItemStack getItem() {
-                        mio_icif_advanced_miner_elc miner = getMinerBlockEntity();
+                        AdvancedMinerBlockEntity miner = getMinerBlockEntity();
                         if (miner != null) return miner.getFilterStack(filterIndex);
                         return super.getItem();
                     }
 
                     @Override
                     public void set(ItemStack stack) {
-                        mio_icif_advanced_miner_elc miner = getMinerBlockEntity();
+                        AdvancedMinerBlockEntity miner = getMinerBlockEntity();
                         if (miner != null) {
                             miner.setFilterStack(filterIndex, stack);
                         } else {
@@ -232,7 +232,7 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements Miner
     public int oreCount(int i) { return data.get(ORES + 2 * i + 1); }
     /** A cell of the picture: 0 or the place of its ore in the list + 1. */
     public int mapCell(int column, int row) {
-        int cell = row * mio_icif_advanced_miner_elc.MAP_W + column;
+        int cell = row * AdvancedMinerBlockEntity.MAP_W + column;
         return data.get(MAP + cell / 4) >>> 8 * (cell % 4) & 0xFF;
     }
 
@@ -244,7 +244,7 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements Miner
     }
 
     @Nullable
-    public mio_icif_advanced_miner_elc getBlockEntity() { return minerBlockEntity; }
+    public AdvancedMinerBlockEntity getBlockEntity() { return minerBlockEntity; }
 
     @Nullable
     /**
@@ -252,9 +252,9 @@ public class AdvancedMinerElcMenu extends mio_icif_machine_menu implements Miner
      * client leaves the cached reference stale (its ghost filters would stop updating), so a removed
      * reference is looked up again.
      */
-    public mio_icif_advanced_miner_elc getMinerBlockEntity() {
+    public AdvancedMinerBlockEntity getMinerBlockEntity() {
         if ((minerBlockEntity == null || minerBlockEntity.isRemoved()) && blockPos != null && viewerLevel != null
-                && viewerLevel.isLoaded(blockPos) && viewerLevel.getBlockEntity(blockPos) instanceof mio_icif_advanced_miner_elc live)
+                && viewerLevel.isLoaded(blockPos) && viewerLevel.getBlockEntity(blockPos) instanceof AdvancedMinerBlockEntity live)
             minerBlockEntity = live;
         return minerBlockEntity;
     }

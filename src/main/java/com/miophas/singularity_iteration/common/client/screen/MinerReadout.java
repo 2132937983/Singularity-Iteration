@@ -4,7 +4,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
 
 import com.miophas.singularity_iteration.common.machine.MinerState;
-import com.miophas.singularity_iteration.common.menu.producer.MinerMenu;
+import com.miophas.singularity_iteration.common.machine.mining.MinerMenuView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -45,7 +45,7 @@ final class MinerReadout {
     }
 
     /** {@code small} follows the main number in the normal size; {@code headWidth}: what both may take (a button may stand beside them). */
-    void draw(GuiGraphics g, Font font, MinerMenu menu, Component head, Component small, String speedKey, int left, int top, int w, int headWidth) {
+    void draw(GuiGraphics g, Font font, MinerMenuView menu, Component head, Component small, String speedKey, int left, int top, int w, int headWidth) {
         x = left; y = top; width = w;
         Component big = fit(font, head, headWidth / 2);
         VanillaFrame.bigText(g, big, x, y, 0x1C2524);
@@ -67,7 +67,7 @@ final class MinerReadout {
     }
 
     /** Draws the tooltip when the mouse is on the readings; true when it did. */
-    boolean tooltip(GuiGraphics g, Font font, int mouseX, int mouseY, MinerMenu menu, int w) {
+    boolean tooltip(GuiGraphics g, Font font, int mouseX, int mouseY, MinerMenuView menu, int w) {
         if (mouseX < x || mouseX >= x + w || mouseY < y || mouseY >= y + HEIGHT) return false;
         MinerState state = menu.state();
         List<FormattedCharSequence> lines = new ArrayList<>(font.split(Component.translatable(state.hintKey(), grouped(menu.reading(FULL_POWER))), 200));

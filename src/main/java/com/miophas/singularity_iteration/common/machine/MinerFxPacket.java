@@ -2,7 +2,7 @@
 package com.miophas.singularity_iteration.common.machine;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -69,7 +69,7 @@ public record MinerFxPacket(BlockPos machine, int layer, boolean scanning, boole
     public static void handle(MinerFxPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             Level level = context.player().level();
-            if (level.isClientSide && level.isLoaded(packet.machine) && level.getBlockEntity(packet.machine) instanceof mio_icif_advanced_miner_elc miner)
+            if (level.isClientSide && level.isLoaded(packet.machine) && level.getBlockEntity(packet.machine) instanceof AdvancedMinerBlockEntity miner)
                 miner.core().see(level.getGameTime() / 20.0, packet.layer, packet.scanning, packet.fresh, packet.entries);
         });
     }

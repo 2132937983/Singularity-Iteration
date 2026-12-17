@@ -3,7 +3,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
 
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
-import com.miophas.singularity_iteration.common.menu.producer.MinerElcMenu;
+import com.miophas.singularity_iteration.common.machine.mining.MinerMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,7 +21,7 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
+public class MinerScreen extends mio_icif_screen<MinerMenu> {
     private static final int VIEW_X = 8, VIEW_Y = 16, READ_Y = 74, BUTTON_W = 52, BOLT_X = 138, BOLT_Y = 134;
 
     /** 0.1.10.36: the Retract button. */
@@ -34,10 +34,10 @@ public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
         if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
     });
 
-    public mio_icif_gui_miner_elc(MinerElcMenu menu, Inventory playerInventory, Component title) {
+    public MinerScreen(MinerMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = MinerElcMenu.GUI_WIDTH;
-        this.imageHeight = MinerElcMenu.GUI_HEIGHT;
+        this.imageWidth = MinerMenu.GUI_WIDTH;
+        this.imageHeight = MinerMenu.GUI_HEIGHT;
     }
 
     @Override
@@ -76,10 +76,10 @@ public class mio_icif_gui_miner_elc extends mio_icif_screen<MinerElcMenu> {
 
     @Override
     protected ItemStack slotGhost(Slot slot) {
-        if (slot.x == MinerElcMenu.PIPE_X && slot.y == MinerElcMenu.PIPE_Y) return new ItemStack(mio_icif_blocks.BLOCK_MINING_PIPE.get());
-        if (slot.x == MinerElcMenu.DRILL_X) {
-            var type = slot.y == MinerElcMenu.DRILL_Y ? SlotType.DRILL : slot.y == MinerElcMenu.SCANNER_Y ? SlotType.SCANNER
-                : slot.y == MinerElcMenu.BATTERY_Y ? SlotType.BATTERY : null;
+        if (slot.x == MinerMenu.PIPE_X && slot.y == MinerMenu.PIPE_Y) return new ItemStack(mio_icif_blocks.BLOCK_MINING_PIPE.get());
+        if (slot.x == MinerMenu.DRILL_X) {
+            var type = slot.y == MinerMenu.DRILL_Y ? SlotType.DRILL : slot.y == MinerMenu.SCANNER_Y ? SlotType.SCANNER
+                : slot.y == MinerMenu.BATTERY_Y ? SlotType.BATTERY : null;
             if (type != null) return SlotSilhouettes.forType(type);
         }
         return super.slotGhost(slot);

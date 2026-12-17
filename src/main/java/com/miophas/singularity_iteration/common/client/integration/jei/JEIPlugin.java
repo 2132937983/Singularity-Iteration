@@ -382,7 +382,7 @@ public class JEIPlugin implements IModPlugin {
         // 注册GUI交互处理
         // 高级采矿机：支持把 JEI 物品面板里的物品拖入黑白名单过滤槽（幽灵拖拽）
         registration.addGhostIngredientHandler(
-            com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_advanced_miner_elc.class,
+            com.miophas.singularity_iteration.common.client.screen.AdvancedMinerScreen.class,
             new AdvancedMinerGhostHandler());
         // the left utility dock (upgrade slots, area / XP buttons) is outside the GUI rectangle:
         // tell JEI so its bookmark / ingredient overlays never cover it

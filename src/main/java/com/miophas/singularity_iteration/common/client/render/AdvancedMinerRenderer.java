@@ -2,7 +2,7 @@
 package com.miophas.singularity_iteration.common.client.render;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
 import com.miophas.singularity_iteration.common.client.screen.MinerGroundView;
 import com.miophas.singularity_iteration.common.machine.MinerCore;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -52,7 +52,7 @@ import org.joml.Matrix4f;
  * What is behind the ground shows through it, except with a shader pack. With "Fast" graphics there are no shards, rays and
  * rings on the ground, and only few outlines. Coordinates are in blocks from the middle of the bottom of the machine.
  */
-public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_advanced_miner_elc> {
+public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<AdvancedMinerBlockEntity> {
     /** Blocks from the core, or from each block, within which they are drawn. */
     private static final int CORE_DISTANCE = 128, MARK_DISTANCE = 48, LOCK_DISTANCE = 80, GHOST_DISTANCE = 40, FAR_DISTANCE = 96;
     private static final int MARKS = 240, FEW_MARKS = 60;
@@ -94,12 +94,12 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_
             }
         }
     }
-    private final Map<mio_icif_advanced_miner_elc, Near> near = new java.util.WeakHashMap<>();
+    private final Map<AdvancedMinerBlockEntity, Near> near = new java.util.WeakHashMap<>();
 
     public AdvancedMinerRenderer(BlockEntityRendererProvider.Context context) { super(context); }
 
     @Override
-    public void render(mio_icif_advanced_miner_elc miner, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    public void render(AdvancedMinerBlockEntity miner, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         super.render(miner, partial, pose, buffers, light, overlay);
         Level level = miner.getLevel();
         if (level == null || IrisCompat.isShadowPass()) return;   // 0.1.11.298: light and glass cast no shadow
@@ -514,7 +514,7 @@ public class AdvancedMinerRenderer extends mio_icif_MinerRangeRenderer<mio_icif_
 
     /** 0.1.11.298: the light of the shaft and, while it works, the falling blocks and outlines over the whole range. */
     @Override
-    public net.minecraft.world.phys.AABB getRenderBoundingBox(mio_icif_advanced_miner_elc miner) {
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(AdvancedMinerBlockEntity miner) {
         BlockPos pos = miner.getBlockPos();
         int r = miner.getMiningRangeRadius() + 3;
         Level level = miner.getLevel();

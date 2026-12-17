@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.registry;
 
+import com.miophas.singularity_iteration.common.machine.mining.MinerMenu;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu;
+
 import com.miophas.singularity_iteration.common.machine.processing.AdvancedCompressorMenu;
 import com.miophas.singularity_iteration.common.machine.processing.AdvancedMaceratorMenu;
 import com.miophas.singularity_iteration.common.machine.processing.CompressorMenu;
@@ -228,11 +231,11 @@ public class mio_icif_menus {
     public static final DeferredHolder<MenuType<?>, MenuType<CannerElcMenu>> CANNER_ELC_MENU_TYPE =
         MENU_TYPES.register("canner_elc_menu", () -> new MenuType<>(CannerElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<MinerElcMenu>> MINER_ELC_MENU_TYPE =
-        MENU_TYPES.register("miner_elc_menu", () -> new MenuType<>(MinerElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<MinerMenu>> MINER_ELC_MENU_TYPE =
+        MENU_TYPES.register("miner_elc_menu", () -> new MenuType<>(MinerMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedMinerElcMenu>> ADVANCED_MINER_ELC_MENU_TYPE =
-        MENU_TYPES.register("advanced_miner_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<AdvancedMinerElcMenu>) (containerId, playerInventory, data) -> new AdvancedMinerElcMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedMinerMenu>> ADVANCED_MINER_ELC_MENU_TYPE =
+        MENU_TYPES.register("advanced_miner_elc_menu", () -> new MenuType<>((net.neoforged.neoforge.network.IContainerFactory<AdvancedMinerMenu>) (containerId, playerInventory, data) -> new AdvancedMinerMenu(containerId, playerInventory, data), net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<MenuType<?>, MenuType<PumpElcMenu>> PUMP_ELC_MENU_TYPE =
         MENU_TYPES.register("pump_elc_menu", () -> new MenuType<>(PumpElcMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));

@@ -782,16 +782,16 @@ public class mio_icif_block_entities {
     // 注册封装机 MenuType
 
     // 注册 采矿机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_miner_elc>> MINER_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity>> MINER_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("miner_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_miner_elc::new, mio_icif_blocks.MINER_ELC.get()).build(null));
+            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity::new, mio_icif_blocks.MINER_ELC.get()).build(null));
 
     // 注册采矿机 MenuType
 
     // 注册 高级采矿机 MenuType
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc>> ADVANCED_MINER_ELC_ENTITY_TYPE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity>> ADVANCED_MINER_ELC_ENTITY_TYPE =
         BLOCK_ENTITIES.register("advanced_miner_elc", () ->
-            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc::new, mio_icif_blocks.ADVANCED_MINER_ELC.get()).build(null));
+            BlockEntityType.Builder.of(com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity::new, mio_icif_blocks.ADVANCED_MINER_ELC.get()).build(null));
 
     // 注册高级采矿机 MenuType
 

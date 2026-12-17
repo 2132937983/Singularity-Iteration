@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration;
 
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc;
-import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_advanced_miner_elc;
-import com.miophas.singularity_iteration.common.menu.producer.AdvancedMinerElcMenu;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
+import com.miophas.singularity_iteration.common.client.screen.AdvancedMinerScreen;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu;
 import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
 import com.miophas.singularity_iteration.common.network.mio_icif_Network;
 import java.util.ArrayList;
@@ -22,7 +22,7 @@ public final class AdvancedMinerFilters {
     public record Target(Slot slot, int index, int x, int y) {}
 
     /** The filter slots of the open screen. */
-    public static List<Target> targets(mio_icif_gui_advanced_miner_elc gui) {
+    public static List<Target> targets(AdvancedMinerScreen gui) {
         List<Target> targets = new ArrayList<>();
         for (Slot slot : gui.getMenu().slots) {
             if (!(slot instanceof PhantomSlot) || !slot.isActive()) continue;   // 0.1.11.253: the ore list may be shown instead
@@ -33,11 +33,11 @@ public final class AdvancedMinerFilters {
     }
 
     /** Sets {@code stack} (one of it) as the filter of {@code target}, on the screen and on the server. */
-    public static void set(mio_icif_gui_advanced_miner_elc gui, Target target, ItemStack stack) {
+    public static void set(AdvancedMinerScreen gui, Target target, ItemStack stack) {
         if (stack.isEmpty()) return;
         ItemStack filter = stack.copyWithCount(1);
         target.slot().set(filter);
-        mio_icif_advanced_miner_elc miner = gui.getMenu().getMinerBlockEntity();
+        AdvancedMinerBlockEntity miner = gui.getMenu().getMinerBlockEntity();
         if (miner != null) mio_icif_Network.sendMinerFilter(miner.getBlockPos(), target.index(), filter);
     }
 
@@ -46,10 +46,10 @@ public final class AdvancedMinerFilters {
      * (FILTER_START_X, FILTER_START_Y); more reliable than {@code Slot.index}, which {@code addSlot} overwrites.
      */
     public static int filterIndex(Slot slot) {
-        int col = (slot.x - AdvancedMinerElcMenu.FILTER_START_X) / 18;
-        int row = (slot.y - AdvancedMinerElcMenu.FILTER_START_Y) / 18;
-        if (col < 0 || col >= AdvancedMinerElcMenu.FILTER_COLS || row < 0 || row >= AdvancedMinerElcMenu.FILTER_ROWS) return -1;
-        int index = row * AdvancedMinerElcMenu.FILTER_COLS + col;
-        return index < AdvancedMinerElcMenu.FILTER_COUNT ? index : -1;
+        int col = (slot.x - AdvancedMinerMenu.FILTER_START_X) / 18;
+        int row = (slot.y - AdvancedMinerMenu.FILTER_START_Y) / 18;
+        if (col < 0 || col >= AdvancedMinerMenu.FILTER_COLS || row < 0 || row >= AdvancedMinerMenu.FILTER_ROWS) return -1;
+        int index = row * AdvancedMinerMenu.FILTER_COLS + col;
+        return index < AdvancedMinerMenu.FILTER_COUNT ? index : -1;
     }
 }

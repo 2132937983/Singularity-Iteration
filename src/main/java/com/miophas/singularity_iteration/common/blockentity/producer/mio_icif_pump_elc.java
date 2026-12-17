@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
+
 import com.mojang.authlib.GameProfile;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -438,7 +440,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
     @Override protected void checkInputChanged() { /* Container changes cannot erase paid work. */ }
 
     /** The pump owns removal and output together; callers must never remove the source again. */
-    public boolean tryCollectForMiner(mio_icif_miner_elc miner, BlockPos pos) {
+    public boolean tryCollectForMiner(MinerBlockEntity miner, BlockPos pos) {
         if (discharging() || !mayTransfer() || !(level instanceof ServerLevel server) || miner.getLevel() != server
                 || !actionOwner.canShareAutomationWith(miner.getActionOwner())
                 || !available(server, miner.getBlockPos()) || server.getBlockEntity(miner.getBlockPos()) != miner

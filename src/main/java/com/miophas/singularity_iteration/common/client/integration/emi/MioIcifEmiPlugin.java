@@ -9,7 +9,7 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.integration.AdvancedMinerFilters;
 import com.miophas.singularity_iteration.common.client.screen.GridScadaScreen;
-import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_advanced_miner_elc;
+import com.miophas.singularity_iteration.common.client.screen.AdvancedMinerScreen;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_future_elc;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
 import dev.emi.emi.api.EmiDragDropHandler;
@@ -164,8 +164,8 @@ public class MioIcifEmiPlugin implements EmiPlugin {
         SiEmiRecipes.register(registry);
 
         // 0.1.11.209: an item dragged from EMI onto an Advanced Miner filter slot sets the filter (as the JEI ghost handler)
-        registry.addDragDropHandler(mio_icif_gui_advanced_miner_elc.class,
-            new EmiDragDropHandler.BoundsBased<mio_icif_gui_advanced_miner_elc>((gui, out) -> {
+        registry.addDragDropHandler(AdvancedMinerScreen.class,
+            new EmiDragDropHandler.BoundsBased<AdvancedMinerScreen>((gui, out) -> {
                 for (AdvancedMinerFilters.Target target : AdvancedMinerFilters.targets(gui)) {
                     out.accept(new Bounds(target.x(), target.y(), 16, 16), ingredient -> {
                         List<EmiStack> stacks = ingredient.getEmiStacks();

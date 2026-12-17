@@ -2,10 +2,10 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
 
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.machine.MinerState;
-import com.miophas.singularity_iteration.common.menu.producer.AdvancedMinerElcMenu;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu;
 import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import java.util.ArrayList;
@@ -28,10 +28,10 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMinerElcMenu> {
+public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
     private static final String K = "gui.mio_icif.advanced_miner.";
     private static final int VIEW_X = 8, VIEW_Y = 16, READ_Y = 66, BAR_Y = 104, MODE_W = 92, ICON = 12, ICON_STEP = 14;
-    private static final int GRID_X = 10, GRID_Y = AdvancedMinerElcMenu.FILTER_START_Y, COLS = 8, ROWS = 2, PITCH = 20;   // room for three digits
+    private static final int GRID_X = 10, GRID_Y = AdvancedMinerMenu.FILTER_START_Y, COLS = 8, ROWS = 2, PITCH = 20;   // room for three digits
     private static final int BOLT_X = 155, BOLT_Y = 53;
     private static final int LIST = 0, SILK = 1, FILL = 2, RESET = 3;
     /** The button each switch presses; the list only changes this screen. */
@@ -49,10 +49,10 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
     private String shownMode = "";
     private int page;
 
-    public mio_icif_gui_advanced_miner_elc(AdvancedMinerElcMenu menu, Inventory playerInventory, Component title) {
+    public AdvancedMinerScreen(AdvancedMinerMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = AdvancedMinerElcMenu.GUI_WIDTH;
-        this.imageHeight = AdvancedMinerElcMenu.GUI_HEIGHT;
+        this.imageWidth = AdvancedMinerMenu.GUI_WIDTH;
+        this.imageHeight = AdvancedMinerMenu.GUI_HEIGHT;
     }
 
     @Override
@@ -91,7 +91,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
 
     private int ores() {
         int n = 0;
-        while (n < mio_icif_advanced_miner_elc.MAX_ORES && menu.ore(n) != null) n++;
+        while (n < AdvancedMinerBlockEntity.MAX_ORES && menu.ore(n) != null) n++;
         return n;
     }
 
@@ -121,8 +121,8 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
 
     @Override
     protected ItemStack slotGhost(Slot slot) {
-        if (slot.x != AdvancedMinerElcMenu.MACHINE_X || slot.y > AdvancedMinerElcMenu.BATTERY_Y) return super.slotGhost(slot);
-        return SlotSilhouettes.forType(slot.y == AdvancedMinerElcMenu.SCANNER_Y ? SlotType.SCANNER : SlotType.BATTERY);
+        if (slot.x != AdvancedMinerMenu.MACHINE_X || slot.y > AdvancedMinerMenu.BATTERY_Y) return super.slotGhost(slot);
+        return SlotSilhouettes.forType(slot.y == AdvancedMinerMenu.SCANNER_Y ? SlotType.SCANNER : SlotType.BATTERY);
     }
 
     private static int iconX(int i) { return 169 - (ICONS.length - i) * ICON_STEP + ICON_STEP - ICON; }
@@ -221,7 +221,7 @@ public class mio_icif_gui_advanced_miner_elc extends mio_icif_screen<AdvancedMin
             int ore = oreAt(mouseX, mouseY);
             if (ore >= 0) {
                 if (!listed()) {
-                    press(mio_icif_advanced_miner_elc.ORE_BUTTON + ore);
+                    press(AdvancedMinerBlockEntity.ORE_BUTTON + ore);
                     playClick();
                 }
                 return true;

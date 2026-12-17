@@ -3,10 +3,10 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
 
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
 import com.miophas.singularity_iteration.common.machine.MinerState;
-import com.miophas.singularity_iteration.common.menu.producer.AdvancedMinerElcMenu;
-import com.miophas.singularity_iteration.common.menu.producer.MinerElcMenu;
+import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu;
+import com.miophas.singularity_iteration.common.machine.mining.MinerMenu;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -21,8 +21,8 @@ public final class MinerGroundView {
     static final int W = 140;
     private static final int STONE = 0xFF3B4046, STONE_SPECK = 0xFF454B52, DEEP = 0xFF2A2D33, DEEP_SPECK = 0xFF33373E, UNKNOWN = 0xFF1B1D21;
     private static final int CYAN = 0xFF4FD4FF, STEEL = 0xFFC3CACF, STEEL_DARK = 0xFF7F878D, AMBER = 0xFFFFB14A, TEXT = 0xFFE4E8EA;
-    private static final int CELL_W = W / mio_icif_advanced_miner_elc.MAP_W, CELL_H = 2;
-    static final int SECTION_H = mio_icif_advanced_miner_elc.MAP_H * CELL_H, LAYER_H = 52;
+    private static final int CELL_W = W / AdvancedMinerBlockEntity.MAP_W, CELL_H = 2;
+    static final int SECTION_H = AdvancedMinerBlockEntity.MAP_H * CELL_H, LAYER_H = 52;
 
     private MinerGroundView() {}
 
@@ -86,8 +86,8 @@ public final class MinerGroundView {
     }
 
     /** The cut through the ground of an advanced miner (W x SECTION_H). */
-    static void section(GuiGraphics g, Font font, int x, int y, AdvancedMinerElcMenu menu) {
-        int cols = mio_icif_advanced_miner_elc.MAP_W, rows = mio_icif_advanced_miner_elc.MAP_H, h = SECTION_H;
+    static void section(GuiGraphics g, Font font, int x, int y, AdvancedMinerMenu menu) {
+        int cols = AdvancedMinerBlockEntity.MAP_W, rows = AdvancedMinerBlockEntity.MAP_H, h = SECTION_H;
         int top = menu.reading(TOP), layers = Math.max(1, menu.reading(LAYERS)), depth = menu.reading(DEPTH);
         MinerState state = menu.state();
         boolean scanning = state == MinerState.SCANNING, known = menu.reading(REMAINING) >= 0;
@@ -96,7 +96,7 @@ public final class MinerGroundView {
         int line = scanning ? Math.min(h - 1, h * menu.reading(PERCENT) / 100) : Math.min(h - 1, (int) ((long) depth * h / layers));
         for (int row = 0; row < rows; row++) for (int col = 0; col < cols; col++) {
             int kind = menu.mapCell(col, row);
-            if (kind <= 0 || kind > mio_icif_advanced_miner_elc.MAX_ORES) continue;
+            if (kind <= 0 || kind > AdvancedMinerBlockEntity.MAX_ORES) continue;
             Block ore = menu.ore(kind - 1);
             if (ore == null) continue;
             boolean mined = !scanning && !menu.oreLeft(kind - 1) && (done || (row + 1) * CELL_H <= line);
@@ -122,7 +122,7 @@ public final class MinerGroundView {
     }
 
     /** The shaft of a miner on the left, the layer it mines from above on the right (W x LAYER_H). */
-    static void shaft(GuiGraphics g, Font font, int x, int y, MinerElcMenu menu) {
+    static void shaft(GuiGraphics g, Font font, int x, int y, MinerMenu menu) {
         int h = LAYER_H, side = 2 * menu.reading(RADIUS) + 1, cell = menu.reading(RADIUS) <= 0 ? 4 : h / side, size = cell * side;
         int left = W - h - 2;
         int top = menu.reading(TOP), layers = Math.max(1, menu.reading(LAYERS)), depth = menu.reading(DEPTH);

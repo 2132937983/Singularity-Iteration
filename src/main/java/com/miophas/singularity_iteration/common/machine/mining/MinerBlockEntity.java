@@ -1,17 +1,16 @@
-package com.miophas.singularity_iteration.common.blockentity.producer;
+package com.miophas.singularity_iteration.common.machine.mining;
 
-import com.mojang.authlib.GameProfile;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
+
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.item.tools.*;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.runtime.processing.PendingDrops;
 import com.miophas.singularity_iteration.core.runtime.processing.MiningLayer;
 import com.miophas.singularity_iteration.core.runtime.processing.MiningLoot;
 import com.miophas.singularity_iteration.core.runtime.processing.MiningRoute;
-import com.miophas.singularity_iteration.core.runtime.processing.MiningPayment;
 import com.miophas.singularity_iteration.core.runtime.processing.PipeAdvance;
 import com.miophas.singularity_iteration.core.runtime.processing.MiningPlacement;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineActionOwner;
@@ -29,7 +28,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -42,24 +40,16 @@ import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 
 @SuppressWarnings("null")
-public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, MiningRangeProvider, MinerStateProvider {
-    private static final String ACTION_OWNER_KEY = "scex_machine_action_owner";
-    private static final GameProfile LEGACY_ACTOR = new GameProfile(
-        UUID.nameUUIDFromBytes("mio_icif:automated_miner".getBytes(StandardCharsets.UTF_8)), "[SI Miner]");
+public class MinerBlockEntity extends com.miophas.singularity_iteration.common.machine.mining.AbstractMinerBlockEntity {
     private final MiningRoute scexRoute = new MiningRoute(() -> ContainerToTank.markUnsaved(this));
-    private final MiningPayment scexMiningPayment = new MiningPayment(() -> ContainerToTank.markUnsaved(this));
     private final PipeAdvance scexPipeAdvance = new PipeAdvance(() -> ContainerToTank.markUnsaved(this));
     private boolean scexLayerReady;
-    private final PendingDrops scexPendingDrops = new PendingDrops(() -> ContainerToTank.markUnsaved(this));
-    private MachineActionOwner actionOwner = MachineActionOwner.legacy(LEGACY_ACTOR);
 
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
@@ -136,7 +126,6 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     /** The result of the last attempt; {@link #minerState()} puts what can be seen at once (redstone, slots) before it. */
     private MinerState reason = MinerState.WORKING;
     /** Game time of the next attempt after one that failed (not saved). */
-    private long retryAt;
     /** Set while a layer above the tip is mined again, after the last one. */
     private @Nullable Integer revisitY;
     private int lastRevisit = Integer.MAX_VALUE;
@@ -165,11 +154,11 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     /** Client: the radius the server sent ({@link #getUpdateTag}); the client does not know the scanner. */
     private int clientRange;
 
-    public mio_icif_miner_elc(BlockPos pos, BlockState state) {
+    public MinerBlockEntity(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.MINER_ELC_ENTITY_TYPE.get());
     }
 
-    public mio_icif_miner_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
+    public MinerBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type,
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
@@ -394,32 +383,8 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     @Override
     public int minedLayer() { return rig.view().pipes() ? rig.view().tip() : Integer.MIN_VALUE; }
 
-    // ------------------------------------------------------------------ 0.1.11.255: the range
+    // ------------------------------------------------------------------ 0.1.11.255: the range (choice and preview in AbstractMinerBlockEntity)
 
-    /** {@link MinerRange#FULL} in a new machine; {@link MinerRange#OLD} in one saved before 0.1.11.255. */
-    private int rangeChoice = MinerRange.FULL;
-    /** Game time at which the range was placed or changed last (server, then client; not saved). */
-    private long rangeShownAt = Long.MIN_VALUE / 2;
-
-    @Override
-    public void chooseRadius(int radius) {
-        int max = maxRadius();
-        if (max <= 0) return;
-        rangeChoice = MinerRange.choice(Math.clamp(radius, 1, max), max);
-        retryAt = 0;
-        showRange();
-    }
-
-    @Override
-    public void showRange() {
-        if (level == null || level.isClientSide) return;
-        rangeShownAt = level.getGameTime();
-        ContainerToTank.markUnsaved(this);
-        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-    }
-
-    @Override
-    public long rangeShownAt() { return rangeShownAt; }
 
     /** The radius the layers above the tip were mined with (0: not known yet), and those that a larger one still has to visit. */
     private int layerRadius;
@@ -468,16 +433,6 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         if (retractMode || laserModeUnusable()) return false;
         if (getDrillType() == DrillType.NONE || getScannerType() == ScannerType.NONE) return false;
         return true;   // what else is missing shows in minerState()
-    }
-
-    private boolean isStorageFull() {
-        for (int i = SLOT_STORAGE_START; i < SLOT_STORAGE_END; i++) {
-            ItemStack stack = itemHandler.getStackInSlot(i);
-            if (stack.isEmpty() || stack.getCount() < stack.getMaxStackSize()) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private long currentEnergyCost = 0;
@@ -1095,34 +1050,6 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         ContainerToTank.markUnsaved(this);
     }
 
-    private boolean isOre(BlockState state) {
-        // Check the vanilla ore block tags.
-        if (state.is(BlockTags.COAL_ORES) ||
-            state.is(BlockTags.IRON_ORES) ||
-            state.is(BlockTags.COPPER_ORES) ||
-            state.is(BlockTags.GOLD_ORES) ||
-            state.is(BlockTags.REDSTONE_ORES) ||
-            state.is(BlockTags.LAPIS_ORES) ||
-            state.is(BlockTags.DIAMOND_ORES) ||
-            state.is(BlockTags.EMERALD_ORES)) {
-            return true;
-        }
-
-        // Check the common NeoForge ore tag.
-        if (state.is(Tags.Blocks.ORES)) {
-            return true;
-        }
-
-        // Check the mod ores explicitly in case the ore tags do not include them.
-        if (state.is(mio_icif_blocks.BLOCK_ORE_TIN.get()) ||
-            state.is(mio_icif_blocks.BLOCK_ORE_URAN.get()) ||
-            state.is(mio_icif_blocks.BLOCK_ORE_LEAD.get())) {
-            return true;
-        }
-
-        return false;
-    }
-
 
 
 
@@ -1132,20 +1059,8 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
      * The miner cannot mine air, bedrock, liquids or unbreakable blocks. The drill type sets further limits.
      */
     private boolean canMineBlock(BlockState state, BlockPos pos) {
-        // Do not mine air or bedrock.
-        if (state.isAir() || state.is(Blocks.BEDROCK)) {
-            return false;
-        }
-
-        FluidState fluidState = state.getFluidState();
-        if (!fluidState.isEmpty()) {
-            return false;
-        }
-
-        // A hardness below 0 (for example -1.0F) means that the block is unbreakable, like bedrock.
-        if (state.getDestroySpeed(level, pos) < 0) {
-            return false;
-        }
+        // 0.1.11.374: air, bedrock, fluids (waterlogged blocks too) and unbreakable blocks: the rules of both miners
+        if (!com.miophas.singularity_iteration.common.machine.mining.MiningRules.canMine(level, state, pos)) return false;
 
         // The drill type sets which blocks the miner can mine.
         return switch (getDrillType()) {
@@ -1245,7 +1160,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     /**
      * Runs the miner logic on each tick.
      */
-        public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_miner_elc blockEntity) {
+        public static void tick(Level level, BlockPos pos, BlockState state, MinerBlockEntity blockEntity) {
         if (!blockEntity.actionOwner.canAct()) { blockEntity.stopWork(); return; }
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
 
@@ -1379,13 +1294,7 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.MinerElcMenu(containerId, playerInventory, this);
-    }
-
-    public MachineActionOwner getActionOwner() { return actionOwner; }
-    public void setActionOwnerFromPlacer(@Nullable LivingEntity placer) {
-        actionOwner = MachineActionOwner.fromPlacer(placer);
-        ContainerToTank.markUnsaved(this);
+        return new com.miophas.singularity_iteration.common.machine.mining.MinerMenu(containerId, playerInventory, this);
     }
 
     // Drill types.
@@ -1409,11 +1318,4 @@ public class mio_icif_miner_elc extends AbstractProcessingMachineBlockEntity imp
         return out;
     }
 
-    /** Mined loot still waiting for an output is dropped with the machine instead of vanishing. */
-    @Override
-    protected void dropMachineSpecificPending(java.util.function.Consumer<ItemStack> drop) {
-        if (scexPendingDrops.isBusy()) return;
-        scexPendingDrops.items().forEach(drop);
-        scexPendingDrops.cancel();
-    }
 }

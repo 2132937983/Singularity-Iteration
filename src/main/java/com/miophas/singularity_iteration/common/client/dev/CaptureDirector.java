@@ -1056,7 +1056,7 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             sp.setGameMode(GameType.SURVIVAL);
             place(level, miner, "producer/block_advanced_miner_elc", Direction.NORTH);
-            if (level.getBlockEntity(miner) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc m) {
+            if (level.getBlockEntity(miner) instanceof com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity m) {
                 m.setFilterStack(0, new ItemStack(Items.DIRT));
                 m.setFilterStack(1, new ItemStack(Items.GRASS_BLOCK));
                 m.setFilterStack(4, new ItemStack(Items.DIAMOND_ORE));
@@ -1082,9 +1082,9 @@ public final class CaptureDirector {
             Minecraft mc = Minecraft.getInstance();
             var clientBe = mc.level.getBlockEntity(miner);
             var sb = new StringBuilder("client:");
-            if (clientBe instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_advanced_miner_elc m)
+            if (clientBe instanceof com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity m)
                 for (int i = 0; i < 6; i++) sb.append(' ').append(m.getFilterStack(i).getItem());
-            if (mc.player.containerMenu instanceof com.miophas.singularity_iteration.common.menu.producer.AdvancedMinerElcMenu menu)
+            if (mc.player.containerMenu instanceof com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu menu)
                 sb.append(" | menuBE same=").append(menu.getMinerBlockEntity() == clientBe);
             try { java.nio.file.Files.writeString(java.nio.file.Path.of(OUT, "scene9_state.txt"), sb + "\n",
                 java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (java.io.IOException ignored) { }

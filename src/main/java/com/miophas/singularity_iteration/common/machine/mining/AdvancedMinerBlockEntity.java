@@ -1,6 +1,5 @@
-package com.miophas.singularity_iteration.common.blockentity.producer;
+package com.miophas.singularity_iteration.common.machine.mining;
 
-import com.mojang.authlib.GameProfile;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -9,9 +8,7 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_od_scanner;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_ov_scanner;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.runtime.processing.PendingDrops;
 import com.miophas.singularity_iteration.core.runtime.processing.MiningLoot;
-import com.miophas.singularity_iteration.core.runtime.processing.MiningPayment;
 import com.miophas.singularity_iteration.core.runtime.processing.MiningLayer;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineActionOwner;
 import com.miophas.singularity_iteration.core.runtime.energy.ToolEnergy;
@@ -27,7 +24,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -36,7 +32,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
@@ -44,10 +39,8 @@ import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
@@ -59,17 +52,11 @@ import com.mojang.logging.LogUtils;
  * - 支持精确采集模式
  * - 自动处理液体（不需要泵 * - 更大的扫描范围（9x9 * - HV电压等级
  */
-public class mio_icif_advanced_miner_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider, MiningRangeProvider, MinerStateProvider {
-    private static final String ACTION_OWNER_KEY = "scex_machine_action_owner";
-    private static final GameProfile LEGACY_ACTOR = new GameProfile(
-        UUID.nameUUIDFromBytes("mio_icif:automated_miner".getBytes(StandardCharsets.UTF_8)), "[SI Miner]");
-    private final MiningPayment scexMiningPayment = new MiningPayment(() -> ContainerToTank.markUnsaved(this));
+public class AdvancedMinerBlockEntity extends com.miophas.singularity_iteration.common.machine.mining.AbstractMinerBlockEntity {
     private boolean scexScanConfigurationDirty = true;
     private final int[] scexOutputCursors = new int[6];
     private final boolean[] scexOutputScanned = new boolean[6];
     private ItemStack scexOutputHead = ItemStack.EMPTY;
-    private final PendingDrops scexPendingDrops = new PendingDrops(() -> ContainerToTank.markUnsaved(this));
-    private MachineActionOwner actionOwner = MachineActionOwner.legacy(LEGACY_ACTOR);
 
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
@@ -192,7 +179,7 @@ private int currentDepth = 0;           // 当前挖掘深度
     // 0.1.11.251 (miner overhaul K1): why it waits, and what it left out
     private MinerState reason = MinerState.WORKING;
     /** Game times of the next attempt after one that failed, and of the next delivery into full containers (not saved). */
-    private long retryAt, deliverAt;
+    private long deliverAt;
     /** A container next to the machine takes such items, though it has no room now (of the current output scan). */
     private boolean scexOutputTakes;
     /** Blocks left out (a claim, a fluid beside them), the longest waiting first; tried again after the last layer. */
@@ -210,11 +197,11 @@ private int currentDepth = 0;           // 当前挖掘深度
     /**
      * 用于 BlockEntityType.Builder 的构造函
 */
-    public mio_icif_advanced_miner_elc(BlockPos pos, BlockState state) {
+    public AdvancedMinerBlockEntity(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.ADVANCED_MINER_ELC_ENTITY_TYPE.get());
     }
 
-    public mio_icif_advanced_miner_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
+    public AdvancedMinerBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type,
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
@@ -339,32 +326,8 @@ private int currentDepth = 0;           // 当前挖掘深度
     @Override
     public int minedLayer() { return clientRange > 0 ? worldPosition.getY() - 1 - currentDepth : Integer.MIN_VALUE; }
 
-    // ------------------------------------------------------------------ 0.1.11.255: the range
+    // ------------------------------------------------------------------ 0.1.11.255: the range (choice and preview in AbstractMinerBlockEntity)
 
-    /** {@link MinerRange#FULL} in a new machine; {@link MinerRange#OLD} in one saved before 0.1.11.255. */
-    private int rangeChoice = MinerRange.FULL;
-    /** Game time at which the range was placed or changed last (server, then client; not saved). */
-    private long rangeShownAt = Long.MIN_VALUE / 2;
-
-    @Override
-    public void chooseRadius(int radius) {
-        int max = maxRadius();
-        if (max <= 0) return;
-        rangeChoice = MinerRange.choice(Math.clamp(radius, 1, max), max);
-        retryAt = 0;
-        showRange();
-    }
-
-    @Override
-    public void showRange() {
-        if (level == null || level.isClientSide) return;
-        rangeShownAt = level.getGameTime();
-        ContainerToTank.markUnsaved(this);
-        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-    }
-
-    @Override
-    public long rangeShownAt() { return rangeShownAt; }
 
     // ------------------------------------------------------------------ 0.1.11.256 (miner overhaul K5): the effects
 
@@ -457,22 +420,9 @@ private int currentDepth = 0;           // 当前挖掘深度
             return false;
         }
 
-        // 检查存储槽是否已满
-        if (isStorageFull()) {
-            return false;
-        }
-
         // 能量检查延迟到 consumeEnergyForMining() 实际执行挖掘时才
    // 这样即使电网注入能量有延迟，采矿机也能正常启
         return true;
-    }
-
-    /**
-     * 检查过滤槽是否已满（高级采矿机没有存储槽，挖掘的方块直接掉落或输出到相邻容器）
-     * 这个方法现在始终返回 false，因为过滤槽满了不影响工
-*/
-    private boolean isStorageFull() {
-        return false;
     }
 
         /**
@@ -907,36 +857,6 @@ private int currentDepth = 0;           // 当前挖掘深度
     protected void updateProgress() {
         // Works a number of blocks a tick, not with the generic recipe counter.
     }
-    /**
-     * 检查方块是否是矿物
-     */
-    private boolean isOre(BlockState state) {
-        // 原版矿石标签
-        if (state.is(BlockTags.COAL_ORES) ||
-            state.is(BlockTags.IRON_ORES) ||
-            state.is(BlockTags.COPPER_ORES) ||
-            state.is(BlockTags.GOLD_ORES) ||
-            state.is(BlockTags.REDSTONE_ORES) ||
-            state.is(BlockTags.LAPIS_ORES) ||
-            state.is(BlockTags.DIAMOND_ORES) ||
-            state.is(BlockTags.EMERALD_ORES)) {
-            return true;
-        }
-
-        // NeoForge 通用矿石标签
-        if (state.is(Tags.Blocks.ORES)) {
-            return true;
-        }
-
-        // 本模组矿
-   if (state.is(mio_icif_blocks.BLOCK_ORE_TIN.get()) ||
-            state.is(mio_icif_blocks.BLOCK_ORE_URAN.get()) ||
-            state.is(mio_icif_blocks.BLOCK_ORE_LEAD.get())) {
-            return true;
-        }
-
-        return false;
-    }
 
     /**
      * 检查是否可以挖掘方
@@ -944,24 +864,15 @@ private int currentDepth = 0;           // 当前挖掘深度
      * 同时考虑黑白名单过滤
      */
     private boolean canMineBlock(BlockState state, BlockPos pos) {
-        // 不能挖掘空气、基
-   if (state.isAir() || state.is(Blocks.BEDROCK) || state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
-            return false;
-        }
-
-        // 检查方块硬度，-1.0F 表示不可破坏（如基岩
-   if (state.getDestroySpeed(level, pos) < 0) {
-            return false;
-        }
-
+        // 0.1.11.374: the rules of both miners; a waterlogged block is no longer taken (its water stayed in the hole)
+        if (!com.miophas.singularity_iteration.common.machine.mining.MiningRules.canMine(level, state, pos)) return false;
         return wanted(state);
     }
 
     /** 0.1.11.252: the settings ask for such a block: an ore, or anything, or what the whitelist names. */
     private boolean wanted(BlockState state) {
         if (wantedStates.containsKey(state)) return wantedStates.getBoolean(state);
-        boolean wanted = !state.isAir() && !state.is(Blocks.BEDROCK) && !(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)
-            && state.getBlock().defaultDestroyTime() >= 0
+        boolean wanted = com.miophas.singularity_iteration.common.machine.mining.MiningRules.canMineKind(state)
             && (whitelistMode && hasFilters() || (oreKey(state) == null ? !oresOnly : !oresOff.contains(oreKey(state)))) && checkFilter(state);
         wantedStates.put(state, wanted);
         return wanted;
@@ -1317,13 +1228,13 @@ private int currentDepth = 0;           // 当前挖掘深度
 
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.AdvancedMinerElcMenu(containerId, playerInventory, this);
+        return new com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu(containerId, playerInventory, this);
     }
 
     /**
      * 每tick更新逻辑
      */
-        public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_advanced_miner_elc blockEntity) {
+        public static void tick(Level level, BlockPos pos, BlockState state, AdvancedMinerBlockEntity blockEntity) {
         if (!blockEntity.actionOwner.canAct()) { blockEntity.stopWork(); return; }
         if (level instanceof ServerLevel server) blockEntity.effects.begin(server);
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
@@ -1397,11 +1308,6 @@ private int currentDepth = 0;           // 当前挖掘深度
     public int getTractorBeamCount() { return tractorBeamCount; }
     public int getEffectiveScanRadius() { return effectiveScanRadius; }
     public int getCurrentDepth() { return currentDepth; }
-    public MachineActionOwner getActionOwner() { return actionOwner; }
-    public void setActionOwnerFromPlacer(@Nullable LivingEntity placer) {
-        actionOwner = MachineActionOwner.fromPlacer(placer);
-        ContainerToTank.markUnsaved(this);
-    }
 
     @Override
     public java.util.List<com.miophas.singularity_iteration.common.area.WorkArea> workAreas() {
@@ -1414,11 +1320,4 @@ private int currentDepth = 0;           // 当前挖掘深度
         return out;
     }
 
-    /** Mined loot still waiting for an output is dropped with the machine instead of vanishing. */
-    @Override
-    protected void dropMachineSpecificPending(java.util.function.Consumer<ItemStack> drop) {
-        if (scexPendingDrops.isBusy()) return;
-        scexPendingDrops.items().forEach(drop);
-        scexPendingDrops.cancel();
-    }
 }

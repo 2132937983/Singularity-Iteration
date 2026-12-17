@@ -3,12 +3,12 @@ package com.miophas.singularity_iteration.common.client.render;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_miner_elc;
+import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
 import com.miophas.singularity_iteration.common.client.area.AreaPreviewClient;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_area_scanner;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_od_scanner;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_ov_scanner;
-import com.miophas.singularity_iteration.common.menu.producer.MinerMenu;
+import com.miophas.singularity_iteration.common.machine.mining.MinerMenuView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -114,7 +114,7 @@ public final class MinerRangeFx {
         if (age >= 0 && age < SHOWN_TICKS || AreaPreviewClient.isShown(at)) return true;
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return false;
-        if (player.containerMenu instanceof MinerMenu menu && menu.reading(MinerStateProvider.POS_X) == at.getX()
+        if (player.containerMenu instanceof MinerMenuView menu && menu.reading(MinerStateProvider.POS_X) == at.getX()
             && menu.reading(MinerStateProvider.TOP) + 1 == at.getY() && menu.reading(MinerStateProvider.POS_Z) == at.getZ()) return true;
         return Math.abs(player.getX() - at.getX()) <= radius + NEAR && Math.abs(player.getZ() - at.getZ()) <= radius + NEAR && holds(player);
     }
@@ -132,7 +132,7 @@ public final class MinerRangeFx {
         if (tick % 100 == 0) ALL.entrySet().removeIf(e -> tick - e.getValue().seen > 100 || !(level.getBlockEntity(e.getKey()) instanceof MinerStateProvider));
         Entry entry = ALL.computeIfAbsent(at.immutable(), p -> new Entry());
         entry.miner = miner;
-        entry.basic = miner instanceof mio_icif_miner_elc;
+        entry.basic = miner instanceof MinerBlockEntity;
         entry.seen = tick;
         double now = (tick + partial) / 20.0;
         float dt = Double.isNaN(entry.last) ? 0 : (float) Mth.clamp(now - entry.last, 0, 0.25);

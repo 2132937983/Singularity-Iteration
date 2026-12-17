@@ -3,7 +3,7 @@ package com.miophas.singularity_iteration.common.client.render;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_miner_elc;
+import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
 import com.miophas.singularity_iteration.common.machine.MinerRig;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -44,7 +44,7 @@ import org.joml.Matrix4f;
  * range border. The body is the block's own model; {@link MinerRig} has the motion. Sparks at the chuck, the beam of a
  * laser, ores on their way from the well into the body, and the bit at the lowest pipe are drawn here too.
  */
-public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<mio_icif_miner_elc> {
+public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<MinerBlockEntity> {
     /** Blocks within which the derrick, the small effects and the bit are drawn. */
     private static final int RIG_DISTANCE = 96, EFFECT_DISTANCE = 32, BIT_DISTANCE = 48;
     private static final float U = 1 / 16F;
@@ -67,12 +67,12 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<mio_icif_miner
         long checked = -100;   // not Long.MIN_VALUE: the difference would overflow
         boolean free;
     }
-    private final Map<mio_icif_miner_elc, Frame> frames = new java.util.WeakHashMap<>();
+    private final Map<MinerBlockEntity, Frame> frames = new java.util.WeakHashMap<>();
 
     public MinerRigRenderer(BlockEntityRendererProvider.Context context) { super(context); }
 
     @Override
-    public void render(mio_icif_miner_elc miner, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    public void render(MinerBlockEntity miner, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         super.render(miner, partial, pose, buffers, light, overlay);
         Level level = miner.getLevel();
         BlockState state = miner.getBlockState();
@@ -199,7 +199,7 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<mio_icif_miner
         pose.popPose();
     }
 
-    private static void effects(mio_icif_miner_elc miner, MinerRig rig, double now, PoseStack pose, MultiBufferSource buffers, int light) {
+    private static void effects(MinerBlockEntity miner, MinerRig rig, double now, PoseStack pose, MultiBufferSource buffers, int light) {
         if (rig.beam()) beam(rig, now, pose, buffers);
         boolean fast = Minecraft.getInstance().options.graphicsMode().get() == GraphicsStatus.FAST;
         boolean hot = rig.beam() || rig.spinSpeed() > 60;
@@ -284,7 +284,7 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<mio_icif_miner
 
     /** From the bit to the top of the derrick, with the border of the range. */
     @Override
-    public AABB getRenderBoundingBox(mio_icif_miner_elc miner) {
+    public AABB getRenderBoundingBox(MinerBlockEntity miner) {
         BlockPos pos = miner.getBlockPos();
         MinerRig.View view = miner.rig().view();
         int bottom = view.pipes() ? Math.min(view.tip(), pos.getY()) : pos.getY();
